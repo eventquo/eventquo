@@ -7,62 +7,96 @@ import Footer from "@/components/Footer";
 const packages = [
   {
     name: "Custom Itinerary",
-    price: "$149",
+    subtitle: "Planning Only",
+    price: "$350",
+    priceNote: "up to 2 days",
     badge: "Most Popular",
     featured: true,
     description:
-      "A fully personalized, day-by-day Okanagan itinerary tailored to your travel dates, preferences, and budget.",
+      "Ideal for travellers who want expert guidance and local insight, with the freedom to book on their own.",
     features: [
-      "Deep-dive travel preferences questionnaire",
-      "Day-by-day itinerary with times & directions",
-      "Restaurant & winery reservations list",
-      "Hidden gems & local insider tips",
-      "Accommodation recommendations",
-      "One round of revisions included",
-      "Delivered within 5 business days",
+      "Fully customized itinerary for up to 2 days",
+      "Designed for a party of up to 4",
+      "Detailed activity and dining recommendations",
+      "Direct booking links, pricing, and contact info for each suggestion",
+      "Timing guidance, travel flow, and local tips",
+      "Backup ideas and weather-friendly alternatives",
     ],
+    extras: [
+      "Additional days: $95 per day",
+      "Additional guests: $15 per person",
+    ],
+    note: "No bookings or reservations are made on your behalf.",
   },
   {
-    name: "Concierge Experience",
-    price: "$349",
+    name: "Done-For-You Itinerary + Bookings",
+    subtitle: null,
+    price: "$500",
+    priceNote: "up to 2 days",
     badge: null,
     featured: false,
     description:
-      "Everything in the Custom Itinerary, plus hands-on concierge support throughout your entire trip.",
+      "For travellers who want everything organized, confirmed, and easy to manage.",
     features: [
-      "Everything in Custom Itinerary",
-      "We book all reservations for you",
-      "Real-time trip support via text",
-      "On-the-fly itinerary adjustments",
-      "Priority response times",
-      "Two rounds of revisions",
-      "VIP access requests at select venues",
+      "Fully customized itinerary for up to 2 days",
+      "Booking and reservation management for all selected activities",
+      "Designed for a party of up to 4",
+      "Clean, organized booking confirmation package",
+      "Dates, times, locations, and contact details",
+      "Confirmation numbers and policies",
+      "Backup options and alternate recommendations",
+      "Freedom to make changes if plans shift",
     ],
+    extras: [
+      "Additional days: $145 per day",
+      "Additional guests: $15 per person",
+      "15% booking management fee on all secured bookings",
+    ],
+    note: null,
   },
   {
-    name: "Group & Event Planning",
-    price: "$499",
+    name: "The Big Bang Concierge",
+    subtitle: "White-glove, on-call support",
+    price: "$750",
+    priceNote: "per day",
     badge: null,
     featured: false,
     description:
-      "Perfect for bachelorettes, corporate retreats, family reunions, and special celebrations in the Okanagan.",
+      "Designed for guests who want complete support and flexibility during their trip.",
     features: [
-      "Everything in Concierge Experience",
-      "Group logistics coordination",
-      "Custom activity & event planning",
-      "Group dining reservations",
-      "Transportation coordination",
-      "Dedicated event liaison",
-      "Unlimited revisions",
+      "Personalized daily itinerary planning & real-time adjustments",
+      "Booking and reservation management",
+      "On-call concierge support throughout your trip",
+      "Priority assistance for changes, weather pivots, or last-minute requests",
+      "One dedicated point of contact",
     ],
+    postTrip: [
+      "All booking confirmations",
+      "Full cost breakdown",
+      "Vendor contact details",
+      "Reference documentation for future visits",
+    ],
+    extras: [
+      "No minimum or maximum number of days",
+      "15% booking management fee on all secured bookings",
+    ],
+    note: null,
   },
 ];
 
 const addons = [
-  { name: "Extra Revision Round", price: "$35" },
-  { name: "Rush Delivery (48 hrs)", price: "$50" },
-  { name: "Airport Transfer Booking", price: "$25" },
-  { name: "Surprise Experience Add-on", price: "$75" },
+  {
+    emoji: "🏡",
+    name: "Accommodation Sourcing & Booking",
+    price: "$300 + 15% booking fee",
+    description: "Research, vetting, and booking of accommodations matched to group size, preferences, and budget.",
+  },
+  {
+    emoji: "🚗",
+    name: "Vehicle & Transportation Coordination",
+    price: "$300 + 15% booking fee",
+    description: "Full transportation logistics handled for your Okanagan stay.",
+  },
 ];
 
 const Services = () => {
@@ -87,14 +121,13 @@ const Services = () => {
             transition={{ duration: 0.6 }}
           >
             <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-4">
-              Our Packages
+              Okanagan Concierge Services
             </p>
             <h1 className="text-4xl md:text-5xl font-serif font-light text-foreground leading-tight">
               Find Your Perfect Okanagan Escape
             </h1>
             <p className="mt-4 text-muted-foreground font-sans max-w-xl mx-auto">
-              Whether you need a curated plan or a full concierge experience, we
-              have the perfect package for your stress-free Okanagan vacation.
+              Thoughtfully planned. Locally curated. Stress-free.
             </p>
           </motion.div>
         </section>
@@ -105,7 +138,7 @@ const Services = () => {
             {packages.map((pkg, i) => (
               <motion.div
                 key={pkg.name}
-                className={`relative rounded-sm border p-8 md:p-10 ${
+                className={`relative rounded-sm border flex flex-col p-8 md:p-10 ${
                   pkg.featured
                     ? "border-accent shadow-xl bg-background lg:scale-105 lg:-my-4 z-10"
                     : "border-border bg-background shadow-sm"
@@ -116,29 +149,43 @@ const Services = () => {
               >
                 {pkg.badge && (
                   <div className="absolute -top-3 left-1/2 -translate-x-1/2">
-                    <span className="inline-flex items-center gap-1.5 px-4 py-1 bg-accent text-accent-foreground font-sans text-[10px] font-bold tracking-widest uppercase rounded-full">
+                    <span className="inline-flex items-center gap-1.5 px-4 py-1 bg-accent text-accent-foreground font-sans text-[10px] font-bold tracking-widest uppercase rounded-full whitespace-nowrap">
                       <Star className="w-3 h-3" />
                       {pkg.badge}
                     </span>
                   </div>
                 )}
 
-                <h3 className="text-2xl font-serif font-medium text-foreground mb-2">
-                  {pkg.name}
-                </h3>
-                <p className="text-muted-foreground font-sans text-sm mb-6">
-                  {pkg.description}
-                </p>
-                <div className="mb-8">
+                <div>
+                  <p className="text-accent font-sans text-[10px] tracking-[0.3em] uppercase mb-1">
+                    ✨ Package {i + 1}
+                  </p>
+                  <h3 className="text-2xl font-serif font-medium text-foreground mb-1">
+                    {pkg.name}
+                  </h3>
+                  {pkg.subtitle && (
+                    <p className="text-muted-foreground font-sans text-xs italic mb-3">
+                      {pkg.subtitle}
+                    </p>
+                  )}
+                  <p className="text-muted-foreground font-sans text-sm mb-6">
+                    {pkg.description}
+                  </p>
+                </div>
+
+                <div className="mb-6">
                   <span className="text-4xl font-serif font-semibold text-foreground">
                     {pkg.price}
                   </span>
-                  <span className="text-muted-foreground font-sans text-sm ml-1">
-                    CAD
+                  <span className="text-muted-foreground font-sans text-sm ml-2">
+                    — {pkg.priceNote}
                   </span>
                 </div>
 
-                <ul className="space-y-3 mb-8">
+                <p className="text-xs font-sans font-semibold tracking-widest uppercase text-foreground mb-3">
+                  Includes
+                </p>
+                <ul className="space-y-2.5 mb-6">
                   {pkg.features.map((f) => (
                     <li key={f} className="flex items-start gap-3">
                       <Check className="w-4 h-4 text-accent shrink-0 mt-0.5" />
@@ -149,15 +196,52 @@ const Services = () => {
                   ))}
                 </ul>
 
-                <button
-                  className={`w-full py-3.5 font-sans font-semibold text-xs tracking-widest uppercase rounded-sm transition-colors ${
-                    pkg.featured
-                      ? "bg-accent text-accent-foreground hover:bg-gold-dark"
-                      : "bg-primary text-primary-foreground hover:bg-navy-light"
-                  }`}
-                >
-                  Book Now & Secure Draft
-                </button>
+                {"postTrip" in pkg && pkg.postTrip && (
+                  <>
+                    <p className="text-xs font-sans font-semibold tracking-widest uppercase text-foreground mb-3">
+                      Post-Trip Documentation
+                    </p>
+                    <ul className="space-y-2.5 mb-6">
+                      {pkg.postTrip.map((f) => (
+                        <li key={f} className="flex items-start gap-3">
+                          <Check className="w-4 h-4 text-accent shrink-0 mt-0.5" />
+                          <span className="text-sm font-sans text-muted-foreground">
+                            {f}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                )}
+
+                <p className="text-xs font-sans font-semibold tracking-widest uppercase text-foreground mb-3">
+                  Additional Pricing
+                </p>
+                <ul className="space-y-1.5 mb-6">
+                  {pkg.extras.map((e) => (
+                    <li key={e} className="text-sm font-sans text-muted-foreground">
+                      • {e}
+                    </li>
+                  ))}
+                </ul>
+
+                {pkg.note && (
+                  <p className="text-xs font-sans italic text-muted-foreground mb-6 border-l-2 border-accent/30 pl-3">
+                    {pkg.note}
+                  </p>
+                )}
+
+                <div className="mt-auto">
+                  <button
+                    className={`w-full py-3.5 font-sans font-semibold text-xs tracking-widest uppercase rounded-sm transition-colors ${
+                      pkg.featured
+                        ? "bg-accent text-accent-foreground hover:bg-gold-dark"
+                        : "bg-primary text-primary-foreground hover:bg-navy-light"
+                    }`}
+                  >
+                    Book Now & Secure Draft
+                  </button>
+                </div>
               </motion.div>
             ))}
           </div>
@@ -165,7 +249,7 @@ const Services = () => {
 
         {/* Add-ons */}
         <section className="container mx-auto px-6">
-          <div className="max-w-2xl mx-auto">
+          <div className="max-w-3xl mx-auto">
             <motion.div
               className="text-center mb-10"
               initial={{ opacity: 0, y: 20 }}
@@ -174,29 +258,33 @@ const Services = () => {
               transition={{ duration: 0.6 }}
             >
               <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-4">
-                Enhance Your Experience
+                Available with Any Package
               </p>
               <h2 className="text-3xl font-serif font-light text-foreground">
-                Add-Ons
+                Optional Add-Ons
               </h2>
             </motion.div>
 
-            <div className="space-y-4">
+            <div className="grid md:grid-cols-2 gap-6">
               {addons.map((addon, i) => (
                 <motion.div
                   key={addon.name}
-                  className="flex items-center justify-between p-5 bg-muted rounded-sm border border-border"
-                  initial={{ opacity: 0, x: -20 }}
-                  whileInView={{ opacity: 1, x: 0 }}
+                  className="p-6 bg-muted rounded-sm border border-border"
+                  initial={{ opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true }}
                   transition={{ duration: 0.4, delay: i * 0.1 }}
                 >
-                  <span className="font-sans text-sm text-foreground font-medium">
+                  <p className="text-2xl mb-3">{addon.emoji}</p>
+                  <h3 className="font-sans text-sm font-semibold text-foreground mb-1">
                     {addon.name}
-                  </span>
-                  <span className="font-serif text-lg text-foreground font-semibold">
+                  </h3>
+                  <p className="font-serif text-lg text-foreground font-semibold mb-2">
                     {addon.price}
-                  </span>
+                  </p>
+                  <p className="text-sm font-sans text-muted-foreground leading-relaxed">
+                    {addon.description}
+                  </p>
                 </motion.div>
               ))}
             </div>
