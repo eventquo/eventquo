@@ -1,0 +1,108 @@
+import { useState, useEffect } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { X } from "lucide-react";
+import { toast } from "sonner";
+
+const LeadCapturePopup = () => {
+  const [open, setOpen] = useState(false);
+  const [form, setForm] = useState({ name: "", email: "", phone: "" });
+
+  useEffect(() => {
+    const dismissed = sessionStorage.getItem("lead-popup-dismissed");
+    if (!dismissed) {
+      const timer = setTimeout(() => setOpen(true), 3000);
+      return () => clearTimeout(timer);
+    }
+  }, []);
+
+  const handleClose = () => {
+    setOpen(false);
+    sessionStorage.setItem("lead-popup-dismissed", "true");
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    toast.success("You're subscribed! Check your inbox for your 50% discount.");
+    handleClose();
+  };
+
+  return (
+    <AnimatePresence>
+      {open && (
+        <motion.div
+          className="fixed inset-0 z-[100] flex items-center justify-center p-4"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+        >
+          <div className="absolute inset-0 bg-navy-dark/60 backdrop-blur-sm" onClick={handleClose} />
+          <motion.div
+            className="relative bg-background rounded-sm shadow-2xl max-w-md w-full p-8 md:p-10"
+            initial={{ opacity: 0, scale: 0.95, y: 20 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.95, y: 20 }}
+            transition={{ duration: 0.3 }}
+          >
+            <button
+              onClick={handleClose}
+              className="absolute top-4 right-4 text-muted-foreground hover:text-foreground transition-colors"
+              aria-label="Close"
+            >
+              <X size={20} />
+            </button>
+            <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-2">
+              Exclusive Offer
+            </p>
+            <h3 className="text-2xl md:text-3xl font-serif font-light text-foreground mb-2">
+              50% Off Your First Itinerary Draft
+            </h3>
+            <p className="text-muted-foreground font-sans text-sm mb-6">
+              Subscribe now and receive an exclusive discount on your first custom
+              Okanagan itinerary.
+            </p>
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <input
+                type="text"
+                placeholder="Your Name"
+                required
+                value={form.name}
+                onChange={(e) => setForm({ ...form, name: e.target.value })}
+                className="w-full px-4 py-3 bg-muted border border-border rounded-sm text-sm font-sans text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-accent"
+              />
+              <input
+                type="email"
+                placeholder="Email Address"
+                required
+                value={form.email}
+                onChange={(e) => setForm({ ...form, email: e.target.value })}
+                className="w-full px-4 py-3 bg-muted border border-border rounded-sm text-sm font-sans text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-accent"
+              />
+              <div>
+                <input
+                  type="tel"
+                  placeholder="Phone Number"
+                  required
+                  value={form.phone}
+                  onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                  className="w-full px-4 py-3 bg-muted border border-border rounded-sm text-sm font-sans text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-accent"
+                />
+                <p className="text-muted-foreground text-[10px] font-sans mt-1.5">
+                  By providing your phone number, you consent to receiving SMS
+                  updates about your itinerary.
+                </p>
+              </div>
+              <button
+                type="submit"
+                className="w-full py-3.5 bg-primary text-primary-foreground font-sans font-semibold text-xs tracking-widest uppercase rounded-sm hover:bg-navy-light transition-colors"
+              >
+                Claim My 50% Discount
+              </button>
+            </form>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+};
+
+export default LeadCapturePopup;
