@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
-import logoGold from "@/assets/logo-gold.jpg";
+import logoWhite from "@/assets/logo-white.png";
 import heroImage from "@/assets/hero-okanagan.jpg";
 
 const HeroSection = () => {
@@ -19,7 +19,7 @@ const HeroSection = () => {
 
       <div className="relative z-10 container mx-auto px-6 text-center">
         <motion.img
-          src={logoGold}
+          src={logoWhite}
           alt="The Itinerary Assistant - Handcrafted Escapes"
           className="mx-auto h-32 md:h-44 w-auto mb-10"
           initial={{ opacity: 0, y: -20 }}

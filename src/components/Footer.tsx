@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import logoGold from "@/assets/logo-gold.jpg";
+import logoWhite from "@/assets/logo-white.png";
 
 const Footer = () => {
   return (
@@ -7,7 +7,7 @@ const Footer = () => {
       <div className="container mx-auto px-6">
         <div className="flex flex-col items-center text-center">
           <img
-            src={logoGold}
+            src={logoWhite}
             alt="The Itinerary Assistant"
             className="h-20 w-auto mb-8"
           />
