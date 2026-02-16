@@ -14,16 +14,434 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      clients: {
+        Row: {
+          created_at: string
+          email: string | null
+          first_name: string
+          id: string
+          last_name: string
+          notes: string | null
+          phone: string | null
+          updated_at: string
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          email?: string | null
+          first_name: string
+          id?: string
+          last_name: string
+          notes?: string | null
+          phone?: string | null
+          updated_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          email?: string | null
+          first_name?: string
+          id?: string
+          last_name?: string
+          notes?: string | null
+          phone?: string | null
+          updated_at?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      itinerary_items: {
+        Row: {
+          category: Database["public"]["Enums"]["itinerary_category"]
+          confirmation_number: string | null
+          cost: number | null
+          created_at: string
+          description: string | null
+          end_time: string | null
+          id: string
+          item_date: string | null
+          location_address: string | null
+          location_lat: number | null
+          location_lng: number | null
+          location_name: string | null
+          notes: string | null
+          sort_order: number
+          start_time: string | null
+          title: string
+          trip_id: string
+          updated_at: string
+          vendor_id: string | null
+        }
+        Insert: {
+          category?: Database["public"]["Enums"]["itinerary_category"]
+          confirmation_number?: string | null
+          cost?: number | null
+          created_at?: string
+          description?: string | null
+          end_time?: string | null
+          id?: string
+          item_date?: string | null
+          location_address?: string | null
+          location_lat?: number | null
+          location_lng?: number | null
+          location_name?: string | null
+          notes?: string | null
+          sort_order?: number
+          start_time?: string | null
+          title: string
+          trip_id: string
+          updated_at?: string
+          vendor_id?: string | null
+        }
+        Update: {
+          category?: Database["public"]["Enums"]["itinerary_category"]
+          confirmation_number?: string | null
+          cost?: number | null
+          created_at?: string
+          description?: string | null
+          end_time?: string | null
+          id?: string
+          item_date?: string | null
+          location_address?: string | null
+          location_lat?: number | null
+          location_lng?: number | null
+          location_name?: string | null
+          notes?: string | null
+          sort_order?: number
+          start_time?: string | null
+          title?: string
+          trip_id?: string
+          updated_at?: string
+          vendor_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "itinerary_items_trip_id_fkey"
+            columns: ["trip_id"]
+            isOneToOne: false
+            referencedRelation: "trips"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "itinerary_items_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      payments: {
+        Row: {
+          amount: number
+          client_id: string
+          created_at: string
+          currency: string
+          id: string
+          package_type: string | null
+          status: Database["public"]["Enums"]["payment_status"]
+          stripe_session_id: string | null
+          trip_id: string | null
+        }
+        Insert: {
+          amount: number
+          client_id: string
+          created_at?: string
+          currency?: string
+          id?: string
+          package_type?: string | null
+          status?: Database["public"]["Enums"]["payment_status"]
+          stripe_session_id?: string | null
+          trip_id?: string | null
+        }
+        Update: {
+          amount?: number
+          client_id?: string
+          created_at?: string
+          currency?: string
+          id?: string
+          package_type?: string | null
+          status?: Database["public"]["Enums"]["payment_status"]
+          stripe_session_id?: string | null
+          trip_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payments_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payments_trip_id_fkey"
+            columns: ["trip_id"]
+            isOneToOne: false
+            referencedRelation: "trips"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          created_at: string
+          email: string | null
+          full_name: string | null
+          id: string
+          phone: string | null
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          email?: string | null
+          full_name?: string | null
+          id: string
+          phone?: string | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          email?: string | null
+          full_name?: string | null
+          id?: string
+          phone?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      trips: {
+        Row: {
+          client_id: string
+          created_at: string
+          destination: string | null
+          end_date: string | null
+          id: string
+          name: string
+          notes: string | null
+          package_type: string | null
+          start_date: string | null
+          status: Database["public"]["Enums"]["trip_status"]
+          updated_at: string
+        }
+        Insert: {
+          client_id: string
+          created_at?: string
+          destination?: string | null
+          end_date?: string | null
+          id?: string
+          name: string
+          notes?: string | null
+          package_type?: string | null
+          start_date?: string | null
+          status?: Database["public"]["Enums"]["trip_status"]
+          updated_at?: string
+        }
+        Update: {
+          client_id?: string
+          created_at?: string
+          destination?: string | null
+          end_date?: string | null
+          id?: string
+          name?: string
+          notes?: string | null
+          package_type?: string | null
+          start_date?: string | null
+          status?: Database["public"]["Enums"]["trip_status"]
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "trips_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_roles: {
+        Row: {
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
+      vendor_communications: {
+        Row: {
+          comm_date: string
+          comm_type: Database["public"]["Enums"]["comm_type"]
+          created_at: string
+          id: string
+          notes: string | null
+          subject: string | null
+          trip_id: string | null
+          user_id: string
+          vendor_id: string
+        }
+        Insert: {
+          comm_date?: string
+          comm_type?: Database["public"]["Enums"]["comm_type"]
+          created_at?: string
+          id?: string
+          notes?: string | null
+          subject?: string | null
+          trip_id?: string | null
+          user_id: string
+          vendor_id: string
+        }
+        Update: {
+          comm_date?: string
+          comm_type?: Database["public"]["Enums"]["comm_type"]
+          created_at?: string
+          id?: string
+          notes?: string | null
+          subject?: string | null
+          trip_id?: string | null
+          user_id?: string
+          vendor_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vendor_communications_trip_id_fkey"
+            columns: ["trip_id"]
+            isOneToOne: false
+            referencedRelation: "trips"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vendor_communications_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      vendor_files: {
+        Row: {
+          comm_id: string | null
+          created_at: string
+          file_name: string
+          file_path: string
+          id: string
+          uploaded_by: string
+          vendor_id: string
+        }
+        Insert: {
+          comm_id?: string | null
+          created_at?: string
+          file_name: string
+          file_path: string
+          id?: string
+          uploaded_by: string
+          vendor_id: string
+        }
+        Update: {
+          comm_id?: string | null
+          created_at?: string
+          file_name?: string
+          file_path?: string
+          id?: string
+          uploaded_by?: string
+          vendor_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vendor_files_comm_id_fkey"
+            columns: ["comm_id"]
+            isOneToOne: false
+            referencedRelation: "vendor_communications"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vendor_files_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      vendors: {
+        Row: {
+          category: string | null
+          created_at: string
+          email: string | null
+          id: string
+          name: string
+          notes: string | null
+          phone: string | null
+          updated_at: string
+          website: string | null
+        }
+        Insert: {
+          category?: string | null
+          created_at?: string
+          email?: string | null
+          id?: string
+          name: string
+          notes?: string | null
+          phone?: string | null
+          updated_at?: string
+          website?: string | null
+        }
+        Update: {
+          category?: string | null
+          created_at?: string
+          email?: string | null
+          id?: string
+          name?: string
+          notes?: string | null
+          phone?: string | null
+          updated_at?: string
+          website?: string | null
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      get_client_id_for_user: { Args: never; Returns: string }
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
+      is_admin: { Args: never; Returns: boolean }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "admin" | "client"
+      comm_type: "email" | "call" | "text" | "other"
+      itinerary_category:
+        | "dining"
+        | "activity"
+        | "transport"
+        | "accommodation"
+        | "other"
+      payment_status: "pending" | "paid" | "refunded" | "failed"
+      trip_status:
+        | "inquiry"
+        | "booked"
+        | "planning"
+        | "confirmed"
+        | "in_progress"
+        | "completed"
+        | "cancelled"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +568,26 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["admin", "client"],
+      comm_type: ["email", "call", "text", "other"],
+      itinerary_category: [
+        "dining",
+        "activity",
+        "transport",
+        "accommodation",
+        "other",
+      ],
+      payment_status: ["pending", "paid", "refunded", "failed"],
+      trip_status: [
+        "inquiry",
+        "booked",
+        "planning",
+        "confirmed",
+        "in_progress",
+        "completed",
+        "cancelled",
+      ],
+    },
   },
 } as const
