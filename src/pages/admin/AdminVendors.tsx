@@ -1,0 +1,201 @@
+import { useEffect, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Plus, Search, Trash2, ChevronDown, ChevronUp, Paperclip, MessageSquare } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { useAuth } from "@/hooks/useAuth";
+
+interface Vendor {
+  id: string;
+  name: string;
+  category: string | null;
+  phone: string | null;
+  email: string | null;
+  website: string | null;
+  notes: string | null;
+}
+
+interface VendorComm {
+  id: string;
+  comm_date: string;
+  comm_type: string;
+  subject: string | null;
+  notes: string | null;
+}
+
+const AdminVendors = () => {
+  const { user } = useAuth();
+  const [vendors, setVendors] = useState<Vendor[]>([]);
+  const [search, setSearch] = useState("");
+  const [showAdd, setShowAdd] = useState(false);
+  const [form, setForm] = useState({ name: "", category: "", phone: "", email: "", website: "", notes: "" });
+  const [saving, setSaving] = useState(false);
+  const [expanded, setExpanded] = useState<string | null>(null);
+  const [comms, setComms] = useState<VendorComm[]>([]);
+  const [showAddComm, setShowAddComm] = useState(false);
+  const [commForm, setCommForm] = useState({ comm_type: "email", subject: "", notes: "" });
+  const [loading, setLoading] = useState(true);
+
+  const fetchVendors = async () => {
+    setLoading(true);
+    const { data } = await supabase.from("vendors").select("*").order("name");
+    setVendors((data as Vendor[]) || []);
+    setLoading(false);
+  };
+
+  useEffect(() => { fetchVendors(); }, []);
+
+  const toggleExpand = async (id: string) => {
+    if (expanded === id) { setExpanded(null); return; }
+    setExpanded(id);
+    const { data } = await supabase.from("vendor_communications").select("id, comm_date, comm_type, subject, notes").eq("vendor_id", id).order("comm_date", { ascending: false });
+    setComms((data as VendorComm[]) || []);
+  };
+
+  const addVendor = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    await supabase.from("vendors").insert({
+      name: form.name.trim(),
+      category: form.category.trim() || null,
+      phone: form.phone.trim() || null,
+      email: form.email.trim() || null,
+      website: form.website.trim() || null,
+      notes: form.notes.trim() || null,
+    });
+    setSaving(false);
+    setShowAdd(false);
+    setForm({ name: "", category: "", phone: "", email: "", website: "", notes: "" });
+    fetchVendors();
+  };
+
+  const deleteVendor = async (id: string) => {
+    await supabase.from("vendors").delete().eq("id", id);
+    fetchVendors();
+  };
+
+  const addComm = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!expanded || !user) return;
+    await supabase.from("vendor_communications").insert({
+      vendor_id: expanded,
+      comm_type: commForm.comm_type as any,
+      subject: commForm.subject.trim() || null,
+      notes: commForm.notes.trim() || null,
+      user_id: user.id,
+    });
+    setShowAddComm(false);
+    setCommForm({ comm_type: "email", subject: "", notes: "" });
+    toggleExpand(expanded);
+  };
+
+  const filtered = vendors.filter((v) => v.name.toLowerCase().includes(search.toLowerCase()));
+
+  return (
+    <div>
+      <div className="flex items-center justify-between mb-6">
+        <h1 className="text-2xl font-serif font-medium text-foreground">Vendors</h1>
+        <Button onClick={() => setShowAdd(true)} size="sm" className="gap-2">
+          <Plus className="w-4 h-4" /> Add Vendor
+        </Button>
+      </div>
+
+      <div className="relative mb-4 max-w-sm">
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+        <Input placeholder="Search vendors…" value={search} onChange={(e) => setSearch(e.target.value)} className="pl-10" />
+      </div>
+
+      {loading ? <p className="text-muted-foreground text-sm">Loading…</p> : filtered.length === 0 ? (
+        <p className="text-muted-foreground text-sm">No vendors found.</p>
+      ) : (
+        <div className="space-y-3">
+          {filtered.map((v) => (
+            <div key={v.id} className="bg-background border border-border rounded-sm overflow-hidden">
+              <div className="p-4 flex items-start justify-between cursor-pointer" onClick={() => toggleExpand(v.id)}>
+                <div>
+                  <h3 className="font-sans font-medium text-foreground">{v.name}</h3>
+                  {v.category && <span className="text-xs text-accent font-sans">{v.category}</span>}
+                  <div className="text-sm text-muted-foreground mt-1 space-y-0.5">
+                    {v.email && <p>{v.email}</p>}
+                    {v.phone && <p>{v.phone}</p>}
+                    {v.website && <a href={v.website} target="_blank" rel="noopener noreferrer" className="hover:text-accent">{v.website}</a>}
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button onClick={(e) => { e.stopPropagation(); deleteVendor(v.id); }} className="text-muted-foreground hover:text-destructive">
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                  {expanded === v.id ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                </div>
+              </div>
+
+              {expanded === v.id && (
+                <div className="border-t border-border p-4 bg-muted/30">
+                  <div className="flex items-center justify-between mb-3">
+                    <h4 className="text-xs font-sans font-semibold tracking-widest uppercase text-muted-foreground">Communications</h4>
+                    <Button size="sm" variant="outline" onClick={() => setShowAddComm(true)} className="gap-1 text-xs">
+                      <MessageSquare className="w-3 h-3" /> Add Note
+                    </Button>
+                  </div>
+                  {comms.length === 0 ? (
+                    <p className="text-sm text-muted-foreground">No communications logged.</p>
+                  ) : (
+                    <div className="space-y-2">
+                      {comms.map((c) => (
+                        <div key={c.id} className="bg-background border border-border rounded-sm p-3">
+                          <div className="flex items-center gap-2 text-xs text-muted-foreground mb-1">
+                            <span className="font-semibold uppercase tracking-widest">{c.comm_type}</span>
+                            <span>{new Date(c.comm_date).toLocaleDateString()}</span>
+                          </div>
+                          {c.subject && <p className="font-sans font-medium text-sm text-foreground">{c.subject}</p>}
+                          {c.notes && <p className="text-sm text-muted-foreground mt-1">{c.notes}</p>}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Add Vendor Dialog */}
+      <Dialog open={showAdd} onOpenChange={setShowAdd}>
+        <DialogContent className="max-w-md">
+          <DialogHeader><DialogTitle className="font-serif">Add Vendor</DialogTitle></DialogHeader>
+          <form onSubmit={addVendor} className="space-y-3">
+            <Input placeholder="Name *" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+            <Input placeholder="Category" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} />
+            <Input type="email" placeholder="Email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
+            <Input placeholder="Phone" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
+            <Input placeholder="Website" value={form.website} onChange={(e) => setForm({ ...form, website: e.target.value })} />
+            <Input placeholder="Notes" value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
+            <Button type="submit" disabled={saving} className="w-full">{saving ? "Saving…" : "Add Vendor"}</Button>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Add Communication Dialog */}
+      <Dialog open={showAddComm} onOpenChange={setShowAddComm}>
+        <DialogContent className="max-w-md">
+          <DialogHeader><DialogTitle className="font-serif">Log Communication</DialogTitle></DialogHeader>
+          <form onSubmit={addComm} className="space-y-3">
+            <select value={commForm.comm_type} onChange={(e) => setCommForm({ ...commForm, comm_type: e.target.value })} className="w-full px-3 py-2 border border-input rounded-md text-sm bg-background">
+              <option value="email">Email</option>
+              <option value="call">Call</option>
+              <option value="text">Text</option>
+              <option value="other">Other</option>
+            </select>
+            <Input placeholder="Subject" value={commForm.subject} onChange={(e) => setCommForm({ ...commForm, subject: e.target.value })} />
+            <textarea placeholder="Notes" value={commForm.notes} onChange={(e) => setCommForm({ ...commForm, notes: e.target.value })} className="w-full px-3 py-2 border border-input rounded-md text-sm bg-background min-h-[100px]" />
+            <Button type="submit" className="w-full">Log Communication</Button>
+          </form>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+};
+
+export default AdminVendors;

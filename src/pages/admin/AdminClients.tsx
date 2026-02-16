@@ -1,0 +1,100 @@
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { supabase } from "@/integrations/supabase/client";
+import { Plus, Search } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import AddClientDialog from "@/components/admin/AddClientDialog";
+
+interface Client {
+  id: string;
+  first_name: string;
+  last_name: string;
+  email: string | null;
+  phone: string | null;
+  created_at: string;
+}
+
+const AdminClients = () => {
+  const [clients, setClients] = useState<Client[]>([]);
+  const [search, setSearch] = useState("");
+  const [showAdd, setShowAdd] = useState(false);
+  const [loading, setLoading] = useState(true);
+
+  const fetchClients = async () => {
+    setLoading(true);
+    const { data } = await supabase
+      .from("clients")
+      .select("id, first_name, last_name, email, phone, created_at")
+      .order("created_at", { ascending: false });
+    setClients((data as Client[]) || []);
+    setLoading(false);
+  };
+
+  useEffect(() => { fetchClients(); }, []);
+
+  const filtered = clients.filter((c) => {
+    const q = search.toLowerCase();
+    return (
+      c.first_name.toLowerCase().includes(q) ||
+      c.last_name.toLowerCase().includes(q) ||
+      (c.email?.toLowerCase().includes(q) ?? false)
+    );
+  });
+
+  return (
+    <div>
+      <div className="flex items-center justify-between mb-6">
+        <h1 className="text-2xl font-serif font-medium text-foreground">Clients</h1>
+        <Button onClick={() => setShowAdd(true)} size="sm" className="gap-2">
+          <Plus className="w-4 h-4" /> Add Client
+        </Button>
+      </div>
+
+      <div className="relative mb-4 max-w-sm">
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+        <Input
+          placeholder="Search clients…"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          className="pl-10"
+        />
+      </div>
+
+      {loading ? (
+        <p className="text-muted-foreground text-sm">Loading…</p>
+      ) : filtered.length === 0 ? (
+        <p className="text-muted-foreground text-sm">No clients found.</p>
+      ) : (
+        <div className="bg-background border border-border rounded-sm overflow-hidden">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b border-border bg-muted">
+                <th className="text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground">Name</th>
+                <th className="text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground hidden md:table-cell">Email</th>
+                <th className="text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground hidden md:table-cell">Phone</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filtered.map((c) => (
+                <tr key={c.id} className="border-b border-border last:border-0 hover:bg-muted/50 transition-colors">
+                  <td className="px-4 py-3">
+                    <Link to={`/admin/clients/${c.id}`} className="font-sans font-medium text-foreground hover:text-accent transition-colors">
+                      {c.first_name} {c.last_name}
+                    </Link>
+                  </td>
+                  <td className="px-4 py-3 text-muted-foreground hidden md:table-cell">{c.email || "—"}</td>
+                  <td className="px-4 py-3 text-muted-foreground hidden md:table-cell">{c.phone || "—"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      <AddClientDialog open={showAdd} onOpenChange={setShowAdd} onCreated={fetchClients} />
+    </div>
+  );
+};
+
+export default AdminClients;

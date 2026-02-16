@@ -1,11 +1,13 @@
 import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { Menu, X } from "lucide-react";
+import { Menu, X, User } from "lucide-react";
+import { useAuth } from "@/hooks/useAuth";
 import logoDark from "@/assets/logo-dark.jpg";
 
 const Navbar = () => {
   const [open, setOpen] = useState(false);
   const location = useLocation();
+  const { user } = useAuth();
 
   const links = [
     { to: "/", label: "Home" },
@@ -35,6 +37,13 @@ const Navbar = () => {
             className="ml-4 px-6 py-2.5 bg-primary text-primary-foreground text-xs font-sans font-semibold tracking-widest uppercase rounded-sm hover:bg-navy-light transition-colors"
           >
             Start Planning
+          </Link>
+          <Link
+            to={user ? "/dashboard" : "/auth"}
+            className="flex items-center gap-1.5 text-sm font-sans font-medium tracking-widest uppercase text-muted-foreground hover:text-accent transition-colors"
+          >
+            <User className="w-4 h-4" />
+            {user ? "Dashboard" : "Sign In"}
           </Link>
         </div>
         <button
