@@ -4,9 +4,21 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { HelmetProvider } from "react-helmet-async";
+import { AuthProvider } from "@/hooks/useAuth";
 import Index from "./pages/Index";
 import Services from "./pages/Services";
 import ThankYou from "./pages/ThankYou";
+import Auth from "./pages/Auth";
+import Dashboard from "./pages/Dashboard";
+import ClientTrips from "./pages/ClientTrips";
+import ClientTripDetail from "./pages/ClientTripDetail";
+import AdminLayout from "./components/admin/AdminLayout";
+import AdminClients from "./pages/admin/AdminClients";
+import AdminClientDetail from "./pages/admin/AdminClientDetail";
+import AdminTrips from "./pages/admin/AdminTrips";
+import AdminTripDetail from "./pages/admin/AdminTripDetail";
+import AdminVendors from "./pages/admin/AdminVendors";
+import AdminPayments from "./pages/admin/AdminPayments";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -18,12 +30,34 @@ const App = () => (
         <Toaster />
         <Sonner />
         <BrowserRouter>
-          <Routes>
-            <Route path="/" element={<Index />} />
-            <Route path="/services" element={<Services />} />
-            <Route path="/thank-you" element={<ThankYou />} />
-            <Route path="*" element={<NotFound />} />
-          </Routes>
+          <AuthProvider>
+            <Routes>
+              {/* Public pages */}
+              <Route path="/" element={<Index />} />
+              <Route path="/services" element={<Services />} />
+              <Route path="/thank-you" element={<ThankYou />} />
+              <Route path="/auth" element={<Auth />} />
+
+              {/* Dashboard redirect */}
+              <Route path="/dashboard" element={<Dashboard />} />
+
+              {/* Client portal */}
+              <Route path="/my-trips" element={<ClientTrips />} />
+              <Route path="/my-trips/:tripId" element={<ClientTripDetail />} />
+
+              {/* Admin CRM */}
+              <Route path="/admin" element={<AdminLayout />}>
+                <Route index element={<AdminClients />} />
+                <Route path="clients/:clientId" element={<AdminClientDetail />} />
+                <Route path="trips" element={<AdminTrips />} />
+                <Route path="trips/:tripId" element={<AdminTripDetail />} />
+                <Route path="vendors" element={<AdminVendors />} />
+                <Route path="payments" element={<AdminPayments />} />
+              </Route>
+
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </AuthProvider>
         </BrowserRouter>
       </TooltipProvider>
     </QueryClientProvider>

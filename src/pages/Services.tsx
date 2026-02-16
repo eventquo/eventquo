@@ -1,19 +1,21 @@
 import { Helmet } from "react-helmet-async";
 import { motion } from "framer-motion";
-import { Check, Star } from "lucide-react";
+import { Check, Star, Loader2 } from "lucide-react";
+import { useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 
 const packages = [
   {
+    id: "package-1",
     name: "Custom Itinerary",
     subtitle: "Planning Only",
     price: "$350",
     priceNote: "up to 2 days",
     badge: "Most Popular",
     featured: true,
-    description:
-      "Ideal for travellers who want expert guidance and local insight, with the freedom to book on their own.",
+    description: "Ideal for travellers who want expert guidance and local insight, with the freedom to book on their own.",
     features: [
       "Fully customized itinerary for up to 2 days",
       "Designed for a party of up to 4",
@@ -22,21 +24,18 @@ const packages = [
       "Timing guidance, travel flow, and local tips",
       "Backup ideas and weather-friendly alternatives",
     ],
-    extras: [
-      "Additional days: $95 per day",
-      "Additional guests: $15 per person",
-    ],
+    extras: ["Additional days: $95 per day", "Additional guests: $15 per person"],
     note: "No bookings or reservations are made on your behalf.",
   },
   {
+    id: "package-2",
     name: "Done-For-You Itinerary + Bookings",
     subtitle: null,
     price: "$500",
     priceNote: "up to 2 days",
     badge: null,
     featured: false,
-    description:
-      "For travellers who want everything organized, confirmed, and easy to manage.",
+    description: "For travellers who want everything organized, confirmed, and easy to manage.",
     features: [
       "Fully customized itinerary for up to 2 days",
       "Booking and reservation management for all selected activities",
@@ -47,22 +46,18 @@ const packages = [
       "Backup options and alternate recommendations",
       "Freedom to make changes if plans shift",
     ],
-    extras: [
-      "Additional days: $145 per day",
-      "Additional guests: $15 per person",
-      "15% booking management fee on all secured bookings",
-    ],
+    extras: ["Additional days: $145 per day", "Additional guests: $15 per person", "15% booking management fee on all secured bookings"],
     note: null,
   },
   {
+    id: "package-3",
     name: "The Big Bang Concierge",
     subtitle: "White-glove, on-call support",
     price: "$750",
     priceNote: "per day",
     badge: null,
     featured: false,
-    description:
-      "Designed for guests who want complete support and flexibility during their trip.",
+    description: "Designed for guests who want complete support and flexibility during their trip.",
     features: [
       "Personalized daily itinerary planning & real-time adjustments",
       "Booking and reservation management",
@@ -76,38 +71,40 @@ const packages = [
       "Vendor contact details",
       "Reference documentation for future visits",
     ],
-    extras: [
-      "No minimum or maximum number of days",
-      "15% booking management fee on all secured bookings",
-    ],
+    extras: ["No minimum or maximum number of days", "15% booking management fee on all secured bookings"],
     note: null,
   },
 ];
 
 const addons = [
-  {
-    emoji: "🏡",
-    name: "Accommodation Sourcing & Booking",
-    price: "$300 + 15% booking fee",
-    description: "Research, vetting, and booking of accommodations matched to group size, preferences, and budget.",
-  },
-  {
-    emoji: "🚗",
-    name: "Vehicle & Transportation Coordination",
-    price: "$300 + 15% booking fee",
-    description: "Full transportation logistics handled for your Okanagan stay.",
-  },
+  { id: "addon-accommodation", emoji: "🏡", name: "Accommodation Sourcing & Booking", price: "$300 + 15% booking fee", description: "Research, vetting, and booking of accommodations matched to group size, preferences, and budget." },
+  { id: "addon-transport", emoji: "🚗", name: "Vehicle & Transportation Coordination", price: "$300 + 15% booking fee", description: "Full transportation logistics handled for your Okanagan stay." },
 ];
 
 const Services = () => {
+  const [loadingId, setLoadingId] = useState<string | null>(null);
+
+  const handleBook = async (packageId: string) => {
+    setLoadingId(packageId);
+    try {
+      const { data, error } = await supabase.functions.invoke("create-payment", {
+        body: { packageId },
+      });
+      if (error) throw error;
+      if (data?.url) {
+        window.open(data.url, "_blank");
+      }
+    } catch (e) {
+      console.error("Payment error:", e);
+    }
+    setLoadingId(null);
+  };
+
   return (
     <>
       <Helmet>
         <title>Services & Packages | The Itinerary Assistant</title>
-        <meta
-          name="description"
-          content="Choose from our Okanagan travel concierge packages. Custom itineraries, full concierge experiences, and group event planning — all stress-free."
-        />
+        <meta name="description" content="Choose from our Okanagan travel concierge packages. Custom itineraries, full concierge experiences, and group event planning — all stress-free." />
       </Helmet>
 
       <Navbar />
@@ -115,20 +112,10 @@ const Services = () => {
       <main className="pt-28 pb-24">
         {/* Header */}
         <section className="container mx-auto px-6 text-center mb-16">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6 }}
-          >
-            <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-4">
-              Okanagan Concierge Services
-            </p>
-            <h1 className="text-4xl md:text-5xl font-serif font-light text-foreground leading-tight">
-              Find Your Perfect Okanagan Escape
-            </h1>
-            <p className="mt-4 text-muted-foreground font-sans max-w-xl mx-auto">
-              Thoughtfully planned. Locally curated. Stress-free.
-            </p>
+          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
+            <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-4">Okanagan Concierge Services</p>
+            <h1 className="text-4xl md:text-5xl font-serif font-light text-foreground leading-tight">Find Your Perfect Okanagan Escape</h1>
+            <p className="mt-4 text-muted-foreground font-sans max-w-xl mx-auto">Thoughtfully planned. Locally curated. Stress-free.</p>
           </motion.div>
         </section>
 
@@ -137,11 +124,9 @@ const Services = () => {
           <div className="grid lg:grid-cols-3 gap-8 max-w-6xl mx-auto items-start">
             {packages.map((pkg, i) => (
               <motion.div
-                key={pkg.name}
+                key={pkg.id}
                 className={`relative rounded-sm border flex flex-col p-8 md:p-10 ${
-                  pkg.featured
-                    ? "border-accent shadow-xl bg-background lg:scale-105 lg:-my-4 z-10"
-                    : "border-border bg-background shadow-sm"
+                  pkg.featured ? "border-accent shadow-xl bg-background lg:scale-105 lg:-my-4 z-10" : "border-border bg-background shadow-sm"
                 }`}
                 initial={{ opacity: 0, y: 30 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -150,95 +135,58 @@ const Services = () => {
                 {pkg.badge && (
                   <div className="absolute -top-3 left-1/2 -translate-x-1/2">
                     <span className="inline-flex items-center gap-1.5 px-4 py-1 bg-accent text-accent-foreground font-sans text-[10px] font-bold tracking-widest uppercase rounded-full whitespace-nowrap">
-                      <Star className="w-3 h-3" />
-                      {pkg.badge}
+                      <Star className="w-3 h-3" /> {pkg.badge}
                     </span>
                   </div>
                 )}
-
                 <div>
-                  <p className="text-accent font-sans text-[10px] tracking-[0.3em] uppercase mb-1">
-                    ✨ Package {i + 1}
-                  </p>
-                  <h3 className="text-2xl font-serif font-medium text-foreground mb-1">
-                    {pkg.name}
-                  </h3>
-                  {pkg.subtitle && (
-                    <p className="text-muted-foreground font-sans text-xs italic mb-3">
-                      {pkg.subtitle}
-                    </p>
-                  )}
-                  <p className="text-muted-foreground font-sans text-sm mb-6">
-                    {pkg.description}
-                  </p>
+                  <p className="text-accent font-sans text-[10px] tracking-[0.3em] uppercase mb-1">✨ Package {i + 1}</p>
+                  <h3 className="text-2xl font-serif font-medium text-foreground mb-1">{pkg.name}</h3>
+                  {pkg.subtitle && <p className="text-muted-foreground font-sans text-xs italic mb-3">{pkg.subtitle}</p>}
+                  <p className="text-muted-foreground font-sans text-sm mb-6">{pkg.description}</p>
                 </div>
-
                 <div className="mb-6">
-                  <span className="text-4xl font-serif font-semibold text-foreground">
-                    {pkg.price}
-                  </span>
-                  <span className="text-muted-foreground font-sans text-sm ml-2">
-                    — {pkg.priceNote}
-                  </span>
+                  <span className="text-4xl font-serif font-semibold text-foreground">{pkg.price}</span>
+                  <span className="text-muted-foreground font-sans text-sm ml-2">— {pkg.priceNote}</span>
                 </div>
-
-                <p className="text-xs font-sans font-semibold tracking-widest uppercase text-foreground mb-3">
-                  Includes
-                </p>
+                <p className="text-xs font-sans font-semibold tracking-widest uppercase text-foreground mb-3">Includes</p>
                 <ul className="space-y-2.5 mb-6">
                   {pkg.features.map((f) => (
                     <li key={f} className="flex items-start gap-3">
                       <Check className="w-4 h-4 text-accent shrink-0 mt-0.5" />
-                      <span className="text-sm font-sans text-muted-foreground">
-                        {f}
-                      </span>
+                      <span className="text-sm font-sans text-muted-foreground">{f}</span>
                     </li>
                   ))}
                 </ul>
-
                 {"postTrip" in pkg && pkg.postTrip && (
                   <>
-                    <p className="text-xs font-sans font-semibold tracking-widest uppercase text-foreground mb-3">
-                      Post-Trip Documentation
-                    </p>
+                    <p className="text-xs font-sans font-semibold tracking-widest uppercase text-foreground mb-3">Post-Trip Documentation</p>
                     <ul className="space-y-2.5 mb-6">
                       {pkg.postTrip.map((f) => (
                         <li key={f} className="flex items-start gap-3">
                           <Check className="w-4 h-4 text-accent shrink-0 mt-0.5" />
-                          <span className="text-sm font-sans text-muted-foreground">
-                            {f}
-                          </span>
+                          <span className="text-sm font-sans text-muted-foreground">{f}</span>
                         </li>
                       ))}
                     </ul>
                   </>
                 )}
-
-                <p className="text-xs font-sans font-semibold tracking-widest uppercase text-foreground mb-3">
-                  Additional Pricing
-                </p>
+                <p className="text-xs font-sans font-semibold tracking-widest uppercase text-foreground mb-3">Additional Pricing</p>
                 <ul className="space-y-1.5 mb-6">
                   {pkg.extras.map((e) => (
-                    <li key={e} className="text-sm font-sans text-muted-foreground">
-                      • {e}
-                    </li>
+                    <li key={e} className="text-sm font-sans text-muted-foreground">• {e}</li>
                   ))}
                 </ul>
-
-                {pkg.note && (
-                  <p className="text-xs font-sans italic text-muted-foreground mb-6 border-l-2 border-accent/30 pl-3">
-                    {pkg.note}
-                  </p>
-                )}
-
+                {pkg.note && <p className="text-xs font-sans italic text-muted-foreground mb-6 border-l-2 border-accent/30 pl-3">{pkg.note}</p>}
                 <div className="mt-auto">
                   <button
-                    className={`w-full py-3.5 font-sans font-semibold text-xs tracking-widest uppercase rounded-sm transition-colors ${
-                      pkg.featured
-                        ? "bg-accent text-accent-foreground hover:bg-gold-dark"
-                        : "bg-primary text-primary-foreground hover:bg-navy-light"
+                    onClick={() => handleBook(pkg.id)}
+                    disabled={loadingId === pkg.id}
+                    className={`w-full py-3.5 font-sans font-semibold text-xs tracking-widest uppercase rounded-sm transition-colors flex items-center justify-center gap-2 disabled:opacity-50 ${
+                      pkg.featured ? "bg-accent text-accent-foreground hover:bg-gold-dark" : "bg-primary text-primary-foreground hover:bg-navy-light"
                     }`}
                   >
+                    {loadingId === pkg.id && <Loader2 className="w-4 h-4 animate-spin" />}
                     Book Now & Secure Draft
                   </button>
                 </div>
@@ -250,25 +198,14 @@ const Services = () => {
         {/* Add-ons */}
         <section className="container mx-auto px-6">
           <div className="max-w-3xl mx-auto">
-            <motion.div
-              className="text-center mb-10"
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.6 }}
-            >
-              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-4">
-                Available with Any Package
-              </p>
-              <h2 className="text-3xl font-serif font-light text-foreground">
-                Optional Add-Ons
-              </h2>
+            <motion.div className="text-center mb-10" initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.6 }}>
+              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-4">Available with Any Package</p>
+              <h2 className="text-3xl font-serif font-light text-foreground">Optional Add-Ons</h2>
             </motion.div>
-
             <div className="grid md:grid-cols-2 gap-6">
               {addons.map((addon, i) => (
                 <motion.div
-                  key={addon.name}
+                  key={addon.id}
                   className="p-6 bg-muted rounded-sm border border-border"
                   initial={{ opacity: 0, y: 20 }}
                   whileInView={{ opacity: 1, y: 0 }}
@@ -276,15 +213,17 @@ const Services = () => {
                   transition={{ duration: 0.4, delay: i * 0.1 }}
                 >
                   <p className="text-2xl mb-3">{addon.emoji}</p>
-                  <h3 className="font-sans text-sm font-semibold text-foreground mb-1">
-                    {addon.name}
-                  </h3>
-                  <p className="font-serif text-lg text-foreground font-semibold mb-2">
-                    {addon.price}
-                  </p>
-                  <p className="text-sm font-sans text-muted-foreground leading-relaxed">
-                    {addon.description}
-                  </p>
+                  <h3 className="font-sans text-sm font-semibold text-foreground mb-1">{addon.name}</h3>
+                  <p className="font-serif text-lg text-foreground font-semibold mb-2">{addon.price}</p>
+                  <p className="text-sm font-sans text-muted-foreground leading-relaxed mb-4">{addon.description}</p>
+                  <button
+                    onClick={() => handleBook(addon.id)}
+                    disabled={loadingId === addon.id}
+                    className="w-full py-2.5 bg-primary text-primary-foreground font-sans font-semibold text-xs tracking-widest uppercase rounded-sm hover:bg-navy-light transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
+                  >
+                    {loadingId === addon.id && <Loader2 className="w-4 h-4 animate-spin" />}
+                    Add to Booking
+                  </button>
                 </motion.div>
               ))}
             </div>

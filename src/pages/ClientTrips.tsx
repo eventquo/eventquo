@@ -1,0 +1,96 @@
+import { useEffect, useState } from "react";
+import { Helmet } from "react-helmet-async";
+import { Link } from "react-router-dom";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
+import { MapPin, Calendar, LogOut } from "lucide-react";
+import { Navigate } from "react-router-dom";
+import Navbar from "@/components/Navbar";
+import Footer from "@/components/Footer";
+
+interface Trip {
+  id: string;
+  name: string;
+  destination: string | null;
+  start_date: string | null;
+  end_date: string | null;
+  status: string;
+}
+
+const ClientTrips = () => {
+  const { user, loading, signOut } = useAuth();
+  const [trips, setTrips] = useState<Trip[]>([]);
+  const [fetching, setFetching] = useState(true);
+
+  useEffect(() => {
+    if (!user) return;
+    const fetch = async () => {
+      const { data } = await supabase.from("trips").select("*").order("start_date", { ascending: false });
+      setTrips((data as Trip[]) || []);
+      setFetching(false);
+    };
+    fetch();
+  }, [user]);
+
+  if (loading) return null;
+  if (!user) return <Navigate to="/auth" replace />;
+
+  return (
+    <>
+      <Helmet>
+        <title>My Trips | The Itinerary Assistant</title>
+        <meta name="robots" content="noindex" />
+      </Helmet>
+      <Navbar />
+      <main className="pt-28 pb-24 min-h-screen bg-cream">
+        <div className="container mx-auto px-6">
+          <div className="flex items-center justify-between mb-8">
+            <h1 className="text-3xl font-serif font-medium text-foreground">My Trips</h1>
+            <button onClick={signOut} className="text-sm text-muted-foreground hover:text-foreground flex items-center gap-1 font-sans">
+              <LogOut className="w-4 h-4" /> Sign Out
+            </button>
+          </div>
+
+          {fetching ? (
+            <p className="text-muted-foreground text-sm">Loading your trips…</p>
+          ) : trips.length === 0 ? (
+            <div className="text-center py-16">
+              <p className="text-muted-foreground font-sans mb-4">You don't have any trips yet.</p>
+              <Link to="/services" className="inline-block px-6 py-3 bg-primary text-primary-foreground font-sans font-semibold text-xs tracking-widest uppercase rounded-sm hover:bg-navy-light transition-colors">
+                Browse Packages
+              </Link>
+            </div>
+          ) : (
+            <div className="grid md:grid-cols-2 gap-6">
+              {trips.map((trip) => (
+                <Link
+                  key={trip.id}
+                  to={`/my-trips/${trip.id}`}
+                  className="bg-background border border-border rounded-sm p-6 hover:border-accent transition-colors block"
+                >
+                  <h3 className="text-xl font-serif font-medium text-foreground mb-2">{trip.name}</h3>
+                  {trip.destination && (
+                    <p className="text-sm text-muted-foreground flex items-center gap-1">
+                      <MapPin className="w-3 h-3" /> {trip.destination}
+                    </p>
+                  )}
+                  {trip.start_date && (
+                    <p className="text-sm text-muted-foreground flex items-center gap-1 mt-1">
+                      <Calendar className="w-3 h-3" /> {trip.start_date}{trip.end_date ? ` — ${trip.end_date}` : ""}
+                    </p>
+                  )}
+                  <span className="inline-block mt-3 text-xs font-sans font-semibold tracking-widest uppercase px-3 py-1 bg-muted rounded-full text-muted-foreground">
+                    {trip.status.replace("_", " ")}
+                  </span>
+                </Link>
+              ))}
+            </div>
+          )}
+        </div>
+      </main>
+      <Footer />
+    </>
+  );
+};
+
+export default ClientTrips;

@@ -1,0 +1,95 @@
+import { Link, Outlet, useLocation, Navigate } from "react-router-dom";
+import { useAuth } from "@/hooks/useAuth";
+import {
+  Users, Map, Building2, CreditCard, LogOut, Home, Menu, X,
+} from "lucide-react";
+import { useState } from "react";
+import logoDark from "@/assets/logo-dark.jpg";
+
+const navItems = [
+  { to: "/admin", icon: Users, label: "Clients", end: true },
+  { to: "/admin/trips", icon: Map, label: "Trips" },
+  { to: "/admin/vendors", icon: Building2, label: "Vendors" },
+  { to: "/admin/payments", icon: CreditCard, label: "Payments" },
+];
+
+const AdminLayout = () => {
+  const { role, loading, signOut } = useAuth();
+  const location = useLocation();
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  if (loading) return <div className="min-h-screen flex items-center justify-center text-muted-foreground">Loading…</div>;
+  if (role !== "admin") return <Navigate to="/dashboard" replace />;
+
+  return (
+    <div className="min-h-screen flex bg-muted">
+      {/* Sidebar */}
+      <aside
+        className={`fixed inset-y-0 left-0 z-50 w-64 bg-primary text-primary-foreground flex flex-col transition-transform lg:translate-x-0 ${
+          sidebarOpen ? "translate-x-0" : "-translate-x-full"
+        } lg:static`}
+      >
+        <div className="p-6 border-b border-navy-light">
+          <img src={logoDark} alt="Logo" className="h-10 w-auto invert brightness-200" />
+          <p className="text-xs font-sans tracking-widest uppercase mt-2 opacity-60">Admin CRM</p>
+        </div>
+        <nav className="flex-1 py-4 space-y-1 px-3">
+          {navItems.map((item) => {
+            const active = item.end
+              ? location.pathname === item.to
+              : location.pathname.startsWith(item.to);
+            return (
+              <Link
+                key={item.to}
+                to={item.to}
+                onClick={() => setSidebarOpen(false)}
+                className={`flex items-center gap-3 px-4 py-2.5 rounded-sm text-sm font-sans transition-colors ${
+                  active
+                    ? "bg-navy-light text-accent"
+                    : "text-primary-foreground/70 hover:bg-navy-light hover:text-primary-foreground"
+                }`}
+              >
+                <item.icon className="w-4 h-4" />
+                {item.label}
+              </Link>
+            );
+          })}
+        </nav>
+        <div className="p-3 border-t border-navy-light space-y-1">
+          <Link
+            to="/"
+            className="flex items-center gap-3 px-4 py-2.5 rounded-sm text-sm font-sans text-primary-foreground/70 hover:bg-navy-light hover:text-primary-foreground transition-colors"
+          >
+            <Home className="w-4 h-4" /> View Website
+          </Link>
+          <button
+            onClick={signOut}
+            className="flex items-center gap-3 px-4 py-2.5 rounded-sm text-sm font-sans text-primary-foreground/70 hover:bg-navy-light hover:text-primary-foreground transition-colors w-full"
+          >
+            <LogOut className="w-4 h-4" /> Sign Out
+          </button>
+        </div>
+      </aside>
+
+      {/* Overlay */}
+      {sidebarOpen && (
+        <div className="fixed inset-0 bg-black/50 z-40 lg:hidden" onClick={() => setSidebarOpen(false)} />
+      )}
+
+      {/* Main */}
+      <div className="flex-1 flex flex-col min-h-screen">
+        <header className="bg-background border-b border-border px-6 py-4 flex items-center gap-4 lg:hidden">
+          <button onClick={() => setSidebarOpen(true)}>
+            <Menu className="w-5 h-5" />
+          </button>
+          <span className="font-sans text-sm font-semibold tracking-widest uppercase">Admin</span>
+        </header>
+        <main className="flex-1 p-6 lg:p-8 overflow-auto">
+          <Outlet />
+        </main>
+      </div>
+    </div>
+  );
+};
+
+export default AdminLayout;
