@@ -3,7 +3,7 @@ import { useParams, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { ArrowLeft, Plus, MapPin, Clock, Trash2, ExternalLink } from "lucide-react";
+import { ArrowLeft, Plus, MapPin, Clock, Trash2, ExternalLink, Pencil } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 interface Trip {
@@ -42,12 +42,14 @@ const AdminTripDetail = () => {
   const [trip, setTrip] = useState<Trip | null>(null);
   const [items, setItems] = useState<ItineraryItem[]>([]);
   const [showAdd, setShowAdd] = useState(false);
-  const [form, setForm] = useState({
+  const [editingItem, setEditingItem] = useState<ItineraryItem | null>(null);
+  const emptyForm = {
     title: "", item_date: "", start_time: "", end_time: "",
     description: "", location_name: "", location_address: "",
     location_lat: "", location_lng: "", category: "activity",
     confirmation_number: "", cost: "", notes: "",
-  });
+  };
+  const [form, setForm] = useState(emptyForm);
   const [saving, setSaving] = useState(false);
 
   const fetchData = async () => {
@@ -82,7 +84,51 @@ const AdminTripDetail = () => {
     });
     setSaving(false);
     setShowAdd(false);
-    setForm({ title: "", item_date: "", start_time: "", end_time: "", description: "", location_name: "", location_address: "", location_lat: "", location_lng: "", category: "activity", confirmation_number: "", cost: "", notes: "" });
+    setForm(emptyForm);
+    fetchData();
+  };
+
+  const openEdit = (item: ItineraryItem) => {
+    setEditingItem(item);
+    setForm({
+      title: item.title,
+      item_date: item.item_date || "",
+      start_time: item.start_time?.slice(0, 5) || "",
+      end_time: item.end_time?.slice(0, 5) || "",
+      description: item.description || "",
+      location_name: item.location_name || "",
+      location_address: item.location_address || "",
+      location_lat: item.location_lat?.toString() || "",
+      location_lng: item.location_lng?.toString() || "",
+      category: item.category,
+      confirmation_number: item.confirmation_number || "",
+      cost: item.cost?.toString() || "",
+      notes: item.notes || "",
+    });
+  };
+
+  const updateItem = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingItem) return;
+    setSaving(true);
+    await supabase.from("itinerary_items").update({
+      title: form.title.trim(),
+      item_date: form.item_date || null,
+      start_time: form.start_time || null,
+      end_time: form.end_time || null,
+      description: form.description.trim() || null,
+      location_name: form.location_name.trim() || null,
+      location_address: form.location_address.trim() || null,
+      location_lat: form.location_lat ? parseFloat(form.location_lat) : null,
+      location_lng: form.location_lng ? parseFloat(form.location_lng) : null,
+      category: form.category as any,
+      confirmation_number: form.confirmation_number.trim() || null,
+      cost: form.cost ? parseFloat(form.cost) : null,
+      notes: form.notes.trim() || null,
+    }).eq("id", editingItem.id);
+    setSaving(false);
+    setEditingItem(null);
+    setForm(emptyForm);
     fetchData();
   };
 
@@ -193,9 +239,14 @@ const AdminTripDetail = () => {
                         {item.confirmation_number && <p className="text-xs text-muted-foreground mt-1">Conf: {item.confirmation_number}</p>}
                         {item.cost && <p className="text-xs text-accent mt-0.5">${Number(item.cost).toFixed(2)}</p>}
                       </div>
-                      <button onClick={() => deleteItem(item.id)} className="text-muted-foreground hover:text-destructive transition-colors">
-                        <Trash2 className="w-4 h-4" />
-                      </button>
+                      <div className="flex flex-col gap-2">
+                        <button onClick={() => openEdit(item)} className="text-muted-foreground hover:text-accent transition-colors">
+                          <Pencil className="w-4 h-4" />
+                        </button>
+                        <button onClick={() => deleteItem(item.id)} className="text-muted-foreground hover:text-destructive transition-colors">
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
                     </div>
                   );
                 })}
@@ -244,6 +295,50 @@ const AdminTripDetail = () => {
             <Input placeholder="Notes" value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
             <Button type="submit" disabled={saving} className="w-full">
               {saving ? "Saving…" : "Add Item"}
+            </Button>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit Item Dialog */}
+      <Dialog open={!!editingItem} onOpenChange={(open) => { if (!open) { setEditingItem(null); setForm(emptyForm); } }}>
+        <DialogContent className="max-w-lg max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="font-serif">Edit Itinerary Item</DialogTitle>
+          </DialogHeader>
+          <form onSubmit={updateItem} className="space-y-3">
+            <Input placeholder="Title *" required value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
+            <div className="grid grid-cols-3 gap-2">
+              <div>
+                <label className="text-xs text-muted-foreground mb-1 block">Date</label>
+                <Input type="date" value={form.item_date} onChange={(e) => setForm({ ...form, item_date: e.target.value })} />
+              </div>
+              <div>
+                <label className="text-xs text-muted-foreground mb-1 block">Start</label>
+                <Input type="time" value={form.start_time} onChange={(e) => setForm({ ...form, start_time: e.target.value })} />
+              </div>
+              <div>
+                <label className="text-xs text-muted-foreground mb-1 block">End</label>
+                <Input type="time" value={form.end_time} onChange={(e) => setForm({ ...form, end_time: e.target.value })} />
+              </div>
+            </div>
+            <select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} className="w-full px-3 py-2 border border-input rounded-md text-sm bg-background">
+              {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
+            </select>
+            <Input placeholder="Description" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
+            <Input placeholder="Location name" value={form.location_name} onChange={(e) => setForm({ ...form, location_name: e.target.value })} />
+            <Input placeholder="Address" value={form.location_address} onChange={(e) => setForm({ ...form, location_address: e.target.value })} />
+            <div className="grid grid-cols-2 gap-2">
+              <Input placeholder="Latitude" type="number" step="any" value={form.location_lat} onChange={(e) => setForm({ ...form, location_lat: e.target.value })} />
+              <Input placeholder="Longitude" type="number" step="any" value={form.location_lng} onChange={(e) => setForm({ ...form, location_lng: e.target.value })} />
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <Input placeholder="Confirmation #" value={form.confirmation_number} onChange={(e) => setForm({ ...form, confirmation_number: e.target.value })} />
+              <Input placeholder="Cost" type="number" step="0.01" value={form.cost} onChange={(e) => setForm({ ...form, cost: e.target.value })} />
+            </div>
+            <Input placeholder="Notes" value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
+            <Button type="submit" disabled={saving} className="w-full">
+              {saving ? "Saving…" : "Save Changes"}
             </Button>
           </form>
         </DialogContent>
