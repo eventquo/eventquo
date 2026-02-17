@@ -1,8 +1,9 @@
 import { useEffect, useState, useMemo } from "react";
-import { useParams, Navigate } from "react-router-dom";
+import { useParams, Navigate, useSearchParams } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { toast } from "sonner";
 import { MapPin, Clock, ExternalLink, Download, Loader2, Bell, AlertTriangle, RefreshCw, Info, Paperclip, CalendarDays, Plus, ArrowDown, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -89,10 +90,28 @@ const ADD_ONS = [
   { id: "transportation", label: "Transportation Sourcing", price: 300, description: "We'll arrange all ground transport, transfers, and rentals." },
 ];
 
-const AddOnsDialog = ({ trigger }: { trigger: React.ReactNode }) => {
+const AddOnsDialog = ({ trigger, tripId }: { trigger: React.ReactNode; tripId: string }) => {
   const [selected, setSelected] = useState<string[]>([]);
+  const [loading, setLoading] = useState(false);
   const toggle = (id: string) => setSelected((s) => s.includes(id) ? s.filter((x) => x !== id) : [...s, id]);
   const total = ADD_ONS.filter((a) => selected.includes(a.id)).reduce((s, a) => s + a.price, 0);
+
+  const handleCheckout = async () => {
+    setLoading(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("create-addon-checkout", {
+        body: { addonIds: selected, tripId },
+      });
+      if (error) throw error;
+      if (data?.url) {
+        window.location.href = data.url;
+      }
+    } catch (e: any) {
+      console.error("Checkout error:", e);
+      toast.error("Something went wrong. Please try again.");
+    }
+    setLoading(false);
+  };
 
   return (
     <Dialog>
@@ -131,8 +150,13 @@ const AddOnsDialog = ({ trigger }: { trigger: React.ReactNode }) => {
               <span className="text-sm font-sans font-semibold text-foreground">Total</span>
               <span className="text-lg font-semibold text-accent">${total} CAD</span>
             </div>
-            <Button className="w-full bg-accent text-accent-foreground hover:bg-accent/90 font-sans font-semibold text-xs tracking-widest uppercase">
-              Request Add-ons
+            <Button
+              onClick={handleCheckout}
+              disabled={loading}
+              className="w-full bg-accent text-accent-foreground hover:bg-accent/90 font-sans font-semibold text-xs tracking-widest uppercase"
+            >
+              {loading ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
+              {loading ? "Redirecting to checkout…" : "Proceed to Payment"}
             </Button>
           </div>
         )}
@@ -143,6 +167,7 @@ const AddOnsDialog = ({ trigger }: { trigger: React.ReactNode }) => {
 
 const ClientTripDetail = () => {
   const { tripId } = useParams();
+  const [searchParams] = useSearchParams();
   const { user, loading } = useAuth();
   const [trip, setTrip] = useState<Trip | null>(null);
   const [items, setItems] = useState<ItineraryItem[]>([]);
@@ -151,6 +176,15 @@ const ClientTripDetail = () => {
   const [generating, setGenerating] = useState(false);
 
   const countdown = useCountdown(trip?.start_date ?? null);
+
+  // Show success toast if returning from add-on checkout
+  useEffect(() => {
+    if (searchParams.get("addon_success") === "true") {
+      toast.success("Add-ons purchased successfully! Your planner will be in touch.");
+      // Clean up URL
+      window.history.replaceState({}, "", window.location.pathname);
+    }
+  }, [searchParams]);
 
   useEffect(() => {
     if (!tripId) return;
@@ -304,6 +338,7 @@ const ClientTripDetail = () => {
                 <ArrowDown className="w-4 h-4" /> View My Itinerary
               </a>
               <AddOnsDialog
+                tripId={tripId!}
                 trigger={
                   <button className="inline-flex items-center gap-2 px-6 py-3 bg-white/10 backdrop-blur-sm border border-white/30 text-white font-sans font-semibold text-xs tracking-widest uppercase rounded-sm hover:bg-white/20 transition-colors">
                     <Plus className="w-4 h-4" /> Add-ons
@@ -509,6 +544,7 @@ const ClientTripDetail = () => {
               <h3 className="text-2xl font-serif font-medium text-primary-foreground mb-2">Want to enhance your trip?</h3>
               <p className="text-sm text-primary-foreground/70 font-sans mb-6">Add accommodation sourcing, transportation, or upgrade your package.</p>
               <AddOnsDialog
+                tripId={tripId!}
                 trigger={
                   <button className="inline-flex items-center gap-2 px-8 py-3 bg-[hsl(var(--gold))] text-[hsl(var(--navy-dark))] font-sans font-semibold text-xs tracking-widest uppercase rounded-sm hover:bg-[hsl(var(--gold-light))] transition-colors">
                     <Plus className="w-4 h-4" /> Add-ons
