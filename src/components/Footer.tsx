@@ -12,18 +12,9 @@ const Footer = () => {
             className="h-20 w-auto mb-8"
           />
           <div className="flex gap-8 mb-8">
-            <Link
-              to="/"
-              className="text-gold-light/70 font-sans text-xs tracking-widest uppercase hover:text-gold transition-colors"
-            >
-              Home
-            </Link>
-            <Link
-              to="/services"
-              className="text-gold-light/70 font-sans text-xs tracking-widest uppercase hover:text-gold transition-colors"
-            >
-              Services
-            </Link>
+            <Link to="/" className="text-gold-light/70 font-sans text-xs tracking-widest uppercase hover:text-gold transition-colors">Home</Link>
+            <Link to="/services" className="text-gold-light/70 font-sans text-xs tracking-widest uppercase hover:text-gold transition-colors">Services</Link>
+            <Link to="/contact" className="text-gold-light/70 font-sans text-xs tracking-widest uppercase hover:text-gold transition-colors">Contact</Link>
           </div>
           <div className="w-16 h-px bg-gold/20 mb-8" />
           <p className="text-gold-light/40 font-sans text-xs tracking-wider">

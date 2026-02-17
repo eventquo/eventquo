@@ -22,9 +22,21 @@ serve(async (req) => {
   }
 
   try {
-    const { packageId, quantity = 1 } = await req.json();
+    const { packageId, addonIds = [] } = await req.json();
     const priceId = PRICE_MAP[packageId];
     if (!priceId) throw new Error("Invalid package selected");
+
+    // Build line items: package + optional addons
+    const lineItems: { price: string; quantity: number }[] = [
+      { price: priceId, quantity: 1 },
+    ];
+
+    for (const addonId of addonIds) {
+      const addonPrice = PRICE_MAP[addonId];
+      if (addonPrice) {
+        lineItems.push({ price: addonPrice, quantity: 1 });
+      }
+    }
 
     const supabaseClient = createClient(
       Deno.env.get("SUPABASE_URL") ?? "",
@@ -60,11 +72,11 @@ serve(async (req) => {
     const session = await stripe.checkout.sessions.create({
       customer: customerId,
       customer_email: customerId ? undefined : customerEmail,
-      line_items: [{ price: priceId, quantity }],
+      line_items: lineItems,
       mode: "payment",
       success_url: `${origin}/thank-you?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${origin}/services`,
-      metadata: { package_id: packageId },
+      metadata: { package_id: packageId, addon_ids: addonIds.join(",") },
     });
 
     return new Response(JSON.stringify({ url: session.url }), {
