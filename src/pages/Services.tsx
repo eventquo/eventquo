@@ -5,6 +5,7 @@ import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import ContactForm from "@/components/ContactForm";
 
 const packages = [
   {
@@ -231,6 +232,7 @@ const Services = () => {
         </section>
       </main>
 
+      <ContactForm />
       <Footer />
     </>
   );
