@@ -272,8 +272,8 @@ const ClientTripDetail = () => {
           className="absolute inset-0 bg-cover bg-center"
           style={{ backgroundImage: `url(${tripHeroBg})` }}
         />
-        <div className="absolute inset-0 bg-[hsl(var(--navy-dark))/0.55]" />
-        <div className="absolute inset-0 bg-gradient-to-t from-[hsl(var(--navy-dark))] via-[hsl(var(--navy-dark))/0.4] to-transparent" />
+        <div className="absolute inset-0 bg-navy-dark/55" />
+        <div className="absolute inset-0 bg-gradient-to-t from-navy-dark via-navy-dark/40 to-transparent" />
 
         <div className="relative z-10 container mx-auto px-6 pb-12 max-w-4xl">
           <motion.div
