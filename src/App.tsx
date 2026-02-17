@@ -20,6 +20,7 @@ import AdminTrips from "./pages/admin/AdminTrips";
 import AdminTripDetail from "./pages/admin/AdminTripDetail";
 import AdminVendors from "./pages/admin/AdminVendors";
 import AdminPayments from "./pages/admin/AdminPayments";
+import AdminDashboard from "./pages/admin/AdminDashboard";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -49,7 +50,8 @@ const App = () => (
 
               {/* Admin CRM */}
               <Route path="/admin" element={<AdminLayout />}>
-                <Route index element={<AdminClients />} />
+                <Route index element={<AdminDashboard />} />
+                <Route path="clients" element={<AdminClients />} />
                 <Route path="clients/:clientId" element={<AdminClientDetail />} />
                 <Route path="trips" element={<AdminTrips />} />
                 <Route path="trips/:tripId" element={<AdminTripDetail />} />
