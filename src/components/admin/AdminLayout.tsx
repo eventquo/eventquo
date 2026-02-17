@@ -1,13 +1,14 @@
 import { Link, Outlet, useLocation, Navigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import {
-  Users, Map, Building2, CreditCard, LogOut, Home, Menu, X,
+  Users, Map, Building2, CreditCard, LogOut, Home, Menu, X, LayoutDashboard,
 } from "lucide-react";
 import { useState } from "react";
 import logoWhite from "@/assets/logo-white.png";
 
 const navItems = [
-  { to: "/admin", icon: Users, label: "Clients", end: true },
+  { to: "/admin", icon: LayoutDashboard, label: "Dashboard", end: true },
+  { to: "/admin/clients", icon: Users, label: "Clients" },
   { to: "/admin/trips", icon: Map, label: "Trips" },
   { to: "/admin/vendors", icon: Building2, label: "Vendors" },
   { to: "/admin/payments", icon: CreditCard, label: "Payments" },
@@ -29,9 +30,8 @@ const AdminLayout = () => {
           sidebarOpen ? "translate-x-0" : "-translate-x-full"
         } lg:static`}
       >
-        <div className="p-6 border-b border-navy-light">
+        <div className="p-6 border-b border-navy-light flex justify-center">
           <img src={logoWhite} alt="Logo" className="h-10 w-auto" />
-          <p className="text-xs font-sans tracking-widest uppercase mt-2 opacity-60">Dashboard</p>
         </div>
         <nav className="flex-1 py-4 space-y-1 px-3">
           {navItems.map((item) => {
