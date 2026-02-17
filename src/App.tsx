@@ -21,8 +21,6 @@ import AdminTripDetail from "./pages/admin/AdminTripDetail";
 import AdminVendors from "./pages/admin/AdminVendors";
 import AdminPayments from "./pages/admin/AdminPayments";
 import AdminDashboard from "./pages/admin/AdminDashboard";
-import AdminChat from "./pages/admin/AdminChat";
-import ChatBubble from "./components/ChatBubble";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -57,14 +55,12 @@ const App = () => (
                 <Route path="clients/:clientId" element={<AdminClientDetail />} />
                 <Route path="trips" element={<AdminTrips />} />
                 <Route path="trips/:tripId" element={<AdminTripDetail />} />
-              <Route path="vendors" element={<AdminVendors />} />
+                <Route path="vendors" element={<AdminVendors />} />
                 <Route path="payments" element={<AdminPayments />} />
-                <Route path="chat" element={<AdminChat />} />
               </Route>
 
               <Route path="*" element={<NotFound />} />
             </Routes>
-            <ChatBubble />
           </AuthProvider>
         </BrowserRouter>
       </TooltipProvider>
