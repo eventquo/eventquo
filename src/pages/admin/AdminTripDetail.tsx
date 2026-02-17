@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { ArrowLeft, Plus, MapPin, Clock, Trash2, ExternalLink, Pencil, MessageSquare, ChevronDown, ChevronUp, Loader2, Send, Bell } from "lucide-react";
+import { ArrowLeft, Plus, MapPin, Clock, Trash2, ExternalLink, Pencil, MessageSquare, ChevronDown, ChevronUp, Loader2, Send, Bell, AlertTriangle, Info, RefreshCw, Paperclip, FileText, X } from "lucide-react";
 import { toast } from "sonner";
 
 interface Trip {
@@ -62,6 +62,22 @@ interface TripUpdate {
   created_at: string;
 }
 
+interface ItemNote {
+  id: string;
+  item_id: string;
+  note_type: "important" | "update" | "general";
+  content: string;
+  file_url: string | null;
+  file_name: string | null;
+  created_at: string;
+}
+
+const NOTE_TYPES = [
+  { value: "important", label: "Important", icon: AlertTriangle, color: "border-l-destructive" },
+  { value: "update", label: "Update", icon: RefreshCw, color: "border-l-accent" },
+  { value: "general", label: "General", icon: Info, color: "border-l-muted-foreground" },
+] as const;
+
 const CATEGORIES = ["dining", "activity", "transport", "accommodation", "other"];
 const STATUSES = ["inquiry", "booked", "planning", "confirmed", "in_progress", "completed", "cancelled"];
 
@@ -93,6 +109,13 @@ const AdminTripDetail = () => {
 
   // Item comment counts
   const [itemCommCounts, setItemCommCounts] = useState<Record<string, number>>({});
+
+  // Item notes
+  const [itemNotes, setItemNotes] = useState<Record<string, ItemNote[]>>({});
+  const [showAddNoteForItem, setShowAddNoteForItem] = useState<string | null>(null);
+  const [noteForm, setNoteForm] = useState({ note_type: "general", content: "" });
+  const [noteFile, setNoteFile] = useState<File | null>(null);
+  const [uploadingNote, setUploadingNote] = useState(false);
 
   const emptyForm = {
     title: "", item_date: "", start_time: "", end_time: "",
@@ -128,6 +151,19 @@ const AdminTripDetail = () => {
         counts[c.item_id] = (counts[c.item_id] || 0) + 1;
       });
       setItemCommCounts(counts);
+
+      // Fetch notes for all items
+      const { data: allNotes } = await (supabase
+        .from("itinerary_item_notes" as any)
+        .select("*")
+        .in("item_id", itemIds)
+        .order("created_at", { ascending: true }) as any);
+      const notesMap: Record<string, ItemNote[]> = {};
+      ((allNotes as ItemNote[]) || []).forEach((n) => {
+        if (!notesMap[n.item_id]) notesMap[n.item_id] = [];
+        notesMap[n.item_id].push(n);
+      });
+      setItemNotes(notesMap);
     }
   };
 
@@ -279,6 +315,47 @@ const AdminTripDetail = () => {
     setShowAddComm(false);
     setCommForm({ comm_type: "email", subject: "", notes: "" });
     toggleItemComms(expandedItemId);
+  };
+
+  // --- Item notes ---
+  const addItemNote = async (itemId: string) => {
+    if (!noteForm.content.trim() || !user) return;
+    setUploadingNote(true);
+    let file_url: string | null = null;
+    let file_name: string | null = null;
+
+    if (noteFile) {
+      const ext = noteFile.name.split('.').pop();
+      const path = `${tripId}/${itemId}/${Date.now()}.${ext}`;
+      const { error: uploadError } = await supabase.storage.from("itinerary-files").upload(path, noteFile);
+      if (uploadError) {
+        toast.error("File upload failed");
+        setUploadingNote(false);
+        return;
+      }
+      const { data: urlData } = supabase.storage.from("itinerary-files").getPublicUrl(path);
+      file_url = urlData.publicUrl;
+      file_name = noteFile.name;
+    }
+
+    await (supabase.from("itinerary_item_notes" as any) as any).insert({
+      item_id: itemId,
+      note_type: noteForm.note_type,
+      content: noteForm.content.trim(),
+      file_url,
+      file_name,
+      user_id: user.id,
+    });
+    setUploadingNote(false);
+    setShowAddNoteForItem(null);
+    setNoteForm({ note_type: "general", content: "" });
+    setNoteFile(null);
+    fetchData();
+  };
+
+  const deleteItemNote = async (noteId: string) => {
+    await (supabase.from("itinerary_item_notes" as any) as any).delete().eq("id", noteId);
+    fetchData();
   };
 
   // --- Trip updates ---
@@ -490,8 +567,101 @@ const AdminTripDetail = () => {
                           </button>
                         </div>
                       </div>
-                      {/* Comment toggle in bottom-right */}
-                      <div className="flex justify-end px-4 pb-3">
+
+                      {/* Item Notes - visually prominent */}
+                      {(itemNotes[item.id] || []).length > 0 && (
+                        <div className="px-4 pb-2 space-y-2">
+                          {(itemNotes[item.id] || []).map((note) => {
+                            const noteType = NOTE_TYPES.find(t => t.value === note.note_type) || NOTE_TYPES[2];
+                            const NoteIcon = noteType.icon;
+                            return (
+                              <div
+                                key={note.id}
+                                className={`border-l-4 ${noteType.color} bg-muted/50 rounded-r-sm px-3 py-2 group/note`}
+                              >
+                                <div className="flex items-start justify-between gap-2">
+                                  <div className="flex items-start gap-2 min-w-0">
+                                    <NoteIcon className={`w-4 h-4 mt-0.5 shrink-0 ${note.note_type === 'important' ? 'text-destructive' : 'text-muted-foreground'}`} />
+                                    <div className="min-w-0">
+                                      <span className={`text-[10px] font-bold tracking-widest uppercase ${note.note_type === 'important' ? 'text-destructive' : 'text-muted-foreground'}`}>
+                                        {noteType.label}
+                                      </span>
+                                      <p className="text-sm text-foreground mt-0.5 whitespace-pre-wrap">{note.content}</p>
+                                      {note.file_url && (
+                                        <a
+                                          href={note.file_url}
+                                          target="_blank"
+                                          rel="noopener noreferrer"
+                                          className="inline-flex items-center gap-1 text-xs text-accent hover:underline mt-1"
+                                        >
+                                          <Paperclip className="w-3 h-3" /> {note.file_name || "Attachment"}
+                                        </a>
+                                      )}
+                                      <p className="text-[10px] text-muted-foreground mt-1">
+                                        {new Date(note.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}
+                                      </p>
+                                    </div>
+                                  </div>
+                                  <button onClick={() => deleteItemNote(note.id)} className="opacity-0 group-hover/note:opacity-100 text-muted-foreground hover:text-destructive transition-all shrink-0">
+                                    <Trash2 className="w-3.5 h-3.5" />
+                                  </button>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+
+                      {/* Add note form inline */}
+                      {showAddNoteForItem === item.id && (
+                        <div className="px-4 pb-3">
+                          <div className="border border-border rounded-sm p-3 space-y-2 bg-muted/20">
+                            <div className="flex gap-2">
+                              <select
+                                value={noteForm.note_type}
+                                onChange={(e) => setNoteForm({ ...noteForm, note_type: e.target.value })}
+                                className="px-2 py-1.5 border border-input rounded-sm text-xs bg-background"
+                              >
+                                {NOTE_TYPES.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
+                              </select>
+                              <label className="flex items-center gap-1 text-xs text-muted-foreground cursor-pointer hover:text-accent">
+                                <Paperclip className="w-3.5 h-3.5" />
+                                {noteFile ? noteFile.name : "Attach file"}
+                                <input type="file" className="hidden" onChange={(e) => setNoteFile(e.target.files?.[0] || null)} />
+                              </label>
+                              {noteFile && (
+                                <button onClick={() => setNoteFile(null)} className="text-muted-foreground hover:text-destructive">
+                                  <X className="w-3.5 h-3.5" />
+                                </button>
+                              )}
+                            </div>
+                            <Textarea
+                              placeholder="Note content…"
+                              value={noteForm.content}
+                              onChange={(e) => setNoteForm({ ...noteForm, content: e.target.value })}
+                              rows={2}
+                              className="text-sm"
+                            />
+                            <div className="flex gap-2 justify-end">
+                              <Button variant="outline" size="sm" onClick={() => { setShowAddNoteForItem(null); setNoteFile(null); }}>Cancel</Button>
+                              <Button size="sm" onClick={() => addItemNote(item.id)} disabled={uploadingNote || !noteForm.content.trim()}>
+                                {uploadingNote ? <Loader2 className="w-3 h-3 animate-spin mr-1" /> : null}
+                                Save Note
+                              </Button>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Bottom actions row */}
+                      <div className="flex justify-between items-center px-4 pb-3">
+                        <button
+                          onClick={() => { setShowAddNoteForItem(showAddNoteForItem === item.id ? null : item.id); setNoteForm({ note_type: "general", content: "" }); setNoteFile(null); }}
+                          className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-accent transition-colors"
+                        >
+                          <FileText className="w-3.5 h-3.5" />
+                          <span>Add Note</span>
+                        </button>
                         <button
                           onClick={() => toggleItemComms(item.id)}
                           className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-accent transition-colors"

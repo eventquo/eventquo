@@ -132,6 +132,47 @@ export type Database = {
           },
         ]
       }
+      itinerary_item_notes: {
+        Row: {
+          content: string
+          created_at: string
+          file_name: string | null
+          file_url: string | null
+          id: string
+          item_id: string
+          note_type: Database["public"]["Enums"]["item_note_type"]
+          user_id: string
+        }
+        Insert: {
+          content: string
+          created_at?: string
+          file_name?: string | null
+          file_url?: string | null
+          id?: string
+          item_id: string
+          note_type?: Database["public"]["Enums"]["item_note_type"]
+          user_id: string
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          file_name?: string | null
+          file_url?: string | null
+          id?: string
+          item_id?: string
+          note_type?: Database["public"]["Enums"]["item_note_type"]
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "itinerary_item_notes_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: false
+            referencedRelation: "itinerary_items"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       itinerary_items: {
         Row: {
           category: Database["public"]["Enums"]["itinerary_category"]
@@ -545,6 +586,7 @@ export type Database = {
       app_role: "admin" | "client"
       client_type: "lead" | "booked" | "current" | "past"
       comm_type: "email" | "call" | "text" | "other"
+      item_note_type: "important" | "update" | "general"
       itinerary_category:
         | "dining"
         | "activity"
@@ -690,6 +732,7 @@ export const Constants = {
       app_role: ["admin", "client"],
       client_type: ["lead", "booked", "current", "past"],
       comm_type: ["email", "call", "text", "other"],
+      item_note_type: ["important", "update", "general"],
       itinerary_category: [
         "dining",
         "activity",
