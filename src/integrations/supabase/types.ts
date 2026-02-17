@@ -390,6 +390,7 @@ export type Database = {
       }
       trips: {
         Row: {
+          budget: number | null
           client_id: string
           created_at: string
           destination: string | null
@@ -403,6 +404,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          budget?: number | null
           client_id: string
           created_at?: string
           destination?: string | null
@@ -416,6 +418,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          budget?: number | null
           client_id?: string
           created_at?: string
           destination?: string | null

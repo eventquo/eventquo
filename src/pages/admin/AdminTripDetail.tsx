@@ -20,6 +20,7 @@ interface Trip {
   package_type: string | null;
   notes: string | null;
   client_id: string;
+  budget: number | null;
 }
 
 interface ItineraryItem {
@@ -94,7 +95,7 @@ const AdminTripDetail = () => {
   const [showAdd, setShowAdd] = useState(false);
   const [editingItem, setEditingItem] = useState<ItineraryItem | null>(null);
   const [showEditTrip, setShowEditTrip] = useState(false);
-  const [tripForm, setTripForm] = useState({ name: "", destination: "", start_date: "", end_date: "", package_type: "", notes: "" });
+  const [tripForm, setTripForm] = useState({ name: "", destination: "", start_date: "", end_date: "", package_type: "", notes: "", budget: "" });
 
   // Item communications
   const [expandedItemId, setExpandedItemId] = useState<string | null>(null);
@@ -242,6 +243,7 @@ const AdminTripDetail = () => {
       end_date: trip.end_date || "",
       package_type: trip.package_type || "",
       notes: trip.notes || "",
+      budget: trip.budget?.toString() || "",
     });
     setShowEditTrip(true);
   };
@@ -257,6 +259,7 @@ const AdminTripDetail = () => {
       end_date: tripForm.end_date || null,
       package_type: tripForm.package_type || null,
       notes: tripForm.notes.trim() || null,
+      budget: tripForm.budget ? parseFloat(tripForm.budget) : null,
     }).eq("id", tripId);
     setSaving(false);
     if (error) { toast.error("Failed to update trip"); return; }
@@ -641,6 +644,46 @@ const AdminTripDetail = () => {
           )}
         </div>
       </div>
+
+      {/* Budget Tracker */}
+      {trip.budget != null && trip.budget > 0 && (
+        <div className="bg-background border border-border rounded-sm p-5 mb-6">
+          {(() => {
+            const totalSpent = items.reduce((s, i) => s + (i.cost || 0), 0);
+            const remaining = trip.budget - totalSpent;
+            const pct = Math.min((totalSpent / trip.budget) * 100, 100);
+            const isOver = remaining < 0;
+            return (
+              <>
+                <div className="flex items-center justify-between mb-3">
+                  <h2 className="text-sm font-sans font-semibold tracking-widest uppercase text-foreground flex items-center gap-2">
+                    <DollarSign className="w-4 h-4 text-accent" /> Trip Budget
+                  </h2>
+                  <div className="text-right">
+                    <span className={`text-lg font-serif font-semibold ${isOver ? 'text-destructive' : 'text-foreground'}`}>
+                      ${Math.abs(remaining).toFixed(2)} {isOver ? 'over' : 'remaining'}
+                    </span>
+                    <span className="text-xs text-muted-foreground ml-2">
+                      of ${trip.budget.toFixed(2)}
+                    </span>
+                  </div>
+                </div>
+                <div className="w-full bg-muted rounded-full h-3 overflow-hidden">
+                  <div
+                    className={`h-full rounded-full transition-all duration-500 ${isOver ? 'bg-destructive' : pct > 80 ? 'bg-accent' : 'bg-primary'}`}
+                    style={{ width: `${pct}%` }}
+                  />
+                </div>
+                <div className="flex justify-between mt-2 text-xs text-muted-foreground">
+                  <span>Spent: ${totalSpent.toFixed(2)}</span>
+                  <span>{items.filter(i => i.cost && i.cost > 0).length} item(s) with costs</span>
+                </div>
+              </>
+            );
+          })()}
+        </div>
+      )}
+
       <div className="flex items-center justify-between mb-4">
         <h2 className="text-lg font-serif font-medium text-foreground">Itinerary</h2>
         <Button size="sm" onClick={() => { setForm(emptyForm); setShowAdd(true); }} className="gap-2">
@@ -979,6 +1022,10 @@ const AdminTripDetail = () => {
               <option value="Package 3: Big Bang Concierge">Package 3: Big Bang Concierge</option>
             </select>
             <Textarea placeholder="Notes" value={tripForm.notes} onChange={(e) => setTripForm({ ...tripForm, notes: e.target.value })} rows={3} />
+            <div>
+              <label className="text-xs font-sans text-muted-foreground mb-1 block">Client Budget (CAD)</label>
+              <Input type="number" step="0.01" placeholder="e.g. 5000" value={tripForm.budget} onChange={(e) => setTripForm({ ...tripForm, budget: e.target.value })} />
+            </div>
             <Button type="submit" disabled={saving} className="w-full">
               {saving && <Loader2 className="w-4 h-4 animate-spin mr-2" />} Save Trip
             </Button>
