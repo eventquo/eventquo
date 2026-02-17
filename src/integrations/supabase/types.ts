@@ -53,6 +53,47 @@ export type Database = {
         }
         Relationships: []
       }
+      itinerary_item_communications: {
+        Row: {
+          comm_date: string
+          comm_type: Database["public"]["Enums"]["comm_type"]
+          created_at: string
+          id: string
+          item_id: string
+          notes: string | null
+          subject: string | null
+          user_id: string
+        }
+        Insert: {
+          comm_date?: string
+          comm_type?: Database["public"]["Enums"]["comm_type"]
+          created_at?: string
+          id?: string
+          item_id: string
+          notes?: string | null
+          subject?: string | null
+          user_id: string
+        }
+        Update: {
+          comm_date?: string
+          comm_type?: Database["public"]["Enums"]["comm_type"]
+          created_at?: string
+          id?: string
+          item_id?: string
+          notes?: string | null
+          subject?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "itinerary_item_communications_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: false
+            referencedRelation: "itinerary_items"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       itinerary_items: {
         Row: {
           category: Database["public"]["Enums"]["itinerary_category"]
