@@ -54,6 +54,8 @@ export type Database = {
       }
       clients: {
         Row: {
+          card_brand: string | null
+          card_last4: string | null
           client_type: Database["public"]["Enums"]["client_type"]
           created_at: string
           email: string | null
@@ -62,10 +64,13 @@ export type Database = {
           last_name: string
           notes: string | null
           phone: string | null
+          stripe_customer_id: string | null
           updated_at: string
           user_id: string | null
         }
         Insert: {
+          card_brand?: string | null
+          card_last4?: string | null
           client_type?: Database["public"]["Enums"]["client_type"]
           created_at?: string
           email?: string | null
@@ -74,10 +79,13 @@ export type Database = {
           last_name: string
           notes?: string | null
           phone?: string | null
+          stripe_customer_id?: string | null
           updated_at?: string
           user_id?: string | null
         }
         Update: {
+          card_brand?: string | null
+          card_last4?: string | null
           client_type?: Database["public"]["Enums"]["client_type"]
           created_at?: string
           email?: string | null
@@ -86,6 +94,7 @@ export type Database = {
           last_name?: string
           notes?: string | null
           phone?: string | null
+          stripe_customer_id?: string | null
           updated_at?: string
           user_id?: string | null
         }
@@ -187,6 +196,10 @@ export type Database = {
           location_lat: number | null
           location_lng: number | null
           location_name: string | null
+          markup_amount: number | null
+          markup_applied: boolean
+          markup_charged_at: string | null
+          markup_stripe_charge_id: string | null
           notes: string | null
           sort_order: number
           start_time: string | null
@@ -208,6 +221,10 @@ export type Database = {
           location_lat?: number | null
           location_lng?: number | null
           location_name?: string | null
+          markup_amount?: number | null
+          markup_applied?: boolean
+          markup_charged_at?: string | null
+          markup_stripe_charge_id?: string | null
           notes?: string | null
           sort_order?: number
           start_time?: string | null
@@ -229,6 +246,10 @@ export type Database = {
           location_lat?: number | null
           location_lng?: number | null
           location_name?: string | null
+          markup_amount?: number | null
+          markup_applied?: boolean
+          markup_charged_at?: string | null
+          markup_stripe_charge_id?: string | null
           notes?: string | null
           sort_order?: number
           start_time?: string | null
