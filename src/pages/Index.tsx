@@ -6,7 +6,6 @@ import ValueProposition from "@/components/ValueProposition";
 import FeaturedService from "@/components/FeaturedService";
 import Footer from "@/components/Footer";
 import LeadCapturePopup from "@/components/LeadCapturePopup";
-import StickyBanner from "@/components/StickyBanner";
 
 const Index = () => {
   const popupRef = useRef<{ open: () => void }>(null);
@@ -26,10 +25,6 @@ const Index = () => {
         <link rel="canonical" href="https://theitineraryassistant.com" />
       </Helmet>
 
-      <StickyBanner onSubscribeClick={() => {
-        sessionStorage.removeItem("lead-popup-dismissed");
-        window.location.reload();
-      }} />
       <Navbar />
       <main>
         <HeroSection />

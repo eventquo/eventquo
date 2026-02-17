@@ -9,10 +9,17 @@ const LeadCapturePopup = () => {
 
   useEffect(() => {
     const dismissed = sessionStorage.getItem("lead-popup-dismissed");
-    if (!dismissed) {
-      const timer = setTimeout(() => setOpen(true), 3000);
-      return () => clearTimeout(timer);
-    }
+    if (dismissed) return;
+
+    const handleMouseLeave = (e: MouseEvent) => {
+      if (e.clientY <= 0) {
+        setOpen(true);
+        document.removeEventListener("mouseout", handleMouseLeave);
+      }
+    };
+
+    document.addEventListener("mouseout", handleMouseLeave);
+    return () => document.removeEventListener("mouseout", handleMouseLeave);
   }, []);
 
   const handleClose = () => {
