@@ -3,7 +3,15 @@ import { supabase } from "@/integrations/supabase/client";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Loader2 } from "lucide-react";
+
+const CLIENT_TYPES = [
+  { value: "lead", label: "Lead" },
+  { value: "booked", label: "Booked" },
+  { value: "current", label: "Current Client" },
+  { value: "past", label: "Past Client" },
+] as const;
 
 interface Props {
   open: boolean;
@@ -12,7 +20,7 @@ interface Props {
 }
 
 const AddClientDialog = ({ open, onOpenChange, onCreated }: Props) => {
-  const [form, setForm] = useState({ first_name: "", last_name: "", email: "", phone: "" });
+  const [form, setForm] = useState({ first_name: "", last_name: "", email: "", phone: "", client_type: "lead" });
   const [saving, setSaving] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -23,9 +31,10 @@ const AddClientDialog = ({ open, onOpenChange, onCreated }: Props) => {
       last_name: form.last_name.trim(),
       email: form.email.trim() || null,
       phone: form.phone.trim() || null,
+      client_type: form.client_type as any,
     });
     setSaving(false);
-    setForm({ first_name: "", last_name: "", email: "", phone: "" });
+    setForm({ first_name: "", last_name: "", email: "", phone: "", client_type: "lead" });
     onOpenChange(false);
     onCreated();
   };
@@ -43,6 +52,16 @@ const AddClientDialog = ({ open, onOpenChange, onCreated }: Props) => {
           </div>
           <Input type="email" placeholder="Email (optional)" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
           <Input placeholder="Phone (optional)" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
+          <Select value={form.client_type} onValueChange={(v) => setForm({ ...form, client_type: v })}>
+            <SelectTrigger>
+              <SelectValue placeholder="Client type" />
+            </SelectTrigger>
+            <SelectContent>
+              {CLIENT_TYPES.map((t) => (
+                <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
           <Button type="submit" disabled={saving} className="w-full">
             {saving && <Loader2 className="w-4 h-4 animate-spin mr-2" />} Add Client
           </Button>

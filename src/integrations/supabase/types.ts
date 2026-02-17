@@ -16,6 +16,7 @@ export type Database = {
     Tables: {
       clients: {
         Row: {
+          client_type: Database["public"]["Enums"]["client_type"]
           created_at: string
           email: string | null
           first_name: string
@@ -27,6 +28,7 @@ export type Database = {
           user_id: string | null
         }
         Insert: {
+          client_type?: Database["public"]["Enums"]["client_type"]
           created_at?: string
           email?: string | null
           first_name: string
@@ -38,6 +40,7 @@ export type Database = {
           user_id?: string | null
         }
         Update: {
+          client_type?: Database["public"]["Enums"]["client_type"]
           created_at?: string
           email?: string | null
           first_name?: string
@@ -426,6 +429,7 @@ export type Database = {
     }
     Enums: {
       app_role: "admin" | "client"
+      client_type: "lead" | "booked" | "current" | "past"
       comm_type: "email" | "call" | "text" | "other"
       itinerary_category:
         | "dining"
@@ -570,6 +574,7 @@ export const Constants = {
   public: {
     Enums: {
       app_role: ["admin", "client"],
+      client_type: ["lead", "booked", "current", "past"],
       comm_type: ["email", "call", "text", "other"],
       itinerary_category: [
         "dining",
