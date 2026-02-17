@@ -1,12 +1,14 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { useParams, Link, Navigate } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { ArrowLeft, MapPin, Clock, ExternalLink, Download, Loader2, Bell, AlertTriangle, RefreshCw, Info, Paperclip } from "lucide-react";
+import { MapPin, Clock, ExternalLink, Download, Loader2, Bell, AlertTriangle, RefreshCw, Info, Paperclip, CalendarDays, Plus, ArrowDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { motion } from "framer-motion";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import tripHeroBg from "@/assets/trip-hero-bg.jpg";
 
 interface Trip {
   id: string;
@@ -50,10 +52,35 @@ interface ItemNote {
   created_at: string;
 }
 
-const NOTE_STYLE: Record<string, { icon: typeof AlertTriangle; color: string; textColor: string }> = {
-  important: { icon: AlertTriangle, color: "border-l-destructive", textColor: "text-destructive" },
-  update: { icon: RefreshCw, color: "border-l-accent", textColor: "text-accent" },
-  general: { icon: Info, color: "border-l-muted-foreground", textColor: "text-muted-foreground" },
+const NOTE_STYLE: Record<string, { icon: typeof AlertTriangle; color: string; textColor: string; bg: string }> = {
+  important: { icon: AlertTriangle, color: "border-l-destructive", textColor: "text-destructive", bg: "bg-destructive/5" },
+  update: { icon: RefreshCw, color: "border-l-accent", textColor: "text-accent", bg: "bg-accent/5" },
+  general: { icon: Info, color: "border-l-muted-foreground", textColor: "text-muted-foreground", bg: "bg-muted/50" },
+};
+
+const CATEGORY_ICONS: Record<string, string> = {
+  dining: "🍽️",
+  activity: "🎯",
+  transport: "🚗",
+  accommodation: "🏨",
+  other: "📌",
+};
+
+const useCountdown = (targetDate: string | null) => {
+  const [now, setNow] = useState(new Date());
+  useEffect(() => {
+    const interval = setInterval(() => setNow(new Date()), 60000);
+    return () => clearInterval(interval);
+  }, []);
+  return useMemo(() => {
+    if (!targetDate) return null;
+    const target = new Date(targetDate + "T00:00:00");
+    const diff = target.getTime() - now.getTime();
+    if (diff <= 0) return { days: 0, hours: 0, label: "Your trip is here!" };
+    const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+    const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+    return { days, hours, label: days === 0 ? "Today!" : `${days} day${days !== 1 ? "s" : ""} to go` };
+  }, [targetDate, now]);
 };
 
 const ClientTripDetail = () => {
@@ -65,9 +92,11 @@ const ClientTripDetail = () => {
   const [itemNotes, setItemNotes] = useState<Record<string, ItemNote[]>>({});
   const [generating, setGenerating] = useState(false);
 
+  const countdown = useCountdown(trip?.start_date ?? null);
+
   useEffect(() => {
     if (!tripId) return;
-    const fetch = async () => {
+    const fetchAll = async () => {
       const { data: t } = await supabase.from("trips").select("*").eq("id", tripId).maybeSingle();
       setTrip(t as Trip | null);
       const [{ data: i }, { data: u }] = await Promise.all([
@@ -78,7 +107,6 @@ const ClientTripDetail = () => {
       setItems(itemsData);
       setTripUpdates((u as TripUpdate[]) || []);
 
-      // Fetch notes for items
       if (itemsData.length > 0) {
         const itemIds = itemsData.map(item => item.id);
         const { data: allNotes } = await (supabase
@@ -94,7 +122,7 @@ const ClientTripDetail = () => {
         setItemNotes(notesMap);
       }
     };
-    fetch();
+    fetchAll();
   }, [tripId]);
 
   if (loading) return null;
@@ -117,11 +145,8 @@ const ClientTripDetail = () => {
   const downloadPdf = async () => {
     setGenerating(true);
     try {
-      const { data, error } = await supabase.functions.invoke("generate-itinerary-pdf", {
-        body: { tripId },
-      });
+      const { data, error } = await supabase.functions.invoke("generate-itinerary-pdf", { body: { tripId } });
       if (error) throw error;
-      // Open HTML in new window for printing as PDF
       const html = data.html || atob(data.pdf);
       const printWindow = window.open("", "_blank");
       if (printWindow) {
@@ -137,6 +162,10 @@ const ClientTripDetail = () => {
 
   if (!trip) return <div className="min-h-screen flex items-center justify-center text-muted-foreground">Loading…</div>;
 
+  const formattedDates = trip.start_date
+    ? `${new Date(trip.start_date + "T00:00:00").toLocaleDateString("en-US", { month: "long", day: "numeric" })}${trip.end_date ? ` — ${new Date(trip.end_date + "T00:00:00").toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}` : `, ${new Date(trip.start_date + "T00:00:00").getFullYear()}`}`
+    : null;
+
   return (
     <>
       <Helmet>
@@ -144,138 +173,290 @@ const ClientTripDetail = () => {
         <meta name="robots" content="noindex" />
       </Helmet>
       <Navbar />
-      <main className="pt-28 pb-24 min-h-screen bg-cream">
-        <div className="container mx-auto px-6 max-w-3xl">
-          <Link to="/my-trips" className="text-sm text-muted-foreground hover:text-foreground flex items-center gap-1 mb-6">
-            <ArrowLeft className="w-4 h-4" /> My Trips
-          </Link>
 
-          <div className="bg-background border border-border rounded-sm p-6 mb-6">
-            <div className="flex items-start justify-between flex-wrap gap-4">
-              <div>
-                <h1 className="text-3xl font-serif font-medium text-foreground">{trip.name}</h1>
-                {trip.destination && <p className="text-muted-foreground mt-1">{trip.destination}</p>}
-                {trip.start_date && (
-                  <p className="text-sm text-muted-foreground mt-0.5">
-                    {trip.start_date}{trip.end_date ? ` — ${trip.end_date}` : ""}
-                  </p>
-                )}
-              </div>
-              <Button onClick={downloadPdf} disabled={generating} variant="outline" className="gap-2">
+      {/* Hero Section */}
+      <section className="relative h-[70vh] min-h-[500px] flex items-end overflow-hidden">
+        <div
+          className="absolute inset-0 bg-cover bg-center"
+          style={{ backgroundImage: `url(${tripHeroBg})` }}
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-[hsl(var(--navy-dark))] via-[hsl(var(--navy-dark))/0.4] to-transparent" />
+
+        <div className="relative z-10 container mx-auto px-6 pb-12 max-w-4xl">
+          <motion.div
+            initial={{ opacity: 0, y: 30 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.8 }}
+          >
+            <p className="text-xs font-sans font-semibold tracking-[0.3em] uppercase text-[hsl(var(--gold-light))] mb-3">
+              Your Upcoming Experience
+            </p>
+            <h1 className="text-4xl md:text-5xl lg:text-6xl font-serif font-medium text-white mb-3 leading-tight">
+              {trip.name}
+            </h1>
+            {trip.destination && (
+              <p className="text-lg text-white/80 flex items-center gap-2 mb-1">
+                <MapPin className="w-5 h-5 text-[hsl(var(--gold))]" /> {trip.destination}
+              </p>
+            )}
+            {formattedDates && (
+              <p className="text-white/70 flex items-center gap-2 font-sans">
+                <CalendarDays className="w-4 h-4" /> {formattedDates}
+              </p>
+            )}
+
+            {/* Countdown */}
+            {countdown && countdown.days > 0 && (
+              <motion.div
+                initial={{ opacity: 0, scale: 0.9 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ delay: 0.4, duration: 0.5 }}
+                className="mt-6 inline-flex items-center gap-6 bg-white/10 backdrop-blur-md border border-white/20 rounded-sm px-8 py-4"
+              >
+                <div className="text-center">
+                  <span className="text-3xl md:text-4xl font-serif font-medium text-white">{countdown.days}</span>
+                  <p className="text-[10px] font-sans tracking-widest uppercase text-white/60 mt-1">Days</p>
+                </div>
+                <div className="w-px h-10 bg-white/20" />
+                <div className="text-center">
+                  <span className="text-3xl md:text-4xl font-serif font-medium text-white">{countdown.hours}</span>
+                  <p className="text-[10px] font-sans tracking-widest uppercase text-white/60 mt-1">Hours</p>
+                </div>
+                <div className="w-px h-10 bg-white/20" />
+                <p className="font-sans text-sm text-[hsl(var(--gold-light))] tracking-wide">{countdown.label}</p>
+              </motion.div>
+            )}
+            {countdown && countdown.days === 0 && (
+              <motion.p
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ delay: 0.4 }}
+                className="mt-6 text-lg font-serif text-[hsl(var(--gold))] italic"
+              >
+                ✨ {countdown.label}
+              </motion.p>
+            )}
+
+            {/* Action buttons */}
+            <div className="flex flex-wrap gap-3 mt-8">
+              <a
+                href="#itinerary"
+                className="inline-flex items-center gap-2 px-6 py-3 bg-[hsl(var(--gold))] text-[hsl(var(--navy-dark))] font-sans font-semibold text-xs tracking-widest uppercase rounded-sm hover:bg-[hsl(var(--gold-light))] transition-colors"
+              >
+                <ArrowDown className="w-4 h-4" /> View My Itinerary
+              </a>
+              <Link
+                to="/services"
+                className="inline-flex items-center gap-2 px-6 py-3 bg-white/10 backdrop-blur-sm border border-white/30 text-white font-sans font-semibold text-xs tracking-widest uppercase rounded-sm hover:bg-white/20 transition-colors"
+              >
+                <Plus className="w-4 h-4" /> Add More Services
+              </Link>
+              <Button
+                onClick={downloadPdf}
+                disabled={generating}
+                variant="ghost"
+                className="text-white/70 hover:text-white hover:bg-white/10 gap-2"
+              >
                 {generating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
                 Download PDF
               </Button>
             </div>
-          </div>
+          </motion.div>
+        </div>
+      </section>
+
+      <main className="pb-24 bg-[hsl(var(--cream))]">
+        <div className="container mx-auto px-6 max-w-3xl">
 
           {/* Trip Updates */}
           {tripUpdates.length > 0 && (
-            <div className="mb-6">
-              <h2 className="text-xs font-sans font-semibold tracking-widest uppercase text-accent mb-3 flex items-center gap-2">
-                <Bell className="w-4 h-4" /> Updates
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.2 }}
+              className="py-10"
+            >
+              <h2 className="text-xs font-sans font-semibold tracking-[0.25em] uppercase text-accent mb-4 flex items-center gap-2">
+                <Bell className="w-4 h-4" /> Latest Updates
               </h2>
               <div className="space-y-3">
                 {tripUpdates.map((u) => (
-                  <div key={u.id} className="bg-background border border-border rounded-sm p-4">
+                  <div key={u.id} className="bg-background border border-border rounded-sm p-5 shadow-sm">
                     <h4 className="font-sans font-medium text-foreground">{u.title}</h4>
-                    {u.content && <p className="text-sm text-muted-foreground mt-1">{u.content}</p>}
+                    {u.content && <p className="text-sm text-muted-foreground mt-1 whitespace-pre-wrap">{u.content}</p>}
                     <p className="text-xs text-muted-foreground mt-2">
                       {new Date(u.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
                     </p>
                   </div>
                 ))}
               </div>
-            </div>
+            </motion.div>
           )}
 
-          {items.length === 0 ? (
-            <p className="text-muted-foreground text-sm text-center py-12">
-              Your itinerary is being crafted — check back soon!
-            </p>
-          ) : (
-            <div className="space-y-8">
-              {Object.entries(grouped).sort(([a], [b]) => a.localeCompare(b)).map(([date, dateItems]) => (
-                <div key={date}>
-                  <h3 className="text-xs font-sans font-semibold tracking-widest uppercase text-accent mb-4">
-                    {date === "Unscheduled" ? date : new Date(date + "T00:00:00").toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}
-                  </h3>
-                  <div className="space-y-3">
-                    {dateItems.map((item) => {
-                      const mapsUrl = getMapsUrl(item);
-                      return (
-                        <div key={item.id} className="bg-background border border-border rounded-sm p-5">
-                          <div className="flex items-center gap-2 mb-2">
-                            <span className="text-[10px] font-sans font-bold tracking-widest uppercase px-2 py-0.5 rounded-full bg-accent/10 text-accent">
-                              {item.category}
-                            </span>
-                            {item.start_time && (
-                              <span className="text-xs text-muted-foreground flex items-center gap-1">
-                                <Clock className="w-3 h-3" />
-                                {item.start_time.slice(0, 5)}{item.end_time ? ` – ${item.end_time.slice(0, 5)}` : ""}
-                              </span>
-                            )}
-                          </div>
-                          <h4 className="text-lg font-serif font-medium text-foreground">{item.title}</h4>
-                          {item.description && <p className="text-sm text-muted-foreground mt-1">{item.description}</p>}
-                          {item.location_name && (
-                            <p className="text-sm text-muted-foreground flex items-center gap-1 mt-2">
-                              <MapPin className="w-4 h-4 text-accent" />
-                              {mapsUrl ? (
-                                <a href={mapsUrl} target="_blank" rel="noopener noreferrer" className="hover:text-accent flex items-center gap-1 underline underline-offset-2">
-                                  {item.location_name} <ExternalLink className="w-3 h-3" />
-                                </a>
-                              ) : item.location_name}
-                            </p>
-                          )}
-                          {item.confirmation_number && (
-                            <p className="text-xs text-muted-foreground mt-2 bg-muted px-3 py-1.5 rounded-sm inline-block">
-                              Confirmation: {item.confirmation_number}
-                            </p>
-                          )}
-                          
-                          {/* Item Notes */}
-                          {(itemNotes[item.id] || []).length > 0 && (
-                            <div className="mt-3 space-y-2">
-                              {(itemNotes[item.id] || []).map((note) => {
-                                const style = NOTE_STYLE[note.note_type] || NOTE_STYLE.general;
-                                const NoteIcon = style.icon;
-                                return (
-                                  <div
-                                    key={note.id}
-                                    className={`border-l-4 ${style.color} bg-muted/50 rounded-r-sm px-3 py-2`}
-                                  >
-                                    <div className="flex items-start gap-2">
-                                      <NoteIcon className={`w-4 h-4 mt-0.5 shrink-0 ${style.textColor}`} />
-                                      <div>
-                                        <span className={`text-[10px] font-bold tracking-widest uppercase ${style.textColor}`}>
-                                          {note.note_type}
-                                        </span>
-                                        <p className="text-sm text-foreground mt-0.5 whitespace-pre-wrap">{note.content}</p>
-                                        {note.file_url && (
-                                          <a
-                                            href={note.file_url}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            className="inline-flex items-center gap-1 text-xs text-accent hover:underline mt-1"
-                                          >
-                                            <Paperclip className="w-3 h-3" /> {note.file_name || "Attachment"}
-                                          </a>
-                                        )}
-                                      </div>
-                                    </div>
-                                  </div>
-                                );
-                              })}
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              ))}
+          {/* Itinerary */}
+          <div id="itinerary" className="pt-10">
+            <div className="flex items-center justify-between mb-8">
+              <div>
+                <h2 className="text-2xl font-serif font-medium text-foreground">Your Itinerary</h2>
+                <p className="text-sm text-muted-foreground mt-1 font-sans">Every detail, thoughtfully planned.</p>
+              </div>
             </div>
-          )}
+
+            {items.length === 0 ? (
+              <div className="text-center py-20 bg-background border border-border rounded-sm">
+                <p className="text-lg font-serif text-muted-foreground mb-2">Your itinerary is being crafted</p>
+                <p className="text-sm text-muted-foreground font-sans">Check back soon — we're putting the finishing touches on your perfect trip.</p>
+              </div>
+            ) : (
+              <div className="space-y-10">
+                {Object.entries(grouped).sort(([a], [b]) => a.localeCompare(b)).map(([date, dateItems], dateIdx) => (
+                  <motion.div
+                    key={date}
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.1 * dateIdx }}
+                  >
+                    {/* Date header */}
+                    <div className="flex items-center gap-4 mb-5">
+                      <div className="bg-primary text-primary-foreground rounded-sm px-4 py-2 text-center min-w-[60px]">
+                        {date === "Unscheduled" ? (
+                          <span className="text-xs font-sans font-semibold tracking-widest uppercase">TBD</span>
+                        ) : (
+                          <>
+                            <span className="text-2xl font-serif font-medium block leading-none">
+                              {new Date(date + "T00:00:00").getDate()}
+                            </span>
+                            <span className="text-[10px] font-sans tracking-widest uppercase">
+                              {new Date(date + "T00:00:00").toLocaleDateString("en-US", { month: "short" })}
+                            </span>
+                          </>
+                        )}
+                      </div>
+                      <div>
+                        <h3 className="font-serif font-medium text-foreground text-lg">
+                          {date === "Unscheduled" ? "Unscheduled" : new Date(date + "T00:00:00").toLocaleDateString("en-US", { weekday: "long" })}
+                        </h3>
+                        {date !== "Unscheduled" && (
+                          <p className="text-xs text-muted-foreground font-sans">
+                            {new Date(date + "T00:00:00").toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}
+                          </p>
+                        )}
+                      </div>
+                      <div className="flex-1 h-px bg-border" />
+                    </div>
+
+                    {/* Items for this date */}
+                    <div className="space-y-4 ml-2 pl-8 border-l-2 border-border">
+                      {dateItems.map((item, itemIdx) => {
+                        const mapsUrl = getMapsUrl(item);
+                        const notes = itemNotes[item.id] || [];
+                        const emoji = CATEGORY_ICONS[item.category] || "📌";
+
+                        return (
+                          <motion.div
+                            key={item.id}
+                            initial={{ opacity: 0, x: -10 }}
+                            animate={{ opacity: 1, x: 0 }}
+                            transition={{ delay: 0.05 * itemIdx + 0.1 * dateIdx }}
+                            className="relative bg-background border border-border rounded-sm shadow-sm overflow-hidden hover:shadow-md transition-shadow"
+                          >
+                            {/* Timeline dot */}
+                            <div className="absolute -left-[calc(2rem+5px)] top-6 w-2.5 h-2.5 rounded-full bg-accent border-2 border-background" />
+
+                            <div className="p-5">
+                              {/* Category & time */}
+                              <div className="flex items-center gap-2 mb-2 flex-wrap">
+                                <span className="text-sm">{emoji}</span>
+                                <span className="text-[10px] font-sans font-bold tracking-widest uppercase px-2 py-0.5 rounded-full bg-accent/10 text-accent">
+                                  {item.category}
+                                </span>
+                                {item.start_time && (
+                                  <span className="text-xs text-muted-foreground flex items-center gap-1 font-sans">
+                                    <Clock className="w-3 h-3" />
+                                    {item.start_time.slice(0, 5)}{item.end_time ? ` – ${item.end_time.slice(0, 5)}` : ""}
+                                  </span>
+                                )}
+                              </div>
+
+                              <h4 className="text-lg font-serif font-medium text-foreground">{item.title}</h4>
+                              {item.description && <p className="text-sm text-muted-foreground mt-1">{item.description}</p>}
+
+                              {item.location_name && (
+                                <p className="text-sm text-muted-foreground flex items-center gap-1.5 mt-2">
+                                  <MapPin className="w-4 h-4 text-accent shrink-0" />
+                                  {mapsUrl ? (
+                                    <a href={mapsUrl} target="_blank" rel="noopener noreferrer" className="hover:text-accent flex items-center gap-1 underline underline-offset-2 decoration-accent/30">
+                                      {item.location_name} <ExternalLink className="w-3 h-3" />
+                                    </a>
+                                  ) : item.location_name}
+                                </p>
+                              )}
+
+                              {item.confirmation_number && (
+                                <div className="mt-3 inline-flex items-center gap-2 text-xs text-muted-foreground bg-muted px-3 py-1.5 rounded-sm font-sans">
+                                  <span className="font-semibold tracking-wide uppercase">Confirmation:</span> {item.confirmation_number}
+                                </div>
+                              )}
+
+                              {/* Item Notes */}
+                              {notes.length > 0 && (
+                                <div className="mt-4 space-y-2">
+                                  {notes.map((note) => {
+                                    const style = NOTE_STYLE[note.note_type] || NOTE_STYLE.general;
+                                    const NoteIcon = style.icon;
+                                    return (
+                                      <div
+                                        key={note.id}
+                                        className={`border-l-4 ${style.color} ${style.bg} rounded-r-sm px-3 py-2.5`}
+                                      >
+                                        <div className="flex items-start gap-2">
+                                          <NoteIcon className={`w-4 h-4 mt-0.5 shrink-0 ${style.textColor}`} />
+                                          <div>
+                                            <span className={`text-[10px] font-bold tracking-widest uppercase ${style.textColor}`}>
+                                              {note.note_type}
+                                            </span>
+                                            <p className="text-sm text-foreground mt-0.5 whitespace-pre-wrap">{note.content}</p>
+                                            {note.file_url && (
+                                              <a
+                                                href={note.file_url}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="inline-flex items-center gap-1 text-xs text-accent hover:underline mt-1"
+                                              >
+                                                <Paperclip className="w-3 h-3" /> {note.file_name || "Attachment"}
+                                              </a>
+                                            )}
+                                          </div>
+                                        </div>
+                                      </div>
+                                    );
+                                  })}
+                                </div>
+                              )}
+                            </div>
+                          </motion.div>
+                        );
+                      })}
+                    </div>
+                  </motion.div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Bottom CTA */}
+          <div className="mt-16 text-center">
+            <div className="bg-primary rounded-sm p-10">
+              <h3 className="text-2xl font-serif font-medium text-primary-foreground mb-2">Want to enhance your trip?</h3>
+              <p className="text-sm text-primary-foreground/70 font-sans mb-6">Add accommodation sourcing, transportation, or upgrade your package.</p>
+              <Link
+                to="/services"
+                className="inline-flex items-center gap-2 px-8 py-3 bg-[hsl(var(--gold))] text-[hsl(var(--navy-dark))] font-sans font-semibold text-xs tracking-widest uppercase rounded-sm hover:bg-[hsl(var(--gold-light))] transition-colors"
+              >
+                <Plus className="w-4 h-4" /> Add More Services
+              </Link>
+            </div>
+          </div>
         </div>
       </main>
       <Footer />
