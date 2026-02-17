@@ -12,6 +12,7 @@ const Navbar = () => {
   const links = [
     { to: "/", label: "Home" },
     { to: "/services", label: "Services" },
+    { to: "/contact", label: "Contact" },
   ];
 
   return (

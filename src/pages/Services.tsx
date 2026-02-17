@@ -84,12 +84,26 @@ const addons = [
 
 const Services = () => {
   const [loadingId, setLoadingId] = useState<string | null>(null);
+  const [selectedAddons, setSelectedAddons] = useState<Record<string, string[]>>({});
+
+  const toggleAddon = (packageId: string, addonId: string) => {
+    setSelectedAddons((prev) => {
+      const current = prev[packageId] || [];
+      return {
+        ...prev,
+        [packageId]: current.includes(addonId)
+          ? current.filter((id) => id !== addonId)
+          : [...current, addonId],
+      };
+    });
+  };
 
   const handleBook = async (packageId: string) => {
     setLoadingId(packageId);
     try {
+      const addonIds = selectedAddons[packageId] || [];
       const { data, error } = await supabase.functions.invoke("create-payment", {
-        body: { packageId },
+        body: { packageId, addonIds },
       });
       if (error) throw error;
       if (data?.url) {
@@ -123,111 +137,106 @@ const Services = () => {
         {/* Pricing Cards */}
         <section className="container mx-auto px-6 mb-24">
           <div className="grid lg:grid-cols-3 gap-8 max-w-6xl mx-auto items-start">
-            {packages.map((pkg, i) => (
-              <motion.div
-                key={pkg.id}
-                className={`relative rounded-sm border flex flex-col p-8 md:p-10 ${
-                  pkg.featured ? "border-accent shadow-xl bg-background lg:scale-105 lg:-my-4 z-10" : "border-border bg-background shadow-sm"
-                }`}
-                initial={{ opacity: 0, y: 30 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.6, delay: i * 0.15 }}
-              >
-                {pkg.badge && (
-                  <div className="absolute -top-3 left-1/2 -translate-x-1/2">
-                    <span className="inline-flex items-center gap-1.5 px-4 py-1 bg-accent text-accent-foreground font-sans text-[10px] font-bold tracking-widest uppercase rounded-full whitespace-nowrap">
-                      <Star className="w-3 h-3" /> {pkg.badge}
-                    </span>
-                  </div>
-                )}
-                <div>
-                  <p className="text-accent font-sans text-[10px] tracking-[0.3em] uppercase mb-1">✨ Package {i + 1}</p>
-                  <h3 className="text-2xl font-serif font-medium text-foreground mb-1">{pkg.name}</h3>
-                  {pkg.subtitle && <p className="text-muted-foreground font-sans text-xs italic mb-3">{pkg.subtitle}</p>}
-                  <p className="text-muted-foreground font-sans text-sm mb-6">{pkg.description}</p>
-                </div>
-                <div className="mb-6">
-                  <span className="text-4xl font-serif font-semibold text-foreground">{pkg.price}</span>
-                  <span className="text-muted-foreground font-sans text-sm ml-2">— {pkg.priceNote}</span>
-                </div>
-                <p className="text-xs font-sans font-semibold tracking-widest uppercase text-foreground mb-3">Includes</p>
-                <ul className="space-y-2.5 mb-6">
-                  {pkg.features.map((f) => (
-                    <li key={f} className="flex items-start gap-3">
-                      <Check className="w-4 h-4 text-accent shrink-0 mt-0.5" />
-                      <span className="text-sm font-sans text-muted-foreground">{f}</span>
-                    </li>
-                  ))}
-                </ul>
-                {"postTrip" in pkg && pkg.postTrip && (
-                  <>
-                    <p className="text-xs font-sans font-semibold tracking-widest uppercase text-foreground mb-3">Post-Trip Documentation</p>
-                    <ul className="space-y-2.5 mb-6">
-                      {pkg.postTrip.map((f) => (
-                        <li key={f} className="flex items-start gap-3">
-                          <Check className="w-4 h-4 text-accent shrink-0 mt-0.5" />
-                          <span className="text-sm font-sans text-muted-foreground">{f}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </>
-                )}
-                <p className="text-xs font-sans font-semibold tracking-widest uppercase text-foreground mb-3">Additional Pricing</p>
-                <ul className="space-y-1.5 mb-6">
-                  {pkg.extras.map((e) => (
-                    <li key={e} className="text-sm font-sans text-muted-foreground">• {e}</li>
-                  ))}
-                </ul>
-                {pkg.note && <p className="text-xs font-sans italic text-muted-foreground mb-6 border-l-2 border-accent/30 pl-3">{pkg.note}</p>}
-                <div className="mt-auto">
-                  <button
-                    onClick={() => handleBook(pkg.id)}
-                    disabled={loadingId === pkg.id}
-                    className={`w-full py-3.5 font-sans font-semibold text-xs tracking-widest uppercase rounded-sm transition-colors flex items-center justify-center gap-2 disabled:opacity-50 ${
-                      pkg.featured ? "bg-accent text-accent-foreground hover:bg-gold-dark" : "bg-primary text-primary-foreground hover:bg-navy-light"
-                    }`}
-                  >
-                    {loadingId === pkg.id && <Loader2 className="w-4 h-4 animate-spin" />}
-                    Book Now & Secure Draft
-                  </button>
-                </div>
-              </motion.div>
-            ))}
-          </div>
-        </section>
-
-        {/* Add-ons */}
-        <section className="container mx-auto px-6">
-          <div className="max-w-3xl mx-auto">
-            <motion.div className="text-center mb-10" initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.6 }}>
-              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-4">Available with Any Package</p>
-              <h2 className="text-3xl font-serif font-light text-foreground">Optional Add-Ons</h2>
-            </motion.div>
-            <div className="grid md:grid-cols-2 gap-6">
-              {addons.map((addon, i) => (
+            {packages.map((pkg, i) => {
+              const pkgAddons = selectedAddons[pkg.id] || [];
+              return (
                 <motion.div
-                  key={addon.id}
-                  className="p-6 bg-muted rounded-sm border border-border"
-                  initial={{ opacity: 0, y: 20 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ duration: 0.4, delay: i * 0.1 }}
+                  key={pkg.id}
+                  className={`relative rounded-sm border flex flex-col p-8 md:p-10 ${
+                    pkg.featured ? "border-accent shadow-xl bg-background lg:scale-105 lg:-my-4 z-10" : "border-border bg-background shadow-sm"
+                  }`}
+                  initial={{ opacity: 0, y: 30 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.6, delay: i * 0.15 }}
                 >
-                  <p className="text-2xl mb-3">{addon.emoji}</p>
-                  <h3 className="font-sans text-sm font-semibold text-foreground mb-1">{addon.name}</h3>
-                  <p className="font-serif text-lg text-foreground font-semibold mb-2">{addon.price}</p>
-                  <p className="text-sm font-sans text-muted-foreground leading-relaxed mb-4">{addon.description}</p>
-                  <button
-                    onClick={() => handleBook(addon.id)}
-                    disabled={loadingId === addon.id}
-                    className="w-full py-2.5 bg-primary text-primary-foreground font-sans font-semibold text-xs tracking-widest uppercase rounded-sm hover:bg-navy-light transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
-                  >
-                    {loadingId === addon.id && <Loader2 className="w-4 h-4 animate-spin" />}
-                    Add to Booking
-                  </button>
+                  {pkg.badge && (
+                    <div className="absolute -top-3 left-1/2 -translate-x-1/2">
+                      <span className="inline-flex items-center gap-1.5 px-4 py-1 bg-accent text-accent-foreground font-sans text-[10px] font-bold tracking-widest uppercase rounded-full whitespace-nowrap">
+                        <Star className="w-3 h-3" /> {pkg.badge}
+                      </span>
+                    </div>
+                  )}
+                  <div>
+                    <p className="text-accent font-sans text-[10px] tracking-[0.3em] uppercase mb-1">✨ Package {i + 1}</p>
+                    <h3 className="text-2xl font-serif font-medium text-foreground mb-1">{pkg.name}</h3>
+                    {pkg.subtitle && <p className="text-muted-foreground font-sans text-xs italic mb-3">{pkg.subtitle}</p>}
+                    <p className="text-muted-foreground font-sans text-sm mb-6">{pkg.description}</p>
+                  </div>
+                  <div className="mb-6">
+                    <span className="text-4xl font-serif font-semibold text-foreground">{pkg.price}</span>
+                    <span className="text-muted-foreground font-sans text-sm ml-2">— {pkg.priceNote}</span>
+                  </div>
+                  <p className="text-xs font-sans font-semibold tracking-widest uppercase text-foreground mb-3">Includes</p>
+                  <ul className="space-y-2.5 mb-6">
+                    {pkg.features.map((f) => (
+                      <li key={f} className="flex items-start gap-3">
+                        <Check className="w-4 h-4 text-accent shrink-0 mt-0.5" />
+                        <span className="text-sm font-sans text-muted-foreground">{f}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  {"postTrip" in pkg && pkg.postTrip && (
+                    <>
+                      <p className="text-xs font-sans font-semibold tracking-widest uppercase text-foreground mb-3">Post-Trip Documentation</p>
+                      <ul className="space-y-2.5 mb-6">
+                        {pkg.postTrip.map((f) => (
+                          <li key={f} className="flex items-start gap-3">
+                            <Check className="w-4 h-4 text-accent shrink-0 mt-0.5" />
+                            <span className="text-sm font-sans text-muted-foreground">{f}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </>
+                  )}
+                  <p className="text-xs font-sans font-semibold tracking-widest uppercase text-foreground mb-3">Additional Pricing</p>
+                  <ul className="space-y-1.5 mb-6">
+                    {pkg.extras.map((e) => (
+                      <li key={e} className="text-sm font-sans text-muted-foreground">• {e}</li>
+                    ))}
+                  </ul>
+                  {pkg.note && <p className="text-xs font-sans italic text-muted-foreground mb-6 border-l-2 border-accent/30 pl-3">{pkg.note}</p>}
+
+                  {/* Optional Add-ons */}
+                  <div className="mb-6 border-t border-border pt-4">
+                    <p className="text-xs font-sans font-semibold tracking-widest uppercase text-foreground mb-3">Optional Add-Ons</p>
+                    <div className="space-y-2.5">
+                      {addons.map((addon) => (
+                        <label
+                          key={addon.id}
+                          className="flex items-start gap-3 cursor-pointer group"
+                        >
+                          <input
+                            type="checkbox"
+                            checked={pkgAddons.includes(addon.id)}
+                            onChange={() => toggleAddon(pkg.id, addon.id)}
+                            className="mt-1 h-4 w-4 rounded border-border text-accent focus:ring-accent"
+                          />
+                          <div>
+                            <span className="text-sm font-sans font-medium text-foreground group-hover:text-accent transition-colors">
+                              {addon.emoji} {addon.name}
+                            </span>
+                            <span className="text-xs text-muted-foreground block">{addon.price}</span>
+                          </div>
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="mt-auto">
+                    <button
+                      onClick={() => handleBook(pkg.id)}
+                      disabled={loadingId === pkg.id}
+                      className={`w-full py-3.5 font-sans font-semibold text-xs tracking-widest uppercase rounded-sm transition-colors flex items-center justify-center gap-2 disabled:opacity-50 ${
+                        pkg.featured ? "bg-accent text-accent-foreground hover:bg-gold-dark" : "bg-primary text-primary-foreground hover:bg-navy-light"
+                      }`}
+                    >
+                      {loadingId === pkg.id && <Loader2 className="w-4 h-4 animate-spin" />}
+                      Book Now & Secure Draft
+                    </button>
+                  </div>
                 </motion.div>
-              ))}
-            </div>
+              );
+            })}
           </div>
         </section>
       </main>
