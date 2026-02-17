@@ -7,6 +7,7 @@ import { MapPin, Calendar, LogOut } from "lucide-react";
 import { Navigate } from "react-router-dom";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import tripHeroBg from "@/assets/trip-hero-bg.jpg";
 
 interface Trip {
   id: string;
@@ -42,14 +43,26 @@ const ClientTrips = () => {
         <meta name="robots" content="noindex" />
       </Helmet>
       <Navbar />
-      <main className="pt-28 pb-24 min-h-screen bg-cream">
-        <div className="container mx-auto px-6">
-          <div className="flex items-center justify-between mb-8">
-            <h1 className="text-3xl font-serif font-medium text-foreground">My Trips</h1>
-            <button onClick={signOut} className="text-sm text-muted-foreground hover:text-foreground flex items-center gap-1 font-sans">
+      {/* Hero banner */}
+      <section className="relative pt-28 pb-12">
+        <div
+          className="absolute inset-0 bg-cover bg-center"
+          style={{ backgroundImage: `url(${tripHeroBg})` }}
+        />
+        <div className="absolute inset-0 bg-[hsl(var(--navy-dark))/0.55]" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[hsl(var(--navy-dark))] via-[hsl(var(--navy-dark))/0.4] to-transparent" />
+        <div className="relative z-10 container mx-auto px-6">
+          <div className="flex items-center justify-between">
+            <h1 className="text-3xl font-serif font-medium text-cream">My Trips</h1>
+            <button onClick={signOut} className="text-sm text-cream/70 hover:text-cream flex items-center gap-1 font-sans">
               <LogOut className="w-4 h-4" /> Sign Out
             </button>
           </div>
+        </div>
+      </section>
+
+      <main className="pb-24 min-h-screen bg-cream">
+        <div className="container mx-auto px-6 pt-8">
 
           {fetching ? (
             <p className="text-muted-foreground text-sm">Loading your trips…</p>
