@@ -1,0 +1,118 @@
+import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
+import Stripe from "https://esm.sh/stripe@18.5.0";
+import { createClient } from "npm:@supabase/supabase-js@2.57.2";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers":
+    "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
+};
+
+const ADDON_PRICES: Record<string, string> = {
+  accommodation: "price_1T1YlKLsAwzWAa1FmGP5EGZ1",
+  transportation: "price_1T1Z7bLsAwzWAa1F7tjUinGR",
+};
+
+serve(async (req) => {
+  if (req.method === "OPTIONS") {
+    return new Response(null, { headers: corsHeaders });
+  }
+
+  const supabaseClient = createClient(
+    Deno.env.get("SUPABASE_URL") ?? "",
+    Deno.env.get("SUPABASE_ANON_KEY") ?? ""
+  );
+
+  try {
+    const authHeader = req.headers.get("Authorization");
+    if (!authHeader?.startsWith("Bearer ")) {
+      throw new Error("Unauthorized");
+    }
+
+    const token = authHeader.replace("Bearer ", "");
+    const { data: userData, error: authError } = await supabaseClient.auth.getUser(token);
+    if (authError || !userData.user?.email) throw new Error("Unauthorized");
+
+    const user = userData.user;
+    const { addonIds, tripId } = await req.json();
+
+    if (!addonIds || !Array.isArray(addonIds) || addonIds.length === 0) {
+      throw new Error("No add-ons selected");
+    }
+    if (!tripId) throw new Error("Trip ID is required");
+
+    // Build line items
+    const lineItems: { price: string; quantity: number }[] = [];
+    for (const id of addonIds) {
+      const priceId = ADDON_PRICES[id];
+      if (!priceId) throw new Error(`Invalid add-on: ${id}`);
+      lineItems.push({ price: priceId, quantity: 1 });
+    }
+
+    const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY") || "", {
+      apiVersion: "2025-08-27.basil",
+    });
+
+    // Find or reference existing Stripe customer
+    let customerId: string | undefined;
+    const customers = await stripe.customers.list({ email: user.email, limit: 1 });
+    if (customers.data.length > 0) {
+      customerId = customers.data[0].id;
+    }
+
+    const origin = req.headers.get("origin") || "https://itineraryassistant.lovable.app";
+
+    const session = await stripe.checkout.sessions.create({
+      customer: customerId,
+      customer_email: customerId ? undefined : user.email,
+      line_items: lineItems,
+      mode: "payment",
+      success_url: `${origin}/my-trips/${tripId}?addon_success=true`,
+      cancel_url: `${origin}/my-trips/${tripId}`,
+      metadata: {
+        type: "addon",
+        trip_id: tripId,
+        addon_ids: addonIds.join(","),
+        user_id: user.id,
+      },
+    });
+
+    // Record payment(s) in payments table using service role
+    const supabaseAdmin = createClient(
+      Deno.env.get("SUPABASE_URL") ?? "",
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
+    );
+
+    // Get client_id for this user
+    const { data: client } = await supabaseAdmin
+      .from("clients")
+      .select("id")
+      .eq("user_id", user.id)
+      .maybeSingle();
+
+    if (client) {
+      // Calculate total amount from add-ons ($300 each)
+      const totalAmount = addonIds.length * 300;
+
+      await supabaseAdmin.from("payments").insert({
+        client_id: client.id,
+        trip_id: tripId,
+        amount: totalAmount,
+        currency: "cad",
+        status: "pending",
+        package_type: `Add-ons: ${addonIds.join(", ")}`,
+        stripe_session_id: session.id,
+      });
+    }
+
+    return new Response(JSON.stringify({ url: session.url }), {
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+      status: 200,
+    });
+  } catch (error) {
+    return new Response(JSON.stringify({ error: error.message }), {
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+      status: 500,
+    });
+  }
+});
