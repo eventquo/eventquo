@@ -13,7 +13,15 @@ interface Client {
   email: string | null;
   phone: string | null;
   created_at: string;
+  client_type: string;
 }
+
+const TYPE_LABELS: Record<string, string> = {
+  lead: "Lead",
+  booked: "Booked",
+  current: "Current Client",
+  past: "Past Client",
+};
 
 const AdminClients = () => {
   const [clients, setClients] = useState<Client[]>([]);
@@ -25,7 +33,7 @@ const AdminClients = () => {
     setLoading(true);
     const { data } = await supabase
       .from("clients")
-      .select("id, first_name, last_name, email, phone, created_at")
+      .select("id, first_name, last_name, email, phone, created_at, client_type")
       .order("created_at", { ascending: false });
     setClients((data as Client[]) || []);
     setLoading(false);
@@ -71,6 +79,7 @@ const AdminClients = () => {
             <thead>
               <tr className="border-b border-border bg-muted">
                 <th className="text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground">Name</th>
+                <th className="text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground hidden md:table-cell">Type</th>
                 <th className="text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground hidden md:table-cell">Email</th>
                 <th className="text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground hidden md:table-cell">Phone</th>
               </tr>
@@ -82,6 +91,11 @@ const AdminClients = () => {
                     <Link to={`/admin/clients/${c.id}`} className="font-sans font-medium text-foreground hover:text-accent transition-colors">
                       {c.first_name} {c.last_name}
                     </Link>
+                  </td>
+                  <td className="px-4 py-3 text-muted-foreground hidden md:table-cell">
+                    <span className="text-xs font-sans font-semibold tracking-widest uppercase px-2 py-0.5 bg-muted rounded-full">
+                      {TYPE_LABELS[c.client_type] || c.client_type}
+                    </span>
                   </td>
                   <td className="px-4 py-3 text-muted-foreground hidden md:table-cell">{c.email || "—"}</td>
                   <td className="px-4 py-3 text-muted-foreground hidden md:table-cell">{c.phone || "—"}</td>
