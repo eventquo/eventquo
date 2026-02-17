@@ -39,7 +39,7 @@ const Auth = () => {
                 </a>
                 <button
                   onClick={async () => {
-                    await supabase.auth.signOut();
+                    await supabase.auth.signOut({ scope: 'global' });
                     window.location.href = "/";
                   }}
                   className="w-full py-3 border border-border text-foreground font-sans font-semibold text-xs tracking-widest uppercase rounded-sm hover:bg-muted transition-colors"
