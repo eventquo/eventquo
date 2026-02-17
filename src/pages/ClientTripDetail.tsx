@@ -3,7 +3,7 @@ import { useParams, Link, Navigate } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { ArrowLeft, MapPin, Clock, ExternalLink, Download, Loader2, Bell } from "lucide-react";
+import { ArrowLeft, MapPin, Clock, ExternalLink, Download, Loader2, Bell, AlertTriangle, RefreshCw, Info, Paperclip } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
@@ -40,12 +40,29 @@ interface TripUpdate {
   created_at: string;
 }
 
+interface ItemNote {
+  id: string;
+  item_id: string;
+  note_type: "important" | "update" | "general";
+  content: string;
+  file_url: string | null;
+  file_name: string | null;
+  created_at: string;
+}
+
+const NOTE_STYLE: Record<string, { icon: typeof AlertTriangle; color: string; textColor: string }> = {
+  important: { icon: AlertTriangle, color: "border-l-destructive", textColor: "text-destructive" },
+  update: { icon: RefreshCw, color: "border-l-accent", textColor: "text-accent" },
+  general: { icon: Info, color: "border-l-muted-foreground", textColor: "text-muted-foreground" },
+};
+
 const ClientTripDetail = () => {
   const { tripId } = useParams();
   const { user, loading } = useAuth();
   const [trip, setTrip] = useState<Trip | null>(null);
   const [items, setItems] = useState<ItineraryItem[]>([]);
   const [tripUpdates, setTripUpdates] = useState<TripUpdate[]>([]);
+  const [itemNotes, setItemNotes] = useState<Record<string, ItemNote[]>>({});
   const [generating, setGenerating] = useState(false);
 
   useEffect(() => {
@@ -57,8 +74,25 @@ const ClientTripDetail = () => {
         supabase.from("itinerary_items").select("*").eq("trip_id", tripId).order("item_date").order("sort_order"),
         supabase.from("trip_updates").select("*").eq("trip_id", tripId).order("created_at", { ascending: false }) as any,
       ]);
-      setItems((i as ItineraryItem[]) || []);
+      const itemsData = (i as ItineraryItem[]) || [];
+      setItems(itemsData);
       setTripUpdates((u as TripUpdate[]) || []);
+
+      // Fetch notes for items
+      if (itemsData.length > 0) {
+        const itemIds = itemsData.map(item => item.id);
+        const { data: allNotes } = await (supabase
+          .from("itinerary_item_notes" as any)
+          .select("*")
+          .in("item_id", itemIds)
+          .order("created_at", { ascending: true }) as any);
+        const notesMap: Record<string, ItemNote[]> = {};
+        ((allNotes as ItemNote[]) || []).forEach((n) => {
+          if (!notesMap[n.item_id]) notesMap[n.item_id] = [];
+          notesMap[n.item_id].push(n);
+        });
+        setItemNotes(notesMap);
+      }
     };
     fetch();
   }, [tripId]);
@@ -197,6 +231,42 @@ const ClientTripDetail = () => {
                             <p className="text-xs text-muted-foreground mt-2 bg-muted px-3 py-1.5 rounded-sm inline-block">
                               Confirmation: {item.confirmation_number}
                             </p>
+                          )}
+                          
+                          {/* Item Notes */}
+                          {(itemNotes[item.id] || []).length > 0 && (
+                            <div className="mt-3 space-y-2">
+                              {(itemNotes[item.id] || []).map((note) => {
+                                const style = NOTE_STYLE[note.note_type] || NOTE_STYLE.general;
+                                const NoteIcon = style.icon;
+                                return (
+                                  <div
+                                    key={note.id}
+                                    className={`border-l-4 ${style.color} bg-muted/50 rounded-r-sm px-3 py-2`}
+                                  >
+                                    <div className="flex items-start gap-2">
+                                      <NoteIcon className={`w-4 h-4 mt-0.5 shrink-0 ${style.textColor}`} />
+                                      <div>
+                                        <span className={`text-[10px] font-bold tracking-widest uppercase ${style.textColor}`}>
+                                          {note.note_type}
+                                        </span>
+                                        <p className="text-sm text-foreground mt-0.5 whitespace-pre-wrap">{note.content}</p>
+                                        {note.file_url && (
+                                          <a
+                                            href={note.file_url}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="inline-flex items-center gap-1 text-xs text-accent hover:underline mt-1"
+                                          >
+                                            <Paperclip className="w-3 h-3" /> {note.file_name || "Attachment"}
+                                          </a>
+                                        )}
+                                      </div>
+                                    </div>
+                                  </div>
+                                );
+                              })}
+                            </div>
                           )}
                         </div>
                       );
