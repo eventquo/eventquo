@@ -4,7 +4,7 @@ import {
   Users, Map, Building2, CreditCard, LogOut, Home, Menu, X,
 } from "lucide-react";
 import { useState } from "react";
-import logoDark from "@/assets/logo-dark.jpg";
+import logoWhite from "@/assets/logo-white.png";
 
 const navItems = [
   { to: "/admin", icon: Users, label: "Clients", end: true },
@@ -30,8 +30,8 @@ const AdminLayout = () => {
         } lg:static`}
       >
         <div className="p-6 border-b border-navy-light">
-          <img src={logoDark} alt="Logo" className="h-10 w-auto invert brightness-200" />
-          <p className="text-xs font-sans tracking-widest uppercase mt-2 opacity-60">Admin CRM</p>
+          <img src={logoWhite} alt="Logo" className="h-10 w-auto" />
+          <p className="text-xs font-sans tracking-widest uppercase mt-2 opacity-60">Dashboard</p>
         </div>
         <nav className="flex-1 py-4 space-y-1 px-3">
           {navItems.map((item) => {
