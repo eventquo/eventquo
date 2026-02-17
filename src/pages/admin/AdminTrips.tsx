@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
-import { MapPin, Calendar } from "lucide-react";
+import { MapPin, Calendar, Search } from "lucide-react";
+import { Input } from "@/components/ui/input";
 
 interface TripWithClient {
   id: string;
@@ -13,9 +14,20 @@ interface TripWithClient {
   clients: { first_name: string; last_name: string } | null;
 }
 
+const STATUS_LABELS: Record<string, string> = {
+  draft: "Draft",
+  published: "Published",
+  editing: "Editing",
+  complete: "Complete",
+};
+
+const ALL_STATUSES = ["all", "draft", "published", "editing", "complete"] as const;
+
 const AdminTrips = () => {
   const [trips, setTrips] = useState<TripWithClient[]>([]);
   const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState<string>("all");
 
   useEffect(() => {
     const fetch = async () => {
@@ -29,16 +41,49 @@ const AdminTrips = () => {
     fetch();
   }, []);
 
+  const filtered = trips.filter((t) => {
+    const q = search.toLowerCase();
+    const matchesSearch =
+      t.name.toLowerCase().includes(q) ||
+      (t.destination?.toLowerCase().includes(q) ?? false) ||
+      (t.clients ? `${t.clients.first_name} ${t.clients.last_name}`.toLowerCase().includes(q) : false);
+    const matchesStatus = statusFilter === "all" || t.status === statusFilter;
+    return matchesSearch && matchesStatus;
+  });
+
   if (loading) return <p className="text-muted-foreground text-sm">Loading…</p>;
 
   return (
     <div>
       <h1 className="text-2xl font-serif font-medium text-foreground mb-6">All Trips</h1>
-      {trips.length === 0 ? (
-        <p className="text-muted-foreground text-sm">No trips yet.</p>
+
+      <div className="flex flex-col sm:flex-row gap-3 mb-4">
+        <div className="relative max-w-sm flex-1">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+          <Input placeholder="Search trips…" value={search} onChange={(e) => setSearch(e.target.value)} className="pl-10" />
+        </div>
+        <div className="flex gap-1.5 flex-wrap">
+          {ALL_STATUSES.map((s) => (
+            <button
+              key={s}
+              onClick={() => setStatusFilter(s)}
+              className={`px-3 py-1.5 text-xs font-sans font-semibold tracking-widest uppercase rounded-full border transition-colors ${
+                statusFilter === s
+                  ? "bg-accent text-accent-foreground border-accent"
+                  : "bg-background text-muted-foreground border-border hover:border-accent/50"
+              }`}
+            >
+              {s === "all" ? "All" : STATUS_LABELS[s] || s}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {filtered.length === 0 ? (
+        <p className="text-muted-foreground text-sm">No trips found.</p>
       ) : (
         <div className="grid gap-4">
-          {trips.map((trip) => (
+          {filtered.map((trip) => (
             <Link
               key={trip.id}
               to={`/admin/trips/${trip.id}`}

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -28,6 +28,7 @@ const AdminVendors = () => {
   const { user } = useAuth();
   const [vendors, setVendors] = useState<Vendor[]>([]);
   const [search, setSearch] = useState("");
+  const [categoryFilter, setCategoryFilter] = useState<string>("all");
   const [showAdd, setShowAdd] = useState(false);
   const [form, setForm] = useState({ name: "", category: "", phone: "", email: "", website: "", notes: "" });
   const [saving, setSaving] = useState(false);
@@ -90,7 +91,16 @@ const AdminVendors = () => {
     toggleExpand(expanded);
   };
 
-  const filtered = vendors.filter((v) => v.name.toLowerCase().includes(search.toLowerCase()));
+  const categories = useMemo(() => {
+    const cats = new Set(vendors.map((v) => v.category).filter(Boolean) as string[]);
+    return ["all", ...Array.from(cats).sort()];
+  }, [vendors]);
+
+  const filtered = vendors.filter((v) => {
+    const matchesSearch = v.name.toLowerCase().includes(search.toLowerCase());
+    const matchesCategory = categoryFilter === "all" || v.category === categoryFilter;
+    return matchesSearch && matchesCategory;
+  });
 
   return (
     <div>
@@ -101,9 +111,28 @@ const AdminVendors = () => {
         </Button>
       </div>
 
-      <div className="relative mb-4 max-w-sm">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-        <Input placeholder="Search vendors…" value={search} onChange={(e) => setSearch(e.target.value)} className="pl-10" />
+      <div className="flex flex-col sm:flex-row gap-3 mb-4">
+        <div className="relative max-w-sm flex-1">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+          <Input placeholder="Search vendors…" value={search} onChange={(e) => setSearch(e.target.value)} className="pl-10" />
+        </div>
+        {categories.length > 2 && (
+          <div className="flex gap-1.5 flex-wrap">
+            {categories.map((cat) => (
+              <button
+                key={cat}
+                onClick={() => setCategoryFilter(cat)}
+                className={`px-3 py-1.5 text-xs font-sans font-semibold tracking-widest uppercase rounded-full border transition-colors ${
+                  categoryFilter === cat
+                    ? "bg-accent text-accent-foreground border-accent"
+                    : "bg-background text-muted-foreground border-border hover:border-accent/50"
+                }`}
+              >
+                {cat === "all" ? "All" : cat}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       {loading ? <p className="text-muted-foreground text-sm">Loading…</p> : filtered.length === 0 ? (
