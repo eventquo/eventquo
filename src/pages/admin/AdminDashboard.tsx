@@ -1,7 +1,13 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
-import { Users, Map, Building2, CreditCard, ArrowRight, Calendar, TrendingUp, Clock } from "lucide-react";
+import { Users, Map, Building2, CreditCard, ArrowRight, Calendar, TrendingUp, Clock, DollarSign } from "lucide-react";
+import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
+
+interface MonthlyEarning {
+  month: string;
+  amount: number;
+}
 
 interface Stats {
   totalClients: number;
@@ -12,6 +18,8 @@ interface Stats {
   activeTrips: number;
   totalVendors: number;
   pendingPayments: number;
+  totalRevenue: number;
+  monthlyEarnings: MonthlyEarning[];
   recentClients: { id: string; first_name: string; last_name: string; client_type: string; created_at: string }[];
   upcomingTrips: { id: string; name: string; destination: string | null; start_date: string | null; status: string; client_id: string }[];
 }
@@ -31,11 +39,32 @@ const AdminDashboard = () => {
         supabase.from("clients").select("id, first_name, last_name, client_type, created_at").order("created_at", { ascending: false }),
         supabase.from("trips").select("id, name, destination, start_date, status, client_id").order("start_date", { ascending: true }),
         supabase.from("vendors").select("id"),
-        supabase.from("payments").select("id, status"),
+        supabase.from("payments").select("id, status, amount, created_at"),
       ]);
 
       const clientList = clients || [];
       const tripList = trips || [];
+      const paymentList = payments || [];
+
+      const paidPayments = paymentList.filter(p => p.status === "paid");
+      const totalRevenue = paidPayments.reduce((sum, p) => sum + Number(p.amount || 0), 0);
+
+      // Build monthly earnings for last 6 months
+      const monthlyMap = new window.Map<string, number>();
+      const now2 = new Date();
+      for (let i = 5; i >= 0; i--) {
+        const d = new Date(now2.getFullYear(), now2.getMonth() - i, 1);
+        const key = d.toLocaleDateString("en-US", { month: "short", year: "2-digit" });
+        monthlyMap.set(key, 0);
+      }
+      for (const p of paidPayments) {
+        const d = new Date(p.created_at);
+        const key = d.toLocaleDateString("en-US", { month: "short", year: "2-digit" });
+        if (monthlyMap.has(key)) {
+          monthlyMap.set(key, (monthlyMap.get(key) || 0) + Number(p.amount || 0));
+        }
+      }
+      const monthlyEarnings = Array.from(monthlyMap.entries()).map(([month, amount]) => ({ month, amount }));
 
       setStats({
         totalClients: clientList.length,
@@ -45,7 +74,9 @@ const AdminDashboard = () => {
         totalTrips: tripList.length,
         activeTrips: tripList.filter(t => ["draft", "published", "editing"].includes(t.status)).length,
         totalVendors: (vendors || []).length,
-        pendingPayments: (payments || []).filter(p => p.status === "pending").length,
+        pendingPayments: paymentList.filter(p => p.status === "pending").length,
+        totalRevenue,
+        monthlyEarnings,
         recentClients: clientList.slice(0, 5),
         upcomingTrips: tripList
           .filter(t => t.start_date && new Date(t.start_date) >= new Date() && ["draft", "published", "editing"].includes(t.status))
@@ -60,9 +91,9 @@ const AdminDashboard = () => {
   if (!stats) return null;
 
   const statCards = [
+    { label: "Total Revenue", value: `$${stats.totalRevenue.toLocaleString()}`, icon: DollarSign, to: "/admin/payments", color: "bg-accent" },
     { label: "Total Clients", value: stats.totalClients, icon: Users, to: "/admin/clients", color: "bg-primary" },
-    { label: "Active Trips", value: stats.activeTrips, icon: Map, to: "/admin/trips", color: "bg-accent" },
-    { label: "Vendors", value: stats.totalVendors, icon: Building2, to: "/admin/vendors", color: "bg-muted-foreground" },
+    { label: "Active Trips", value: stats.activeTrips, icon: Map, to: "/admin/trips", color: "bg-primary" },
     { label: "Pending Payments", value: stats.pendingPayments, icon: CreditCard, to: "/admin/payments", color: "bg-destructive" },
   ];
 
@@ -95,6 +126,23 @@ const AdminDashboard = () => {
             <p className="text-xs font-sans tracking-widest uppercase text-muted-foreground mt-1">{s.label}</p>
           </Link>
         ))}
+      </div>
+
+      {/* Monthly Earnings Chart */}
+      <div className="bg-background border border-border rounded-sm p-5 mb-8">
+        <h3 className="text-xs font-sans font-semibold tracking-widest uppercase text-muted-foreground mb-4 flex items-center gap-2">
+          <DollarSign className="w-4 h-4 text-accent" /> Monthly Earnings
+        </h3>
+        <div className="h-48">
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={stats.monthlyEarnings}>
+              <XAxis dataKey="month" tick={{ fontSize: 12 }} tickLine={false} axisLine={false} />
+              <YAxis tick={{ fontSize: 12 }} tickLine={false} axisLine={false} tickFormatter={(v) => `$${v}`} />
+              <Tooltip formatter={(value: number) => [`$${value.toLocaleString()}`, "Revenue"]} />
+              <Bar dataKey="amount" fill="hsl(var(--accent))" radius={[4, 4, 0, 0]} />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
       </div>
 
       {/* Client Breakdown */}
