@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { ArrowLeft, Plus, MapPin, Clock, Trash2, ExternalLink, Pencil, MessageSquare, ChevronDown, ChevronUp, Loader2 } from "lucide-react";
+import { ArrowLeft, Plus, MapPin, Clock, Trash2, ExternalLink, Pencil, MessageSquare, ChevronDown, ChevronUp, Loader2, Send, Bell } from "lucide-react";
 import { toast } from "sonner";
 
 interface Trip {
@@ -55,6 +55,13 @@ interface ItemComm {
   notes: string | null;
 }
 
+interface TripUpdate {
+  id: string;
+  title: string;
+  content: string | null;
+  created_at: string;
+}
+
 const CATEGORIES = ["dining", "activity", "transport", "accommodation", "other"];
 const STATUSES = ["inquiry", "booked", "planning", "confirmed", "in_progress", "completed", "cancelled"];
 
@@ -79,6 +86,14 @@ const AdminTripDetail = () => {
   const [showNewVendor, setShowNewVendor] = useState(false);
   const [newVendorName, setNewVendorName] = useState("");
 
+  // Trip updates
+  const [tripUpdates, setTripUpdates] = useState<TripUpdate[]>([]);
+  const [showAddUpdate, setShowAddUpdate] = useState(false);
+  const [updateForm, setUpdateForm] = useState({ title: "", content: "" });
+
+  // Item comment counts
+  const [itemCommCounts, setItemCommCounts] = useState<Record<string, number>>({});
+
   const emptyForm = {
     title: "", item_date: "", start_time: "", end_time: "",
     description: "", location_name: "", location_address: "",
@@ -90,14 +105,30 @@ const AdminTripDetail = () => {
 
   const fetchData = async () => {
     if (!tripId) return;
-    const [{ data: t }, { data: i }, { data: v }] = await Promise.all([
+    const [{ data: t }, { data: i }, { data: v }, { data: u }] = await Promise.all([
       supabase.from("trips").select("*").eq("id", tripId).maybeSingle(),
       supabase.from("itinerary_items").select("*").eq("trip_id", tripId).order("item_date").order("sort_order"),
       supabase.from("vendors").select("id, name, category").order("name"),
+      supabase.from("trip_updates").select("*").eq("trip_id", tripId).order("created_at", { ascending: false }) as any,
     ]);
     setTrip(t as Trip | null);
     setItems((i as ItineraryItem[]) || []);
     setVendors((v as Vendor[]) || []);
+    setTripUpdates((u as TripUpdate[]) || []);
+
+    // Fetch comment counts per item
+    if (i && i.length > 0) {
+      const itemIds = (i as ItineraryItem[]).map(item => item.id);
+      const { data: comms } = await supabase
+        .from("itinerary_item_communications")
+        .select("item_id")
+        .in("item_id", itemIds);
+      const counts: Record<string, number> = {};
+      (comms || []).forEach((c: any) => {
+        counts[c.item_id] = (counts[c.item_id] || 0) + 1;
+      });
+      setItemCommCounts(counts);
+    }
   };
 
   useEffect(() => { fetchData(); }, [tripId]);
@@ -248,6 +279,28 @@ const AdminTripDetail = () => {
     setShowAddComm(false);
     setCommForm({ comm_type: "email", subject: "", notes: "" });
     toggleItemComms(expandedItemId);
+  };
+
+  // --- Trip updates ---
+  const addTripUpdate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!tripId || !user) return;
+    setSaving(true);
+    await (supabase.from("trip_updates") as any).insert({
+      trip_id: tripId,
+      user_id: user.id,
+      title: updateForm.title.trim(),
+      content: updateForm.content.trim() || null,
+    });
+    setSaving(false);
+    setShowAddUpdate(false);
+    setUpdateForm({ title: "", content: "" });
+    fetchData();
+  };
+
+  const deleteTripUpdate = async (id: string) => {
+    await (supabase.from("trip_updates") as any).delete().eq("id", id);
+    fetchData();
   };
 
   // --- Maps URL ---
@@ -428,17 +481,29 @@ const AdminTripDetail = () => {
                           {item.confirmation_number && <p className="text-xs text-muted-foreground mt-1">Conf: {item.confirmation_number}</p>}
                           {item.cost && <p className="text-xs text-accent mt-0.5">${Number(item.cost).toFixed(2)}</p>}
                         </div>
-                        <div className="flex flex-col gap-2">
+                        <div className="flex flex-col gap-2 shrink-0">
                           <button onClick={() => openEdit(item)} className="text-muted-foreground hover:text-accent transition-colors">
                             <Pencil className="w-4 h-4" />
-                          </button>
-                          <button onClick={() => toggleItemComms(item.id)} className="text-muted-foreground hover:text-accent transition-colors">
-                            {isExpanded ? <ChevronUp className="w-4 h-4" /> : <MessageSquare className="w-4 h-4" />}
                           </button>
                           <button onClick={() => deleteItem(item.id)} className="text-muted-foreground hover:text-destructive transition-colors">
                             <Trash2 className="w-4 h-4" />
                           </button>
                         </div>
+                      </div>
+                      {/* Comment toggle in bottom-right */}
+                      <div className="flex justify-end px-4 pb-3">
+                        <button
+                          onClick={() => toggleItemComms(item.id)}
+                          className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-accent transition-colors"
+                        >
+                          <MessageSquare className="w-3.5 h-3.5" />
+                          <span>Add a Comment</span>
+                          {(itemCommCounts[item.id] || 0) > 0 && (
+                            <span className="bg-accent/10 text-accent text-[10px] font-semibold px-1.5 py-0.5 rounded-full">
+                              {itemCommCounts[item.id]}
+                            </span>
+                          )}
+                        </button>
                       </div>
 
                       {/* Item communications */}
@@ -476,6 +541,57 @@ const AdminTripDetail = () => {
           ))}
         </div>
       )}
+
+      {/* Trip Updates Section */}
+      <div className="mt-10">
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="text-lg font-serif font-medium text-foreground flex items-center gap-2">
+            <Bell className="w-5 h-5 text-accent" /> Trip Updates
+          </h2>
+          <Button size="sm" onClick={() => setShowAddUpdate(true)} className="gap-2">
+            <Plus className="w-4 h-4" /> Add Update
+          </Button>
+        </div>
+        <p className="text-xs text-muted-foreground mb-4">Updates posted here are visible to the client on their trip page.</p>
+        {tripUpdates.length === 0 ? (
+          <p className="text-muted-foreground text-sm">No updates yet.</p>
+        ) : (
+          <div className="space-y-3">
+            {tripUpdates.map((u) => (
+              <div key={u.id} className="bg-background border border-border rounded-sm p-4">
+                <div className="flex items-start justify-between">
+                  <div>
+                    <h4 className="font-sans font-medium text-foreground">{u.title}</h4>
+                    {u.content && <p className="text-sm text-muted-foreground mt-1">{u.content}</p>}
+                    <p className="text-xs text-muted-foreground mt-2">
+                      {new Date(u.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" })}
+                    </p>
+                  </div>
+                  <button onClick={() => deleteTripUpdate(u.id)} className="text-muted-foreground hover:text-destructive transition-colors">
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Add Update Dialog */}
+      <Dialog open={showAddUpdate} onOpenChange={setShowAddUpdate}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="font-serif">Add Trip Update</DialogTitle>
+          </DialogHeader>
+          <form onSubmit={addTripUpdate} className="space-y-3">
+            <Input placeholder="Update title *" required value={updateForm.title} onChange={(e) => setUpdateForm({ ...updateForm, title: e.target.value })} />
+            <Textarea placeholder="Details (optional)" value={updateForm.content} onChange={(e) => setUpdateForm({ ...updateForm, content: e.target.value })} rows={4} />
+            <Button type="submit" disabled={saving} className="w-full">
+              {saving ? "Posting…" : "Post Update"}
+            </Button>
+          </form>
+        </DialogContent>
+      </Dialog>
 
       {/* Add Item Dialog */}
       <Dialog open={showAdd} onOpenChange={setShowAdd}>
