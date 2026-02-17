@@ -27,22 +27,15 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [loading, setLoading] = useState(true);
 
   const fetchRole = async (userId: string) => {
-    try {
-      const { data } = await supabase
-        .from("user_roles")
-        .select("role")
-        .eq("user_id", userId)
-        .maybeSingle();
-      setRole((data?.role as UserRole) ?? null);
-    } catch (e) {
-      console.error("Failed to fetch role:", e);
-      setRole(null);
-    }
+    const { data } = await supabase
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", userId)
+      .maybeSingle();
+    setRole((data?.role as UserRole) ?? null);
   };
 
   useEffect(() => {
-    let initialLoad = true;
-
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       async (_event, session) => {
         setSession(session);
@@ -52,25 +45,20 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         } else {
           setRole(null);
         }
-        if (initialLoad) {
-          initialLoad = false;
-          setLoading(false);
-        }
+        setLoading(false);
       }
     );
 
-    // Fallback: if onAuthStateChange never fires, resolve loading after timeout
-    const timeout = setTimeout(() => {
-      if (initialLoad) {
-        initialLoad = false;
-        setLoading(false);
+    supabase.auth.getSession().then(async ({ data: { session } }) => {
+      setSession(session);
+      setUser(session?.user ?? null);
+      if (session?.user) {
+        await fetchRole(session.user.id);
       }
-    }, 5000);
+      setLoading(false);
+    });
 
-    return () => {
-      subscription.unsubscribe();
-      clearTimeout(timeout);
-    };
+    return () => subscription.unsubscribe();
   }, []);
 
   const signOut = async () => {

@@ -16,49 +16,7 @@ const Auth = () => {
   const [submitting, setSubmitting] = useState(false);
 
   if (loading) return null;
-  if (user) {
-    // Show sign-out option instead of just redirecting (prevents being trapped)
-    return (
-      <>
-        <Navbar />
-        <main className="pt-28 pb-24 min-h-screen bg-cream">
-          <div className="container mx-auto px-6 max-w-md text-center">
-            <motion.div
-              className="bg-background border border-border rounded-sm p-8 shadow-sm"
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-            >
-              <h1 className="text-2xl font-serif font-medium text-foreground mb-4">You're signed in</h1>
-              <p className="text-muted-foreground font-sans text-sm mb-6">Signed in as {user.email}</p>
-              <div className="space-y-3">
-                <a
-                  href="/dashboard"
-                  className="block w-full py-3 bg-primary text-primary-foreground font-sans font-semibold text-xs tracking-widest uppercase rounded-sm hover:bg-navy-light transition-colors text-center"
-                >
-                  Go to Dashboard
-                </a>
-                <button
-                  onClick={() => {
-                    supabase.auth.signOut().then(() => {
-                      localStorage.clear();
-                      window.location.replace("/");
-                    }).catch(() => {
-                      localStorage.clear();
-                      window.location.replace("/");
-                    });
-                  }}
-                  className="w-full py-3 border border-border text-foreground font-sans font-semibold text-xs tracking-widest uppercase rounded-sm hover:bg-muted transition-colors"
-                >
-                  Sign Out
-                </button>
-              </div>
-            </motion.div>
-          </div>
-        </main>
-        <Footer />
-      </>
-    );
-  }
+  if (user) return <Navigate to="/dashboard" replace />;
 
   const handleMagicLink = async (e: React.FormEvent) => {
     e.preventDefault();
