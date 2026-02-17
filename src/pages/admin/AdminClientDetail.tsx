@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Plus, ArrowLeft, MapPin, Calendar, Pencil, Loader2, MessageSquare, Send } from "lucide-react";
+import { Plus, ArrowLeft, MapPin, Calendar, Pencil, Loader2, Send, Phone, Mail, MessageSquare, FileText, Trash2 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
 import AddTripDialog from "@/components/admin/AddTripDialog";
@@ -38,11 +38,20 @@ interface Trip {
   package_type: string | null;
 }
 
-interface Comment {
+const COMM_TYPES = [
+  { value: "call", label: "Phone Call", icon: Phone },
+  { value: "email", label: "Email", icon: Mail },
+  { value: "text", label: "Text", icon: MessageSquare },
+  { value: "other", label: "Other", icon: FileText },
+] as const;
+
+interface ClientNote {
   id: string;
   content: string;
   created_at: string;
   user_id: string;
+  comm_type: string;
+  subject: string | null;
 }
 
 const AdminClientDetail = () => {
@@ -54,10 +63,11 @@ const AdminClientDetail = () => {
   const [showEdit, setShowEdit] = useState(false);
   const [editForm, setEditForm] = useState({ first_name: "", last_name: "", email: "", phone: "", notes: "", client_type: "lead" });
   const [saving, setSaving] = useState(false);
-  const [comments, setComments] = useState<Comment[]>([]);
-  const [showComments, setShowComments] = useState(false);
-  const [newComment, setNewComment] = useState("");
-  const [postingComment, setPostingComment] = useState(false);
+  const [notes, setNotes] = useState<ClientNote[]>([]);
+  const [showNotes, setShowNotes] = useState(false);
+  const [showAddNote, setShowAddNote] = useState(false);
+  const [noteForm, setNoteForm] = useState({ content: "", comm_type: "other", subject: "" });
+  const [postingNote, setPostingNote] = useState(false);
 
   const fetchData = async () => {
     if (!clientId) return;
@@ -67,19 +77,32 @@ const AdminClientDetail = () => {
     }
     const { data: t } = await supabase.from("trips").select("*").eq("client_id", clientId).order("start_date", { ascending: false });
     setTrips((t as Trip[]) || []);
-    const { data: cc } = await supabase.from("client_comments").select("*").eq("client_id", clientId).order("created_at", { ascending: true });
-    setComments((cc as Comment[]) || []);
+    const { data: cc } = await supabase.from("client_comments").select("*").eq("client_id", clientId).order("created_at", { ascending: false });
+    setNotes((cc as ClientNote[]) || []);
   };
 
   useEffect(() => { fetchData(); }, [clientId]);
 
-  const addComment = async () => {
-    if (!newComment.trim() || !clientId || !user) return;
-    setPostingComment(true);
-    const { error } = await supabase.from("client_comments").insert({ client_id: clientId, user_id: user.id, content: newComment.trim() } as any);
-    setPostingComment(false);
-    if (error) { toast.error("Failed to add comment"); return; }
-    setNewComment("");
+  const addNote = async () => {
+    if (!noteForm.content.trim() || !clientId || !user) return;
+    setPostingNote(true);
+    const { error } = await supabase.from("client_comments").insert({
+      client_id: clientId,
+      user_id: user.id,
+      content: noteForm.content.trim(),
+      comm_type: noteForm.comm_type as any,
+      subject: noteForm.subject.trim() || null,
+    } as any);
+    setPostingNote(false);
+    if (error) { toast.error("Failed to add note"); return; }
+    setNoteForm({ content: "", comm_type: "other", subject: "" });
+    setShowAddNote(false);
+    fetchData();
+  };
+
+  const deleteNote = async (id: string) => {
+    const { error } = await supabase.from("client_comments").delete().eq("id", id);
+    if (error) { toast.error("Failed to delete note"); return; }
     fetchData();
   };
 
@@ -148,48 +171,90 @@ const AdminClientDetail = () => {
           </Button>
         </div>
 
-        {/* Comments toggle button */}
-        <div className="flex justify-end mt-4 pt-3 border-t border-border">
-          <button
-            onClick={() => setShowComments(!showComments)}
-            className="flex items-center gap-2 text-sm text-muted-foreground hover:text-accent transition-colors"
-          >
-            <MessageSquare className="w-4 h-4" />
-            <span>Add a Comment</span>
-            {comments.length > 0 && (
-              <span className="bg-accent/10 text-accent text-xs font-semibold px-2 py-0.5 rounded-full">
-                {comments.length}
+      </div>
+
+      {/* Notes / Communication Log */}
+      <div className="bg-background border border-border rounded-sm p-6 mb-6">
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="text-lg font-serif font-medium text-foreground flex items-center gap-2">
+            <FileText className="w-5 h-5" /> Notes
+            {notes.length > 0 && (
+              <span className="bg-muted text-muted-foreground text-xs font-semibold px-2 py-0.5 rounded-full">
+                {notes.length}
               </span>
             )}
-          </button>
+          </h2>
+          <Button size="sm" onClick={() => setShowAddNote(true)} className="gap-2">
+            <Plus className="w-4 h-4" /> Add Note
+          </Button>
         </div>
 
-        {/* Expandable comments section */}
-        {showComments && (
-          <div className="mt-3 space-y-3">
-            {comments.length > 0 && (
-              <div className="space-y-2 max-h-60 overflow-y-auto">
-                {comments.map((c) => (
-                  <div key={c.id} className="bg-muted rounded-sm px-3 py-2">
-                    <p className="text-sm text-foreground">{c.content}</p>
-                    <p className="text-xs text-muted-foreground mt-1">
-                      {new Date(c.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" })}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            )}
-            <div className="flex gap-2">
+        {/* Add note form */}
+        {showAddNote && (
+          <div className="border border-border rounded-sm p-4 mb-4 space-y-3">
+            <div className="flex gap-3">
+              <Select value={noteForm.comm_type} onValueChange={(v) => setNoteForm({ ...noteForm, comm_type: v })}>
+                <SelectTrigger className="w-[140px]">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {COMM_TYPES.map((t) => (
+                    <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
               <Input
-                placeholder="Write a comment…"
-                value={newComment}
-                onChange={(e) => setNewComment(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && !e.shiftKey && addComment()}
+                placeholder="Subject (optional)"
+                value={noteForm.subject}
+                onChange={(e) => setNoteForm({ ...noteForm, subject: e.target.value })}
+                className="flex-1"
               />
-              <Button size="icon" onClick={addComment} disabled={postingComment || !newComment.trim()}>
-                {postingComment ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+            </div>
+            <Textarea
+              placeholder="Note details…"
+              value={noteForm.content}
+              onChange={(e) => setNoteForm({ ...noteForm, content: e.target.value })}
+              rows={3}
+            />
+            <div className="flex gap-2 justify-end">
+              <Button variant="outline" size="sm" onClick={() => setShowAddNote(false)}>Cancel</Button>
+              <Button size="sm" onClick={addNote} disabled={postingNote || !noteForm.content.trim()} className="gap-2">
+                {postingNote ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />} Save Note
               </Button>
             </div>
+          </div>
+        )}
+
+        {notes.length === 0 && !showAddNote ? (
+          <p className="text-muted-foreground text-sm">No notes yet.</p>
+        ) : (
+          <div className="space-y-2">
+            {notes.map((n) => {
+              const typeInfo = COMM_TYPES.find(t => t.value === n.comm_type) || COMM_TYPES[3];
+              const Icon = typeInfo.icon;
+              return (
+                <div key={n.id} className="bg-muted rounded-sm px-4 py-3 group">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-start gap-3 min-w-0">
+                      <Icon className="w-4 h-4 text-muted-foreground mt-0.5 shrink-0" />
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="text-xs font-semibold tracking-wide uppercase text-muted-foreground">{typeInfo.label}</span>
+                          {n.subject && <span className="text-sm font-medium text-foreground">— {n.subject}</span>}
+                        </div>
+                        <p className="text-sm text-foreground mt-1 whitespace-pre-wrap">{n.content}</p>
+                        <p className="text-xs text-muted-foreground mt-1">
+                          {new Date(n.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" })}
+                        </p>
+                      </div>
+                    </div>
+                    <button onClick={() => deleteNote(n.id)} className="opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-destructive transition-all">
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         )}
       </div>

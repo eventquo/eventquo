@@ -17,23 +17,29 @@ export type Database = {
       client_comments: {
         Row: {
           client_id: string
+          comm_type: Database["public"]["Enums"]["comm_type"]
           content: string
           created_at: string
           id: string
+          subject: string | null
           user_id: string
         }
         Insert: {
           client_id: string
+          comm_type?: Database["public"]["Enums"]["comm_type"]
           content: string
           created_at?: string
           id?: string
+          subject?: string | null
           user_id: string
         }
         Update: {
           client_id?: string
+          comm_type?: Database["public"]["Enums"]["comm_type"]
           content?: string
           created_at?: string
           id?: string
+          subject?: string | null
           user_id?: string
         }
         Relationships: [
