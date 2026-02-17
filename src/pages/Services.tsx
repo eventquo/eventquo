@@ -80,6 +80,8 @@ const packages = [
 const addons = [
   { id: "addon-accommodation", emoji: "🏡", name: "Accommodation Sourcing & Booking", price: "$300 + 15% booking fee", description: "Research, vetting, and booking of accommodations matched to group size, preferences, and budget." },
   { id: "addon-transport", emoji: "🚗", name: "Vehicle & Transportation Coordination", price: "$300 + 15% booking fee", description: "Full transportation logistics handled for your Okanagan stay." },
+  { id: "addon-extra-days", emoji: "📅", name: "Extra Days", price: "$95/day", description: "Extend your itinerary planning with additional days of curated activities." },
+  { id: "addon-extra-people", emoji: "👥", name: "Extra People", price: "$15/guest", description: "Add more guests to your itinerary planning experience." },
 ];
 
 const Services = () => {

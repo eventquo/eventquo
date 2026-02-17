@@ -88,19 +88,28 @@ const useCountdown = (targetDate: string | null) => {
 const ADD_ONS = [
   { id: "accommodation", label: "Accommodation Sourcing", price: 300, description: "We'll find and book the perfect stay for your trip." },
   { id: "transportation", label: "Transportation Sourcing", price: 300, description: "We'll arrange all ground transport, transfers, and rentals." },
+  { id: "extra_days", label: "Extra Days", price: 95, description: "Extend your itinerary planning by additional days.", unit: "/day" },
+  { id: "extra_people", label: "Extra People", price: 15, description: "Add more guests to your itinerary planning.", unit: "/guest" },
 ];
 
 const AddOnsDialog = ({ trigger, tripId }: { trigger: React.ReactNode; tripId: string }) => {
   const [selected, setSelected] = useState<string[]>([]);
+  const [quantities, setQuantities] = useState<Record<string, number>>({});
   const [loading, setLoading] = useState(false);
-  const toggle = (id: string) => setSelected((s) => s.includes(id) ? s.filter((x) => x !== id) : [...s, id]);
-  const total = ADD_ONS.filter((a) => selected.includes(a.id)).reduce((s, a) => s + a.price, 0);
+  const toggle = (id: string) => {
+    setSelected((s) => s.includes(id) ? s.filter((x) => x !== id) : [...s, id]);
+    if (!quantities[id]) setQuantities((q) => ({ ...q, [id]: 1 }));
+  };
+  const setQty = (id: string, val: number) => setQuantities((q) => ({ ...q, [id]: Math.max(1, val) }));
+  const total = ADD_ONS.filter((a) => selected.includes(a.id)).reduce((s, a) => s + a.price * (quantities[a.id] || 1), 0);
 
   const handleCheckout = async () => {
     setLoading(true);
     try {
+      const qtyMap: Record<string, number> = {};
+      selected.forEach((id) => { qtyMap[id] = quantities[id] || 1; });
       const { data, error } = await supabase.functions.invoke("create-addon-checkout", {
-        body: { addonIds: selected, tripId },
+        body: { addonIds: selected, tripId, quantities: qtyMap },
       });
       if (error) throw error;
       if (data?.url) {
@@ -124,23 +133,35 @@ const AddOnsDialog = ({ trigger, tripId }: { trigger: React.ReactNode; tripId: s
         <div className="space-y-3 mt-2">
           {ADD_ONS.map((addon) => {
             const isSelected = selected.includes(addon.id);
+            const hasUnit = !!(addon as any).unit;
+            const qty = quantities[addon.id] || 1;
             return (
-              <button
-                key={addon.id}
-                onClick={() => toggle(addon.id)}
-                className={`w-full text-left p-4 rounded-sm border-2 transition-all ${
-                  isSelected ? "border-accent bg-accent/5" : "border-border hover:border-accent/40"
-                }`}
-              >
-                <div className="flex items-center justify-between">
-                  <span className="font-sans font-semibold text-foreground">{addon.label}</span>
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm font-semibold text-accent">${addon.price} CAD</span>
-                    {isSelected && <Check className="w-4 h-4 text-accent" />}
+              <div key={addon.id}>
+                <button
+                  onClick={() => toggle(addon.id)}
+                  className={`w-full text-left p-4 rounded-sm border-2 transition-all ${
+                    isSelected ? "border-accent bg-accent/5" : "border-border hover:border-accent/40"
+                  }`}
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="font-sans font-semibold text-foreground">{addon.label}</span>
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm font-semibold text-accent">${addon.price} CAD{hasUnit ? (addon as any).unit : ""}</span>
+                      {isSelected && <Check className="w-4 h-4 text-accent" />}
+                    </div>
                   </div>
-                </div>
-                <p className="text-xs text-muted-foreground mt-1">{addon.description}</p>
-              </button>
+                  <p className="text-xs text-muted-foreground mt-1">{addon.description}</p>
+                </button>
+                {isSelected && hasUnit && (
+                  <div className="flex items-center gap-3 mt-2 ml-4">
+                    <label className="text-xs font-sans text-muted-foreground">Quantity:</label>
+                    <button onClick={() => setQty(addon.id, qty - 1)} className="w-7 h-7 rounded border border-border flex items-center justify-center text-sm hover:bg-muted">−</button>
+                    <span className="text-sm font-semibold w-6 text-center">{qty}</span>
+                    <button onClick={() => setQty(addon.id, qty + 1)} className="w-7 h-7 rounded border border-border flex items-center justify-center text-sm hover:bg-muted">+</button>
+                    <span className="text-xs text-muted-foreground ml-auto">${addon.price * qty} CAD</span>
+                  </div>
+                )}
+              </div>
             );
           })}
         </div>

@@ -8,9 +8,11 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
-const ADDON_PRICES: Record<string, string> = {
-  accommodation: "price_1T1YlKLsAwzWAa1FmGP5EGZ1",
-  transportation: "price_1T1Z7bLsAwzWAa1F7tjUinGR",
+const ADDON_PRICES: Record<string, { priceId: string; unitAmount: number }> = {
+  accommodation: { priceId: "price_1T1YlKLsAwzWAa1FmGP5EGZ1", unitAmount: 30000 },
+  transportation: { priceId: "price_1T1Z7bLsAwzWAa1F7tjUinGR", unitAmount: 30000 },
+  extra_days: { priceId: "price_1T1xC0LsAwzWAa1FJAuCy3NE", unitAmount: 9500 },
+  extra_people: { priceId: "price_1T1xCDLsAwzWAa1FZmGB9sdY", unitAmount: 1500 },
 };
 
 serve(async (req) => {
@@ -34,7 +36,7 @@ serve(async (req) => {
     if (authError || !userData.user?.email) throw new Error("Unauthorized");
 
     const user = userData.user;
-    const { addonIds, tripId } = await req.json();
+    const { addonIds, tripId, quantities } = await req.json();
 
     if (!addonIds || !Array.isArray(addonIds) || addonIds.length === 0) {
       throw new Error("No add-ons selected");
@@ -43,10 +45,13 @@ serve(async (req) => {
 
     // Build line items
     const lineItems: { price: string; quantity: number }[] = [];
+    let totalAmount = 0;
     for (const id of addonIds) {
-      const priceId = ADDON_PRICES[id];
-      if (!priceId) throw new Error(`Invalid add-on: ${id}`);
-      lineItems.push({ price: priceId, quantity: 1 });
+      const addon = ADDON_PRICES[id];
+      if (!addon) throw new Error(`Invalid add-on: ${id}`);
+      const qty = quantities?.[id] || 1;
+      lineItems.push({ price: addon.priceId, quantity: qty });
+      totalAmount += (addon.unitAmount * qty) / 100;
     }
 
     const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY") || "", {
@@ -91,9 +96,6 @@ serve(async (req) => {
       .maybeSingle();
 
     if (client) {
-      // Calculate total amount from add-ons ($300 each)
-      const totalAmount = addonIds.length * 300;
-
       await supabaseAdmin.from("payments").insert({
         client_id: client.id,
         trip_id: tripId,
