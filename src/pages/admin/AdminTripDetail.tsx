@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { ArrowLeft, Plus, MapPin, Clock, Trash2, ExternalLink, Pencil, MessageSquare, ChevronDown, ChevronUp, Loader2, Send, Bell, AlertTriangle, Info, RefreshCw, Paperclip, FileText, X, CreditCard, Percent, CheckCircle2, DollarSign, Download } from "lucide-react";
+import { ArrowLeft, Plus, MapPin, Clock, Trash2, ExternalLink, Pencil, MessageSquare, ChevronDown, ChevronUp, Loader2, Send, Bell, AlertTriangle, Info, RefreshCw, Paperclip, FileText, X, CreditCard, Percent, CheckCircle2, DollarSign, Download, Calendar, User, Mail, Phone } from "lucide-react";
 import { toast } from "sonner";
 
 interface Trip {
@@ -44,6 +44,14 @@ interface ItineraryItem {
   markup_amount: number | null;
   markup_charged_at: string | null;
   markup_stripe_charge_id: string | null;
+}
+
+interface ClientInfo {
+  id: string;
+  first_name: string;
+  last_name: string;
+  email: string | null;
+  phone: string | null;
 }
 
 interface Vendor {
@@ -90,6 +98,7 @@ const AdminTripDetail = () => {
   const { tripId } = useParams();
   const { user } = useAuth();
   const [trip, setTrip] = useState<Trip | null>(null);
+  const [clientInfo, setClientInfo] = useState<ClientInfo | null>(null);
   const [items, setItems] = useState<ItineraryItem[]>([]);
   const [vendors, setVendors] = useState<Vendor[]>([]);
   const [showAdd, setShowAdd] = useState(false);
@@ -160,6 +169,12 @@ const AdminTripDetail = () => {
     setTrip(t as Trip | null);
     setItems((i as ItineraryItem[]) || []);
     setVendors((v as Vendor[]) || []);
+
+    // Fetch client info
+    if (t?.client_id) {
+      const { data: c } = await supabase.from("clients").select("id, first_name, last_name, email, phone").eq("id", t.client_id).maybeSingle();
+      setClientInfo(c as ClientInfo | null);
+    }
     setTripUpdates((u as TripUpdate[]) || []);
     setTripFiles((tf as TripFile[]) || []);
 
@@ -610,8 +625,7 @@ const AdminTripDetail = () => {
         <div className="flex items-start justify-between flex-wrap gap-4">
           <div>
             <h1 className="text-2xl font-serif font-medium text-foreground">{trip.name}</h1>
-            {trip.destination && <p className="text-sm text-muted-foreground mt-1">{trip.destination}</p>}
-            {trip.start_date && <p className="text-sm text-muted-foreground">{trip.start_date}{trip.end_date ? ` — ${trip.end_date}` : ""}</p>}
+            {trip.destination && <p className="text-sm text-muted-foreground mt-1 flex items-center gap-1"><MapPin className="w-3.5 h-3.5" /> {trip.destination}</p>}
             {trip.package_type && <p className="text-xs text-accent font-sans mt-1">{trip.package_type}</p>}
             {trip.notes && <p className="text-sm text-muted-foreground mt-2 italic">{trip.notes}</p>}
           </div>
@@ -654,6 +668,75 @@ const AdminTripDetail = () => {
               {generatingPdf ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />} PDF
             </Button>
           </div>
+        </div>
+
+        {/* Date & Countdown + Client Info Row */}
+        <div className="mt-5 pt-5 border-t border-border grid sm:grid-cols-2 gap-5">
+          {/* Trip Dates & Countdown */}
+          <div className="flex items-start gap-4">
+            <div className="p-2.5 bg-accent/10 rounded-sm">
+              <Calendar className="w-5 h-5 text-accent" />
+            </div>
+            <div>
+              {trip.start_date ? (
+                <>
+                  <p className="text-base font-sans font-semibold text-foreground">
+                    {new Date(trip.start_date + 'T00:00:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
+                    {trip.end_date && ` — ${new Date(trip.end_date + 'T00:00:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}`}
+                  </p>
+                  {(() => {
+                    const today = new Date();
+                    today.setHours(0, 0, 0, 0);
+                    const start = new Date(trip.start_date + 'T00:00:00');
+                    const diffDays = Math.ceil((start.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+                    if (diffDays > 0) {
+                      return <p className="text-sm font-sans font-semibold text-accent mt-0.5">{diffDays} day{diffDays !== 1 ? 's' : ''} away</p>;
+                    } else if (diffDays === 0) {
+                      return <p className="text-sm font-sans font-semibold text-accent mt-0.5">Trip starts today!</p>;
+                    } else {
+                      const end = trip.end_date ? new Date(trip.end_date + 'T00:00:00') : start;
+                      const endDiff = Math.ceil((end.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+                      if (endDiff >= 0) {
+                        return <p className="text-sm font-sans font-semibold text-green-600 mt-0.5">Currently on trip</p>;
+                      }
+                      return <p className="text-sm text-muted-foreground mt-0.5">Trip completed</p>;
+                    }
+                  })()}
+                  {trip.start_date && trip.end_date && (
+                    <p className="text-xs text-muted-foreground mt-0.5">
+                      {Math.ceil((new Date(trip.end_date + 'T00:00:00').getTime() - new Date(trip.start_date + 'T00:00:00').getTime()) / (1000 * 60 * 60 * 24)) + 1} days / {Math.ceil((new Date(trip.end_date + 'T00:00:00').getTime() - new Date(trip.start_date + 'T00:00:00').getTime()) / (1000 * 60 * 60 * 24))} nights
+                    </p>
+                  )}
+                </>
+              ) : (
+                <p className="text-sm text-muted-foreground">No dates set</p>
+              )}
+            </div>
+          </div>
+
+          {/* Client Contact Info */}
+          {clientInfo && (
+            <div className="flex items-start gap-4">
+              <div className="p-2.5 bg-accent/10 rounded-sm">
+                <User className="w-5 h-5 text-accent" />
+              </div>
+              <div>
+                <Link to={`/admin/clients/${clientInfo.id}`} className="text-base font-sans font-semibold text-foreground hover:text-accent transition-colors">
+                  {clientInfo.first_name} {clientInfo.last_name}
+                </Link>
+                {clientInfo.email && (
+                  <a href={`mailto:${clientInfo.email}`} className="text-sm text-muted-foreground hover:text-foreground flex items-center gap-1.5 mt-0.5">
+                    <Mail className="w-3.5 h-3.5" /> {clientInfo.email}
+                  </a>
+                )}
+                {clientInfo.phone && (
+                  <a href={`tel:${clientInfo.phone}`} className="text-sm text-muted-foreground hover:text-foreground flex items-center gap-1.5 mt-0.5">
+                    <Phone className="w-3.5 h-3.5" /> {clientInfo.phone}
+                  </a>
+                )}
+              </div>
+            </div>
+          )}
         </div>
       </div>
 
