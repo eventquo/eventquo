@@ -1,10 +1,11 @@
 import { useEffect, useState, useMemo } from "react";
-import { useParams, Link, Navigate } from "react-router-dom";
+import { useParams, Navigate } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { MapPin, Clock, ExternalLink, Download, Loader2, Bell, AlertTriangle, RefreshCw, Info, Paperclip, CalendarDays, Plus, ArrowDown } from "lucide-react";
+import { MapPin, Clock, ExternalLink, Download, Loader2, Bell, AlertTriangle, RefreshCw, Info, Paperclip, CalendarDays, Plus, ArrowDown, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { motion } from "framer-motion";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
@@ -81,6 +82,63 @@ const useCountdown = (targetDate: string | null) => {
     const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
     return { days, hours, label: days === 0 ? "Today!" : `${days} day${days !== 1 ? "s" : ""} to go` };
   }, [targetDate, now]);
+};
+
+const ADD_ONS = [
+  { id: "accommodation", label: "Accommodation Sourcing", price: 300, description: "We'll find and book the perfect stay for your trip." },
+  { id: "transportation", label: "Transportation Sourcing", price: 300, description: "We'll arrange all ground transport, transfers, and rentals." },
+];
+
+const AddOnsDialog = ({ trigger }: { trigger: React.ReactNode }) => {
+  const [selected, setSelected] = useState<string[]>([]);
+  const toggle = (id: string) => setSelected((s) => s.includes(id) ? s.filter((x) => x !== id) : [...s, id]);
+  const total = ADD_ONS.filter((a) => selected.includes(a.id)).reduce((s, a) => s + a.price, 0);
+
+  return (
+    <Dialog>
+      <DialogTrigger asChild>{trigger}</DialogTrigger>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle className="font-serif text-xl">Add Services to Your Trip</DialogTitle>
+          <p className="text-sm text-muted-foreground mt-1">Enhance your experience with these optional add-ons.</p>
+        </DialogHeader>
+        <div className="space-y-3 mt-2">
+          {ADD_ONS.map((addon) => {
+            const isSelected = selected.includes(addon.id);
+            return (
+              <button
+                key={addon.id}
+                onClick={() => toggle(addon.id)}
+                className={`w-full text-left p-4 rounded-sm border-2 transition-all ${
+                  isSelected ? "border-accent bg-accent/5" : "border-border hover:border-accent/40"
+                }`}
+              >
+                <div className="flex items-center justify-between">
+                  <span className="font-sans font-semibold text-foreground">{addon.label}</span>
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm font-semibold text-accent">${addon.price} CAD</span>
+                    {isSelected && <Check className="w-4 h-4 text-accent" />}
+                  </div>
+                </div>
+                <p className="text-xs text-muted-foreground mt-1">{addon.description}</p>
+              </button>
+            );
+          })}
+        </div>
+        {selected.length > 0 && (
+          <div className="mt-4 pt-4 border-t border-border">
+            <div className="flex items-center justify-between mb-3">
+              <span className="text-sm font-sans font-semibold text-foreground">Total</span>
+              <span className="text-lg font-semibold text-accent">${total} CAD</span>
+            </div>
+            <Button className="w-full bg-accent text-accent-foreground hover:bg-accent/90 font-sans font-semibold text-xs tracking-widest uppercase">
+              Request Add-ons
+            </Button>
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
 };
 
 const ClientTripDetail = () => {
@@ -245,12 +303,13 @@ const ClientTripDetail = () => {
               >
                 <ArrowDown className="w-4 h-4" /> View My Itinerary
               </a>
-              <Link
-                to="/services"
-                className="inline-flex items-center gap-2 px-6 py-3 bg-white/10 backdrop-blur-sm border border-white/30 text-white font-sans font-semibold text-xs tracking-widest uppercase rounded-sm hover:bg-white/20 transition-colors"
-              >
-                <Plus className="w-4 h-4" /> Add More Services
-              </Link>
+              <AddOnsDialog
+                trigger={
+                  <button className="inline-flex items-center gap-2 px-6 py-3 bg-white/10 backdrop-blur-sm border border-white/30 text-white font-sans font-semibold text-xs tracking-widest uppercase rounded-sm hover:bg-white/20 transition-colors">
+                    <Plus className="w-4 h-4" /> Add-ons
+                  </button>
+                }
+              />
               <Button
                 onClick={downloadPdf}
                 disabled={generating}
@@ -449,12 +508,13 @@ const ClientTripDetail = () => {
             <div className="bg-primary rounded-sm p-10">
               <h3 className="text-2xl font-serif font-medium text-primary-foreground mb-2">Want to enhance your trip?</h3>
               <p className="text-sm text-primary-foreground/70 font-sans mb-6">Add accommodation sourcing, transportation, or upgrade your package.</p>
-              <Link
-                to="/services"
-                className="inline-flex items-center gap-2 px-8 py-3 bg-[hsl(var(--gold))] text-[hsl(var(--navy-dark))] font-sans font-semibold text-xs tracking-widest uppercase rounded-sm hover:bg-[hsl(var(--gold-light))] transition-colors"
-              >
-                <Plus className="w-4 h-4" /> Add More Services
-              </Link>
+              <AddOnsDialog
+                trigger={
+                  <button className="inline-flex items-center gap-2 px-8 py-3 bg-[hsl(var(--gold))] text-[hsl(var(--navy-dark))] font-sans font-semibold text-xs tracking-widest uppercase rounded-sm hover:bg-[hsl(var(--gold-light))] transition-colors">
+                    <Plus className="w-4 h-4" /> Add-ons
+                  </button>
+                }
+              />
             </div>
           </div>
         </div>
