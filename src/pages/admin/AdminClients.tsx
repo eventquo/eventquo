@@ -23,9 +23,12 @@ const TYPE_LABELS: Record<string, string> = {
   past: "Past Client",
 };
 
+const ALL_TYPES = ["all", "lead", "booked", "current", "past"] as const;
+
 const AdminClients = () => {
   const [clients, setClients] = useState<Client[]>([]);
   const [search, setSearch] = useState("");
+  const [typeFilter, setTypeFilter] = useState<string>("all");
   const [showAdd, setShowAdd] = useState(false);
   const [loading, setLoading] = useState(true);
 
@@ -43,11 +46,12 @@ const AdminClients = () => {
 
   const filtered = clients.filter((c) => {
     const q = search.toLowerCase();
-    return (
+    const matchesSearch =
       c.first_name.toLowerCase().includes(q) ||
       c.last_name.toLowerCase().includes(q) ||
-      (c.email?.toLowerCase().includes(q) ?? false)
-    );
+      (c.email?.toLowerCase().includes(q) ?? false);
+    const matchesType = typeFilter === "all" || c.client_type === typeFilter;
+    return matchesSearch && matchesType;
   });
 
   return (
@@ -59,14 +63,31 @@ const AdminClients = () => {
         </Button>
       </div>
 
-      <div className="relative mb-4 max-w-sm">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-        <Input
-          placeholder="Search clients…"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className="pl-10"
-        />
+      <div className="flex flex-col sm:flex-row gap-3 mb-4">
+        <div className="relative max-w-sm flex-1">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+          <Input
+            placeholder="Search clients…"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="pl-10"
+          />
+        </div>
+        <div className="flex gap-1.5 flex-wrap">
+          {ALL_TYPES.map((t) => (
+            <button
+              key={t}
+              onClick={() => setTypeFilter(t)}
+              className={`px-3 py-1.5 text-xs font-sans font-semibold tracking-widest uppercase rounded-full border transition-colors ${
+                typeFilter === t
+                  ? "bg-accent text-accent-foreground border-accent"
+                  : "bg-background text-muted-foreground border-border hover:border-accent/50"
+              }`}
+            >
+              {t === "all" ? "All" : TYPE_LABELS[t] || t}
+            </button>
+          ))}
+        </div>
       </div>
 
       {loading ? (
