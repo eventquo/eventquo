@@ -3,7 +3,7 @@ import { useParams, Link, Navigate } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { ArrowLeft, MapPin, Clock, ExternalLink, Download, Loader2 } from "lucide-react";
+import { ArrowLeft, MapPin, Clock, ExternalLink, Download, Loader2, Bell } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
@@ -33,11 +33,19 @@ interface ItineraryItem {
   notes: string | null;
 }
 
+interface TripUpdate {
+  id: string;
+  title: string;
+  content: string | null;
+  created_at: string;
+}
+
 const ClientTripDetail = () => {
   const { tripId } = useParams();
   const { user, loading } = useAuth();
   const [trip, setTrip] = useState<Trip | null>(null);
   const [items, setItems] = useState<ItineraryItem[]>([]);
+  const [tripUpdates, setTripUpdates] = useState<TripUpdate[]>([]);
   const [generating, setGenerating] = useState(false);
 
   useEffect(() => {
@@ -45,8 +53,12 @@ const ClientTripDetail = () => {
     const fetch = async () => {
       const { data: t } = await supabase.from("trips").select("*").eq("id", tripId).maybeSingle();
       setTrip(t as Trip | null);
-      const { data: i } = await supabase.from("itinerary_items").select("*").eq("trip_id", tripId).order("item_date").order("sort_order");
+      const [{ data: i }, { data: u }] = await Promise.all([
+        supabase.from("itinerary_items").select("*").eq("trip_id", tripId).order("item_date").order("sort_order"),
+        supabase.from("trip_updates").select("*").eq("trip_id", tripId).order("created_at", { ascending: false }) as any,
+      ]);
       setItems((i as ItineraryItem[]) || []);
+      setTripUpdates((u as TripUpdate[]) || []);
     };
     fetch();
   }, [tripId]);
@@ -121,6 +133,26 @@ const ClientTripDetail = () => {
               </Button>
             </div>
           </div>
+
+          {/* Trip Updates */}
+          {tripUpdates.length > 0 && (
+            <div className="mb-6">
+              <h2 className="text-xs font-sans font-semibold tracking-widest uppercase text-accent mb-3 flex items-center gap-2">
+                <Bell className="w-4 h-4" /> Updates
+              </h2>
+              <div className="space-y-3">
+                {tripUpdates.map((u) => (
+                  <div key={u.id} className="bg-background border border-border rounded-sm p-4">
+                    <h4 className="font-sans font-medium text-foreground">{u.title}</h4>
+                    {u.content && <p className="text-sm text-muted-foreground mt-1">{u.content}</p>}
+                    <p className="text-xs text-muted-foreground mt-2">
+                      {new Date(u.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
 
           {items.length === 0 ? (
             <p className="text-muted-foreground text-sm text-center py-12">
