@@ -43,12 +43,12 @@ const AdminDashboard = () => {
         booked: clientList.filter(c => c.client_type === "booked").length,
         current: clientList.filter(c => c.client_type === "current").length,
         totalTrips: tripList.length,
-        activeTrips: tripList.filter(t => ["planning", "confirmed", "in_progress", "booked"].includes(t.status)).length,
+        activeTrips: tripList.filter(t => ["draft", "published", "editing"].includes(t.status)).length,
         totalVendors: (vendors || []).length,
         pendingPayments: (payments || []).filter(p => p.status === "pending").length,
         recentClients: clientList.slice(0, 5),
         upcomingTrips: tripList
-          .filter(t => t.start_date && new Date(t.start_date) >= new Date() && ["planning", "confirmed", "booked"].includes(t.status))
+          .filter(t => t.start_date && new Date(t.start_date) >= new Date() && ["draft", "published", "editing"].includes(t.status))
           .slice(0, 5),
       });
       setLoading(false);

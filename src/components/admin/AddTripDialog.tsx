@@ -26,7 +26,7 @@ const AddTripDialog = ({ open, onOpenChange, clientId, onCreated }: Props) => {
       start_date: form.start_date || null,
       end_date: form.end_date || null,
       package_type: form.package_type || null,
-      status: "inquiry" as any,
+      status: "draft" as any,
     });
     setSaving(false);
     setForm({ name: "", destination: "", start_date: "", end_date: "", package_type: "" });
