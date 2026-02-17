@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { ArrowRight } from "lucide-react";
-import planningImage from "@/assets/planning-flatlay.jpg";
+import planningImage from "@/assets/app-screenshot-itinerary.jpg";
 
 const FeaturedService = () => {
   return (
@@ -17,7 +17,7 @@ const FeaturedService = () => {
           >
             <img
               src={planningImage}
-              alt="Luxury travel planning"
+              alt="Itinerary app screenshot showing a day-by-day travel plan"
               className="w-full rounded-sm shadow-2xl"
               loading="lazy"
             />
