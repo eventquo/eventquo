@@ -1,7 +1,7 @@
 import { Link, Outlet, useLocation, Navigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import {
-  Users, Map, Building2, CreditCard, LogOut, Home, Menu, X, LayoutDashboard,
+  Users, Map, Building2, CreditCard, LogOut, Home, Menu, X, LayoutDashboard, MessageCircle,
 } from "lucide-react";
 import { useState } from "react";
 import logoWhite from "@/assets/logo-white.png";
@@ -12,6 +12,7 @@ const navItems = [
   { to: "/admin/trips", icon: Map, label: "Trips" },
   { to: "/admin/vendors", icon: Building2, label: "Vendors" },
   { to: "/admin/payments", icon: CreditCard, label: "Payments" },
+  { to: "/admin/chat", icon: MessageCircle, label: "Messages" },
 ];
 
 const AdminLayout = () => {
