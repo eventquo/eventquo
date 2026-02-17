@@ -1,1 +1,4 @@
 project_id = "wzxewzrwiajvlvozrxqo"
+
+[functions.notify-itinerary-complete]
+verify_jwt = false

@@ -84,7 +84,7 @@ const NOTE_TYPES = [
 ] as const;
 
 const CATEGORIES = ["dining", "activity", "transport", "accommodation", "other"];
-const STATUSES = ["inquiry", "booked", "planning", "confirmed", "in_progress", "completed", "cancelled"];
+const STATUSES = ["draft", "published", "editing", "complete"];
 
 const AdminTripDetail = () => {
   const { tripId } = useParams();
@@ -268,8 +268,23 @@ const AdminTripDetail = () => {
     fetchData();
   };
 
-  const updateStatus = async (status: string) => {
-    await supabase.from("trips").update({ status: status as any }).eq("id", tripId!);
+  const updateStatus = async (newStatus: string) => {
+    const oldStatus = trip?.status;
+    await supabase.from("trips").update({ status: newStatus as any }).eq("id", tripId!);
+    
+    // Send email when changing to "complete" from draft or editing
+    if (newStatus === "complete" && (oldStatus === "draft" || oldStatus === "editing")) {
+      try {
+        await supabase.functions.invoke("notify-itinerary-complete", {
+          body: { trip_id: tripId },
+        });
+        toast.success("Client notified by email");
+      } catch (e) {
+        console.error("Failed to send notification:", e);
+        toast.error("Status updated but email notification failed");
+      }
+    }
+    
     fetchData();
   };
 

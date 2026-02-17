@@ -618,14 +618,7 @@ export type Database = {
         | "accommodation"
         | "other"
       payment_status: "pending" | "paid" | "refunded" | "failed"
-      trip_status:
-        | "inquiry"
-        | "booked"
-        | "planning"
-        | "confirmed"
-        | "in_progress"
-        | "completed"
-        | "cancelled"
+      trip_status: "draft" | "published" | "editing" | "complete"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -765,15 +758,7 @@ export const Constants = {
         "other",
       ],
       payment_status: ["pending", "paid", "refunded", "failed"],
-      trip_status: [
-        "inquiry",
-        "booked",
-        "planning",
-        "confirmed",
-        "in_progress",
-        "completed",
-        "cancelled",
-      ],
+      trip_status: ["draft", "published", "editing", "complete"],
     },
   },
 } as const
