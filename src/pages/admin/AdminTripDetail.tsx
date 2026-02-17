@@ -128,6 +128,17 @@ const AdminTripDetail = () => {
   const [chargingMarkup, setChargingMarkup] = useState(false);
   const [generatingPdf, setGeneratingPdf] = useState(false);
 
+  // Trip files
+  interface TripFile {
+    id: string;
+    file_name: string;
+    file_path: string;
+    file_size: number | null;
+    created_at: string;
+  }
+  const [tripFiles, setTripFiles] = useState<TripFile[]>([]);
+  const [uploadingFile, setUploadingFile] = useState(false);
+
   const emptyForm = {
     title: "", item_date: "", start_time: "", end_time: "",
     description: "", location_name: "", location_address: "",
@@ -139,16 +150,18 @@ const AdminTripDetail = () => {
 
   const fetchData = async () => {
     if (!tripId) return;
-    const [{ data: t }, { data: i }, { data: v }, { data: u }] = await Promise.all([
+    const [{ data: t }, { data: i }, { data: v }, { data: u }, { data: tf }] = await Promise.all([
       supabase.from("trips").select("*").eq("id", tripId).maybeSingle(),
       supabase.from("itinerary_items").select("*").eq("trip_id", tripId).order("item_date").order("sort_order"),
       supabase.from("vendors").select("id, name, category").order("name"),
       supabase.from("trip_updates").select("*").eq("trip_id", tripId).order("created_at", { ascending: false }) as any,
+      supabase.from("trip_files" as any).select("*").eq("trip_id", tripId).order("created_at", { ascending: false }) as any,
     ]);
     setTrip(t as Trip | null);
     setItems((i as ItineraryItem[]) || []);
     setVendors((v as Vendor[]) || []);
     setTripUpdates((u as TripUpdate[]) || []);
+    setTripFiles((tf as TripFile[]) || []);
 
     // Fetch comment counts per item
     if (i && i.length > 0) {
@@ -231,7 +244,41 @@ const AdminTripDetail = () => {
     setChargingMarkup(false);
   };
 
-  // Determine if trip qualifies for 15% fee
+  // --- Trip file upload/delete ---
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (!files || files.length === 0 || !tripId || !user) return;
+    setUploadingFile(true);
+    for (const file of Array.from(files)) {
+      const ext = file.name.split('.').pop();
+      const path = `${tripId}/${Date.now()}-${file.name}`;
+      const { error: uploadError } = await supabase.storage.from("itinerary-files").upload(path, file);
+      if (uploadError) {
+        toast.error(`Failed to upload ${file.name}`);
+        continue;
+      }
+      await (supabase.from("trip_files" as any) as any).insert({
+        trip_id: tripId,
+        file_name: file.name,
+        file_path: path,
+        file_size: file.size,
+        uploaded_by: user.id,
+      });
+    }
+    setUploadingFile(false);
+    e.target.value = "";
+    fetchData();
+    toast.success("File(s) uploaded");
+  };
+
+  const deleteTripFile = async (fileId: string, filePath: string) => {
+    await supabase.storage.from("itinerary-files").remove([filePath]);
+    await (supabase.from("trip_files" as any) as any).delete().eq("id", fileId);
+    fetchData();
+    toast.success("File deleted");
+  };
+
+
   const tripHasMarkupFee = trip?.package_type?.includes("Package 2") || trip?.package_type?.includes("Package 3");
 
   // --- Trip edit ---
@@ -983,6 +1030,59 @@ const AdminTripDetail = () => {
                 </div>
               </div>
             ))}
+          </div>
+        )}
+      </div>
+
+      {/* Trip Files Section */}
+      <div className="mt-10">
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="text-lg font-serif font-medium text-foreground flex items-center gap-2">
+            <Paperclip className="w-5 h-5 text-accent" /> Trip Files
+          </h2>
+          <label className="cursor-pointer">
+            <Button size="sm" className="gap-2 pointer-events-none" disabled={uploadingFile} asChild={false}>
+              {uploadingFile ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />} Upload File
+            </Button>
+            <input type="file" multiple className="hidden" onChange={handleFileUpload} disabled={uploadingFile} />
+          </label>
+        </div>
+        {tripFiles.length === 0 ? (
+          <p className="text-muted-foreground text-sm">No files uploaded yet.</p>
+        ) : (
+          <div className="space-y-2">
+            {tripFiles.map((f) => {
+              const { data: urlData } = supabase.storage.from("itinerary-files").getPublicUrl(f.file_path);
+              return (
+                <div key={f.id} className="bg-background border border-border rounded-sm p-4 flex items-center justify-between">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <FileText className="w-5 h-5 text-accent shrink-0" />
+                    <div className="min-w-0">
+                      <a
+                        href={urlData.publicUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-sm font-sans font-medium text-foreground hover:text-accent truncate block"
+                      >
+                        {f.file_name}
+                      </a>
+                      <p className="text-[10px] text-muted-foreground">
+                        {f.file_size ? `${(f.file_size / 1024).toFixed(1)} KB • ` : ""}
+                        {new Date(f.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <a href={urlData.publicUrl} target="_blank" rel="noopener noreferrer" className="text-muted-foreground hover:text-accent transition-colors">
+                      <Download className="w-4 h-4" />
+                    </a>
+                    <button onClick={() => deleteTripFile(f.id, f.file_path)} className="text-muted-foreground hover:text-destructive transition-colors">
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         )}
       </div>
