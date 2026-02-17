@@ -23,12 +23,12 @@ const AdminLayout = () => {
   if (role !== "admin") return <Navigate to="/dashboard" replace />;
 
   return (
-    <div className="min-h-screen flex bg-muted">
+    <div className="h-screen flex bg-muted overflow-hidden">
       {/* Sidebar */}
       <aside
         className={`fixed inset-y-0 left-0 z-50 w-64 bg-primary text-primary-foreground flex flex-col transition-transform lg:translate-x-0 ${
           sidebarOpen ? "translate-x-0" : "-translate-x-full"
-        } lg:static`}
+        } lg:static lg:h-screen`}
       >
         <div className="p-6 border-b border-navy-light flex justify-center">
           <img src={logoWhite} alt="Logo" className="h-10 w-auto" />
@@ -77,7 +77,7 @@ const AdminLayout = () => {
       )}
 
       {/* Main */}
-      <div className="flex-1 flex flex-col min-h-screen">
+      <div className="flex-1 flex flex-col h-screen overflow-hidden">
         <header className="bg-background border-b border-border px-6 py-4 flex items-center gap-4 lg:hidden">
           <button onClick={() => setSidebarOpen(true)}>
             <Menu className="w-5 h-5" />
