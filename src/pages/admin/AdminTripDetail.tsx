@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { ArrowLeft, Plus, MapPin, Clock, Trash2, ExternalLink, Pencil, MessageSquare, ChevronDown, ChevronUp, Loader2, Send, Bell, AlertTriangle, Info, RefreshCw, Paperclip, FileText, X } from "lucide-react";
+import { ArrowLeft, Plus, MapPin, Clock, Trash2, ExternalLink, Pencil, MessageSquare, ChevronDown, ChevronUp, Loader2, Send, Bell, AlertTriangle, Info, RefreshCw, Paperclip, FileText, X, CreditCard, Percent, CheckCircle2, DollarSign } from "lucide-react";
 import { toast } from "sonner";
 
 interface Trip {
@@ -39,6 +39,10 @@ interface ItineraryItem {
   notes: string | null;
   sort_order: number;
   vendor_id: string | null;
+  markup_applied: boolean;
+  markup_amount: number | null;
+  markup_charged_at: string | null;
+  markup_stripe_charge_id: string | null;
 }
 
 interface Vendor {
@@ -117,6 +121,11 @@ const AdminTripDetail = () => {
   const [noteFile, setNoteFile] = useState<File | null>(null);
   const [uploadingNote, setUploadingNote] = useState(false);
 
+  // Card on file & markup
+  const [cardInfo, setCardInfo] = useState<{ has_card: boolean; last4?: string; brand?: string; exp_month?: number; exp_year?: number } | null>(null);
+  const [loadingCard, setLoadingCard] = useState(false);
+  const [chargingMarkup, setChargingMarkup] = useState(false);
+
   const emptyForm = {
     title: "", item_date: "", start_time: "", end_time: "",
     description: "", location_name: "", location_address: "",
@@ -168,6 +177,60 @@ const AdminTripDetail = () => {
   };
 
   useEffect(() => { fetchData(); }, [tripId]);
+
+  // Fetch card info when trip loads
+  useEffect(() => {
+    if (trip?.client_id) {
+      fetchCardInfo(trip.client_id);
+    }
+  }, [trip?.client_id]);
+
+  const fetchCardInfo = async (clientId: string) => {
+    setLoadingCard(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("get-card-info", {
+        body: { client_id: clientId },
+      });
+      if (!error && data) setCardInfo(data);
+    } catch (e) {
+      console.error("Failed to fetch card info:", e);
+    }
+    setLoadingCard(false);
+  };
+
+  const handleSaveCard = async () => {
+    if (!trip) return;
+    setLoadingCard(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("save-card", {
+        body: { client_id: trip.client_id },
+      });
+      if (error) throw error;
+      if (data?.url) window.open(data.url, "_blank");
+    } catch (e: any) {
+      toast.error(e.message || "Failed to initiate card setup");
+    }
+    setLoadingCard(false);
+  };
+
+  const handleChargeMarkup = async (itemIds: string[]) => {
+    setChargingMarkup(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("charge-markup", {
+        body: { item_ids: itemIds },
+      });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      toast.success(`Charged $${data.charged_amount.toFixed(2)} CAD for ${data.items_charged} item(s)`);
+      fetchData();
+    } catch (e: any) {
+      toast.error(e.message || "Failed to charge markup");
+    }
+    setChargingMarkup(false);
+  };
+
+  // Determine if trip qualifies for 15% fee
+  const tripHasMarkupFee = trip?.package_type?.includes("Package 2") || trip?.package_type?.includes("Package 3");
 
   // --- Trip edit ---
   const openEditTrip = () => {
@@ -503,7 +566,81 @@ const AdminTripDetail = () => {
         </div>
       </div>
 
-      {/* Itinerary */}
+      {/* Card on File & Markup Section */}
+      <div className="bg-background border border-border rounded-sm p-6 mb-6">
+        <div className="flex items-start justify-between flex-wrap gap-4">
+          <div>
+            <h2 className="text-sm font-sans font-semibold tracking-widest uppercase text-foreground flex items-center gap-2 mb-3">
+              <CreditCard className="w-4 h-4 text-accent" /> Card on File
+            </h2>
+            {loadingCard ? (
+              <p className="text-sm text-muted-foreground flex items-center gap-2"><Loader2 className="w-3 h-3 animate-spin" /> Checking...</p>
+            ) : cardInfo?.has_card ? (
+              <div className="flex items-center gap-3">
+                <span className="text-sm font-mono bg-muted px-3 py-1.5 rounded-sm text-foreground">
+                  {cardInfo.brand?.toUpperCase()} •••• {cardInfo.last4}
+                  {cardInfo.exp_month && ` — ${cardInfo.exp_month}/${cardInfo.exp_year}`}
+                </span>
+                <Button variant="outline" size="sm" onClick={handleSaveCard} disabled={loadingCard}>
+                  Update Card
+                </Button>
+              </div>
+            ) : (
+              <div className="flex items-center gap-3">
+                <p className="text-sm text-muted-foreground">No card saved for this client.</p>
+                <Button size="sm" onClick={handleSaveCard} disabled={loadingCard} className="gap-2">
+                  <CreditCard className="w-3.5 h-3.5" /> Save Card
+                </Button>
+              </div>
+            )}
+          </div>
+
+          {/* Markup summary */}
+          {tripHasMarkupFee && (
+            <div className="text-right">
+              <h3 className="text-sm font-sans font-semibold tracking-widest uppercase text-foreground flex items-center gap-2 justify-end mb-2">
+                <Percent className="w-4 h-4 text-accent" /> 15% Management Fee
+              </h3>
+              {(() => {
+                const uncharged = items.filter(i => !i.markup_applied && i.cost && i.cost > 0);
+                const charged = items.filter(i => i.markup_applied);
+                const unchargedTotal = uncharged.reduce((s, i) => s + (i.cost || 0) * 0.15, 0);
+                const chargedTotal = charged.reduce((s, i) => s + (i.markup_amount || 0), 0);
+                return (
+                  <div className="space-y-1">
+                    {charged.length > 0 && (
+                      <p className="text-xs text-muted-foreground">
+                        <CheckCircle2 className="w-3 h-3 inline mr-1 text-accent" />
+                        {charged.length} item(s) charged — ${chargedTotal.toFixed(2)}
+                      </p>
+                    )}
+                    {uncharged.length > 0 && (
+                      <div className="flex items-center gap-2 justify-end">
+                        <p className="text-xs text-muted-foreground">
+                          {uncharged.length} item(s) pending — ${unchargedTotal.toFixed(2)}
+                        </p>
+                        <Button
+                          size="sm"
+                          variant="default"
+                          disabled={chargingMarkup || !cardInfo?.has_card}
+                          onClick={() => handleChargeMarkup(uncharged.map(i => i.id))}
+                          className="gap-1.5 text-xs"
+                        >
+                          {chargingMarkup ? <Loader2 className="w-3 h-3 animate-spin" /> : <DollarSign className="w-3.5 h-3.5" />}
+                          Charge All
+                        </Button>
+                      </div>
+                    )}
+                    {uncharged.length > 0 && !cardInfo?.has_card && (
+                      <p className="text-[10px] text-destructive">Save a card first to charge fees</p>
+                    )}
+                  </div>
+                );
+              })()}
+            </div>
+          )}
+        </div>
+      </div>
       <div className="flex items-center justify-between mb-4">
         <h2 className="text-lg font-serif font-medium text-foreground">Itinerary</h2>
         <Button size="sm" onClick={() => { setForm(emptyForm); setShowAdd(true); }} className="gap-2">
@@ -556,7 +693,26 @@ const AdminTripDetail = () => {
                             </p>
                           )}
                           {item.confirmation_number && <p className="text-xs text-muted-foreground mt-1">Conf: {item.confirmation_number}</p>}
-                          {item.cost && <p className="text-xs text-accent mt-0.5">${Number(item.cost).toFixed(2)}</p>}
+                          {item.cost != null && item.cost > 0 && (
+                            <div className="flex items-center gap-2 mt-0.5 flex-wrap">
+                              <p className="text-xs text-accent">${Number(item.cost).toFixed(2)}</p>
+                              {tripHasMarkupFee && (
+                                item.markup_applied ? (
+                                  <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-accent bg-accent/10 px-2 py-0.5 rounded-full">
+                                    <CheckCircle2 className="w-3 h-3" /> 15% charged (${Number(item.markup_amount || 0).toFixed(2)})
+                                  </span>
+                                ) : (
+                                  <button
+                                    onClick={() => handleChargeMarkup([item.id])}
+                                    disabled={chargingMarkup || !cardInfo?.has_card}
+                                    className="inline-flex items-center gap-1 text-[10px] font-semibold text-muted-foreground hover:text-accent bg-muted px-2 py-0.5 rounded-full transition-colors disabled:opacity-50"
+                                  >
+                                    <Percent className="w-3 h-3" /> Charge 15% (${(item.cost * 0.15).toFixed(2)})
+                                  </button>
+                                )
+                              )}
+                            </div>
+                          )}
                         </div>
                         <div className="flex flex-col gap-2 shrink-0">
                           <button onClick={() => openEdit(item)} className="text-muted-foreground hover:text-accent transition-colors">
