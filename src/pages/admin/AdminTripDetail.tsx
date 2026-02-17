@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { ArrowLeft, Plus, MapPin, Clock, Trash2, ExternalLink, Pencil, MessageSquare, ChevronDown, ChevronUp, Loader2, Send, Bell, AlertTriangle, Info, RefreshCw, Paperclip, FileText, X, CreditCard, Percent, CheckCircle2, DollarSign } from "lucide-react";
+import { ArrowLeft, Plus, MapPin, Clock, Trash2, ExternalLink, Pencil, MessageSquare, ChevronDown, ChevronUp, Loader2, Send, Bell, AlertTriangle, Info, RefreshCw, Paperclip, FileText, X, CreditCard, Percent, CheckCircle2, DollarSign, Download } from "lucide-react";
 import { toast } from "sonner";
 
 interface Trip {
@@ -126,6 +126,7 @@ const AdminTripDetail = () => {
   const [cardInfo, setCardInfo] = useState<{ has_card: boolean; last4?: string; brand?: string; exp_month?: number; exp_year?: number } | null>(null);
   const [loadingCard, setLoadingCard] = useState(false);
   const [chargingMarkup, setChargingMarkup] = useState(false);
+  const [generatingPdf, setGeneratingPdf] = useState(false);
 
   const emptyForm = {
     title: "", item_date: "", start_time: "", end_time: "",
@@ -579,6 +580,31 @@ const AdminTripDetail = () => {
             </select>
             <Button variant="outline" size="sm" onClick={openEditTrip} className="gap-2">
               <Pencil className="w-4 h-4" /> Edit
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={generatingPdf}
+              onClick={async () => {
+                setGeneratingPdf(true);
+                try {
+                  const { data, error } = await supabase.functions.invoke("generate-itinerary-pdf", { body: { tripId: trip.id } });
+                  if (error) throw error;
+                  const html = data.html || atob(data.pdf);
+                  const printWindow = window.open("", "_blank");
+                  if (printWindow) {
+                    printWindow.document.write(html);
+                    printWindow.document.close();
+                    setTimeout(() => printWindow.print(), 500);
+                  }
+                } catch (e: any) {
+                  toast.error(e.message || "Failed to generate PDF");
+                }
+                setGeneratingPdf(false);
+              }}
+              className="gap-2"
+            >
+              {generatingPdf ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />} PDF
             </Button>
           </div>
         </div>
