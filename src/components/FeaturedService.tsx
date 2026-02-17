@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { ArrowRight } from "lucide-react";
-import planningImage from "@/assets/app-screenshot-itinerary.jpg";
+import planningImage from "@/assets/app-screenshot-itinerary.png";
 
 const FeaturedService = () => {
   return (
