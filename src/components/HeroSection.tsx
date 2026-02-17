@@ -32,7 +32,7 @@ const HeroSection = () => {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.8, delay: 0.3 }}
         >
-          Expertly Planning Your Ultimate{" "}
+          A Real Planner for Your Ultimate{" "}
           <span className="text-gold italic">Okanagan</span> Vacation
         </motion.h1>
         <motion.p
@@ -41,7 +41,7 @@ const HeroSection = () => {
           animate={{ opacity: 1 }}
           transition={{ duration: 0.8, delay: 0.6 }}
         >
-          Thoughtfully planned. Locally curated. Stress-free.
+          Personally crafted by a local expert — not an algorithm. Your trip, planned by a human who knows the Okanagan inside out.
         </motion.p>
         <motion.div
           className="mt-10 flex flex-col sm:flex-row gap-4 justify-center"

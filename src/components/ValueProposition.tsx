@@ -4,9 +4,9 @@ import { MapPin, Sparkles, Clock } from "lucide-react";
 const pillars = [
   {
     icon: Sparkles,
-    title: "Thoughtfully Planned",
+    title: "Personally Planned",
     description:
-      "Every detail of your Okanagan getaway is meticulously crafted around your preferences, travel style, and must-have experiences.",
+      "No algorithms or AI — a real, dedicated travel planner crafts every detail of your Okanagan itinerary around your preferences and travel style.",
   },
   {
     icon: MapPin,
@@ -16,9 +16,9 @@ const pillars = [
   },
   {
     icon: Clock,
-    title: "Stress-Free",
+    title: "Easy Access to Everything",
     description:
-      "From the moment you book, we handle everything — so you can focus on creating memories instead of managing logistics.",
+      "Your personal client portal keeps your entire itinerary, updates, and trip details in one place — beautifully organized and always at your fingertips.",
   },
 ];
 
@@ -37,7 +37,7 @@ const ValueProposition = () => {
             Our Philosophy
           </p>
           <h2 className="text-3xl md:text-5xl font-serif font-light text-foreground leading-tight">
-            Your Okanagan Travel Concierge
+            A Real Person Planning Your Trip
           </h2>
           <div className="w-16 h-px bg-accent mx-auto mt-6" />
         </motion.div>
