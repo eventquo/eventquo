@@ -6,7 +6,8 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Plus, ArrowLeft, MapPin, Calendar, Pencil, Loader2 } from "lucide-react";
+import { Plus, ArrowLeft, MapPin, Calendar, Pencil, Loader2, MessageSquare, Send } from "lucide-react";
+import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
 import AddTripDialog from "@/components/admin/AddTripDialog";
 
@@ -37,14 +38,26 @@ interface Trip {
   package_type: string | null;
 }
 
+interface Comment {
+  id: string;
+  content: string;
+  created_at: string;
+  user_id: string;
+}
+
 const AdminClientDetail = () => {
   const { clientId } = useParams();
+  const { user } = useAuth();
   const [client, setClient] = useState<Client | null>(null);
   const [trips, setTrips] = useState<Trip[]>([]);
   const [showAddTrip, setShowAddTrip] = useState(false);
   const [showEdit, setShowEdit] = useState(false);
   const [editForm, setEditForm] = useState({ first_name: "", last_name: "", email: "", phone: "", notes: "", client_type: "lead" });
   const [saving, setSaving] = useState(false);
+  const [comments, setComments] = useState<Comment[]>([]);
+  const [showComments, setShowComments] = useState(false);
+  const [newComment, setNewComment] = useState("");
+  const [postingComment, setPostingComment] = useState(false);
 
   const fetchData = async () => {
     if (!clientId) return;
@@ -54,9 +67,21 @@ const AdminClientDetail = () => {
     }
     const { data: t } = await supabase.from("trips").select("*").eq("client_id", clientId).order("start_date", { ascending: false });
     setTrips((t as Trip[]) || []);
+    const { data: cc } = await supabase.from("client_comments").select("*").eq("client_id", clientId).order("created_at", { ascending: true });
+    setComments((cc as Comment[]) || []);
   };
 
   useEffect(() => { fetchData(); }, [clientId]);
+
+  const addComment = async () => {
+    if (!newComment.trim() || !clientId || !user) return;
+    setPostingComment(true);
+    const { error } = await supabase.from("client_comments").insert({ client_id: clientId, user_id: user.id, content: newComment.trim() } as any);
+    setPostingComment(false);
+    if (error) { toast.error("Failed to add comment"); return; }
+    setNewComment("");
+    fetchData();
+  };
 
   const openEdit = () => {
     if (!client) return;
@@ -122,6 +147,51 @@ const AdminClientDetail = () => {
             <Pencil className="w-4 h-4" /> Edit
           </Button>
         </div>
+
+        {/* Comments toggle button */}
+        <div className="flex justify-end mt-4 pt-3 border-t border-border">
+          <button
+            onClick={() => setShowComments(!showComments)}
+            className="flex items-center gap-2 text-sm text-muted-foreground hover:text-accent transition-colors"
+          >
+            <MessageSquare className="w-4 h-4" />
+            <span>Add a Comment</span>
+            {comments.length > 0 && (
+              <span className="bg-accent/10 text-accent text-xs font-semibold px-2 py-0.5 rounded-full">
+                {comments.length}
+              </span>
+            )}
+          </button>
+        </div>
+
+        {/* Expandable comments section */}
+        {showComments && (
+          <div className="mt-3 space-y-3">
+            {comments.length > 0 && (
+              <div className="space-y-2 max-h-60 overflow-y-auto">
+                {comments.map((c) => (
+                  <div key={c.id} className="bg-muted rounded-sm px-3 py-2">
+                    <p className="text-sm text-foreground">{c.content}</p>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      {new Date(c.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" })}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            )}
+            <div className="flex gap-2">
+              <Input
+                placeholder="Write a comment…"
+                value={newComment}
+                onChange={(e) => setNewComment(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && !e.shiftKey && addComment()}
+              />
+              <Button size="icon" onClick={addComment} disabled={postingComment || !newComment.trim()}>
+                {postingComment ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+              </Button>
+            </div>
+          </div>
+        )}
       </div>
 
       <div className="flex items-center justify-between mb-4">
