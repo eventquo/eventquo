@@ -937,6 +937,130 @@ const AdminTripDetail = () => {
         </DialogContent>
       </Dialog>
 
+      {/* Management Fee Box */}
+      {tripHasMarkupFee && (
+        <div className="bg-background border border-border rounded-sm p-5 mb-6">
+          {(() => {
+            const chargeableItems = items.filter(i => i.cost && i.cost > 0);
+            const alreadyCharged = items.filter(i => i.markup_applied);
+            const uncharged = chargeableItems.filter(i => !i.markup_applied);
+
+            const totalFee = chargeableItems.reduce((sum, item) => {
+              const fee = item.category === "dining" ? 15 : item.cost! * 0.15;
+              return sum + fee;
+            }, 0);
+
+            const chargedFee = alreadyCharged.reduce((sum, item) => {
+              return sum + (item.markup_amount || 0);
+            }, 0);
+
+            const remainingFee = totalFee - chargedFee;
+
+            // Check if end date has arrived (UTC-based)
+            const today = new Date();
+            const todayUTC = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
+            let endDateReached = false;
+            if (trip?.end_date) {
+              const [ey, em, ed] = trip.end_date.split('-').map(Number);
+              const endUTC = Date.UTC(ey, em - 1, ed);
+              endDateReached = todayUTC >= endUTC;
+            }
+
+            const allCharged = uncharged.length === 0;
+
+            return (
+              <>
+                <div className="flex items-center justify-between mb-3">
+                  <h2 className="text-sm font-sans font-semibold tracking-widest uppercase text-foreground flex items-center gap-2">
+                    <Percent className="w-4 h-4 text-accent" /> Management Fee (15%)
+                  </h2>
+                  {allCharged ? (
+                    <span className="text-xs font-sans font-semibold tracking-widest uppercase px-2 py-0.5 rounded-full bg-green-100 text-green-700">Charged</span>
+                  ) : (
+                    <span className="text-lg font-serif font-semibold text-accent">${totalFee.toFixed(2)} CAD</span>
+                  )}
+                </div>
+
+                {/* Breakdown */}
+                <div className="space-y-1 mb-3">
+                  {chargeableItems.map((item) => {
+                    const fee = item.category === "dining" ? 15 : item.cost! * 0.15;
+                    return (
+                      <div key={item.id} className="flex items-center justify-between text-xs">
+                        <span className="text-muted-foreground truncate mr-2">
+                          {item.title}
+                          {item.category === "dining" && " (flat $15)"}
+                          {item.markup_applied && " ✓"}
+                        </span>
+                        <span className={`font-medium ${item.markup_applied ? "text-muted-foreground line-through" : "text-foreground"}`}>
+                          ${fee.toFixed(2)}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {chargedFee > 0 && !allCharged && (
+                  <div className="flex items-center justify-between text-xs border-t border-border pt-2 mb-2">
+                    <span className="text-muted-foreground">Already charged</span>
+                    <span className="font-medium text-muted-foreground">${chargedFee.toFixed(2)}</span>
+                  </div>
+                )}
+
+                {!allCharged && (
+                  <div className="flex items-center justify-between text-sm border-t border-border pt-2 mb-4">
+                    <span className="font-sans font-semibold text-foreground">Remaining to charge</span>
+                    <span className="font-semibold text-accent">${remainingFee.toFixed(2)} CAD</span>
+                  </div>
+                )}
+
+                {!allCharged && !endDateReached && (
+                  <p className="text-xs text-muted-foreground mb-3 flex items-center gap-1.5">
+                    <AlertTriangle className="w-3.5 h-3.5" />
+                    Card can be charged once the final day of the trip arrives
+                    {trip?.end_date && ` (${new Date(trip.end_date + 'T00:00:00').toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })})`}
+                  </p>
+                )}
+
+                {!allCharged && (
+                  <Button
+                    disabled={!endDateReached || chargingMarkup || !cardInfo?.has_card}
+                    onClick={async () => {
+                      if (!window.confirm(`Charge $${remainingFee.toFixed(2)} CAD management fee to card on file?`)) return;
+                      setChargingMarkup(true);
+                      try {
+                        const itemIds = uncharged.map(i => i.id);
+                        const { data, error } = await supabase.functions.invoke("charge-markup", {
+                          body: { item_ids: itemIds },
+                        });
+                        if (error) throw error;
+                        if (data?.error) throw new Error(data.error);
+                        toast.success(`Charged $${data.charged_amount?.toFixed(2)} CAD management fee`);
+                        fetchData();
+                      } catch (err: any) {
+                        toast.error(err.message || "Failed to charge management fee");
+                      }
+                      setChargingMarkup(false);
+                    }}
+                    className="w-full bg-accent text-accent-foreground hover:bg-accent/90 font-sans font-semibold text-xs tracking-widest uppercase gap-2"
+                  >
+                    {chargingMarkup ? <Loader2 className="w-4 h-4 animate-spin" /> : <CreditCard className="w-4 h-4" />}
+                    {chargingMarkup ? "Charging…" : !cardInfo?.has_card ? "No Card on File" : !endDateReached ? "Available After Trip Ends" : `Charge $${remainingFee.toFixed(2)} CAD to Card`}
+                  </Button>
+                )}
+
+                {allCharged && (
+                  <p className="text-xs text-muted-foreground flex items-center gap-1.5">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-green-600" />
+                    Management fee of ${chargedFee.toFixed(2)} CAD has been charged
+                  </p>
+                )}
+              </>
+            );
+          })()}
+        </div>
+      )}
+
 
       {/* Budget Tracker */}
       {trip.budget != null && trip.budget > 0 && (
