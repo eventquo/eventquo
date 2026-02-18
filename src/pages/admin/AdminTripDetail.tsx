@@ -756,8 +756,8 @@ const AdminTripDetail = () => {
 
   return (
     <div>
-      <Link to={`/admin/clients/${trip.client_id}`} className="text-sm text-muted-foreground hover:text-foreground flex items-center gap-1 mb-4">
-        <ArrowLeft className="w-4 h-4" /> Back to Client
+      <Link to="/admin/trips" className="text-sm text-muted-foreground hover:text-foreground flex items-center gap-1 mb-4">
+        <ArrowLeft className="w-4 h-4" /> Back to Trips
       </Link>
 
       {/* Trip header */}
