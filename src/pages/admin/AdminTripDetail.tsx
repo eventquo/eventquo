@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useParams, Link, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
@@ -96,6 +96,7 @@ const STATUSES = ["draft", "published", "editing", "complete"];
 
 const AdminTripDetail = () => {
   const { tripId } = useParams();
+  const navigate = useNavigate();
   const { user } = useAuth();
   const [trip, setTrip] = useState<Trip | null>(null);
   const [clientInfo, setClientInfo] = useState<ClientInfo | null>(null);
@@ -780,6 +781,19 @@ const AdminTripDetail = () => {
             </select>
             <Button variant="outline" size="sm" onClick={openEditTrip} className="gap-2">
               <Pencil className="w-4 h-4" /> Edit
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={async () => {
+                if (!window.confirm("Delete this trip and all associated data? This cannot be undone.")) return;
+                await supabase.from("trips").delete().eq("id", trip.id);
+                toast.success("Trip deleted");
+                navigate(`/admin/clients/${trip.client_id}`);
+              }}
+              className="gap-2 text-destructive hover:text-destructive"
+            >
+              <Trash2 className="w-4 h-4" /> Delete
             </Button>
             <Button
               variant="outline"

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useParams, Link, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -56,6 +56,7 @@ interface ClientNote {
 
 const AdminClientDetail = () => {
   const { clientId } = useParams();
+  const navigate = useNavigate();
   const { user } = useAuth();
   const [client, setClient] = useState<Client | null>(null);
   const [trips, setTrips] = useState<Trip[]>([]);
@@ -170,9 +171,24 @@ const AdminClientDetail = () => {
               {client.notes && <p className="mt-2 italic">{client.notes}</p>}
             </div>
           </div>
-          <Button variant="outline" size="sm" onClick={openEdit} className="gap-2">
-            <Pencil className="w-4 h-4" /> Edit
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button variant="outline" size="sm" onClick={openEdit} className="gap-2">
+              <Pencil className="w-4 h-4" /> Edit
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={async () => {
+                if (!window.confirm("Delete this client and all associated data? This cannot be undone.")) return;
+                await supabase.from("clients").delete().eq("id", clientId!);
+                toast.success("Client deleted");
+                navigate("/admin");
+              }}
+              className="gap-2 text-destructive hover:text-destructive"
+            >
+              <Trash2 className="w-4 h-4" /> Delete
+            </Button>
+          </div>
         </div>
 
       </div>
