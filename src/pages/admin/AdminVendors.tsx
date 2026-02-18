@@ -1,5 +1,6 @@
 import { useEffect, useState, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { formatPhone } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Plus, Search, Trash2, ChevronDown, ChevronUp, Paperclip, MessageSquare } from "lucide-react";
@@ -147,7 +148,7 @@ const AdminVendors = () => {
                   {v.category && <span className="text-xs text-accent font-sans">{v.category}</span>}
                   <div className="text-sm text-muted-foreground mt-1 space-y-0.5">
                     {v.email && <p>{v.email}</p>}
-                    {v.phone && <p>{v.phone}</p>}
+                    {v.phone && <p>{formatPhone(v.phone)}</p>}
                     {v.website && <a href={v.website} target="_blank" rel="noopener noreferrer" className="hover:text-accent">{v.website}</a>}
                   </div>
                 </div>

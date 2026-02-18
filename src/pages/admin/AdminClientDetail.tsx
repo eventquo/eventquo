@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Plus, ArrowLeft, MapPin, Calendar, Pencil, Loader2, Send, Phone, Mail, MessageSquare, FileText, Trash2, CreditCard, Eye, EyeOff } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
+import { formatPhone } from "@/lib/utils";
 import AddTripDialog from "@/components/admin/AddTripDialog";
 
 const CLIENT_TYPES = [
@@ -210,7 +211,7 @@ const AdminClientDetail = () => {
             </span>
             <div className="text-sm text-muted-foreground font-sans space-y-0.5">
               {client.email && <p>{client.email}</p>}
-              {client.phone && <p>{client.phone}</p>}
+              {client.phone && <p>{formatPhone(client.phone)}</p>}
               {client.notes && <p className="mt-2 italic">{client.notes}</p>}
             </div>
           </div>
