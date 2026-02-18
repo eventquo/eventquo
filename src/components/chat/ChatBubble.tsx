@@ -1,0 +1,101 @@
+import { useState, useEffect } from "react";
+import { MessageCircle, X } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
+import { useAuth } from "@/hooks/useAuth";
+import { supabase } from "@/integrations/supabase/client";
+import ChatLeadForm from "./ChatLeadForm";
+import ChatWindow from "./ChatWindow";
+
+const ChatBubble = () => {
+  const { user, role } = useAuth();
+  const [open, setOpen] = useState(false);
+  const [clientId, setClientId] = useState<string | null>(null);
+  const isGuest = !user;
+
+  // For authenticated clients, find their client_id
+  useEffect(() => {
+    if (user && role !== "admin") {
+      supabase
+        .from("clients")
+        .select("id")
+        .eq("user_id", user.id)
+        .maybeSingle()
+        .then(({ data }) => {
+          if (data) setClientId(data.id);
+        });
+    }
+  }, [user, role]);
+
+  // For guests, restore session from sessionStorage
+  useEffect(() => {
+    if (!user) {
+      const saved = sessionStorage.getItem("guest_chat_client_id");
+      if (saved) setClientId(saved);
+    }
+  }, [user]);
+
+  // Don't show chat for admins
+  if (role === "admin") return null;
+
+  const handleSessionStart = (id: string) => {
+    setClientId(id);
+  };
+
+  const showLeadForm = isGuest && !clientId;
+
+  return (
+    <>
+      {/* Floating button */}
+      <button
+        onClick={() => setOpen(!open)}
+        className="fixed bottom-6 right-6 z-50 w-14 h-14 bg-primary text-primary-foreground rounded-full shadow-lg hover:bg-navy-light transition-colors flex items-center justify-center"
+        aria-label="Toggle chat"
+      >
+        {open ? <X className="w-6 h-6" /> : <MessageCircle className="w-6 h-6" />}
+      </button>
+
+      {/* Chat panel */}
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            initial={{ opacity: 0, y: 20, scale: 0.95 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 20, scale: 0.95 }}
+            transition={{ duration: 0.2 }}
+            className="fixed bottom-24 right-6 z-50 w-80 sm:w-96 h-[28rem] bg-background border border-border rounded-lg shadow-xl flex flex-col overflow-hidden"
+          >
+            {/* Header */}
+            <div className="bg-primary text-primary-foreground px-4 py-3 flex items-center justify-between">
+              <div>
+                <p className="text-sm font-sans font-semibold">Chat with us</p>
+                <p className="text-[10px] font-sans text-primary-foreground/60">
+                  We typically reply within minutes
+                </p>
+              </div>
+              <button onClick={() => setOpen(false)}>
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Body */}
+            <div className="flex-1 overflow-hidden">
+              {showLeadForm ? (
+                <ChatLeadForm onSessionStart={handleSessionStart} />
+              ) : clientId ? (
+                <ChatWindow clientId={clientId} isGuest={isGuest} />
+              ) : (
+                <div className="flex items-center justify-center h-full">
+                  <p className="text-muted-foreground text-sm font-sans">
+                    No chat session available.
+                  </p>
+                </div>
+              )}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </>
+  );
+};
+
+export default ChatBubble;

@@ -8,3 +8,6 @@ verify_jwt = false
 
 [functions.create-addon-checkout]
 verify_jwt = false
+
+[functions.guest-chat]
+verify_jwt = false
