@@ -972,7 +972,7 @@ const AdminTripDetail = () => {
               <>
                 <div className="flex items-center justify-between mb-3">
                   <h2 className="text-sm font-sans font-semibold tracking-widest uppercase text-foreground flex items-center gap-2">
-                    <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-accent/10"><Percent className="w-4 h-4 text-accent" /></span> Management Fee (15%)
+                    <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-accent/10"><Percent className="w-4 h-4 text-accent" /></span> Management Fee
                   </h2>
                   {allCharged ? (
                     <span className="text-xs font-sans font-semibold tracking-widest uppercase px-2 py-0.5 rounded-full bg-green-100 text-green-700">Charged</span>
