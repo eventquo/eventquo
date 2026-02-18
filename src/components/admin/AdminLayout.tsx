@@ -3,12 +3,13 @@ import { useAuth } from "@/hooks/useAuth";
 import {
   Users, Map, Building2, CreditCard, LogOut, Home, Menu, X, LayoutDashboard, MessageCircle,
 } from "lucide-react";
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { supabase } from "@/integrations/supabase/client";
 import logoWhite from "@/assets/logo-white.png";
 
 const navItems = [
   { to: "/admin", icon: LayoutDashboard, label: "Dashboard", end: true },
-  { to: "/admin/clients", icon: Users, label: "Clients" },
+  { to: "/admin/clients", icon: Users, label: "Clients", notifyKey: "clients" as const },
   { to: "/admin/trips", icon: Map, label: "Trips" },
   { to: "/admin/vendors", icon: Building2, label: "Vendors" },
   { to: "/admin/payments", icon: CreditCard, label: "Payments" },
@@ -19,6 +20,23 @@ const AdminLayout = () => {
   const { role, loading, signOut } = useAuth();
   const location = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [hasUnreadClients, setHasUnreadClients] = useState(false);
+
+  useEffect(() => {
+    const checkUnread = async () => {
+      const { count } = await supabase
+        .from("clients")
+        .select("id", { count: "exact", head: true })
+        .eq("is_read", false);
+      setHasUnreadClients((count ?? 0) > 0);
+    };
+    checkUnread();
+    const channel = supabase
+      .channel("clients-unread")
+      .on("postgres_changes", { event: "*", schema: "public", table: "clients" }, checkUnread)
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, []);
 
   if (loading) return <div className="min-h-screen flex items-center justify-center text-muted-foreground">Loading…</div>;
   if (role !== "admin") return <Navigate to="/dashboard" replace />;
@@ -52,6 +70,9 @@ const AdminLayout = () => {
               >
                 <item.icon className="w-4 h-4" />
                 {item.label}
+                {"notifyKey" in item && item.notifyKey === "clients" && hasUnreadClients && (
+                  <span className="ml-auto w-2 h-2 rounded-full bg-accent" />
+                )}
               </Link>
             );
           })}
