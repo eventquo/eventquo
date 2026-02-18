@@ -1,0 +1,122 @@
+import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
+import Stripe from "https://esm.sh/stripe@18.5.0";
+import { createClient } from "npm:@supabase/supabase-js@2.57.2";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers":
+    "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
+};
+
+const ADDON_PRICES: Record<string, { label: string; unitAmount: number }> = {
+  accommodation: { label: "Accommodation Sourcing", unitAmount: 30000 },
+  transportation: { label: "Transportation Sourcing", unitAmount: 30000 },
+  extra_days: { label: "Extra Days", unitAmount: 9500 },
+  extra_people: { label: "Extra People", unitAmount: 1500 },
+};
+
+serve(async (req) => {
+  if (req.method === "OPTIONS") {
+    return new Response(null, { headers: corsHeaders });
+  }
+
+  try {
+    const { client_id, trip_id, addons } = await req.json();
+    // addons: Array<{ id: string; quantity: number }>
+
+    if (!client_id || !trip_id || !addons || !Array.isArray(addons) || addons.length === 0) {
+      throw new Error("client_id, trip_id, and addons array are required");
+    }
+
+    const supabaseAdmin = createClient(
+      Deno.env.get("SUPABASE_URL") ?? "",
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
+      { auth: { persistSession: false } }
+    );
+
+    // Get client with Stripe customer ID
+    const { data: client } = await supabaseAdmin
+      .from("clients")
+      .select("stripe_customer_id, first_name, last_name")
+      .eq("id", client_id)
+      .single();
+
+    if (!client?.stripe_customer_id) {
+      throw new Error("No Stripe card on file for this client. Please save a card first.");
+    }
+
+    const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY") || "", {
+      apiVersion: "2025-08-27.basil",
+    });
+
+    // Get default payment method
+    const paymentMethods = await stripe.paymentMethods.list({
+      customer: client.stripe_customer_id,
+      type: "card",
+      limit: 1,
+    });
+
+    if (paymentMethods.data.length === 0) {
+      throw new Error("No payment method found. Please save a card first.");
+    }
+
+    const paymentMethodId = paymentMethods.data[0].id;
+
+    // Calculate total
+    let totalCents = 0;
+    const descriptions: string[] = [];
+    for (const addon of addons) {
+      const info = ADDON_PRICES[addon.id];
+      if (!info) throw new Error(`Invalid add-on: ${addon.id}`);
+      const qty = Math.max(1, addon.quantity || 1);
+      totalCents += info.unitAmount * qty;
+      descriptions.push(`${info.label}${qty > 1 ? ` x${qty}` : ""}`);
+    }
+
+    if (totalCents < 50) throw new Error("Amount too small to charge (minimum $0.50)");
+
+    // Charge the card
+    const paymentIntent = await stripe.paymentIntents.create({
+      amount: totalCents,
+      currency: "cad",
+      customer: client.stripe_customer_id,
+      payment_method: paymentMethodId,
+      off_session: true,
+      confirm: true,
+      description: `Add-ons: ${descriptions.join(", ")} — ${client.first_name} ${client.last_name}`,
+      metadata: {
+        trip_id,
+        addon_ids: addons.map((a: any) => a.id).join(","),
+        type: "admin_addon_charge",
+      },
+    });
+
+    // Record payment
+    await supabaseAdmin.from("payments").insert({
+      client_id,
+      trip_id,
+      amount: totalCents / 100,
+      currency: "cad",
+      status: "paid",
+      package_type: `Add-ons: ${descriptions.join(", ")}`,
+      stripe_session_id: paymentIntent.id,
+    });
+
+    return new Response(JSON.stringify({
+      success: true,
+      charged_amount: totalCents / 100,
+      payment_intent_id: paymentIntent.id,
+      description: descriptions.join(", "),
+    }), {
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+      status: 200,
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    console.error("[CHARGE-ADDON] Error:", message);
+    return new Response(JSON.stringify({ error: message }), {
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+      status: 500,
+    });
+  }
+});
