@@ -15,29 +15,59 @@ Deno.serve(async (req) => {
     const { tripId } = await req.json();
     if (!tripId) throw new Error("tripId is required");
 
-    const supabaseClient = createClient(
-      Deno.env.get("SUPABASE_URL") ?? "",
-      Deno.env.get("SUPABASE_ANON_KEY") ?? Deno.env.get("SUPABASE_PUBLISHABLE_KEY") ?? ""
-    );
-
-    // Authenticate user
+    // Validate auth using getClaims
     const authHeader = req.headers.get("Authorization");
-    if (!authHeader) throw new Error("Not authenticated");
-    const token = authHeader.replace("Bearer ", "");
-    const { data: userData } = await supabaseClient.auth.getUser(token);
-    if (!userData.user) throw new Error("Not authenticated");
+    if (!authHeader?.startsWith("Bearer ")) throw new Error("Not authenticated");
 
-    // Use service role to fetch trip + items (admin or client, RLS handles access)
+    const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
+    const anonKey = Deno.env.get("SUPABASE_ANON_KEY") ?? Deno.env.get("SUPABASE_PUBLISHABLE_KEY") ?? "";
+
+    const userClient = createClient(supabaseUrl, anonKey, {
+      global: { headers: { Authorization: authHeader } },
+    });
+
+    const token = authHeader.replace("Bearer ", "");
+    const { data: claimsData, error: claimsError } = await userClient.auth.getClaims(token);
+    if (claimsError || !claimsData?.claims) throw new Error("Not authenticated");
+
+    const userId = claimsData.claims.sub;
+
+    // Use service role to fetch all data (avoids RLS issues)
     const serviceClient = createClient(
-      Deno.env.get("SUPABASE_URL") ?? "",
+      supabaseUrl,
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
     );
 
-    // But first verify access via user's client
-    const { data: trip } = await supabaseClient.from("trips").select("*, clients(first_name, last_name)").eq("id", tripId).maybeSingle();
-    if (!trip) throw new Error("Trip not found or access denied");
+    // Verify user has access: either admin or owns the trip
+    const { data: roleData } = await serviceClient
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", userId)
+      .maybeSingle();
 
-    const { data: items } = await supabaseClient
+    const isAdmin = roleData?.role === "admin";
+
+    const { data: trip } = await serviceClient
+      .from("trips")
+      .select("*, clients(first_name, last_name)")
+      .eq("id", tripId)
+      .maybeSingle();
+
+    if (!trip) throw new Error("Trip not found");
+
+    // If not admin, verify the user owns this trip via their client record
+    if (!isAdmin) {
+      const { data: clientRecord } = await serviceClient
+        .from("clients")
+        .select("id")
+        .eq("user_id", userId)
+        .maybeSingle();
+      if (!clientRecord || clientRecord.id !== trip.client_id) {
+        throw new Error("Access denied");
+      }
+    }
+
+    const { data: items } = await serviceClient
       .from("itinerary_items")
       .select("*")
       .eq("trip_id", tripId)
@@ -113,7 +143,8 @@ Requirements:
 
     if (!aiResponse.ok) {
       const errText = await aiResponse.text();
-      throw new Error(`AI API error: ${errText}`);
+      console.error("AI API error:", errText);
+      throw new Error(`AI API error: ${aiResponse.status}`);
     }
 
     const aiData = await aiResponse.json();
@@ -122,7 +153,7 @@ Requirements:
     // Clean up markdown code block wrappers if present
     html = html.replace(/^```html?\n?/i, "").replace(/\n?```$/i, "").trim();
 
-    // Convert HTML to base64 (client will handle rendering/downloading)
+    // Convert HTML to base64
     const encoder = new TextEncoder();
     const htmlBytes = encoder.encode(html);
     const base64 = btoa(String.fromCharCode(...htmlBytes));
@@ -131,6 +162,7 @@ Requirements:
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (error) {
+    console.error("PDF generation error:", error.message);
     return new Response(JSON.stringify({ error: error.message }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
       status: 500,
