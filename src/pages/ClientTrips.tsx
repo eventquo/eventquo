@@ -26,7 +26,7 @@ const ClientTrips = () => {
   useEffect(() => {
     if (!user) return;
     const fetch = async () => {
-      const { data } = await supabase.from("trips").select("*").order("start_date", { ascending: false });
+      const { data } = await supabase.from("trips").select("*").in("status", ["published", "editing", "complete"]).order("start_date", { ascending: false });
       setTrips((data as Trip[]) || []);
       setFetching(false);
     };
@@ -92,9 +92,15 @@ const ClientTrips = () => {
                       <Calendar className="w-3 h-3" /> {trip.start_date}{trip.end_date ? ` — ${trip.end_date}` : ""}
                     </p>
                   )}
-                  <span className="inline-block mt-3 text-xs font-sans font-semibold tracking-widest uppercase px-3 py-1 bg-muted rounded-full text-muted-foreground">
-                    {trip.status.replace("_", " ")}
-                  </span>
+                  {(trip.status === "editing" || trip.status === "complete") && (
+                    <span className={`inline-block mt-3 text-xs font-sans font-semibold tracking-widest uppercase px-3 py-1 rounded-full ${
+                      trip.status === "complete"
+                        ? "bg-green-100 text-green-700"
+                        : "bg-amber-100 text-amber-700"
+                    }`}>
+                      {trip.status === "editing" ? "Being Updated" : "Complete"}
+                    </span>
+                  )}
                 </Link>
               ))}
             </div>
