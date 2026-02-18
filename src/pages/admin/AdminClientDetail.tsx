@@ -152,7 +152,7 @@ const AdminClientDetail = () => {
 
   return (
     <div>
-      <Link to="/admin" className="text-sm text-muted-foreground hover:text-foreground flex items-center gap-1 mb-4">
+      <Link to="/admin/clients" className="text-sm text-muted-foreground hover:text-foreground flex items-center gap-1 mb-4">
         <ArrowLeft className="w-4 h-4" /> Back to Clients
       </Link>
 
