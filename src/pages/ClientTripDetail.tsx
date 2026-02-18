@@ -4,7 +4,7 @@ import { Helmet } from "react-helmet-async";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
-import { MapPin, Clock, ExternalLink, Download, Loader2, Bell, AlertTriangle, RefreshCw, Info, Paperclip, CalendarDays, Plus, ArrowDown, Check, FileText, MessageSquare } from "lucide-react";
+import { MapPin, Clock, ExternalLink, Download, Loader2, Bell, AlertTriangle, RefreshCw, Info, Paperclip, CalendarDays, Plus, ArrowDown, Check, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { motion } from "framer-motion";
@@ -52,15 +52,6 @@ interface ItemNote {
   file_url: string | null;
   file_name: string | null;
   created_at: string;
-}
-
-interface ItemComm {
-  id: string;
-  item_id: string;
-  comm_type: string;
-  comm_date: string;
-  subject: string | null;
-  notes: string | null;
 }
 
 interface TripFile {
@@ -218,7 +209,6 @@ const ClientTripDetail = () => {
   const [items, setItems] = useState<ItineraryItem[]>([]);
   const [tripUpdates, setTripUpdates] = useState<TripUpdate[]>([]);
   const [itemNotes, setItemNotes] = useState<Record<string, ItemNote[]>>({});
-  const [itemComms, setItemComms] = useState<Record<string, ItemComm[]>>({});
   const [tripFiles, setTripFiles] = useState<TripFile[]>([]);
   const [generating, setGenerating] = useState(false);
 
@@ -250,31 +240,17 @@ const ClientTripDetail = () => {
 
       if (itemsData.length > 0) {
         const itemIds = itemsData.map(item => item.id);
-        const [{ data: allNotes }, { data: allComms }] = await Promise.all([
-          supabase
-            .from("itinerary_item_notes" as any)
-            .select("*")
-            .in("item_id", itemIds)
-            .order("created_at", { ascending: true }) as any,
-          supabase
-            .from("itinerary_item_communications")
-            .select("id, item_id, comm_type, comm_date, subject, notes")
-            .in("item_id", itemIds)
-            .order("comm_date", { ascending: false }),
-        ]);
+        const { data: allNotes } = await (supabase
+          .from("itinerary_item_notes" as any)
+          .select("*")
+          .in("item_id", itemIds)
+          .order("created_at", { ascending: true }) as any);
         const notesMap: Record<string, ItemNote[]> = {};
         ((allNotes as ItemNote[]) || []).forEach((n) => {
           if (!notesMap[n.item_id]) notesMap[n.item_id] = [];
           notesMap[n.item_id].push(n);
         });
         setItemNotes(notesMap);
-
-        const commsMap: Record<string, ItemComm[]> = {};
-        ((allComms as ItemComm[]) || []).forEach((c) => {
-          if (!commsMap[c.item_id]) commsMap[c.item_id] = [];
-          commsMap[c.item_id].push(c);
-        });
-        setItemComms(commsMap);
       }
     };
     fetchAll();
@@ -574,7 +550,6 @@ const ClientTripDetail = () => {
                       {dateItems.map((item, itemIdx) => {
                         const mapsUrl = getMapsUrl(item);
                         const notes = itemNotes[item.id] || [];
-                        const comms = itemComms[item.id] || [];
                         const emoji = CATEGORY_ICONS[item.category] || "📌";
 
                         return (
@@ -656,36 +631,6 @@ const ClientTripDetail = () => {
                                       </div>
                                     );
                                   })}
-                                </div>
-                              )}
-
-                              {/* Item Communications */}
-                              {comms.length > 0 && (
-                                <div className="mt-4 space-y-2">
-                                  <p className="text-[10px] font-sans font-bold tracking-widest uppercase text-muted-foreground flex items-center gap-1.5">
-                                    <MessageSquare className="w-3.5 h-3.5" /> Communications
-                                  </p>
-                                  {comms.map((comm) => (
-                                    <div
-                                      key={comm.id}
-                                      className="border-l-4 border-l-border bg-muted/30 rounded-r-sm px-3 py-2.5"
-                                    >
-                                      <div className="flex items-center gap-2 mb-0.5">
-                                        <span className="text-[10px] font-bold tracking-widest uppercase text-muted-foreground">
-                                          {COMM_TYPE_LABELS[comm.comm_type] || comm.comm_type}
-                                        </span>
-                                        <span className="text-[10px] text-muted-foreground">
-                                          {new Date(comm.comm_date).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
-                                        </span>
-                                      </div>
-                                      {comm.subject && (
-                                        <p className="text-sm font-medium text-foreground">{comm.subject}</p>
-                                      )}
-                                      {comm.notes && (
-                                        <p className="text-sm text-muted-foreground whitespace-pre-wrap">{comm.notes}</p>
-                                      )}
-                                    </div>
-                                  ))}
                                 </div>
                               )}
                             </div>
