@@ -13,7 +13,7 @@ const navItems = [
   { to: "/admin/trips", icon: Map, label: "Trips" },
   { to: "/admin/vendors", icon: Building2, label: "Vendors" },
   { to: "/admin/payments", icon: CreditCard, label: "Payments" },
-  { to: "/admin/messages", icon: MessageCircle, label: "Messages" },
+  { to: "/admin/messages", icon: MessageCircle, label: "Messages", notifyKey: "messages" as const },
 ];
 
 const AdminLayout = () => {
@@ -21,21 +21,38 @@ const AdminLayout = () => {
   const location = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [hasUnreadClients, setHasUnreadClients] = useState(false);
+  const [hasUnreadMessages, setHasUnreadMessages] = useState(false);
 
   useEffect(() => {
-    const checkUnread = async () => {
+    const checkUnreadClients = async () => {
       const { count } = await supabase
         .from("clients")
         .select("id", { count: "exact", head: true })
         .eq("is_read", false);
       setHasUnreadClients((count ?? 0) > 0);
     };
-    checkUnread();
-    const channel = supabase
+    const checkUnreadMessages = async () => {
+      const { count } = await supabase
+        .from("chat_messages")
+        .select("id", { count: "exact", head: true })
+        .eq("read", false)
+        .eq("sender_role", "client");
+      setHasUnreadMessages((count ?? 0) > 0);
+    };
+    checkUnreadClients();
+    checkUnreadMessages();
+    const clientsChannel = supabase
       .channel("clients-unread")
-      .on("postgres_changes", { event: "*", schema: "public", table: "clients" }, checkUnread)
+      .on("postgres_changes", { event: "*", schema: "public", table: "clients" }, checkUnreadClients)
       .subscribe();
-    return () => { supabase.removeChannel(channel); };
+    const messagesChannel = supabase
+      .channel("messages-unread")
+      .on("postgres_changes", { event: "*", schema: "public", table: "chat_messages" }, checkUnreadMessages)
+      .subscribe();
+    return () => {
+      supabase.removeChannel(clientsChannel);
+      supabase.removeChannel(messagesChannel);
+    };
   }, []);
 
   if (loading) return <div className="min-h-screen flex items-center justify-center text-muted-foreground">Loading…</div>;
@@ -70,7 +87,7 @@ const AdminLayout = () => {
               >
                 <item.icon className="w-4 h-4" />
                 {item.label}
-                {"notifyKey" in item && item.notifyKey === "clients" && hasUnreadClients && (
+                {"notifyKey" in item && ((item.notifyKey === "clients" && hasUnreadClients) || (item.notifyKey === "messages" && hasUnreadMessages)) && (
                   <span className="ml-auto w-2 h-2 rounded-full bg-accent" />
                 )}
               </Link>
