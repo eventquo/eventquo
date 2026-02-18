@@ -90,40 +90,43 @@ const AdminTrips = () => {
       {filtered.length === 0 ? (
         <p className="text-muted-foreground text-sm">No trips found.</p>
       ) : (
-        <div className="grid gap-4">
+        <div className="grid gap-3">
           {filtered.map((trip) => (
-            <Link
-              key={trip.id}
-              to={`/admin/trips/${trip.id}`}
-              className="bg-background border border-border rounded-sm p-5 hover:border-accent transition-colors block"
-            >
-              <div className="flex items-start justify-between">
-                <div>
+            <div key={trip.id} className="bg-background border border-border rounded-sm hover:border-accent transition-colors flex items-center">
+              <Link
+                to={`/admin/trips/${trip.id}`}
+                className="flex-1 flex items-center justify-between p-4 min-w-0"
+              >
+              <div className="flex items-center gap-6 min-w-0">
+                <div className="min-w-0">
                   <h3 className="font-sans font-medium text-foreground">{trip.name}</h3>
                   {trip.clients && (
                     <p className="text-xs text-accent font-sans mt-0.5">
                       {trip.clients.first_name} {trip.clients.last_name}
                     </p>
                   )}
-                  {trip.destination && (
-                    <p className="text-sm text-muted-foreground flex items-center gap-1 mt-1">
-                      <MapPin className="w-3 h-3" /> {trip.destination}
-                    </p>
-                  )}
-                  {trip.start_date && (
-                    <p className="text-sm text-muted-foreground flex items-center gap-1 mt-0.5">
-                      <Calendar className="w-3 h-3" /> {trip.start_date}{trip.end_date ? ` — ${trip.end_date}` : ""}
-                    </p>
-                  )}
+                  <div className="flex items-center gap-4 mt-1 flex-wrap">
+                    {trip.destination && (
+                      <p className="text-sm text-muted-foreground flex items-center gap-1">
+                        <MapPin className="w-3 h-3" /> {trip.destination}
+                      </p>
+                    )}
+                    {trip.start_date && (
+                      <p className="text-sm text-muted-foreground flex items-center gap-1">
+                        <Calendar className="w-3 h-3" /> {trip.start_date}{trip.end_date ? ` — ${trip.end_date}` : ""}
+                      </p>
+                    )}
+                  </div>
                 </div>
-                <span className="text-xs font-sans font-semibold tracking-widest uppercase px-3 py-1 bg-muted rounded-full text-muted-foreground">
-                  {trip.status.replace("_", " ")}
-                </span>
-                <button onClick={(e) => deleteTrip(trip.id, e)} className="text-muted-foreground hover:text-destructive transition-colors ml-2">
-                  <Trash2 className="w-4 h-4" />
-                </button>
               </div>
-            </Link>
+              <span className="text-xs font-sans font-semibold tracking-widest uppercase px-3 py-1 bg-muted rounded-full text-muted-foreground shrink-0">
+                {trip.status.replace("_", " ")}
+              </span>
+              </Link>
+              <button onClick={(e) => deleteTrip(trip.id, e)} className="text-muted-foreground hover:text-destructive transition-colors px-3 shrink-0">
+                <Trash2 className="w-4 h-4" />
+              </button>
+            </div>
           ))}
         </div>
       )}
