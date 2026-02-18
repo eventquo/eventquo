@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { Trash2 } from "lucide-react";
 
 interface PaymentRow {
   id: string;
@@ -15,17 +16,23 @@ const AdminPayments = () => {
   const [payments, setPayments] = useState<PaymentRow[]>([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    const fetch = async () => {
-      const { data } = await supabase
-        .from("payments")
-        .select("id, amount, currency, status, package_type, created_at, clients(first_name, last_name)")
-        .order("created_at", { ascending: false });
-      setPayments((data as any[]) || []);
-      setLoading(false);
-    };
-    fetch();
-  }, []);
+  const fetchPayments = async () => {
+    setLoading(true);
+    const { data } = await supabase
+      .from("payments")
+      .select("id, amount, currency, status, package_type, created_at, clients(first_name, last_name)")
+      .order("created_at", { ascending: false });
+    setPayments((data as any[]) || []);
+    setLoading(false);
+  };
+
+  useEffect(() => { fetchPayments(); }, []);
+
+  const deletePayment = async (id: string) => {
+    if (!window.confirm("Delete this payment record?")) return;
+    await supabase.from("payments").delete().eq("id", id);
+    fetchPayments();
+  };
 
   if (loading) return <p className="text-muted-foreground text-sm">Loading…</p>;
 
@@ -44,6 +51,7 @@ const AdminPayments = () => {
                 <th className="text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground">Amount</th>
                 <th className="text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground hidden md:table-cell">Status</th>
                 <th className="text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground hidden md:table-cell">Date</th>
+                <th className="w-10"></th>
               </tr>
             </thead>
             <tbody>
@@ -65,6 +73,11 @@ const AdminPayments = () => {
                   </td>
                   <td className="px-4 py-3 text-muted-foreground hidden md:table-cell">
                     {new Date(p.created_at).toLocaleDateString()}
+                  </td>
+                  <td className="px-2 py-3">
+                    <button onClick={() => deletePayment(p.id)} className="text-muted-foreground hover:text-destructive transition-colors">
+                      <Trash2 className="w-4 h-4" />
+                    </button>
                   </td>
                 </tr>
               ))}

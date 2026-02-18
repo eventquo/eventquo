@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
-import { Plus, Search } from "lucide-react";
+import { Plus, Search, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import AddClientDialog from "@/components/admin/AddClientDialog";
@@ -43,6 +43,12 @@ const AdminClients = () => {
   };
 
   useEffect(() => { fetchClients(); }, []);
+
+  const deleteClient = async (id: string) => {
+    if (!window.confirm("Delete this client and all associated data?")) return;
+    await supabase.from("clients").delete().eq("id", id);
+    fetchClients();
+  };
 
   const filtered = clients.filter((c) => {
     const q = search.toLowerCase();
@@ -103,6 +109,7 @@ const AdminClients = () => {
                 <th className="text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground hidden md:table-cell">Type</th>
                 <th className="text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground hidden md:table-cell">Email</th>
                 <th className="text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground hidden md:table-cell">Phone</th>
+                <th className="w-10"></th>
               </tr>
             </thead>
             <tbody>
@@ -120,6 +127,11 @@ const AdminClients = () => {
                   </td>
                   <td className="px-4 py-3 text-muted-foreground hidden md:table-cell">{c.email || "—"}</td>
                   <td className="px-4 py-3 text-muted-foreground hidden md:table-cell">{c.phone || "—"}</td>
+                  <td className="px-2 py-3">
+                    <button onClick={() => deleteClient(c.id)} className="text-muted-foreground hover:text-destructive transition-colors">
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </td>
                 </tr>
               ))}
             </tbody>
