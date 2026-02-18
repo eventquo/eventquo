@@ -75,10 +75,10 @@ serve(async (req) => {
     const chargeableItems = items.filter(i => !i.markup_applied && i.cost && i.cost > 0);
     if (chargeableItems.length === 0) throw new Error("No uncharged items with costs found");
 
-    // Calculate total markup: dining = flat $10, others = 15%
+    // Calculate total markup: dining = flat $15, others = 15%
     const totalMarkup = chargeableItems.reduce((sum, item) => {
       const markupCents = item.category === "dining"
-        ? 1000 // flat $10
+        ? 1500 // flat $15
         : Math.round((item.cost! * 0.15) * 100); // 15% in cents
       return sum + markupCents;
     }, 0);
@@ -103,7 +103,7 @@ serve(async (req) => {
     // Update items as markup applied
     const now = new Date().toISOString();
     for (const item of chargeableItems) {
-      const markupAmount = item.category === "dining" ? 10 : item.cost! * 0.15;
+      const markupAmount = item.category === "dining" ? 15 : item.cost! * 0.15;
       await supabaseAdmin
         .from("itinerary_items")
         .update({

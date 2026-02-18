@@ -436,7 +436,7 @@ const AdminTripDetail = () => {
 
     if (!tripItems || tripItems.length === 0) return;
 
-    // For Package 2/3: all items with costs get 15% (dining = $10 flat)
+    // For Package 2/3: all items with costs get 15% (dining = $15 flat)
     // For Package 1: only items that haven't had markup applied yet qualify
     const chargeableItems = tripItems.filter(item => {
       if (!item.cost || item.cost <= 0) return false;
@@ -447,9 +447,9 @@ const AdminTripDetail = () => {
 
     if (chargeableItems.length === 0) return;
 
-    // Calculate total: dining = flat $10, others = 15%
+    // Calculate total: dining = flat $15, others = 15%
     const totalFee = chargeableItems.reduce((sum, item) => {
-      const fee = item.category === "dining" ? 10 : item.cost! * 0.15;
+      const fee = item.category === "dining" ? 15 : item.cost! * 0.15;
       return sum + fee;
     }, 0);
 
