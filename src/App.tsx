@@ -19,6 +19,7 @@ import AdminClientDetail from "./pages/admin/AdminClientDetail";
 import AdminTrips from "./pages/admin/AdminTrips";
 import AdminTripDetail from "./pages/admin/AdminTripDetail";
 import AdminVendors from "./pages/admin/AdminVendors";
+import AdminVendorDetail from "./pages/admin/AdminVendorDetail";
 import AdminPayments from "./pages/admin/AdminPayments";
 import AdminMessages from "./pages/admin/AdminMessages";
 import AdminDashboard from "./pages/admin/AdminDashboard";
@@ -58,6 +59,7 @@ const App = () => (
                 <Route path="trips" element={<AdminTrips />} />
                 <Route path="trips/:tripId" element={<AdminTripDetail />} />
                 <Route path="vendors" element={<AdminVendors />} />
+                <Route path="vendors/:vendorId" element={<AdminVendorDetail />} />
                 <Route path="payments" element={<AdminPayments />} />
                 <Route path="messages" element={<AdminMessages />} />
               </Route>
