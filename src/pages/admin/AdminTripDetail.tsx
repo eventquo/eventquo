@@ -1442,7 +1442,7 @@ const AdminTripDetail = () => {
       </div>
 
       {/* Payments & Receipts Section */}
-      <div className="mt-10">
+      <div className="mt-10 bg-background border border-border rounded-sm p-6">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-lg font-serif font-medium text-foreground flex items-center gap-2">
             <DollarSign className="w-5 h-5 text-accent" /> Payments & Receipts
@@ -1454,7 +1454,7 @@ const AdminTripDetail = () => {
         {tripPayments.length === 0 ? (
           <p className="text-muted-foreground text-sm">No payments recorded for this trip.</p>
         ) : (
-          <div className="bg-background border border-border rounded-sm overflow-hidden">
+          <div className="border border-border rounded-sm overflow-hidden">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-border bg-muted">
@@ -1718,7 +1718,7 @@ const AdminTripDetail = () => {
       </Dialog>
 
       {/* Trip Files Section */}
-      <div className="mt-10">
+      <div className="mt-10 bg-background border border-border rounded-sm p-6">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-lg font-serif font-medium text-foreground flex items-center gap-2">
             <Paperclip className="w-5 h-5 text-accent" /> Trip Files
@@ -1737,7 +1737,7 @@ const AdminTripDetail = () => {
             {tripFiles.map((f) => {
               const { data: urlData } = supabase.storage.from("itinerary-files").getPublicUrl(f.file_path);
               return (
-                <div key={f.id} className="bg-background border border-border rounded-sm p-4 flex items-center justify-between">
+                <div key={f.id} className="bg-muted/30 border border-border rounded-sm p-4 flex items-center justify-between">
                   <div className="flex items-center gap-3 min-w-0">
                     <FileText className="w-5 h-5 text-accent shrink-0" />
                     <div className="min-w-0">
