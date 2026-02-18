@@ -972,7 +972,7 @@ const AdminTripDetail = () => {
               <>
                 <div className="flex items-center justify-between mb-3">
                   <h2 className="text-sm font-sans font-semibold tracking-widest uppercase text-foreground flex items-center gap-2">
-                    <Percent className="w-4 h-4 text-accent" /> Management Fee (15%)
+                    <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-accent/10"><Percent className="w-4 h-4 text-accent" /></span> Management Fee (15%)
                   </h2>
                   {allCharged ? (
                     <span className="text-xs font-sans font-semibold tracking-widest uppercase px-2 py-0.5 rounded-full bg-green-100 text-green-700">Charged</span>
@@ -1074,7 +1074,7 @@ const AdminTripDetail = () => {
               <>
                 <div className="flex items-center justify-between mb-3">
                   <h2 className="text-sm font-sans font-semibold tracking-widest uppercase text-foreground flex items-center gap-2">
-                    <DollarSign className="w-4 h-4 text-accent" /> Trip Budget
+                    <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-accent/10"><DollarSign className="w-4 h-4 text-accent" /></span> Trip Budget
                   </h2>
                   <div className="text-right">
                     <span className={`text-lg font-serif font-semibold ${isOver ? 'text-destructive' : 'text-foreground'}`}>
@@ -1104,7 +1104,7 @@ const AdminTripDetail = () => {
       <div className="bg-background border border-border rounded-sm p-6 mb-6">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-sm font-sans font-semibold tracking-widest uppercase text-foreground flex items-center gap-2">
-            <Calendar className="w-4 h-4 text-accent" /> Itinerary
+            <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-accent/10"><Calendar className="w-4 h-4 text-accent" /></span> Itinerary
           </h2>
           <div className="flex items-center gap-2">
             <Button
@@ -1358,7 +1358,7 @@ const AdminTripDetail = () => {
       <div className="mt-10 bg-background border border-border rounded-sm p-6">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-lg font-serif font-medium text-foreground flex items-center gap-2">
-            <Paperclip className="w-5 h-5 text-accent" /> Trip Files
+            <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-accent/10"><Paperclip className="w-5 h-5 text-accent" /></span> Trip Files
           </h2>
           <label className={`cursor-pointer ${uploadingFile ? 'pointer-events-none opacity-50' : ''}`}>
             <span className="inline-flex items-center gap-2 h-8 px-3 text-xs font-medium rounded-md bg-primary text-primary-foreground hover:bg-primary/90 transition-colors">
@@ -1411,7 +1411,7 @@ const AdminTripDetail = () => {
       <div className="mt-10 bg-background border border-border rounded-sm p-6">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-sm font-sans font-semibold tracking-widest uppercase text-foreground flex items-center gap-2">
-            <Bell className="w-4 h-4 text-accent" /> Trip Updates
+            <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-accent/10"><Bell className="w-4 h-4 text-accent" /></span> Trip Updates
           </h2>
           <Button size="sm" variant="outline" onClick={() => setShowAddUpdate(true)} className="gap-2">
             <Plus className="w-4 h-4" /> Add Update

@@ -180,7 +180,7 @@ const AdminMessages = () => {
       <div className="w-80 border-r border-border flex flex-col">
         <div className="p-4 border-b border-border">
           <h2 className="text-sm font-sans font-semibold tracking-widest uppercase text-foreground flex items-center gap-2">
-            <MessageCircle className="w-4 h-4 text-accent" /> Messages
+            <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-accent/10"><MessageCircle className="w-4 h-4 text-accent" /></span> Messages
           </h2>
         </div>
         <div className="flex-1 overflow-y-auto">

@@ -131,7 +131,7 @@ const AdminDashboard = () => {
       {/* Monthly Earnings Chart */}
       <div className="bg-background border border-border rounded-sm p-5 mb-8">
         <h3 className="text-xs font-sans font-semibold tracking-widest uppercase text-muted-foreground mb-4 flex items-center gap-2">
-          <DollarSign className="w-4 h-4 text-accent" /> Monthly Earnings
+          <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-accent/10"><DollarSign className="w-4 h-4 text-accent" /></span> Monthly Earnings
         </h3>
         <div className="h-48">
           <ResponsiveContainer width="100%" height="100%">
@@ -149,7 +149,7 @@ const AdminDashboard = () => {
       <div className="grid lg:grid-cols-3 gap-4 mb-8">
         <div className="bg-background border border-border rounded-sm p-5">
           <h3 className="text-xs font-sans font-semibold tracking-widest uppercase text-muted-foreground mb-3 flex items-center gap-2">
-            <TrendingUp className="w-4 h-4 text-accent" /> Client Pipeline
+            <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-accent/10"><TrendingUp className="w-4 h-4 text-accent" /></span> Client Pipeline
           </h3>
           <div className="space-y-2">
             {[
@@ -171,7 +171,7 @@ const AdminDashboard = () => {
         {/* Upcoming Trips */}
         <div className="bg-background border border-border rounded-sm p-5 lg:col-span-2">
           <h3 className="text-xs font-sans font-semibold tracking-widest uppercase text-muted-foreground mb-3 flex items-center gap-2">
-            <Calendar className="w-4 h-4 text-accent" /> Upcoming Trips
+            <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-accent/10"><Calendar className="w-4 h-4 text-accent" /></span> Upcoming Trips
           </h3>
           {stats.upcomingTrips.length === 0 ? (
             <p className="text-sm text-muted-foreground">No upcoming trips.</p>
@@ -203,7 +203,7 @@ const AdminDashboard = () => {
       <div className="bg-background border border-border rounded-sm p-5 mb-8">
         <div className="flex items-center justify-between mb-3">
           <h3 className="text-xs font-sans font-semibold tracking-widest uppercase text-muted-foreground flex items-center gap-2">
-            <Clock className="w-4 h-4 text-accent" /> Recent Clients
+            <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-accent/10"><Clock className="w-4 h-4 text-accent" /></span> Recent Clients
           </h3>
           <Link to="/admin/clients" className="text-xs text-accent hover:underline">View All →</Link>
         </div>
