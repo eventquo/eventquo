@@ -1,15 +1,11 @@
-import { useRef } from "react";
 import { Helmet } from "react-helmet-async";
 import Navbar from "@/components/Navbar";
 import HeroSection from "@/components/HeroSection";
 import ValueProposition from "@/components/ValueProposition";
 import FeaturedService from "@/components/FeaturedService";
 import Footer from "@/components/Footer";
-import LeadCapturePopup from "@/components/LeadCapturePopup";
 
 const Index = () => {
-  const popupRef = useRef<{ open: () => void }>(null);
-
   return (
     <>
       <Helmet>
@@ -32,7 +28,6 @@ const Index = () => {
         <FeaturedService />
       </main>
       <Footer />
-      <LeadCapturePopup />
     </>
   );
 };
