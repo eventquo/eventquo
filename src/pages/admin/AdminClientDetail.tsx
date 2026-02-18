@@ -11,6 +11,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
 import { formatPhone } from "@/lib/utils";
 import AddTripDialog from "@/components/admin/AddTripDialog";
+import ClientPayments from "@/components/admin/ClientPayments";
 
 const CLIENT_TYPES = [
   { value: "lead", label: "Lead" },
@@ -454,6 +455,9 @@ const AdminClientDetail = () => {
           </form>
         </DialogContent>
       </Dialog>
+
+      {/* Payments Section */}
+      <ClientPayments clientId={clientId!} />
 
       <div className="flex items-center justify-between mb-4">
         <h2 className="text-lg font-serif font-medium text-foreground">Trips</h2>
