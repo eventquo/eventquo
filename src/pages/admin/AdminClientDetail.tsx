@@ -74,6 +74,10 @@ const AdminClientDetail = () => {
     const { data: c } = await supabase.from("clients").select("*").eq("id", clientId).maybeSingle();
     if (c) {
       setClient(c as unknown as Client);
+      // Mark as read if not already
+      if (!(c as any).is_read) {
+        await supabase.from("clients").update({ is_read: true } as any).eq("id", clientId);
+      }
     }
     const { data: t } = await supabase.from("trips").select("*").eq("client_id", clientId).order("start_date", { ascending: false });
     setTrips((t as Trip[]) || []);
