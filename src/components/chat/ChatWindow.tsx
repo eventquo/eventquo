@@ -87,15 +87,15 @@ const ChatWindow = ({ clientId, isGuest }: ChatWindowProps) => {
 
     if (isGuest) {
       try {
-        await fetch(
-          `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/guest-chat`,
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json", apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY },
-            body: JSON.stringify({ action: "send_message", client_id: clientId, content: text }),
-          }
-        );
-        await fetchMessages();
+      await fetch(
+        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/guest-chat`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json", apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY },
+          body: JSON.stringify({ action: "send_message", client_id: clientId, content: text }),
+        }
+      );
+      await fetchMessages();
       } catch {}
     } else {
       await supabase.from("chat_messages").insert({
@@ -103,6 +103,15 @@ const ChatWindow = ({ clientId, isGuest }: ChatWindowProps) => {
         content: text,
         sender_role: "client",
       });
+      // Notify admins via edge function (fire and forget)
+      fetch(
+        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/guest-chat`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json", apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY },
+          body: JSON.stringify({ action: "notify_admin", client_id: clientId, content: text }),
+        }
+      ).catch(() => {});
     }
     setSending(false);
   };

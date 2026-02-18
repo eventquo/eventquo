@@ -6,6 +6,90 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type",
 };
 
+const SITE_URL = "https://itineraryassistant.lovable.app";
+
+async function notifyAdmins(
+  supabase: any,
+  clientName: string,
+  clientEmail: string,
+  messagePreview: string
+) {
+  const resendKey = Deno.env.get("RESEND_API_KEY");
+  if (!resendKey) {
+    console.log("[CHAT NOTIFY] No RESEND_API_KEY, skipping admin notification");
+    return;
+  }
+
+  // Get admin user emails
+  const { data: adminRoles } = await supabase
+    .from("user_roles")
+    .select("user_id")
+    .eq("role", "admin");
+
+  if (!adminRoles?.length) return;
+
+  const adminEmails: string[] = [];
+  for (const role of adminRoles) {
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("email")
+      .eq("id", role.user_id)
+      .maybeSingle();
+    if (profile?.email) adminEmails.push(profile.email);
+  }
+
+  if (!adminEmails.length) return;
+
+  const preview = messagePreview.length > 100
+    ? messagePreview.substring(0, 100) + "…"
+    : messagePreview;
+
+  const emailHtml = `
+    <!DOCTYPE html>
+    <html>
+    <head><meta charset="utf-8"></head>
+    <body style="font-family: Georgia, serif; max-width: 600px; margin: 0 auto; padding: 40px 20px; background: #faf9f6; color: #1a2238;">
+      <div style="text-align: center; margin-bottom: 30px;">
+        <h1 style="font-size: 24px; font-weight: 500; color: #1a2238; margin: 0;">New Chat Message</h1>
+      </div>
+      <div style="background: white; border: 1px solid #e5e2db; padding: 30px; border-radius: 2px;">
+        <p style="margin-top: 0;">You have a new message from <strong>${clientName}</strong>${clientEmail ? ` (${clientEmail})` : ""}:</p>
+        <div style="background: #f5f3ef; padding: 16px; border-radius: 2px; margin: 20px 0; font-style: italic; color: #4a5568;">
+          "${preview}"
+        </div>
+        <div style="text-align: center; margin: 30px 0;">
+          <a href="${SITE_URL}/admin/messages" style="display: inline-block; background: #c9a96e; color: #1a2238; padding: 14px 32px; text-decoration: none; font-size: 13px; letter-spacing: 2px; text-transform: uppercase; font-family: sans-serif; font-weight: 600; border-radius: 2px;">
+            View Messages
+          </a>
+        </div>
+        <p style="margin-bottom: 0; color: #6b7280; font-size: 14px;">— The Itinerary Assistant</p>
+      </div>
+      <p style="text-align: center; font-size: 12px; color: #9ca3af; margin-top: 20px;">
+        © ${new Date().getFullYear()} The Itinerary Assistant
+      </p>
+    </body>
+    </html>
+  `;
+
+  try {
+    await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${resendKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        from: "The Itinerary Assistant <noreply@itineraryassistant.lovable.app>",
+        to: adminEmails,
+        subject: `New chat message from ${clientName}`,
+        html: emailHtml,
+      }),
+    });
+  } catch (err) {
+    console.error("[CHAT NOTIFY] Failed to send email:", err);
+  }
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
@@ -29,7 +113,6 @@ Deno.serve(async (req) => {
         );
       }
 
-      // Check if client with this email already exists
       const { data: existing } = await supabase
         .from("clients")
         .select("id")
@@ -81,6 +164,23 @@ Deno.serve(async (req) => {
 
       if (error) throw error;
 
+      // Notify admins in the background
+      const { data: clientData } = await supabase
+        .from("clients")
+        .select("first_name, last_name, email")
+        .eq("id", client_id)
+        .maybeSingle();
+
+      if (clientData) {
+        // Fire and forget - don't block the response
+        notifyAdmins(
+          supabase,
+          `${clientData.first_name} ${clientData.last_name}`,
+          clientData.email || "",
+          content.trim()
+        );
+      }
+
       return new Response(
         JSON.stringify({ success: true }),
         { headers: { ...corsHeaders, "Content-Type": "application/json" } }
@@ -107,6 +207,37 @@ Deno.serve(async (req) => {
 
       return new Response(
         JSON.stringify({ messages: data }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    // Action: notify_admin — authenticated client triggers admin notification
+    if (action === "notify_admin") {
+      const { client_id, content } = body;
+      if (!client_id || !content) {
+        return new Response(
+          JSON.stringify({ error: "client_id and content required" }),
+          { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      const { data: clientData } = await supabase
+        .from("clients")
+        .select("first_name, last_name, email")
+        .eq("id", client_id)
+        .maybeSingle();
+
+      if (clientData) {
+        await notifyAdmins(
+          supabase,
+          `${clientData.first_name} ${clientData.last_name}`,
+          clientData.email || "",
+          content
+        );
+      }
+
+      return new Response(
+        JSON.stringify({ success: true }),
         { headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
