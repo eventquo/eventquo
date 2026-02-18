@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Trash2, Plus, Loader2, DollarSign, CreditCard, Check, CheckCircle2, Pencil } from "lucide-react";
 import { toast } from "sonner";
+import AddTripDialog from "@/components/admin/AddTripDialog";
 
 interface PaymentRow {
   id: string;
@@ -65,6 +66,7 @@ const AdminPayments = () => {
   const [invoiceCustomAmount, setInvoiceCustomAmount] = useState("");
   const [invoicePaymentMethod, setInvoicePaymentMethod] = useState<"etransfer" | "credit_card">("etransfer");
   const [creatingInvoice, setCreatingInvoice] = useState(false);
+  const [showAddTrip, setShowAddTrip] = useState(false);
 
   // Card info for selected client
   const [cardInfo, setCardInfo] = useState<{ has_card: boolean; last4?: string; brand?: string; exp_month?: number; exp_year?: number } | null>(null);
@@ -87,14 +89,16 @@ const AdminPayments = () => {
 
   useEffect(() => { fetchPayments(); fetchClients(); }, []);
 
+  const fetchClientTrips = async (clientId: string) => {
+    const { data } = await supabase.from("trips").select("id, name, client_id").eq("client_id", clientId).order("start_date", { ascending: false });
+    setClientTrips((data as TripOption[]) || []);
+  };
+
   // Fetch trips when client changes
   useEffect(() => {
     if (!selectedClientId) { setClientTrips([]); setSelectedTripId(""); return; }
-    (async () => {
-      const { data } = await supabase.from("trips").select("id, name, client_id").eq("client_id", selectedClientId).order("start_date", { ascending: false });
-      setClientTrips((data as TripOption[]) || []);
-      setSelectedTripId("");
-    })();
+    fetchClientTrips(selectedClientId);
+    setSelectedTripId("");
     // Fetch card info
     fetchCardInfo(selectedClientId);
   }, [selectedClientId]);
@@ -375,7 +379,7 @@ const AdminPayments = () => {
         <DialogContent className="sm:max-w-lg max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="font-serif text-xl">{editingPaymentId ? "Edit Invoice" : "Create Invoice"}</DialogTitle>
-            <p className="text-sm text-muted-foreground mt-1">{editingPaymentId ? "Update the invoice details below." : "Select a client, optionally link a trip, and build the invoice."}</p>
+            <p className="text-sm text-muted-foreground mt-1">{editingPaymentId ? "Update the invoice details below." : "Select a client and trip, then build the invoice."}</p>
           </DialogHeader>
 
           <div className="space-y-5 mt-2">
@@ -394,21 +398,29 @@ const AdminPayments = () => {
               </Select>
             </div>
 
-            {/* Trip Selection (optional) */}
-            {selectedClientId && clientTrips.length > 0 && (
+            {/* Trip Selection (required) */}
+            {selectedClientId && (
               <div>
-                <label className="text-xs font-sans font-semibold tracking-widest uppercase text-muted-foreground mb-2 block">Trip (optional)</label>
-                <Select value={selectedTripId} onValueChange={setSelectedTripId}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select a trip (optional)" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="none">No trip</SelectItem>
-                    {clientTrips.map((t) => (
-                      <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <label className="text-xs font-sans font-semibold tracking-widest uppercase text-muted-foreground mb-2 block">Trip *</label>
+                {clientTrips.length > 0 ? (
+                  <Select value={selectedTripId} onValueChange={setSelectedTripId}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select a trip" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {clientTrips.map((t) => (
+                        <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                ) : (
+                  <div className="border border-dashed border-border rounded-sm p-4 text-center">
+                    <p className="text-sm text-muted-foreground mb-2">No trips found for this client.</p>
+                    <Button size="sm" variant="outline" onClick={() => setShowAddTrip(true)} className="gap-2">
+                      <Plus className="w-3.5 h-3.5" /> Create Trip
+                    </Button>
+                  </div>
+                )}
               </div>
             )}
 
@@ -538,7 +550,7 @@ const AdminPayments = () => {
             )}
 
             {/* Total & Submit */}
-            {invoiceTotal > 0 && selectedClientId && (
+            {invoiceTotal > 0 && selectedClientId && selectedTripId && (
               <div className="pt-4 border-t border-border">
                 <div className="flex items-center justify-between mb-1">
                   <span className="text-sm font-sans font-semibold text-foreground">Total</span>
@@ -546,7 +558,7 @@ const AdminPayments = () => {
                 </div>
                 <p className="text-xs text-muted-foreground mb-4 truncate">{invoiceDescription}</p>
                 <Button
-                  disabled={creatingInvoice || invoiceTotal <= 0 || !selectedClientId || (!editingPaymentId && invoicePaymentMethod === "credit_card" && !cardInfo?.has_card)}
+                  disabled={creatingInvoice || invoiceTotal <= 0 || !selectedClientId || !selectedTripId || (!editingPaymentId && invoicePaymentMethod === "credit_card" && !cardInfo?.has_card)}
                   onClick={handleCreateInvoice}
                   className="w-full bg-accent text-accent-foreground hover:bg-accent/90 font-sans font-semibold text-xs tracking-widest uppercase gap-2"
                 >
@@ -558,6 +570,21 @@ const AdminPayments = () => {
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* Add Trip Dialog */}
+      {selectedClientId && (
+        <AddTripDialog
+          open={showAddTrip}
+          onOpenChange={setShowAddTrip}
+          clientId={selectedClientId}
+          onCreated={async () => {
+            await fetchClientTrips(selectedClientId);
+            // Auto-select the newly created trip (last one added)
+            const { data } = await supabase.from("trips").select("id").eq("client_id", selectedClientId).order("created_at", { ascending: false }).limit(1);
+            if (data && data.length > 0) setSelectedTripId(data[0].id);
+          }}
+        />
+      )}
     </div>
   );
 };
