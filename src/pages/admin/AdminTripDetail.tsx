@@ -1133,10 +1133,10 @@ const AdminTripDetail = () => {
           <h2 className="text-lg font-serif font-medium text-foreground flex items-center gap-2">
             <Paperclip className="w-5 h-5 text-accent" /> Trip Files
           </h2>
-          <label className="cursor-pointer">
-            <Button size="sm" className="gap-2 pointer-events-none" disabled={uploadingFile} asChild={false}>
+          <label className={`cursor-pointer ${uploadingFile ? 'pointer-events-none opacity-50' : ''}`}>
+            <span className="inline-flex items-center gap-2 h-8 px-3 text-xs font-medium rounded-md bg-primary text-primary-foreground hover:bg-primary/90 transition-colors">
               {uploadingFile ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />} Upload File
-            </Button>
+            </span>
             <input type="file" multiple className="hidden" onChange={handleFileUpload} disabled={uploadingFile} />
           </label>
         </div>
