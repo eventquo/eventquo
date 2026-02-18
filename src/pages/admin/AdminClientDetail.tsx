@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Plus, ArrowLeft, MapPin, Calendar, Pencil, Loader2, Send, Phone, Mail, MessageSquare, FileText, Trash2 } from "lucide-react";
+import { Plus, ArrowLeft, MapPin, Calendar, Pencil, Loader2, Send, Phone, Mail, MessageSquare, FileText, Trash2, CreditCard, Eye, EyeOff } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
 import AddTripDialog from "@/components/admin/AddTripDialog";
@@ -70,6 +70,17 @@ const AdminClientDetail = () => {
   const [noteForm, setNoteForm] = useState({ content: "", comm_type: "other", subject: "" });
   const [postingNote, setPostingNote] = useState(false);
 
+  // Stripe card on file
+  const [cardInfo, setCardInfo] = useState<{ has_card: boolean; last4?: string; brand?: string; exp_month?: number; exp_year?: number } | null>(null);
+  const [loadingCard, setLoadingCard] = useState(false);
+
+  // Manual card on file (for vendor bookings) - stored on first trip
+  const [showManualCard, setShowManualCard] = useState(false);
+  const [showManualCardNumbers, setShowManualCardNumbers] = useState(false);
+  const [manualCardForm, setManualCardForm] = useState({ card_holder_name: "", card_number: "", card_expiry: "", card_cvv: "" });
+  const [savingManualCard, setSavingManualCard] = useState(false);
+  const [manualCardTrip, setManualCardTrip] = useState<{ id: string; card_holder_name?: string; card_number_encrypted?: string; card_expiry?: string; card_cvv_encrypted?: string } | null>(null);
+
   const fetchData = async () => {
     if (!clientId) return;
     const { data: c } = await supabase.from("clients").select("*").eq("id", clientId).maybeSingle();
@@ -82,11 +93,43 @@ const AdminClientDetail = () => {
     }
     const { data: t } = await supabase.from("trips").select("*").eq("client_id", clientId).order("start_date", { ascending: false });
     setTrips((t as Trip[]) || []);
+    // Find first trip with manual card data
+    const tripWithCard = (t as any[])?.find((tr: any) => tr.card_number_encrypted);
+    setManualCardTrip(tripWithCard ? { id: tripWithCard.id, card_holder_name: tripWithCard.card_holder_name, card_number_encrypted: tripWithCard.card_number_encrypted, card_expiry: tripWithCard.card_expiry, card_cvv_encrypted: tripWithCard.card_cvv_encrypted } : (t && t.length > 0 ? { id: (t as any[])[0].id } : null));
     const { data: cc } = await supabase.from("client_comments").select("*").eq("client_id", clientId).order("created_at", { ascending: false });
     setNotes((cc as ClientNote[]) || []);
   };
 
+  const fetchCardInfo = async (cId: string) => {
+    setLoadingCard(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("get-card-info", {
+        body: { client_id: cId },
+      });
+      if (!error && data) setCardInfo(data);
+    } catch (e) {
+      console.error("Failed to fetch card info:", e);
+    }
+    setLoadingCard(false);
+  };
+
+  const handleSaveCard = async () => {
+    if (!clientId) return;
+    setLoadingCard(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("save-card", {
+        body: { client_id: clientId },
+      });
+      if (error) throw error;
+      if (data?.url) window.open(data.url, "_blank");
+    } catch (e: any) {
+      toast.error(e.message || "Failed to initiate card setup");
+    }
+    setLoadingCard(false);
+  };
+
   useEffect(() => { fetchData(); }, [clientId]);
+  useEffect(() => { if (clientId) fetchCardInfo(clientId); }, [clientId]);
 
   const addNote = async () => {
     if (!noteForm.content.trim() || !clientId || !user) return;
@@ -279,6 +322,137 @@ const AdminClientDetail = () => {
         )}
       </div>
 
+      {/* Stripe Card on File */}
+      <div className="bg-background border border-border rounded-sm p-6 mb-6">
+        <h2 className="text-sm font-sans font-semibold tracking-widest uppercase text-foreground flex items-center gap-2 mb-3">
+          <CreditCard className="w-4 h-4 text-accent" /> Card on File
+        </h2>
+        {loadingCard ? (
+          <p className="text-sm text-muted-foreground flex items-center gap-2"><Loader2 className="w-3 h-3 animate-spin" /> Checking...</p>
+        ) : cardInfo?.has_card ? (
+          <div className="flex items-center gap-3">
+            <span className="text-sm font-mono bg-muted px-3 py-1.5 rounded-sm text-foreground">
+              {cardInfo.brand?.toUpperCase()} •••• {cardInfo.last4}
+              {cardInfo.exp_month && ` — ${cardInfo.exp_month}/${cardInfo.exp_year}`}
+            </span>
+            <Button variant="outline" size="sm" onClick={handleSaveCard} disabled={loadingCard}>
+              Update Card
+            </Button>
+          </div>
+        ) : (
+          <div className="flex items-center gap-3">
+            <p className="text-sm text-muted-foreground">No card saved for this client.</p>
+            <Button size="sm" onClick={handleSaveCard} disabled={loadingCard} className="gap-2">
+              <CreditCard className="w-3.5 h-3.5" /> Save Card
+            </Button>
+          </div>
+        )}
+      </div>
+
+      {/* Manual Card (Vendor Bookings) */}
+      {manualCardTrip && (
+        <div className="bg-background border border-border rounded-sm p-6 mb-6">
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-sm font-sans font-semibold tracking-widest uppercase text-foreground flex items-center gap-2">
+              <CreditCard className="w-4 h-4 text-accent" /> Client Card (Vendor Bookings)
+            </h2>
+            <div className="flex gap-2">
+              {manualCardTrip.card_number_encrypted && (
+                <>
+                  <Button variant="outline" size="sm" onClick={() => setShowManualCardNumbers(!showManualCardNumbers)} className="gap-2">
+                    {showManualCardNumbers ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    {showManualCardNumbers ? "Hide" : "Show"}
+                  </Button>
+                  <Button variant="outline" size="sm" className="gap-2 text-destructive hover:text-destructive" onClick={async () => {
+                    await supabase.from("trips").update({
+                      card_holder_name: null,
+                      card_number_encrypted: null,
+                      card_expiry: null,
+                      card_cvv_encrypted: null,
+                    } as any).eq("id", manualCardTrip.id);
+                    toast.success("Card details deleted");
+                    fetchData();
+                  }}>
+                    <Trash2 className="w-4 h-4" /> Delete
+                  </Button>
+                </>
+              )}
+              <Button variant="outline" size="sm" onClick={() => {
+                setManualCardForm({
+                  card_holder_name: manualCardTrip.card_holder_name || "",
+                  card_number: manualCardTrip.card_number_encrypted || "",
+                  card_expiry: manualCardTrip.card_expiry || "",
+                  card_cvv: manualCardTrip.card_cvv_encrypted || "",
+                });
+                setShowManualCard(true);
+              }} className="gap-2">
+                <Pencil className="w-4 h-4" /> {manualCardTrip.card_number_encrypted ? "Edit" : "Add Card"}
+              </Button>
+            </div>
+          </div>
+
+          {manualCardTrip.card_number_encrypted ? (
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm font-sans">
+              <div>
+                <p className="text-xs text-muted-foreground mb-1">Cardholder</p>
+                <p className="text-foreground font-medium">{manualCardTrip.card_holder_name || "—"}</p>
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground mb-1">Card Number</p>
+                <p className="text-foreground font-mono font-medium">
+                  {showManualCardNumbers ? manualCardTrip.card_number_encrypted : `•••• •••• •••• ${manualCardTrip.card_number_encrypted.slice(-4)}`}
+                </p>
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground mb-1">Expiry</p>
+                <p className="text-foreground font-medium">{showManualCardNumbers ? (manualCardTrip.card_expiry || "—") : "••/••"}</p>
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground mb-1">CVV</p>
+                <p className="text-foreground font-mono font-medium">{showManualCardNumbers ? (manualCardTrip.card_cvv_encrypted || "—") : "•••"}</p>
+              </div>
+            </div>
+          ) : (
+            <p className="text-muted-foreground text-sm">No card saved for vendor bookings.</p>
+          )}
+        </div>
+      )}
+
+      {/* Edit Manual Card Dialog */}
+      <Dialog open={showManualCard} onOpenChange={setShowManualCard}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="font-serif">Client Card for Vendor Bookings</DialogTitle>
+          </DialogHeader>
+          <form onSubmit={async (e) => {
+            e.preventDefault();
+            if (!manualCardTrip) return;
+            setSavingManualCard(true);
+            const { error } = await supabase.from("trips").update({
+              card_holder_name: manualCardForm.card_holder_name.trim() || null,
+              card_number_encrypted: manualCardForm.card_number.trim() || null,
+              card_expiry: manualCardForm.card_expiry.trim() || null,
+              card_cvv_encrypted: manualCardForm.card_cvv.trim() || null,
+            } as any).eq("id", manualCardTrip.id);
+            setSavingManualCard(false);
+            if (error) { toast.error("Failed to save card"); return; }
+            toast.success("Card saved");
+            setShowManualCard(false);
+            fetchData();
+          }} className="space-y-4">
+            <Input placeholder="Cardholder Name" value={manualCardForm.card_holder_name} onChange={(e) => setManualCardForm({ ...manualCardForm, card_holder_name: e.target.value })} />
+            <Input placeholder="Card Number" value={manualCardForm.card_number} onChange={(e) => setManualCardForm({ ...manualCardForm, card_number: e.target.value })} />
+            <div className="grid grid-cols-2 gap-3">
+              <Input placeholder="MM/YY" value={manualCardForm.card_expiry} onChange={(e) => setManualCardForm({ ...manualCardForm, card_expiry: e.target.value })} />
+              <Input placeholder="CVV" value={manualCardForm.card_cvv} onChange={(e) => setManualCardForm({ ...manualCardForm, card_cvv: e.target.value })} />
+            </div>
+            <p className="text-xs text-muted-foreground italic">⚠️ This data is stored for vendor booking purposes only. It will be automatically deleted when the trip is marked complete.</p>
+            <Button type="submit" disabled={savingManualCard} className="w-full">
+              {savingManualCard && <Loader2 className="w-4 h-4 animate-spin mr-2" />} Save Card
+            </Button>
+          </form>
+        </DialogContent>
+      </Dialog>
 
       <div className="flex items-center justify-between mb-4">
         <h2 className="text-lg font-serif font-medium text-foreground">Trips</h2>
