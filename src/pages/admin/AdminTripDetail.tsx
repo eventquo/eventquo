@@ -1224,29 +1224,58 @@ const AdminTripDetail = () => {
         </div>
       )}
 
-      <div className="flex items-center justify-between mb-4">
-        <h2 className="text-lg font-serif font-medium text-foreground">Itinerary</h2>
-        <Button size="sm" onClick={() => { setForm(emptyForm); setShowAdd(true); }} className="gap-2">
-          <Plus className="w-4 h-4" /> Add Item
-        </Button>
-      </div>
+      <div className="bg-background border border-border rounded-sm p-6 mb-6">
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="text-sm font-sans font-semibold tracking-widest uppercase text-foreground flex items-center gap-2">
+            Itinerary
+          </h2>
+          <Button size="sm" onClick={() => { setForm(emptyForm); setShowAdd(true); }} className="gap-2">
+            <Plus className="w-4 h-4" /> Add Item
+          </Button>
+        </div>
 
       {items.length === 0 ? (
         <p className="text-muted-foreground text-sm">No itinerary items yet. Start building the schedule!</p>
       ) : (
-        <div className="space-y-6">
+        <div className="space-y-8">
           {Object.entries(grouped).sort(([a], [b]) => a.localeCompare(b)).map(([date, dateItems]) => (
             <div key={date}>
-              <h3 className="text-xs font-sans font-semibold tracking-widest uppercase text-accent mb-3">
-                {date === "Unscheduled" ? date : new Date(date + "T00:00:00").toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}
-              </h3>
-              <div className="space-y-2">
+              <div className="flex items-center gap-4 mb-4">
+                <div className="bg-primary text-primary-foreground rounded-sm px-4 py-2 text-center min-w-[60px]">
+                  {date === "Unscheduled" ? (
+                    <span className="text-xs font-sans font-semibold tracking-widest uppercase">TBD</span>
+                  ) : (
+                    <>
+                      <span className="text-2xl font-serif font-medium block leading-none">
+                        {new Date(date + "T00:00:00").getDate()}
+                      </span>
+                      <span className="text-[10px] font-sans tracking-widest uppercase">
+                        {new Date(date + "T00:00:00").toLocaleDateString("en-US", { month: "short" })}
+                      </span>
+                    </>
+                  )}
+                </div>
+                <div>
+                  <h3 className="font-serif font-medium text-foreground">
+                    {date === "Unscheduled" ? "Unscheduled" : new Date(date + "T00:00:00").toLocaleDateString("en-US", { weekday: "long" })}
+                  </h3>
+                  {date !== "Unscheduled" && (
+                    <p className="text-xs text-muted-foreground font-sans">
+                      {new Date(date + "T00:00:00").toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}
+                    </p>
+                  )}
+                </div>
+                <div className="flex-1 h-px bg-border" />
+              </div>
+              <div className="space-y-3 ml-2 pl-6 border-l-2 border-border">
                 {dateItems.map((item) => {
                   const mapsUrl = getMapsUrl(item);
                   const vendorName = getVendorName(item.vendor_id);
                   const isExpanded = expandedItemId === item.id;
                   return (
-                    <div key={item.id} className="bg-background border border-border rounded-sm overflow-hidden">
+                    <div key={item.id} className="relative bg-muted/30 border border-border rounded-sm overflow-hidden">
+                      {/* Timeline dot */}
+                      <div className="absolute -left-[calc(1.5rem+5px)] top-5 w-2.5 h-2.5 rounded-full bg-accent border-2 border-background" />
                       <div className="p-4 flex items-start gap-4">
                         <div className="flex-1">
                           <div className="flex items-center gap-2 mb-1 flex-wrap">
@@ -1450,6 +1479,7 @@ const AdminTripDetail = () => {
           ))}
         </div>
       )}
+      </div>
 
       {/* Payments & Receipts Section */}
       <div className="mt-10">
