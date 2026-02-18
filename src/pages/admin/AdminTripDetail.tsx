@@ -1424,13 +1424,6 @@ const AdminTripDetail = () => {
                       {/* Bottom actions row */}
                       <div className="flex justify-between items-center px-4 pb-3">
                         <button
-                          onClick={() => { setShowAddNoteForItem(showAddNoteForItem === item.id ? null : item.id); setNoteForm({ note_type: "general", content: "" }); setNoteFile(null); }}
-                          className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-accent transition-colors"
-                        >
-                          <FileText className="w-3.5 h-3.5" />
-                          <span>Add Note</span>
-                        </button>
-                        <button
                           onClick={() => toggleItemComms(item.id)}
                           className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-accent transition-colors"
                         >
@@ -1441,6 +1434,13 @@ const AdminTripDetail = () => {
                               {itemCommCounts[item.id]}
                             </span>
                           )}
+                        </button>
+                        <button
+                          onClick={() => { setShowAddNoteForItem(showAddNoteForItem === item.id ? null : item.id); setNoteForm({ note_type: "general", content: "" }); setNoteFile(null); }}
+                          className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-accent transition-colors"
+                        >
+                          <FileText className="w-3.5 h-3.5" />
+                          <span>Add Note</span>
                         </button>
                       </div>
 
