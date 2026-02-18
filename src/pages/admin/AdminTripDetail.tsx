@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { ArrowLeft, Plus, MapPin, Clock, Trash2, ExternalLink, Pencil, MessageSquare, ChevronDown, ChevronUp, Loader2, Send, Bell, AlertTriangle, Info, RefreshCw, Paperclip, FileText, X, CreditCard, Percent, CheckCircle2, DollarSign, Download, Calendar, User, Mail, Phone } from "lucide-react";
+import { ArrowLeft, Plus, MapPin, Clock, Trash2, ExternalLink, Pencil, MessageSquare, ChevronDown, ChevronUp, Loader2, Send, Bell, AlertTriangle, Info, RefreshCw, Paperclip, FileText, X, CreditCard, Percent, CheckCircle2, DollarSign, Download, Calendar, User, Mail, Phone, ShoppingBag, Check } from "lucide-react";
 import { toast } from "sonner";
 
 interface Trip {
@@ -136,6 +136,9 @@ const AdminTripDetail = () => {
   const [loadingCard, setLoadingCard] = useState(false);
   const [chargingMarkup, setChargingMarkup] = useState(false);
   const [generatingPdf, setGeneratingPdf] = useState(false);
+  const [showAddonDialog, setShowAddonDialog] = useState(false);
+  const [selectedAddons, setSelectedAddons] = useState<Record<string, number>>({});
+  const [chargingAddon, setChargingAddon] = useState(false);
 
   // Trip files
   interface TripFile {
@@ -257,6 +260,45 @@ const AdminTripDetail = () => {
       toast.error(e.message || "Failed to charge markup");
     }
     setChargingMarkup(false);
+  };
+
+  const ADMIN_ADDONS = [
+    { id: "accommodation", label: "Accommodation Sourcing", price: 300, hasQty: false },
+    { id: "transportation", label: "Transportation Sourcing", price: 300, hasQty: false },
+    { id: "extra_days", label: "Extra Days", price: 95, hasQty: true, unit: "/day" },
+    { id: "extra_people", label: "Extra People", price: 15, hasQty: true, unit: "/guest" },
+  ];
+
+  const toggleAddonSelection = (id: string) => {
+    setSelectedAddons((prev) => {
+      const copy = { ...prev };
+      if (id in copy) { delete copy[id]; } else { copy[id] = 1; }
+      return copy;
+    });
+  };
+
+  const addonTotal = ADMIN_ADDONS
+    .filter((a) => a.id in selectedAddons)
+    .reduce((s, a) => s + a.price * (selectedAddons[a.id] || 1), 0);
+
+  const handleChargeAddons = async () => {
+    if (!trip) return;
+    setChargingAddon(true);
+    try {
+      const addons = Object.entries(selectedAddons).map(([id, quantity]) => ({ id, quantity }));
+      const { data, error } = await supabase.functions.invoke("charge-addon", {
+        body: { client_id: trip.client_id, trip_id: trip.id, addons },
+      });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      toast.success(`Charged $${data.charged_amount.toFixed(2)} CAD — ${data.description}`);
+      setShowAddonDialog(false);
+      setSelectedAddons({});
+      fetchData();
+    } catch (e: any) {
+      toast.error(e.message || "Failed to charge add-ons");
+    }
+    setChargingAddon(false);
   };
 
   // --- Trip file upload/delete ---
@@ -828,7 +870,86 @@ const AdminTripDetail = () => {
             </div>
           )}
         </div>
+
+        {/* Add Services button */}
+        <div className="mt-4 pt-4 border-t border-border">
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => setShowAddonDialog(true)}
+            disabled={!cardInfo?.has_card}
+            className="gap-2"
+          >
+            <ShoppingBag className="w-4 h-4" /> Add Services & Charge Card
+          </Button>
+          {!cardInfo?.has_card && (
+            <p className="text-[10px] text-destructive mt-1">Save a Stripe card first to charge add-ons</p>
+          )}
+        </div>
       </div>
+
+      {/* Add-on Charge Dialog */}
+      <Dialog open={showAddonDialog} onOpenChange={setShowAddonDialog}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="font-serif text-xl">Add Services & Charge Card</DialogTitle>
+            <p className="text-sm text-muted-foreground mt-1">Select add-ons to charge to the client's card on file.</p>
+          </DialogHeader>
+          <div className="space-y-3 mt-2">
+            {ADMIN_ADDONS.map((addon) => {
+              const isSelected = addon.id in selectedAddons;
+              const qty = selectedAddons[addon.id] || 1;
+              return (
+                <div key={addon.id}>
+                  <button
+                    type="button"
+                    onClick={() => toggleAddonSelection(addon.id)}
+                    className={`w-full text-left p-4 rounded-sm border-2 transition-all ${
+                      isSelected ? "border-accent bg-accent/5" : "border-border hover:border-accent/40"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="font-sans font-semibold text-foreground">{addon.label}</span>
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm font-semibold text-accent">${addon.price} CAD{addon.hasQty ? addon.unit : ""}</span>
+                        {isSelected && <Check className="w-4 h-4 text-accent" />}
+                      </div>
+                    </div>
+                  </button>
+                  {isSelected && addon.hasQty && (
+                    <div className="flex items-center gap-3 mt-2 ml-4">
+                      <label className="text-xs font-sans text-muted-foreground">Qty:</label>
+                      <button type="button" onClick={() => setSelectedAddons((p) => ({ ...p, [addon.id]: Math.max(1, qty - 1) }))} className="w-7 h-7 rounded border border-border flex items-center justify-center text-sm hover:bg-muted">−</button>
+                      <span className="text-sm font-semibold w-6 text-center">{qty}</span>
+                      <button type="button" onClick={() => setSelectedAddons((p) => ({ ...p, [addon.id]: qty + 1 }))} className="w-7 h-7 rounded border border-border flex items-center justify-center text-sm hover:bg-muted">+</button>
+                      <span className="text-xs text-muted-foreground ml-auto">${addon.price * qty} CAD</span>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+          {Object.keys(selectedAddons).length > 0 && (
+            <div className="mt-4 pt-4 border-t border-border">
+              <div className="flex items-center justify-between mb-3">
+                <span className="text-sm font-sans font-semibold text-foreground">Total</span>
+                <span className="text-lg font-semibold text-accent">${addonTotal} CAD</span>
+              </div>
+              <p className="text-xs text-muted-foreground mb-3">
+                Charging {cardInfo?.brand?.toUpperCase()} •••• {cardInfo?.last4}
+              </p>
+              <Button
+                onClick={handleChargeAddons}
+                disabled={chargingAddon}
+                className="w-full bg-accent text-accent-foreground hover:bg-accent/90 font-sans font-semibold text-xs tracking-widest uppercase gap-2"
+              >
+                {chargingAddon ? <Loader2 className="w-4 h-4 animate-spin" /> : <DollarSign className="w-4 h-4" />}
+                {chargingAddon ? "Charging…" : `Charge $${addonTotal} CAD`}
+              </Button>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
 
       {/* Budget Tracker */}
       {trip.budget != null && trip.budget > 0 && (
