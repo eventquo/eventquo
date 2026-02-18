@@ -104,7 +104,8 @@ const AdminTripDetail = () => {
   const [showAdd, setShowAdd] = useState(false);
   const [editingItem, setEditingItem] = useState<ItineraryItem | null>(null);
   const [showEditTrip, setShowEditTrip] = useState(false);
-  const [tripForm, setTripForm] = useState({ name: "", destination: "", start_date: "", end_date: "", package_type: "", notes: "", budget: "" });
+  const [tripForm, setTripForm] = useState({ name: "", destination: "", start_date: "", end_date: "", package_type: "", notes: "", budget: "", client_id: "" });
+  const [allClients, setAllClients] = useState<{ id: string; first_name: string; last_name: string }[]>([]);
 
   // Item communications
   const [expandedItemId, setExpandedItemId] = useState<string | null>(null);
@@ -420,8 +421,11 @@ const AdminTripDetail = () => {
   const tripHasMarkupFee = trip?.package_type?.includes("Package 2") || trip?.package_type?.includes("Package 3");
 
   // --- Trip edit ---
-  const openEditTrip = () => {
+  const openEditTrip = async () => {
     if (!trip) return;
+    // Fetch all clients for the selector
+    const { data: cl } = await supabase.from("clients").select("id, first_name, last_name").order("first_name");
+    setAllClients((cl as any[]) || []);
     setTripForm({
       name: trip.name,
       destination: trip.destination || "",
@@ -430,6 +434,7 @@ const AdminTripDetail = () => {
       package_type: trip.package_type || "",
       notes: trip.notes || "",
       budget: trip.budget?.toString() || "",
+      client_id: trip.client_id,
     });
     setShowEditTrip(true);
   };
@@ -446,6 +451,7 @@ const AdminTripDetail = () => {
       package_type: tripForm.package_type || null,
       notes: tripForm.notes.trim() || null,
       budget: tripForm.budget ? parseFloat(tripForm.budget) : null,
+      client_id: tripForm.client_id,
     }).eq("id", tripId);
     setSaving(false);
     if (error) { toast.error("Failed to update trip"); return; }
@@ -1828,6 +1834,19 @@ const AdminTripDetail = () => {
             <DialogTitle className="font-serif">Edit Trip Details</DialogTitle>
           </DialogHeader>
           <form onSubmit={saveTrip} className="space-y-4">
+            <div>
+              <label className="text-xs font-sans text-muted-foreground mb-1 block">Client</label>
+              <select
+                value={tripForm.client_id}
+                onChange={(e) => setTripForm({ ...tripForm, client_id: e.target.value })}
+                className="w-full px-3 py-2 border border-input rounded-md text-sm bg-background"
+                required
+              >
+                {allClients.map((c) => (
+                  <option key={c.id} value={c.id}>{c.first_name} {c.last_name}</option>
+                ))}
+              </select>
+            </div>
             <Input placeholder="Trip name" required value={tripForm.name} onChange={(e) => setTripForm({ ...tripForm, name: e.target.value })} />
             <Input placeholder="Destination" value={tripForm.destination} onChange={(e) => setTripForm({ ...tripForm, destination: e.target.value })} />
             <div className="grid grid-cols-2 gap-3">
