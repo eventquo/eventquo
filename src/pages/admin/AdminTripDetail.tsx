@@ -1227,7 +1227,7 @@ const AdminTripDetail = () => {
       <div className="bg-background border border-border rounded-sm p-6 mb-6">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-sm font-sans font-semibold tracking-widest uppercase text-foreground flex items-center gap-2">
-            Itinerary
+            <Calendar className="w-4 h-4 text-accent" /> Itinerary
           </h2>
           <Button size="sm" onClick={() => { setForm(emptyForm); setShowAdd(true); }} className="gap-2">
             <Plus className="w-4 h-4" /> Add Item
