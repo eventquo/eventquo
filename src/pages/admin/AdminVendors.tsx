@@ -3,7 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { formatPhone } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Plus, Search, Trash2, ChevronDown, ChevronUp, Paperclip, MessageSquare } from "lucide-react";
+import { Plus, Search, Trash2, ChevronDown, ChevronUp, Paperclip, MessageSquare, Pencil } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useAuth } from "@/hooks/useAuth";
 
@@ -36,6 +36,7 @@ const AdminVendors = () => {
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
   const [showAdd, setShowAdd] = useState(false);
+  const [editingVendor, setEditingVendor] = useState<Vendor | null>(null);
   const [form, setForm] = useState({ name: "", category: "", phone: "", email: "", website: "", notes: "", address: "", latitude: "", longitude: "", hours: "", google_rating: "" });
   const [saving, setSaving] = useState(false);
   const [expanded, setExpanded] = useState<string | null>(null);
@@ -60,10 +61,32 @@ const AdminVendors = () => {
     setComms((data as VendorComm[]) || []);
   };
 
-  const addVendor = async (e: React.FormEvent) => {
+  const resetForm = () => setForm({ name: "", category: "", phone: "", email: "", website: "", notes: "", address: "", latitude: "", longitude: "", hours: "", google_rating: "" });
+
+  const openAdd = () => { resetForm(); setEditingVendor(null); setShowAdd(true); };
+
+  const openEdit = (v: Vendor) => {
+    setEditingVendor(v);
+    setForm({
+      name: v.name,
+      category: v.category || "",
+      phone: v.phone || "",
+      email: v.email || "",
+      website: v.website || "",
+      notes: v.notes || "",
+      address: (v as any).address || "",
+      latitude: (v as any).latitude != null ? String((v as any).latitude) : "",
+      longitude: (v as any).longitude != null ? String((v as any).longitude) : "",
+      hours: (v as any).hours || "",
+      google_rating: (v as any).google_rating != null ? String((v as any).google_rating) : "",
+    });
+    setShowAdd(true);
+  };
+
+  const handleSaveVendor = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
-    await supabase.from("vendors").insert({
+    const payload = {
       name: form.name.trim(),
       category: form.category.trim() || null,
       phone: form.phone.trim() || null,
@@ -75,10 +98,17 @@ const AdminVendors = () => {
       longitude: form.longitude ? parseFloat(form.longitude) : null,
       hours: form.hours.trim() || null,
       google_rating: form.google_rating ? parseFloat(form.google_rating) : null,
-    } as any);
+    } as any;
+
+    if (editingVendor) {
+      await supabase.from("vendors").update(payload).eq("id", editingVendor.id);
+    } else {
+      await supabase.from("vendors").insert(payload);
+    }
     setSaving(false);
     setShowAdd(false);
-    setForm({ name: "", category: "", phone: "", email: "", website: "", notes: "", address: "", latitude: "", longitude: "", hours: "", google_rating: "" });
+    setEditingVendor(null);
+    resetForm();
     fetchVendors();
   };
 
@@ -117,7 +147,7 @@ const AdminVendors = () => {
     <div>
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-2xl font-serif font-medium text-foreground">Vendors</h1>
-        <Button onClick={() => setShowAdd(true)} size="sm" className="gap-2">
+        <Button onClick={openAdd} size="sm" className="gap-2">
           <Plus className="w-4 h-4" /> Add Vendor
         </Button>
       </div>
@@ -166,6 +196,9 @@ const AdminVendors = () => {
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
+                  <button onClick={(e) => { e.stopPropagation(); openEdit(v); }} className="text-muted-foreground hover:text-accent">
+                    <Pencil className="w-4 h-4" />
+                  </button>
                   <button onClick={(e) => { e.stopPropagation(); deleteVendor(v.id); }} className="text-muted-foreground hover:text-destructive">
                     <Trash2 className="w-4 h-4" />
                   </button>
@@ -205,10 +238,10 @@ const AdminVendors = () => {
       )}
 
       {/* Add Vendor Dialog */}
-      <Dialog open={showAdd} onOpenChange={setShowAdd}>
-        <DialogContent className="max-w-md">
-          <DialogHeader><DialogTitle className="font-serif">Add Vendor</DialogTitle></DialogHeader>
-          <form onSubmit={addVendor} className="space-y-3">
+      <Dialog open={showAdd} onOpenChange={(open) => { setShowAdd(open); if (!open) setEditingVendor(null); }}>
+        <DialogContent className="max-w-md max-h-[85vh] overflow-y-auto">
+          <DialogHeader><DialogTitle className="font-serif">{editingVendor ? "Edit Vendor" : "Add Vendor"}</DialogTitle></DialogHeader>
+          <form onSubmit={handleSaveVendor} className="space-y-3">
             <Input placeholder="Name *" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
             <Input placeholder="Address" value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} />
             <div className="grid grid-cols-2 gap-3">
@@ -222,7 +255,7 @@ const AdminVendors = () => {
             <Input placeholder="Hours (e.g. Mon-Fri 9am-5pm)" value={form.hours} onChange={(e) => setForm({ ...form, hours: e.target.value })} />
             <Input placeholder="Google Reviews Rating (e.g. 4.5)" type="number" step="0.1" min="0" max="5" value={form.google_rating} onChange={(e) => setForm({ ...form, google_rating: e.target.value })} />
             <Input placeholder="Notes" value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
-            <Button type="submit" disabled={saving} className="w-full">{saving ? "Saving…" : "Add Vendor"}</Button>
+            <Button type="submit" disabled={saving} className="w-full">{saving ? "Saving…" : editingVendor ? "Save Changes" : "Add Vendor"}</Button>
           </form>
         </DialogContent>
       </Dialog>
