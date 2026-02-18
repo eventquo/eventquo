@@ -3,9 +3,10 @@ import { supabase } from "@/integrations/supabase/client";
 import { formatPhone } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Plus, Search, Trash2, ChevronDown, ChevronUp, Paperclip, MessageSquare, Pencil } from "lucide-react";
+import { Link } from "react-router-dom";
+import { Plus, Search, Trash2, Star } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { useAuth } from "@/hooks/useAuth";
+import { toast } from "sonner";
 
 interface Vendor {
   id: string;
@@ -22,27 +23,13 @@ interface Vendor {
   google_rating: number | null;
 }
 
-interface VendorComm {
-  id: string;
-  comm_date: string;
-  comm_type: string;
-  subject: string | null;
-  notes: string | null;
-}
-
 const AdminVendors = () => {
-  const { user } = useAuth();
   const [vendors, setVendors] = useState<Vendor[]>([]);
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
   const [showAdd, setShowAdd] = useState(false);
-  const [editingVendor, setEditingVendor] = useState<Vendor | null>(null);
   const [form, setForm] = useState({ name: "", category: "", phone: "", email: "", website: "", notes: "", address: "", latitude: "", longitude: "", hours: "", google_rating: "" });
   const [saving, setSaving] = useState(false);
-  const [expanded, setExpanded] = useState<string | null>(null);
-  const [comms, setComms] = useState<VendorComm[]>([]);
-  const [showAddComm, setShowAddComm] = useState(false);
-  const [commForm, setCommForm] = useState({ comm_type: "email", subject: "", notes: "" });
   const [loading, setLoading] = useState(true);
 
   const fetchVendors = async () => {
@@ -54,39 +41,12 @@ const AdminVendors = () => {
 
   useEffect(() => { fetchVendors(); }, []);
 
-  const toggleExpand = async (id: string) => {
-    if (expanded === id) { setExpanded(null); return; }
-    setExpanded(id);
-    const { data } = await supabase.from("vendor_communications").select("id, comm_date, comm_type, subject, notes").eq("vendor_id", id).order("comm_date", { ascending: false });
-    setComms((data as VendorComm[]) || []);
-  };
-
   const resetForm = () => setForm({ name: "", category: "", phone: "", email: "", website: "", notes: "", address: "", latitude: "", longitude: "", hours: "", google_rating: "" });
 
-  const openAdd = () => { resetForm(); setEditingVendor(null); setShowAdd(true); };
-
-  const openEdit = (v: Vendor) => {
-    setEditingVendor(v);
-    setForm({
-      name: v.name,
-      category: v.category || "",
-      phone: v.phone || "",
-      email: v.email || "",
-      website: v.website || "",
-      notes: v.notes || "",
-      address: (v as any).address || "",
-      latitude: (v as any).latitude != null ? String((v as any).latitude) : "",
-      longitude: (v as any).longitude != null ? String((v as any).longitude) : "",
-      hours: (v as any).hours || "",
-      google_rating: (v as any).google_rating != null ? String((v as any).google_rating) : "",
-    });
-    setShowAdd(true);
-  };
-
-  const handleSaveVendor = async (e: React.FormEvent) => {
+  const addVendor = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
-    const payload = {
+    await supabase.from("vendors").insert({
       name: form.name.trim(),
       category: form.category.trim() || null,
       phone: form.phone.trim() || null,
@@ -98,38 +58,21 @@ const AdminVendors = () => {
       longitude: form.longitude ? parseFloat(form.longitude) : null,
       hours: form.hours.trim() || null,
       google_rating: form.google_rating ? parseFloat(form.google_rating) : null,
-    } as any;
-
-    if (editingVendor) {
-      await supabase.from("vendors").update(payload).eq("id", editingVendor.id);
-    } else {
-      await supabase.from("vendors").insert(payload);
-    }
+    } as any);
     setSaving(false);
     setShowAdd(false);
-    setEditingVendor(null);
     resetForm();
     fetchVendors();
+    toast.success("Vendor added");
   };
 
-  const deleteVendor = async (id: string) => {
+  const deleteVendor = async (id: string, e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!window.confirm("Delete this vendor?")) return;
     await supabase.from("vendors").delete().eq("id", id);
     fetchVendors();
-  };
-
-  const addComm = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!expanded || !user) return;
-    await supabase.from("vendor_communications").insert({
-      vendor_id: expanded,
-      comm_type: commForm.comm_type as any,
-      subject: commForm.subject.trim() || null,
-      notes: commForm.notes.trim() || null,
-      user_id: user.id,
-    });
-    setShowAddComm(false);
-    setCommForm({ comm_type: "email", subject: "", notes: "" });
-    toggleExpand(expanded);
+    toast.success("Vendor deleted");
   };
 
   const categories = useMemo(() => {
@@ -138,7 +81,8 @@ const AdminVendors = () => {
   }, [vendors]);
 
   const filtered = vendors.filter((v) => {
-    const matchesSearch = v.name.toLowerCase().includes(search.toLowerCase());
+    const matchesSearch = v.name.toLowerCase().includes(search.toLowerCase()) ||
+      (v.address || "").toLowerCase().includes(search.toLowerCase());
     const matchesCategory = categoryFilter === "all" || v.category === categoryFilter;
     return matchesSearch && matchesCategory;
   });
@@ -147,7 +91,7 @@ const AdminVendors = () => {
     <div>
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-2xl font-serif font-medium text-foreground">Vendors</h1>
-        <Button onClick={openAdd} size="sm" className="gap-2">
+        <Button onClick={() => { resetForm(); setShowAdd(true); }} size="sm" className="gap-2">
           <Plus className="w-4 h-4" /> Add Vendor
         </Button>
       </div>
@@ -179,69 +123,58 @@ const AdminVendors = () => {
       {loading ? <p className="text-muted-foreground text-sm">Loading…</p> : filtered.length === 0 ? (
         <p className="text-muted-foreground text-sm">No vendors found.</p>
       ) : (
-        <div className="space-y-3">
-          {filtered.map((v) => (
-            <div key={v.id} className="bg-background border border-border rounded-sm overflow-hidden">
-              <div className="p-4 flex items-start justify-between cursor-pointer" onClick={() => toggleExpand(v.id)}>
-                <div>
-                  <h3 className="font-sans font-medium text-foreground">{v.name}</h3>
-                  {v.category && <span className="text-xs text-accent font-sans">{v.category}</span>}
-                  <div className="text-sm text-muted-foreground mt-1 space-y-0.5">
-                    {v.address && <p>{v.address}</p>}
-                    {v.email && <p>{v.email}</p>}
-                    {v.phone && <p>{formatPhone(v.phone)}</p>}
-                    {v.website && <a href={v.website} target="_blank" rel="noopener noreferrer" className="hover:text-accent block">{v.website}</a>}
-                    {v.hours && <p>Hours: {v.hours}</p>}
-                    {v.google_rating && <p>⭐ {v.google_rating} / 5</p>}
-                  </div>
-                </div>
-                <div className="flex items-center gap-2">
-                  <button onClick={(e) => { e.stopPropagation(); openEdit(v); }} className="text-muted-foreground hover:text-accent">
-                    <Pencil className="w-4 h-4" />
-                  </button>
-                  <button onClick={(e) => { e.stopPropagation(); deleteVendor(v.id); }} className="text-muted-foreground hover:text-destructive">
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                  {expanded === v.id ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-                </div>
-              </div>
-
-              {expanded === v.id && (
-                <div className="border-t border-border p-4 bg-muted/30">
-                  <div className="flex items-center justify-between mb-3">
-                    <h4 className="text-xs font-sans font-semibold tracking-widest uppercase text-muted-foreground">Communications</h4>
-                    <Button size="sm" variant="outline" onClick={() => setShowAddComm(true)} className="gap-1 text-xs">
-                      <MessageSquare className="w-3 h-3" /> Add Note
-                    </Button>
-                  </div>
-                  {comms.length === 0 ? (
-                    <p className="text-sm text-muted-foreground">No communications logged.</p>
-                  ) : (
-                    <div className="space-y-2">
-                      {comms.map((c) => (
-                        <div key={c.id} className="bg-background border border-border rounded-sm p-3">
-                          <div className="flex items-center gap-2 text-xs text-muted-foreground mb-1">
-                            <span className="font-semibold uppercase tracking-widest">{c.comm_type}</span>
-                            <span>{new Date(c.comm_date).toLocaleDateString()}</span>
-                          </div>
-                          {c.subject && <p className="font-sans font-medium text-sm text-foreground">{c.subject}</p>}
-                          {c.notes && <p className="text-sm text-muted-foreground mt-1">{c.notes}</p>}
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-          ))}
+        <div className="bg-background border border-border rounded-sm overflow-hidden">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b border-border bg-muted">
+                <th className="text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground">Name</th>
+                <th className="text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground hidden md:table-cell">Category</th>
+                <th className="text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground hidden md:table-cell">Phone</th>
+                <th className="text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground hidden lg:table-cell">Rating</th>
+                <th className="text-right px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground w-16"></th>
+              </tr>
+            </thead>
+            <tbody>
+              {filtered.map((v) => (
+                <tr key={v.id} className="border-b border-border last:border-0 hover:bg-muted/50 transition-colors">
+                  <td className="px-4 py-3">
+                    <Link to={`/admin/vendors/${v.id}`} className="hover:text-accent transition-colors">
+                      <span className="font-sans font-medium text-foreground">{v.name}</span>
+                    </Link>
+                  </td>
+                  <td className="px-4 py-3 text-muted-foreground hidden md:table-cell">
+                    {v.category || "—"}
+                  </td>
+                  <td className="px-4 py-3 text-muted-foreground hidden md:table-cell">
+                    {v.phone ? formatPhone(v.phone) : "—"}
+                  </td>
+                  <td className="px-4 py-3 hidden lg:table-cell">
+                    {v.google_rating ? (
+                      <span className="flex items-center gap-1 text-foreground">
+                        <Star className="w-3.5 h-3.5 text-yellow-500 fill-yellow-500" />
+                        {v.google_rating}
+                      </span>
+                    ) : (
+                      <span className="text-muted-foreground">—</span>
+                    )}
+                  </td>
+                  <td className="px-4 py-3 text-right">
+                    <button onClick={(e) => deleteVendor(v.id, e)} className="text-muted-foreground hover:text-destructive transition-colors">
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       )}
 
       {/* Add Vendor Dialog */}
-      <Dialog open={showAdd} onOpenChange={(open) => { setShowAdd(open); if (!open) setEditingVendor(null); }}>
+      <Dialog open={showAdd} onOpenChange={setShowAdd}>
         <DialogContent className="max-w-md max-h-[85vh] overflow-y-auto">
-          <DialogHeader><DialogTitle className="font-serif">{editingVendor ? "Edit Vendor" : "Add Vendor"}</DialogTitle></DialogHeader>
-          <form onSubmit={handleSaveVendor} className="space-y-3">
+          <DialogHeader><DialogTitle className="font-serif">Add Vendor</DialogTitle></DialogHeader>
+          <form onSubmit={addVendor} className="space-y-3">
             <Input placeholder="Name *" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
             <Input placeholder="Address" value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} />
             <div className="grid grid-cols-2 gap-3">
@@ -255,25 +188,7 @@ const AdminVendors = () => {
             <Input placeholder="Hours (e.g. Mon-Fri 9am-5pm)" value={form.hours} onChange={(e) => setForm({ ...form, hours: e.target.value })} />
             <Input placeholder="Google Reviews Rating (e.g. 4.5)" type="number" step="0.1" min="0" max="5" value={form.google_rating} onChange={(e) => setForm({ ...form, google_rating: e.target.value })} />
             <Input placeholder="Notes" value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
-            <Button type="submit" disabled={saving} className="w-full">{saving ? "Saving…" : editingVendor ? "Save Changes" : "Add Vendor"}</Button>
-          </form>
-        </DialogContent>
-      </Dialog>
-
-      {/* Add Communication Dialog */}
-      <Dialog open={showAddComm} onOpenChange={setShowAddComm}>
-        <DialogContent className="max-w-md">
-          <DialogHeader><DialogTitle className="font-serif">Log Communication</DialogTitle></DialogHeader>
-          <form onSubmit={addComm} className="space-y-3">
-            <select value={commForm.comm_type} onChange={(e) => setCommForm({ ...commForm, comm_type: e.target.value })} className="w-full px-3 py-2 border border-input rounded-md text-sm bg-background">
-              <option value="email">Email</option>
-              <option value="call">Call</option>
-              <option value="text">Text</option>
-              <option value="other">Other</option>
-            </select>
-            <Input placeholder="Subject" value={commForm.subject} onChange={(e) => setCommForm({ ...commForm, subject: e.target.value })} />
-            <textarea placeholder="Notes" value={commForm.notes} onChange={(e) => setCommForm({ ...commForm, notes: e.target.value })} className="w-full px-3 py-2 border border-input rounded-md text-sm bg-background min-h-[100px]" />
-            <Button type="submit" className="w-full">Log Communication</Button>
+            <Button type="submit" disabled={saving} className="w-full">{saving ? "Saving…" : "Add Vendor"}</Button>
           </form>
         </DialogContent>
       </Dialog>
