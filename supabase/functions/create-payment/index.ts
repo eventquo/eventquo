@@ -14,6 +14,8 @@ const PRICE_MAP: Record<string, string> = {
   "package-3": "price_1T1YkpLsAwzWAa1F70xNpKKz",
   "addon-accommodation": "price_1T1YlKLsAwzWAa1FmGP5EGZ1",
   "addon-transport": "price_1T1Z7bLsAwzWAa1F7tjUinGR",
+  "addon-extra-days": "price_1T1xC0LsAwzWAa1FJAuCy3NE",
+  "addon-extra-people": "price_1T1xCDLsAwzWAa1FZmGB9sdY",
 };
 
 serve(async (req) => {
@@ -22,7 +24,7 @@ serve(async (req) => {
   }
 
   try {
-    const { packageId, addonIds = [] } = await req.json();
+    const { packageId, addonIds = [], quantities = {} } = await req.json();
     const priceId = PRICE_MAP[packageId];
     if (!priceId) throw new Error("Invalid package selected");
 
@@ -34,7 +36,8 @@ serve(async (req) => {
     for (const addonId of addonIds) {
       const addonPrice = PRICE_MAP[addonId];
       if (addonPrice) {
-        lineItems.push({ price: addonPrice, quantity: 1 });
+        const qty = quantities[addonId] ? Math.max(1, Number(quantities[addonId])) : 1;
+        lineItems.push({ price: addonPrice, quantity: qty });
       }
     }
 

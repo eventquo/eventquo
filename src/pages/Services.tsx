@@ -85,8 +85,9 @@ const addons = [
 ];
 
 const Services = () => {
-  const [loadingId, setLoadingId] = useState<string | null>(null);
+const [loadingId, setLoadingId] = useState<string | null>(null);
   const [selectedAddons, setSelectedAddons] = useState<Record<string, string[]>>({});
+  const [addonQuantities, setAddonQuantities] = useState<Record<string, Record<string, number>>>({});
 
   const toggleAddon = (packageId: string, addonId: string) => {
     setSelectedAddons((prev) => {
@@ -100,12 +101,27 @@ const Services = () => {
     });
   };
 
+  const getAddonQty = (packageId: string, addonId: string) => {
+    return addonQuantities[packageId]?.[addonId] || 1;
+  };
+
+  const setAddonQty = (packageId: string, addonId: string, qty: number) => {
+    setAddonQuantities((prev) => ({
+      ...prev,
+      [packageId]: { ...prev[packageId], [addonId]: Math.max(1, qty) },
+    }));
+  };
+
   const handleBook = async (packageId: string) => {
     setLoadingId(packageId);
     try {
       const addonIds = selectedAddons[packageId] || [];
+      const quantities: Record<string, number> = {};
+      for (const id of addonIds) {
+        quantities[id] = getAddonQty(packageId, id);
+      }
       const { data, error } = await supabase.functions.invoke("create-payment", {
-        body: { packageId, addonIds },
+        body: { packageId, addonIds, quantities },
       });
       if (error) throw error;
       if (data?.url) {
@@ -202,25 +218,38 @@ const Services = () => {
                   <div className="mb-6 border-t border-border pt-4">
                     <p className="text-xs font-sans font-semibold tracking-widest uppercase text-foreground mb-3">Optional Add-Ons</p>
                     <div className="space-y-2.5">
-                      {addons.map((addon) => (
-                        <label
-                          key={addon.id}
-                          className="flex items-start gap-3 cursor-pointer group"
-                        >
-                          <input
-                            type="checkbox"
-                            checked={pkgAddons.includes(addon.id)}
-                            onChange={() => toggleAddon(pkg.id, addon.id)}
-                            className="mt-1 h-4 w-4 rounded border-border text-accent focus:ring-accent"
-                          />
-                          <div>
-                            <span className="text-sm font-sans font-medium text-foreground group-hover:text-accent transition-colors">
-                              {addon.emoji} {addon.name}
-                            </span>
-                            <span className="text-xs text-muted-foreground block">{addon.price}</span>
+                      {addons.map((addon) => {
+                        const hasQty = addon.id === "addon-extra-days" || addon.id === "addon-extra-people";
+                        const isChecked = pkgAddons.includes(addon.id);
+                        return (
+                          <div key={addon.id} className="space-y-1.5">
+                            <label className="flex items-start gap-3 cursor-pointer group">
+                              <input
+                                type="checkbox"
+                                checked={isChecked}
+                                onChange={() => toggleAddon(pkg.id, addon.id)}
+                                className="mt-1 h-4 w-4 rounded border-border text-accent focus:ring-accent"
+                              />
+                              <div>
+                                <span className="text-sm font-sans font-medium text-foreground group-hover:text-accent transition-colors">
+                                  {addon.emoji} {addon.name}
+                                </span>
+                                <span className="text-xs text-muted-foreground block">{addon.price}</span>
+                              </div>
+                            </label>
+                            {hasQty && isChecked && (
+                              <div className="ml-7 flex items-center gap-2">
+                                <button type="button" onClick={() => setAddonQty(pkg.id, addon.id, getAddonQty(pkg.id, addon.id) - 1)} className="w-7 h-7 rounded border border-border text-foreground flex items-center justify-center text-sm hover:bg-muted">−</button>
+                                <span className="text-sm font-sans font-medium w-6 text-center">{getAddonQty(pkg.id, addon.id)}</span>
+                                <button type="button" onClick={() => setAddonQty(pkg.id, addon.id, getAddonQty(pkg.id, addon.id) + 1)} className="w-7 h-7 rounded border border-border text-foreground flex items-center justify-center text-sm hover:bg-muted">+</button>
+                                <span className="text-xs text-muted-foreground">
+                                  {addon.id === "addon-extra-days" ? "day(s)" : "guest(s)"}
+                                </span>
+                              </div>
+                            )}
                           </div>
-                        </label>
-                      ))}
+                        );
+                      })}
                     </div>
                   </div>
 
