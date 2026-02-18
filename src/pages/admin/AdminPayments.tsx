@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Trash2, Plus, Loader2, DollarSign, CreditCard, Check, CheckCircle2 } from "lucide-react";
+import { Trash2, Plus, Loader2, DollarSign, CreditCard, Check, CheckCircle2, Pencil } from "lucide-react";
 import { toast } from "sonner";
 
 interface PaymentRow {
@@ -49,6 +49,7 @@ const AdminPayments = () => {
   const [payments, setPayments] = useState<PaymentRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [markingPaid, setMarkingPaid] = useState<string | null>(null);
+  const [editingPaymentId, setEditingPaymentId] = useState<string | null>(null);
 
   // Invoice dialog state
   const [showInvoiceDialog, setShowInvoiceDialog] = useState(false);
@@ -149,11 +150,48 @@ const AdminPayments = () => {
     setCardInfo(null);
   };
 
+  const handleEditPayment = (p: PaymentRow) => {
+    resetInvoiceForm();
+    setEditingPaymentId(p.id);
+    // We don't have client_id on PaymentRow directly, but we can find it
+    // by matching from the payments query. We need client_id, so let's fetch it.
+    (async () => {
+      const { data } = await supabase.from("payments").select("client_id, trip_id, amount, package_type").eq("id", p.id).single();
+      if (!data) return;
+      setSelectedClientId(data.client_id);
+      // Reset package/addons since we can't reverse-parse them reliably
+      setInvoicePackage("");
+      setInvoiceAddons({});
+      setInvoiceCustomDesc(data.package_type || "");
+      setInvoiceCustomAmount(String(data.amount || ""));
+      setInvoicePaymentMethod("etransfer");
+      setShowInvoiceDialog(true);
+      // Set trip after client trips load
+      if (data.trip_id) {
+        setTimeout(() => setSelectedTripId(data.trip_id || ""), 500);
+      }
+    })();
+  };
+
   const handleCreateInvoice = async () => {
     if (!selectedClientId) { toast.error("Select a client"); return; }
     setCreatingInvoice(true);
 
-    if (invoicePaymentMethod === "credit_card") {
+    if (editingPaymentId) {
+      // Update existing pending payment
+      const { error } = await supabase.from("payments").update({
+        client_id: selectedClientId,
+        trip_id: selectedTripId || null,
+        amount: invoiceTotal,
+        package_type: invoiceDescription,
+      }).eq("id", editingPaymentId);
+      if (error) {
+        toast.error("Failed to update invoice");
+        setCreatingInvoice(false);
+        return;
+      }
+      toast.success("Invoice updated");
+    } else if (invoicePaymentMethod === "credit_card") {
       try {
         const { data, error } = await supabase.functions.invoke("charge-addon", {
           body: {
@@ -189,6 +227,7 @@ const AdminPayments = () => {
 
     setCreatingInvoice(false);
     setShowInvoiceDialog(false);
+    setEditingPaymentId(null);
     fetchPayments();
   };
 
@@ -198,7 +237,7 @@ const AdminPayments = () => {
     <div>
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-2xl font-serif font-medium text-foreground">Payments</h1>
-        <Button size="sm" onClick={() => { resetInvoiceForm(); setShowInvoiceDialog(true); }} className="gap-2">
+        <Button size="sm" onClick={() => { resetInvoiceForm(); setEditingPaymentId(null); setShowInvoiceDialog(true); }} className="gap-2">
           <Plus className="w-4 h-4" /> Create Invoice
         </Button>
       </div>
@@ -254,23 +293,34 @@ const AdminPayments = () => {
                   <td className="px-4 py-3 text-right">
                     <div className="flex items-center gap-2 justify-end">
                       {p.status === "pending" && (
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          disabled={markingPaid === p.id}
-                          onClick={async () => {
-                            setMarkingPaid(p.id);
-                            const { error } = await supabase.from("payments").update({ status: "paid" as any }).eq("id", p.id);
-                            setMarkingPaid(null);
-                            if (error) { toast.error("Failed to update"); return; }
-                            toast.success("Payment marked as paid");
-                            fetchPayments();
-                          }}
-                          className="gap-1.5 text-xs"
-                        >
-                          {markingPaid === p.id ? <Loader2 className="w-3 h-3 animate-spin" /> : <CheckCircle2 className="w-3 h-3" />}
-                          Mark Paid
-                        </Button>
+                        <>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => handleEditPayment(p)}
+                            className="gap-1.5 text-xs"
+                          >
+                            <Pencil className="w-3 h-3" />
+                            Edit
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            disabled={markingPaid === p.id}
+                            onClick={async () => {
+                              setMarkingPaid(p.id);
+                              const { error } = await supabase.from("payments").update({ status: "paid" as any }).eq("id", p.id);
+                              setMarkingPaid(null);
+                              if (error) { toast.error("Failed to update"); return; }
+                              toast.success("Payment marked as paid");
+                              fetchPayments();
+                            }}
+                            className="gap-1.5 text-xs"
+                          >
+                            {markingPaid === p.id ? <Loader2 className="w-3 h-3 animate-spin" /> : <CheckCircle2 className="w-3 h-3" />}
+                            Mark Paid
+                          </Button>
+                        </>
                       )}
                       <button onClick={() => deletePayment(p.id)} className="text-muted-foreground hover:text-destructive transition-colors">
                         <Trash2 className="w-4 h-4" />
@@ -285,11 +335,11 @@ const AdminPayments = () => {
       )}
 
       {/* Create Invoice Dialog */}
-      <Dialog open={showInvoiceDialog} onOpenChange={setShowInvoiceDialog}>
+      <Dialog open={showInvoiceDialog} onOpenChange={(open) => { setShowInvoiceDialog(open); if (!open) setEditingPaymentId(null); }}>
         <DialogContent className="sm:max-w-lg max-h-[85vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle className="font-serif text-xl">Create Invoice</DialogTitle>
-            <p className="text-sm text-muted-foreground mt-1">Select a client, optionally link a trip, and build the invoice.</p>
+            <DialogTitle className="font-serif text-xl">{editingPaymentId ? "Edit Invoice" : "Create Invoice"}</DialogTitle>
+            <p className="text-sm text-muted-foreground mt-1">{editingPaymentId ? "Update the invoice details below." : "Select a client, optionally link a trip, and build the invoice."}</p>
           </DialogHeader>
 
           <div className="space-y-5 mt-2">
@@ -408,7 +458,8 @@ const AdminPayments = () => {
               </div>
             </div>
 
-            {/* Payment Method */}
+            {/* Payment Method - only show for new invoices */}
+            {!editingPaymentId && (
             <div>
               <label className="text-xs font-sans font-semibold tracking-widest uppercase text-muted-foreground mb-2 block">Payment Method</label>
               <div className="grid grid-cols-2 gap-3">
@@ -448,6 +499,7 @@ const AdminPayments = () => {
                 <p className="text-xs text-destructive mt-2">⚠️ No card on file for this client. Save a card from their profile first.</p>
               )}
             </div>
+            )}
 
             {/* Total & Submit */}
             {invoiceTotal > 0 && selectedClientId && (
@@ -458,12 +510,12 @@ const AdminPayments = () => {
                 </div>
                 <p className="text-xs text-muted-foreground mb-4 truncate">{invoiceDescription}</p>
                 <Button
-                  disabled={creatingInvoice || invoiceTotal <= 0 || !selectedClientId || (invoicePaymentMethod === "credit_card" && !cardInfo?.has_card)}
+                  disabled={creatingInvoice || invoiceTotal <= 0 || !selectedClientId || (!editingPaymentId && invoicePaymentMethod === "credit_card" && !cardInfo?.has_card)}
                   onClick={handleCreateInvoice}
                   className="w-full bg-accent text-accent-foreground hover:bg-accent/90 font-sans font-semibold text-xs tracking-widest uppercase gap-2"
                 >
-                  {creatingInvoice ? <Loader2 className="w-4 h-4 animate-spin" /> : invoicePaymentMethod === "credit_card" ? <CreditCard className="w-4 h-4" /> : <DollarSign className="w-4 h-4" />}
-                  {creatingInvoice ? "Processing…" : invoicePaymentMethod === "credit_card" ? `Charge $${invoiceTotal.toFixed(2)} CAD` : `Create Invoice — $${invoiceTotal.toFixed(2)} CAD`}
+                  {creatingInvoice ? <Loader2 className="w-4 h-4 animate-spin" /> : editingPaymentId ? <DollarSign className="w-4 h-4" /> : invoicePaymentMethod === "credit_card" ? <CreditCard className="w-4 h-4" /> : <DollarSign className="w-4 h-4" />}
+                  {creatingInvoice ? "Processing…" : editingPaymentId ? `Update Invoice — $${invoiceTotal.toFixed(2)} CAD` : invoicePaymentMethod === "credit_card" ? `Charge $${invoiceTotal.toFixed(2)} CAD` : `Create Invoice — $${invoiceTotal.toFixed(2)} CAD`}
                 </Button>
               </div>
             )}
