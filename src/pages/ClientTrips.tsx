@@ -26,7 +26,7 @@ const ClientTrips = () => {
   useEffect(() => {
     if (!user) return;
     const fetch = async () => {
-      const { data } = await supabase.from("trips").select("*").in("status", ["published", "editing", "complete"]).order("start_date", { ascending: false });
+      const { data } = await supabase.from("trips").select("*").in("status", ["draft", "published", "editing", "complete"]).order("start_date", { ascending: false });
       setTrips((data as Trip[]) || []);
       setFetching(false);
     };
@@ -75,34 +75,50 @@ const ClientTrips = () => {
             </div>
           ) : (
             <div className="grid md:grid-cols-2 gap-6">
-              {trips.map((trip) => (
-                <Link
-                  key={trip.id}
-                  to={`/my-trips/${trip.id}`}
-                  className="bg-background border border-border rounded-sm p-6 hover:border-accent transition-colors block"
-                >
-                  <h3 className="text-xl font-serif font-medium text-foreground mb-2">{trip.name}</h3>
-                  {trip.destination && (
-                    <p className="text-sm text-muted-foreground flex items-center gap-1">
-                      <MapPin className="w-3 h-3" /> {trip.destination}
-                    </p>
-                  )}
-                  {trip.start_date && (
-                    <p className="text-sm text-muted-foreground flex items-center gap-1 mt-1">
-                      <Calendar className="w-3 h-3" /> {trip.start_date}{trip.end_date ? ` — ${trip.end_date}` : ""}
-                    </p>
-                  )}
-                  {(trip.status === "editing" || trip.status === "complete") && (
-                    <span className={`inline-block mt-3 text-xs font-sans font-semibold tracking-widest uppercase px-3 py-1 rounded-full ${
-                      trip.status === "complete"
-                        ? "bg-green-100 text-green-700"
-                        : "bg-amber-100 text-amber-700"
-                    }`}>
-                      {trip.status === "editing" ? "Being Updated" : "Complete"}
-                    </span>
-                  )}
-                </Link>
-              ))}
+              {trips.map((trip) => {
+                const isDraft = trip.status === "draft";
+                const Wrapper = isDraft ? "div" : Link;
+                const wrapperProps = isDraft
+                  ? {}
+                  : { to: `/my-trips/${trip.id}` };
+
+                return (
+                  <Wrapper
+                    key={trip.id}
+                    {...(wrapperProps as any)}
+                    className={`bg-background border border-border rounded-sm p-6 block transition-colors ${
+                      isDraft ? "opacity-60 cursor-default" : "hover:border-accent"
+                    }`}
+                  >
+                    <h3 className="text-xl font-serif font-medium text-foreground mb-2">{trip.name}</h3>
+                    {trip.destination && (
+                      <p className="text-sm text-muted-foreground flex items-center gap-1">
+                        <MapPin className="w-3 h-3" /> {trip.destination}
+                      </p>
+                    )}
+                    {trip.start_date && (
+                      <p className="text-sm text-muted-foreground flex items-center gap-1 mt-1">
+                        <Calendar className="w-3 h-3" /> {trip.start_date}{trip.end_date ? ` — ${trip.end_date}` : ""}
+                      </p>
+                    )}
+                    {isDraft && (
+                      <span className="inline-block mt-3 text-xs font-sans font-semibold tracking-widest uppercase px-3 py-1 rounded-full bg-muted text-muted-foreground">
+                        In Planning
+                      </span>
+                    )}
+                    {trip.status === "editing" && (
+                      <span className="inline-block mt-3 text-xs font-sans font-semibold tracking-widest uppercase px-3 py-1 rounded-full bg-amber-100 text-amber-700">
+                        Being Updated
+                      </span>
+                    )}
+                    {trip.status === "complete" && (
+                      <span className="inline-block mt-3 text-xs font-sans font-semibold tracking-widest uppercase px-3 py-1 rounded-full bg-green-100 text-green-700">
+                        Complete
+                      </span>
+                    )}
+                  </Wrapper>
+                );
+              })}
             </div>
           )}
         </div>
