@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { trackEvent } from "@/lib/fbpixel";
 import { Loader2 } from "lucide-react";
 
 interface ChatLeadFormProps {
@@ -36,6 +37,7 @@ const ChatLeadForm = ({ onSessionStart }: ChatLeadFormProps) => {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Failed to start session");
       sessionStorage.setItem("guest_chat_client_id", data.client_id);
+      trackEvent("Lead", { content_name: "Chat Widget" });
       onSessionStart(data.client_id);
     } catch (err: any) {
       setError(err.message);

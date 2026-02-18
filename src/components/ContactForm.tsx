@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { trackEvent } from "@/lib/fbpixel";
 import { motion } from "framer-motion";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -19,6 +20,7 @@ const ContactForm = () => {
       const { error } = await supabase.functions.invoke("contact-form", { body: form });
       if (error) throw error;
       setSubmitted(true);
+      trackEvent("Lead", { content_name: "Contact Form" });
     } catch {
       toast.error("Something went wrong. Please try again.");
     }

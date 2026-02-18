@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { trackEvent } from "@/lib/fbpixel";
 import { motion, AnimatePresence } from "framer-motion";
 import { X } from "lucide-react";
 import { toast } from "sonner";
@@ -29,6 +30,7 @@ const LeadCapturePopup = () => {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    trackEvent("Lead", { content_name: "Exit-Intent Popup" });
     toast.success("You're subscribed! Check your inbox for your 50% discount.");
     handleClose();
   };

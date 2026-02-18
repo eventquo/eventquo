@@ -1,7 +1,9 @@
+import { useEffect } from "react";
 import { Helmet } from "react-helmet-async";
 import { motion } from "framer-motion";
 import { CheckCircle, Mail, ClipboardList, Sparkles } from "lucide-react";
 import { Link } from "react-router-dom";
+import { trackEvent } from "@/lib/fbpixel";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 
@@ -29,6 +31,10 @@ const steps = [
 ];
 
 const ThankYou = () => {
+  useEffect(() => {
+    trackEvent("Purchase", { content_name: "Trip Booking" });
+  }, []);
+
   return (
     <>
       <Helmet>
