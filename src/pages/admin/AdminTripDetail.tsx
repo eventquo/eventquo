@@ -648,18 +648,28 @@ const AdminTripDetail = () => {
               disabled={generatingPdf}
               onClick={async () => {
                 setGeneratingPdf(true);
+                // Open window synchronously to avoid popup blocker
+                const printWindow = window.open("", "_blank");
+                if (printWindow) {
+                  printWindow.document.write("<html><body><p style='font-family:sans-serif;padding:40px;color:#666'>Generating PDF…</p></body></html>");
+                }
                 try {
                   const { data, error } = await supabase.functions.invoke("generate-itinerary-pdf", { body: { tripId: trip.id } });
                   if (error) throw error;
                   const html = data.html || atob(data.pdf);
-                  const printWindow = window.open("", "_blank");
                   if (printWindow) {
+                    printWindow.document.open();
                     printWindow.document.write(html);
                     printWindow.document.close();
                     setTimeout(() => printWindow.print(), 500);
                   }
                 } catch (e: any) {
                   toast.error(e.message || "Failed to generate PDF");
+                  if (printWindow) {
+                    printWindow.document.open();
+                    printWindow.document.write("<html><body><p style='font-family:sans-serif;padding:40px;color:red'>Failed to generate PDF.</p></body></html>");
+                    printWindow.document.close();
+                  }
                 }
                 setGeneratingPdf(false);
               }}
