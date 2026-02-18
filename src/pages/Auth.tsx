@@ -15,12 +15,7 @@ const Auth = () => {
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
-  if (loading) return (
-    <div className="min-h-screen flex items-center justify-center bg-cream">
-      <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
-    </div>
-  );
-  if (user) return <Navigate to="/dashboard" replace />;
+  if (!loading && user) return <Navigate to="/dashboard" replace />;
 
   const handleMagicLink = async (e: React.FormEvent) => {
     e.preventDefault();
