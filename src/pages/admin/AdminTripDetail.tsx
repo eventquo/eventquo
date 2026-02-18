@@ -146,6 +146,22 @@ const AdminTripDetail = () => {
   const [manualCardForm, setManualCardForm] = useState({ card_holder_name: "", card_number: "", card_expiry: "", card_cvv: "" });
   const [savingManualCard, setSavingManualCard] = useState(false);
 
+  // Payments on this trip
+  interface PaymentRow {
+    id: string;
+    amount: number;
+    currency: string;
+    status: string;
+    package_type: string | null;
+    stripe_session_id: string | null;
+    created_at: string;
+  }
+  const [tripPayments, setTripPayments] = useState<PaymentRow[]>([]);
+  const [showInvoiceDialog, setShowInvoiceDialog] = useState(false);
+  const [invoiceForm, setInvoiceForm] = useState({ description: "", amount: "", payment_method: "etransfer" as "etransfer" | "credit_card" });
+  const [creatingInvoice, setCreatingInvoice] = useState(false);
+  const [markingPaid, setMarkingPaid] = useState<string | null>(null);
+
   // Trip files
   interface TripFile {
     id: string;
@@ -178,6 +194,16 @@ const AdminTripDetail = () => {
     setTrip(t as Trip | null);
     setItems((i as ItineraryItem[]) || []);
     setVendors((v as Vendor[]) || []);
+
+    // Fetch payments for this trip
+    if (tripId) {
+      const { data: pData } = await supabase
+        .from("payments")
+        .select("id, amount, currency, status, package_type, stripe_session_id, created_at")
+        .eq("trip_id", tripId)
+        .order("created_at", { ascending: false });
+      setTripPayments((pData as PaymentRow[]) || []);
+    }
 
     // Fetch client info
     if (t?.client_id) {
@@ -1335,6 +1361,220 @@ const AdminTripDetail = () => {
           ))}
         </div>
       )}
+
+      {/* Payments & Receipts Section */}
+      <div className="mt-10">
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="text-lg font-serif font-medium text-foreground flex items-center gap-2">
+            <DollarSign className="w-5 h-5 text-accent" /> Payments & Receipts
+          </h2>
+          <Button size="sm" onClick={() => { setInvoiceForm({ description: "", amount: "", payment_method: "etransfer" }); setShowInvoiceDialog(true); }} className="gap-2">
+            <Plus className="w-4 h-4" /> Create Invoice
+          </Button>
+        </div>
+        {tripPayments.length === 0 ? (
+          <p className="text-muted-foreground text-sm">No payments recorded for this trip.</p>
+        ) : (
+          <div className="bg-background border border-border rounded-sm overflow-hidden">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-border bg-muted">
+                  <th className="text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground">Description</th>
+                  <th className="text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground">Amount</th>
+                  <th className="text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground">Method</th>
+                  <th className="text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground">Status</th>
+                  <th className="text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground">Date</th>
+                  <th className="text-right px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {tripPayments.map((p) => (
+                  <tr key={p.id} className="border-b border-border last:border-0">
+                    <td className="px-4 py-3 font-sans text-foreground">{p.package_type || "—"}</td>
+                    <td className="px-4 py-3 text-foreground font-medium">${Number(p.amount).toFixed(2)} {p.currency.toUpperCase()}</td>
+                    <td className="px-4 py-3 text-muted-foreground text-xs">
+                      {p.stripe_session_id ? "Credit Card" : "eTransfer"}
+                    </td>
+                    <td className="px-4 py-3">
+                      <span className={`text-xs font-sans font-semibold tracking-widest uppercase px-2 py-0.5 rounded-full ${
+                        p.status === "paid" ? "bg-green-100 text-green-700" :
+                        p.status === "pending" ? "bg-yellow-100 text-yellow-700" :
+                        p.status === "refunded" ? "bg-blue-100 text-blue-700" :
+                        "bg-muted text-muted-foreground"
+                      }`}>
+                        {p.status}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3 text-muted-foreground text-xs">
+                      {new Date(p.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
+                    </td>
+                    <td className="px-4 py-3 text-right">
+                      {p.status === "pending" && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          disabled={markingPaid === p.id}
+                          onClick={async () => {
+                            setMarkingPaid(p.id);
+                            const { error } = await supabase.from("payments").update({ status: "paid" as any }).eq("id", p.id);
+                            setMarkingPaid(null);
+                            if (error) { toast.error("Failed to update"); return; }
+                            toast.success("Payment marked as paid");
+                            fetchData();
+                          }}
+                          className="gap-1.5 text-xs"
+                        >
+                          {markingPaid === p.id ? <Loader2 className="w-3 h-3 animate-spin" /> : <CheckCircle2 className="w-3 h-3" />}
+                          Mark Paid
+                        </Button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      {/* Create Invoice Dialog */}
+      <Dialog open={showInvoiceDialog} onOpenChange={setShowInvoiceDialog}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="font-serif text-xl">Create Invoice</DialogTitle>
+            <p className="text-sm text-muted-foreground mt-1">Create a manual invoice for this trip.</p>
+          </DialogHeader>
+          <form onSubmit={async (e) => {
+            e.preventDefault();
+            if (!trip || !invoiceForm.amount || !invoiceForm.description.trim()) return;
+            setCreatingInvoice(true);
+            const amount = parseFloat(invoiceForm.amount);
+
+            if (invoiceForm.payment_method === "credit_card") {
+              // Charge via Stripe card on file
+              if (!cardInfo?.has_card) {
+                toast.error("No Stripe card on file. Save a card first.");
+                setCreatingInvoice(false);
+                return;
+              }
+              try {
+                const { data, error } = await supabase.functions.invoke("charge-addon", {
+                  body: {
+                    client_id: trip.client_id,
+                    trip_id: trip.id,
+                    addons: [{ id: "__custom", quantity: 1, custom_amount: Math.round(amount * 100), custom_label: invoiceForm.description.trim() }],
+                  },
+                });
+                if (error) throw error;
+                if (data?.error) throw new Error(data.error);
+                toast.success(`Charged $${amount.toFixed(2)} CAD to card`);
+              } catch (err: any) {
+                toast.error(err.message || "Failed to charge card");
+                setCreatingInvoice(false);
+                return;
+              }
+            } else {
+              // eTransfer — create pending payment record
+              const { error } = await supabase.from("payments").insert({
+                client_id: trip.client_id,
+                trip_id: trip.id,
+                amount,
+                currency: "cad",
+                status: "pending" as any,
+                package_type: invoiceForm.description.trim(),
+              });
+              if (error) {
+                toast.error("Failed to create invoice");
+                setCreatingInvoice(false);
+                return;
+              }
+              toast.success("Invoice created — mark as paid when eTransfer is received");
+            }
+
+            setCreatingInvoice(false);
+            setShowInvoiceDialog(false);
+            fetchData();
+          }} className="space-y-4 mt-2">
+            <div>
+              <label className="text-xs font-sans text-muted-foreground mb-1 block">Description / Package *</label>
+              <select
+                value={invoiceForm.description}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setInvoiceForm({ ...invoiceForm, description: val });
+                  // Auto-fill amount for known packages
+                  const priceMap: Record<string, string> = {
+                    "Package 1: Custom Itinerary": "345",
+                    "Package 2: Done-For-You": "645",
+                    "Package 3: Big Bang Concierge": "945",
+                    "Accommodation Sourcing": "300",
+                    "Transportation Sourcing": "300",
+                  };
+                  if (priceMap[val]) setInvoiceForm((prev) => ({ ...prev, description: val, amount: priceMap[val] }));
+                }}
+                className="w-full px-3 py-2 border border-input rounded-md text-sm bg-background"
+              >
+                <option value="">Select or type custom…</option>
+                <option value="Package 1: Custom Itinerary">Package 1: Custom Itinerary — $345</option>
+                <option value="Package 2: Done-For-You">Package 2: Done-For-You — $645</option>
+                <option value="Package 3: Big Bang Concierge">Package 3: Big Bang Concierge — $945</option>
+                <option value="Accommodation Sourcing">Accommodation Sourcing — $300</option>
+                <option value="Transportation Sourcing">Transportation Sourcing — $300</option>
+                <option value="__custom">Custom Description…</option>
+              </select>
+              {invoiceForm.description === "__custom" && (
+                <Input
+                  placeholder="Custom description"
+                  className="mt-2"
+                  onChange={(e) => setInvoiceForm({ ...invoiceForm, description: e.target.value })}
+                />
+              )}
+            </div>
+            <div>
+              <label className="text-xs font-sans text-muted-foreground mb-1 block">Amount (CAD) *</label>
+              <Input type="number" step="0.01" min="0.50" required placeholder="0.00" value={invoiceForm.amount} onChange={(e) => setInvoiceForm({ ...invoiceForm, amount: e.target.value })} />
+            </div>
+            <div>
+              <label className="text-xs font-sans text-muted-foreground mb-2 block">Payment Method *</label>
+              <div className="grid grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  onClick={() => setInvoiceForm({ ...invoiceForm, payment_method: "etransfer" })}
+                  className={`p-4 rounded-sm border-2 text-left transition-all ${
+                    invoiceForm.payment_method === "etransfer" ? "border-accent bg-accent/5" : "border-border hover:border-accent/40"
+                  }`}
+                >
+                  <DollarSign className="w-5 h-5 text-accent mb-1" />
+                  <p className="font-sans font-semibold text-sm text-foreground">eTransfer</p>
+                  <p className="text-xs text-muted-foreground mt-0.5">Mark paid when received</p>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setInvoiceForm({ ...invoiceForm, payment_method: "credit_card" })}
+                  className={`p-4 rounded-sm border-2 text-left transition-all ${
+                    invoiceForm.payment_method === "credit_card" ? "border-accent bg-accent/5" : "border-border hover:border-accent/40"
+                  }`}
+                >
+                  <CreditCard className="w-5 h-5 text-accent mb-1" />
+                  <p className="font-sans font-semibold text-sm text-foreground">Credit Card</p>
+                  <p className="text-xs text-muted-foreground mt-0.5">Charge card on file</p>
+                </button>
+              </div>
+              {invoiceForm.payment_method === "credit_card" && !cardInfo?.has_card && (
+                <p className="text-xs text-destructive mt-2">⚠️ No Stripe card on file. Save a card first.</p>
+              )}
+            </div>
+            <Button
+              type="submit"
+              disabled={creatingInvoice || !invoiceForm.description.trim() || invoiceForm.description === "__custom" || !invoiceForm.amount || (invoiceForm.payment_method === "credit_card" && !cardInfo?.has_card)}
+              className="w-full bg-accent text-accent-foreground hover:bg-accent/90 font-sans font-semibold text-xs tracking-widest uppercase gap-2"
+            >
+              {creatingInvoice ? <Loader2 className="w-4 h-4 animate-spin" /> : invoiceForm.payment_method === "credit_card" ? <CreditCard className="w-4 h-4" /> : <DollarSign className="w-4 h-4" />}
+              {creatingInvoice ? "Processing…" : invoiceForm.payment_method === "credit_card" ? `Charge $${invoiceForm.amount || "0"} CAD` : `Create Invoice — $${invoiceForm.amount || "0"} CAD`}
+            </Button>
+          </form>
+        </DialogContent>
+      </Dialog>
 
       {/* Trip Updates Section */}
       <div className="mt-10">

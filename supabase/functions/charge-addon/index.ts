@@ -66,11 +66,17 @@ serve(async (req) => {
     let totalCents = 0;
     const descriptions: string[] = [];
     for (const addon of addons) {
-      const info = ADDON_PRICES[addon.id];
-      if (!info) throw new Error(`Invalid add-on: ${addon.id}`);
-      const qty = Math.max(1, addon.quantity || 1);
-      totalCents += info.unitAmount * qty;
-      descriptions.push(`${info.label}${qty > 1 ? ` x${qty}` : ""}`);
+      if (addon.custom_amount && addon.custom_label) {
+        // Custom invoice amount (already in cents)
+        totalCents += addon.custom_amount;
+        descriptions.push(addon.custom_label);
+      } else {
+        const info = ADDON_PRICES[addon.id];
+        if (!info) throw new Error(`Invalid add-on: ${addon.id}`);
+        const qty = Math.max(1, addon.quantity || 1);
+        totalCents += info.unitAmount * qty;
+        descriptions.push(`${info.label}${qty > 1 ? ` x${qty}` : ""}`);
+      }
     }
 
     if (totalCents < 50) throw new Error("Amount too small to charge (minimum $0.50)");
