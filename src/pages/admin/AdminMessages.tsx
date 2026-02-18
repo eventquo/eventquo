@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { Send, Loader2, MessageCircle } from "lucide-react";
+import { Send, Loader2, MessageCircle, Trash2 } from "lucide-react";
 
 interface Client {
   id: string;
@@ -108,6 +108,17 @@ const AdminMessages = () => {
     fetchConversations();
   };
 
+  const deleteConversation = async (clientId: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (!window.confirm("Delete this entire conversation?")) return;
+    await supabase.from("chat_messages").delete().eq("client_id", clientId);
+    if (selectedClientId === clientId) {
+      setSelectedClientId(null);
+      setMessages([]);
+    }
+    fetchConversations();
+  };
+
   // Realtime for selected conversation
   useEffect(() => {
     if (!selectedClientId) return;
@@ -192,11 +203,16 @@ const AdminMessages = () => {
                   <p className="text-sm font-sans font-medium text-foreground truncate">
                     {convo.client.first_name} {convo.client.last_name}
                   </p>
-                  {convo.unreadCount > 0 && (
-                    <span className="bg-accent text-accent-foreground text-[10px] font-sans font-bold px-1.5 py-0.5 rounded-full">
-                      {convo.unreadCount}
-                    </span>
-                  )}
+                  <div className="flex items-center gap-1.5">
+                    {convo.unreadCount > 0 && (
+                      <span className="bg-accent text-accent-foreground text-[10px] font-sans font-bold px-1.5 py-0.5 rounded-full">
+                        {convo.unreadCount}
+                      </span>
+                    )}
+                    <button onClick={(e) => deleteConversation(convo.client.id, e)} className="text-muted-foreground hover:text-destructive transition-colors">
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
                 </div>
                 <p className="text-xs text-muted-foreground truncate mt-0.5 font-sans">{convo.lastMessage}</p>
                 <p className="text-[10px] text-muted-foreground/60 mt-0.5 font-sans">

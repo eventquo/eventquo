@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
-import { MapPin, Calendar, Search } from "lucide-react";
+import { MapPin, Calendar, Search, Trash2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 
 interface TripWithClient {
@@ -29,17 +29,25 @@ const AdminTrips = () => {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
 
-  useEffect(() => {
-    const fetch = async () => {
-      const { data } = await supabase
-        .from("trips")
-        .select("id, name, destination, start_date, end_date, status, clients(first_name, last_name)")
-        .order("start_date", { ascending: false });
-      setTrips((data as any[]) || []);
-      setLoading(false);
-    };
-    fetch();
-  }, []);
+  const fetchTrips = async () => {
+    setLoading(true);
+    const { data } = await supabase
+      .from("trips")
+      .select("id, name, destination, start_date, end_date, status, clients(first_name, last_name)")
+      .order("start_date", { ascending: false });
+    setTrips((data as any[]) || []);
+    setLoading(false);
+  };
+
+  useEffect(() => { fetchTrips(); }, []);
+
+  const deleteTrip = async (id: string, e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!window.confirm("Delete this trip and all associated data?")) return;
+    await supabase.from("trips").delete().eq("id", id);
+    fetchTrips();
+  };
 
   const filtered = trips.filter((t) => {
     const q = search.toLowerCase();
@@ -111,6 +119,9 @@ const AdminTrips = () => {
                 <span className="text-xs font-sans font-semibold tracking-widest uppercase px-3 py-1 bg-muted rounded-full text-muted-foreground">
                   {trip.status.replace("_", " ")}
                 </span>
+                <button onClick={(e) => deleteTrip(trip.id, e)} className="text-muted-foreground hover:text-destructive transition-colors ml-2">
+                  <Trash2 className="w-4 h-4" />
+                </button>
               </div>
             </Link>
           ))}
