@@ -116,40 +116,56 @@ const Dashboard = () => {
             </div>
           ) : (
             <div className="grid md:grid-cols-2 gap-6 mb-8">
-              {upcomingTrips.map((trip) => (
-                <Link
-                  key={trip.id}
-                  to={tripDetailPath(trip.id)}
-                  className="bg-background border border-border rounded-sm p-6 hover:border-accent transition-colors block"
-                >
-                  <h3 className="text-xl font-serif font-medium text-foreground mb-2">{trip.name}</h3>
-                  {trip.destination && (
-                    <p className="text-sm text-muted-foreground flex items-center gap-1">
-                      <MapPin className="w-3 h-3" /> {trip.destination}
-                    </p>
-                  )}
-                  {trip.start_date && (
-                    <p className="text-sm text-muted-foreground flex items-center gap-1 mt-1">
-                      <Calendar className="w-3 h-3" />{" "}
-                      {new Date(trip.start_date + "T00:00:00").toLocaleDateString("en-US", {
-                        month: "short",
-                        day: "numeric",
-                        year: "numeric",
-                      })}
-                      {trip.end_date
-                        ? ` — ${new Date(trip.end_date + "T00:00:00").toLocaleDateString("en-US", {
-                            month: "short",
-                            day: "numeric",
-                            year: "numeric",
-                          })}`
-                        : ""}
-                    </p>
-                  )}
-                  <span className="inline-block mt-3 text-xs font-sans font-semibold tracking-widest uppercase px-3 py-1 bg-muted rounded-full text-muted-foreground">
-                    {trip.status.replace("_", " ")}
-                  </span>
-                </Link>
-              ))}
+              {upcomingTrips.map((trip) => {
+                const isDraft = trip.status === "draft";
+                const Wrapper = isDraft ? "div" : Link;
+                const wrapperProps = isDraft
+                  ? {}
+                  : { to: tripDetailPath(trip.id) };
+
+                return (
+                  <Wrapper
+                    key={trip.id}
+                    {...(wrapperProps as any)}
+                    className={`bg-background border border-border rounded-sm p-6 block transition-colors ${
+                      isDraft ? "opacity-60 cursor-default" : "hover:border-accent"
+                    }`}
+                  >
+                    <h3 className="text-xl font-serif font-medium text-foreground mb-2">{trip.name}</h3>
+                    {trip.destination && (
+                      <p className="text-sm text-muted-foreground flex items-center gap-1">
+                        <MapPin className="w-3 h-3" /> {trip.destination}
+                      </p>
+                    )}
+                    {trip.start_date && (
+                      <p className="text-sm text-muted-foreground flex items-center gap-1 mt-1">
+                        <Calendar className="w-3 h-3" />{" "}
+                        {new Date(trip.start_date + "T00:00:00").toLocaleDateString("en-US", {
+                          month: "short",
+                          day: "numeric",
+                          year: "numeric",
+                        })}
+                        {trip.end_date
+                          ? ` — ${new Date(trip.end_date + "T00:00:00").toLocaleDateString("en-US", {
+                              month: "short",
+                              day: "numeric",
+                              year: "numeric",
+                            })}`
+                          : ""}
+                      </p>
+                    )}
+                    {isDraft ? (
+                      <span className="inline-block mt-3 text-xs font-sans font-semibold tracking-widest uppercase px-3 py-1 bg-muted rounded-full text-muted-foreground">
+                        In Planning
+                      </span>
+                    ) : (
+                      <span className="inline-block mt-3 text-xs font-sans font-semibold tracking-widest uppercase px-3 py-1 bg-muted rounded-full text-muted-foreground">
+                        {trip.status.replace("_", " ")}
+                      </span>
+                    )}
+                  </Wrapper>
+                );
+              })}
             </div>
           )}
 
