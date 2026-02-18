@@ -326,7 +326,7 @@ const AdminClientDetail = () => {
       {/* Stripe Card on File */}
       <div className="bg-background border border-border rounded-sm p-6 mb-6">
         <h2 className="text-sm font-sans font-semibold tracking-widest uppercase text-foreground flex items-center gap-2 mb-3">
-          <CreditCard className="w-4 h-4 text-accent" /> Card on File
+          <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-accent/10"><CreditCard className="w-4 h-4 text-accent" /></span> Card on File
         </h2>
         {loadingCard ? (
           <p className="text-sm text-muted-foreground flex items-center gap-2"><Loader2 className="w-3 h-3 animate-spin" /> Checking...</p>
@@ -355,7 +355,7 @@ const AdminClientDetail = () => {
         <div className="bg-background border border-border rounded-sm p-6 mb-6">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-sm font-sans font-semibold tracking-widest uppercase text-foreground flex items-center gap-2">
-              <CreditCard className="w-4 h-4 text-accent" /> Client Card (Vendor Bookings)
+              <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-accent/10"><CreditCard className="w-4 h-4 text-accent" /></span> Client Card (Vendor Bookings)
             </h2>
             <div className="flex gap-2">
               {manualCardTrip.card_number_encrypted && (
