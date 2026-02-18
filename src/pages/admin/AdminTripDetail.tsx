@@ -1457,7 +1457,7 @@ const AdminTripDetail = () => {
                     <td className="px-4 py-3 text-muted-foreground text-xs">
                       {new Date(p.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
                     </td>
-                    <td className="px-4 py-3 text-right">
+                    <td className="px-4 py-3 text-right flex items-center gap-2 justify-end">
                       {p.status === "pending" && (
                         <Button
                           size="sm"
@@ -1477,6 +1477,18 @@ const AdminTripDetail = () => {
                           Mark Paid
                         </Button>
                       )}
+                      <button
+                        onClick={async () => {
+                          if (!confirm("Delete this payment record?")) return;
+                          const { error } = await supabase.from("payments").delete().eq("id", p.id);
+                          if (error) { toast.error("Failed to delete"); return; }
+                          toast.success("Payment deleted");
+                          fetchData();
+                        }}
+                        className="text-muted-foreground hover:text-destructive transition-colors"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
                     </td>
                   </tr>
                 ))}
