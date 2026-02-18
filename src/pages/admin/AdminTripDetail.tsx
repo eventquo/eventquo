@@ -401,6 +401,11 @@ const AdminTripDetail = () => {
       } as any).eq("id", tripId!);
     }
 
+    // Auto-create management fee payment when publishing
+    if (newStatus === "published" && oldStatus !== "published" && trip) {
+      await createManagementFeePayment();
+    }
+
     // Send email when changing to "complete" from draft or editing
     if (newStatus === "complete" && (oldStatus === "draft" || oldStatus === "editing")) {
       try {
@@ -415,6 +420,74 @@ const AdminTripDetail = () => {
     }
     
     fetchData();
+  };
+
+  const createManagementFeePayment = async () => {
+    if (!trip || !tripId) return;
+
+    const isPackage2or3 = trip.package_type?.includes("Package 2") || trip.package_type?.includes("Package 3");
+
+    // Get itinerary items with costs
+    const { data: tripItems } = await supabase
+      .from("itinerary_items")
+      .select("id, cost, category, markup_applied")
+      .eq("trip_id", tripId);
+
+    if (!tripItems || tripItems.length === 0) return;
+
+    // For Package 2/3: all items with costs get 15% (dining = $10 flat)
+    // For Package 1: only items that haven't had markup applied yet qualify
+    const chargeableItems = tripItems.filter(item => {
+      if (!item.cost || item.cost <= 0) return false;
+      if (isPackage2or3) return !item.markup_applied;
+      // Package 1: still charge markup on eligible items
+      return !item.markup_applied;
+    });
+
+    if (chargeableItems.length === 0) return;
+
+    // Calculate total: dining = flat $10, others = 15%
+    const totalFee = chargeableItems.reduce((sum, item) => {
+      const fee = item.category === "dining" ? 10 : item.cost! * 0.15;
+      return sum + fee;
+    }, 0);
+
+    if (totalFee <= 0) return;
+
+    // Build description
+    const itemBreakdown = chargeableItems.map(item => {
+      const fee = item.category === "dining" ? 10 : item.cost! * 0.15;
+      return `$${fee.toFixed(2)}`;
+    });
+
+    const description = `15% Management Fee (${chargeableItems.length} item${chargeableItems.length > 1 ? "s" : ""}) — ${trip.package_type || "Trip"}`;
+
+    // Check if a management fee payment already exists for this trip to avoid duplicates
+    const { data: existing } = await supabase
+      .from("payments")
+      .select("id")
+      .eq("trip_id", tripId)
+      .like("package_type", "%Management Fee%");
+
+    if (existing && existing.length > 0) {
+      toast.info("Management fee payment already exists for this trip");
+      return;
+    }
+
+    const { error } = await supabase.from("payments").insert({
+      client_id: trip.client_id,
+      trip_id: tripId,
+      amount: Math.round(totalFee * 100) / 100,
+      currency: "cad",
+      status: "pending" as any,
+      package_type: description,
+    });
+
+    if (error) {
+      toast.error("Failed to create management fee payment");
+    } else {
+      toast.success(`Management fee of $${totalFee.toFixed(2)} CAD created — go to Payments to charge card`);
+    }
   };
 
   // --- Item add/edit ---

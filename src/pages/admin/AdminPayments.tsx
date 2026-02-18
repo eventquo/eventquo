@@ -17,6 +17,7 @@ interface PaymentRow {
   stripe_session_id: string | null;
   created_at: string;
   trip_id: string | null;
+  client_id: string;
   clients: { first_name: string; last_name: string } | null;
   trips: { name: string } | null;
 }
@@ -50,6 +51,7 @@ const AdminPayments = () => {
   const [loading, setLoading] = useState(true);
   const [markingPaid, setMarkingPaid] = useState<string | null>(null);
   const [editingPaymentId, setEditingPaymentId] = useState<string | null>(null);
+  const [chargingCardFor, setChargingCardFor] = useState<string | null>(null);
 
   // Invoice dialog state
   const [showInvoiceDialog, setShowInvoiceDialog] = useState(false);
@@ -72,7 +74,7 @@ const AdminPayments = () => {
     setLoading(true);
     const { data } = await supabase
       .from("payments")
-      .select("id, amount, currency, status, package_type, stripe_session_id, created_at, trip_id, clients(first_name, last_name), trips(name)")
+      .select("id, amount, currency, status, package_type, stripe_session_id, created_at, trip_id, client_id, clients(first_name, last_name), trips(name)")
       .order("created_at", { ascending: false });
     setPayments((data as any[]) || []);
     setLoading(false);
@@ -113,6 +115,30 @@ const AdminPayments = () => {
     fetchPayments();
     toast.success("Payment deleted");
   };
+
+  const handleChargeCard = async (payment: PaymentRow) => {
+    if (!window.confirm(`Charge $${Number(payment.amount).toFixed(2)} CAD to ${payment.clients?.first_name} ${payment.clients?.last_name}'s card on file?`)) return;
+    setChargingCardFor(payment.id);
+    try {
+      const { data, error } = await supabase.functions.invoke("charge-addon", {
+        body: {
+          client_id: payment.client_id,
+          trip_id: payment.trip_id || null,
+          addons: [{ id: "__custom", quantity: 1, custom_amount: Math.round(payment.amount * 100), custom_label: payment.package_type || "Payment" }],
+        },
+      });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      // Mark the pending payment as paid
+      await supabase.from("payments").update({ status: "paid" as any, stripe_session_id: data?.payment_intent_id || "card_charge" }).eq("id", payment.id);
+      toast.success(`Charged $${Number(payment.amount).toFixed(2)} CAD to card`);
+      fetchPayments();
+    } catch (err: any) {
+      toast.error(err.message || "Failed to charge card");
+    }
+    setChargingCardFor(null);
+  };
+
 
   const invoiceTotal = (() => {
     let total = 0;
@@ -319,6 +345,16 @@ const AdminPayments = () => {
                           >
                             {markingPaid === p.id ? <Loader2 className="w-3 h-3 animate-spin" /> : <CheckCircle2 className="w-3 h-3" />}
                             Mark Paid
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="default"
+                            disabled={chargingCardFor === p.id}
+                            onClick={() => handleChargeCard(p)}
+                            className="gap-1.5 text-xs bg-accent text-accent-foreground hover:bg-accent/90"
+                          >
+                            {chargingCardFor === p.id ? <Loader2 className="w-3 h-3 animate-spin" /> : <CreditCard className="w-3 h-3" />}
+                            Run Card
                           </Button>
                         </>
                       )}
