@@ -86,11 +86,26 @@ const ClientTrips = () => {
                   <Wrapper
                     key={trip.id}
                     {...(wrapperProps as any)}
-                    className={`bg-background border border-border rounded-sm p-6 block transition-colors ${
+                    className={`bg-background border border-border rounded-sm p-6 block transition-colors relative ${
                       isDraft ? "opacity-60 cursor-default" : "hover:border-accent"
                     }`}
                   >
-                    <h3 className="text-xl font-serif font-medium text-foreground mb-2">{trip.name}</h3>
+                    {isDraft && (
+                      <span className="absolute top-4 right-4 text-xs font-sans font-semibold tracking-widest uppercase px-3 py-1 rounded-full bg-muted text-muted-foreground">
+                        In Planning
+                      </span>
+                    )}
+                    {trip.status === "editing" && (
+                      <span className="absolute top-4 right-4 text-xs font-sans font-semibold tracking-widest uppercase px-3 py-1 rounded-full bg-amber-100 text-amber-700">
+                        Being Updated
+                      </span>
+                    )}
+                    {trip.status === "complete" && (
+                      <span className="absolute top-4 right-4 text-xs font-sans font-semibold tracking-widest uppercase px-3 py-1 rounded-full bg-green-100 text-green-700">
+                        Complete
+                      </span>
+                    )}
+                    <h3 className="text-xl font-serif font-medium text-foreground mb-2 pr-24">{trip.name}</h3>
                     {trip.destination && (
                       <p className="text-sm text-muted-foreground flex items-center gap-1">
                         <MapPin className="w-3 h-3" /> {trip.destination}
@@ -100,21 +115,6 @@ const ClientTrips = () => {
                       <p className="text-sm text-muted-foreground flex items-center gap-1 mt-1">
                         <Calendar className="w-3 h-3" /> {trip.start_date}{trip.end_date ? ` — ${trip.end_date}` : ""}
                       </p>
-                    )}
-                    {isDraft && (
-                      <span className="inline-block mt-3 text-xs font-sans font-semibold tracking-widest uppercase px-3 py-1 rounded-full bg-muted text-muted-foreground">
-                        In Planning
-                      </span>
-                    )}
-                    {trip.status === "editing" && (
-                      <span className="inline-block mt-3 text-xs font-sans font-semibold tracking-widest uppercase px-3 py-1 rounded-full bg-amber-100 text-amber-700">
-                        Being Updated
-                      </span>
-                    )}
-                    {trip.status === "complete" && (
-                      <span className="inline-block mt-3 text-xs font-sans font-semibold tracking-widest uppercase px-3 py-1 rounded-full bg-green-100 text-green-700">
-                        Complete
-                      </span>
                     )}
                   </Wrapper>
                 );
