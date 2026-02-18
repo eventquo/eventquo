@@ -645,10 +645,15 @@ export type Database = {
       }
       vendors: {
         Row: {
+          address: string | null
           category: string | null
           created_at: string
           email: string | null
+          google_rating: number | null
+          hours: string | null
           id: string
+          latitude: number | null
+          longitude: number | null
           name: string
           notes: string | null
           phone: string | null
@@ -656,10 +661,15 @@ export type Database = {
           website: string | null
         }
         Insert: {
+          address?: string | null
           category?: string | null
           created_at?: string
           email?: string | null
+          google_rating?: number | null
+          hours?: string | null
           id?: string
+          latitude?: number | null
+          longitude?: number | null
           name: string
           notes?: string | null
           phone?: string | null
@@ -667,10 +677,15 @@ export type Database = {
           website?: string | null
         }
         Update: {
+          address?: string | null
           category?: string | null
           created_at?: string
           email?: string | null
+          google_rating?: number | null
+          hours?: string | null
           id?: string
+          latitude?: number | null
+          longitude?: number | null
           name?: string
           notes?: string | null
           phone?: string | null

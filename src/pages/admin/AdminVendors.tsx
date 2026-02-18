@@ -15,6 +15,11 @@ interface Vendor {
   email: string | null;
   website: string | null;
   notes: string | null;
+  address: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  hours: string | null;
+  google_rating: number | null;
 }
 
 interface VendorComm {
@@ -31,7 +36,7 @@ const AdminVendors = () => {
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
   const [showAdd, setShowAdd] = useState(false);
-  const [form, setForm] = useState({ name: "", category: "", phone: "", email: "", website: "", notes: "" });
+  const [form, setForm] = useState({ name: "", category: "", phone: "", email: "", website: "", notes: "", address: "", latitude: "", longitude: "", hours: "", google_rating: "" });
   const [saving, setSaving] = useState(false);
   const [expanded, setExpanded] = useState<string | null>(null);
   const [comms, setComms] = useState<VendorComm[]>([]);
@@ -65,10 +70,15 @@ const AdminVendors = () => {
       email: form.email.trim() || null,
       website: form.website.trim() || null,
       notes: form.notes.trim() || null,
-    });
+      address: form.address.trim() || null,
+      latitude: form.latitude ? parseFloat(form.latitude) : null,
+      longitude: form.longitude ? parseFloat(form.longitude) : null,
+      hours: form.hours.trim() || null,
+      google_rating: form.google_rating ? parseFloat(form.google_rating) : null,
+    } as any);
     setSaving(false);
     setShowAdd(false);
-    setForm({ name: "", category: "", phone: "", email: "", website: "", notes: "" });
+    setForm({ name: "", category: "", phone: "", email: "", website: "", notes: "", address: "", latitude: "", longitude: "", hours: "", google_rating: "" });
     fetchVendors();
   };
 
@@ -147,9 +157,12 @@ const AdminVendors = () => {
                   <h3 className="font-sans font-medium text-foreground">{v.name}</h3>
                   {v.category && <span className="text-xs text-accent font-sans">{v.category}</span>}
                   <div className="text-sm text-muted-foreground mt-1 space-y-0.5">
+                    {v.address && <p>{v.address}</p>}
                     {v.email && <p>{v.email}</p>}
                     {v.phone && <p>{formatPhone(v.phone)}</p>}
-                    {v.website && <a href={v.website} target="_blank" rel="noopener noreferrer" className="hover:text-accent">{v.website}</a>}
+                    {v.website && <a href={v.website} target="_blank" rel="noopener noreferrer" className="hover:text-accent block">{v.website}</a>}
+                    {v.hours && <p>Hours: {v.hours}</p>}
+                    {v.google_rating && <p>⭐ {v.google_rating} / 5</p>}
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
@@ -197,10 +210,17 @@ const AdminVendors = () => {
           <DialogHeader><DialogTitle className="font-serif">Add Vendor</DialogTitle></DialogHeader>
           <form onSubmit={addVendor} className="space-y-3">
             <Input placeholder="Name *" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+            <Input placeholder="Address" value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} />
+            <div className="grid grid-cols-2 gap-3">
+              <Input placeholder="Latitude" type="number" step="any" value={form.latitude} onChange={(e) => setForm({ ...form, latitude: e.target.value })} />
+              <Input placeholder="Longitude" type="number" step="any" value={form.longitude} onChange={(e) => setForm({ ...form, longitude: e.target.value })} />
+            </div>
             <Input placeholder="Category" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} />
             <Input type="email" placeholder="Email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
             <Input placeholder="Phone" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
             <Input placeholder="Website" value={form.website} onChange={(e) => setForm({ ...form, website: e.target.value })} />
+            <Input placeholder="Hours (e.g. Mon-Fri 9am-5pm)" value={form.hours} onChange={(e) => setForm({ ...form, hours: e.target.value })} />
+            <Input placeholder="Google Reviews Rating (e.g. 4.5)" type="number" step="0.1" min="0" max="5" value={form.google_rating} onChange={(e) => setForm({ ...form, google_rating: e.target.value })} />
             <Input placeholder="Notes" value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
             <Button type="submit" disabled={saving} className="w-full">{saving ? "Saving…" : "Add Vendor"}</Button>
           </form>
