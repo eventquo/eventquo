@@ -183,20 +183,50 @@ const AdminPayments = () => {
   const handleEditPayment = (p: PaymentRow) => {
     resetInvoiceForm();
     setEditingPaymentId(p.id);
-    // We don't have client_id on PaymentRow directly, but we can find it
-    // by matching from the payments query. We need client_id, so let's fetch it.
     (async () => {
       const { data } = await supabase.from("payments").select("client_id, trip_id, amount, package_type").eq("id", p.id).single();
       if (!data) return;
       setSelectedClientId(data.client_id);
-      // Reset package/addons since we can't reverse-parse them reliably
-      setInvoicePackage("");
-      setInvoiceAddons({});
-      setInvoiceCustomDesc(data.package_type || "");
-      setInvoiceCustomAmount(String(data.amount || ""));
+
+      // Reverse-parse the package_type description to restore checkboxes
+      const desc = data.package_type || "";
+      const parts = desc.split(" + ").map((s: string) => s.trim());
+      let matchedTotal = 0;
+
+      // Match package
+      for (const pkg of INVOICE_PACKAGES) {
+        if (parts.some((p: string) => p === pkg.label)) {
+          setInvoicePackage(pkg.id);
+          matchedTotal += pkg.price;
+          break;
+        }
+      }
+
+      // Match addons
+      const restoredAddons: Record<string, number> = {};
+      for (const addon of INVOICE_ADDONS) {
+        const match = parts.find((p: string) => p.startsWith(addon.label));
+        if (match) {
+          const qtyMatch = match.match(/x(\d+)$/);
+          const qty = qtyMatch ? parseInt(qtyMatch[1]) : 1;
+          restoredAddons[addon.id] = qty;
+          matchedTotal += addon.price * qty;
+        }
+      }
+      setInvoiceAddons(restoredAddons);
+
+      // Anything left over goes into custom
+      const matchedLabels = [
+        ...INVOICE_PACKAGES.filter(pkg => parts.some((p: string) => p === pkg.label)).map(pkg => pkg.label),
+        ...INVOICE_ADDONS.filter(a => parts.some((p: string) => p.startsWith(a.label))).map(a => a.label),
+      ];
+      const customParts = parts.filter((p: string) => !matchedLabels.some(ml => p.startsWith(ml)));
+      setInvoiceCustomDesc(customParts.join(" + "));
+      const remainder = (data.amount || 0) - matchedTotal;
+      setInvoiceCustomAmount(remainder > 0 ? String(remainder) : "");
+
       setInvoicePaymentMethod("etransfer");
       setShowInvoiceDialog(true);
-      // Set trip after client trips load
       if (data.trip_id) {
         setTimeout(() => setSelectedTripId(data.trip_id || ""), 500);
       }
