@@ -4,7 +4,7 @@ import { Helmet } from "react-helmet-async";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
-import { MapPin, Clock, ExternalLink, Download, Loader2, Bell, AlertTriangle, RefreshCw, Info, Paperclip, CalendarDays, Plus, ArrowDown, Check } from "lucide-react";
+import { MapPin, Clock, ExternalLink, Download, Loader2, Bell, AlertTriangle, RefreshCw, Info, Paperclip, CalendarDays, Plus, ArrowDown, Check, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { motion } from "framer-motion";
@@ -51,6 +51,14 @@ interface ItemNote {
   content: string;
   file_url: string | null;
   file_name: string | null;
+  created_at: string;
+}
+
+interface TripFile {
+  id: string;
+  file_name: string;
+  file_path: string;
+  file_size: number | null;
   created_at: string;
 }
 
@@ -194,6 +202,7 @@ const ClientTripDetail = () => {
   const [items, setItems] = useState<ItineraryItem[]>([]);
   const [tripUpdates, setTripUpdates] = useState<TripUpdate[]>([]);
   const [itemNotes, setItemNotes] = useState<Record<string, ItemNote[]>>({});
+  const [tripFiles, setTripFiles] = useState<TripFile[]>([]);
   const [generating, setGenerating] = useState(false);
 
   const countdown = useCountdown(trip?.start_date ?? null);
@@ -212,13 +221,15 @@ const ClientTripDetail = () => {
     const fetchAll = async () => {
       const { data: t } = await supabase.from("trips").select("*").eq("id", tripId).maybeSingle();
       setTrip(t as Trip | null);
-      const [{ data: i }, { data: u }] = await Promise.all([
+      const [{ data: i }, { data: u }, { data: f }] = await Promise.all([
         supabase.from("itinerary_items").select("*").eq("trip_id", tripId).order("item_date").order("sort_order"),
         supabase.from("trip_updates").select("*").eq("trip_id", tripId).order("created_at", { ascending: false }) as any,
+        supabase.from("trip_files").select("*").eq("trip_id", tripId).order("created_at", { ascending: false }),
       ]);
       const itemsData = (i as ItineraryItem[]) || [];
       setItems(itemsData);
       setTripUpdates((u as TripUpdate[]) || []);
+      setTripFiles((f as TripFile[]) || []);
 
       if (itemsData.length > 0) {
         const itemIds = itemsData.map(item => item.id);
@@ -426,6 +437,51 @@ const ClientTripDetail = () => {
                     </p>
                   </div>
                 ))}
+              </div>
+            </motion.div>
+          )}
+
+          {/* Trip Documents */}
+          {tripFiles.length > 0 && (
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.3 }}
+              className="py-10"
+            >
+              <h2 className="text-xs font-sans font-semibold tracking-[0.25em] uppercase text-accent mb-4 flex items-center gap-2">
+                <FileText className="w-4 h-4" /> Trip Documents
+              </h2>
+              <div className="space-y-2">
+                {tripFiles.map((file) => {
+                  const url = `${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/itinerary-files/${file.file_path}`;
+                  const sizeLabel = file.file_size
+                    ? file.file_size > 1048576
+                      ? `${(file.file_size / 1048576).toFixed(1)} MB`
+                      : `${Math.round(file.file_size / 1024)} KB`
+                    : null;
+                  return (
+                    <a
+                      key={file.id}
+                      href={url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center gap-3 bg-background border border-border rounded-sm p-4 hover:border-accent transition-colors group"
+                    >
+                      <FileText className="w-5 h-5 text-accent shrink-0" />
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-sans font-medium text-foreground truncate group-hover:text-accent transition-colors">
+                          {file.file_name}
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          {new Date(file.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
+                          {sizeLabel && ` · ${sizeLabel}`}
+                        </p>
+                      </div>
+                      <ExternalLink className="w-4 h-4 text-muted-foreground group-hover:text-accent transition-colors shrink-0" />
+                    </a>
+                  );
+                })}
               </div>
             </motion.div>
           )}
