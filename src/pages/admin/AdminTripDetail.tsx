@@ -695,17 +695,21 @@ const AdminTripDetail = () => {
                     {trip.end_date && ` — ${new Date(trip.end_date + 'T00:00:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}`}
                   </p>
                   {(() => {
-                    const today = new Date();
-                    today.setHours(0, 0, 0, 0);
-                    const start = new Date(trip.start_date + 'T00:00:00');
-                    const diffDays = Math.round((start.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+                    // Use UTC-based date math to avoid timezone off-by-one errors
+                    const now = new Date();
+                    const todayUTC = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+                    const [sy, sm, sd] = trip.start_date.split('-').map(Number);
+                    const startUTC = Date.UTC(sy, sm - 1, sd);
+                    const diffDays = Math.round((startUTC - todayUTC) / (1000 * 60 * 60 * 24));
                     if (diffDays > 0) {
                       return <p className="text-sm font-sans font-semibold text-accent mt-0.5">{diffDays} day{diffDays !== 1 ? 's' : ''} away</p>;
                     } else if (diffDays === 0) {
                       return <p className="text-sm font-sans font-semibold text-accent mt-0.5">Trip starts today!</p>;
                     } else {
-                      const end = trip.end_date ? new Date(trip.end_date + 'T00:00:00') : start;
-                      const endDiff = Math.ceil((end.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+                      const end = trip.end_date ? trip.end_date : trip.start_date;
+                      const [ey, em, ed] = end.split('-').map(Number);
+                      const endUTC = Date.UTC(ey, em - 1, ed);
+                      const endDiff = Math.round((endUTC - todayUTC) / (1000 * 60 * 60 * 24));
                       if (endDiff >= 0) {
                         return <p className="text-sm font-sans font-semibold text-green-600 mt-0.5">Currently on trip</p>;
                       }
