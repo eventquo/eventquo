@@ -284,6 +284,7 @@ const ClientTripDetail = () => {
   };
 
   if (!trip) return <div className="min-h-screen flex items-center justify-center text-muted-foreground">Loading…</div>;
+  if (trip.status === "draft") return <Navigate to="/my-trips" replace />;
 
   const formattedDates = trip.start_date
     ? `${new Date(trip.start_date + "T00:00:00").toLocaleDateString("en-US", { month: "long", day: "numeric" })}${trip.end_date ? ` — ${new Date(trip.end_date + "T00:00:00").toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}` : `, ${new Date(trip.start_date + "T00:00:00").getFullYear()}`}`
@@ -327,6 +328,16 @@ const ClientTripDetail = () => {
               <p className="text-white/70 flex items-center gap-2 font-sans">
                 <CalendarDays className="w-4 h-4" /> {formattedDates}
               </p>
+            )}
+            {trip.status === "editing" && (
+              <span className="inline-flex items-center gap-1.5 mt-2 px-3 py-1 bg-amber-500/20 border border-amber-400/30 text-amber-200 font-sans text-xs font-semibold tracking-widest uppercase rounded-full">
+                Being Updated
+              </span>
+            )}
+            {trip.status === "complete" && (
+              <span className="inline-flex items-center gap-1.5 mt-2 px-3 py-1 bg-green-500/20 border border-green-400/30 text-green-200 font-sans text-xs font-semibold tracking-widest uppercase rounded-full">
+                <Check className="w-3 h-3" /> Complete
+              </span>
             )}
 
             {/* Countdown */}
