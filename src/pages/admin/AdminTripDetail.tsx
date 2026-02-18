@@ -158,9 +158,58 @@ const AdminTripDetail = () => {
   }
   const [tripPayments, setTripPayments] = useState<PaymentRow[]>([]);
   const [showInvoiceDialog, setShowInvoiceDialog] = useState(false);
-  const [invoiceForm, setInvoiceForm] = useState({ description: "", amount: "", payment_method: "etransfer" as "etransfer" | "credit_card" });
+  const [invoicePackage, setInvoicePackage] = useState("");
+  const [invoiceAddons, setInvoiceAddons] = useState<Record<string, number>>({});
+  const [invoiceCustomDesc, setInvoiceCustomDesc] = useState("");
+  const [invoiceCustomAmount, setInvoiceCustomAmount] = useState("");
+  const [invoicePaymentMethod, setInvoicePaymentMethod] = useState<"etransfer" | "credit_card">("etransfer");
   const [creatingInvoice, setCreatingInvoice] = useState(false);
   const [markingPaid, setMarkingPaid] = useState<string | null>(null);
+
+  const INVOICE_PACKAGES = [
+    { id: "package-1", label: "Package 1: Custom Itinerary", price: 350 },
+    { id: "package-2", label: "Package 2: Done-For-You", price: 500 },
+    { id: "package-3", label: "Package 3: Big Bang Concierge", price: 750 },
+  ];
+  const INVOICE_ADDONS = [
+    { id: "accommodation", label: "Accommodation Sourcing", price: 300, hasQty: false },
+    { id: "transportation", label: "Transportation Sourcing", price: 300, hasQty: false },
+    { id: "extra_days", label: "Extra Days", price: 95, hasQty: true, unit: "/day" },
+    { id: "extra_people", label: "Extra People", price: 15, hasQty: true, unit: "/guest" },
+  ];
+
+  const invoiceTotal = (() => {
+    let total = 0;
+    const pkg = INVOICE_PACKAGES.find(p => p.id === invoicePackage);
+    if (pkg) total += pkg.price;
+    for (const addon of INVOICE_ADDONS) {
+      if (addon.id in invoiceAddons) total += addon.price * (invoiceAddons[addon.id] || 1);
+    }
+    if (invoiceCustomAmount) total += parseFloat(invoiceCustomAmount) || 0;
+    return total;
+  })();
+
+  const invoiceDescription = (() => {
+    const parts: string[] = [];
+    const pkg = INVOICE_PACKAGES.find(p => p.id === invoicePackage);
+    if (pkg) parts.push(pkg.label);
+    for (const addon of INVOICE_ADDONS) {
+      if (addon.id in invoiceAddons) {
+        const qty = invoiceAddons[addon.id] || 1;
+        parts.push(`${addon.label}${qty > 1 ? ` x${qty}` : ""}`);
+      }
+    }
+    if (invoiceCustomDesc.trim()) parts.push(invoiceCustomDesc.trim());
+    return parts.join(" + ");
+  })();
+
+  const resetInvoiceForm = () => {
+    setInvoicePackage("");
+    setInvoiceAddons({});
+    setInvoiceCustomDesc("");
+    setInvoiceCustomAmount("");
+    setInvoicePaymentMethod("etransfer");
+  };
 
   // Trip files
   interface TripFile {
@@ -1368,7 +1417,7 @@ const AdminTripDetail = () => {
           <h2 className="text-lg font-serif font-medium text-foreground flex items-center gap-2">
             <DollarSign className="w-5 h-5 text-accent" /> Payments & Receipts
           </h2>
-          <Button size="sm" onClick={() => { setInvoiceForm({ description: "", amount: "", payment_method: "etransfer" }); setShowInvoiceDialog(true); }} className="gap-2">
+          <Button size="sm" onClick={() => { resetInvoiceForm(); setShowInvoiceDialog(true); }} className="gap-2">
             <Plus className="w-4 h-4" /> Create Invoice
           </Button>
         </div>
@@ -1439,109 +1488,104 @@ const AdminTripDetail = () => {
 
       {/* Create Invoice Dialog */}
       <Dialog open={showInvoiceDialog} onOpenChange={setShowInvoiceDialog}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="sm:max-w-lg max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="font-serif text-xl">Create Invoice</DialogTitle>
-            <p className="text-sm text-muted-foreground mt-1">Create a manual invoice for this trip.</p>
+            <p className="text-sm text-muted-foreground mt-1">Select a package and/or add-ons to build the invoice.</p>
           </DialogHeader>
-          <form onSubmit={async (e) => {
-            e.preventDefault();
-            if (!trip || !invoiceForm.amount || !invoiceForm.description.trim()) return;
-            setCreatingInvoice(true);
-            const amount = parseFloat(invoiceForm.amount);
 
-            if (invoiceForm.payment_method === "credit_card") {
-              // Charge via Stripe card on file
-              if (!cardInfo?.has_card) {
-                toast.error("No Stripe card on file. Save a card first.");
-                setCreatingInvoice(false);
-                return;
-              }
-              try {
-                const { data, error } = await supabase.functions.invoke("charge-addon", {
-                  body: {
-                    client_id: trip.client_id,
-                    trip_id: trip.id,
-                    addons: [{ id: "__custom", quantity: 1, custom_amount: Math.round(amount * 100), custom_label: invoiceForm.description.trim() }],
-                  },
-                });
-                if (error) throw error;
-                if (data?.error) throw new Error(data.error);
-                toast.success(`Charged $${amount.toFixed(2)} CAD to card`);
-              } catch (err: any) {
-                toast.error(err.message || "Failed to charge card");
-                setCreatingInvoice(false);
-                return;
-              }
-            } else {
-              // eTransfer — create pending payment record
-              const { error } = await supabase.from("payments").insert({
-                client_id: trip.client_id,
-                trip_id: trip.id,
-                amount,
-                currency: "cad",
-                status: "pending" as any,
-                package_type: invoiceForm.description.trim(),
-              });
-              if (error) {
-                toast.error("Failed to create invoice");
-                setCreatingInvoice(false);
-                return;
-              }
-              toast.success("Invoice created — mark as paid when eTransfer is received");
-            }
+          <div className="space-y-5 mt-2">
+            {/* Package Selection */}
+            <div>
+              <label className="text-xs font-sans font-semibold tracking-widest uppercase text-muted-foreground mb-2 block">Package (optional)</label>
+              <div className="space-y-2">
+                {INVOICE_PACKAGES.map((pkg) => {
+                  const isSelected = invoicePackage === pkg.id;
+                  return (
+                    <button
+                      key={pkg.id}
+                      type="button"
+                      onClick={() => setInvoicePackage(isSelected ? "" : pkg.id)}
+                      className={`w-full text-left p-4 rounded-sm border-2 transition-all ${
+                        isSelected ? "border-accent bg-accent/5" : "border-border hover:border-accent/40"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="font-sans font-semibold text-foreground">{pkg.label}</span>
+                        <div className="flex items-center gap-2">
+                          <span className="text-sm font-semibold text-accent">${pkg.price} CAD</span>
+                          {isSelected && <Check className="w-4 h-4 text-accent" />}
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
 
-            setCreatingInvoice(false);
-            setShowInvoiceDialog(false);
-            fetchData();
-          }} className="space-y-4 mt-2">
+            {/* Add-ons Selection */}
             <div>
-              <label className="text-xs font-sans text-muted-foreground mb-1 block">Description / Package *</label>
-              <select
-                value={invoiceForm.description}
-                onChange={(e) => {
-                  const val = e.target.value;
-                  setInvoiceForm({ ...invoiceForm, description: val });
-                  // Auto-fill amount for known packages
-                  const priceMap: Record<string, string> = {
-                    "Package 1: Custom Itinerary": "345",
-                    "Package 2: Done-For-You": "645",
-                    "Package 3: Big Bang Concierge": "945",
-                    "Accommodation Sourcing": "300",
-                    "Transportation Sourcing": "300",
-                  };
-                  if (priceMap[val]) setInvoiceForm((prev) => ({ ...prev, description: val, amount: priceMap[val] }));
-                }}
-                className="w-full px-3 py-2 border border-input rounded-md text-sm bg-background"
-              >
-                <option value="">Select or type custom…</option>
-                <option value="Package 1: Custom Itinerary">Package 1: Custom Itinerary — $345</option>
-                <option value="Package 2: Done-For-You">Package 2: Done-For-You — $645</option>
-                <option value="Package 3: Big Bang Concierge">Package 3: Big Bang Concierge — $945</option>
-                <option value="Accommodation Sourcing">Accommodation Sourcing — $300</option>
-                <option value="Transportation Sourcing">Transportation Sourcing — $300</option>
-                <option value="__custom">Custom Description…</option>
-              </select>
-              {invoiceForm.description === "__custom" && (
-                <Input
-                  placeholder="Custom description"
-                  className="mt-2"
-                  onChange={(e) => setInvoiceForm({ ...invoiceForm, description: e.target.value })}
-                />
-              )}
+              <label className="text-xs font-sans font-semibold tracking-widest uppercase text-muted-foreground mb-2 block">Add-ons (optional)</label>
+              <div className="space-y-2">
+                {INVOICE_ADDONS.map((addon) => {
+                  const isSelected = addon.id in invoiceAddons;
+                  const qty = invoiceAddons[addon.id] || 1;
+                  return (
+                    <div key={addon.id}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setInvoiceAddons((prev) => {
+                            const copy = { ...prev };
+                            if (addon.id in copy) { delete copy[addon.id]; } else { copy[addon.id] = 1; }
+                            return copy;
+                          });
+                        }}
+                        className={`w-full text-left p-4 rounded-sm border-2 transition-all ${
+                          isSelected ? "border-accent bg-accent/5" : "border-border hover:border-accent/40"
+                        }`}
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className="font-sans font-semibold text-foreground">{addon.label}</span>
+                          <div className="flex items-center gap-2">
+                            <span className="text-sm font-semibold text-accent">${addon.price} CAD{addon.hasQty ? addon.unit : ""}</span>
+                            {isSelected && <Check className="w-4 h-4 text-accent" />}
+                          </div>
+                        </div>
+                      </button>
+                      {isSelected && addon.hasQty && (
+                        <div className="flex items-center gap-3 mt-2 ml-4">
+                          <label className="text-xs font-sans text-muted-foreground">Qty:</label>
+                          <button type="button" onClick={() => setInvoiceAddons((p) => ({ ...p, [addon.id]: Math.max(1, qty - 1) }))} className="w-7 h-7 rounded border border-border flex items-center justify-center text-sm hover:bg-muted">−</button>
+                          <span className="text-sm font-semibold w-6 text-center">{qty}</span>
+                          <button type="button" onClick={() => setInvoiceAddons((p) => ({ ...p, [addon.id]: qty + 1 }))} className="w-7 h-7 rounded border border-border flex items-center justify-center text-sm hover:bg-muted">+</button>
+                          <span className="text-xs text-muted-foreground ml-auto">${addon.price * qty} CAD</span>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
             </div>
+
+            {/* Custom Line Item */}
             <div>
-              <label className="text-xs font-sans text-muted-foreground mb-1 block">Amount (CAD) *</label>
-              <Input type="number" step="0.01" min="0.50" required placeholder="0.00" value={invoiceForm.amount} onChange={(e) => setInvoiceForm({ ...invoiceForm, amount: e.target.value })} />
+              <label className="text-xs font-sans font-semibold tracking-widest uppercase text-muted-foreground mb-2 block">Custom Line Item (optional)</label>
+              <div className="grid grid-cols-3 gap-2">
+                <Input placeholder="Description" value={invoiceCustomDesc} onChange={(e) => setInvoiceCustomDesc(e.target.value)} className="col-span-2 text-sm" />
+                <Input type="number" step="0.01" min="0" placeholder="$ Amount" value={invoiceCustomAmount} onChange={(e) => setInvoiceCustomAmount(e.target.value)} className="text-sm" />
+              </div>
             </div>
+
+            {/* Payment Method */}
             <div>
-              <label className="text-xs font-sans text-muted-foreground mb-2 block">Payment Method *</label>
+              <label className="text-xs font-sans font-semibold tracking-widest uppercase text-muted-foreground mb-2 block">Payment Method</label>
               <div className="grid grid-cols-2 gap-3">
                 <button
                   type="button"
-                  onClick={() => setInvoiceForm({ ...invoiceForm, payment_method: "etransfer" })}
+                  onClick={() => setInvoicePaymentMethod("etransfer")}
                   className={`p-4 rounded-sm border-2 text-left transition-all ${
-                    invoiceForm.payment_method === "etransfer" ? "border-accent bg-accent/5" : "border-border hover:border-accent/40"
+                    invoicePaymentMethod === "etransfer" ? "border-accent bg-accent/5" : "border-border hover:border-accent/40"
                   }`}
                 >
                   <DollarSign className="w-5 h-5 text-accent mb-1" />
@@ -1550,9 +1594,9 @@ const AdminTripDetail = () => {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setInvoiceForm({ ...invoiceForm, payment_method: "credit_card" })}
+                  onClick={() => setInvoicePaymentMethod("credit_card")}
                   className={`p-4 rounded-sm border-2 text-left transition-all ${
-                    invoiceForm.payment_method === "credit_card" ? "border-accent bg-accent/5" : "border-border hover:border-accent/40"
+                    invoicePaymentMethod === "credit_card" ? "border-accent bg-accent/5" : "border-border hover:border-accent/40"
                   }`}
                 >
                   <CreditCard className="w-5 h-5 text-accent mb-1" />
@@ -1560,19 +1604,74 @@ const AdminTripDetail = () => {
                   <p className="text-xs text-muted-foreground mt-0.5">Charge card on file</p>
                 </button>
               </div>
-              {invoiceForm.payment_method === "credit_card" && !cardInfo?.has_card && (
+              {invoicePaymentMethod === "credit_card" && !cardInfo?.has_card && (
                 <p className="text-xs text-destructive mt-2">⚠️ No Stripe card on file. Save a card first.</p>
               )}
             </div>
-            <Button
-              type="submit"
-              disabled={creatingInvoice || !invoiceForm.description.trim() || invoiceForm.description === "__custom" || !invoiceForm.amount || (invoiceForm.payment_method === "credit_card" && !cardInfo?.has_card)}
-              className="w-full bg-accent text-accent-foreground hover:bg-accent/90 font-sans font-semibold text-xs tracking-widest uppercase gap-2"
-            >
-              {creatingInvoice ? <Loader2 className="w-4 h-4 animate-spin" /> : invoiceForm.payment_method === "credit_card" ? <CreditCard className="w-4 h-4" /> : <DollarSign className="w-4 h-4" />}
-              {creatingInvoice ? "Processing…" : invoiceForm.payment_method === "credit_card" ? `Charge $${invoiceForm.amount || "0"} CAD` : `Create Invoice — $${invoiceForm.amount || "0"} CAD`}
-            </Button>
-          </form>
+
+            {/* Total & Submit */}
+            {invoiceTotal > 0 && (
+              <div className="pt-4 border-t border-border">
+                <div className="flex items-center justify-between mb-1">
+                  <span className="text-sm font-sans font-semibold text-foreground">Total</span>
+                  <span className="text-lg font-semibold text-accent">${invoiceTotal.toFixed(2)} CAD</span>
+                </div>
+                <p className="text-xs text-muted-foreground mb-4 truncate">{invoiceDescription}</p>
+                {invoicePaymentMethod === "credit_card" && cardInfo?.has_card && (
+                  <p className="text-xs text-muted-foreground mb-3">Charging {cardInfo.brand?.toUpperCase()} •••• {cardInfo.last4}</p>
+                )}
+                <Button
+                  disabled={creatingInvoice || invoiceTotal <= 0 || (invoicePaymentMethod === "credit_card" && !cardInfo?.has_card)}
+                  onClick={async () => {
+                    if (!trip) return;
+                    setCreatingInvoice(true);
+
+                    if (invoicePaymentMethod === "credit_card") {
+                      try {
+                        const { data, error } = await supabase.functions.invoke("charge-addon", {
+                          body: {
+                            client_id: trip.client_id,
+                            trip_id: trip.id,
+                            addons: [{ id: "__custom", quantity: 1, custom_amount: Math.round(invoiceTotal * 100), custom_label: invoiceDescription }],
+                          },
+                        });
+                        if (error) throw error;
+                        if (data?.error) throw new Error(data.error);
+                        toast.success(`Charged $${invoiceTotal.toFixed(2)} CAD to card`);
+                      } catch (err: any) {
+                        toast.error(err.message || "Failed to charge card");
+                        setCreatingInvoice(false);
+                        return;
+                      }
+                    } else {
+                      const { error } = await supabase.from("payments").insert({
+                        client_id: trip.client_id,
+                        trip_id: trip.id,
+                        amount: invoiceTotal,
+                        currency: "cad",
+                        status: "pending" as any,
+                        package_type: invoiceDescription,
+                      });
+                      if (error) {
+                        toast.error("Failed to create invoice");
+                        setCreatingInvoice(false);
+                        return;
+                      }
+                      toast.success("Invoice created — mark as paid when eTransfer is received");
+                    }
+
+                    setCreatingInvoice(false);
+                    setShowInvoiceDialog(false);
+                    fetchData();
+                  }}
+                  className="w-full bg-accent text-accent-foreground hover:bg-accent/90 font-sans font-semibold text-xs tracking-widest uppercase gap-2"
+                >
+                  {creatingInvoice ? <Loader2 className="w-4 h-4 animate-spin" /> : invoicePaymentMethod === "credit_card" ? <CreditCard className="w-4 h-4" /> : <DollarSign className="w-4 h-4" />}
+                  {creatingInvoice ? "Processing…" : invoicePaymentMethod === "credit_card" ? `Charge $${invoiceTotal.toFixed(2)} CAD` : `Create Invoice — $${invoiceTotal.toFixed(2)} CAD`}
+                </Button>
+              </div>
+            )}
+          </div>
         </DialogContent>
       </Dialog>
 
