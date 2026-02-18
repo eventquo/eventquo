@@ -698,7 +698,7 @@ const AdminTripDetail = () => {
                     const today = new Date();
                     today.setHours(0, 0, 0, 0);
                     const start = new Date(trip.start_date + 'T00:00:00');
-                    const diffDays = Math.ceil((start.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+                    const diffDays = Math.round((start.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
                     if (diffDays > 0) {
                       return <p className="text-sm font-sans font-semibold text-accent mt-0.5">{diffDays} day{diffDays !== 1 ? 's' : ''} away</p>;
                     } else if (diffDays === 0) {
