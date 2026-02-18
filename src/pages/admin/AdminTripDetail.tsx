@@ -795,41 +795,6 @@ const AdminTripDetail = () => {
             >
               <Trash2 className="w-4 h-4" /> Delete
             </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={generatingPdf}
-              onClick={async () => {
-                setGeneratingPdf(true);
-                // Open window synchronously to avoid popup blocker
-                const printWindow = window.open("", "_blank");
-                if (printWindow) {
-                  printWindow.document.write("<html><body><p style='font-family:sans-serif;padding:40px;color:#666'>Generating PDF…</p></body></html>");
-                }
-                try {
-                  const { data, error } = await supabase.functions.invoke("generate-itinerary-pdf", { body: { tripId: trip.id } });
-                  if (error) throw error;
-                  const html = data.html || atob(data.pdf);
-                  if (printWindow) {
-                    printWindow.document.open();
-                    printWindow.document.write(html);
-                    printWindow.document.close();
-                    setTimeout(() => printWindow.print(), 500);
-                  }
-                } catch (e: any) {
-                  toast.error(e.message || "Failed to generate PDF");
-                  if (printWindow) {
-                    printWindow.document.open();
-                    printWindow.document.write("<html><body><p style='font-family:sans-serif;padding:40px;color:red'>Failed to generate PDF.</p></body></html>");
-                    printWindow.document.close();
-                  }
-                }
-                setGeneratingPdf(false);
-              }}
-              className="gap-2"
-            >
-              {generatingPdf ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />} PDF
-            </Button>
           </div>
         </div>
 
@@ -1243,9 +1208,45 @@ const AdminTripDetail = () => {
           <h2 className="text-sm font-sans font-semibold tracking-widest uppercase text-foreground flex items-center gap-2">
             <Calendar className="w-4 h-4 text-accent" /> Itinerary
           </h2>
-          <Button size="sm" onClick={() => { setForm(emptyForm); setShowAdd(true); }} className="gap-2">
-            <Plus className="w-4 h-4" /> Add Item
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={generatingPdf}
+              onClick={async () => {
+                setGeneratingPdf(true);
+                const printWindow = window.open("", "_blank");
+                if (printWindow) {
+                  printWindow.document.write("<html><body><p style='font-family:sans-serif;padding:40px;color:#666'>Generating PDF…</p></body></html>");
+                }
+                try {
+                  const { data, error } = await supabase.functions.invoke("generate-itinerary-pdf", { body: { tripId: trip!.id } });
+                  if (error) throw error;
+                  const html = data.html || atob(data.pdf);
+                  if (printWindow) {
+                    printWindow.document.open();
+                    printWindow.document.write(html);
+                    printWindow.document.close();
+                    setTimeout(() => printWindow.print(), 500);
+                  }
+                } catch (e: any) {
+                  toast.error(e.message || "Failed to generate PDF");
+                  if (printWindow) {
+                    printWindow.document.open();
+                    printWindow.document.write("<html><body><p style='font-family:sans-serif;padding:40px;color:red'>Failed to generate PDF.</p></body></html>");
+                    printWindow.document.close();
+                  }
+                }
+                setGeneratingPdf(false);
+              }}
+              className="gap-2"
+            >
+              {generatingPdf ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />} PDF
+            </Button>
+            <Button size="sm" onClick={() => { setForm(emptyForm); setShowAdd(true); }} className="gap-2">
+              <Plus className="w-4 h-4" /> Add Item
+            </Button>
+          </div>
         </div>
 
       {items.length === 0 ? (
