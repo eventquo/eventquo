@@ -798,40 +798,6 @@ const AdminTripDetail = () => {
         </div>
       </div>
 
-      {/* Trip Updates Section */}
-      <div className="bg-background border border-border rounded-sm p-6 mb-6">
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-sm font-sans font-semibold tracking-widest uppercase text-foreground flex items-center gap-2">
-            <Bell className="w-4 h-4 text-accent" /> Trip Updates
-          </h2>
-          <Button size="sm" variant="outline" onClick={() => setShowAddUpdate(true)} className="gap-2">
-            <Plus className="w-4 h-4" /> Add Update
-          </Button>
-        </div>
-        <p className="text-xs text-muted-foreground mb-4">Updates posted here are visible to the client on their trip page.</p>
-        {tripUpdates.length === 0 ? (
-          <p className="text-muted-foreground text-sm">No updates yet.</p>
-        ) : (
-          <div className="space-y-3">
-            {tripUpdates.map((u) => (
-              <div key={u.id} className="bg-muted/30 border border-border rounded-sm p-4">
-                <div className="flex items-start justify-between">
-                  <div>
-                    <h4 className="font-sans font-medium text-foreground">{u.title}</h4>
-                    {u.content && <p className="text-sm text-muted-foreground mt-1">{u.content}</p>}
-                    <p className="text-xs text-muted-foreground mt-2">
-                      {new Date(u.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" })}
-                    </p>
-                  </div>
-                  <button onClick={() => deleteTripUpdate(u.id)} className="text-muted-foreground hover:text-destructive transition-colors">
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
 
 
       {/* Add-on Charge Dialog */}
@@ -1190,7 +1156,6 @@ const AdminTripDetail = () => {
       )}
       </div>
 
-
       {/* Trip Files Section */}
       <div className="mt-10 bg-background border border-border rounded-sm p-6">
         <div className="flex items-center justify-between mb-4">
@@ -1240,6 +1205,41 @@ const AdminTripDetail = () => {
                 </div>
               );
             })}
+          </div>
+        )}
+      </div>
+
+      {/* Trip Updates Section */}
+      <div className="mt-10 bg-background border border-border rounded-sm p-6">
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="text-sm font-sans font-semibold tracking-widest uppercase text-foreground flex items-center gap-2">
+            <Bell className="w-4 h-4 text-accent" /> Trip Updates
+          </h2>
+          <Button size="sm" variant="outline" onClick={() => setShowAddUpdate(true)} className="gap-2">
+            <Plus className="w-4 h-4" /> Add Update
+          </Button>
+        </div>
+        <p className="text-xs text-muted-foreground mb-4">Updates posted here are visible to the client on their trip page.</p>
+        {tripUpdates.length === 0 ? (
+          <p className="text-muted-foreground text-sm">No updates yet.</p>
+        ) : (
+          <div className="space-y-3">
+            {tripUpdates.map((u) => (
+              <div key={u.id} className="bg-muted/30 border border-border rounded-sm p-4">
+                <div className="flex items-start justify-between">
+                  <div>
+                    <h4 className="font-sans font-medium text-foreground">{u.title}</h4>
+                    {u.content && <p className="text-sm text-muted-foreground mt-1">{u.content}</p>}
+                    <p className="text-xs text-muted-foreground mt-2">
+                      {new Date(u.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" })}
+                    </p>
+                  </div>
+                  <button onClick={() => deleteTripUpdate(u.id)} className="text-muted-foreground hover:text-destructive transition-colors">
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+            ))}
           </div>
         )}
       </div>
