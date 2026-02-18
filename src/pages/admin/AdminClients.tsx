@@ -14,6 +14,7 @@ interface Client {
   phone: string | null;
   created_at: string;
   client_type: string;
+  is_read: boolean;
 }
 
 const TYPE_LABELS: Record<string, string> = {
@@ -36,7 +37,7 @@ const AdminClients = () => {
     setLoading(true);
     const { data } = await supabase
       .from("clients")
-      .select("id, first_name, last_name, email, phone, created_at, client_type")
+      .select("id, first_name, last_name, email, phone, created_at, client_type, is_read")
       .order("created_at", { ascending: false });
     setClients((data as Client[]) || []);
     setLoading(false);
@@ -114,9 +115,10 @@ const AdminClients = () => {
             </thead>
             <tbody>
               {filtered.map((c) => (
-                <tr key={c.id} className="border-b border-border last:border-0 hover:bg-muted/50 transition-colors">
+                <tr key={c.id} className={`border-b border-border last:border-0 hover:bg-muted/50 transition-colors ${!c.is_read ? "bg-accent/5" : ""}`}>
                   <td className="px-4 py-3">
-                    <Link to={`/admin/clients/${c.id}`} className="font-sans font-medium text-foreground hover:text-accent transition-colors">
+                    <Link to={`/admin/clients/${c.id}`} className="font-sans font-medium text-foreground hover:text-accent transition-colors flex items-center gap-2">
+                      {!c.is_read && <span className="w-2 h-2 rounded-full bg-accent shrink-0" />}
                       {c.first_name} {c.last_name}
                     </Link>
                   </td>
