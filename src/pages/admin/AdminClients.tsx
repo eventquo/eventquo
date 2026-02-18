@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
+import { formatPhone } from "@/lib/utils";
 import { Plus, Search, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -128,7 +129,7 @@ const AdminClients = () => {
                     </span>
                   </td>
                   <td className="px-4 py-3 text-muted-foreground hidden md:table-cell">{c.email || "—"}</td>
-                  <td className="px-4 py-3 text-muted-foreground hidden md:table-cell">{c.phone || "—"}</td>
+                  <td className="px-4 py-3 text-muted-foreground hidden md:table-cell">{formatPhone(c.phone)}</td>
                   <td className="px-2 py-3">
                     <button onClick={() => deleteClient(c.id)} className="text-muted-foreground hover:text-destructive transition-colors">
                       <Trash2 className="w-4 h-4" />

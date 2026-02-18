@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { formatPhone } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -862,7 +863,7 @@ const AdminTripDetail = () => {
                 )}
                 {clientInfo.phone && (
                   <a href={`tel:${clientInfo.phone}`} className="text-sm text-muted-foreground hover:text-foreground flex items-center gap-1.5 mt-0.5">
-                    <Phone className="w-3.5 h-3.5" /> {clientInfo.phone}
+                    <Phone className="w-3.5 h-3.5" /> {formatPhone(clientInfo.phone)}
                   </a>
                 )}
               </div>
