@@ -19,7 +19,7 @@ interface PaymentRow {
   created_at: string;
   trip_id: string | null;
   client_id: string;
-  clients: { first_name: string; last_name: string } | null;
+  clients: { first_name: string; last_name: string; stripe_customer_id: string | null } | null;
   trips: { name: string } | null;
 }
 
@@ -76,7 +76,7 @@ const AdminPayments = () => {
     setLoading(true);
     const { data } = await supabase
       .from("payments")
-      .select("id, amount, currency, status, package_type, stripe_session_id, created_at, trip_id, client_id, clients(first_name, last_name), trips(name)")
+      .select("id, amount, currency, status, package_type, stripe_session_id, created_at, trip_id, client_id, clients(first_name, last_name, stripe_customer_id), trips(name)")
       .order("created_at", { ascending: false });
     setPayments((data as any[]) || []);
     setLoading(false);
@@ -350,6 +350,7 @@ const AdminPayments = () => {
                             {markingPaid === p.id ? <Loader2 className="w-3 h-3 animate-spin" /> : <CheckCircle2 className="w-3 h-3" />}
                             Mark Paid
                           </Button>
+                          {p.clients?.stripe_customer_id && (
                           <Button
                             size="sm"
                             variant="default"
@@ -360,6 +361,7 @@ const AdminPayments = () => {
                             {chargingCardFor === p.id ? <Loader2 className="w-3 h-3 animate-spin" /> : <CreditCard className="w-3 h-3" />}
                             Run Card
                           </Button>
+                          )}
                         </>
                       )}
                       <button onClick={() => deletePayment(p.id)} className="text-muted-foreground hover:text-destructive transition-colors">
