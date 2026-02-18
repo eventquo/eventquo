@@ -257,18 +257,28 @@ const ClientTripDetail = () => {
 
   const downloadPdf = async () => {
     setGenerating(true);
+    // Open window synchronously to avoid popup blocker
+    const printWindow = window.open("", "_blank");
+    if (printWindow) {
+      printWindow.document.write("<html><body><p style='font-family:sans-serif;padding:40px;color:#666'>Generating your itinerary PDF…</p></body></html>");
+    }
     try {
       const { data, error } = await supabase.functions.invoke("generate-itinerary-pdf", { body: { tripId } });
       if (error) throw error;
       const html = data.html || atob(data.pdf);
-      const printWindow = window.open("", "_blank");
       if (printWindow) {
+        printWindow.document.open();
         printWindow.document.write(html);
         printWindow.document.close();
         setTimeout(() => printWindow.print(), 500);
       }
     } catch (e) {
       console.error("PDF generation failed:", e);
+      if (printWindow) {
+        printWindow.document.open();
+        printWindow.document.write("<html><body><p style='font-family:sans-serif;padding:40px;color:red'>Failed to generate PDF. Please try again.</p></body></html>");
+        printWindow.document.close();
+      }
     }
     setGenerating(false);
   };
