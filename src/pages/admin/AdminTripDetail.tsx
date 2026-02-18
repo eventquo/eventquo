@@ -1422,19 +1422,7 @@ const AdminTripDetail = () => {
                       )}
 
                       {/* Bottom actions row */}
-                      <div className="flex justify-between items-center px-4 pb-3">
-                        <button
-                          onClick={() => toggleItemComms(item.id)}
-                          className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-accent transition-colors"
-                        >
-                          <MessageSquare className="w-3.5 h-3.5" />
-                          <span>Add a Comment</span>
-                          {(itemCommCounts[item.id] || 0) > 0 && (
-                            <span className="bg-accent/10 text-accent text-[10px] font-semibold px-1.5 py-0.5 rounded-full">
-                              {itemCommCounts[item.id]}
-                            </span>
-                          )}
-                        </button>
+                      <div className="flex justify-end items-center px-4 pb-3">
                         <button
                           onClick={() => { setShowAddNoteForItem(showAddNoteForItem === item.id ? null : item.id); setNoteForm({ note_type: "general", content: "" }); setNoteFile(null); }}
                           className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-accent transition-colors"
@@ -1443,34 +1431,6 @@ const AdminTripDetail = () => {
                           <span>Add Note</span>
                         </button>
                       </div>
-
-                      {/* Item communications */}
-                      {isExpanded && (
-                        <div className="border-t border-border p-4 bg-muted/30">
-                          <div className="flex items-center justify-between mb-3">
-                            <h4 className="text-xs font-sans font-semibold tracking-widest uppercase text-muted-foreground">Communications & Notes</h4>
-                            <Button size="sm" variant="outline" onClick={() => setShowAddComm(true)} className="gap-1 text-xs">
-                              <Plus className="w-3 h-3" /> Add
-                            </Button>
-                          </div>
-                          {itemComms.length === 0 ? (
-                            <p className="text-sm text-muted-foreground">No communications logged for this item.</p>
-                          ) : (
-                            <div className="space-y-2">
-                              {itemComms.map((c) => (
-                                <div key={c.id} className="bg-background border border-border rounded-sm p-3">
-                                  <div className="flex items-center gap-2 text-xs text-muted-foreground mb-1">
-                                    <span className="font-semibold uppercase tracking-widest">{c.comm_type}</span>
-                                    <span>{new Date(c.comm_date).toLocaleDateString()}</span>
-                                  </div>
-                                  {c.subject && <p className="font-sans font-medium text-sm text-foreground">{c.subject}</p>}
-                                  {c.notes && <p className="text-sm text-muted-foreground mt-1">{c.notes}</p>}
-                                </div>
-                              ))}
-                            </div>
-                          )}
-                        </div>
-                      )}
                     </div>
                   );
                 })}
