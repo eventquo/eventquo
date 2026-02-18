@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { ArrowLeft, Plus, MapPin, Clock, Trash2, ExternalLink, Pencil, MessageSquare, ChevronDown, ChevronUp, Loader2, Send, Bell, AlertTriangle, Info, RefreshCw, Paperclip, FileText, X, CreditCard, Percent, CheckCircle2, DollarSign, Download, Calendar, User, Mail, Phone, ShoppingBag, Check } from "lucide-react";
+import { ArrowLeft, Plus, MapPin, Clock, Trash2, ExternalLink, Pencil, MessageSquare, ChevronDown, ChevronUp, Loader2, Send, Bell, AlertTriangle, Info, RefreshCw, Paperclip, FileText, X, CreditCard, Percent, CheckCircle2, DollarSign, Download, Calendar, User, Mail, Phone, ShoppingBag, Check, Eye, EyeOff } from "lucide-react";
 import { toast } from "sonner";
 
 interface Trip {
@@ -139,6 +139,12 @@ const AdminTripDetail = () => {
   const [showAddonDialog, setShowAddonDialog] = useState(false);
   const [selectedAddons, setSelectedAddons] = useState<Record<string, number>>({});
   const [chargingAddon, setChargingAddon] = useState(false);
+
+  // Manual card on file (for vendor bookings)
+  const [showManualCard, setShowManualCard] = useState(false);
+  const [showManualCardNumbers, setShowManualCardNumbers] = useState(false);
+  const [manualCardForm, setManualCardForm] = useState({ card_holder_name: "", card_number: "", card_expiry: "", card_cvv: "" });
+  const [savingManualCard, setSavingManualCard] = useState(false);
 
   // Trip files
   interface TripFile {
@@ -377,13 +383,23 @@ const AdminTripDetail = () => {
     const oldStatus = trip?.status;
     await supabase.from("trips").update({ status: newStatus as any }).eq("id", tripId!);
     
+    // Auto-purge manual card data when trip completes
+    if (newStatus === "complete") {
+      await supabase.from("trips").update({
+        card_holder_name: null,
+        card_number_encrypted: null,
+        card_expiry: null,
+        card_cvv_encrypted: null,
+      } as any).eq("id", tripId!);
+    }
+
     // Send email when changing to "complete" from draft or editing
     if (newStatus === "complete" && (oldStatus === "draft" || oldStatus === "editing")) {
       try {
         await supabase.functions.invoke("notify-itinerary-complete", {
           body: { trip_id: tripId },
         });
-        toast.success("Client notified by email");
+        toast.success("Client notified by email — card details purged");
       } catch (e) {
         console.error("Failed to send notification:", e);
         toast.error("Status updated but email notification failed");
@@ -948,6 +964,109 @@ const AdminTripDetail = () => {
               </Button>
             </div>
           )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Manual Card on File (Vendor Bookings) */}
+      <div className="bg-background border border-border rounded-sm p-6 mb-6">
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="text-sm font-sans font-semibold tracking-widest uppercase text-foreground flex items-center gap-2">
+            <CreditCard className="w-4 h-4 text-accent" /> Client Card (Vendor Bookings)
+          </h2>
+          <div className="flex gap-2">
+            {(trip as any).card_number_encrypted && (
+              <>
+                <Button variant="outline" size="sm" onClick={() => setShowManualCardNumbers(!showManualCardNumbers)} className="gap-2">
+                  {showManualCardNumbers ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  {showManualCardNumbers ? "Hide" : "Show"}
+                </Button>
+                <Button variant="outline" size="sm" className="gap-2 text-destructive hover:text-destructive" onClick={async () => {
+                  await supabase.from("trips").update({
+                    card_holder_name: null,
+                    card_number_encrypted: null,
+                    card_expiry: null,
+                    card_cvv_encrypted: null,
+                  } as any).eq("id", tripId!);
+                  toast.success("Card details deleted");
+                  fetchData();
+                }}>
+                  <Trash2 className="w-4 h-4" /> Delete
+                </Button>
+              </>
+            )}
+            <Button variant="outline" size="sm" onClick={() => {
+              setManualCardForm({
+                card_holder_name: (trip as any).card_holder_name || "",
+                card_number: (trip as any).card_number_encrypted || "",
+                card_expiry: (trip as any).card_expiry || "",
+                card_cvv: (trip as any).card_cvv_encrypted || "",
+              });
+              setShowManualCard(true);
+            }} className="gap-2">
+              <Pencil className="w-4 h-4" /> {(trip as any).card_number_encrypted ? "Edit" : "Add Card"}
+            </Button>
+          </div>
+        </div>
+
+        {(trip as any).card_number_encrypted ? (
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm font-sans">
+            <div>
+              <p className="text-xs text-muted-foreground mb-1">Cardholder</p>
+              <p className="text-foreground font-medium">{(trip as any).card_holder_name || "—"}</p>
+            </div>
+            <div>
+              <p className="text-xs text-muted-foreground mb-1">Card Number</p>
+              <p className="text-foreground font-mono font-medium">
+                {showManualCardNumbers ? (trip as any).card_number_encrypted : `•••• •••• •••• ${(trip as any).card_number_encrypted.slice(-4)}`}
+              </p>
+            </div>
+            <div>
+              <p className="text-xs text-muted-foreground mb-1">Expiry</p>
+              <p className="text-foreground font-medium">{showManualCardNumbers ? ((trip as any).card_expiry || "—") : "••/••"}</p>
+            </div>
+            <div>
+              <p className="text-xs text-muted-foreground mb-1">CVV</p>
+              <p className="text-foreground font-mono font-medium">{showManualCardNumbers ? ((trip as any).card_cvv_encrypted || "—") : "•••"}</p>
+            </div>
+          </div>
+        ) : (
+          <p className="text-muted-foreground text-sm">No card saved for this trip.</p>
+        )}
+      </div>
+
+      {/* Edit Manual Card Dialog */}
+      <Dialog open={showManualCard} onOpenChange={setShowManualCard}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="font-serif">Client Card for Vendor Bookings</DialogTitle>
+          </DialogHeader>
+          <form onSubmit={async (e) => {
+            e.preventDefault();
+            if (!tripId) return;
+            setSavingManualCard(true);
+            const { error } = await supabase.from("trips").update({
+              card_holder_name: manualCardForm.card_holder_name.trim() || null,
+              card_number_encrypted: manualCardForm.card_number.trim() || null,
+              card_expiry: manualCardForm.card_expiry.trim() || null,
+              card_cvv_encrypted: manualCardForm.card_cvv.trim() || null,
+            } as any).eq("id", tripId);
+            setSavingManualCard(false);
+            if (error) { toast.error("Failed to save card"); return; }
+            toast.success("Card saved");
+            setShowManualCard(false);
+            fetchData();
+          }} className="space-y-4">
+            <Input placeholder="Cardholder Name" value={manualCardForm.card_holder_name} onChange={(e) => setManualCardForm({ ...manualCardForm, card_holder_name: e.target.value })} />
+            <Input placeholder="Card Number" value={manualCardForm.card_number} onChange={(e) => setManualCardForm({ ...manualCardForm, card_number: e.target.value })} />
+            <div className="grid grid-cols-2 gap-3">
+              <Input placeholder="MM/YY" value={manualCardForm.card_expiry} onChange={(e) => setManualCardForm({ ...manualCardForm, card_expiry: e.target.value })} />
+              <Input placeholder="CVV" value={manualCardForm.card_cvv} onChange={(e) => setManualCardForm({ ...manualCardForm, card_cvv: e.target.value })} />
+            </div>
+            <p className="text-xs text-muted-foreground italic">⚠️ This data is stored for vendor booking purposes only. It will be automatically deleted when the trip is marked complete.</p>
+            <Button type="submit" disabled={savingManualCard} className="w-full">
+              {savingManualCard && <Loader2 className="w-4 h-4 animate-spin mr-2" />} Save Card
+            </Button>
+          </form>
         </DialogContent>
       </Dialog>
 
