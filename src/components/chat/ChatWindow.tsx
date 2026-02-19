@@ -37,7 +37,9 @@ const ChatWindow = ({ clientId, isGuest }: ChatWindowProps) => {
         );
         const data = await res.json();
         if (data.messages) setMessages(data.messages);
-      } catch {}
+      } catch (err) {
+        console.error("[ChatWindow] get_messages error:", err);
+      }
     } else {
       const { data } = await supabase
         .from("chat_messages")
@@ -87,16 +89,22 @@ const ChatWindow = ({ clientId, isGuest }: ChatWindowProps) => {
 
     if (isGuest) {
       try {
-      await fetch(
-        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/guest-chat`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json", apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY },
-          body: JSON.stringify({ action: "send_message", client_id: clientId, content: text }),
+        const res = await fetch(
+          `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/guest-chat`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json", apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY },
+            body: JSON.stringify({ action: "send_message", client_id: clientId, content: text }),
+          }
+        );
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          console.error("[ChatWindow] send_message failed:", res.status, err);
         }
-      );
-      await fetchMessages();
-      } catch {}
+        await fetchMessages();
+      } catch (err) {
+        console.error("[ChatWindow] send_message error:", err);
+      }
     } else {
       await supabase.from("chat_messages").insert({
         client_id: clientId,
