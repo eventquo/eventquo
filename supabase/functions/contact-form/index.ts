@@ -45,7 +45,6 @@ serve(async (req) => {
     const resendKey = Deno.env.get("RESEND_API_KEY");
     if (resendKey) {
       const notifyEmails = [
-        "chris.stewart2310@gmail.com",
         "itineraryassistant@gmail.com",
       ];
       const clientName = `${first_name.trim()} ${last_name.trim()}`;
