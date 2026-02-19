@@ -687,8 +687,8 @@ const AdminTripDetail = () => {
     return acc;
   }, {});
 
-  // Shared vendor selector component
-  const VendorSelector = () => (
+  // Shared vendor selector (inline JSX, not a component — avoids remount on state change)
+  const vendorSelectorJsx = (
     <div className="space-y-2">
       <Select value={form.vendor_id} onValueChange={(v) => setForm({ ...form, vendor_id: v === "none" ? "" : v })}>
         <SelectTrigger>
@@ -717,8 +717,8 @@ const AdminTripDetail = () => {
     </div>
   );
 
-  // Shared item form fields
-  const ItemFormFields = () => (
+  // Shared item form fields (inline JSX, not a component — prevents focus loss on keystroke)
+  const itemFormFieldsJsx = (
     <>
       <Input placeholder="Title *" required value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
       <div className="grid grid-cols-3 gap-2">
@@ -738,7 +738,7 @@ const AdminTripDetail = () => {
       <select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} className="w-full px-3 py-2 border border-input rounded-md text-sm bg-background">
         {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
       </select>
-      <VendorSelector />
+      {vendorSelectorJsx}
       <Input placeholder="Description" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
       <Input placeholder="Location name" value={form.location_name} onChange={(e) => setForm({ ...form, location_name: e.target.value })} />
       <Input placeholder="Address" value={form.location_address} onChange={(e) => setForm({ ...form, location_address: e.target.value })} />
@@ -1465,7 +1465,7 @@ const AdminTripDetail = () => {
             <DialogTitle className="font-serif">Add Itinerary Item</DialogTitle>
           </DialogHeader>
           <form onSubmit={addItem} className="space-y-3">
-            <ItemFormFields />
+            {itemFormFieldsJsx}
             <Button type="submit" disabled={saving} className="w-full">
               {saving ? "Saving…" : "Add Item"}
             </Button>
@@ -1480,7 +1480,7 @@ const AdminTripDetail = () => {
             <DialogTitle className="font-serif">Edit Itinerary Item</DialogTitle>
           </DialogHeader>
           <form onSubmit={updateItem} className="space-y-3">
-            <ItemFormFields />
+            {itemFormFieldsJsx}
             <Button type="submit" disabled={saving} className="w-full">
               {saving ? "Saving…" : "Save Changes"}
             </Button>
