@@ -79,7 +79,7 @@ async function notifyAdmins(
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        from: "The Itinerary Assistant <noreply@itineraryassistant.lovable.app>",
+        from: "The Itinerary Assistant <onboarding@resend.dev>",
         to: adminEmails,
         subject: `New chat message from ${clientName}`,
         html: emailHtml,
