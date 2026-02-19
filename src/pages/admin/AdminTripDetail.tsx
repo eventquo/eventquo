@@ -59,6 +59,12 @@ interface Vendor {
   id: string;
   name: string;
   category: string | null;
+  address: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  phone: string | null;
+  email: string | null;
+  website: string | null;
 }
 
 interface ItemComm {
@@ -175,7 +181,7 @@ const AdminTripDetail = () => {
     const [{ data: t }, { data: i }, { data: v }, { data: u }, { data: tf }] = await Promise.all([
       supabase.from("trips").select("*").eq("id", tripId).maybeSingle(),
       supabase.from("itinerary_items").select("*").eq("trip_id", tripId).order("item_date").order("sort_order"),
-      supabase.from("vendors").select("id, name, category").order("name"),
+      supabase.from("vendors").select("id, name, category, address, latitude, longitude, phone, email, website").order("name"),
       supabase.from("trip_updates").select("*").eq("trip_id", tripId).order("created_at", { ascending: false }) as any,
       supabase.from("trip_files" as any).select("*").eq("trip_id", tripId).order("created_at", { ascending: false }) as any,
     ]);
@@ -567,7 +573,7 @@ const AdminTripDetail = () => {
     setSaving(false);
     if (data) {
       setForm({ ...form, vendor_id: data.id });
-      setVendors([...vendors, { id: data.id, name: newVendorName.trim(), category: null }]);
+      setVendors([...vendors, { id: data.id, name: newVendorName.trim(), category: null, address: null, latitude: null, longitude: null, phone: null, email: null, website: null }]);
       toast.success("Vendor created");
     }
     setNewVendorName("");
@@ -690,7 +696,28 @@ const AdminTripDetail = () => {
   // Shared vendor selector (inline JSX, not a component — avoids remount on state change)
   const vendorSelectorJsx = (
     <div className="space-y-2">
-      <Select value={form.vendor_id} onValueChange={(v) => setForm({ ...form, vendor_id: v === "none" ? "" : v })}>
+      <Select value={form.vendor_id} onValueChange={(v) => {
+        const vendorId = v === "none" ? "" : v;
+        if (vendorId) {
+          const vendor = vendors.find((vn) => vn.id === vendorId);
+          if (vendor) {
+            setForm((prev) => ({
+              ...prev,
+              vendor_id: vendorId,
+              title: prev.title || vendor.name,
+              location_name: prev.location_name || vendor.name,
+              location_address: prev.location_address || vendor.address || "",
+              location_lat: prev.location_lat || (vendor.latitude != null ? String(vendor.latitude) : ""),
+              location_lng: prev.location_lng || (vendor.longitude != null ? String(vendor.longitude) : ""),
+              category: prev.category === "other" && vendor.category
+                ? (["dining", "activity", "transport", "accommodation"].includes(vendor.category.toLowerCase()) ? vendor.category.toLowerCase() : prev.category)
+                : prev.category,
+            }));
+            return;
+          }
+        }
+        setForm((prev) => ({ ...prev, vendor_id: vendorId }));
+      }}>
         <SelectTrigger>
           <SelectValue placeholder="Select vendor (optional)" />
         </SelectTrigger>
