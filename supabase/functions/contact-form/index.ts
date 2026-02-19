@@ -14,7 +14,8 @@ serve(async (req) => {
   }
 
   try {
-    const { first_name, last_name, email, phone, message } = await req.json();
+    const { first_name, last_name, email, phone, message, source } = await req.json();
+    const is50OffSubscriber = source === "exit_intent_50off";
 
     if (!first_name?.trim() || !last_name?.trim() || !email?.trim()) {
       return new Response(JSON.stringify({ error: "Name and email are required" }), {
@@ -32,7 +33,9 @@ serve(async (req) => {
       last_name: last_name.trim(),
       email: email.trim(),
       phone: phone?.trim() || null,
-      notes: message?.trim() || null,
+      notes: is50OffSubscriber
+        ? `🎟️ 50% OFF SUBSCRIBER\n${message?.trim() || ""}`
+        : message?.trim() || null,
       client_type: "lead",
     });
 
@@ -52,10 +55,10 @@ serve(async (req) => {
           <head><meta charset="utf-8"></head>
           <body style="font-family: Georgia, serif; max-width: 600px; margin: 0 auto; padding: 40px 20px; background: #faf9f6; color: #1a2238;">
             <div style="text-align: center; margin-bottom: 30px;">
-              <h1 style="font-size: 24px; font-weight: 500; color: #1a2238; margin: 0;">New Lead Inquiry</h1>
+              <h1 style="font-size: 24px; font-weight: 500; color: #1a2238; margin: 0;">${is50OffSubscriber ? "🎟️ New 50% Off Subscriber" : "New Lead Inquiry"}</h1>
             </div>
             <div style="background: white; border: 1px solid #e5e2db; padding: 30px; border-radius: 2px;">
-              <p style="margin-top: 0;"><strong>${clientName}</strong> submitted a contact form.</p>
+              <p style="margin-top: 0;"><strong>${clientName}</strong> ${is50OffSubscriber ? "subscribed for the 50% off first itinerary draft offer." : "submitted a contact form."}</p>
               <table style="width: 100%; border-collapse: collapse; margin: 16px 0;">
                 <tr><td style="padding: 6px 0; color: #6b7280;">Email</td><td style="padding: 6px 0;">${email.trim()}</td></tr>
                 ${phone?.trim() ? `<tr><td style="padding: 6px 0; color: #6b7280;">Phone</td><td style="padding: 6px 0;">${phone.trim()}</td></tr>` : ""}
@@ -84,7 +87,7 @@ serve(async (req) => {
           body: JSON.stringify({
             from: "The Itinerary Assistant <onboarding@resend.dev>",
             to: notifyEmails,
-            subject: `New lead: ${clientName}`,
+            subject: is50OffSubscriber ? `🎟️ 50% Off Subscriber: ${clientName}` : `New lead: ${clientName}`,
             html: emailHtml,
           }),
         }).catch((err) => console.error("[CONTACT NOTIFY] Failed:", err));
