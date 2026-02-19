@@ -123,7 +123,7 @@ const AdminLayout = () => {
           </button>
           <span className="font-sans text-sm font-semibold tracking-widest uppercase">Admin</span>
         </header>
-        <main className="flex-1 p-6 lg:p-8 overflow-auto">
+        <main className="flex-1 p-3 sm:p-6 lg:p-8 overflow-auto">
           <Outlet />
         </main>
       </div>
