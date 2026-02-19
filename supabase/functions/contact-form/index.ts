@@ -78,19 +78,25 @@ serve(async (req) => {
           </html>
         `;
 
-        fetch("https://api.resend.com/emails", {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${resendKey}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            from: "The Itinerary Assistant <onboarding@resend.dev>",
-            to: notifyEmails,
-            subject: is50OffSubscriber ? `🎟️ 50% Off Subscriber: ${clientName}` : `New lead: ${clientName}`,
-            html: emailHtml,
-          }),
-        }).catch((err) => console.error("[CONTACT NOTIFY] Failed:", err));
+        try {
+          const emailRes = await fetch("https://api.resend.com/emails", {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${resendKey}`,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              from: "The Itinerary Assistant <onboarding@resend.dev>",
+              to: notifyEmails,
+              subject: is50OffSubscriber ? `🎟️ 50% Off Subscriber: ${clientName}` : `New lead: ${clientName}`,
+              html: emailHtml,
+            }),
+          });
+          const emailResText = await emailRes.text();
+          console.log("[CONTACT NOTIFY] Resend status:", emailRes.status, "body:", emailResText);
+        } catch (err) {
+          console.error("[CONTACT NOTIFY] Failed:", err);
+        }
     }
 
     return new Response(JSON.stringify({ success: true }), {
