@@ -3,7 +3,7 @@ import { trackEvent } from "@/lib/fbpixel";
 import { Loader2 } from "lucide-react";
 
 interface ChatLeadFormProps {
-  onSessionStart: (clientId: string) => void;
+  onSessionStart: (clientId: string, firstName: string) => void;
 }
 
 const ChatLeadForm = ({ onSessionStart }: ChatLeadFormProps) => {
@@ -37,8 +37,9 @@ const ChatLeadForm = ({ onSessionStart }: ChatLeadFormProps) => {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Failed to start session");
       sessionStorage.setItem("guest_chat_client_id", data.client_id);
+      sessionStorage.setItem("guest_chat_client_name", firstName.trim());
       trackEvent("Lead", { content_name: "Chat Widget" });
-      onSessionStart(data.client_id);
+      onSessionStart(data.client_id, firstName.trim());
     } catch (err: any) {
       setError(err.message);
     } finally {

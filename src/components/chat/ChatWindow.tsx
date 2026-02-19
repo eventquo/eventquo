@@ -13,9 +13,10 @@ interface Message {
 interface ChatWindowProps {
   clientId: string;
   isGuest: boolean;
+  clientName?: string;
 }
 
-const ChatWindow = ({ clientId, isGuest }: ChatWindowProps) => {
+const ChatWindow = ({ clientId, isGuest, clientName }: ChatWindowProps) => {
   const { user } = useAuth();
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
@@ -138,12 +139,15 @@ const ChatWindow = ({ clientId, isGuest }: ChatWindowProps) => {
           <div className="flex justify-center py-8">
             <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
           </div>
-        ) : messages.length === 0 ? (
-          <p className="text-muted-foreground text-sm text-center py-8 font-sans">
-            Send a message to start the conversation!
-          </p>
         ) : (
-          messages.map((msg) => (
+          <>
+            {/* Welcome message */}
+            <div className="flex justify-start">
+              <div className="max-w-[75%] px-3 py-2 rounded-lg text-sm font-sans bg-muted text-foreground">
+                Hello{clientName ? ` ${clientName}` : ""}! 👋 How can we help you today?
+              </div>
+            </div>
+            {messages.map((msg) => (
             <div
               key={msg.id}
               className={`flex ${msg.sender_role === "client" ? "justify-end" : "justify-start"}`}
@@ -166,6 +170,7 @@ const ChatWindow = ({ clientId, isGuest }: ChatWindowProps) => {
               </div>
             </div>
           ))
+          }</>
         )}
         <div ref={bottomRef} />
       </div>
