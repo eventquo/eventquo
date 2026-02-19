@@ -24,6 +24,7 @@ import AdminVendorDetail from "./pages/admin/AdminVendorDetail";
 import AdminPayments from "./pages/admin/AdminPayments";
 import AdminMessages from "./pages/admin/AdminMessages";
 import AdminDashboard from "./pages/admin/AdminDashboard";
+import AdminProfile from "./pages/admin/AdminProfile";
 import ChatBubble from "./components/chat/ChatBubble";
 import NotFound from "./pages/NotFound";
 
@@ -64,6 +65,7 @@ const App = () => (
                 <Route path="vendors/:vendorId" element={<AdminVendorDetail />} />
                 <Route path="payments" element={<AdminPayments />} />
                 <Route path="messages" element={<AdminMessages />} />
+                <Route path="profile" element={<AdminProfile />} />
               </Route>
 
               <Route path="*" element={<NotFound />} />
