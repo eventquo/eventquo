@@ -10,6 +10,7 @@ const ChatBubble = () => {
   const { user, role } = useAuth();
   const [open, setOpen] = useState(false);
   const [clientId, setClientId] = useState<string | null>(null);
+  const [clientName, setClientName] = useState<string>("");
   const isGuest = !user;
 
   // For authenticated clients, find their client_id
@@ -17,11 +18,14 @@ const ChatBubble = () => {
     if (user && role !== "admin") {
       supabase
         .from("clients")
-        .select("id")
+        .select("id, first_name")
         .eq("user_id", user.id)
         .maybeSingle()
         .then(({ data }) => {
-          if (data) setClientId(data.id);
+          if (data) {
+            setClientId(data.id);
+            setClientName(data.first_name || "");
+          }
         });
     }
   }, [user, role]);
@@ -30,15 +34,18 @@ const ChatBubble = () => {
   useEffect(() => {
     if (!user) {
       const saved = sessionStorage.getItem("guest_chat_client_id");
+      const savedName = sessionStorage.getItem("guest_chat_client_name");
       if (saved) setClientId(saved);
+      if (savedName) setClientName(savedName);
     }
   }, [user]);
 
   // Don't show chat for admins
   if (role === "admin") return null;
 
-  const handleSessionStart = (id: string) => {
+  const handleSessionStart = (id: string, firstName: string) => {
     setClientId(id);
+    setClientName(firstName);
   };
 
   const showLeadForm = isGuest && !clientId;
@@ -82,7 +89,7 @@ const ChatBubble = () => {
               {showLeadForm ? (
                 <ChatLeadForm onSessionStart={handleSessionStart} />
               ) : clientId ? (
-                <ChatWindow clientId={clientId} isGuest={isGuest} />
+                <ChatWindow clientId={clientId} isGuest={isGuest} clientName={clientName} />
               ) : (
                 <div className="flex items-center justify-center h-full">
                   <p className="text-muted-foreground text-sm font-sans">
