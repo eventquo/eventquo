@@ -117,7 +117,7 @@ const AdminLayout = () => {
 
       {/* Main */}
       <div className="flex-1 flex flex-col h-screen overflow-hidden">
-        <header className="bg-background border-b border-border px-6 py-4 flex items-center gap-4 lg:hidden">
+        <header className="bg-background border-b border-border px-6 py-4 flex items-center gap-4 lg:hidden sticky top-0 z-30">
           <button onClick={() => setSidebarOpen(true)}>
             <Menu className="w-5 h-5" />
           </button>
