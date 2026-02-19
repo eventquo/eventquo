@@ -1,12 +1,13 @@
 import { useState, useEffect } from "react";
 import { trackEvent } from "@/lib/fbpixel";
 import { motion, AnimatePresence } from "framer-motion";
-import { X } from "lucide-react";
+import { X, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
 const LeadCapturePopup = () => {
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState({ name: "", email: "", phone: "" });
+  const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
     const dismissed = sessionStorage.getItem("lead-popup-dismissed");
@@ -28,11 +29,44 @@ const LeadCapturePopup = () => {
     sessionStorage.setItem("lead-popup-dismissed", "true");
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    trackEvent("Lead", { content_name: "Exit-Intent Popup" });
-    toast.success("You're subscribed! Check your inbox for your 50% discount.");
-    handleClose();
+    setSubmitting(true);
+
+    try {
+      const nameParts = form.name.trim().split(/\s+/);
+      const firstName = nameParts[0] || "";
+      const lastName = nameParts.slice(1).join(" ") || "";
+
+      const res = await fetch(
+        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/contact-form`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+          },
+          body: JSON.stringify({
+            first_name: firstName,
+            last_name: lastName,
+            email: form.email.trim(),
+            phone: form.phone.trim(),
+            message: "50% off subscriber — exit-intent popup",
+            source: "exit_intent_50off",
+          }),
+        }
+      );
+
+      if (!res.ok) throw new Error("Failed to submit");
+
+      trackEvent("Lead", { content_name: "Exit-Intent Popup" });
+      toast.success("You're subscribed! Check your inbox for your 50% discount.");
+      handleClose();
+    } catch {
+      toast.error("Something went wrong. Please try again.");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -102,8 +136,10 @@ const LeadCapturePopup = () => {
               </div>
               <button
                 type="submit"
-                className="w-full py-3.5 bg-primary text-primary-foreground font-sans font-semibold text-xs tracking-widest uppercase rounded-sm hover:bg-navy-light transition-colors"
+                disabled={submitting}
+                className="w-full py-3.5 bg-primary text-primary-foreground font-sans font-semibold text-xs tracking-widest uppercase rounded-sm hover:bg-navy-light transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
               >
+                {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
                 Claim My 50% Discount
               </button>
             </form>

@@ -26,6 +26,7 @@ import AdminMessages from "./pages/admin/AdminMessages";
 import AdminDashboard from "./pages/admin/AdminDashboard";
 import AdminProfile from "./pages/admin/AdminProfile";
 import ChatBubble from "./components/chat/ChatBubble";
+import LeadCapturePopup from "./components/LeadCapturePopup";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -71,6 +72,7 @@ const App = () => (
               <Route path="*" element={<NotFound />} />
             </Routes>
             <ChatBubble />
+            <LeadCapturePopup />
           </AuthProvider>
         </BrowserRouter>
       </TooltipProvider>
