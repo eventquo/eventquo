@@ -312,7 +312,7 @@ const AdminMessages = () => {
   );
 
   return (
-    <div className="h-[calc(100vh-6rem)] flex bg-background border border-border rounded-sm overflow-hidden">
+    <div className="h-[calc(100vh-10rem)] sm:h-[calc(100vh-6rem)] flex bg-background border border-border rounded-sm overflow-hidden">
       {showList && conversationList}
       {showChat && chatArea}
     </div>
