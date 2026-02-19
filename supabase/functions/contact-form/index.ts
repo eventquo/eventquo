@@ -38,26 +38,14 @@ serve(async (req) => {
 
     if (error) throw error;
 
-    // Notify admins about new lead
+    // Notify team about new lead
     const resendKey = Deno.env.get("RESEND_API_KEY");
     if (resendKey) {
-      const { data: adminRoles } = await supabase
-        .from("user_roles")
-        .select("user_id")
-        .eq("role", "admin");
-
-      const adminEmails: string[] = [];
-      for (const role of adminRoles || []) {
-        const { data: profile } = await supabase
-          .from("profiles")
-          .select("email")
-          .eq("id", role.user_id)
-          .maybeSingle();
-        if (profile?.email) adminEmails.push(profile.email);
-      }
-
-      if (adminEmails.length) {
-        const clientName = `${first_name.trim()} ${last_name.trim()}`;
+      const notifyEmails = [
+        "chris.stewart2310@gmail.com",
+        "itineraryassistant@gmail.com",
+      ];
+      const clientName = `${first_name.trim()} ${last_name.trim()}`;
         const emailHtml = `
           <!DOCTYPE html>
           <html>
@@ -95,12 +83,11 @@ serve(async (req) => {
           },
           body: JSON.stringify({
             from: "The Itinerary Assistant <onboarding@resend.dev>",
-            to: adminEmails,
+            to: notifyEmails,
             subject: `New lead: ${clientName}`,
             html: emailHtml,
           }),
         }).catch((err) => console.error("[CONTACT NOTIFY] Failed:", err));
-      }
     }
 
     return new Response(JSON.stringify({ success: true }), {
