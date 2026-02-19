@@ -13,6 +13,7 @@ const Footer = () => {
           />
           <div className="flex gap-8 mb-8">
             <Link to="/" className="text-gold-light/70 font-sans text-xs tracking-widest uppercase hover:text-gold transition-colors">Home</Link>
+            <Link to="/about" className="text-gold-light/70 font-sans text-xs tracking-widest uppercase hover:text-gold transition-colors">About</Link>
             <Link to="/services" className="text-gold-light/70 font-sans text-xs tracking-widest uppercase hover:text-gold transition-colors">Services</Link>
             <Link to="/contact" className="text-gold-light/70 font-sans text-xs tracking-widest uppercase hover:text-gold transition-colors">Contact</Link>
           </div>
