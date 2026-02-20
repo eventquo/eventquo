@@ -17,3 +17,6 @@ verify_jwt = false
 
 [functions.pay-invoice]
 verify_jwt = false
+
+[functions.notify-invoice]
+verify_jwt = false
