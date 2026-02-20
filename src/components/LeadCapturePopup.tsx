@@ -3,13 +3,16 @@ import { trackEvent } from "@/lib/fbpixel";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, Loader2 } from "lucide-react";
 import { toast } from "sonner";
+import { useAuth } from "@/hooks/useAuth";
 
 const LeadCapturePopup = () => {
+  const { user } = useAuth();
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState({ name: "", email: "", phone: "" });
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
+    if (user) return;
     const dismissed = sessionStorage.getItem("lead-popup-dismissed");
     if (dismissed) return;
 
