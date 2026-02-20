@@ -64,6 +64,7 @@ const AdminPayments = () => {
   const [invoiceAddons, setInvoiceAddons] = useState<Record<string, number>>({});
   const [invoiceCustomDesc, setInvoiceCustomDesc] = useState("");
   const [invoiceCustomAmount, setInvoiceCustomAmount] = useState("");
+  const [invoiceDueDate, setInvoiceDueDate] = useState("");
   const [invoicePaymentMethod, setInvoicePaymentMethod] = useState<"etransfer" | "credit_card">("etransfer");
   const [creatingInvoice, setCreatingInvoice] = useState(false);
   const [showAddTrip, setShowAddTrip] = useState(false);
@@ -176,6 +177,7 @@ const AdminPayments = () => {
     setInvoiceAddons({});
     setInvoiceCustomDesc("");
     setInvoiceCustomAmount("");
+    setInvoiceDueDate("");
     setInvoicePaymentMethod("etransfer");
     setCardInfo(null);
   };
@@ -276,13 +278,25 @@ const AdminPayments = () => {
         currency: "cad",
         status: "pending" as any,
         package_type: invoiceDescription,
-      });
+        due_date: invoiceDueDate || null,
+      } as any);
       if (error) {
         toast.error("Failed to create invoice");
         setCreatingInvoice(false);
         return;
       }
-      toast.success("Invoice created — mark as paid when eTransfer is received");
+      // Send email notification
+      supabase.functions.invoke("notify-invoice", {
+        body: {
+          client_id: selectedClientId,
+          amount: invoiceTotal,
+          currency: "cad",
+          package_type: invoiceDescription,
+          due_date: invoiceDueDate || null,
+          trip_id: selectedTripId || null,
+        },
+      }).catch((e) => console.error("Invoice notification failed:", e));
+      toast.success("Invoice created & notification sent");
     }
 
     setCreatingInvoice(false);
@@ -528,6 +542,12 @@ const AdminPayments = () => {
                   );
                 })}
               </div>
+            </div>
+
+            {/* Due Date */}
+            <div>
+              <label className="text-xs font-sans font-semibold tracking-widest uppercase text-muted-foreground mb-2 block">Due Date (optional)</label>
+              <Input type="date" value={invoiceDueDate} onChange={(e) => setInvoiceDueDate(e.target.value)} className="text-sm" />
             </div>
 
             {/* Custom Line Item */}

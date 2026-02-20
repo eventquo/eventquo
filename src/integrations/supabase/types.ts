@@ -319,6 +319,7 @@ export type Database = {
           client_id: string
           created_at: string
           currency: string
+          due_date: string | null
           id: string
           package_type: string | null
           status: Database["public"]["Enums"]["payment_status"]
@@ -330,6 +331,7 @@ export type Database = {
           client_id: string
           created_at?: string
           currency?: string
+          due_date?: string | null
           id?: string
           package_type?: string | null
           status?: Database["public"]["Enums"]["payment_status"]
@@ -341,6 +343,7 @@ export type Database = {
           client_id?: string
           created_at?: string
           currency?: string
+          due_date?: string | null
           id?: string
           package_type?: string | null
           status?: Database["public"]["Enums"]["payment_status"]

@@ -69,6 +69,7 @@ interface Payment {
   status: string;
   package_type: string | null;
   created_at: string;
+  due_date: string | null;
 }
 
 const COMM_TYPE_LABELS: Record<string, string> = {
@@ -588,6 +589,7 @@ const ClientTripDetail = () => {
                           <p className="text-xs text-muted-foreground">
                             {payment.package_type && `${payment.package_type} · `}
                             {new Date(payment.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
+                            {payment.due_date && ` · Due ${new Date(payment.due_date + "T00:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}`}
                           </p>
                         </div>
                         <Button

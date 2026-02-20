@@ -52,6 +52,7 @@ const ClientPayments = ({ clientId }: { clientId: string }) => {
   const [invoiceAddons, setInvoiceAddons] = useState<Record<string, number>>({});
   const [invoiceCustomDesc, setInvoiceCustomDesc] = useState("");
   const [invoiceCustomAmount, setInvoiceCustomAmount] = useState("");
+  const [invoiceDueDate, setInvoiceDueDate] = useState("");
   const [invoicePaymentMethod, setInvoicePaymentMethod] = useState<"etransfer" | "credit_card">("etransfer");
   const [creating, setCreating] = useState(false);
 
@@ -92,6 +93,7 @@ const ClientPayments = ({ clientId }: { clientId: string }) => {
     setInvoiceAddons({});
     setInvoiceCustomDesc("");
     setInvoiceCustomAmount("");
+    setInvoiceDueDate("");
     setInvoicePaymentMethod("etransfer");
   };
 
@@ -192,9 +194,21 @@ const ClientPayments = ({ clientId }: { clientId: string }) => {
         currency: "cad",
         status: "pending" as any,
         package_type: invoiceDescription,
-      });
+        due_date: invoiceDueDate || null,
+      } as any);
       if (error) { toast.error("Failed to create"); setCreating(false); return; }
-      toast.success("Invoice created");
+      // Send email notification
+      supabase.functions.invoke("notify-invoice", {
+        body: {
+          client_id: clientId,
+          amount: invoiceTotal,
+          currency: "cad",
+          package_type: invoiceDescription,
+          due_date: invoiceDueDate || null,
+          trip_id: selectedTripId || null,
+        },
+      }).catch((e) => console.error("Invoice notification failed:", e));
+      toast.success("Invoice created & notification sent");
     }
     setCreating(false);
     setShowDialog(false);
@@ -394,6 +408,12 @@ const ClientPayments = ({ clientId }: { clientId: string }) => {
                 <Input placeholder="Description" value={invoiceCustomDesc} onChange={e => setInvoiceCustomDesc(e.target.value)} className="col-span-2 text-sm" />
                 <Input type="number" step="0.01" min="0" placeholder="$ Amount" value={invoiceCustomAmount} onChange={e => setInvoiceCustomAmount(e.target.value)} className="text-sm" />
               </div>
+            </div>
+
+            {/* Due Date */}
+            <div>
+              <label className="text-xs font-sans font-semibold tracking-widest uppercase text-muted-foreground mb-2 block">Due Date (optional)</label>
+              <Input type="date" value={invoiceDueDate} onChange={(e) => setInvoiceDueDate(e.target.value)} className="text-sm" />
             </div>
 
             {/* Payment Method - new only */}
