@@ -4,7 +4,7 @@ import { Helmet } from "react-helmet-async";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
-import { MapPin, Clock, ExternalLink, Download, Loader2, Bell, AlertTriangle, RefreshCw, Info, Paperclip, CalendarDays, Plus, ArrowDown, Check, FileText, Receipt, Printer } from "lucide-react";
+import { MapPin, Clock, ExternalLink, Download, Loader2, Bell, AlertTriangle, RefreshCw, Info, Paperclip, CalendarDays, Plus, ArrowDown, Check, FileText, Receipt, Printer, CreditCard, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { motion } from "framer-motion";
@@ -221,6 +221,7 @@ const ClientTripDetail = () => {
   const [tripFiles, setTripFiles] = useState<TripFile[]>([]);
   const [payments, setPayments] = useState<Payment[]>([]);
   const [generating, setGenerating] = useState(false);
+  const [payingInvoiceId, setPayingInvoiceId] = useState<string | null>(null);
 
   const countdown = useCountdown(trip?.start_date ?? null);
 
@@ -228,7 +229,10 @@ const ClientTripDetail = () => {
   useEffect(() => {
     if (searchParams.get("addon_success") === "true") {
       toast.success("Add-ons purchased successfully! Your planner will be in touch.");
-      // Clean up URL
+      window.history.replaceState({}, "", window.location.pathname);
+    }
+    if (searchParams.get("payment_success") === "true") {
+      toast.success("Payment received — thank you!");
       window.history.replaceState({}, "", window.location.pathname);
     }
   }, [searchParams]);
@@ -568,31 +572,92 @@ const ClientTripDetail = () => {
                   return (
                     <div
                       key={payment.id}
-                      className="flex items-center gap-3 bg-background border border-border rounded-sm p-4 group"
+                      className="bg-background border border-border rounded-sm p-4 group"
                     >
-                      <Receipt className="w-5 h-5 text-accent shrink-0" />
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <p className="text-sm font-sans font-medium text-foreground">
-                            {formattedAmount}
+                      <div className="flex items-center gap-3">
+                        <Receipt className="w-5 h-5 text-accent shrink-0" />
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <p className="text-sm font-sans font-medium text-foreground">
+                              {formattedAmount}
+                            </p>
+                            <span className={`text-[10px] font-sans font-bold tracking-widest uppercase px-2 py-0.5 rounded-full ${statusClass}`}>
+                              {payment.status}
+                            </span>
+                          </div>
+                          <p className="text-xs text-muted-foreground">
+                            {payment.package_type && `${payment.package_type} · `}
+                            {new Date(payment.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
                           </p>
-                          <span className={`text-[10px] font-sans font-bold tracking-widest uppercase px-2 py-0.5 rounded-full ${statusClass}`}>
-                            {payment.status}
-                          </span>
                         </div>
-                        <p className="text-xs text-muted-foreground">
-                          {payment.package_type && `${payment.package_type} · `}
-                          {new Date(payment.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
-                        </p>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={printInvoice}
+                          className="text-muted-foreground hover:text-accent gap-1.5"
+                        >
+                          <Printer className="w-4 h-4" /> Print
+                        </Button>
                       </div>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={printInvoice}
-                        className="text-muted-foreground hover:text-accent gap-1.5"
-                      >
-                        <Printer className="w-4 h-4" /> Print
-                      </Button>
+
+                      {/* Payment options for pending invoices */}
+                      {payment.status === "pending" && (
+                        <div className="mt-3 pt-3 border-t border-border">
+                          <p className="text-xs font-sans font-semibold tracking-widest uppercase text-muted-foreground mb-2">Pay This Invoice</p>
+                          <div className="flex flex-col sm:flex-row gap-2">
+                            <Button
+                              size="sm"
+                              className="gap-2 flex-1"
+                              disabled={payingInvoiceId === payment.id}
+                              onClick={async () => {
+                                setPayingInvoiceId(payment.id);
+                                try {
+                                  const { data, error } = await supabase.functions.invoke("pay-invoice", {
+                                    body: { payment_id: payment.id },
+                                  });
+                                  if (error) throw error;
+                                  if (data?.url) window.location.href = data.url;
+                                } catch (e: any) {
+                                  console.error("Pay invoice error:", e);
+                                  toast.error("Failed to start payment. Please try again.");
+                                }
+                                setPayingInvoiceId(null);
+                              }}
+                            >
+                              {payingInvoiceId === payment.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <CreditCard className="w-4 h-4" />}
+                              Pay with Card
+                            </Button>
+                            <Dialog>
+                              <DialogTrigger asChild>
+                                <Button variant="outline" size="sm" className="gap-2 flex-1">
+                                  <Mail className="w-4 h-4" /> Pay by e-Transfer
+                                </Button>
+                              </DialogTrigger>
+                              <DialogContent className="sm:max-w-md">
+                                <DialogHeader>
+                                  <DialogTitle className="font-serif">Pay by Interac e-Transfer</DialogTitle>
+                                </DialogHeader>
+                                <div className="space-y-4 py-2">
+                                  <p className="text-sm text-muted-foreground">
+                                    Send an Interac e-Transfer for <strong className="text-foreground">{formattedAmount}</strong> to:
+                                  </p>
+                                  <div className="bg-muted rounded-sm p-4 text-center">
+                                    <p className="text-xs font-sans font-semibold tracking-widest uppercase text-muted-foreground mb-1">Email</p>
+                                    <p className="text-lg font-sans font-medium text-foreground select-all">itineraryassistant@gmail.com</p>
+                                  </div>
+                                  <div className="text-xs text-muted-foreground space-y-1.5">
+                                    <p>📌 Please include your <strong>name</strong> and <strong>invoice reference</strong> in the e-Transfer message:</p>
+                                    <div className="bg-muted rounded-sm px-3 py-2 font-mono text-foreground select-all">
+                                      INV-{payment.id.slice(0, 8).toUpperCase()}
+                                    </div>
+                                    <p>Your invoice will be marked as paid once we confirm receipt of your e-Transfer.</p>
+                                  </div>
+                                </div>
+                              </DialogContent>
+                            </Dialog>
+                          </div>
+                        </div>
+                      )}
                     </div>
                   );
                 })}
