@@ -45,7 +45,12 @@ const Navbar = () => {
             className="flex items-center gap-1.5 text-sm font-sans font-medium tracking-widest uppercase text-muted-foreground hover:text-accent transition-colors"
           >
             <User className="w-4 h-4" />
-            {user ? "Dashboard" : "Sign In"}
+            {user ? (
+              <span className="flex flex-col items-start leading-tight">
+                <span>Dashboard</span>
+                <span className="text-[10px] normal-case tracking-normal text-muted-foreground/70 truncate max-w-[160px]">{user.email}</span>
+              </span>
+            ) : "Sign In"}
           </Link>
         </div>
         <button
