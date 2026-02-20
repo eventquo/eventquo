@@ -4,7 +4,7 @@ import { Helmet } from "react-helmet-async";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
-import { MapPin, Clock, ExternalLink, Download, Loader2, Bell, AlertTriangle, RefreshCw, Info, Paperclip, CalendarDays, Plus, ArrowDown, Check, FileText } from "lucide-react";
+import { MapPin, Clock, ExternalLink, Download, Loader2, Bell, AlertTriangle, RefreshCw, Info, Paperclip, CalendarDays, Plus, ArrowDown, Check, FileText, Receipt, Printer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { motion } from "framer-motion";
@@ -59,6 +59,15 @@ interface TripFile {
   file_name: string;
   file_path: string;
   file_size: number | null;
+  created_at: string;
+}
+
+interface Payment {
+  id: string;
+  amount: number;
+  currency: string;
+  status: string;
+  package_type: string | null;
   created_at: string;
 }
 
@@ -210,6 +219,7 @@ const ClientTripDetail = () => {
   const [tripUpdates, setTripUpdates] = useState<TripUpdate[]>([]);
   const [itemNotes, setItemNotes] = useState<Record<string, ItemNote[]>>({});
   const [tripFiles, setTripFiles] = useState<TripFile[]>([]);
+  const [payments, setPayments] = useState<Payment[]>([]);
   const [generating, setGenerating] = useState(false);
 
   const countdown = useCountdown(trip?.start_date ?? null);
@@ -237,6 +247,10 @@ const ClientTripDetail = () => {
       setItems(itemsData);
       setTripUpdates((u as TripUpdate[]) || []);
       setTripFiles((f as TripFile[]) || []);
+
+      // Fetch payments for this trip
+      const { data: p } = await supabase.from("payments").select("*").eq("trip_id", tripId).order("created_at", { ascending: false });
+      setPayments((p as Payment[]) || []);
 
       if (itemsData.length > 0) {
         const itemIds = itemsData.map(item => item.id);
@@ -493,7 +507,99 @@ const ClientTripDetail = () => {
             </motion.div>
           )}
 
-          {/* Itinerary */}
+          {/* Invoices */}
+          {payments.length > 0 && (
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.35 }}
+              className="py-10"
+            >
+              <h2 className="text-xs font-sans font-semibold tracking-[0.25em] uppercase text-accent mb-4 flex items-center gap-2">
+                <Receipt className="w-4 h-4" /> Invoices
+              </h2>
+              <div className="space-y-2">
+                {payments.map((payment) => {
+                  const statusColors: Record<string, string> = {
+                    paid: "bg-green-100 text-green-800",
+                    pending: "bg-amber-100 text-amber-800",
+                    refunded: "bg-muted text-muted-foreground",
+                    failed: "bg-destructive/10 text-destructive",
+                  };
+                  const statusClass = statusColors[payment.status] || statusColors.pending;
+                  const formattedAmount = new Intl.NumberFormat("en-CA", { style: "currency", currency: payment.currency.toUpperCase() }).format(payment.amount);
+
+                  const printInvoice = () => {
+                    const printWindow = window.open("", "_blank");
+                    if (!printWindow) return;
+                    printWindow.document.write(`
+                      <!DOCTYPE html>
+                      <html><head><title>Invoice</title>
+                      <style>
+                        body { font-family: Georgia, serif; max-width: 600px; margin: 40px auto; padding: 20px; color: #1a2238; }
+                        .header { text-align: center; border-bottom: 2px solid #c9a96e; padding-bottom: 20px; margin-bottom: 30px; }
+                        .header h1 { font-size: 11px; letter-spacing: 4px; text-transform: uppercase; color: #c9a96e; margin: 0; }
+                        .header p { font-size: 24px; margin: 10px 0 0; }
+                        .detail { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #eee; font-size: 14px; }
+                        .label { color: #888; text-transform: uppercase; font-size: 10px; letter-spacing: 2px; font-family: sans-serif; }
+                        .amount { font-size: 28px; text-align: center; margin: 30px 0; }
+                        .footer { text-align: center; margin-top: 40px; font-size: 11px; color: #888; }
+                        @media print { body { margin: 0; } }
+                      </style></head><body>
+                        <div class="header">
+                          <h1>The Itinerary Assistant</h1>
+                          <p>Invoice</p>
+                        </div>
+                        <div class="detail"><span class="label">Date</span><span>${new Date(payment.created_at).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}</span></div>
+                        ${payment.package_type ? `<div class="detail"><span class="label">Description</span><span>${payment.package_type}</span></div>` : ""}
+                        <div class="detail"><span class="label">Status</span><span>${payment.status.charAt(0).toUpperCase() + payment.status.slice(1)}</span></div>
+                        <div class="amount"><strong>${formattedAmount}</strong></div>
+                        ${trip ? `<div class="detail"><span class="label">Trip</span><span>${trip.name}</span></div>` : ""}
+                        <div class="footer">
+                          <p>Thoughtfully planned. Locally curated. Stress-free.</p>
+                          <p>© ${new Date().getFullYear()} The Itinerary Assistant · Okanagan, BC</p>
+                        </div>
+                      </body></html>
+                    `);
+                    printWindow.document.close();
+                    setTimeout(() => printWindow.print(), 300);
+                  };
+
+                  return (
+                    <div
+                      key={payment.id}
+                      className="flex items-center gap-3 bg-background border border-border rounded-sm p-4 group"
+                    >
+                      <Receipt className="w-5 h-5 text-accent shrink-0" />
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <p className="text-sm font-sans font-medium text-foreground">
+                            {formattedAmount}
+                          </p>
+                          <span className={`text-[10px] font-sans font-bold tracking-widest uppercase px-2 py-0.5 rounded-full ${statusClass}`}>
+                            {payment.status}
+                          </span>
+                        </div>
+                        <p className="text-xs text-muted-foreground">
+                          {payment.package_type && `${payment.package_type} · `}
+                          {new Date(payment.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
+                        </p>
+                      </div>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={printInvoice}
+                        className="text-muted-foreground hover:text-accent gap-1.5"
+                      >
+                        <Printer className="w-4 h-4" /> Print
+                      </Button>
+                    </div>
+                  );
+                })}
+              </div>
+            </motion.div>
+          )}
+
           <div id="itinerary" className="pt-10">
             <div className="flex items-center justify-between mb-8">
               <div>
