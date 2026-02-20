@@ -6,13 +6,13 @@ import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
 
 const LeadCapturePopup = () => {
-  const { user } = useAuth();
+  const { user, loading } = useAuth();
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState({ name: "", email: "", phone: "" });
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
-    if (user) return;
+    if (loading || user) return;
     const dismissed = sessionStorage.getItem("lead-popup-dismissed");
     if (dismissed) return;
 
@@ -25,7 +25,7 @@ const LeadCapturePopup = () => {
 
     document.addEventListener("mouseout", handleMouseLeave);
     return () => document.removeEventListener("mouseout", handleMouseLeave);
-  }, []);
+  }, [user, loading]);
 
   const handleClose = () => {
     setOpen(false);
