@@ -54,6 +54,9 @@ const Auth = () => {
                 <p className="text-muted-foreground font-sans text-sm">
                   We've sent a magic link to <strong>{email}</strong>. Click the link to sign in.
                 </p>
+                <p className="text-muted-foreground font-sans text-xs mt-3 bg-muted p-3 rounded-sm">
+                  ⚠️ <strong>Can't find the email?</strong> Please check your <strong>Junk</strong> or <strong>Spam</strong> folder — magic links sometimes end up there.
+                </p>
               </div>
             ) : (
               <>
