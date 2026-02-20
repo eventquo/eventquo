@@ -9,8 +9,8 @@ import { Loader2 } from "lucide-react";
 const CLIENT_TYPES = [
   { value: "lead", label: "Lead" },
   { value: "booked", label: "Booked" },
-  { value: "current", label: "Current Client" },
-  { value: "past", label: "Past Client" },
+  { value: "current", label: "Current Contact" },
+  { value: "past", label: "Past Contact" },
 ] as const;
 
 interface Props {
@@ -43,7 +43,7 @@ const AddClientDialog = ({ open, onOpenChange, onCreated }: Props) => {
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle className="font-serif">Add New Client</DialogTitle>
+          <DialogTitle className="font-serif">Add New Contact</DialogTitle>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-2 gap-3">
@@ -63,7 +63,7 @@ const AddClientDialog = ({ open, onOpenChange, onCreated }: Props) => {
             </SelectContent>
           </Select>
           <Button type="submit" disabled={saving} className="w-full">
-            {saving && <Loader2 className="w-4 h-4 animate-spin mr-2" />} Add Client
+            {saving && <Loader2 className="w-4 h-4 animate-spin mr-2" />} Add Contact
           </Button>
         </form>
       </DialogContent>

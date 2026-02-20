@@ -16,8 +16,8 @@ import ClientPayments from "@/components/admin/ClientPayments";
 const CLIENT_TYPES = [
   { value: "lead", label: "Lead" },
   { value: "booked", label: "Booked" },
-  { value: "current", label: "Current Client" },
-  { value: "past", label: "Past Client" },
+  { value: "current", label: "Current Contact" },
+  { value: "past", label: "Past Contact" },
 ] as const;
 
 interface Client {
@@ -183,9 +183,9 @@ const AdminClientDetail = () => {
     }).eq("id", clientId);
     setSaving(false);
     if (error) {
-      toast.error("Failed to update client");
+      toast.error("Failed to update contact");
     } else {
-      toast.success("Client updated");
+      toast.success("Contact updated");
       setShowEdit(false);
       fetchData();
     }
@@ -198,7 +198,7 @@ const AdminClientDetail = () => {
   return (
     <div>
       <Link to="/admin/clients" className="text-sm text-muted-foreground hover:text-foreground flex items-center gap-1 mb-4">
-        <ArrowLeft className="w-4 h-4" /> Back to Clients
+        <ArrowLeft className="w-4 h-4" /> Back to Contacts
       </Link>
 
       <div className="bg-background border border-border rounded-sm p-6 mb-6">
@@ -224,9 +224,9 @@ const AdminClientDetail = () => {
               variant="outline"
               size="sm"
               onClick={async () => {
-                if (!window.confirm("Delete this client and all associated data? This cannot be undone.")) return;
+                if (!window.confirm("Delete this contact and all associated data? This cannot be undone.")) return;
                 await supabase.from("clients").delete().eq("id", clientId!);
-                toast.success("Client deleted");
+                toast.success("Contact deleted");
                 navigate("/admin");
               }}
               className="gap-2 text-destructive hover:text-destructive"
@@ -343,7 +343,7 @@ const AdminClientDetail = () => {
           </div>
         ) : (
           <div className="flex items-center gap-3">
-            <p className="text-sm text-muted-foreground">No card saved for this client.</p>
+            <p className="text-sm text-muted-foreground">No card saved for this contact.</p>
             <Button size="sm" onClick={handleSaveCard} disabled={loadingCard} className="gap-2">
               <CreditCard className="w-3.5 h-3.5" /> Save Card
             </Button>
@@ -356,7 +356,7 @@ const AdminClientDetail = () => {
         <div className="bg-background border border-border rounded-sm p-6 mb-6">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-sm font-sans font-semibold tracking-widest uppercase text-foreground flex items-center gap-2">
-              <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-accent/10"><CreditCard className="w-4 h-4 text-accent" /></span> Client Card (Vendor Bookings)
+              <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-accent/10"><CreditCard className="w-4 h-4 text-accent" /></span> Contact Card (Vendor Bookings)
             </h2>
             <div className="flex gap-2">
               {manualCardTrip.card_number_encrypted && (

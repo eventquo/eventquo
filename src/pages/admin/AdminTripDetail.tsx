@@ -419,7 +419,7 @@ const AdminTripDetail = () => {
         await supabase.functions.invoke("notify-itinerary-complete", {
           body: { trip_id: tripId },
         });
-        toast.success("Client notified by email — card details purged");
+        toast.success("Contact notified by email — card details purged");
       } catch (e) {
         console.error("Failed to send notification:", e);
         toast.error("Status updated but email notification failed");
@@ -825,7 +825,7 @@ const AdminTripDetail = () => {
           </div>
         </div>
 
-        {/* Date & Countdown + Client Info Row */}
+        {/* Date & Countdown + Contact Info Row */}
         <div className="mt-5 pt-5 border-t border-border grid sm:grid-cols-2 gap-5">
           {/* Trip Dates & Countdown */}
           <div className="flex items-start gap-4">
@@ -873,7 +873,7 @@ const AdminTripDetail = () => {
             </div>
           </div>
 
-          {/* Client Contact Info */}
+          {/* Contact Info */}
           {clientInfo && (
             <div className="flex items-start gap-4">
               <div className="p-2.5 bg-accent/10 rounded-sm">
@@ -1523,7 +1523,7 @@ const AdminTripDetail = () => {
           </DialogHeader>
           <form onSubmit={saveTrip} className="space-y-4">
             <div>
-              <label className="text-xs font-sans text-muted-foreground mb-1 block">Client</label>
+              <label className="text-xs font-sans text-muted-foreground mb-1 block">Contact</label>
               <select
                 value={tripForm.client_id}
                 onChange={(e) => setTripForm({ ...tripForm, client_id: e.target.value })}
@@ -1559,7 +1559,7 @@ const AdminTripDetail = () => {
             </select>
             <Textarea placeholder="Notes" value={tripForm.notes} onChange={(e) => setTripForm({ ...tripForm, notes: e.target.value })} rows={3} />
             <div>
-              <label className="text-xs font-sans text-muted-foreground mb-1 block">Client Budget (CAD)</label>
+              <label className="text-xs font-sans text-muted-foreground mb-1 block">Contact Budget (CAD)</label>
               <Input type="number" step="0.01" placeholder="e.g. 5000" value={tripForm.budget} onChange={(e) => setTripForm({ ...tripForm, budget: e.target.value })} />
             </div>
             <Button type="submit" disabled={saving} className="w-full">

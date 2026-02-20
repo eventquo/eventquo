@@ -92,13 +92,13 @@ const AdminDashboard = () => {
 
   const statCards = [
     { label: "Total Revenue", value: `$${stats.totalRevenue.toLocaleString()}`, icon: DollarSign, to: "/admin/payments", color: "bg-accent" },
-    { label: "Total Clients", value: stats.totalClients, icon: Users, to: "/admin/clients", color: "bg-primary" },
+    { label: "Total Contacts", value: stats.totalClients, icon: Users, to: "/admin/clients", color: "bg-primary" },
     { label: "Active Trips", value: stats.activeTrips, icon: Map, to: "/admin/trips", color: "bg-primary" },
     { label: "Pending Payments", value: stats.pendingPayments, icon: CreditCard, to: "/admin/payments", color: "bg-destructive" },
   ];
 
   const quickLinks = [
-    { label: "Clients", description: "Manage all clients", icon: Users, to: "/admin/clients" },
+    { label: "Contacts", description: "Manage all contacts", icon: Users, to: "/admin/clients" },
     { label: "Trips", description: "View & build itineraries", icon: Map, to: "/admin/trips" },
     { label: "Vendors", description: "Vendor directory", icon: Building2, to: "/admin/vendors" },
     { label: "Payments", description: "Track payments", icon: CreditCard, to: "/admin/payments" },
@@ -145,11 +145,11 @@ const AdminDashboard = () => {
         </div>
       </div>
 
-      {/* Client Breakdown */}
+      {/* Contact Breakdown */}
       <div className="grid lg:grid-cols-3 gap-4 mb-8">
         <div className="bg-background border border-border rounded-sm p-5">
           <h3 className="text-xs font-sans font-semibold tracking-widest uppercase text-muted-foreground mb-3 flex items-center gap-2">
-            <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-accent/10"><TrendingUp className="w-4 h-4 text-accent" /></span> Client Pipeline
+            <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-accent/10"><TrendingUp className="w-4 h-4 text-accent" /></span> Contact Pipeline
           </h3>
           <div className="space-y-2">
             {[
@@ -199,11 +199,11 @@ const AdminDashboard = () => {
         </div>
       </div>
 
-      {/* Recent Clients */}
+      {/* Recent Contacts */}
       <div className="bg-background border border-border rounded-sm p-5 mb-8">
         <div className="flex items-center justify-between mb-3">
           <h3 className="text-xs font-sans font-semibold tracking-widest uppercase text-muted-foreground flex items-center gap-2">
-            <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-accent/10"><Clock className="w-4 h-4 text-accent" /></span> Recent Clients
+            <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-accent/10"><Clock className="w-4 h-4 text-accent" /></span> Recent Contacts
           </h3>
           <Link to="/admin/clients" className="text-xs text-accent hover:underline">View All →</Link>
         </div>
