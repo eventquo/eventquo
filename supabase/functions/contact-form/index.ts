@@ -50,29 +50,85 @@ serve(async (req) => {
       const clientName = `${first_name.trim()} ${last_name.trim()}`;
         const emailHtml = `
           <!DOCTYPE html>
-          <html>
-          <head><meta charset="utf-8"></head>
-          <body style="font-family: Georgia, serif; max-width: 600px; margin: 0 auto; padding: 40px 20px; background: #faf9f6; color: #1a2238;">
-            <div style="text-align: center; margin-bottom: 30px;">
-              <h1 style="font-size: 24px; font-weight: 500; color: #1a2238; margin: 0;">${is50OffSubscriber ? "🎟️ New 50% Off Subscriber" : "New Lead Inquiry"}</h1>
-            </div>
-            <div style="background: white; border: 1px solid #e5e2db; padding: 30px; border-radius: 2px;">
-              <p style="margin-top: 0;"><strong>${clientName}</strong> ${is50OffSubscriber ? "subscribed for the 50% off first itinerary draft offer." : "submitted a contact form."}</p>
-              <table style="width: 100%; border-collapse: collapse; margin: 16px 0;">
-                <tr><td style="padding: 6px 0; color: #6b7280;">Email</td><td style="padding: 6px 0;">${email.trim()}</td></tr>
-                ${phone?.trim() ? `<tr><td style="padding: 6px 0; color: #6b7280;">Phone</td><td style="padding: 6px 0;">${phone.trim()}</td></tr>` : ""}
-              </table>
-              ${message?.trim() ? `<div style="background: #f5f3ef; padding: 16px; border-radius: 2px; margin: 20px 0; font-style: italic; color: #4a5568;">"${message.trim().substring(0, 300)}"</div>` : ""}
-              <div style="text-align: center; margin: 30px 0;">
-                <a href="${SITE_URL}/admin/clients" style="display: inline-block; background: #c9a96e; color: #1a2238; padding: 14px 32px; text-decoration: none; font-size: 13px; letter-spacing: 2px; text-transform: uppercase; font-family: sans-serif; font-weight: 600; border-radius: 2px;">
-                  View Clients
-                </a>
-              </div>
-              <p style="margin-bottom: 0; color: #6b7280; font-size: 14px;">— The Itinerary Assistant</p>
-            </div>
-            <p style="text-align: center; font-size: 12px; color: #9ca3af; margin-top: 20px;">
-              © ${new Date().getFullYear()} The Itinerary Assistant
-            </p>
+          <html lang="en">
+          <head>
+            <meta charset="utf-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1.0">
+            <title>${is50OffSubscriber ? "New 50% Off Subscriber" : "New Lead Inquiry"}</title>
+          </head>
+          <body style="margin: 0; padding: 0; background-color: #f5f3ef; font-family: Georgia, 'Times New Roman', serif;">
+            <table width="100%" cellpadding="0" cellspacing="0" style="background-color: #f5f3ef; padding: 40px 20px;">
+              <tr><td align="center">
+                <table width="600" cellpadding="0" cellspacing="0" style="max-width: 600px; width: 100%;">
+
+                  <!-- Header -->
+                  <tr>
+                    <td style="background-color: #1a2238; padding: 32px 40px; text-align: center; border-radius: 2px 2px 0 0;">
+                      <p style="margin: 0; font-family: Georgia, serif; font-size: 11px; letter-spacing: 4px; text-transform: uppercase; color: #c9a96e;">The Itinerary Assistant</p>
+                      <div style="margin: 12px auto 0; width: 40px; height: 1px; background-color: #c9a96e; opacity: 0.5;"></div>
+                      <p style="margin: 12px 0 0; font-family: Georgia, serif; font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: #8a9ab5; font-weight: normal;">
+                        ${is50OffSubscriber ? "🎟️ New 50% Off Subscriber" : "New Lead Inquiry"}
+                      </p>
+                    </td>
+                  </tr>
+
+                  <!-- Body -->
+                  <tr>
+                    <td style="background-color: #ffffff; padding: 40px; border-left: 1px solid #e5e2db; border-right: 1px solid #e5e2db;">
+                      <p style="margin: 0 0 20px; font-size: 16px; color: #1a2238; line-height: 1.6;">
+                        <strong>${clientName}</strong> ${is50OffSubscriber ? "subscribed for the 50% off first itinerary draft offer." : "submitted a contact form."}
+                      </p>
+
+                      <!-- Details table -->
+                      <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse: collapse; margin: 20px 0;">
+                        <tr>
+                          <td style="padding: 10px 0; border-bottom: 1px solid #f0ede8; width: 80px;">
+                            <span style="font-family: sans-serif; font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: #c9a96e;">Email</span>
+                          </td>
+                          <td style="padding: 10px 0; border-bottom: 1px solid #f0ede8; font-size: 14px; color: #1a2238;">${email.trim()}</td>
+                        </tr>
+                        ${phone?.trim() ? `
+                        <tr>
+                          <td style="padding: 10px 0; border-bottom: 1px solid #f0ede8;">
+                            <span style="font-family: sans-serif; font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: #c9a96e;">Phone</span>
+                          </td>
+                          <td style="padding: 10px 0; border-bottom: 1px solid #f0ede8; font-size: 14px; color: #1a2238;">${phone.trim()}</td>
+                        </tr>` : ""}
+                      </table>
+
+                      ${message?.trim() ? `
+                      <div style="background-color: #f5f3ef; border-left: 3px solid #c9a96e; padding: 16px 20px; margin: 24px 0; border-radius: 0 2px 2px 0;">
+                        <p style="margin: 0; font-style: italic; color: #4a5568; font-size: 14px; line-height: 1.7;">"${message.trim().substring(0, 300)}"</p>
+                      </div>` : ""}
+
+                      <!-- CTA Button -->
+                      <table width="100%" cellpadding="0" cellspacing="0" style="margin: 32px 0 8px;">
+                        <tr>
+                          <td align="center">
+                            <a href="${SITE_URL}/admin/clients" style="display: inline-block; background-color: #c9a96e; color: #1a2238; padding: 14px 36px; text-decoration: none; font-family: sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 3px; text-transform: uppercase; border-radius: 2px;">
+                              View in CRM
+                            </a>
+                          </td>
+                        </tr>
+                      </table>
+                    </td>
+                  </tr>
+
+                  <!-- Footer -->
+                  <tr>
+                    <td style="background-color: #1a2238; padding: 24px 40px; text-align: center; border-radius: 0 0 2px 2px;">
+                      <p style="margin: 0; font-family: sans-serif; font-size: 11px; color: #8a9ab5; letter-spacing: 1px;">
+                        Thoughtfully planned. Locally curated. Stress-free.
+                      </p>
+                      <p style="margin: 8px 0 0; font-family: sans-serif; font-size: 10px; color: #4a5568;">
+                        © ${new Date().getFullYear()} The Itinerary Assistant &nbsp;·&nbsp; Okanagan, BC
+                      </p>
+                    </td>
+                  </tr>
+
+                </table>
+              </td></tr>
+            </table>
           </body>
           </html>
         `;

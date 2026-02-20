@@ -60,28 +60,90 @@ Deno.serve(async (req) => {
 
     const emailHtml = `
       <!DOCTYPE html>
-      <html>
-      <head><meta charset="utf-8"></head>
-      <body style="font-family: Georgia, serif; max-width: 600px; margin: 0 auto; padding: 40px 20px; background: #faf9f6; color: #1a2238;">
-        <div style="text-align: center; margin-bottom: 30px;">
-          <h1 style="font-size: 24px; font-weight: 500; color: #1a2238; margin: 0;">Your Itinerary is Ready</h1>
-        </div>
-        <div style="background: white; border: 1px solid #e5e2db; padding: 30px; border-radius: 2px;">
-          <p style="margin-top: 0;">Hi ${client.first_name},</p>
-          <p>Great news! Your itinerary for <strong>${trip.name}</strong> is complete and ready for you to view.</p>
-          ${trip.destination ? `<p style="color: #8b7355;">📍 ${trip.destination}</p>` : ""}
-          ${dates ? `<p style="color: #8b7355;">📅 ${dates}</p>` : ""}
-          <div style="text-align: center; margin: 30px 0;">
-            <a href="${tripUrl}" style="display: inline-block; background: #c9a96e; color: #1a2238; padding: 14px 32px; text-decoration: none; font-size: 13px; letter-spacing: 2px; text-transform: uppercase; font-family: sans-serif; font-weight: 600; border-radius: 2px;">
-              View My Itinerary
-            </a>
-          </div>
-          <p style="color: #6b7280; font-size: 14px;">If you have any questions, feel free to reach out. We can't wait for you to experience your trip!</p>
-          <p style="margin-bottom: 0;">— The Itinerary Assistant</p>
-        </div>
-        <p style="text-align: center; font-size: 12px; color: #9ca3af; margin-top: 20px;">
-          © ${new Date().getFullYear()} The Itinerary Assistant
-        </p>
+      <html lang="en">
+      <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Your Itinerary is Ready</title>
+      </head>
+      <body style="margin: 0; padding: 0; background-color: #f5f3ef; font-family: Georgia, 'Times New Roman', serif;">
+        <table width="100%" cellpadding="0" cellspacing="0" style="background-color: #f5f3ef; padding: 40px 20px;">
+          <tr><td align="center">
+            <table width="600" cellpadding="0" cellspacing="0" style="max-width: 600px; width: 100%;">
+
+              <!-- Header -->
+              <tr>
+                <td style="background-color: #1a2238; padding: 32px 40px; text-align: center; border-radius: 2px 2px 0 0;">
+                  <p style="margin: 0; font-family: Georgia, serif; font-size: 11px; letter-spacing: 4px; text-transform: uppercase; color: #c9a96e;">The Itinerary Assistant</p>
+                  <div style="margin: 12px auto 0; width: 40px; height: 1px; background-color: #c9a96e; opacity: 0.5;"></div>
+                  <p style="margin: 12px 0 0; font-family: Georgia, serif; font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: #8a9ab5; font-weight: normal;">Your Itinerary is Ready</p>
+                </td>
+              </tr>
+
+              <!-- Body -->
+              <tr>
+                <td style="background-color: #ffffff; padding: 40px; border-left: 1px solid #e5e2db; border-right: 1px solid #e5e2db;">
+                  <p style="margin: 0 0 16px; font-size: 16px; color: #1a2238; line-height: 1.6;">Hi ${client.first_name},</p>
+                  <p style="margin: 0 0 24px; font-size: 15px; color: #4a5568; line-height: 1.8;">
+                    Great news — your itinerary for <strong style="color: #1a2238;">${trip.name}</strong> is complete and ready for you to explore.
+                  </p>
+
+                  ${trip.destination || dates ? `
+                  <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse: collapse; margin: 0 0 24px;">
+                    ${trip.destination ? `
+                    <tr>
+                      <td style="padding: 10px 0; border-bottom: 1px solid #f0ede8; width: 80px;">
+                        <span style="font-family: sans-serif; font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: #c9a96e;">Destination</span>
+                      </td>
+                      <td style="padding: 10px 0; border-bottom: 1px solid #f0ede8; font-size: 14px; color: #1a2238;">${trip.destination}</td>
+                    </tr>` : ""}
+                    ${dates ? `
+                    <tr>
+                      <td style="padding: 10px 0; border-bottom: 1px solid #f0ede8;">
+                        <span style="font-family: sans-serif; font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: #c9a96e;">Dates</span>
+                      </td>
+                      <td style="padding: 10px 0; border-bottom: 1px solid #f0ede8; font-size: 14px; color: #1a2238;">${dates}</td>
+                    </tr>` : ""}
+                  </table>` : ""}
+
+                  <div style="background-color: #f5f3ef; border-left: 3px solid #c9a96e; padding: 16px 20px; margin: 0 0 32px; border-radius: 0 2px 2px 0;">
+                    <p style="margin: 0; font-size: 13px; color: #6b7280; font-style: italic; line-height: 1.7;">
+                      "Thoughtfully planned. Locally curated. Stress-free."
+                    </p>
+                  </div>
+
+                  <!-- CTA Button -->
+                  <table width="100%" cellpadding="0" cellspacing="0" style="margin: 0 0 32px;">
+                    <tr>
+                      <td align="center">
+                        <a href="${tripUrl}" style="display: inline-block; background-color: #c9a96e; color: #1a2238; padding: 14px 36px; text-decoration: none; font-family: sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 3px; text-transform: uppercase; border-radius: 2px;">
+                          View My Itinerary
+                        </a>
+                      </td>
+                    </tr>
+                  </table>
+
+                  <p style="margin: 0; font-size: 14px; color: #6b7280; line-height: 1.7;">
+                    If you have any questions along the way, feel free to reach out via your client portal. We can't wait for you to experience your trip!
+                  </p>
+                </td>
+              </tr>
+
+              <!-- Footer -->
+              <tr>
+                <td style="background-color: #1a2238; padding: 24px 40px; text-align: center; border-radius: 0 0 2px 2px;">
+                  <p style="margin: 0; font-family: sans-serif; font-size: 11px; color: #8a9ab5; letter-spacing: 1px;">
+                    Thoughtfully planned. Locally curated. Stress-free.
+                  </p>
+                  <p style="margin: 8px 0 0; font-family: sans-serif; font-size: 10px; color: #4a5568;">
+                    © ${new Date().getFullYear()} The Itinerary Assistant &nbsp;·&nbsp; Okanagan, BC
+                  </p>
+                </td>
+              </tr>
+
+            </table>
+          </td></tr>
+        </table>
       </body>
       </html>
     `;
