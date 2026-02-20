@@ -66,9 +66,7 @@ serve(async (req) => {
     const origin = req.headers.get("origin") || "https://itineraryassistant.lovable.app";
     const amountCents = Math.round(payment.amount * 100);
 
-    const session = await stripe.checkout.sessions.create({
-      customer: customerId,
-      customer_email: customerId ? undefined : user.email,
+    const sessionParams: any = {
       line_items: [
         {
           price_data: {
@@ -86,7 +84,15 @@ serve(async (req) => {
       success_url: `${origin}/my-trips/${payment.trip_id}?payment_success=true`,
       cancel_url: `${origin}/my-trips/${payment.trip_id}`,
       metadata: { payment_id: payment.id },
-    });
+    };
+
+    if (customerId) {
+      sessionParams.customer = customerId;
+    } else {
+      sessionParams.customer_email = user.email;
+    }
+
+    const session = await stripe.checkout.sessions.create(sessionParams);
 
     // Store Stripe session ID on the payment
     await supabaseAdmin
