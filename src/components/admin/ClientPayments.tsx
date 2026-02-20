@@ -322,7 +322,7 @@ const ClientPayments = ({ clientId }: { clientId: string }) => {
                   </SelectContent>
                 </Select>
               ) : (
-                <p className="text-sm text-muted-foreground">No trips for this client.</p>
+                <p className="text-sm text-muted-foreground">No trips for this contact.</p>
               )}
             </div>
 

@@ -40,7 +40,7 @@ Deno.serve(async (req) => {
 
     const client = (trip as any).clients;
     if (!client?.email) {
-      return new Response(JSON.stringify({ error: "Client has no email" }), {
+      return new Response(JSON.stringify({ error: "Contact has no email" }), {
         status: 400,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
@@ -124,7 +124,7 @@ Deno.serve(async (req) => {
                   </table>
 
                   <p style="margin: 0; font-size: 14px; color: #6b7280; line-height: 1.7;">
-                    If you have any questions along the way, feel free to reach out via your client portal. We can't wait for you to experience your trip!
+                    If you have any questions along the way, feel free to reach out via your portal. We can't wait for you to experience your trip!
                   </p>
                 </td>
               </tr>
@@ -201,7 +201,7 @@ Deno.serve(async (req) => {
     }
 
     return new Response(
-      JSON.stringify({ success: true, message: "Email sent to client" }),
+      JSON.stringify({ success: true, message: "Email sent to contact" }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   } catch (err) {

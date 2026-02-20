@@ -234,7 +234,7 @@ const AdminPayments = () => {
   };
 
   const handleCreateInvoice = async () => {
-    if (!selectedClientId) { toast.error("Select a client"); return; }
+    if (!selectedClientId) { toast.error("Select a contact"); return; }
     setCreatingInvoice(true);
 
     if (editingPaymentId) {
@@ -309,7 +309,7 @@ const AdminPayments = () => {
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-border bg-muted">
-                <th className="text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground">Client</th>
+                <th className="text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground">Contact</th>
                 <th className="text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground hidden md:table-cell">Trip</th>
                 <th className="text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground hidden md:table-cell">Description</th>
                 <th className="text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground">Amount</th>
@@ -323,6 +323,7 @@ const AdminPayments = () => {
               {payments.map((p) => (
                 <tr key={p.id} className="border-b border-border last:border-0">
                   <td className="px-4 py-3 font-sans text-foreground">
+
                     {p.clients ? `${p.clients.first_name} ${p.clients.last_name}` : "—"}
                   </td>
                   <td className="px-4 py-3 text-muted-foreground hidden md:table-cell">
@@ -411,16 +412,16 @@ const AdminPayments = () => {
         <DialogContent className="sm:max-w-lg max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="font-serif text-xl">{editingPaymentId ? "Edit Invoice" : "Create Invoice"}</DialogTitle>
-            <p className="text-sm text-muted-foreground mt-1">{editingPaymentId ? "Update the invoice details below." : "Select a client and trip, then build the invoice."}</p>
+            <p className="text-sm text-muted-foreground mt-1">{editingPaymentId ? "Update the invoice details below." : "Select a contact and trip, then build the invoice."}</p>
           </DialogHeader>
 
           <div className="space-y-5 mt-2">
-            {/* Client Selection */}
+            {/* Contact Selection */}
             <div>
-              <label className="text-xs font-sans font-semibold tracking-widest uppercase text-muted-foreground mb-2 block">Client *</label>
+              <label className="text-xs font-sans font-semibold tracking-widest uppercase text-muted-foreground mb-2 block">Contact *</label>
               <Select value={selectedClientId} onValueChange={setSelectedClientId}>
                 <SelectTrigger>
-                  <SelectValue placeholder="Select a client" />
+                  <SelectValue placeholder="Select a contact" />
                 </SelectTrigger>
                 <SelectContent>
                   {clients.map((c) => (
@@ -447,7 +448,7 @@ const AdminPayments = () => {
                   </Select>
                 ) : (
                   <div className="border border-dashed border-border rounded-sm p-4 text-center">
-                    <p className="text-sm text-muted-foreground mb-2">No trips found for this client.</p>
+                    <p className="text-sm text-muted-foreground mb-2">No trips found for this contact.</p>
                     <Button size="sm" variant="outline" onClick={() => setShowAddTrip(true)} className="gap-2">
                       <Plus className="w-3.5 h-3.5" /> Create Trip
                     </Button>
@@ -576,7 +577,7 @@ const AdminPayments = () => {
                 </p>
               )}
               {invoicePaymentMethod === "credit_card" && !loadingCard && !cardInfo?.has_card && selectedClientId && (
-                <p className="text-xs text-destructive mt-2">⚠️ No card on file for this client. Save a card from their profile first.</p>
+                <p className="text-xs text-destructive mt-2">⚠️ No card on file for this contact. Save a card from their profile first.</p>
               )}
             </div>
             )}

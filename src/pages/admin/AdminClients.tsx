@@ -21,8 +21,8 @@ interface Client {
 const TYPE_LABELS: Record<string, string> = {
   lead: "Lead",
   booked: "Booked",
-  current: "Current Client",
-  past: "Past Client",
+  current: "Current Contact",
+  past: "Past Contact",
 };
 
 const ALL_TYPES = ["all", "lead", "booked", "current", "past"] as const;
@@ -47,7 +47,7 @@ const AdminClients = () => {
   useEffect(() => { fetchClients(); }, []);
 
   const deleteClient = async (id: string) => {
-    if (!window.confirm("Delete this client and all associated data?")) return;
+    if (!window.confirm("Delete this contact and all associated data?")) return;
     await supabase.from("clients").delete().eq("id", id);
     fetchClients();
   };
@@ -65,9 +65,9 @@ const AdminClients = () => {
   return (
     <div>
       <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-serif font-medium text-foreground">Clients</h1>
+        <h1 className="text-2xl font-serif font-medium text-foreground">Contacts</h1>
         <Button onClick={() => setShowAdd(true)} size="sm" className="gap-2">
-          <Plus className="w-4 h-4" /> Add Client
+          <Plus className="w-4 h-4" /> Add Contact
         </Button>
       </div>
 
@@ -75,7 +75,7 @@ const AdminClients = () => {
         <div className="relative max-w-sm flex-1">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <Input
-            placeholder="Search clients…"
+            placeholder="Search contacts…"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="pl-10"
@@ -101,7 +101,7 @@ const AdminClients = () => {
       {loading ? (
         <p className="text-muted-foreground text-sm">Loading…</p>
       ) : filtered.length === 0 ? (
-        <p className="text-muted-foreground text-sm">No clients found.</p>
+        <p className="text-muted-foreground text-sm">No contacts found.</p>
       ) : (
         <div className="bg-background border border-border rounded-sm overflow-hidden">
           <table className="w-full text-sm">
