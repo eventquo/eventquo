@@ -14,3 +14,6 @@ verify_jwt = false
 
 [functions.guest-chat]
 verify_jwt = false
+
+[functions.pay-invoice]
+verify_jwt = false
