@@ -216,7 +216,73 @@ const AdminClientDetail = () => {
               {client.notes && <p className="mt-2 italic">{client.notes}</p>}
             </div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
+            {client.email && (
+              <Button
+                variant="outline"
+                size="sm"
+                className="gap-2"
+                onClick={() => {
+                  window.open(`mailto:${client.email}`, "_blank");
+                  if (window.confirm("Log this email to the contact's notes?")) {
+                    if (!user) return;
+                    supabase.from("client_comments").insert({
+                      client_id: clientId!,
+                      user_id: user.id,
+                      content: `Sent email to ${client.email}`,
+                      comm_type: "email" as any,
+                      subject: null,
+                    } as any).then(() => fetchData());
+                  }
+                }}
+              >
+                <Mail className="w-4 h-4" /> Email
+              </Button>
+            )}
+            {client.phone && (
+              <Button
+                variant="outline"
+                size="sm"
+                className="gap-2"
+                onClick={() => {
+                  window.open(`sms:${client.phone}`, "_blank");
+                  if (window.confirm("Log this text to the contact's notes?")) {
+                    if (!user) return;
+                    supabase.from("client_comments").insert({
+                      client_id: clientId!,
+                      user_id: user.id,
+                      content: `Sent text to ${formatPhone(client.phone)}`,
+                      comm_type: "text" as any,
+                      subject: null,
+                    } as any).then(() => fetchData());
+                  }
+                }}
+              >
+                <MessageSquare className="w-4 h-4" /> Text
+              </Button>
+            )}
+            {client.phone && (
+              <Button
+                variant="outline"
+                size="sm"
+                className="gap-2"
+                onClick={() => {
+                  window.open(`tel:${client.phone}`, "_blank");
+                  if (window.confirm("Log this call to the contact's notes?")) {
+                    if (!user) return;
+                    supabase.from("client_comments").insert({
+                      client_id: clientId!,
+                      user_id: user.id,
+                      content: `Called ${formatPhone(client.phone)}`,
+                      comm_type: "call" as any,
+                      subject: null,
+                    } as any).then(() => fetchData());
+                  }
+                }}
+              >
+                <Phone className="w-4 h-4" /> Call
+              </Button>
+            )}
             <Button variant="outline" size="sm" onClick={openEdit} className="gap-2">
               <Pencil className="w-4 h-4" /> Edit
             </Button>
