@@ -253,23 +253,6 @@ const AdminPayments = () => {
         return;
       }
       toast.success("Invoice updated");
-    } else if (invoicePaymentMethod === "credit_card") {
-      try {
-        const { data, error } = await supabase.functions.invoke("charge-addon", {
-          body: {
-            client_id: selectedClientId,
-            trip_id: selectedTripId || null,
-            addons: [{ id: "__custom", quantity: 1, custom_amount: Math.round(invoiceTotal * 100), custom_label: invoiceDescription }],
-          },
-        });
-        if (error) throw error;
-        if (data?.error) throw new Error(data.error);
-        toast.success(`Charged $${invoiceTotal.toFixed(2)} CAD to card`);
-      } catch (err: any) {
-        toast.error(err.message || "Failed to charge card");
-        setCreatingInvoice(false);
-        return;
-      }
     } else {
       const { error } = await supabase.from("payments").insert({
         client_id: selectedClientId,
@@ -559,48 +542,6 @@ const AdminPayments = () => {
               </div>
             </div>
 
-            {/* Payment Method - only show for new invoices */}
-            {!editingPaymentId && (
-            <div>
-              <label className="text-xs font-sans font-semibold tracking-widest uppercase text-muted-foreground mb-2 block">Payment Method</label>
-              <div className="grid grid-cols-2 gap-3">
-                <button
-                  type="button"
-                  onClick={() => setInvoicePaymentMethod("etransfer")}
-                  className={`p-4 rounded-sm border-2 text-left transition-all ${
-                    invoicePaymentMethod === "etransfer" ? "border-accent bg-accent/5" : "border-border hover:border-accent/40"
-                  }`}
-                >
-                  <DollarSign className="w-5 h-5 text-accent mb-1" />
-                  <p className="font-sans font-semibold text-sm text-foreground">eTransfer</p>
-                  <p className="text-xs text-muted-foreground mt-0.5">Mark paid when received</p>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setInvoicePaymentMethod("credit_card")}
-                  className={`p-4 rounded-sm border-2 text-left transition-all ${
-                    invoicePaymentMethod === "credit_card" ? "border-accent bg-accent/5" : "border-border hover:border-accent/40"
-                  }`}
-                >
-                  <CreditCard className="w-5 h-5 text-accent mb-1" />
-                  <p className="font-sans font-semibold text-sm text-foreground">Credit Card</p>
-                  <p className="text-xs text-muted-foreground mt-0.5">Charge card on file</p>
-                </button>
-              </div>
-              {invoicePaymentMethod === "credit_card" && loadingCard && (
-                <p className="text-xs text-muted-foreground mt-2 flex items-center gap-1"><Loader2 className="w-3 h-3 animate-spin" /> Checking card...</p>
-              )}
-              {invoicePaymentMethod === "credit_card" && !loadingCard && cardInfo?.has_card && (
-                <p className="text-xs text-muted-foreground mt-2">
-                  Card: {cardInfo.brand?.toUpperCase()} •••• {cardInfo.last4}
-                  {cardInfo.exp_month && ` — ${cardInfo.exp_month}/${cardInfo.exp_year}`}
-                </p>
-              )}
-              {invoicePaymentMethod === "credit_card" && !loadingCard && !cardInfo?.has_card && selectedClientId && (
-                <p className="text-xs text-destructive mt-2">⚠️ No card on file for this contact. Save a card from their profile first.</p>
-              )}
-            </div>
-            )}
 
             {/* Total & Submit */}
             {invoiceTotal > 0 && selectedClientId && selectedTripId && (
@@ -611,12 +552,12 @@ const AdminPayments = () => {
                 </div>
                 <p className="text-xs text-muted-foreground mb-4 truncate">{invoiceDescription}</p>
                 <Button
-                  disabled={creatingInvoice || invoiceTotal <= 0 || !selectedClientId || !selectedTripId || (!editingPaymentId && invoicePaymentMethod === "credit_card" && !cardInfo?.has_card)}
+                  disabled={creatingInvoice || invoiceTotal <= 0 || !selectedClientId || !selectedTripId}
                   onClick={handleCreateInvoice}
                   className="w-full bg-accent text-accent-foreground hover:bg-accent/90 font-sans font-semibold text-xs tracking-widest uppercase gap-2"
                 >
-                  {creatingInvoice ? <Loader2 className="w-4 h-4 animate-spin" /> : editingPaymentId ? <DollarSign className="w-4 h-4" /> : invoicePaymentMethod === "credit_card" ? <CreditCard className="w-4 h-4" /> : <DollarSign className="w-4 h-4" />}
-                  {creatingInvoice ? "Processing…" : editingPaymentId ? `Update Invoice — $${invoiceTotal.toFixed(2)} CAD` : invoicePaymentMethod === "credit_card" ? `Charge $${invoiceTotal.toFixed(2)} CAD` : `Create Invoice — $${invoiceTotal.toFixed(2)} CAD`}
+                  {creatingInvoice ? <Loader2 className="w-4 h-4 animate-spin" /> : <DollarSign className="w-4 h-4" />}
+                  {creatingInvoice ? "Processing…" : editingPaymentId ? `Update Invoice — $${invoiceTotal.toFixed(2)} CAD` : `Create Invoice — $${invoiceTotal.toFixed(2)} CAD`}
                 </Button>
               </div>
             )}
