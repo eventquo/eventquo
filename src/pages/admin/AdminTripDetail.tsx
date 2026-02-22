@@ -751,7 +751,7 @@ const AdminTripDetail = () => {
       <div className="grid grid-cols-3 gap-2">
         <div>
           <label className="text-xs text-muted-foreground mb-1 block">Date</label>
-          <Input type="date" value={form.item_date} onChange={(e) => setForm({ ...form, item_date: e.target.value })} />
+          <Input type="date" value={form.item_date} min={trip?.start_date || undefined} max={trip?.end_date || undefined} onChange={(e) => setForm({ ...form, item_date: e.target.value })} />
         </div>
         <div>
           <label className="text-xs text-muted-foreground mb-1 block">Start</label>
@@ -1540,11 +1540,11 @@ const AdminTripDetail = () => {
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="text-xs font-sans text-muted-foreground mb-1 block">Start Date</label>
-                <Input type="date" value={tripForm.start_date} onChange={(e) => setTripForm({ ...tripForm, start_date: e.target.value })} />
+                <Input type="date" value={tripForm.start_date} max={tripForm.end_date || undefined} onChange={(e) => setTripForm({ ...tripForm, start_date: e.target.value })} />
               </div>
               <div>
                 <label className="text-xs font-sans text-muted-foreground mb-1 block">End Date</label>
-                <Input type="date" value={tripForm.end_date} onChange={(e) => setTripForm({ ...tripForm, end_date: e.target.value })} />
+                <Input type="date" value={tripForm.end_date} min={tripForm.start_date || undefined} onChange={(e) => setTripForm({ ...tripForm, end_date: e.target.value })} />
               </div>
             </div>
             <select

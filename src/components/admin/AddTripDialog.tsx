@@ -46,11 +46,11 @@ const AddTripDialog = ({ open, onOpenChange, clientId, onCreated }: Props) => {
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="text-xs font-sans text-muted-foreground mb-1 block">Start Date</label>
-              <Input type="date" value={form.start_date} onChange={(e) => setForm({ ...form, start_date: e.target.value })} />
+              <Input type="date" value={form.start_date} max={form.end_date || undefined} onChange={(e) => setForm({ ...form, start_date: e.target.value })} />
             </div>
             <div>
               <label className="text-xs font-sans text-muted-foreground mb-1 block">End Date</label>
-              <Input type="date" value={form.end_date} onChange={(e) => setForm({ ...form, end_date: e.target.value })} />
+              <Input type="date" value={form.end_date} min={form.start_date || undefined} onChange={(e) => setForm({ ...form, end_date: e.target.value })} />
             </div>
           </div>
           <select
