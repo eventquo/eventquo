@@ -216,12 +216,10 @@ const AdminClientDetail = () => {
               {client.notes && <p className="mt-2 italic">{client.notes}</p>}
             </div>
           </div>
-          <div className="flex items-center gap-2 flex-wrap">
+          <div className="flex items-center gap-2 flex-wrap justify-end ml-auto">
             {client.email && (
-              <Button
-                variant="outline"
-                size="sm"
-                className="gap-2"
+              <button
+                className="w-10 h-10 rounded-full bg-blue-500 text-white flex items-center justify-center shadow-md hover:bg-blue-600 transition-colors md:w-auto md:h-auto md:rounded-md md:bg-transparent md:text-foreground md:border md:border-input md:px-3 md:py-1.5 md:shadow-none md:hover:bg-accent md:hover:text-accent-foreground md:gap-2 md:inline-flex md:text-sm md:font-medium"
                 onClick={() => {
                   window.open(`mailto:${client.email}`, "_blank");
                   if (window.confirm("Log this email to the contact's notes?")) {
@@ -236,14 +234,13 @@ const AdminClientDetail = () => {
                   }
                 }}
               >
-                <Mail className="w-4 h-4" /> Email
-              </Button>
+                <Mail className="w-5 h-5 md:w-4 md:h-4" />
+                <span className="hidden md:inline">Email</span>
+              </button>
             )}
             {client.phone && (
-              <Button
-                variant="outline"
-                size="sm"
-                className="gap-2"
+              <button
+                className="w-10 h-10 rounded-full bg-green-500 text-white flex items-center justify-center shadow-md hover:bg-green-600 transition-colors md:w-auto md:h-auto md:rounded-md md:bg-transparent md:text-foreground md:border md:border-input md:px-3 md:py-1.5 md:shadow-none md:hover:bg-accent md:hover:text-accent-foreground md:gap-2 md:inline-flex md:text-sm md:font-medium"
                 onClick={() => {
                   window.open(`sms:${client.phone}`, "_blank");
                   if (window.confirm("Log this text to the contact's notes?")) {
@@ -258,14 +255,13 @@ const AdminClientDetail = () => {
                   }
                 }}
               >
-                <MessageSquare className="w-4 h-4" /> Text
-              </Button>
+                <MessageSquare className="w-5 h-5 md:w-4 md:h-4" />
+                <span className="hidden md:inline">Text</span>
+              </button>
             )}
             {client.phone && (
-              <Button
-                variant="outline"
-                size="sm"
-                className="gap-2"
+              <button
+                className="w-10 h-10 rounded-full bg-emerald-600 text-white flex items-center justify-center shadow-md hover:bg-emerald-700 transition-colors md:w-auto md:h-auto md:rounded-md md:bg-transparent md:text-foreground md:border md:border-input md:px-3 md:py-1.5 md:shadow-none md:hover:bg-accent md:hover:text-accent-foreground md:gap-2 md:inline-flex md:text-sm md:font-medium"
                 onClick={() => {
                   window.open(`tel:${client.phone}`, "_blank");
                   if (window.confirm("Log this call to the contact's notes?")) {
@@ -280,25 +276,29 @@ const AdminClientDetail = () => {
                   }
                 }}
               >
-                <Phone className="w-4 h-4" /> Call
-              </Button>
+                <Phone className="w-5 h-5 md:w-4 md:h-4" />
+                <span className="hidden md:inline">Call</span>
+              </button>
             )}
-            <Button variant="outline" size="sm" onClick={openEdit} className="gap-2">
-              <Pencil className="w-4 h-4" /> Edit
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
+            <button
+              className="w-10 h-10 rounded-full bg-amber-500 text-white flex items-center justify-center shadow-md hover:bg-amber-600 transition-colors md:w-auto md:h-auto md:rounded-md md:bg-transparent md:text-foreground md:border md:border-input md:px-3 md:py-1.5 md:shadow-none md:hover:bg-accent md:hover:text-accent-foreground md:gap-2 md:inline-flex md:text-sm md:font-medium"
+              onClick={openEdit}
+            >
+              <Pencil className="w-5 h-5 md:w-4 md:h-4" />
+              <span className="hidden md:inline">Edit</span>
+            </button>
+            <button
+              className="w-10 h-10 rounded-full bg-red-500 text-white flex items-center justify-center shadow-md hover:bg-red-600 transition-colors md:w-auto md:h-auto md:rounded-md md:bg-transparent md:text-destructive md:border md:border-input md:px-3 md:py-1.5 md:shadow-none md:hover:bg-accent md:gap-2 md:inline-flex md:text-sm md:font-medium"
               onClick={async () => {
                 if (!window.confirm("Delete this contact and all associated data? This cannot be undone.")) return;
                 await supabase.from("clients").delete().eq("id", clientId!);
                 toast.success("Contact deleted");
                 navigate("/admin");
               }}
-              className="gap-2 text-destructive hover:text-destructive"
             >
-              <Trash2 className="w-4 h-4" /> Delete
-            </Button>
+              <Trash2 className="w-5 h-5 md:w-4 md:h-4" />
+              <span className="hidden md:inline">Delete</span>
+            </button>
           </div>
         </div>
 
