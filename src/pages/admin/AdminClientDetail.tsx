@@ -525,45 +525,54 @@ const AdminClientDetail = () => {
       {/* Payments Section */}
       <ClientPayments clientId={clientId!} />
 
-      <div className="flex items-center justify-between mb-4">
-        <h2 className="text-lg font-serif font-medium text-foreground">Trips</h2>
-        <Button size="sm" onClick={() => setShowAddTrip(true)} className="gap-2">
-          <Plus className="w-4 h-4" /> New Trip
-        </Button>
-      </div>
-
-      {trips.length === 0 ? (
-        <p className="text-muted-foreground text-sm">No trips yet.</p>
-      ) : (
-        <div className="grid gap-4">
-          {trips.map((trip) => (
-            <Link
-              key={trip.id}
-              to={`/admin/trips/${trip.id}`}
-              className="bg-background border border-border rounded-sm p-5 hover:border-accent transition-colors block"
-            >
-              <div className="flex items-start justify-between">
-                <div>
-                  <h3 className="font-sans font-medium text-foreground">{trip.name}</h3>
-                  {trip.destination && (
-                    <p className="text-sm text-muted-foreground flex items-center gap-1 mt-1">
-                      <MapPin className="w-3 h-3" /> {trip.destination}
-                    </p>
-                  )}
-                  {trip.start_date && (
-                    <p className="text-sm text-muted-foreground flex items-center gap-1 mt-0.5">
-                      <Calendar className="w-3 h-3" /> {trip.start_date}{trip.end_date ? ` — ${trip.end_date}` : ""}
-                    </p>
-                  )}
-                </div>
-                <span className="text-xs font-sans font-semibold tracking-widest uppercase px-3 py-1 bg-muted rounded-full text-muted-foreground">
-                  {trip.status}
-                </span>
-              </div>
-            </Link>
-          ))}
+      <div className="bg-background border border-border rounded-sm p-6 mb-6">
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="text-lg font-serif font-medium text-foreground flex items-center gap-2">
+            <MapPin className="w-5 h-5" /> Trips
+            {trips.length > 0 && (
+              <span className="bg-muted text-muted-foreground text-xs font-semibold px-2 py-0.5 rounded-full">
+                {trips.length}
+              </span>
+            )}
+          </h2>
+          <Button size="sm" onClick={() => setShowAddTrip(true)} className="gap-2">
+            <Plus className="w-4 h-4" /> New Trip
+          </Button>
         </div>
-      )}
+
+        {trips.length === 0 ? (
+          <p className="text-muted-foreground text-sm">No trips yet.</p>
+        ) : (
+          <div className="grid gap-3">
+            {trips.map((trip) => (
+              <Link
+                key={trip.id}
+                to={`/admin/trips/${trip.id}`}
+                className="bg-muted/40 border border-border rounded-sm p-4 hover:border-accent transition-colors block"
+              >
+                <div className="flex items-start justify-between">
+                  <div>
+                    <h3 className="font-sans font-medium text-foreground">{trip.name}</h3>
+                    {trip.destination && (
+                      <p className="text-sm text-muted-foreground flex items-center gap-1 mt-1">
+                        <MapPin className="w-3 h-3" /> {trip.destination}
+                      </p>
+                    )}
+                    {trip.start_date && (
+                      <p className="text-sm text-muted-foreground flex items-center gap-1 mt-0.5">
+                        <Calendar className="w-3 h-3" /> {trip.start_date}{trip.end_date ? ` — ${trip.end_date}` : ""}
+                      </p>
+                    )}
+                  </div>
+                  <span className="text-xs font-sans font-semibold tracking-widest uppercase px-3 py-1 bg-background rounded-full text-muted-foreground">
+                    {trip.status}
+                  </span>
+                </div>
+              </Link>
+            ))}
+          </div>
+        )}
+      </div>
 
       <AddTripDialog open={showAddTrip} onOpenChange={setShowAddTrip} clientId={clientId!} onCreated={fetchData} />
 
