@@ -128,12 +128,13 @@ const AdminLayout = () => {
 
       {/* Main */}
       <div className="flex-1 flex flex-col h-screen overflow-hidden">
-        <header className="bg-background border-b border-border px-6 py-4 flex items-center gap-4 lg:hidden sticky top-0 z-30">
-          <button onClick={() => setSidebarOpen(true)}>
-            <Menu className="w-5 h-5" />
-          </button>
-          <span className="font-sans text-sm font-semibold tracking-widest uppercase">Admin</span>
-        </header>
+        {/* Floating mobile menu button */}
+        <button
+          onClick={() => setSidebarOpen(true)}
+          className="fixed bottom-6 right-6 z-30 lg:hidden w-12 h-12 rounded-full bg-primary text-primary-foreground shadow-lg flex items-center justify-center hover:bg-navy-light transition-colors"
+        >
+          <Menu className="w-5 h-5" />
+        </button>
         <main className={`flex-1 overflow-auto ${location.pathname === "/admin/messages" ? "" : "p-3 sm:p-6 lg:p-8"}`}>
           <Outlet />
         </main>
