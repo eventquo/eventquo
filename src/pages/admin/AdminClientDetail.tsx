@@ -63,6 +63,7 @@ const AdminClientDetail = () => {
   const [client, setClient] = useState<Client | null>(null);
   const [trips, setTrips] = useState<Trip[]>([]);
   const [showAddTrip, setShowAddTrip] = useState(false);
+  const [showCompleted, setShowCompleted] = useState(false);
   const [showEdit, setShowEdit] = useState(false);
   const [editForm, setEditForm] = useState({ first_name: "", last_name: "", email: "", phone: "", notes: "", client_type: "lead" });
   const [saving, setSaving] = useState(false);
