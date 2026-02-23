@@ -4,9 +4,10 @@ import { formatPhone } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Link } from "react-router-dom";
-import { Plus, Search, Trash2, Star } from "lucide-react";
+import { Plus, Search, Trash2, Star, Upload } from "lucide-react";
 import { ResponsiveDialog as Dialog, ResponsiveDialogContent as DialogContent, ResponsiveDialogHeader as DialogHeader, ResponsiveDialogTitle as DialogTitle } from "@/components/ui/responsive-dialog";
 import { toast } from "sonner";
+import CsvImportDialog from "@/components/admin/CsvImportDialog";
 
 interface Vendor {
   id: string;
@@ -28,6 +29,7 @@ const AdminVendors = () => {
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
   const [showAdd, setShowAdd] = useState(false);
+  const [showImport, setShowImport] = useState(false);
   const [form, setForm] = useState({ name: "", category: "", phone: "", email: "", website: "", notes: "", address: "", latitude: "", longitude: "", hours: "", google_rating: "" });
   const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -91,9 +93,14 @@ const AdminVendors = () => {
     <div>
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-2xl font-serif font-medium text-foreground">Vendors</h1>
-        <Button onClick={() => { resetForm(); setShowAdd(true); }} size="sm" className="gap-2">
-          <Plus className="w-4 h-4" /> Add Vendor
-        </Button>
+        <div className="flex gap-2">
+          <Button onClick={() => setShowImport(true)} size="sm" variant="outline" className="gap-2">
+            <Upload className="w-4 h-4" /> Import CSV
+          </Button>
+          <Button onClick={() => { resetForm(); setShowAdd(true); }} size="sm" className="gap-2">
+            <Plus className="w-4 h-4" /> Add Vendor
+          </Button>
+        </div>
       </div>
 
       <div className="flex flex-col sm:flex-row gap-3 mb-4">
@@ -192,6 +199,23 @@ const AdminVendors = () => {
           </form>
         </DialogContent>
       </Dialog>
+      <CsvImportDialog
+        open={showImport}
+        onOpenChange={setShowImport}
+        onImported={fetchVendors}
+        table="vendors"
+        title="Import Vendors from CSV"
+        fieldMappings={[
+          { dbColumn: "name", label: "Name", required: true },
+          { dbColumn: "category", label: "Category" },
+          { dbColumn: "email", label: "Email" },
+          { dbColumn: "phone", label: "Phone" },
+          { dbColumn: "website", label: "Website" },
+          { dbColumn: "address", label: "Address" },
+          { dbColumn: "hours", label: "Hours" },
+          { dbColumn: "notes", label: "Notes" },
+        ]}
+      />
     </div>
   );
 };

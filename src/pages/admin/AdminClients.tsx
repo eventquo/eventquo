@@ -2,10 +2,11 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { formatPhone } from "@/lib/utils";
-import { Plus, Search, Trash2 } from "lucide-react";
+import { Plus, Search, Trash2, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import AddClientDialog from "@/components/admin/AddClientDialog";
+import CsvImportDialog from "@/components/admin/CsvImportDialog";
 
 interface Client {
   id: string;
@@ -32,6 +33,7 @@ const AdminClients = () => {
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState<string>("all");
   const [showAdd, setShowAdd] = useState(false);
+  const [showImport, setShowImport] = useState(false);
   const [loading, setLoading] = useState(true);
 
   const fetchClients = async () => {
@@ -66,9 +68,14 @@ const AdminClients = () => {
     <div>
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-2xl font-serif font-medium text-foreground">Contacts</h1>
-        <Button onClick={() => setShowAdd(true)} size="sm" className="gap-2">
-          <Plus className="w-4 h-4" /> Add Contact
-        </Button>
+        <div className="flex gap-2">
+          <Button onClick={() => setShowImport(true)} size="sm" variant="outline" className="gap-2">
+            <Upload className="w-4 h-4" /> Import CSV
+          </Button>
+          <Button onClick={() => setShowAdd(true)} size="sm" className="gap-2">
+            <Plus className="w-4 h-4" /> Add Contact
+          </Button>
+        </div>
       </div>
 
       <div className="flex flex-col sm:flex-row gap-3 mb-4">
@@ -143,6 +150,20 @@ const AdminClients = () => {
       )}
 
       <AddClientDialog open={showAdd} onOpenChange={setShowAdd} onCreated={fetchClients} />
+      <CsvImportDialog
+        open={showImport}
+        onOpenChange={setShowImport}
+        onImported={fetchClients}
+        table="clients"
+        title="Import Contacts from CSV"
+        fieldMappings={[
+          { dbColumn: "first_name", label: "First Name", required: true },
+          { dbColumn: "last_name", label: "Last Name", required: true },
+          { dbColumn: "email", label: "Email" },
+          { dbColumn: "phone", label: "Phone" },
+          { dbColumn: "notes", label: "Notes" },
+        ]}
+      />
     </div>
   );
 };
