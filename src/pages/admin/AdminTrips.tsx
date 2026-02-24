@@ -21,6 +21,7 @@ const STATUS_LABELS: Record<string, string> = {
   complete: "Complete",
 };
 
+const ACTIVE_STATUSES = ["all", "draft", "published", "editing"] as const;
 const ALL_STATUSES = ["all", "draft", "published", "editing", "complete"] as const;
 
 const AdminTrips = () => {
@@ -28,6 +29,7 @@ const AdminTrips = () => {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [showCompleted, setShowCompleted] = useState(false);
 
   const fetchTrips = async () => {
     setLoading(true);
@@ -56,7 +58,8 @@ const AdminTrips = () => {
       (t.destination?.toLowerCase().includes(q) ?? false) ||
       (t.clients ? `${t.clients.first_name} ${t.clients.last_name}`.toLowerCase().includes(q) : false);
     const matchesStatus = statusFilter === "all" || t.status === statusFilter;
-    return matchesSearch && matchesStatus;
+    const matchesCompleted = showCompleted || statusFilter === "complete" || t.status !== "complete";
+    return matchesSearch && matchesStatus && matchesCompleted;
   });
 
   if (loading) return <p className="text-muted-foreground text-sm">Loading…</p>;
@@ -70,8 +73,8 @@ const AdminTrips = () => {
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <Input placeholder="Search trips…" value={search} onChange={(e) => setSearch(e.target.value)} className="pl-10" />
         </div>
-        <div className="flex gap-1.5 flex-wrap">
-          {ALL_STATUSES.map((s) => (
+        <div className="flex gap-1.5 flex-wrap items-center">
+          {ACTIVE_STATUSES.map((s) => (
             <button
               key={s}
               onClick={() => setStatusFilter(s)}
@@ -84,6 +87,16 @@ const AdminTrips = () => {
               {s === "all" ? "All" : STATUS_LABELS[s] || s}
             </button>
           ))}
+          <button
+            onClick={() => { setShowCompleted(!showCompleted); setStatusFilter(showCompleted ? "all" : "complete"); }}
+            className={`px-3 py-1.5 text-xs font-sans font-semibold tracking-widest uppercase rounded-full border transition-colors ${
+              statusFilter === "complete"
+                ? "bg-accent text-accent-foreground border-accent"
+                : "bg-background text-muted-foreground border-border hover:border-accent/50"
+            }`}
+          >
+            Complete
+          </button>
         </div>
       </div>
 
