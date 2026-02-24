@@ -1,10 +1,11 @@
 import { Link, Outlet, useLocation, Navigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import {
-  Users, Map, Building2, CreditCard, LogOut, Home, Menu, X, LayoutDashboard, MessageCircle, UserCog,
+  Users, Map, Building2, CreditCard, LogOut, Home, Menu, X, LayoutDashboard, MessageCircle, UserCog, UserPlus,
 } from "lucide-react";
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
 import logoWhite from "@/assets/logo-white.png";
 
 const navItems = [
@@ -43,7 +44,15 @@ const AdminLayout = () => {
     checkUnreadMessages();
     const clientsChannel = supabase
       .channel("clients-unread")
-      .on("postgres_changes", { event: "*", schema: "public", table: "clients" }, checkUnreadClients)
+      .on("postgres_changes", { event: "*", schema: "public", table: "clients" }, (payload) => {
+        checkUnreadClients();
+        if (payload.eventType === "INSERT") {
+          const c = payload.new as { first_name?: string; last_name?: string };
+          toast(`New contact: ${c.first_name || ""} ${c.last_name || ""}`.trim(), {
+            icon: <UserPlus className="w-4 h-4 text-accent" />,
+          });
+        }
+      })
       .subscribe();
     const messagesChannel = supabase
       .channel("messages-unread")
