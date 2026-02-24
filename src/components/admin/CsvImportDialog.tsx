@@ -1,6 +1,7 @@
 import { useState, useRef } from "react";
 import { ResponsiveDialog as Dialog, ResponsiveDialogContent as DialogContent, ResponsiveDialogHeader as DialogHeader, ResponsiveDialogTitle as DialogTitle } from "@/components/ui/responsive-dialog";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Upload, FileText, AlertCircle, CheckCircle2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -55,6 +56,8 @@ const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMa
   const [csvHeaders, setCsvHeaders] = useState<string[]>([]);
   const [csvRows, setCsvRows] = useState<string[][]>([]);
   const [mappings, setMappings] = useState<Record<string, string>>({});
+  const [staticValues, setStaticValues] = useState<Record<string, string>>({});
+  const [useStatic, setUseStatic] = useState<Record<string, boolean>>({});
   const [results, setResults] = useState({ success: 0, failed: 0 });
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -63,6 +66,8 @@ const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMa
     setCsvHeaders([]);
     setCsvRows([]);
     setMappings({});
+    setStaticValues({});
+    setUseStatic({});
     setResults({ success: 0, failed: 0 });
   };
 
@@ -105,8 +110,12 @@ const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMa
   const handleImport = async () => {
     const requiredFields = fieldMappings.filter((f) => f.required);
     for (const rf of requiredFields) {
-      if (!mappings[rf.dbColumn]) {
-        toast.error(`"${rf.label}" is required — please map it to a CSV column`);
+      if (!mappings[rf.dbColumn] && !useStatic[rf.dbColumn]) {
+        toast.error(`"${rf.label}" is required — please map it to a column or type a value`);
+        return;
+      }
+      if (useStatic[rf.dbColumn] && !staticValues[rf.dbColumn]?.trim()) {
+        toast.error(`"${rf.label}" is required — please enter a value`);
         return;
       }
     }
@@ -121,11 +130,16 @@ const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMa
     const rows = csvRows.map((row) => {
       const record: Record<string, any> = {};
       for (const fm of fieldMappings) {
-        const csvHeader = mappings[fm.dbColumn];
-        if (!csvHeader) continue;
-        const idx = headerIndexMap[csvHeader];
-        const val = row[idx]?.trim() || "";
-        if (val) record[fm.dbColumn] = val;
+        if (useStatic[fm.dbColumn]) {
+          const val = staticValues[fm.dbColumn]?.trim();
+          if (val) record[fm.dbColumn] = val;
+        } else {
+          const csvHeader = mappings[fm.dbColumn];
+          if (!csvHeader) continue;
+          const idx = headerIndexMap[csvHeader];
+          const val = row[idx]?.trim() || "";
+          if (val) record[fm.dbColumn] = val;
+        }
       }
       return record;
     });
@@ -181,22 +195,40 @@ const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMa
               <span>{csvRows.length} rows found</span>
             </div>
             <p className="text-sm text-muted-foreground">Map your CSV columns to the database fields:</p>
-            <div className="space-y-2">
+            <div className="space-y-3">
               {fieldMappings.map((fm) => (
-                <div key={fm.dbColumn} className="flex items-center gap-3">
-                  <label className="text-sm font-sans w-32 shrink-0 text-foreground">
-                    {fm.label}{fm.required && <span className="text-destructive ml-0.5">*</span>}
-                  </label>
-                  <select
-                    value={mappings[fm.dbColumn] || ""}
-                    onChange={(e) => setMappings({ ...mappings, [fm.dbColumn]: e.target.value })}
-                    className="flex-1 px-3 py-1.5 border border-border rounded-sm text-sm bg-background text-foreground"
-                  >
-                    <option value="">— Skip —</option>
-                    {csvHeaders.map((h) => (
-                      <option key={h} value={h}>{h}</option>
-                    ))}
-                  </select>
+                <div key={fm.dbColumn} className="space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <label className="text-sm font-sans text-foreground">
+                      {fm.label}{fm.required && <span className="text-destructive ml-0.5">*</span>}
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => setUseStatic({ ...useStatic, [fm.dbColumn]: !useStatic[fm.dbColumn] })}
+                      className="text-[11px] font-sans text-accent hover:underline"
+                    >
+                      {useStatic[fm.dbColumn] ? "Map to column" : "Type a value"}
+                    </button>
+                  </div>
+                  {useStatic[fm.dbColumn] ? (
+                    <Input
+                      placeholder={`Value for all rows…`}
+                      value={staticValues[fm.dbColumn] || ""}
+                      onChange={(e) => setStaticValues({ ...staticValues, [fm.dbColumn]: e.target.value })}
+                      className="text-sm"
+                    />
+                  ) : (
+                    <select
+                      value={mappings[fm.dbColumn] || ""}
+                      onChange={(e) => setMappings({ ...mappings, [fm.dbColumn]: e.target.value })}
+                      className="w-full px-3 py-1.5 border border-border rounded-sm text-sm bg-background text-foreground"
+                    >
+                      <option value="">— Skip —</option>
+                      {csvHeaders.map((h) => (
+                        <option key={h} value={h}>{h}</option>
+                      ))}
+                    </select>
+                  )}
                 </div>
               ))}
             </div>
