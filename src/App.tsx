@@ -28,8 +28,11 @@ import AdminProfile from "./pages/admin/AdminProfile";
 import ChatBubble from "./components/chat/ChatBubble";
 import LeadCapturePopup from "./components/LeadCapturePopup";
 import NotFound from "./pages/NotFound";
+import { usePageTracker } from "./hooks/usePageTracker";
 
 const queryClient = new QueryClient();
+
+const PageTracker = () => { usePageTracker(); return null; };
 
 const App = () => (
   <HelmetProvider>
@@ -39,6 +42,7 @@ const App = () => (
         <Sonner />
         <BrowserRouter>
           <AuthProvider>
+            <PageTracker />
             <Routes>
               {/* Public pages */}
               <Route path="/" element={<Index />} />
