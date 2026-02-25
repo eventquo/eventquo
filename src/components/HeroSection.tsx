@@ -55,12 +55,12 @@ const HeroSection = () => {
           >
             View Packages
           </Link>
-          <Link
-            to="/services"
+          <a
+            href="#free-guide"
             className="px-10 py-4 border border-gold/40 text-gold font-sans font-semibold text-sm tracking-widest uppercase rounded-sm hover:bg-gold/10 transition-colors"
           >
-            Start Planning
-          </Link>
+            Get Free Checklist
+          </a>
         </motion.div>
       </div>
 
