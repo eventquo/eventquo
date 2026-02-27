@@ -95,11 +95,25 @@ const AdminClientDetail = () => {
         await supabase.from("clients").update({ is_read: true } as any).eq("id", clientId);
       }
     }
-    const { data: t } = await supabase.from("trips").select("*").eq("client_id", clientId).order("start_date", { ascending: false });
-    setTrips((t as Trip[]) || []);
+    // Fetch trips where this contact is the primary client
+    const { data: primaryTrips } = await supabase.from("trips").select("*").eq("client_id", clientId).order("start_date", { ascending: false });
+    // Fetch trips where this contact is an associated contact via trip_clients
+    const { data: linkedRows } = await supabase.from("trip_clients").select("trip_id").eq("client_id", clientId);
+    const linkedTripIds = (linkedRows || []).map((r) => r.trip_id);
+    let associatedTrips: any[] = [];
+    if (linkedTripIds.length > 0) {
+      const { data: at } = await supabase.from("trips").select("*").in("id", linkedTripIds);
+      associatedTrips = at || [];
+    }
+    // Merge and deduplicate
+    const allTrips = [...(primaryTrips || []), ...associatedTrips];
+    const seen = new Set<string>();
+    const deduped = allTrips.filter((t) => { if (seen.has(t.id)) return false; seen.add(t.id); return true; });
+    deduped.sort((a, b) => (b.start_date || "").localeCompare(a.start_date || ""));
+    setTrips(deduped as Trip[]);
     // Find first trip with manual card data
-    const tripWithCard = (t as any[])?.find((tr: any) => tr.card_number_encrypted);
-    setManualCardTrip(tripWithCard ? { id: tripWithCard.id, card_holder_name: tripWithCard.card_holder_name, card_number_encrypted: tripWithCard.card_number_encrypted, card_expiry: tripWithCard.card_expiry, card_cvv_encrypted: tripWithCard.card_cvv_encrypted } : (t && t.length > 0 ? { id: (t as any[])[0].id } : null));
+    const tripWithCard = (deduped as any[])?.find((tr: any) => tr.card_number_encrypted);
+    setManualCardTrip(tripWithCard ? { id: tripWithCard.id, card_holder_name: tripWithCard.card_holder_name, card_number_encrypted: tripWithCard.card_number_encrypted, card_expiry: tripWithCard.card_expiry, card_cvv_encrypted: tripWithCard.card_cvv_encrypted } : (deduped.length > 0 ? { id: (deduped as any[])[0].id } : null));
     const { data: cc } = await supabase.from("client_comments").select("*").eq("client_id", clientId).order("created_at", { ascending: false });
     setNotes((cc as ClientNote[]) || []);
   };
