@@ -29,9 +29,13 @@ const Dashboard = () => {
     const runSetup = async () => {
       setSettingUp(true);
       try {
-        await supabase.functions.invoke("setup-account", {
+        const { error } = await supabase.functions.invoke("setup-account", {
           body: { org_name: undefined },
         });
+        // "Account already set up" is not a real error — ignore it
+        if (error && !error.message?.includes("already set up")) {
+          console.error("Setup account failed:", error);
+        }
         // Refresh role after setup
         await refreshRole();
       } catch (e) {

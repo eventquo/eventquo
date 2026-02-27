@@ -61,7 +61,7 @@ const Auth = () => {
       const { error: setupError } = await supabase.functions.invoke("setup-account", {
         body: { org_name: orgName.trim() || undefined },
       });
-      if (setupError) {
+      if (setupError && !setupError.message?.includes("already set up")) {
         setError("Account created but setup failed. Please contact support.");
       }
     }
