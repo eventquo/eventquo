@@ -1650,16 +1650,6 @@ const AdminTripDetail = () => {
                 <Input type="date" value={tripForm.end_date} min={tripForm.start_date || undefined} onChange={(e) => setTripForm({ ...tripForm, end_date: e.target.value })} />
               </div>
             </div>
-            <select
-              value={tripForm.package_type}
-              onChange={(e) => setTripForm({ ...tripForm, package_type: e.target.value })}
-              className="w-full px-3 py-2 border border-input rounded-md text-sm bg-background"
-            >
-              <option value="">Select Package (optional)</option>
-              <option value="Package 1: Custom Itinerary">Package 1: Custom Itinerary</option>
-              <option value="Package 2: Done-For-You">Package 2: Done-For-You</option>
-              <option value="Package 3: Big Bang Concierge">Package 3: Big Bang Concierge</option>
-            </select>
             <Textarea placeholder="Notes" value={tripForm.notes} onChange={(e) => setTripForm({ ...tripForm, notes: e.target.value })} rows={3} />
             <div>
               <label className="text-xs font-sans text-muted-foreground mb-1 block">Contact Budget (CAD)</label>
