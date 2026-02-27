@@ -6,9 +6,13 @@ import { Loader2, Save } from "lucide-react";
 
 const AdminProfile = () => {
   const { user } = useAuth();
-  const [fullName, setFullName] = useState("");
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
+  const [address, setAddress] = useState("");
+  const [website, setWebsite] = useState("");
+  const [companySlogan, setCompanySlogan] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
@@ -17,13 +21,17 @@ const AdminProfile = () => {
     (async () => {
       const { data } = await supabase
         .from("profiles")
-        .select("full_name, email, phone")
+        .select("full_name, email, phone, first_name, last_name, address, website, company_slogan")
         .eq("id", user.id)
         .maybeSingle();
       if (data) {
-        setFullName(data.full_name || "");
+        setFirstName((data as any).first_name || "");
+        setLastName((data as any).last_name || "");
         setEmail(data.email || "");
         setPhone(data.phone || "");
+        setAddress((data as any).address || "");
+        setWebsite((data as any).website || "");
+        setCompanySlogan((data as any).company_slogan || "");
       }
       setLoading(false);
     })();
@@ -36,10 +44,15 @@ const AdminProfile = () => {
     const { error } = await supabase
       .from("profiles")
       .update({
-        full_name: fullName.trim(),
+        full_name: `${firstName.trim()} ${lastName.trim()}`.trim(),
+        first_name: firstName.trim() || null,
+        last_name: lastName.trim() || null,
         email: email.trim(),
         phone: phone.trim() || null,
-      })
+        address: address.trim() || null,
+        website: website.trim() || null,
+        company_slogan: companySlogan.trim() || null,
+      } as any)
       .eq("id", user.id);
 
     if (error) {
@@ -58,20 +71,35 @@ const AdminProfile = () => {
     );
   }
 
+  const inputClass = "w-full px-3 py-2 border border-border rounded-sm text-sm font-sans bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-accent";
+
   return (
     <div className="max-w-xl">
       <h2 className="text-lg font-serif font-medium text-foreground mb-6">My Profile</h2>
       <form onSubmit={handleSave} className="space-y-4">
-        <div>
-          <label className="block text-sm font-sans font-medium text-foreground mb-1">
-            Full Name
-          </label>
-          <input
-            type="text"
-            value={fullName}
-            onChange={(e) => setFullName(e.target.value)}
-            className="w-full px-3 py-2 border border-border rounded-sm text-sm font-sans bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-accent"
-          />
+        <div className="grid grid-cols-2 gap-4">
+          <div>
+            <label className="block text-sm font-sans font-medium text-foreground mb-1">
+              First Name
+            </label>
+            <input
+              type="text"
+              value={firstName}
+              onChange={(e) => setFirstName(e.target.value)}
+              className={inputClass}
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-sans font-medium text-foreground mb-1">
+              Last Name
+            </label>
+            <input
+              type="text"
+              value={lastName}
+              onChange={(e) => setLastName(e.target.value)}
+              className={inputClass}
+            />
+          </div>
         </div>
         <div>
           <label className="block text-sm font-sans font-medium text-foreground mb-1">
@@ -81,7 +109,7 @@ const AdminProfile = () => {
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="w-full px-3 py-2 border border-border rounded-sm text-sm font-sans bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-accent"
+            className={inputClass}
           />
         </div>
         <div>
@@ -93,9 +121,48 @@ const AdminProfile = () => {
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
             placeholder="Optional"
-            className="w-full px-3 py-2 border border-border rounded-sm text-sm font-sans bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-accent"
+            className={inputClass}
           />
         </div>
+        <div>
+          <label className="block text-sm font-sans font-medium text-foreground mb-1">
+            Address
+          </label>
+          <input
+            type="text"
+            value={address}
+            onChange={(e) => setAddress(e.target.value)}
+            placeholder="123 Main St, City, Province"
+            className={inputClass}
+          />
+        </div>
+        <div>
+          <label className="block text-sm font-sans font-medium text-foreground mb-1">
+            Website
+          </label>
+          <input
+            type="url"
+            value={website}
+            onChange={(e) => setWebsite(e.target.value)}
+            placeholder="https://yourwebsite.com"
+            className={inputClass}
+          />
+        </div>
+        <div>
+          <label className="block text-sm font-sans font-medium text-foreground mb-1">
+            Company Slogan
+          </label>
+          <input
+            type="text"
+            value={companySlogan}
+            onChange={(e) => setCompanySlogan(e.target.value)}
+            placeholder="e.g. Thoughtfully planned. Locally curated."
+            className={inputClass}
+          />
+        </div>
+        <p className="text-xs text-muted-foreground">
+          This information will appear on the footer of your printable invoices.
+        </p>
         <button
           type="submit"
           disabled={saving}

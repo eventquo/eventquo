@@ -15,7 +15,6 @@ Deno.serve(async (req) => {
     const { tripId } = await req.json();
     if (!tripId) throw new Error("tripId is required");
 
-    // Validate auth using getClaims
     const authHeader = req.headers.get("Authorization");
     if (!authHeader?.startsWith("Bearer ")) throw new Error("Not authenticated");
 
@@ -32,13 +31,11 @@ Deno.serve(async (req) => {
 
     const userId = claimsData.claims.sub;
 
-    // Use service role to fetch all data (avoids RLS issues)
     const serviceClient = createClient(
       supabaseUrl,
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
     );
 
-    // Verify user has access: either admin or owns the trip
     const { data: roleData } = await serviceClient
       .from("user_roles")
       .select("role")
@@ -55,7 +52,6 @@ Deno.serve(async (req) => {
 
     if (!trip) throw new Error("Trip not found");
 
-    // If not admin, verify the user owns this trip via their client record
     if (!isAdmin) {
       const { data: clientRecord } = await serviceClient
         .from("clients")
@@ -67,6 +63,24 @@ Deno.serve(async (req) => {
       }
     }
 
+    // Fetch the admin/planner profile for invoice footer
+    let plannerProfile: any = null;
+    if (trip.org_id) {
+      const { data: org } = await serviceClient
+        .from("organizations")
+        .select("owner_id")
+        .eq("id", trip.org_id)
+        .maybeSingle();
+      if (org?.owner_id) {
+        const { data: profile } = await serviceClient
+          .from("profiles")
+          .select("first_name, last_name, email, phone, address, website, company_slogan")
+          .eq("id", org.owner_id)
+          .maybeSingle();
+        plannerProfile = profile;
+      }
+    }
+
     const { data: items } = await serviceClient
       .from("itinerary_items")
       .select("*")
@@ -74,7 +88,6 @@ Deno.serve(async (req) => {
       .order("item_date")
       .order("sort_order");
 
-    // Group items by date
     const grouped: Record<string, any[]> = {};
     for (const item of (items || [])) {
       const key = item.item_date || "Unscheduled";
@@ -82,7 +95,6 @@ Deno.serve(async (req) => {
       grouped[key].push(item);
     }
 
-    // Use AI to generate a nicely formatted HTML document for PDF
     const apiKey = Deno.env.get("LOVABLE_API_KEY");
     if (!apiKey) throw new Error("AI API key not configured");
 
@@ -106,6 +118,22 @@ Deno.serve(async (req) => {
 
     const clientName = trip.clients ? `${trip.clients.first_name} ${trip.clients.last_name}` : "Guest";
 
+    // Build footer info from planner profile
+    let footerInfo = "";
+    if (plannerProfile) {
+      const parts: string[] = [];
+      const plannerName = [plannerProfile.first_name, plannerProfile.last_name].filter(Boolean).join(" ");
+      if (plannerName) parts.push(`Planner: ${plannerName}`);
+      if (plannerProfile.email) parts.push(`Email: ${plannerProfile.email}`);
+      if (plannerProfile.phone) parts.push(`Phone: ${plannerProfile.phone}`);
+      if (plannerProfile.address) parts.push(`Address: ${plannerProfile.address}`);
+      if (plannerProfile.website) parts.push(`Website: ${plannerProfile.website}`);
+      footerInfo = parts.join(" | ");
+      if (plannerProfile.company_slogan) {
+        footerInfo += `\nSlogan: "${plannerProfile.company_slogan}"`;
+      }
+    }
+
     const prompt = `Generate a clean, professional HTML document for a travel itinerary PDF. Use elegant styling with a navy (#2E3D4F) and gold (#C4A44A) color scheme. The brand is "The Itinerary Assistant".
 
 Trip details:
@@ -117,6 +145,9 @@ Trip details:
 Itinerary:
 ${itineraryText}
 
+Footer/Contact information for the planner (display at the bottom of the document):
+${footerInfo || "No planner contact info available."}
+
 Requirements:
 - Clean, printable HTML with inline CSS
 - Brand header with "The Itinerary Assistant" in navy
@@ -124,7 +155,8 @@ Requirements:
 - Each day as a distinct section
 - Location names should be displayed prominently
 - Include confirmation numbers where available
-- Professional footer with brand tagline "Thoughtfully planned. Locally curated. Stress-free."
+- Professional footer that includes the planner's contact information (name, email, phone, address, website) and their company slogan as a tagline
+- If no planner info is available, use the default tagline: "Thoughtfully planned. Locally curated. Stress-free."
 - Page dimensions suitable for US Letter PDF
 - Return ONLY the HTML, no markdown wrapping`;
 
@@ -150,10 +182,8 @@ Requirements:
     const aiData = await aiResponse.json();
     let html = aiData.choices?.[0]?.message?.content || "";
     
-    // Clean up markdown code block wrappers if present
     html = html.replace(/^```html?\n?/i, "").replace(/\n?```$/i, "").trim();
 
-    // Convert HTML to base64
     const encoder = new TextEncoder();
     const htmlBytes = encoder.encode(html);
     const base64 = btoa(String.fromCharCode(...htmlBytes));
