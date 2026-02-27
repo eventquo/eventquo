@@ -324,6 +324,41 @@ export type Database = {
           },
         ]
       }
+      org_stripe_keys: {
+        Row: {
+          created_at: string
+          id: string
+          is_valid: boolean
+          org_id: string
+          stripe_secret_key: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          is_valid?: boolean
+          org_id: string
+          stripe_secret_key: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_valid?: boolean
+          org_id?: string
+          stripe_secret_key?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "org_stripe_keys_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: true
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       organizations: {
         Row: {
           created_at: string

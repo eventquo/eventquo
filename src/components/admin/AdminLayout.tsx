@@ -1,7 +1,7 @@
 import { Link, Outlet, useLocation, Navigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import {
-  Users, CalendarCheck, Building2, CreditCard, LogOut, Home, Menu, X, LayoutDashboard, MessageCircle, UserCog, UserPlus, Receipt,
+  Users, CalendarCheck, Building2, CreditCard, LogOut, Home, Menu, X, LayoutDashboard, MessageCircle, UserCog, UserPlus, Receipt, Settings,
 } from "lucide-react";
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -117,6 +117,17 @@ const AdminLayout = () => {
             }`}
           >
             <Receipt className="w-4 h-4" /> Billing
+          </Link>
+          <Link
+            to="/admin/settings"
+            onClick={() => setSidebarOpen(false)}
+            className={`flex items-center gap-3 px-4 py-2.5 rounded-sm text-sm font-sans transition-colors ${
+              location.pathname === "/admin/settings"
+                ? "bg-navy-light text-accent"
+                : "text-primary-foreground/70 hover:bg-navy-light hover:text-primary-foreground"
+            }`}
+          >
+            <Settings className="w-4 h-4" /> Settings
           </Link>
           <Link
             to="/admin/profile"

@@ -15,6 +15,18 @@ const ADDON_PRICES: Record<string, { priceId: string; unitAmount: number }> = {
   extra_people: { priceId: "price_1T1xCDLsAwzWAa1FZmGB9sdY", unitAmount: 1500 },
 };
 
+async function getOrgStripeKey(supabaseAdmin: any, orgId: string): Promise<string> {
+  const { data, error } = await supabaseAdmin
+    .from("org_stripe_keys")
+    .select("stripe_secret_key")
+    .eq("org_id", orgId)
+    .single();
+  if (error || !data?.stripe_secret_key) {
+    throw new Error("No Stripe API key configured for this organization.");
+  }
+  return data.stripe_secret_key;
+}
+
 serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
@@ -43,6 +55,23 @@ serve(async (req) => {
     }
     if (!tripId) throw new Error("Trip ID is required");
 
+    const supabaseAdmin = createClient(
+      Deno.env.get("SUPABASE_URL") ?? "",
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
+    );
+
+    // Get client and org_id
+    const { data: client } = await supabaseAdmin
+      .from("clients")
+      .select("id, org_id")
+      .eq("user_id", user.id)
+      .maybeSingle();
+
+    if (!client?.org_id) throw new Error("Organization not found");
+
+    const stripeKey = await getOrgStripeKey(supabaseAdmin, client.org_id);
+    const stripe = new Stripe(stripeKey, { apiVersion: "2025-08-27.basil" });
+
     // Build line items
     const lineItems: { price: string; quantity: number }[] = [];
     let totalAmount = 0;
@@ -54,11 +83,6 @@ serve(async (req) => {
       totalAmount += (addon.unitAmount * qty) / 100;
     }
 
-    const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY") || "", {
-      apiVersion: "2025-08-27.basil",
-    });
-
-    // Find or reference existing Stripe customer
     let customerId: string | undefined;
     const customers = await stripe.customers.list({ email: user.email, limit: 1 });
     if (customers.data.length > 0) {
@@ -81,19 +105,6 @@ serve(async (req) => {
         user_id: user.id,
       },
     });
-
-    // Record payment(s) in payments table using service role
-    const supabaseAdmin = createClient(
-      Deno.env.get("SUPABASE_URL") ?? "",
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
-    );
-
-    // Get client_id for this user
-    const { data: client } = await supabaseAdmin
-      .from("clients")
-      .select("id")
-      .eq("user_id", user.id)
-      .maybeSingle();
 
     if (client) {
       await supabaseAdmin.from("payments").insert({
