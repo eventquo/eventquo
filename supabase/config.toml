@@ -2,3 +2,6 @@ project_id = "wbidlizbdvoqneagxddb"
 
 [functions.check-subscription]
 verify_jwt = false
+
+[functions.manage-stripe-key]
+verify_jwt = false
