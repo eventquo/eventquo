@@ -30,6 +30,7 @@ import SuperAdminPlannerDetail from "./pages/super-admin/SuperAdminPlannerDetail
 import SuperAdminLeads from "./pages/super-admin/SuperAdminLeads";
 import SuperAdminSubscriptions from "./pages/super-admin/SuperAdminSubscriptions";
 import NotFound from "./pages/NotFound";
+import ImpersonationBanner from "./components/ImpersonationBanner";
 
 const queryClient = new QueryClient();
 
@@ -41,6 +42,7 @@ const App = () => (
         <Sonner />
         <BrowserRouter>
           <AuthProvider>
+            <ImpersonationBanner />
             <Routes>
               {/* Public pages */}
               <Route path="/" element={<Index />} />

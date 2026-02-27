@@ -1,0 +1,71 @@
+import { useState, useEffect } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { ArrowLeft, Shield } from "lucide-react";
+
+const ImpersonationBanner = () => {
+  const [impersonatingAs, setImpersonatingAs] = useState<string | null>(null);
+
+  useEffect(() => {
+    setImpersonatingAs(localStorage.getItem("impersonating_as"));
+  }, []);
+
+  const handleReturn = async () => {
+    const stored = localStorage.getItem("superadmin_return_session");
+    if (!stored) {
+      // Fallback: just sign out
+      localStorage.removeItem("impersonating_as");
+      localStorage.removeItem("superadmin_return_session");
+      await supabase.auth.signOut();
+      window.location.href = "/auth";
+      return;
+    }
+
+    try {
+      const { access_token, refresh_token } = JSON.parse(stored);
+      localStorage.removeItem("impersonating_as");
+      localStorage.removeItem("superadmin_return_session");
+
+      const { error } = await supabase.auth.setSession({
+        access_token,
+        refresh_token,
+      });
+
+      if (error) {
+        console.error("Failed to restore session:", error);
+        await supabase.auth.signOut();
+        window.location.href = "/auth";
+        return;
+      }
+
+      window.location.href = "/super-admin";
+    } catch (e) {
+      console.error("Failed to restore session:", e);
+      localStorage.removeItem("impersonating_as");
+      localStorage.removeItem("superadmin_return_session");
+      await supabase.auth.signOut();
+      window.location.href = "/auth";
+    }
+  };
+
+  if (!impersonatingAs) return null;
+
+  return (
+    <div className="bg-[hsl(210,100%,55%)] text-white px-4 py-2 flex items-center justify-between text-sm z-[100] sticky top-0">
+      <div className="flex items-center gap-2">
+        <Shield className="w-4 h-4" />
+        <span>
+          You are viewing as <strong>{impersonatingAs}</strong>
+        </span>
+      </div>
+      <button
+        onClick={handleReturn}
+        className="flex items-center gap-1.5 px-3 py-1 bg-white/20 hover:bg-white/30 rounded text-xs font-semibold transition-colors"
+      >
+        <ArrowLeft className="w-3 h-3" />
+        Return to Super Admin
+      </button>
+    </div>
+  );
+};
+
+export default ImpersonationBanner;
