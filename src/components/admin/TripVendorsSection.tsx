@@ -133,11 +133,6 @@ const TripVendorsSection = ({ tripId, onVendorsChange, onTotalsChange }: Props) 
             <Users className="w-4 h-4 text-accent" />
           </span>
           Event Vendors
-          {totalCost > 0 && (
-            <Badge variant="secondary" className="ml-2 text-xs font-mono">
-              Total: ${totalCost.toFixed(2)}
-            </Badge>
-          )}
         </h2>
         <Button size="sm" onClick={openAdd} className="gap-2">
           <Plus className="w-4 h-4" /> Add Vendor
