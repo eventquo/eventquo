@@ -1,1 +1,4 @@
 project_id = "wbidlizbdvoqneagxddb"
+
+[functions.check-subscription]
+verify_jwt = false
