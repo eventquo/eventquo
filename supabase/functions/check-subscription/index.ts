@@ -40,11 +40,48 @@ serve(async (req) => {
     if (!user?.email) throw new Error("User not authenticated");
     logStep("User authenticated", { email: user.email });
 
+    // Check org trial status first
+    const { data: roleData } = await supabaseClient
+      .from("user_roles")
+      .select("org_id")
+      .eq("user_id", user.id)
+      .eq("role", "admin")
+      .maybeSingle();
+
     const stripe = new Stripe(stripeKey, { apiVersion: "2025-08-27.basil" });
     const customers = await stripe.customers.list({ email: user.email, limit: 1 });
 
     if (customers.data.length === 0) {
-      logStep("No Stripe customer found");
+      logStep("No Stripe customer found, checking org trial");
+
+      // Fall back to org trial_ends_at
+      if (roleData?.org_id) {
+        const { data: org } = await supabaseClient
+          .from("organizations")
+          .select("plan, trial_ends_at")
+          .eq("id", roleData.org_id)
+          .single();
+
+        if (org && org.trial_ends_at) {
+          const trialEnd = new Date(org.trial_ends_at);
+          const isTrialing = trialEnd > new Date();
+          logStep("Org trial info", { plan: org.plan, trialEnd: org.trial_ends_at, isTrialing });
+
+          if (isTrialing) {
+            return new Response(JSON.stringify({
+              subscribed: true,
+              on_trial: true,
+              trial_end: trialEnd.toISOString(),
+              product_id: null,
+              subscription_end: trialEnd.toISOString(),
+              status: "trialing",
+            }), {
+              headers: { ...corsHeaders, "Content-Type": "application/json" },
+            });
+          }
+        }
+      }
+
       return new Response(JSON.stringify({ subscribed: false, on_trial: false }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
@@ -77,13 +114,6 @@ serve(async (req) => {
     logStep("Subscription found", { productId, status: subscription.status, onTrial });
 
     // Update org with Stripe info
-    const { data: roleData } = await supabaseClient
-      .from("user_roles")
-      .select("org_id")
-      .eq("user_id", user.id)
-      .eq("role", "admin")
-      .maybeSingle();
-
     if (roleData?.org_id) {
       await supabaseClient
         .from("organizations")

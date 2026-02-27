@@ -10,9 +10,13 @@ interface UsageLimitsProps {
 const UsageLimits = ({ contactCount, eventCount }: UsageLimitsProps) => {
   const { subscription } = useAuth();
 
-  if (subscription.loading || !subscription.tier) return null;
+  if (subscription.loading) return null;
 
-  const tier = PLAN_TIERS[subscription.tier];
+  // During org-level trial (no Stripe product yet), default to Package One limits
+  const tier = subscription.tier ? PLAN_TIERS[subscription.tier] : (subscription.onTrial ? PLAN_TIERS.package_one : null);
+  if (!tier) return null;
+
+  const tierName = subscription.tier ? tier.name : "Free Trial";
   const contactLimit = tier.contacts;
   const eventLimit = tier.events;
   const isUnlimited = contactLimit === -1;
@@ -30,7 +34,7 @@ const UsageLimits = ({ contactCount, eventCount }: UsageLimitsProps) => {
       <div className="flex items-center justify-between mb-4">
         <h3 className="text-xs font-sans font-semibold tracking-widest uppercase text-muted-foreground flex items-center gap-2">
           {anyWarning && <AlertTriangle className="w-4 h-4 text-destructive" />}
-          Plan Usage — {tier.name}
+          Plan Usage — {tierName}
         </h3>
         <Link
           to="/admin/billing"
