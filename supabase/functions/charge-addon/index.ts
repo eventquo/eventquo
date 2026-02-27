@@ -15,6 +15,18 @@ const ADDON_PRICES: Record<string, { label: string; unitAmount: number }> = {
   extra_people: { label: "Extra People", unitAmount: 1500 },
 };
 
+async function getOrgStripeKey(supabaseAdmin: any, orgId: string): Promise<string> {
+  const { data, error } = await supabaseAdmin
+    .from("org_stripe_keys")
+    .select("stripe_secret_key")
+    .eq("org_id", orgId)
+    .single();
+  if (error || !data?.stripe_secret_key) {
+    throw new Error("No Stripe API key configured. Please add your Stripe key in Settings.");
+  }
+  return data.stripe_secret_key;
+}
+
 serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
@@ -37,17 +49,17 @@ serve(async (req) => {
     // Get client with Stripe customer ID
     const { data: client } = await supabaseAdmin
       .from("clients")
-      .select("stripe_customer_id, first_name, last_name")
+      .select("stripe_customer_id, first_name, last_name, org_id")
       .eq("id", client_id)
       .single();
 
     if (!client?.stripe_customer_id) {
       throw new Error("No Stripe card on file for this client. Please save a card first.");
     }
+    if (!client.org_id) throw new Error("Client has no organization");
 
-    const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY") || "", {
-      apiVersion: "2025-08-27.basil",
-    });
+    const stripeKey = await getOrgStripeKey(supabaseAdmin, client.org_id);
+    const stripe = new Stripe(stripeKey, { apiVersion: "2025-08-27.basil" });
 
     // Get default payment method
     const paymentMethods = await stripe.paymentMethods.list({

@@ -8,6 +8,18 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
+async function getOrgStripeKey(supabaseAdmin: any, orgId: string): Promise<string> {
+  const { data, error } = await supabaseAdmin
+    .from("org_stripe_keys")
+    .select("stripe_secret_key")
+    .eq("org_id", orgId)
+    .single();
+  if (error || !data?.stripe_secret_key) {
+    throw new Error("No Stripe API key configured. Please add your Stripe key in Settings.");
+  }
+  return data.stripe_secret_key;
+}
+
 serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
@@ -25,7 +37,6 @@ serve(async (req) => {
       { auth: { persistSession: false } }
     );
 
-    // Get items with trip and client info
     const { data: items, error: itemsErr } = await supabaseAdmin
       .from("itinerary_items")
       .select("id, cost, markup_applied, trip_id, category")
@@ -33,15 +44,15 @@ serve(async (req) => {
 
     if (itemsErr || !items || items.length === 0) throw new Error("Items not found");
 
-    // All items must belong to same trip
     const tripId = items[0].trip_id;
     const { data: trip } = await supabaseAdmin
       .from("trips")
-      .select("client_id")
+      .select("client_id, org_id")
       .eq("id", tripId)
       .single();
 
     if (!trip) throw new Error("Trip not found");
+    if (!trip.org_id) throw new Error("Trip has no organization");
 
     const { data: client } = await supabaseAdmin
       .from("clients")
@@ -51,11 +62,9 @@ serve(async (req) => {
 
     if (!client?.stripe_customer_id) throw new Error("No card on file for this client");
 
-    const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY") || "", {
-      apiVersion: "2025-08-27.basil",
-    });
+    const stripeKey = await getOrgStripeKey(supabaseAdmin, trip.org_id);
+    const stripe = new Stripe(stripeKey, { apiVersion: "2025-08-27.basil" });
 
-    // Get default payment method
     const customer = await stripe.customers.retrieve(client.stripe_customer_id);
     if (customer.deleted) throw new Error("Stripe customer was deleted");
 
@@ -71,21 +80,18 @@ serve(async (req) => {
 
     const paymentMethodId = paymentMethods.data[0].id;
 
-    // Filter to uncharged items with costs
     const chargeableItems = items.filter(i => !i.markup_applied && i.cost && i.cost > 0);
     if (chargeableItems.length === 0) throw new Error("No uncharged items with costs found");
 
-    // Calculate total markup: dining = flat $15, others = 15%
     const totalMarkup = chargeableItems.reduce((sum, item) => {
       const markupCents = item.category === "dining"
-        ? 1500 // flat $15
-        : Math.round((item.cost! * 0.15) * 100); // 15% in cents
+        ? 1500
+        : Math.round((item.cost! * 0.15) * 100);
       return sum + markupCents;
     }, 0);
 
     if (totalMarkup < 50) throw new Error("Markup amount too small to charge (minimum $0.50)");
 
-    // Create the charge
     const paymentIntent = await stripe.paymentIntents.create({
       amount: totalMarkup,
       currency: "cad",
@@ -100,7 +106,6 @@ serve(async (req) => {
       },
     });
 
-    // Update items as markup applied
     const now = new Date().toISOString();
     for (const item of chargeableItems) {
       const markupAmount = item.category === "dining" ? 15 : item.cost! * 0.15;

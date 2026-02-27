@@ -8,6 +8,18 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
+async function getOrgStripeKey(supabaseAdmin: any, orgId: string): Promise<string> {
+  const { data, error } = await supabaseAdmin
+    .from("org_stripe_keys")
+    .select("stripe_secret_key")
+    .eq("org_id", orgId)
+    .single();
+  if (error || !data?.stripe_secret_key) {
+    throw new Error("No Stripe API key configured for this organization.");
+  }
+  return data.stripe_secret_key;
+}
+
 serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
@@ -22,7 +34,6 @@ serve(async (req) => {
       Deno.env.get("SUPABASE_ANON_KEY") ?? ""
     );
 
-    // Authenticate user
     const authHeader = req.headers.get("Authorization");
     if (!authHeader) throw new Error("Not authenticated");
     const token = authHeader.replace("Bearer ", "");
@@ -30,7 +41,6 @@ serve(async (req) => {
     const user = userData.user;
     if (!user?.email) throw new Error("User not authenticated");
 
-    // Use service role to read payment
     const supabaseAdmin = createClient(
       Deno.env.get("SUPABASE_URL") ?? "",
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
@@ -38,23 +48,23 @@ serve(async (req) => {
 
     const { data: payment, error: paymentError } = await supabaseAdmin
       .from("payments")
-      .select("*, clients!inner(email, stripe_customer_id)")
+      .select("*, clients!inner(email, stripe_customer_id, org_id)")
       .eq("id", payment_id)
       .eq("status", "pending")
       .maybeSingle();
 
     if (paymentError || !payment) throw new Error("Invoice not found or already paid");
 
-    // Verify the authenticated user owns this payment via client email
     if ((payment as any).clients?.email?.toLowerCase() !== user.email.toLowerCase()) {
       throw new Error("Unauthorized");
     }
 
-    const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY") || "", {
-      apiVersion: "2025-08-27.basil",
-    });
+    const orgId = (payment as any).clients?.org_id;
+    if (!orgId) throw new Error("Organization not found for this client");
 
-    // Find or use existing Stripe customer
+    const stripeKey = await getOrgStripeKey(supabaseAdmin, orgId);
+    const stripe = new Stripe(stripeKey, { apiVersion: "2025-08-27.basil" });
+
     let customerId = (payment as any).clients?.stripe_customer_id;
     if (!customerId) {
       const customers = await stripe.customers.list({ email: user.email, limit: 1 });
@@ -94,7 +104,6 @@ serve(async (req) => {
 
     const session = await stripe.checkout.sessions.create(sessionParams);
 
-    // Store Stripe session ID on the payment
     await supabaseAdmin
       .from("payments")
       .update({ stripe_session_id: session.id })

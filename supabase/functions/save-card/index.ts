@@ -8,6 +8,18 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
+async function getOrgStripeKey(supabaseAdmin: any, orgId: string): Promise<string> {
+  const { data, error } = await supabaseAdmin
+    .from("org_stripe_keys")
+    .select("stripe_secret_key")
+    .eq("org_id", orgId)
+    .single();
+  if (error || !data?.stripe_secret_key) {
+    throw new Error("No Stripe API key configured. Please add your Stripe key in Settings.");
+  }
+  return data.stripe_secret_key;
+}
+
 serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
@@ -23,22 +35,20 @@ serve(async (req) => {
       { auth: { persistSession: false } }
     );
 
-    // Get client info
     const { data: client, error: clientErr } = await supabaseAdmin
       .from("clients")
-      .select("id, email, first_name, last_name, stripe_customer_id")
+      .select("id, email, first_name, last_name, stripe_customer_id, org_id")
       .eq("id", client_id)
       .single();
 
     if (clientErr || !client) throw new Error("Client not found");
+    if (!client.org_id) throw new Error("Client has no organization");
 
-    const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY") || "", {
-      apiVersion: "2025-08-27.basil",
-    });
+    const stripeKey = await getOrgStripeKey(supabaseAdmin, client.org_id);
+    const stripe = new Stripe(stripeKey, { apiVersion: "2025-08-27.basil" });
 
     let customerId = client.stripe_customer_id;
 
-    // Create or find Stripe customer
     if (!customerId) {
       if (client.email) {
         const existing = await stripe.customers.list({ email: client.email, limit: 1 });
@@ -53,7 +63,6 @@ serve(async (req) => {
         });
         customerId = customer.id;
       }
-      // Save stripe customer ID to client record
       await supabaseAdmin
         .from("clients")
         .update({ stripe_customer_id: customerId })
@@ -62,7 +71,6 @@ serve(async (req) => {
 
     const origin = req.headers.get("origin") || "https://itineraryassistant.lovable.app";
 
-    // Create a Setup Intent checkout session to save the card
     const session = await stripe.checkout.sessions.create({
       customer: customerId,
       mode: "setup",
