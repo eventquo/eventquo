@@ -1,0 +1,112 @@
+import { Link, Outlet, useLocation, Navigate } from "react-router-dom";
+import { useAuth } from "@/hooks/useAuth";
+import {
+  Users, BarChart3, CreditCard, LogOut, Menu, Zap, UserCheck, TrendingUp,
+} from "lucide-react";
+import { useState } from "react";
+
+const navItems = [
+  { to: "/super-admin", icon: BarChart3, label: "Overview", end: true },
+  { to: "/super-admin/planners", icon: UserCheck, label: "Planners" },
+  { to: "/super-admin/leads", icon: Users, label: "Leads" },
+  { to: "/super-admin/subscriptions", icon: CreditCard, label: "Subscriptions" },
+];
+
+const SuperAdminLayout = () => {
+  const { role, loading, signOut } = useAuth();
+  const location = useLocation();
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  if (loading)
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[hsl(220,15%,13%)] text-[hsl(220,10%,60%)]">
+        Loading…
+      </div>
+    );
+  if (role !== "super_admin") return <Navigate to="/dashboard" replace />;
+
+  return (
+    <div className="h-screen flex overflow-hidden bg-[hsl(220,15%,10%)]">
+      {/* Sidebar */}
+      <aside
+        className={`fixed inset-y-0 left-0 z-50 w-64 bg-[hsl(220,15%,13%)] text-[hsl(220,10%,85%)] flex flex-col transition-transform lg:translate-x-0 ${
+          sidebarOpen ? "translate-x-0" : "-translate-x-full"
+        } lg:static lg:h-screen border-r border-[hsl(220,15%,20%)]`}
+      >
+        <div className="p-6 border-b border-[hsl(220,15%,20%)] flex items-center gap-2">
+          <div className="w-8 h-8 rounded bg-[hsl(210,100%,55%)] flex items-center justify-center">
+            <Zap className="w-4 h-4 text-white" />
+          </div>
+          <div>
+            <span className="text-sm font-semibold text-white tracking-wide">EventFlow</span>
+            <span className="block text-[10px] uppercase tracking-[0.2em] text-[hsl(210,100%,55%)] font-semibold">
+              Platform
+            </span>
+          </div>
+        </div>
+
+        <nav className="flex-1 py-4 space-y-1 px-3">
+          {navItems.map((item) => {
+            const active = item.end
+              ? location.pathname === item.to
+              : location.pathname.startsWith(item.to);
+            return (
+              <Link
+                key={item.to}
+                to={item.to}
+                onClick={() => setSidebarOpen(false)}
+                className={`flex items-center gap-3 px-4 py-2.5 rounded text-sm font-sans transition-colors ${
+                  active
+                    ? "bg-[hsl(210,100%,55%,0.15)] text-[hsl(210,100%,65%)]"
+                    : "text-[hsl(220,10%,60%)] hover:bg-[hsl(220,15%,18%)] hover:text-[hsl(220,10%,85%)]"
+                }`}
+              >
+                <item.icon className="w-4 h-4" />
+                {item.label}
+              </Link>
+            );
+          })}
+        </nav>
+
+        <div className="p-3 border-t border-[hsl(220,15%,20%)] space-y-1">
+          <Link
+            to="/admin"
+            onClick={() => setSidebarOpen(false)}
+            className="flex items-center gap-3 px-4 py-2.5 rounded text-sm font-sans text-[hsl(220,10%,60%)] hover:bg-[hsl(220,15%,18%)] hover:text-[hsl(220,10%,85%)] transition-colors"
+          >
+            <TrendingUp className="w-4 h-4" /> Admin Panel
+          </Link>
+          <button
+            onClick={signOut}
+            className="flex items-center gap-3 px-4 py-2.5 rounded text-sm font-sans text-[hsl(220,10%,60%)] hover:bg-[hsl(220,15%,18%)] hover:text-[hsl(220,10%,85%)] transition-colors w-full"
+          >
+            <LogOut className="w-4 h-4" /> Sign Out
+          </button>
+        </div>
+      </aside>
+
+      {/* Overlay */}
+      {sidebarOpen && (
+        <div
+          className="fixed inset-0 bg-black/60 z-40 lg:hidden"
+          onClick={() => setSidebarOpen(false)}
+        />
+      )}
+
+      {/* Main */}
+      <div className="flex-1 flex flex-col h-screen overflow-hidden">
+        <button
+          onClick={() => setSidebarOpen(true)}
+          className="fixed bottom-6 right-6 z-30 lg:hidden w-12 h-12 rounded-full bg-[hsl(210,100%,55%)] text-white shadow-lg flex items-center justify-center"
+        >
+          <Menu className="w-5 h-5" />
+        </button>
+        <main className="flex-1 overflow-auto p-4 sm:p-6 lg:p-8">
+          <Outlet />
+        </main>
+      </div>
+    </div>
+  );
+};
+
+export default SuperAdminLayout;

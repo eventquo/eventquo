@@ -23,6 +23,12 @@ import AdminDashboard from "./pages/admin/AdminDashboard";
 import AdminProfile from "./pages/admin/AdminProfile";
 import AdminBilling from "./pages/admin/AdminBilling";
 import AdminSettings from "./pages/admin/AdminSettings";
+import SuperAdminLayout from "./components/super-admin/SuperAdminLayout";
+import SuperAdminOverview from "./pages/super-admin/SuperAdminOverview";
+import SuperAdminPlanners from "./pages/super-admin/SuperAdminPlanners";
+import SuperAdminPlannerDetail from "./pages/super-admin/SuperAdminPlannerDetail";
+import SuperAdminLeads from "./pages/super-admin/SuperAdminLeads";
+import SuperAdminSubscriptions from "./pages/super-admin/SuperAdminSubscriptions";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -61,6 +67,15 @@ const App = () => (
                 <Route path="profile" element={<AdminProfile />} />
                 <Route path="billing" element={<AdminBilling />} />
                 <Route path="settings" element={<AdminSettings />} />
+              </Route>
+
+              {/* Super Admin Platform */}
+              <Route path="/super-admin" element={<SuperAdminLayout />}>
+                <Route index element={<SuperAdminOverview />} />
+                <Route path="planners" element={<SuperAdminPlanners />} />
+                <Route path="planners/:orgId" element={<SuperAdminPlannerDetail />} />
+                <Route path="leads" element={<SuperAdminLeads />} />
+                <Route path="subscriptions" element={<SuperAdminSubscriptions />} />
               </Route>
 
               <Route path="*" element={<NotFound />} />
