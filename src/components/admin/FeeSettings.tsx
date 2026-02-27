@@ -18,9 +18,15 @@ const FeeSettings = () => {
   const [saving, setSaving] = useState(false);
   const [taxRate, setTaxRate] = useState("");
   const [mgmtRate, setMgmtRate] = useState("");
+  const [orgId, setOrgId] = useState<string | null>(null);
 
   const fetchFees = async () => {
     setLoading(true);
+    // Get the user's org_id
+    const { data: orgData } = await supabase.rpc("get_user_org_id");
+    const resolvedOrgId = orgData as string | null;
+    setOrgId(resolvedOrgId);
+
     const { data } = await (supabase.from("org_fees" as any).select("*").maybeSingle() as any);
     const f = data as OrgFees | null;
     setFees(f);
@@ -38,12 +44,21 @@ const FeeSettings = () => {
       management_fee_rate: parseFloat(mgmtRate) || 0,
     };
 
+    let error: any = null;
     if (fees) {
-      await (supabase.from("org_fees" as any) as any).update(payload).eq("id", fees.id);
+      const res = await (supabase.from("org_fees" as any) as any).update(payload).eq("id", fees.id);
+      error = res.error;
     } else {
-      await (supabase.from("org_fees" as any) as any).insert(payload);
+      if (!orgId) { toast.error("Could not determine your organization"); setSaving(false); return; }
+      const res = await (supabase.from("org_fees" as any) as any).insert({ ...payload, org_id: orgId });
+      error = res.error;
     }
-    toast.success("Fee settings saved");
+    if (error) {
+      toast.error("Failed to save fee settings");
+      console.error(error);
+    } else {
+      toast.success("Fee settings saved");
+    }
     setSaving(false);
     fetchFees();
   };
