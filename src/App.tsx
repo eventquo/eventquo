@@ -31,6 +31,8 @@ import SuperAdminLeads from "./pages/super-admin/SuperAdminLeads";
 import SuperAdminSubscriptions from "./pages/super-admin/SuperAdminSubscriptions";
 import SuperAdminSupport from "./pages/super-admin/SuperAdminSupport";
 import NotFound from "./pages/NotFound";
+import VendorPortal from "./pages/VendorPortal";
+import VendorEventDetail from "./pages/VendorEventDetail";
 import ImpersonationBanner from "./components/ImpersonationBanner";
 
 const queryClient = new QueryClient();
@@ -55,6 +57,10 @@ const App = () => (
               {/* Client portal */}
               <Route path="/my-trips" element={<ClientTrips />} />
               <Route path="/my-trips/:tripId" element={<ClientTripDetail />} />
+
+              {/* Vendor portal */}
+              <Route path="/vendor-portal" element={<VendorPortal />} />
+              <Route path="/vendor-portal/:tripId" element={<VendorEventDetail />} />
 
               {/* Admin CRM */}
               <Route path="/admin" element={<AdminLayout />}>

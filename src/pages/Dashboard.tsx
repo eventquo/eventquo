@@ -66,12 +66,15 @@ const Dashboard = () => {
   );
   if (!user) return <Navigate to="/auth" replace />;
 
-  // Redirect super_admins to platform panel, admins to admin panel
+  // Redirect super_admins to platform panel, admins to admin panel, vendors to vendor portal
   if (role === "super_admin") {
     return <Navigate to="/super-admin" replace />;
   }
   if (role === "admin") {
     return <Navigate to="/admin" replace />;
+  }
+  if (role === "vendor") {
+    return <Navigate to="/vendor-portal" replace />;
   }
 
   const now = new Date();
