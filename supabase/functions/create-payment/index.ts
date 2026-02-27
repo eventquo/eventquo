@@ -18,6 +18,18 @@ const PRICE_MAP: Record<string, string> = {
   "addon-extra-people": "price_1T1xCDLsAwzWAa1FZmGB9sdY",
 };
 
+async function getOrgStripeKey(supabaseAdmin: any, orgId: string): Promise<string> {
+  const { data, error } = await supabaseAdmin
+    .from("org_stripe_keys")
+    .select("stripe_secret_key")
+    .eq("org_id", orgId)
+    .single();
+  if (error || !data?.stripe_secret_key) {
+    throw new Error("No Stripe API key configured. Please add your Stripe key in Settings.");
+  }
+  return data.stripe_secret_key;
+}
+
 serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
@@ -41,26 +53,48 @@ serve(async (req) => {
       }
     }
 
-    const supabaseClient = createClient(
+    const supabaseAdmin = createClient(
       Deno.env.get("SUPABASE_URL") ?? "",
-      Deno.env.get("SUPABASE_ANON_KEY") ?? ""
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
     );
 
     // Try to get authenticated user (optional — supports guest checkout)
     let customerEmail: string | undefined;
     let customerId: string | undefined;
+    let orgId: string | undefined;
+
     const authHeader = req.headers.get("Authorization");
     if (authHeader) {
       const token = authHeader.replace("Bearer ", "");
-      const { data } = await supabaseClient.auth.getUser(token);
+      const { data } = await supabaseAdmin.auth.getUser(token);
       if (data.user?.email) {
         customerEmail = data.user.email;
+
+        // Get org_id from user's client record or admin role
+        const { data: clientData } = await supabaseAdmin
+          .from("clients")
+          .select("org_id")
+          .eq("user_id", data.user.id)
+          .maybeSingle();
+        
+        if (clientData?.org_id) {
+          orgId = clientData.org_id;
+        } else {
+          const { data: roleData } = await supabaseAdmin
+            .from("user_roles")
+            .select("org_id")
+            .eq("user_id", data.user.id)
+            .eq("role", "admin")
+            .maybeSingle();
+          orgId = roleData?.org_id;
+        }
       }
     }
 
-    const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY") || "", {
-      apiVersion: "2025-08-27.basil",
-    });
+    if (!orgId) throw new Error("Organization not found. Cannot process payment.");
+
+    const stripeKey = await getOrgStripeKey(supabaseAdmin, orgId);
+    const stripe = new Stripe(stripeKey, { apiVersion: "2025-08-27.basil" });
 
     // Check for existing Stripe customer
     if (customerEmail) {
