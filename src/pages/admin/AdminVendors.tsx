@@ -4,10 +4,11 @@ import { formatPhone } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Link } from "react-router-dom";
-import { Plus, Search, Trash2, Star, Upload } from "lucide-react";
+import { Plus, Search, Trash2, Star, Upload, MapPin, Wrench } from "lucide-react";
 import { ResponsiveDialog as Dialog, ResponsiveDialogContent as DialogContent, ResponsiveDialogHeader as DialogHeader, ResponsiveDialogTitle as DialogTitle } from "@/components/ui/responsive-dialog";
 import { toast } from "sonner";
 import CsvImportDialog from "@/components/admin/CsvImportDialog";
+import { Badge } from "@/components/ui/badge";
 
 interface Vendor {
   id: string;
@@ -22,6 +23,7 @@ interface Vendor {
   longitude: number | null;
   hours: string | null;
   google_rating: number | null;
+  vendor_type: string;
 }
 
 const AdminVendors = () => {
@@ -30,7 +32,7 @@ const AdminVendors = () => {
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
   const [showAdd, setShowAdd] = useState(false);
   const [showImport, setShowImport] = useState(false);
-  const [form, setForm] = useState({ name: "", category: "", phone: "", email: "", website: "", notes: "", address: "", latitude: "", longitude: "", hours: "", google_rating: "" });
+  const [form, setForm] = useState({ name: "", category: "", phone: "", email: "", website: "", notes: "", address: "", latitude: "", longitude: "", hours: "", google_rating: "", vendor_type: "service" });
   const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(true);
 
@@ -43,7 +45,7 @@ const AdminVendors = () => {
 
   useEffect(() => { fetchVendors(); }, []);
 
-  const resetForm = () => setForm({ name: "", category: "", phone: "", email: "", website: "", notes: "", address: "", latitude: "", longitude: "", hours: "", google_rating: "" });
+  const resetForm = () => setForm({ name: "", category: "", phone: "", email: "", website: "", notes: "", address: "", latitude: "", longitude: "", hours: "", google_rating: "", vendor_type: "service" });
 
   const addVendor = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -60,6 +62,7 @@ const AdminVendors = () => {
       longitude: form.longitude ? parseFloat(form.longitude) : null,
       hours: form.hours.trim() || null,
       google_rating: form.google_rating ? parseFloat(form.google_rating) : null,
+      vendor_type: form.vendor_type,
     } as any);
     setSaving(false);
     setShowAdd(false);
@@ -135,6 +138,7 @@ const AdminVendors = () => {
             <thead>
               <tr className="border-b border-border bg-muted">
                 <th className="text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground">Name</th>
+                <th className="text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground hidden sm:table-cell">Type</th>
                 <th className="text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground hidden md:table-cell">Category</th>
                 <th className="text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground hidden md:table-cell">Phone</th>
                 <th className="text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground hidden lg:table-cell">Rating</th>
@@ -148,6 +152,11 @@ const AdminVendors = () => {
                     <Link to={`/admin/vendors/${v.id}`} className="hover:text-accent transition-colors">
                       <span className="font-sans font-medium text-foreground">{v.name}</span>
                     </Link>
+                  </td>
+                  <td className="px-4 py-3 hidden sm:table-cell">
+                    <Badge variant={v.vendor_type === "location" ? "default" : "secondary"} className="text-[10px] gap-1">
+                      {v.vendor_type === "location" ? <><MapPin className="w-3 h-3" /> Location</> : <><Wrench className="w-3 h-3" /> Service</>}
+                    </Badge>
                   </td>
                   <td className="px-4 py-3 text-muted-foreground hidden md:table-cell">
                     {v.category || "—"}
@@ -189,6 +198,17 @@ const AdminVendors = () => {
               <Input placeholder="Longitude" type="number" step="any" value={form.longitude} onChange={(e) => setForm({ ...form, longitude: e.target.value })} />
             </div>
             <Input placeholder="Category" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} />
+            <div>
+              <label className="text-xs text-muted-foreground mb-1 block">Vendor Type</label>
+              <div className="flex gap-2">
+                <button type="button" onClick={() => setForm({ ...form, vendor_type: "service" })} className={`flex-1 px-3 py-2 text-sm rounded-md border transition-colors ${form.vendor_type === "service" ? "bg-accent text-accent-foreground border-accent" : "bg-background text-muted-foreground border-border"}`}>
+                  <Wrench className="w-3.5 h-3.5 inline mr-1.5" />Service
+                </button>
+                <button type="button" onClick={() => setForm({ ...form, vendor_type: "location" })} className={`flex-1 px-3 py-2 text-sm rounded-md border transition-colors ${form.vendor_type === "location" ? "bg-accent text-accent-foreground border-accent" : "bg-background text-muted-foreground border-border"}`}>
+                  <MapPin className="w-3.5 h-3.5 inline mr-1.5" />Location
+                </button>
+              </div>
+            </div>
             <Input type="email" placeholder="Email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
             <Input placeholder="Phone" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
             <Input placeholder="Website" value={form.website} onChange={(e) => setForm({ ...form, website: e.target.value })} />

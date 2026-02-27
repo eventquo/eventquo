@@ -5,10 +5,11 @@ import { formatPhone } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ResponsiveDialog as Dialog, ResponsiveDialogContent as DialogContent, ResponsiveDialogHeader as DialogHeader, ResponsiveDialogTitle as DialogTitle } from "@/components/ui/responsive-dialog";
-import { ArrowLeft, Pencil, Trash2, Star, MessageSquare, Globe, Phone, Mail, MapPin, Clock } from "lucide-react";
+import { ArrowLeft, Pencil, Trash2, Star, MessageSquare, Globe, Phone, Mail, MapPin, Clock, Wrench } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
+import { Badge } from "@/components/ui/badge";
 
 interface Vendor {
   id: string;
@@ -23,6 +24,7 @@ interface Vendor {
   longitude: number | null;
   hours: string | null;
   google_rating: number | null;
+  vendor_type: string;
 }
 
 interface VendorComm {
@@ -39,7 +41,7 @@ const AdminVendorDetail = () => {
   const { user } = useAuth();
   const [vendor, setVendor] = useState<Vendor | null>(null);
   const [showEdit, setShowEdit] = useState(false);
-  const [form, setForm] = useState({ name: "", category: "", phone: "", email: "", website: "", notes: "", address: "", latitude: "", longitude: "", hours: "", google_rating: "" });
+  const [form, setForm] = useState({ name: "", category: "", phone: "", email: "", website: "", notes: "", address: "", latitude: "", longitude: "", hours: "", google_rating: "", vendor_type: "service" });
   const [saving, setSaving] = useState(false);
 
   // Communications
@@ -70,11 +72,12 @@ const AdminVendorDetail = () => {
       email: vendor.email || "",
       website: vendor.website || "",
       notes: vendor.notes || "",
-      address: (vendor as any).address || "",
-      latitude: (vendor as any).latitude != null ? String((vendor as any).latitude) : "",
-      longitude: (vendor as any).longitude != null ? String((vendor as any).longitude) : "",
-      hours: (vendor as any).hours || "",
-      google_rating: (vendor as any).google_rating != null ? String((vendor as any).google_rating) : "",
+      address: vendor.address || "",
+      latitude: vendor.latitude != null ? String(vendor.latitude) : "",
+      longitude: vendor.longitude != null ? String(vendor.longitude) : "",
+      hours: vendor.hours || "",
+      google_rating: vendor.google_rating != null ? String(vendor.google_rating) : "",
+      vendor_type: vendor.vendor_type || "service",
     });
     setShowEdit(true);
   };
@@ -95,6 +98,7 @@ const AdminVendorDetail = () => {
       longitude: form.longitude ? parseFloat(form.longitude) : null,
       hours: form.hours.trim() || null,
       google_rating: form.google_rating ? parseFloat(form.google_rating) : null,
+      vendor_type: form.vendor_type,
     } as any).eq("id", vendorId);
     setSaving(false);
     setShowEdit(false);
@@ -137,10 +141,13 @@ const AdminVendorDetail = () => {
           <div>
             <h1 className="text-2xl font-serif font-medium text-foreground mb-1">{vendor.name}</h1>
             {vendor.category && (
-              <span className="inline-block text-xs font-sans font-semibold tracking-widest uppercase px-3 py-1 bg-muted rounded-full text-muted-foreground mb-3">
+              <span className="inline-block text-xs font-sans font-semibold tracking-widest uppercase px-3 py-1 bg-muted rounded-full text-muted-foreground mb-3 mr-2">
                 {vendor.category}
               </span>
             )}
+            <Badge variant={vendor.vendor_type === "location" ? "default" : "secondary"} className="text-xs gap-1 mb-3">
+              {vendor.vendor_type === "location" ? <><MapPin className="w-3 h-3" /> Location</> : <><Wrench className="w-3 h-3" /> Service</>}
+            </Badge>
             {(vendor as any).google_rating && (
               <div className="flex items-center gap-1.5 mt-1">
                 <Star className="w-4 h-4 text-yellow-500 fill-yellow-500" />
@@ -276,6 +283,17 @@ const AdminVendorDetail = () => {
               <Input placeholder="Longitude" type="number" step="any" value={form.longitude} onChange={(e) => setForm({ ...form, longitude: e.target.value })} />
             </div>
             <Input placeholder="Category" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} />
+            <div>
+              <label className="text-xs text-muted-foreground mb-1 block">Vendor Type</label>
+              <div className="flex gap-2">
+                <button type="button" onClick={() => setForm({ ...form, vendor_type: "service" })} className={`flex-1 px-3 py-2 text-sm rounded-md border transition-colors ${form.vendor_type === "service" ? "bg-accent text-accent-foreground border-accent" : "bg-background text-muted-foreground border-border"}`}>
+                  <Wrench className="w-3.5 h-3.5 inline mr-1.5" />Service
+                </button>
+                <button type="button" onClick={() => setForm({ ...form, vendor_type: "location" })} className={`flex-1 px-3 py-2 text-sm rounded-md border transition-colors ${form.vendor_type === "location" ? "bg-accent text-accent-foreground border-accent" : "bg-background text-muted-foreground border-border"}`}>
+                  <MapPin className="w-3.5 h-3.5 inline mr-1.5" />Location
+                </button>
+              </div>
+            </div>
             <Input type="email" placeholder="Email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
             <Input placeholder="Phone" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
             <Input placeholder="Website" value={form.website} onChange={(e) => setForm({ ...form, website: e.target.value })} />
