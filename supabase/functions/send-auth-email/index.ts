@@ -127,7 +127,7 @@ Deno.serve(async (req) => {
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        from: "The Itinerary Assistant <onboarding@resend.dev>",
+        from: "The Itinerary Assistant <hello@itineraryassistant.ca>",
         to: [email],
         subject,
         html: emailHtml,
