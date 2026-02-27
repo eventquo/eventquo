@@ -140,63 +140,71 @@ const TripVendorsSection = ({ tripId, onVendorsChange, onTotalsChange }: Props) 
       </div>
 
       {tripVendors.length === 0 ? (
-        <div className="border-2 border-dashed border-border rounded-sm p-8 text-center">
-          <p className="text-muted-foreground text-sm mb-2">No vendors assigned yet.</p>
-          <p className="text-muted-foreground text-xs">Add vendors and their pricing before building the day plan.</p>
-          <Button size="sm" variant="outline" className="mt-4 gap-2" onClick={openAdd}>
+        <div className="border border-dashed border-border rounded-xl p-10 text-center">
+          <div className="w-12 h-12 rounded-full bg-muted/50 flex items-center justify-center mx-auto mb-3">
+            <Users className="w-5 h-5 text-muted-foreground" />
+          </div>
+          <p className="text-muted-foreground text-sm mb-1">No vendors assigned yet.</p>
+          <p className="text-muted-foreground text-xs mb-4">Add vendors and their pricing before building the day plan.</p>
+          <Button size="sm" variant="outline" className="gap-2" onClick={openAdd}>
             <Plus className="w-4 h-4" /> Add First Vendor
           </Button>
         </div>
       ) : (
-        <div className="space-y-2">
+        <div className="grid gap-3 sm:grid-cols-2">
           {tripVendors.map((tv) => {
             const vendor = getVendor(tv.vendor_id);
             if (!vendor) return null;
             const isLocation = vendor.vendor_type === "location";
             return (
-              <div key={tv.id} className="group relative bg-card border border-border rounded-lg px-4 py-3 hover:border-accent/40 hover:shadow-sm transition-all duration-200">
-                <div className="flex items-start gap-3">
-                  <div className={`shrink-0 mt-0.5 w-8 h-8 rounded-full flex items-center justify-center ${isLocation ? 'bg-primary/10' : 'bg-accent/10'}`}>
-                    {isLocation ? (
-                      <MapPin className="w-4 h-4 text-primary" />
-                    ) : (
-                      <User className="w-4 h-4 text-accent" />
-                    )}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-sm font-medium text-foreground">{vendor.name}</span>
-                      <Badge variant="outline" className={`text-[10px] font-medium ${isLocation ? 'border-primary/30 text-primary' : 'border-accent/30 text-accent'}`}>
-                        {isLocation ? "Venue" : "Service"}
-                      </Badge>
-                      {vendor.category && (
-                        <span className="text-[11px] text-muted-foreground bg-muted/50 px-1.5 py-0.5 rounded">{vendor.category}</span>
+              <div key={tv.id} className="group relative bg-card border border-border rounded-xl p-4 hover:border-accent/30 hover:shadow-md transition-all duration-300">
+                {/* Top row: icon + name + actions */}
+                <div className="flex items-start justify-between gap-3 mb-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className={`shrink-0 w-9 h-9 rounded-lg flex items-center justify-center ${isLocation ? 'bg-primary/10' : 'bg-accent/10'}`}>
+                      {isLocation ? (
+                        <MapPin className="w-4 h-4 text-primary" />
+                      ) : (
+                        <User className="w-4 h-4 text-accent" />
                       )}
                     </div>
-                    <div className="flex items-center gap-3 mt-1 flex-wrap">
-                      {tv.cost != null && tv.cost > 0 && (
-                        <span className="text-xs font-semibold font-mono text-foreground">${Number(tv.cost).toFixed(2)}</span>
-                      )}
-                      {tv.charge_mgmt_fee && tv.cost != null && tv.cost > 0 && (
-                        <Badge variant="outline" className="text-[10px] text-accent border-accent/30">Mgmt Fee</Badge>
-                      )}
-                      {tv.confirmation_number && (
-                        <span className="text-[11px] text-muted-foreground">Conf: {tv.confirmation_number}</span>
-                      )}
-                      {tv.notes && (
-                        <span className="text-[11px] text-muted-foreground italic truncate max-w-[200px]">{tv.notes}</span>
-                      )}
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium text-foreground truncate">{vendor.name}</p>
+                      <div className="flex items-center gap-1.5 mt-0.5">
+                        <span className={`text-[10px] font-medium px-1.5 py-0.5 rounded-md ${isLocation ? 'bg-primary/10 text-primary' : 'bg-accent/10 text-accent'}`}>
+                          {isLocation ? "Venue" : "Service"}
+                        </span>
+                        {vendor.category && (
+                          <span className="text-[10px] text-muted-foreground bg-muted/50 px-1.5 py-0.5 rounded-md">{vendor.category}</span>
+                        )}
+                      </div>
                     </div>
                   </div>
                   <div className="flex items-center gap-0.5 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
-                    <button onClick={() => openEdit(tv)} className="text-muted-foreground hover:text-accent transition-colors p-1.5 rounded-md hover:bg-accent/10">
+                    <button onClick={() => openEdit(tv)} className="text-muted-foreground hover:text-accent transition-colors p-1.5 rounded-lg hover:bg-accent/10">
                       <Pencil className="w-3.5 h-3.5" />
                     </button>
-                    <button onClick={() => remove(tv.id)} className="text-muted-foreground hover:text-destructive transition-colors p-1.5 rounded-md hover:bg-destructive/10">
+                    <button onClick={() => remove(tv.id)} className="text-muted-foreground hover:text-destructive transition-colors p-1.5 rounded-lg hover:bg-destructive/10">
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
                   </div>
                 </div>
+
+                {/* Detail chips */}
+                <div className="flex items-center gap-2 flex-wrap">
+                  {tv.cost != null && tv.cost > 0 && (
+                    <span className="text-xs font-semibold font-mono bg-muted/40 text-foreground px-2 py-1 rounded-lg">${Number(tv.cost).toFixed(2)}</span>
+                  )}
+                  {tv.charge_mgmt_fee && tv.cost != null && tv.cost > 0 && (
+                    <span className="text-[10px] font-medium text-accent bg-accent/10 px-2 py-1 rounded-lg">Mgmt Fee</span>
+                  )}
+                  {tv.confirmation_number && (
+                    <span className="text-[10px] text-muted-foreground bg-muted/30 px-2 py-1 rounded-lg">Conf: {tv.confirmation_number}</span>
+                  )}
+                </div>
+                {tv.notes && (
+                  <p className="text-[11px] text-muted-foreground italic mt-2 line-clamp-2">{tv.notes}</p>
+                )}
               </div>
             );
           })}
