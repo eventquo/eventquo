@@ -9,6 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ResponsiveDialog as Dialog, ResponsiveDialogContent as DialogContent, ResponsiveDialogHeader as DialogHeader, ResponsiveDialogTitle as DialogTitle } from "@/components/ui/responsive-dialog";
 import { ArrowLeft, Plus, MapPin, Trash2, Pencil, Loader2, Bell, AlertTriangle, Paperclip, FileText, X, CreditCard, Percent, DollarSign, Download, Calendar, User, Mail, Phone, ShoppingBag, Check, ImagePlus } from "lucide-react";
+import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
 import ItineraryBlocksSection from "@/components/admin/ItineraryBlocksSection";
 import TripVendorsSection from "@/components/admin/TripVendorsSection";
@@ -541,6 +542,17 @@ const AdminTripDetail = () => {
             {trip.destination && <p className="text-sm text-muted-foreground mt-1 flex items-center gap-1"><MapPin className="w-3.5 h-3.5" /> {trip.destination}</p>}
             {trip.package_type && <p className="text-xs text-accent font-sans mt-1">{trip.package_type}</p>}
             {trip.notes && <p className="text-sm text-muted-foreground mt-2 italic">{trip.notes}</p>}
+            <div className="flex items-center gap-2 mt-3">
+              <Switch
+                checked={(trip as any).mgmt_fee_enabled ?? true}
+                onCheckedChange={async (checked) => {
+                  await supabase.from("trips").update({ mgmt_fee_enabled: checked } as any).eq("id", trip.id);
+                  setTrip({ ...trip, mgmt_fee_enabled: checked } as any);
+                  toast.success(checked ? "Management fees enabled" : "Management fees disabled");
+                }}
+              />
+              <label className="text-xs text-muted-foreground font-sans">Charge management fee</label>
+            </div>
           </div>
           <div className="flex items-center gap-3">
             <select value={trip.status} onChange={(e) => updateStatus(e.target.value)} className="px-3 py-1.5 border border-input rounded-sm text-sm bg-background font-sans">
@@ -758,7 +770,7 @@ const AdminTripDetail = () => {
       )}
 
       {/* Management Fee Box */}
-      {orgFees && orgFees.management_fee_rate > 0 && eventBudgetTotal > 0 && (
+      {(trip as any).mgmt_fee_enabled !== false && orgFees && orgFees.management_fee_rate > 0 && eventBudgetTotal > 0 && (
         <div className="bg-background border border-border rounded-sm p-5 mb-6">
           {(() => {
             const mgmtFee = eventBudgetTotal * (orgFees.management_fee_rate / 100);

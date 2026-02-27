@@ -1,0 +1,1 @@
+ALTER TABLE public.trips ADD COLUMN mgmt_fee_enabled boolean NOT NULL DEFAULT true;
