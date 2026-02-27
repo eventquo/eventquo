@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { Send, Loader2, MessageCircle, Trash2, ArrowLeft, Headphones, Code2 } from "lucide-react";
+import { Send, Loader2, MessageSquareText, Trash2, ArrowLeft, LifeBuoy, Settings } from "lucide-react";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import SupportChat from "@/components/admin/SupportChat";
@@ -168,7 +168,7 @@ const ClientChat = () => {
           <div className="p-4 border-b border-border">
             <h2 className="text-sm font-sans font-semibold tracking-widest uppercase text-foreground flex items-center gap-2">
               <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-accent/10">
-                <MessageCircle className="w-4 h-4 text-accent" />
+                <MessageSquareText className="w-4 h-4 text-accent" />
               </span>
               Client Messages
             </h2>
@@ -289,13 +289,13 @@ const AdminMessages = () => {
       <Tabs defaultValue="clients" className="flex-1 flex flex-col">
         <TabsList className="w-full justify-start bg-muted/50 border border-border rounded-sm mb-4 shrink-0">
           <TabsTrigger value="clients" className="flex items-center gap-2 text-sm font-sans">
-            <MessageCircle className="w-4 h-4" /> Client Chat
+            <MessageSquareText className="w-4 h-4" /> Client Chat
           </TabsTrigger>
           <TabsTrigger value="support" className="flex items-center gap-2 text-sm font-sans">
-            <Headphones className="w-4 h-4" /> Support
+            <LifeBuoy className="w-4 h-4" /> Support
           </TabsTrigger>
           <TabsTrigger value="widget" className="flex items-center gap-2 text-sm font-sans">
-            <Code2 className="w-4 h-4" /> Chat Widget
+            <Settings className="w-4 h-4" /> Chat Widget
           </TabsTrigger>
         </TabsList>
         <TabsContent value="clients" className="flex-1 mt-0">
