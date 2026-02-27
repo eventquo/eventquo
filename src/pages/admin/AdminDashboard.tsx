@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Users, CalendarCheck, Building2, CreditCard, ArrowRight, Calendar, TrendingUp, Clock, DollarSign } from "lucide-react";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
+import UsageLimits from "@/components/admin/UsageLimits";
 
 interface MonthlyEarning { month: string; amount: number; }
 
@@ -115,6 +116,10 @@ const AdminDashboard = () => {
             <p className="text-xs font-sans tracking-widest uppercase text-muted-foreground mt-1">{s.label}</p>
           </Link>
         ))}
+      </div>
+
+      <div className="mb-8">
+        <UsageLimits contactCount={stats.totalClients} eventCount={stats.activeEvents} />
       </div>
 
       <div className="bg-background border border-border rounded-sm p-5 mb-8">
