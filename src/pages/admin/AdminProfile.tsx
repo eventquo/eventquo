@@ -2,19 +2,25 @@ import { useState, useEffect } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { Loader2, Save } from "lucide-react";
+import { Loader2, Save, Pencil } from "lucide-react";
 
 const AdminProfile = () => {
   const { user } = useAuth();
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
-  const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [address, setAddress] = useState("");
   const [website, setWebsite] = useState("");
   const [companySlogan, setCompanySlogan] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+
+  // Email change state
+  const [editingEmail, setEditingEmail] = useState(false);
+  const [newEmail, setNewEmail] = useState("");
+  const [changingEmail, setChangingEmail] = useState(false);
+
+  const authEmail = user?.email || "";
 
   useEffect(() => {
     if (!user) return;
@@ -27,7 +33,6 @@ const AdminProfile = () => {
       if (data) {
         setFirstName((data as any).first_name || "");
         setLastName((data as any).last_name || "");
-        setEmail(data.email || "");
         setPhone(data.phone || "");
         setAddress((data as any).address || "");
         setWebsite((data as any).website || "");
@@ -47,7 +52,7 @@ const AdminProfile = () => {
         full_name: `${firstName.trim()} ${lastName.trim()}`.trim(),
         first_name: firstName.trim() || null,
         last_name: lastName.trim() || null,
-        email: email.trim(),
+        email: authEmail,
         phone: phone.trim() || null,
         address: address.trim() || null,
         website: website.trim() || null,
@@ -61,6 +66,23 @@ const AdminProfile = () => {
       toast.success("Profile updated");
     }
     setSaving(false);
+  };
+
+  const handleEmailChange = async () => {
+    const trimmed = newEmail.trim();
+    if (!trimmed || trimmed === authEmail) {
+      setEditingEmail(false);
+      return;
+    }
+    setChangingEmail(true);
+    const { error } = await supabase.auth.updateUser({ email: trimmed });
+    if (error) {
+      toast.error(error.message);
+    } else {
+      toast.success("A verification email has been sent to your new address. Please confirm it to complete the change.");
+      setEditingEmail(false);
+    }
+    setChangingEmail(false);
   };
 
   if (loading) {
@@ -105,12 +127,47 @@ const AdminProfile = () => {
           <label className="block text-sm font-sans font-medium text-foreground mb-1">
             Email
           </label>
-          <input
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            className={inputClass}
-          />
+          {editingEmail ? (
+            <div className="flex gap-2">
+              <input
+                type="email"
+                value={newEmail}
+                onChange={(e) => setNewEmail(e.target.value)}
+                className={inputClass}
+                autoFocus
+                placeholder="Enter new email"
+              />
+              <button
+                type="button"
+                onClick={handleEmailChange}
+                disabled={changingEmail}
+                className="px-3 py-2 bg-primary text-primary-foreground text-xs font-sans font-semibold rounded-sm hover:bg-primary/90 transition-colors disabled:opacity-50 whitespace-nowrap"
+              >
+                {changingEmail ? <Loader2 className="w-3 h-3 animate-spin" /> : "Send Verification"}
+              </button>
+              <button
+                type="button"
+                onClick={() => setEditingEmail(false)}
+                className="px-3 py-2 border border-border text-xs font-sans rounded-sm hover:bg-muted transition-colors"
+              >
+                Cancel
+              </button>
+            </div>
+          ) : (
+            <div
+              className={`${inputClass} flex items-center justify-between cursor-pointer hover:bg-muted/50 transition-colors`}
+              onClick={() => {
+                setNewEmail(authEmail);
+                setEditingEmail(true);
+              }}
+            >
+              <span>{authEmail}</span>
+              <Pencil className="w-3 h-3 text-muted-foreground" />
+            </div>
+          )}
+          <p className="text-xs text-muted-foreground mt-1">
+            Changing your email requires verification at both addresses.
+          </p>
         </div>
         <div>
           <label className="block text-sm font-sans font-medium text-foreground mb-1">
