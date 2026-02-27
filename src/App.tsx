@@ -6,10 +6,6 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { HelmetProvider } from "react-helmet-async";
 import { AuthProvider } from "@/hooks/useAuth";
 import Index from "./pages/Index";
-import Services from "./pages/Services";
-import Contact from "./pages/Contact";
-import About from "./pages/About";
-import ThankYou from "./pages/ThankYou";
 import Auth from "./pages/Auth";
 import Dashboard from "./pages/Dashboard";
 import ClientTrips from "./pages/ClientTrips";
@@ -25,14 +21,9 @@ import AdminPayments from "./pages/admin/AdminPayments";
 import AdminMessages from "./pages/admin/AdminMessages";
 import AdminDashboard from "./pages/admin/AdminDashboard";
 import AdminProfile from "./pages/admin/AdminProfile";
-import ChatBubble from "./components/chat/ChatBubble";
-import LeadCapturePopup from "./components/LeadCapturePopup";
 import NotFound from "./pages/NotFound";
-import { usePageTracker } from "./hooks/usePageTracker";
 
 const queryClient = new QueryClient();
-
-const PageTracker = () => { usePageTracker(); return null; };
 
 const App = () => (
   <HelmetProvider>
@@ -42,14 +33,9 @@ const App = () => (
         <Sonner />
         <BrowserRouter>
           <AuthProvider>
-            <PageTracker />
             <Routes>
               {/* Public pages */}
               <Route path="/" element={<Index />} />
-              <Route path="/services" element={<Services />} />
-              <Route path="/about" element={<About />} />
-              <Route path="/contact" element={<Contact />} />
-              <Route path="/thank-you" element={<ThankYou />} />
               <Route path="/auth" element={<Auth />} />
 
               {/* Dashboard redirect */}
@@ -75,8 +61,6 @@ const App = () => (
 
               <Route path="*" element={<NotFound />} />
             </Routes>
-            <ChatBubble />
-            <LeadCapturePopup />
           </AuthProvider>
         </BrowserRouter>
       </TooltipProvider>

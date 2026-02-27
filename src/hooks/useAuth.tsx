@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useState, ReactNode } from "react
 import { supabase } from "@/integrations/supabase/client";
 import type { User, Session } from "@supabase/supabase-js";
 
-type UserRole = "admin" | "client" | null;
+type UserRole = "super_admin" | "admin" | "client" | null;
 
 interface AuthContextType {
   user: User | null;
@@ -36,14 +36,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   };
 
   useEffect(() => {
-    // IMPORTANT: Do not make async Supabase calls inside onAuthStateChange
-    // as it can deadlock during token refresh. Use setTimeout to defer.
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       (_event, session) => {
         setSession(session);
         setUser(session?.user ?? null);
         if (session?.user) {
-          // Defer the role fetch to avoid deadlocking the auth state change
           setTimeout(() => {
             fetchRole(session.user.id).then(() => setLoading(false));
           }, 0);

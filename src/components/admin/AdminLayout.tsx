@@ -1,17 +1,16 @@
 import { Link, Outlet, useLocation, Navigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import {
-  Users, Map, Building2, CreditCard, LogOut, Home, Menu, X, LayoutDashboard, MessageCircle, UserCog, UserPlus,
+  Users, CalendarCheck, Building2, CreditCard, LogOut, Home, Menu, X, LayoutDashboard, MessageCircle, UserCog, UserPlus,
 } from "lucide-react";
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import logoWhite from "@/assets/logo-white.png";
 
 const navItems = [
   { to: "/admin", icon: LayoutDashboard, label: "Dashboard", end: true },
   { to: "/admin/clients", icon: Users, label: "Contacts", notifyKey: "clients" as const },
-  { to: "/admin/trips", icon: Map, label: "Trips" },
+  { to: "/admin/trips", icon: CalendarCheck, label: "Events" },
   { to: "/admin/vendors", icon: Building2, label: "Vendors" },
   { to: "/admin/payments", icon: CreditCard, label: "Payments" },
   { to: "/admin/messages", icon: MessageCircle, label: "Messages", notifyKey: "messages" as const },
@@ -65,7 +64,7 @@ const AdminLayout = () => {
   }, []);
 
   if (loading) return <div className="min-h-screen flex items-center justify-center text-muted-foreground">Loading…</div>;
-  if (role !== "admin") return <Navigate to="/dashboard" replace />;
+  if (role !== "admin" && role !== "super_admin") return <Navigate to="/dashboard" replace />;
 
   return (
     <div className="h-screen flex bg-muted overflow-hidden">
@@ -75,8 +74,11 @@ const AdminLayout = () => {
           sidebarOpen ? "translate-x-0" : "-translate-x-full"
         } lg:static lg:h-screen`}
       >
-        <div className="p-6 border-b border-navy-light flex justify-center">
-          <img src={logoWhite} alt="Logo" className="h-10 w-auto" />
+        <div className="p-6 border-b border-navy-light flex items-center justify-center gap-2">
+          <div className="w-8 h-8 rounded-sm bg-accent flex items-center justify-center">
+            <span className="text-accent-foreground font-serif font-bold text-lg">E</span>
+          </div>
+          <span className="text-lg font-serif font-semibold text-cream">EventFlow</span>
         </div>
         <nav className="flex-1 py-4 space-y-1 px-3">
           {navItems.map((item) => {
@@ -137,7 +139,6 @@ const AdminLayout = () => {
 
       {/* Main */}
       <div className="flex-1 flex flex-col h-screen overflow-hidden">
-        {/* Floating mobile menu button */}
         <button
           onClick={() => setSidebarOpen(true)}
           className="fixed bottom-6 right-6 z-30 lg:hidden w-12 h-12 rounded-full bg-primary text-primary-foreground shadow-lg flex items-center justify-center hover:bg-navy-light transition-colors"
