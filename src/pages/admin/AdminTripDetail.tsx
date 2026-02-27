@@ -722,6 +722,7 @@ const AdminTripDetail = () => {
       </Dialog>
 
       {/* Card on File Section */}
+      {(trip as any).mgmt_fee_enabled !== false && (
       <div className="bg-background border border-border rounded-sm p-5 mb-6">
         <div className="flex items-center justify-between mb-3">
           <h2 className="text-sm font-sans font-semibold tracking-widest uppercase text-foreground flex items-center gap-2">
@@ -736,6 +737,7 @@ const AdminTripDetail = () => {
           {cardInfo?.has_card && <Button size="sm" variant="outline" onClick={() => setShowAddonDialog(true)} className="gap-2"><ShoppingBag className="w-4 h-4" /> Charge Add-ons</Button>}
         </div>
       </div>
+      )}
 
       {/* Event Budget */}
       {(eventBudgetTotal > 0 || (trip.budget != null && trip.budget > 0)) && (
