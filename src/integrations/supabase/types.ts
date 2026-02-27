@@ -563,38 +563,65 @@ export type Database = {
       }
       organizations: {
         Row: {
+          brand_color: string | null
+          contact_email: string | null
+          contact_phone: string | null
           created_at: string
+          custom_domain: string | null
           id: string
           is_active: boolean
+          logo_url: string | null
           name: string
           owner_id: string
           plan: string
+          social_facebook: string | null
+          social_instagram: string | null
+          social_tiktok: string | null
           stripe_customer_id: string | null
           stripe_subscription_id: string | null
+          tagline: string | null
           trial_ends_at: string | null
           updated_at: string
         }
         Insert: {
+          brand_color?: string | null
+          contact_email?: string | null
+          contact_phone?: string | null
           created_at?: string
+          custom_domain?: string | null
           id?: string
           is_active?: boolean
+          logo_url?: string | null
           name: string
           owner_id: string
           plan?: string
+          social_facebook?: string | null
+          social_instagram?: string | null
+          social_tiktok?: string | null
           stripe_customer_id?: string | null
           stripe_subscription_id?: string | null
+          tagline?: string | null
           trial_ends_at?: string | null
           updated_at?: string
         }
         Update: {
+          brand_color?: string | null
+          contact_email?: string | null
+          contact_phone?: string | null
           created_at?: string
+          custom_domain?: string | null
           id?: string
           is_active?: boolean
+          logo_url?: string | null
           name?: string
           owner_id?: string
           plan?: string
+          social_facebook?: string | null
+          social_instagram?: string | null
+          social_tiktok?: string | null
           stripe_customer_id?: string | null
           stripe_subscription_id?: string | null
+          tagline?: string | null
           trial_ends_at?: string | null
           updated_at?: string
         }
