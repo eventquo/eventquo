@@ -143,7 +143,7 @@ Deno.serve(async (req) => {
 
     // Action: start_session — create a lead client and return client_id
     if (action === "start_session") {
-      const { first_name, last_name, email, phone } = body;
+      const { first_name, last_name, email, phone, org_id, custom_data } = body;
       if (!first_name || !last_name || !email) {
         return new Response(
           JSON.stringify({ error: "Name and email are required" }),
@@ -158,6 +158,16 @@ Deno.serve(async (req) => {
         .maybeSingle();
 
       if (existing) {
+        // If custom data provided, send it as the first message
+        if (custom_data && Object.keys(custom_data).length > 0) {
+          const infoLines = Object.entries(custom_data).map(([k, v]) => `${k}: ${v}`).join("\n");
+          const introMsg = `📋 Contact Info:\nName: ${first_name} ${last_name}\nEmail: ${email}${phone ? `\nPhone: ${phone}` : ""}\n${infoLines}`;
+          await supabase.from("chat_messages").insert({
+            client_id: existing.id,
+            content: introMsg,
+            sender_role: "client",
+          });
+        }
         return new Response(
           JSON.stringify({ client_id: existing.id }),
           { headers: { ...corsHeaders, "Content-Type": "application/json" } }
@@ -172,11 +182,21 @@ Deno.serve(async (req) => {
           email,
           phone: phone || null,
           client_type: "lead",
+          org_id: org_id || null,
         })
         .select("id")
         .single();
 
       if (error) throw error;
+
+      // Send intro message with all collected info
+      const infoLines = custom_data ? Object.entries(custom_data).map(([k, v]) => `${k}: ${v}`).join("\n") : "";
+      const introMsg = `📋 New Contact:\nName: ${first_name} ${last_name}\nEmail: ${email}${phone ? `\nPhone: ${phone}` : ""}${infoLines ? `\n${infoLines}` : ""}`;
+      await supabase.from("chat_messages").insert({
+        client_id: client.id,
+        content: introMsg,
+        sender_role: "client",
+      });
 
       return new Response(
         JSON.stringify({ client_id: client.id }),

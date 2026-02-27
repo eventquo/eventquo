@@ -141,7 +141,7 @@ const AdminLayout = () => {
         >
           <Menu className="w-5 h-5" />
         </button>
-        <main className={`flex-1 overflow-auto ${location.pathname === "/admin/messages" ? "" : "p-3 sm:p-6 lg:p-8"}`}>
+        <main className="flex-1 overflow-auto p-3 sm:p-6 lg:p-8">
           <Outlet />
         </main>
       </div>

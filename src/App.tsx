@@ -29,6 +29,7 @@ import SuperAdminPlanners from "./pages/super-admin/SuperAdminPlanners";
 import SuperAdminPlannerDetail from "./pages/super-admin/SuperAdminPlannerDetail";
 import SuperAdminLeads from "./pages/super-admin/SuperAdminLeads";
 import SuperAdminSubscriptions from "./pages/super-admin/SuperAdminSubscriptions";
+import SuperAdminSupport from "./pages/super-admin/SuperAdminSupport";
 import NotFound from "./pages/NotFound";
 import ImpersonationBanner from "./components/ImpersonationBanner";
 
@@ -78,6 +79,7 @@ const App = () => (
                 <Route path="planners/:orgId" element={<SuperAdminPlannerDetail />} />
                 <Route path="leads" element={<SuperAdminLeads />} />
                 <Route path="subscriptions" element={<SuperAdminSubscriptions />} />
+                <Route path="support" element={<SuperAdminSupport />} />
               </Route>
 
               <Route path="*" element={<NotFound />} />
