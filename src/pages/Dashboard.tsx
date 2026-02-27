@@ -66,8 +66,11 @@ const Dashboard = () => {
   );
   if (!user) return <Navigate to="/auth" replace />;
 
-  // Redirect admins/super_admins to admin panel
-  if (role === "admin" || role === "super_admin") {
+  // Redirect super_admins to platform panel, admins to admin panel
+  if (role === "super_admin") {
+    return <Navigate to="/super-admin" replace />;
+  }
+  if (role === "admin") {
     return <Navigate to="/admin" replace />;
   }
 
