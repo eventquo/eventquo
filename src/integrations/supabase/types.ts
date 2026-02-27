@@ -832,6 +832,54 @@ export type Database = {
           },
         ]
       }
+      trip_vendors: {
+        Row: {
+          confirmation_number: string | null
+          cost: number | null
+          created_at: string
+          id: string
+          notes: string | null
+          trip_id: string
+          updated_at: string
+          vendor_id: string
+        }
+        Insert: {
+          confirmation_number?: string | null
+          cost?: number | null
+          created_at?: string
+          id?: string
+          notes?: string | null
+          trip_id: string
+          updated_at?: string
+          vendor_id: string
+        }
+        Update: {
+          confirmation_number?: string | null
+          cost?: number | null
+          created_at?: string
+          id?: string
+          notes?: string | null
+          trip_id?: string
+          updated_at?: string
+          vendor_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "trip_vendors_trip_id_fkey"
+            columns: ["trip_id"]
+            isOneToOne: false
+            referencedRelation: "trips"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "trip_vendors_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       trips: {
         Row: {
           budget: number | null

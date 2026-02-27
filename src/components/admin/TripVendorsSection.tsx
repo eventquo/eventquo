@@ -1,0 +1,243 @@
+import { useEffect, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { ResponsiveDialog as Dialog, ResponsiveDialogContent as DialogContent, ResponsiveDialogHeader as DialogHeader, ResponsiveDialogTitle as DialogTitle } from "@/components/ui/responsive-dialog";
+import { Plus, Trash2, Pencil, Users, MapPin, Wrench } from "lucide-react";
+import { toast } from "sonner";
+import { Badge } from "@/components/ui/badge";
+
+interface Vendor {
+  id: string;
+  name: string;
+  category: string | null;
+  vendor_type: string;
+}
+
+interface TripVendor {
+  id: string;
+  trip_id: string;
+  vendor_id: string;
+  cost: number | null;
+  confirmation_number: string | null;
+  notes: string | null;
+}
+
+interface Props {
+  tripId: string;
+  onVendorsChange?: () => void;
+}
+
+const TripVendorsSection = ({ tripId, onVendorsChange }: Props) => {
+  const [tripVendors, setTripVendors] = useState<TripVendor[]>([]);
+  const [allVendors, setAllVendors] = useState<Vendor[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [showForm, setShowForm] = useState(false);
+  const [editingTv, setEditingTv] = useState<TripVendor | null>(null);
+  const [form, setForm] = useState({ vendor_id: "", cost: "", confirmation_number: "", notes: "" });
+  const [saving, setSaving] = useState(false);
+
+  const fetchAll = async () => {
+    setLoading(true);
+    const [{ data: tv }, { data: v }] = await Promise.all([
+      supabase.from("trip_vendors" as any).select("*").eq("trip_id", tripId).order("created_at") as any,
+      supabase.from("vendors").select("id, name, category, vendor_type").order("name"),
+    ]);
+    setTripVendors((tv as TripVendor[]) || []);
+    setAllVendors((v as Vendor[]) || []);
+    setLoading(false);
+  };
+
+  useEffect(() => { fetchAll(); }, [tripId]);
+
+  const resetForm = () => setForm({ vendor_id: "", cost: "", confirmation_number: "", notes: "" });
+
+  const openAdd = () => {
+    resetForm();
+    setEditingTv(null);
+    setShowForm(true);
+  };
+
+  const openEdit = (tv: TripVendor) => {
+    setEditingTv(tv);
+    setForm({
+      vendor_id: tv.vendor_id,
+      cost: tv.cost?.toString() || "",
+      confirmation_number: tv.confirmation_number || "",
+      notes: tv.notes || "",
+    });
+    setShowForm(true);
+  };
+
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!form.vendor_id) { toast.error("Please select a vendor"); return; }
+    setSaving(true);
+    const payload = {
+      vendor_id: form.vendor_id,
+      cost: form.cost ? parseFloat(form.cost) : null,
+      confirmation_number: form.confirmation_number.trim() || null,
+      notes: form.notes.trim() || null,
+    };
+
+    if (editingTv) {
+      await (supabase.from("trip_vendors" as any) as any).update(payload).eq("id", editingTv.id);
+      toast.success("Vendor updated");
+    } else {
+      await (supabase.from("trip_vendors" as any) as any).insert({ ...payload, trip_id: tripId });
+      toast.success("Vendor added to event");
+    }
+    setSaving(false);
+    setShowForm(false);
+    resetForm();
+    setEditingTv(null);
+    fetchAll();
+    onVendorsChange?.();
+  };
+
+  const remove = async (id: string) => {
+    if (!window.confirm("Remove this vendor from the event?")) return;
+    await (supabase.from("trip_vendors" as any) as any).delete().eq("id", id);
+    toast.success("Vendor removed");
+    fetchAll();
+    onVendorsChange?.();
+  };
+
+  const getVendor = (vendorId: string) => allVendors.find(v => v.id === vendorId);
+
+  // Vendors already added (exclude from dropdown unless editing)
+  const assignedVendorIds = new Set(tripVendors.map(tv => tv.vendor_id));
+  const availableVendors = allVendors.filter(v =>
+    !assignedVendorIds.has(v.id) || (editingTv && editingTv.vendor_id === v.id)
+  );
+
+  const totalCost = tripVendors.reduce((sum, tv) => sum + (tv.cost || 0), 0);
+
+  if (loading) return <p className="text-muted-foreground text-sm">Loading…</p>;
+
+  return (
+    <div>
+      <div className="flex items-center justify-between mb-4">
+        <h2 className="text-sm font-sans font-semibold tracking-widest uppercase text-foreground flex items-center gap-2">
+          <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-accent/10">
+            <Users className="w-4 h-4 text-accent" />
+          </span>
+          Event Vendors
+          {totalCost > 0 && (
+            <Badge variant="secondary" className="ml-2 text-xs font-mono">
+              Total: ${totalCost.toFixed(2)}
+            </Badge>
+          )}
+        </h2>
+        <Button size="sm" onClick={openAdd} className="gap-2">
+          <Plus className="w-4 h-4" /> Add Vendor
+        </Button>
+      </div>
+
+      {tripVendors.length === 0 ? (
+        <div className="border-2 border-dashed border-border rounded-sm p-8 text-center">
+          <p className="text-muted-foreground text-sm mb-2">No vendors assigned yet.</p>
+          <p className="text-muted-foreground text-xs">Add vendors and their pricing before building the day plan.</p>
+          <Button size="sm" variant="outline" className="mt-4 gap-2" onClick={openAdd}>
+            <Plus className="w-4 h-4" /> Add First Vendor
+          </Button>
+        </div>
+      ) : (
+        <div className="divide-y divide-border border border-border rounded-sm overflow-hidden">
+          {tripVendors.map((tv) => {
+            const vendor = getVendor(tv.vendor_id);
+            if (!vendor) return null;
+            const isLocation = vendor.vendor_type === "location";
+            return (
+              <div key={tv.id} className="px-4 py-3 flex items-center gap-3 group hover:bg-muted/30 transition-colors">
+                <div className="shrink-0">
+                  {isLocation ? (
+                    <MapPin className="w-4 h-4 text-muted-foreground" />
+                  ) : (
+                    <Wrench className="w-4 h-4 text-muted-foreground" />
+                  )}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-sm font-medium text-foreground">{vendor.name}</span>
+                    <Badge variant="outline" className="text-[10px]">
+                      {isLocation ? "Venue" : "Service"}
+                    </Badge>
+                    {vendor.category && (
+                      <span className="text-xs text-muted-foreground">{vendor.category}</span>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-3 mt-0.5 flex-wrap">
+                    {tv.cost != null && tv.cost > 0 && (
+                      <span className="text-xs font-mono text-accent">${Number(tv.cost).toFixed(2)}</span>
+                    )}
+                    {tv.confirmation_number && (
+                      <span className="text-xs text-muted-foreground">Conf: {tv.confirmation_number}</span>
+                    )}
+                    {tv.notes && (
+                      <span className="text-xs text-muted-foreground italic">{tv.notes}</span>
+                    )}
+                  </div>
+                </div>
+                <div className="flex items-center gap-1 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
+                  <button onClick={() => openEdit(tv)} className="text-muted-foreground hover:text-accent transition-colors p-1">
+                    <Pencil className="w-3.5 h-3.5" />
+                  </button>
+                  <button onClick={() => remove(tv.id)} className="text-muted-foreground hover:text-destructive transition-colors p-1">
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Add/Edit Dialog */}
+      <Dialog open={showForm} onOpenChange={(open) => { if (!open) { setShowForm(false); setEditingTv(null); resetForm(); } }}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="font-serif">{editingTv ? "Edit Vendor" : "Add Vendor to Event"}</DialogTitle>
+          </DialogHeader>
+          <form onSubmit={save} className="space-y-3">
+            <div>
+              <label className="text-xs text-muted-foreground mb-1 block">Vendor *</label>
+              <Select value={form.vendor_id} onValueChange={(v) => setForm({ ...form, vendor_id: v })}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select a vendor" />
+                </SelectTrigger>
+                <SelectContent>
+                  {availableVendors.map(v => (
+                    <SelectItem key={v.id} value={v.id}>
+                      {v.name} {v.category ? `(${v.category})` : ""} — {v.vendor_type === "location" ? "Venue" : "Service"}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="text-xs text-muted-foreground mb-1 block">Cost</label>
+                <Input placeholder="0.00" type="number" step="0.01" value={form.cost} onChange={(e) => setForm({ ...form, cost: e.target.value })} />
+              </div>
+              <div>
+                <label className="text-xs text-muted-foreground mb-1 block">Confirmation #</label>
+                <Input placeholder="ABC123" value={form.confirmation_number} onChange={(e) => setForm({ ...form, confirmation_number: e.target.value })} />
+              </div>
+            </div>
+            <div>
+              <label className="text-xs text-muted-foreground mb-1 block">Notes</label>
+              <Input placeholder="Optional notes" value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
+            </div>
+            <Button type="submit" disabled={saving} className="w-full">
+              {saving ? "Saving…" : editingTv ? "Save Changes" : "Add Vendor"}
+            </Button>
+          </form>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+};
+
+export default TripVendorsSection;

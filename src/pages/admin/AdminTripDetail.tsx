@@ -11,6 +11,7 @@ import { ResponsiveDialog as Dialog, ResponsiveDialogContent as DialogContent, R
 import { ArrowLeft, Plus, MapPin, Clock, Trash2, ExternalLink, Pencil, MessageSquare, ChevronDown, ChevronUp, Loader2, Send, Bell, AlertTriangle, Info, RefreshCw, Paperclip, FileText, X, CreditCard, Percent, CheckCircle2, DollarSign, Download, Calendar, User, Mail, Phone, ShoppingBag, Check, Eye, EyeOff, ImagePlus } from "lucide-react";
 import { toast } from "sonner";
 import ItineraryBlocksSection from "@/components/admin/ItineraryBlocksSection";
+import TripVendorsSection from "@/components/admin/TripVendorsSection";
 
 interface Trip {
   id: string;
@@ -1304,6 +1305,11 @@ const AdminTripDetail = () => {
           })()}
         </div>
       )}
+
+      {/* Event Vendors */}
+      <div className="bg-background border border-border rounded-sm p-6 mb-6">
+        <TripVendorsSection tripId={tripId!} />
+      </div>
 
       <div className="bg-background border border-border rounded-sm p-6 mb-6">
         {/* Day Planner (Block-based) */}
