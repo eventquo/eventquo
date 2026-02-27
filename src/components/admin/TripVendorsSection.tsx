@@ -27,9 +27,10 @@ interface TripVendor {
 interface Props {
   tripId: string;
   onVendorsChange?: () => void;
+  onTotalsChange?: (total: number, count: number) => void;
 }
 
-const TripVendorsSection = ({ tripId, onVendorsChange }: Props) => {
+const TripVendorsSection = ({ tripId, onVendorsChange, onTotalsChange }: Props) => {
   const [tripVendors, setTripVendors] = useState<TripVendor[]>([]);
   const [allVendors, setAllVendors] = useState<Vendor[]>([]);
   const [loading, setLoading] = useState(true);
@@ -44,9 +45,13 @@ const TripVendorsSection = ({ tripId, onVendorsChange }: Props) => {
       supabase.from("trip_vendors" as any).select("*").eq("trip_id", tripId).order("created_at") as any,
       supabase.from("vendors").select("id, name, category, vendor_type").order("name"),
     ]);
-    setTripVendors((tv as TripVendor[]) || []);
+    const vendors = (tv as TripVendor[]) || [];
+    setTripVendors(vendors);
     setAllVendors((v as Vendor[]) || []);
     setLoading(false);
+    const total = vendors.reduce((s, t) => s + (t.cost || 0), 0);
+    const count = vendors.filter(t => t.cost && t.cost > 0).length;
+    onTotalsChange?.(total, count);
   };
 
   useEffect(() => { fetchAll(); }, [tripId]);

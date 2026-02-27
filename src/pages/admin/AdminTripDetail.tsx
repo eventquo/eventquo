@@ -173,6 +173,8 @@ const AdminTripDetail = () => {
   const [tripFiles, setTripFiles] = useState<TripFile[]>([]);
   const [uploadingFile, setUploadingFile] = useState(false);
   const [uploadingCover, setUploadingCover] = useState(false);
+  const [eventBudgetTotal, setEventBudgetTotal] = useState(0);
+  const [eventVendorCount, setEventVendorCount] = useState(0);
 
   const emptyForm = {
     title: "", item_date: "", start_time: "", end_time: "",
@@ -1267,48 +1269,26 @@ const AdminTripDetail = () => {
       )}
 
 
-      {/* Budget Tracker */}
-      {trip.budget != null && trip.budget > 0 && (
+      {/* Event Budget - auto-calculated from trip vendors */}
+      {eventBudgetTotal > 0 && (
         <div className="bg-background border border-border rounded-sm p-5 mb-6">
-          {(() => {
-            const totalSpent = items.reduce((s, i) => s + (i.cost || 0), 0);
-            const remaining = trip.budget - totalSpent;
-            const pct = Math.min((totalSpent / trip.budget) * 100, 100);
-            const isOver = remaining < 0;
-            return (
-              <>
-                <div className="flex items-center justify-between mb-3">
-                  <h2 className="text-sm font-sans font-semibold tracking-widest uppercase text-foreground flex items-center gap-2">
-                    <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-accent/10"><DollarSign className="w-4 h-4 text-accent" /></span> Trip Budget
-                  </h2>
-                  <div className="text-right">
-                    <span className={`text-lg font-serif font-semibold ${isOver ? 'text-destructive' : 'text-foreground'}`}>
-                      ${Math.abs(remaining).toFixed(2)} {isOver ? 'over' : 'remaining'}
-                    </span>
-                    <span className="text-xs text-muted-foreground ml-2">
-                      of ${trip.budget.toFixed(2)}
-                    </span>
-                  </div>
-                </div>
-                <div className="w-full bg-muted rounded-full h-3 overflow-hidden">
-                  <div
-                    className={`h-full rounded-full transition-all duration-500 ${isOver ? 'bg-destructive' : pct > 80 ? 'bg-accent' : 'bg-primary'}`}
-                    style={{ width: `${pct}%` }}
-                  />
-                </div>
-                <div className="flex justify-between mt-2 text-xs text-muted-foreground">
-                  <span>Spent: ${totalSpent.toFixed(2)}</span>
-                  <span>{items.filter(i => i.cost && i.cost > 0).length} item(s) with costs</span>
-                </div>
-              </>
-            );
-          })()}
+          <div className="flex items-center justify-between mb-1">
+            <h2 className="text-sm font-sans font-semibold tracking-widest uppercase text-foreground flex items-center gap-2">
+              <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-accent/10"><DollarSign className="w-4 h-4 text-accent" /></span> Event Budget
+            </h2>
+            <span className="text-lg font-serif font-semibold text-foreground">
+              ${eventBudgetTotal.toFixed(2)}
+            </span>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            Calculated from {eventVendorCount} vendor{eventVendorCount !== 1 ? "s" : ""} with costs
+          </p>
         </div>
       )}
 
       {/* Event Vendors */}
       <div className="bg-background border border-border rounded-sm p-6 mb-6">
-        <TripVendorsSection tripId={tripId!} />
+        <TripVendorsSection tripId={tripId!} onTotalsChange={(total, count) => { setEventBudgetTotal(total); setEventVendorCount(count); }} />
       </div>
 
       <div className="bg-background border border-border rounded-sm p-6 mb-6">
@@ -1784,7 +1764,7 @@ const AdminTripDetail = () => {
             </div>
             <Textarea placeholder="Notes" value={tripForm.notes} onChange={(e) => setTripForm({ ...tripForm, notes: e.target.value })} rows={3} />
             <div>
-              <label className="text-xs font-sans text-muted-foreground mb-1 block">Contact Budget (CAD)</label>
+              <label className="text-xs font-sans text-muted-foreground mb-1 block">Client Budget (CAD) — for reference only</label>
               <Input type="number" step="0.01" placeholder="e.g. 5000" value={tripForm.budget} onChange={(e) => setTripForm({ ...tripForm, budget: e.target.value })} />
             </div>
             <Button type="submit" disabled={saving} className="w-full">
