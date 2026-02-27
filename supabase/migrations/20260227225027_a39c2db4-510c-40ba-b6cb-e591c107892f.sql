@@ -1,0 +1,1 @@
+ALTER TABLE public.trip_vendors ADD COLUMN charge_mgmt_fee boolean NOT NULL DEFAULT true;

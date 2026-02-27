@@ -7,6 +7,7 @@ import { ResponsiveDialog as Dialog, ResponsiveDialogContent as DialogContent, R
 import { Plus, Trash2, Pencil, Users, MapPin, Wrench } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
+import { Switch } from "@/components/ui/switch";
 
 interface Vendor {
   id: string;
@@ -22,6 +23,7 @@ interface TripVendor {
   cost: number | null;
   confirmation_number: string | null;
   notes: string | null;
+  charge_mgmt_fee: boolean;
 }
 
 interface Props {
@@ -36,7 +38,7 @@ const TripVendorsSection = ({ tripId, onVendorsChange, onTotalsChange }: Props) 
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [editingTv, setEditingTv] = useState<TripVendor | null>(null);
-  const [form, setForm] = useState({ vendor_id: "", cost: "", confirmation_number: "", notes: "" });
+  const [form, setForm] = useState({ vendor_id: "", cost: "", confirmation_number: "", notes: "", charge_mgmt_fee: true });
   const [saving, setSaving] = useState(false);
 
   const fetchAll = async () => {
@@ -56,7 +58,7 @@ const TripVendorsSection = ({ tripId, onVendorsChange, onTotalsChange }: Props) 
 
   useEffect(() => { fetchAll(); }, [tripId]);
 
-  const resetForm = () => setForm({ vendor_id: "", cost: "", confirmation_number: "", notes: "" });
+  const resetForm = () => setForm({ vendor_id: "", cost: "", confirmation_number: "", notes: "", charge_mgmt_fee: true });
 
   const openAdd = () => {
     resetForm();
@@ -71,6 +73,7 @@ const TripVendorsSection = ({ tripId, onVendorsChange, onTotalsChange }: Props) 
       cost: tv.cost?.toString() || "",
       confirmation_number: tv.confirmation_number || "",
       notes: tv.notes || "",
+      charge_mgmt_fee: tv.charge_mgmt_fee ?? true,
     });
     setShowForm(true);
   };
@@ -84,6 +87,7 @@ const TripVendorsSection = ({ tripId, onVendorsChange, onTotalsChange }: Props) 
       cost: form.cost ? parseFloat(form.cost) : null,
       confirmation_number: form.confirmation_number.trim() || null,
       notes: form.notes.trim() || null,
+      charge_mgmt_fee: form.charge_mgmt_fee,
     };
 
     if (editingTv) {
@@ -177,6 +181,9 @@ const TripVendorsSection = ({ tripId, onVendorsChange, onTotalsChange }: Props) 
                     {tv.cost != null && tv.cost > 0 && (
                       <span className="text-xs font-mono text-accent">${Number(tv.cost).toFixed(2)}</span>
                     )}
+                    {tv.charge_mgmt_fee && tv.cost != null && tv.cost > 0 && (
+                      <Badge variant="outline" className="text-[10px] text-accent border-accent/30">Mgmt Fee</Badge>
+                    )}
                     {tv.confirmation_number && (
                       <span className="text-xs text-muted-foreground">Conf: {tv.confirmation_number}</span>
                     )}
@@ -234,6 +241,10 @@ const TripVendorsSection = ({ tripId, onVendorsChange, onTotalsChange }: Props) 
             <div>
               <label className="text-xs text-muted-foreground mb-1 block">Notes</label>
               <Input placeholder="Optional notes" value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
+            </div>
+            <div className="flex items-center justify-between py-1">
+              <label className="text-xs text-muted-foreground">Charge management fee on this vendor</label>
+              <Switch checked={form.charge_mgmt_fee} onCheckedChange={(v) => setForm({ ...form, charge_mgmt_fee: v })} />
             </div>
             <Button type="submit" disabled={saving} className="w-full">
               {saving ? "Saving…" : editingTv ? "Save Changes" : "Add Vendor"}

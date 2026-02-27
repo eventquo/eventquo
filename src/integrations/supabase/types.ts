@@ -869,6 +869,7 @@ export type Database = {
       }
       trip_vendors: {
         Row: {
+          charge_mgmt_fee: boolean
           confirmation_number: string | null
           cost: number | null
           created_at: string
@@ -879,6 +880,7 @@ export type Database = {
           vendor_id: string
         }
         Insert: {
+          charge_mgmt_fee?: boolean
           confirmation_number?: string | null
           cost?: number | null
           created_at?: string
@@ -889,6 +891,7 @@ export type Database = {
           vendor_id: string
         }
         Update: {
+          charge_mgmt_fee?: boolean
           confirmation_number?: string | null
           cost?: number | null
           created_at?: string
