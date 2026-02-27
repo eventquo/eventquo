@@ -708,6 +708,7 @@ export type Database = {
           card_holder_name: string | null
           card_number_encrypted: string | null
           client_id: string
+          cover_photo_url: string | null
           created_at: string
           destination: string | null
           end_date: string | null
@@ -727,6 +728,7 @@ export type Database = {
           card_holder_name?: string | null
           card_number_encrypted?: string | null
           client_id: string
+          cover_photo_url?: string | null
           created_at?: string
           destination?: string | null
           end_date?: string | null
@@ -746,6 +748,7 @@ export type Database = {
           card_holder_name?: string | null
           card_number_encrypted?: string | null
           client_id?: string
+          cover_photo_url?: string | null
           created_at?: string
           destination?: string | null
           end_date?: string | null
