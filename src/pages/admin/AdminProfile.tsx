@@ -60,7 +60,7 @@ const AdminProfile = () => {
 
   return (
     <div className="max-w-xl">
-      <h1 className="text-2xl font-serif font-bold text-foreground mb-6">My Profile</h1>
+      <h2 className="text-lg font-serif font-medium text-foreground mb-6">My Profile</h2>
       <form onSubmit={handleSave} className="space-y-4">
         <div>
           <label className="block text-sm font-sans font-medium text-foreground mb-1">

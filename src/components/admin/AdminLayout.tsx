@@ -1,7 +1,7 @@
 import { Link, Outlet, useLocation, Navigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import {
-  Users, CalendarCheck, Building2, CreditCard, LogOut, Home, Menu, X, LayoutDashboard, MessageCircle, UserCog, UserPlus, Receipt, Settings,
+  Users, CalendarCheck, Building2, CreditCard, LogOut, Menu, LayoutDashboard, MessageCircle, UserPlus, Settings,
 } from "lucide-react";
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -108,43 +108,15 @@ const AdminLayout = () => {
         </nav>
         <div className="p-3 border-t border-navy-light space-y-1">
           <Link
-            to="/admin/billing"
-            onClick={() => setSidebarOpen(false)}
-            className={`flex items-center gap-3 px-4 py-2.5 rounded-sm text-sm font-sans transition-colors ${
-              location.pathname === "/admin/billing"
-                ? "bg-navy-light text-accent"
-                : "text-primary-foreground/70 hover:bg-navy-light hover:text-primary-foreground"
-            }`}
-          >
-            <Receipt className="w-4 h-4" /> Billing
-          </Link>
-          <Link
             to="/admin/settings"
             onClick={() => setSidebarOpen(false)}
             className={`flex items-center gap-3 px-4 py-2.5 rounded-sm text-sm font-sans transition-colors ${
-              location.pathname === "/admin/settings"
+              location.pathname.startsWith("/admin/settings") || location.pathname === "/admin/billing" || location.pathname === "/admin/profile"
                 ? "bg-navy-light text-accent"
                 : "text-primary-foreground/70 hover:bg-navy-light hover:text-primary-foreground"
             }`}
           >
             <Settings className="w-4 h-4" /> Settings
-          </Link>
-          <Link
-            to="/admin/profile"
-            onClick={() => setSidebarOpen(false)}
-            className={`flex items-center gap-3 px-4 py-2.5 rounded-sm text-sm font-sans transition-colors ${
-              location.pathname === "/admin/profile"
-                ? "bg-navy-light text-accent"
-                : "text-primary-foreground/70 hover:bg-navy-light hover:text-primary-foreground"
-            }`}
-          >
-            <UserCog className="w-4 h-4" /> My Profile
-          </Link>
-          <Link
-            to="/"
-            className="flex items-center gap-3 px-4 py-2.5 rounded-sm text-sm font-sans text-primary-foreground/70 hover:bg-navy-light hover:text-primary-foreground transition-colors"
-          >
-            <Home className="w-4 h-4" /> View Website
           </Link>
           <button
             onClick={signOut}

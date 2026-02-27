@@ -66,7 +66,7 @@ const AdminBilling = () => {
 
   return (
     <div>
-      <h1 className="text-2xl font-serif font-medium text-foreground mb-6">Billing & Plan</h1>
+      <h2 className="text-lg font-serif font-medium text-foreground mb-6">Billing & Plan</h2>
 
       {/* Current status */}
       <div className="bg-background border border-border rounded-sm p-6 mb-8">
