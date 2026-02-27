@@ -3,7 +3,6 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ResponsiveDialog as Dialog, ResponsiveDialogContent as DialogContent, ResponsiveDialogHeader as DialogHeader, ResponsiveDialogTitle as DialogTitle } from "@/components/ui/responsive-dialog";
 import { Plus, Clock, MapPin, Trash2, Pencil, GripVertical, ChevronDown, ChevronUp } from "lucide-react";
@@ -42,13 +41,21 @@ interface BlockEvent {
   confirmation_number: string | null;
 }
 
+interface TripVendorRecord {
+  id: string;
+  vendor_id: string;
+  cost: number | null;
+  confirmation_number: string | null;
+}
+
 interface Props {
   tripId: string;
   tripStartDate: string | null;
   tripEndDate: string | null;
+  tripVendors?: TripVendorRecord[];
 }
 
-const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate }: Props) => {
+const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendors = [] }: Props) => {
   const { user } = useAuth();
   const [blocks, setBlocks] = useState<ItineraryBlock[]>([]);
   const [events, setEvents] = useState<Record<string, BlockEvent[]>>({});
@@ -63,7 +70,7 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate }: Props) =
   // Event form
   const [showEventForm, setShowEventForm] = useState<string | null>(null); // block_id
   const [editingEvent, setEditingEvent] = useState<BlockEvent | null>(null);
-  const [eventForm, setEventForm] = useState({ title: "", start_time: "", vendor_id: "", description: "", cost: "", notes: "", confirmation_number: "" });
+  const [eventForm, setEventForm] = useState({ title: "", start_time: "", vendor_id: "", description: "" });
 
   const [saving, setSaving] = useState(false);
   const [collapsedBlocks, setCollapsedBlocks] = useState<Set<string>>(new Set());
@@ -72,7 +79,7 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate }: Props) =
   const isMultiDay = tripStartDate && tripEndDate && tripStartDate !== tripEndDate;
 
   const locationVendors = vendors.filter(v => v.vendor_type === "location");
-  const serviceVendors = vendors.filter(v => v.vendor_type === "service");
+  const serviceVendors = vendors.filter(v => v.vendor_type === "service" && tripVendors.some(tv => tv.vendor_id === v.id));
 
   const fetchAll = async () => {
     setLoading(true);
@@ -158,7 +165,7 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate }: Props) =
   };
 
   // Event CRUD
-  const resetEventForm = () => setEventForm({ title: "", start_time: "", vendor_id: "", description: "", cost: "", notes: "", confirmation_number: "" });
+  const resetEventForm = () => setEventForm({ title: "", start_time: "", vendor_id: "", description: "" });
 
   const openAddEvent = (blockId: string) => {
     resetEventForm();
@@ -173,9 +180,6 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate }: Props) =
       start_time: ev.start_time?.slice(0, 5) || "",
       vendor_id: ev.vendor_id || "",
       description: ev.description || "",
-      cost: ev.cost?.toString() || "",
-      notes: ev.notes || "",
-      confirmation_number: ev.confirmation_number || "",
     });
     setShowEventForm(ev.block_id);
   };
@@ -189,9 +193,6 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate }: Props) =
       start_time: eventForm.start_time || null,
       vendor_id: eventForm.vendor_id || null,
       description: eventForm.description.trim() || null,
-      cost: eventForm.cost ? parseFloat(eventForm.cost) : null,
-      notes: eventForm.notes.trim() || null,
-      confirmation_number: eventForm.confirmation_number.trim() || null,
     };
 
     if (editingEvent) {
@@ -339,14 +340,6 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate }: Props) =
                                 )}
                               </div>
                               {ev.description && <p className="text-xs text-muted-foreground mt-0.5">{ev.description}</p>}
-                              <div className="flex items-center gap-3 mt-0.5 flex-wrap">
-                                {ev.cost != null && ev.cost > 0 && (
-                                  <span className="text-xs text-accent">${Number(ev.cost).toFixed(2)}</span>
-                                )}
-                                {ev.confirmation_number && (
-                                  <span className="text-xs text-muted-foreground">Conf: {ev.confirmation_number}</span>
-                                )}
-                              </div>
                             </div>
                             <div className="flex items-center gap-1 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
                               <button onClick={() => openEditEvent(ev)} className="text-muted-foreground hover:text-accent transition-colors p-1">
@@ -469,11 +462,6 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate }: Props) =
               </Select>
             </div>
             <Input placeholder="Description" value={eventForm.description} onChange={(e) => setEventForm({ ...eventForm, description: e.target.value })} />
-            <div className="grid grid-cols-2 gap-2">
-              <Input placeholder="Cost" type="number" step="0.01" value={eventForm.cost} onChange={(e) => setEventForm({ ...eventForm, cost: e.target.value })} />
-              <Input placeholder="Confirmation #" value={eventForm.confirmation_number} onChange={(e) => setEventForm({ ...eventForm, confirmation_number: e.target.value })} />
-            </div>
-            <Textarea placeholder="Notes" value={eventForm.notes} onChange={(e) => setEventForm({ ...eventForm, notes: e.target.value })} rows={2} />
             <Button type="submit" disabled={saving} className="w-full">
               {saving ? "Saving…" : editingEvent ? "Save Changes" : "Add Event"}
             </Button>
