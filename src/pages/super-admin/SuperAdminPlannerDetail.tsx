@@ -65,14 +65,13 @@ const SuperAdminPlannerDetail = () => {
       if (error) throw error;
       if (data.error) throw new Error(data.error);
 
-      // Use the token_hash to verify OTP and sign in as the target user
-      const { error: otpError } = await supabase.auth.verifyOtp({
-        email: data.email,
-        token_hash: data.token_hash,
-        type: "magiclink",
+      // Set the session returned by the edge function
+      const { error: sessionError } = await supabase.auth.setSession({
+        access_token: data.access_token,
+        refresh_token: data.refresh_token,
       });
 
-      if (otpError) throw otpError;
+      if (sessionError) throw sessionError;
 
       // Mark that we're impersonating
       localStorage.setItem("impersonating_as", data.email);

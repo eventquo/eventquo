@@ -67,7 +67,7 @@ Deno.serve(async (req) => {
       });
     }
 
-    // Generate a magic link for the target user
+    // Generate a magic link and extract the token
     const { data: linkData, error: linkError } = await adminClient.auth.admin.generateLink({
       type: "magiclink",
       email: targetUser.user.email,
@@ -80,11 +80,34 @@ Deno.serve(async (req) => {
       });
     }
 
-    // Return the hashed token properties so the client can verify OTP
+    // Exchange the token hash server-side using the Auth API directly
+    const verifyRes = await fetch(`${supabaseUrl}/auth/v1/verify`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "apikey": serviceRoleKey,
+      },
+      body: JSON.stringify({
+        type: "magiclink",
+        token_hash: linkData.properties?.hashed_token,
+      }),
+    });
+
+    if (!verifyRes.ok) {
+      const errBody = await verifyRes.text();
+      return new Response(JSON.stringify({ error: "Token verification failed: " + errBody }), {
+        status: 500,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    const session = await verifyRes.json();
+
     return new Response(
       JSON.stringify({
         email: targetUser.user.email,
-        token_hash: linkData.properties?.hashed_token,
+        access_token: session.access_token,
+        refresh_token: session.refresh_token,
       }),
       {
         status: 200,
