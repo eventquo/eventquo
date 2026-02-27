@@ -522,9 +522,11 @@ const AdminTripDetail = () => {
   };
 
   // --- Item add/edit ---
+  const isSingleDay = trip?.start_date && (!trip?.end_date || trip.start_date === trip.end_date);
+
   const buildItemPayload = () => ({
     title: form.title.trim(),
-    item_date: form.item_date || null,
+    item_date: form.item_date || (isSingleDay && trip?.start_date ? trip.start_date : null),
     start_time: form.start_time || null,
     end_time: form.end_time || null,
     description: form.description.trim() || null,
@@ -768,21 +770,26 @@ const AdminTripDetail = () => {
     </div>
   );
 
+  // Determine if multi-day event
+  const isMultiDay = trip?.start_date && trip?.end_date && trip.start_date !== trip.end_date;
+
   // Shared item form fields (inline JSX, not a component — prevents focus loss on keystroke)
   const itemFormFieldsJsx = (
     <>
       <Input placeholder="Title *" required value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
-      <div className="grid grid-cols-3 gap-2">
+      <div className={`grid ${isMultiDay ? 'grid-cols-3' : 'grid-cols-2'} gap-2`}>
+        {isMultiDay && (
+          <div>
+            <label className="text-xs text-muted-foreground mb-1 block">Date</label>
+            <Input type="date" value={form.item_date} min={trip?.start_date || undefined} max={trip?.end_date || undefined} onChange={(e) => setForm({ ...form, item_date: e.target.value })} />
+          </div>
+        )}
         <div>
-          <label className="text-xs text-muted-foreground mb-1 block">Date</label>
-          <Input type="date" value={form.item_date} min={trip?.start_date || undefined} max={trip?.end_date || undefined} onChange={(e) => setForm({ ...form, item_date: e.target.value })} />
-        </div>
-        <div>
-          <label className="text-xs text-muted-foreground mb-1 block">Start</label>
+          <label className="text-xs text-muted-foreground mb-1 block">Start Time</label>
           <Input type="time" value={form.start_time} onChange={(e) => setForm({ ...form, start_time: e.target.value })} />
         </div>
         <div>
-          <label className="text-xs text-muted-foreground mb-1 block">End</label>
+          <label className="text-xs text-muted-foreground mb-1 block">End Time</label>
           <Input type="time" value={form.end_time} onChange={(e) => setForm({ ...form, end_time: e.target.value })} />
         </div>
       </div>
@@ -1377,172 +1384,215 @@ const AdminTripDetail = () => {
                 <div className="flex-1 h-px bg-border" />
               </div>
               <div className="space-y-3 ml-2 pl-6 border-l-2 border-border">
-                {dateItems.map((item) => {
-                  const mapsUrl = getMapsUrl(item);
-                  const vendorName = getVendorName(item.vendor_id);
-                  const isExpanded = expandedItemId === item.id;
-                  return (
-                    <div key={item.id} className="relative bg-muted/30 border border-border rounded-sm overflow-hidden">
-                      {/* Timeline dot */}
-                      <div className="absolute -left-[calc(1.5rem+5px)] top-5 w-2.5 h-2.5 rounded-full bg-accent border-2 border-background" />
-                      <div className="p-4 flex items-start gap-4">
-                        <div className="flex-1">
-                          <div className="flex items-center gap-2 mb-1 flex-wrap">
-                            <span className="text-[10px] font-sans font-bold tracking-widest uppercase px-2 py-0.5 rounded-full bg-muted text-muted-foreground">
-                              {item.category}
+                {(() => {
+                  // Build timeline entries: items with end_time get split into start + end entries
+                  const timelineEntries: { time: string | null; sortKey: string; type: 'start' | 'end' | 'single'; item: ItineraryItem }[] = [];
+                  dateItems.forEach((item) => {
+                    if (item.start_time && item.end_time) {
+                      timelineEntries.push({ time: item.start_time, sortKey: item.start_time + '_0_' + item.sort_order, type: 'start', item });
+                      timelineEntries.push({ time: item.end_time, sortKey: item.end_time + '_1_' + item.sort_order, type: 'end', item });
+                    } else {
+                      timelineEntries.push({ time: item.start_time, sortKey: (item.start_time || 'zz') + '_0_' + item.sort_order, type: 'single', item });
+                    }
+                  });
+                  timelineEntries.sort((a, b) => a.sortKey.localeCompare(b.sortKey));
+
+                  return timelineEntries.map((entry, idx) => {
+                    const item = entry.item;
+                    const mapsUrl = getMapsUrl(item);
+                    const vendorName = getVendorName(item.vendor_id);
+
+                    // End-time entry: compact "leaves" row
+                    if (entry.type === 'end') {
+                      return (
+                        <div key={`${item.id}-end`} className="relative bg-muted/20 border border-dashed border-border rounded-sm overflow-hidden">
+                          <div className="absolute -left-[calc(1.5rem+5px)] top-4 w-2.5 h-2.5 rounded-full bg-muted-foreground/40 border-2 border-background" />
+                          <div className="px-4 py-3 flex items-center gap-3">
+                            <span className="text-xs text-muted-foreground flex items-center gap-1">
+                              <Clock className="w-3 h-3" />
+                              {item.end_time!.slice(0, 5)}
                             </span>
-                            {item.start_time && (
-                              <span className="text-xs text-muted-foreground flex items-center gap-1">
-                                <Clock className="w-3 h-3" />
-                                {item.start_time.slice(0, 5)}{item.end_time ? ` – ${item.end_time.slice(0, 5)}` : ""}
+                            <span className="text-sm text-muted-foreground">{item.title} <span className="italic">Ends</span></span>
+                          </div>
+                        </div>
+                      );
+                    }
+
+                    // Start or single entry: full card
+                    const isStartEntry = entry.type === 'start';
+                    return (
+                      <div key={isStartEntry ? `${item.id}-start` : item.id} className="relative bg-muted/30 border border-border rounded-sm overflow-hidden">
+                        {/* Timeline dot */}
+                        <div className="absolute -left-[calc(1.5rem+5px)] top-5 w-2.5 h-2.5 rounded-full bg-accent border-2 border-background" />
+                        <div className="p-4 flex items-start gap-4">
+                          <div className="flex-1">
+                            <div className="flex items-center gap-2 mb-1 flex-wrap">
+                              <span className="text-[10px] font-sans font-bold tracking-widest uppercase px-2 py-0.5 rounded-full bg-muted text-muted-foreground">
+                                {item.category}
                               </span>
-                            )}
-                            {vendorName && (
-                              <span className="text-xs text-accent font-sans">• {vendorName}</span>
-                            )}
-                          </div>
-                          <h4 className="font-sans font-medium text-foreground">{item.title}</h4>
-                          {item.description && <p className="text-sm text-muted-foreground mt-0.5">{item.description}</p>}
-                          {item.location_name && (
-                            <p className="text-sm text-muted-foreground flex items-center gap-1 mt-1">
-                              <MapPin className="w-3 h-3" />
-                              {mapsUrl ? (
-                                <a href={mapsUrl} target="_blank" rel="noopener noreferrer" className="hover:text-accent flex items-center gap-1">
-                                  {item.location_name} <ExternalLink className="w-3 h-3" />
-                                </a>
-                              ) : item.location_name}
-                            </p>
-                          )}
-                          {item.confirmation_number && <p className="text-xs text-muted-foreground mt-1">Conf: {item.confirmation_number}</p>}
-                          {item.cost != null && item.cost > 0 && (
-                            <div className="flex items-center gap-2 mt-0.5 flex-wrap">
-                              <p className="text-xs text-accent">${Number(item.cost).toFixed(2)}</p>
-                              {tripHasMarkupFee && (
-                                item.markup_applied ? (
-                                  <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-accent bg-accent/10 px-2 py-0.5 rounded-full">
-                                    <CheckCircle2 className="w-3 h-3" /> 15% charged (${Number(item.markup_amount || 0).toFixed(2)})
-                                  </span>
-                                ) : (
-                                  <button
-                                    onClick={() => handleChargeMarkup([item.id])}
-                                    disabled={chargingMarkup || !cardInfo?.has_card}
-                                    className="inline-flex items-center gap-1 text-[10px] font-semibold text-muted-foreground hover:text-accent bg-muted px-2 py-0.5 rounded-full transition-colors disabled:opacity-50"
-                                  >
-                                    <Percent className="w-3 h-3" /> Charge 15% (${(item.cost * 0.15).toFixed(2)})
-                                  </button>
-                                )
+                              {item.start_time && (
+                                <span className="text-xs text-muted-foreground flex items-center gap-1">
+                                  <Clock className="w-3 h-3" />
+                                  {item.start_time.slice(0, 5)}
+                                  {isStartEntry && <span className="italic ml-0.5">Starts</span>}
+                                </span>
+                              )}
+                              {vendorName && (
+                                <span className="text-xs text-accent font-sans">• {vendorName}</span>
                               )}
                             </div>
-                          )}
-                        </div>
-                        <div className="flex flex-col gap-2 shrink-0">
-                          <button onClick={() => openEdit(item)} className="text-muted-foreground hover:text-accent transition-colors">
-                            <Pencil className="w-4 h-4" />
-                          </button>
-                          <button onClick={() => deleteItem(item.id)} className="text-muted-foreground hover:text-destructive transition-colors">
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        </div>
-                      </div>
-
-                      {/* Item Notes - visually prominent */}
-                      {(itemNotes[item.id] || []).length > 0 && (
-                        <div className="px-4 pb-2 space-y-2">
-                          {(itemNotes[item.id] || []).map((note) => {
-                            const noteType = NOTE_TYPES.find(t => t.value === note.note_type) || NOTE_TYPES[2];
-                            const NoteIcon = noteType.icon;
-                            return (
-                              <div
-                                key={note.id}
-                                className={`border-l-4 ${noteType.color} bg-muted/50 rounded-r-sm px-3 py-2 group/note`}
-                              >
-                                <div className="flex items-start justify-between gap-2">
-                                  <div className="flex items-start gap-2 min-w-0">
-                                    <NoteIcon className={`w-4 h-4 mt-0.5 shrink-0 ${note.note_type === 'important' ? 'text-destructive' : 'text-muted-foreground'}`} />
-                                    <div className="min-w-0">
-                                      <span className={`text-[10px] font-bold tracking-widest uppercase ${note.note_type === 'important' ? 'text-destructive' : 'text-muted-foreground'}`}>
-                                        {noteType.label}
-                                      </span>
-                                      <p className="text-sm text-foreground mt-0.5 whitespace-pre-wrap">{note.content}</p>
-                                      {note.file_url && (
-                                        <a
-                                          href={note.file_url}
-                                          target="_blank"
-                                          rel="noopener noreferrer"
-                                          className="inline-flex items-center gap-1 text-xs text-accent hover:underline mt-1"
-                                        >
-                                          <Paperclip className="w-3 h-3" /> {note.file_name || "Attachment"}
-                                        </a>
-                                      )}
-                                      <p className="text-[10px] text-muted-foreground mt-1">
-                                        {new Date(note.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}
-                                      </p>
-                                    </div>
-                                  </div>
-                                  <button onClick={() => deleteItemNote(note.id)} className="opacity-0 group-hover/note:opacity-100 text-muted-foreground hover:text-destructive transition-all shrink-0">
-                                    <Trash2 className="w-3.5 h-3.5" />
-                                  </button>
-                                </div>
+                            <h4 className="font-sans font-medium text-foreground">{item.title}{isStartEntry ? ' Starts' : ''}</h4>
+                            {item.description && <p className="text-sm text-muted-foreground mt-0.5">{item.description}</p>}
+                            {item.location_name && (
+                              <p className="text-sm text-muted-foreground flex items-center gap-1 mt-1">
+                                <MapPin className="w-3 h-3" />
+                                {mapsUrl ? (
+                                  <a href={mapsUrl} target="_blank" rel="noopener noreferrer" className="hover:text-accent flex items-center gap-1">
+                                    {item.location_name} <ExternalLink className="w-3 h-3" />
+                                  </a>
+                                ) : item.location_name}
+                              </p>
+                            )}
+                            {item.confirmation_number && <p className="text-xs text-muted-foreground mt-1">Conf: {item.confirmation_number}</p>}
+                            {item.cost != null && item.cost > 0 && (
+                              <div className="flex items-center gap-2 mt-0.5 flex-wrap">
+                                <p className="text-xs text-accent">${Number(item.cost).toFixed(2)}</p>
+                                {tripHasMarkupFee && (
+                                  item.markup_applied ? (
+                                    <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-accent bg-accent/10 px-2 py-0.5 rounded-full">
+                                      <CheckCircle2 className="w-3 h-3" /> 15% charged (${Number(item.markup_amount || 0).toFixed(2)})
+                                    </span>
+                                  ) : (
+                                    <button
+                                      onClick={() => handleChargeMarkup([item.id])}
+                                      disabled={chargingMarkup || !cardInfo?.has_card}
+                                      className="inline-flex items-center gap-1 text-[10px] font-semibold text-muted-foreground hover:text-accent bg-muted px-2 py-0.5 rounded-full transition-colors disabled:opacity-50"
+                                    >
+                                      <Percent className="w-3 h-3" /> Charge 15% (${(item.cost * 0.15).toFixed(2)})
+                                    </button>
+                                  )
+                                )}
                               </div>
-                            );
-                          })}
-                        </div>
-                      )}
-
-                      {/* Add note form inline */}
-                      {showAddNoteForItem === item.id && (
-                        <div className="px-4 pb-3">
-                          <div className="border border-border rounded-sm p-3 space-y-2 bg-muted/20">
-                            <div className="flex gap-2">
-                              <select
-                                value={noteForm.note_type}
-                                onChange={(e) => setNoteForm({ ...noteForm, note_type: e.target.value })}
-                                className="px-2 py-1.5 border border-input rounded-sm text-xs bg-background"
+                            )}
+                            {/* Add end time button for items without one */}
+                            {!item.end_time && (
+                              <button
+                                onClick={() => openEdit(item)}
+                                className="mt-2 inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-accent transition-colors border border-dashed border-border rounded-sm px-2 py-1"
                               >
-                                {NOTE_TYPES.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
-                              </select>
-                              <label className="flex items-center gap-1 text-xs text-muted-foreground cursor-pointer hover:text-accent">
-                                <Paperclip className="w-3.5 h-3.5" />
-                                {noteFile ? noteFile.name : "Attach file"}
-                                <input type="file" className="hidden" onChange={(e) => setNoteFile(e.target.files?.[0] || null)} />
-                              </label>
-                              {noteFile && (
-                                <button onClick={() => setNoteFile(null)} className="text-muted-foreground hover:text-destructive">
-                                  <X className="w-3.5 h-3.5" />
-                                </button>
-                              )}
-                            </div>
-                            <Textarea
-                              placeholder="Note content…"
-                              value={noteForm.content}
-                              onChange={(e) => setNoteForm({ ...noteForm, content: e.target.value })}
-                              rows={2}
-                              className="text-sm"
-                            />
-                            <div className="flex gap-2 justify-end">
-                              <Button variant="outline" size="sm" onClick={() => { setShowAddNoteForItem(null); setNoteFile(null); }}>Cancel</Button>
-                              <Button size="sm" onClick={() => addItemNote(item.id)} disabled={uploadingNote || !noteForm.content.trim()}>
-                                {uploadingNote ? <Loader2 className="w-3 h-3 animate-spin mr-1" /> : null}
-                                Save Note
-                              </Button>
-                            </div>
+                                <Plus className="w-3 h-3" /> Add End Time
+                              </button>
+                            )}
+                          </div>
+                          <div className="flex flex-col gap-2 shrink-0">
+                            <button onClick={() => openEdit(item)} className="text-muted-foreground hover:text-accent transition-colors">
+                              <Pencil className="w-4 h-4" />
+                            </button>
+                            <button onClick={() => deleteItem(item.id)} className="text-muted-foreground hover:text-destructive transition-colors">
+                              <Trash2 className="w-4 h-4" />
+                            </button>
                           </div>
                         </div>
-                      )}
 
-                      {/* Bottom actions row */}
-                      <div className="flex justify-end items-center px-4 pb-3">
-                        <button
-                          onClick={() => { setShowAddNoteForItem(showAddNoteForItem === item.id ? null : item.id); setNoteForm({ note_type: "general", content: "" }); setNoteFile(null); }}
-                          className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-accent transition-colors"
-                        >
-                          <FileText className="w-3.5 h-3.5" />
-                          <span>Add Note</span>
-                        </button>
+                        {/* Item Notes - visually prominent */}
+                        {(itemNotes[item.id] || []).length > 0 && (
+                          <div className="px-4 pb-2 space-y-2">
+                            {(itemNotes[item.id] || []).map((note) => {
+                              const noteType = NOTE_TYPES.find(t => t.value === note.note_type) || NOTE_TYPES[2];
+                              const NoteIcon = noteType.icon;
+                              return (
+                                <div
+                                  key={note.id}
+                                  className={`border-l-4 ${noteType.color} bg-muted/50 rounded-r-sm px-3 py-2 group/note`}
+                                >
+                                  <div className="flex items-start justify-between gap-2">
+                                    <div className="flex items-start gap-2 min-w-0">
+                                      <NoteIcon className={`w-4 h-4 mt-0.5 shrink-0 ${note.note_type === 'important' ? 'text-destructive' : 'text-muted-foreground'}`} />
+                                      <div className="min-w-0">
+                                        <span className={`text-[10px] font-bold tracking-widest uppercase ${note.note_type === 'important' ? 'text-destructive' : 'text-muted-foreground'}`}>
+                                          {noteType.label}
+                                        </span>
+                                        <p className="text-sm text-foreground mt-0.5 whitespace-pre-wrap">{note.content}</p>
+                                        {note.file_url && (
+                                          <a
+                                            href={note.file_url}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="inline-flex items-center gap-1 text-xs text-accent hover:underline mt-1"
+                                          >
+                                            <Paperclip className="w-3 h-3" /> {note.file_name || "Attachment"}
+                                          </a>
+                                        )}
+                                        <p className="text-[10px] text-muted-foreground mt-1">
+                                          {new Date(note.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}
+                                        </p>
+                                      </div>
+                                    </div>
+                                    <button onClick={() => deleteItemNote(note.id)} className="opacity-0 group-hover/note:opacity-100 text-muted-foreground hover:text-destructive transition-all shrink-0">
+                                      <Trash2 className="w-3.5 h-3.5" />
+                                    </button>
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )}
+
+                        {/* Add note form inline */}
+                        {showAddNoteForItem === item.id && (
+                          <div className="px-4 pb-3">
+                            <div className="border border-border rounded-sm p-3 space-y-2 bg-muted/20">
+                              <div className="flex gap-2">
+                                <select
+                                  value={noteForm.note_type}
+                                  onChange={(e) => setNoteForm({ ...noteForm, note_type: e.target.value })}
+                                  className="px-2 py-1.5 border border-input rounded-sm text-xs bg-background"
+                                >
+                                  {NOTE_TYPES.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
+                                </select>
+                                <label className="flex items-center gap-1 text-xs text-muted-foreground cursor-pointer hover:text-accent">
+                                  <Paperclip className="w-3.5 h-3.5" />
+                                  {noteFile ? noteFile.name : "Attach file"}
+                                  <input type="file" className="hidden" onChange={(e) => setNoteFile(e.target.files?.[0] || null)} />
+                                </label>
+                                {noteFile && (
+                                  <button onClick={() => setNoteFile(null)} className="text-muted-foreground hover:text-destructive">
+                                    <X className="w-3.5 h-3.5" />
+                                  </button>
+                                )}
+                              </div>
+                              <Textarea
+                                placeholder="Note content…"
+                                value={noteForm.content}
+                                onChange={(e) => setNoteForm({ ...noteForm, content: e.target.value })}
+                                rows={2}
+                                className="text-sm"
+                              />
+                              <div className="flex gap-2 justify-end">
+                                <Button variant="outline" size="sm" onClick={() => { setShowAddNoteForItem(null); setNoteFile(null); }}>Cancel</Button>
+                                <Button size="sm" onClick={() => addItemNote(item.id)} disabled={uploadingNote || !noteForm.content.trim()}>
+                                  {uploadingNote ? <Loader2 className="w-3 h-3 animate-spin mr-1" /> : null}
+                                  Save Note
+                                </Button>
+                              </div>
+                            </div>
+                          </div>
+                        )}
+
+                        {/* Bottom actions row */}
+                        <div className="flex justify-end items-center px-4 pb-3">
+                          <button
+                            onClick={() => { setShowAddNoteForItem(showAddNoteForItem === item.id ? null : item.id); setNoteForm({ note_type: "general", content: "" }); setNoteFile(null); }}
+                            className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-accent transition-colors"
+                          >
+                            <FileText className="w-3.5 h-3.5" />
+                            <span>Add Note</span>
+                          </button>
+                        </div>
                       </div>
-                    </div>
-                  );
-                })}
+                    );
+                  });
+                })()}
               </div>
             </div>
           ))}
