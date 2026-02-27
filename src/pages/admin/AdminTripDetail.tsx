@@ -1488,7 +1488,7 @@ const AdminTripDetail = () => {
       <div className="mt-10 bg-background border border-border rounded-sm p-6">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-lg font-serif font-medium text-foreground flex items-center gap-2">
-            <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-accent/10"><Paperclip className="w-5 h-5 text-accent" /></span> Trip Files
+            <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-accent/10"><Paperclip className="w-5 h-5 text-accent" /></span> Event Files
           </h2>
           <label className={`cursor-pointer ${uploadingFile ? 'pointer-events-none opacity-50' : ''}`}>
             <span className="inline-flex items-center gap-2 h-8 px-3 text-xs font-medium rounded-md bg-primary text-primary-foreground hover:bg-primary/90 transition-colors">
@@ -1541,7 +1541,7 @@ const AdminTripDetail = () => {
       <div className="mt-10 bg-background border border-border rounded-sm p-6">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-sm font-sans font-semibold tracking-widest uppercase text-foreground flex items-center gap-2">
-            <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-accent/10"><Bell className="w-4 h-4 text-accent" /></span> Trip Updates
+            <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-accent/10"><Bell className="w-4 h-4 text-accent" /></span> Event Updates
           </h2>
           <Button size="sm" variant="outline" onClick={() => setShowAddUpdate(true)} className="gap-2">
             <Plus className="w-4 h-4" /> Add Update
