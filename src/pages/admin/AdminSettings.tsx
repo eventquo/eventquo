@@ -1,9 +1,9 @@
-import { useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { CreditCard, UserCog, Key } from "lucide-react";
+import { CreditCard, UserCog, Key, FileText } from "lucide-react";
 import AdminBilling from "./AdminBilling";
 import AdminProfile from "./AdminProfile";
 import AdminStripeIntegration from "./AdminStripeIntegration";
+import InvoiceLineItemsSettings from "@/components/admin/InvoiceLineItemsSettings";
 
 const AdminSettings = () => {
   return (
@@ -19,6 +19,9 @@ const AdminSettings = () => {
           <TabsTrigger value="profile" className="flex items-center gap-2 text-sm font-sans">
             <UserCog className="w-4 h-4" /> Profile
           </TabsTrigger>
+          <TabsTrigger value="invoices" className="flex items-center gap-2 text-sm font-sans">
+            <FileText className="w-4 h-4" /> Invoice Items
+          </TabsTrigger>
           <TabsTrigger value="stripe" className="flex items-center gap-2 text-sm font-sans">
             <Key className="w-4 h-4" /> Stripe Integration
           </TabsTrigger>
@@ -28,6 +31,9 @@ const AdminSettings = () => {
         </TabsContent>
         <TabsContent value="profile">
           <AdminProfile />
+        </TabsContent>
+        <TabsContent value="invoices">
+          <InvoiceLineItemsSettings />
         </TabsContent>
         <TabsContent value="stripe">
           <AdminStripeIntegration />
