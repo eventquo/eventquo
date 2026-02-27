@@ -541,6 +541,42 @@ export type Database = {
           },
         ]
       }
+      trip_clients: {
+        Row: {
+          client_id: string
+          created_at: string
+          id: string
+          trip_id: string
+        }
+        Insert: {
+          client_id: string
+          created_at?: string
+          id?: string
+          trip_id: string
+        }
+        Update: {
+          client_id?: string
+          created_at?: string
+          id?: string
+          trip_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "trip_clients_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "trip_clients_trip_id_fkey"
+            columns: ["trip_id"]
+            isOneToOne: false
+            referencedRelation: "trips"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       trip_files: {
         Row: {
           created_at: string
