@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ResponsiveDialog as Dialog, ResponsiveDialogContent as DialogContent, ResponsiveDialogHeader as DialogHeader, ResponsiveDialogTitle as DialogTitle } from "@/components/ui/responsive-dialog";
-import { Plus, Clock, MapPin, Trash2, Pencil, GripVertical, ChevronDown, ChevronUp } from "lucide-react";
+import { Plus, Clock, MapPin, Trash2, Pencil, ChevronDown, ChevronUp, User } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 
@@ -262,109 +262,123 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
           </Button>
         </div>
       ) : (
-        <div className="space-y-4">
-          {blocks.map((block) => {
+        <div className="space-y-3">
+          {blocks.map((block, blockIndex) => {
             const blockEvents = events[block.id] || [];
             const locationName = getLocationName(block);
             const isCollapsed = collapsedBlocks.has(block.id);
 
             return (
-              <div key={block.id} className="border border-border rounded-sm overflow-hidden">
-                {/* Block Header */}
-                <div className="bg-primary/5 border-b border-border px-4 py-3">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-3 min-w-0">
-                      <button onClick={() => toggleCollapse(block.id)} className="text-muted-foreground hover:text-foreground transition-colors">
+              <div key={block.id} className="group/block relative">
+                {/* Timeline connector */}
+                {blockIndex < blocks.length - 1 && (
+                  <div className="absolute left-[19px] top-[56px] bottom-[-12px] w-px bg-border z-0" />
+                )}
+
+                {/* Block Header Card */}
+                <div className="relative bg-card border border-border rounded-xl overflow-hidden hover:border-accent/40 hover:shadow-sm transition-all duration-200">
+                  <div className="px-4 py-3.5 flex items-center gap-3">
+                    {/* Time pill */}
+                    <div className="shrink-0 w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center z-10">
+                      <Clock className="w-4 h-4 text-primary" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <h3 className="font-sans font-semibold text-foreground text-sm">
+                          {block.title}
+                        </h3>
+                        {block.start_time && (
+                          <span className="text-[11px] font-mono font-medium text-accent bg-accent/10 px-2 py-0.5 rounded-full">
+                            {block.start_time.slice(0, 5)}
+                            {block.end_time ? ` – ${block.end_time.slice(0, 5)}` : ""}
+                          </span>
+                        )}
+                        <Badge variant="secondary" className="text-[10px]">
+                          {blockEvents.length} event{blockEvents.length !== 1 ? "s" : ""}
+                        </Badge>
+                      </div>
+                      {locationName && (
+                        <p className="text-[11px] text-muted-foreground flex items-center gap-1 mt-1">
+                          <MapPin className="w-3 h-3" /> {locationName}
+                        </p>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-0.5 shrink-0">
+                      <button onClick={() => toggleCollapse(block.id)} className="text-muted-foreground hover:text-foreground transition-colors p-1.5 rounded-md hover:bg-muted/50">
                         {isCollapsed ? <ChevronDown className="w-4 h-4" /> : <ChevronUp className="w-4 h-4" />}
                       </button>
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          {block.start_time && (
-                            <span className="text-xs font-mono font-semibold text-accent">
-                              {block.start_time.slice(0, 5)}
-                              {block.end_time ? ` – ${block.end_time.slice(0, 5)}` : ""}
-                            </span>
-                          )}
-                          <h3 className="font-sans font-semibold text-foreground uppercase tracking-wider text-sm">
-                            {block.title}
-                          </h3>
-                        </div>
-                        {locationName && (
-                          <p className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5">
-                            <MapPin className="w-3 h-3" /> {locationName}
-                          </p>
-                        )}
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      <Badge variant="secondary" className="text-[10px]">
-                        {blockEvents.length} event{blockEvents.length !== 1 ? "s" : ""}
-                      </Badge>
-                      <button onClick={() => openEditBlock(block)} className="text-muted-foreground hover:text-accent transition-colors p-1">
+                      <button onClick={() => openEditBlock(block)} className="text-muted-foreground hover:text-accent transition-colors p-1.5 rounded-md hover:bg-accent/10 opacity-0 group-hover/block:opacity-100">
                         <Pencil className="w-3.5 h-3.5" />
                       </button>
-                      <button onClick={() => deleteBlock(block.id)} className="text-muted-foreground hover:text-destructive transition-colors p-1">
+                      <button onClick={() => deleteBlock(block.id)} className="text-muted-foreground hover:text-destructive transition-colors p-1.5 rounded-md hover:bg-destructive/10 opacity-0 group-hover/block:opacity-100">
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     </div>
                   </div>
-                </div>
 
-                {/* Block Events */}
-                {!isCollapsed && (
-                  <div className="divide-y divide-border">
-                    {blockEvents.length === 0 ? (
-                      <div className="px-4 py-3 text-center">
-                        <p className="text-xs text-muted-foreground">No events in this block yet.</p>
-                      </div>
-                    ) : (
-                      blockEvents.map((ev) => {
-                        const vendorName = getVendorName(ev.vendor_id);
-                        return (
-                          <div key={ev.id} className="px-4 py-3 flex items-start gap-3 group hover:bg-muted/30 transition-colors">
-                            <div className="flex items-center gap-2 shrink-0 mt-0.5">
-                              {ev.start_time && (
-                                <span className="text-xs font-mono text-muted-foreground w-12">
-                                  {ev.start_time.slice(0, 5)}
-                                </span>
-                              )}
-                              {!ev.start_time && <span className="w-12" />}
-                            </div>
-                            <div className="flex-1 min-w-0">
-                              <div className="flex items-center gap-2 flex-wrap">
-                                <span className="text-sm font-sans font-medium text-foreground">{ev.title}</span>
-                                {vendorName && (
-                                  <Badge variant="outline" className="text-[10px] font-sans">
-                                    {vendorName}
-                                  </Badge>
-                                )}
+                  {/* Block Events */}
+                  {!isCollapsed && (
+                    <div className="px-4 pb-3 pt-0">
+                      {blockEvents.length === 0 ? (
+                        <div className="ml-[52px] py-2">
+                          <p className="text-[11px] text-muted-foreground italic">No events yet</p>
+                        </div>
+                      ) : (
+                        <div className="ml-[52px] space-y-1">
+                          {blockEvents.map((ev) => {
+                            const vendorName = getVendorName(ev.vendor_id);
+                            return (
+                              <div key={ev.id} className="group/event flex items-start gap-3 py-2 px-3 rounded-lg hover:bg-muted/40 transition-colors -mx-1">
+                                {/* Time */}
+                                <div className="shrink-0 w-11 pt-0.5">
+                                  {ev.start_time ? (
+                                    <span className="text-[11px] font-mono text-muted-foreground">
+                                      {ev.start_time.slice(0, 5)}
+                                    </span>
+                                  ) : (
+                                    <span className="text-[11px] text-muted-foreground/40">—</span>
+                                  )}
+                                </div>
+                                {/* Content */}
+                                <div className="flex-1 min-w-0">
+                                  <div className="flex items-center gap-2 flex-wrap">
+                                    <span className="text-sm font-medium text-foreground">{ev.title}</span>
+                                    {vendorName && (
+                                      <span className="inline-flex items-center gap-1 text-[10px] font-medium text-accent bg-accent/10 px-1.5 py-0.5 rounded-full">
+                                        <User className="w-2.5 h-2.5" />
+                                        {vendorName}
+                                      </span>
+                                    )}
+                                  </div>
+                                  {ev.description && <p className="text-[11px] text-muted-foreground mt-0.5">{ev.description}</p>}
+                                </div>
+                                {/* Actions */}
+                                <div className="flex items-center gap-0.5 shrink-0 opacity-0 group-hover/event:opacity-100 transition-opacity">
+                                  <button onClick={() => openEditEvent(ev)} className="text-muted-foreground hover:text-accent transition-colors p-1 rounded-md hover:bg-accent/10">
+                                    <Pencil className="w-3 h-3" />
+                                  </button>
+                                  <button onClick={() => deleteEvent(ev.id)} className="text-muted-foreground hover:text-destructive transition-colors p-1 rounded-md hover:bg-destructive/10">
+                                    <Trash2 className="w-3 h-3" />
+                                  </button>
+                                </div>
                               </div>
-                              {ev.description && <p className="text-xs text-muted-foreground mt-0.5">{ev.description}</p>}
-                            </div>
-                            <div className="flex items-center gap-1 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
-                              <button onClick={() => openEditEvent(ev)} className="text-muted-foreground hover:text-accent transition-colors p-1">
-                                <Pencil className="w-3.5 h-3.5" />
-                              </button>
-                              <button onClick={() => deleteEvent(ev.id)} className="text-muted-foreground hover:text-destructive transition-colors p-1">
-                                <Trash2 className="w-3.5 h-3.5" />
-                              </button>
-                            </div>
-                          </div>
-                        );
-                      })
-                    )}
+                            );
+                          })}
+                        </div>
+                      )}
 
-                    {/* Add Event button */}
-                    <div className="px-4 py-2">
-                      <button
-                        onClick={() => openAddEvent(block.id)}
-                        className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-accent transition-colors"
-                      >
-                        <Plus className="w-3.5 h-3.5" /> Add Event
-                      </button>
+                      {/* Add Event */}
+                      <div className="ml-[52px] mt-1">
+                        <button
+                          onClick={() => openAddEvent(block.id)}
+                          className="flex items-center gap-1.5 text-[11px] text-muted-foreground hover:text-accent transition-colors py-1.5 px-2 rounded-md hover:bg-accent/5"
+                        >
+                          <Plus className="w-3 h-3" /> Add Event
+                        </button>
+                      </div>
                     </div>
-                  </div>
-                )}
+                  )}
+                </div>
               </div>
             );
           })}
