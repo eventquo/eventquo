@@ -2,7 +2,7 @@ import { useEffect, useState, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
-import { Copy, Plus, Trash2, Loader2, Eye, Code, Palette, Settings2 } from "lucide-react";
+import { Copy, Plus, Trash2, Loader2, Eye, Code, Palette, Settings2, MessageSquareText, LifeBuoy, Mail, Phone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -28,17 +28,17 @@ interface WidgetConfig {
 
 const defaultConfig: WidgetConfig = {
   primary_color: "#c9a96e",
-  icon_type: "message-circle",
+  icon_type: "chat-dots",
   position: "bottom-right",
   welcome_message: "Hi! How can we help you?",
   custom_fields: [],
 };
 
 const iconOptions = [
-  { value: "message-circle", label: "💬 Message Circle" },
-  { value: "headphones", label: "🎧 Headphones" },
-  { value: "help-circle", label: "❓ Help Circle" },
-  { value: "mail", label: "✉️ Mail" },
+  { value: "chat-dots", label: "Chat Dots", Icon: MessageSquareText },
+  { value: "life-preserver", label: "Life Preserver", Icon: LifeBuoy },
+  { value: "envelope", label: "Envelope", Icon: Mail },
+  { value: "telephone", label: "Telephone", Icon: Phone },
 ];
 
 const positionOptions = [
@@ -218,7 +218,13 @@ const WidgetConfigurator = () => {
               <Select value={config.icon_type} onValueChange={(v) => setConfig((prev) => ({ ...prev, icon_type: v }))}>
                 <SelectTrigger className="mt-1.5 w-56"><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  {iconOptions.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
+                  {iconOptions.map((o) => (
+                    <SelectItem key={o.value} value={o.value}>
+                      <span className="flex items-center gap-2">
+                        <o.Icon className="w-4 h-4" /> {o.label}
+                      </span>
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>
@@ -388,10 +394,11 @@ const WidgetConfigurator = () => {
                   className="w-14 h-14 rounded-full flex items-center justify-center shadow-lg cursor-pointer text-white text-xl"
                   style={{ backgroundColor: config.primary_color }}
                 >
-                  {config.icon_type === "message-circle" && "💬"}
-                  {config.icon_type === "headphones" && "🎧"}
-                  {config.icon_type === "help-circle" && "❓"}
-                  {config.icon_type === "mail" && "✉️"}
+                  {(() => {
+                    const selected = iconOptions.find(o => o.value === config.icon_type);
+                    const IconComp = selected?.Icon || MessageSquareText;
+                    return <IconComp className="w-6 h-6" />;
+                  })()}
                 </div>
               </div>
 
