@@ -14,6 +14,66 @@ export type Database = {
   }
   public: {
     Tables: {
+      block_events: {
+        Row: {
+          block_id: string
+          confirmation_number: string | null
+          cost: number | null
+          created_at: string
+          description: string | null
+          id: string
+          notes: string | null
+          sort_order: number
+          start_time: string | null
+          title: string
+          updated_at: string
+          vendor_id: string | null
+        }
+        Insert: {
+          block_id: string
+          confirmation_number?: string | null
+          cost?: number | null
+          created_at?: string
+          description?: string | null
+          id?: string
+          notes?: string | null
+          sort_order?: number
+          start_time?: string | null
+          title: string
+          updated_at?: string
+          vendor_id?: string | null
+        }
+        Update: {
+          block_id?: string
+          confirmation_number?: string | null
+          cost?: number | null
+          created_at?: string
+          description?: string | null
+          id?: string
+          notes?: string | null
+          sort_order?: number
+          start_time?: string | null
+          title?: string
+          updated_at?: string
+          vendor_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "block_events_block_id_fkey"
+            columns: ["block_id"]
+            isOneToOne: false
+            referencedRelation: "itinerary_blocks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "block_events_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       chat_messages: {
         Row: {
           client_id: string
@@ -195,6 +255,63 @@ export type Database = {
             columns: ["org_id"]
             isOneToOne: false
             referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      itinerary_blocks: {
+        Row: {
+          created_at: string
+          end_time: string | null
+          id: string
+          item_date: string | null
+          location_name: string | null
+          location_vendor_id: string | null
+          sort_order: number
+          start_time: string | null
+          title: string
+          trip_id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          end_time?: string | null
+          id?: string
+          item_date?: string | null
+          location_name?: string | null
+          location_vendor_id?: string | null
+          sort_order?: number
+          start_time?: string | null
+          title: string
+          trip_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          end_time?: string | null
+          id?: string
+          item_date?: string | null
+          location_name?: string | null
+          location_vendor_id?: string | null
+          sort_order?: number
+          start_time?: string | null
+          title?: string
+          trip_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "itinerary_blocks_location_vendor_id_fkey"
+            columns: ["location_vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendors"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "itinerary_blocks_trip_id_fkey"
+            columns: ["trip_id"]
+            isOneToOne: false
+            referencedRelation: "trips"
             referencedColumns: ["id"]
           },
         ]
@@ -935,6 +1052,7 @@ export type Database = {
           phone: string | null
           updated_at: string
           user_id: string | null
+          vendor_type: string
           website: string | null
         }
         Insert: {
@@ -953,6 +1071,7 @@ export type Database = {
           phone?: string | null
           updated_at?: string
           user_id?: string | null
+          vendor_type?: string
           website?: string | null
         }
         Update: {
@@ -971,6 +1090,7 @@ export type Database = {
           phone?: string | null
           updated_at?: string
           user_id?: string | null
+          vendor_type?: string
           website?: string | null
         }
         Relationships: [
@@ -1045,6 +1165,10 @@ export type Database = {
       is_admin: { Args: never; Returns: boolean }
       is_super_admin: { Args: never; Returns: boolean }
       is_vendor: { Args: never; Returns: boolean }
+      vendor_has_block_trip_access: {
+        Args: { p_trip_id: string }
+        Returns: boolean
+      }
       vendor_has_trip_access: { Args: { p_trip_id: string }; Returns: boolean }
     }
     Enums: {

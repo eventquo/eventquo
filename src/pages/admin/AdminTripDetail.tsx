@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { ResponsiveDialog as Dialog, ResponsiveDialogContent as DialogContent, ResponsiveDialogHeader as DialogHeader, ResponsiveDialogTitle as DialogTitle } from "@/components/ui/responsive-dialog";
 import { ArrowLeft, Plus, MapPin, Clock, Trash2, ExternalLink, Pencil, MessageSquare, ChevronDown, ChevronUp, Loader2, Send, Bell, AlertTriangle, Info, RefreshCw, Paperclip, FileText, X, CreditCard, Percent, CheckCircle2, DollarSign, Download, Calendar, User, Mail, Phone, ShoppingBag, Check, Eye, EyeOff, ImagePlus } from "lucide-react";
 import { toast } from "sonner";
+import ItineraryBlocksSection from "@/components/admin/ItineraryBlocksSection";
 
 interface Trip {
   id: string;
@@ -1305,9 +1306,18 @@ const AdminTripDetail = () => {
       )}
 
       <div className="bg-background border border-border rounded-sm p-6 mb-6">
+        {/* Day Planner (Block-based) */}
+        <ItineraryBlocksSection
+          tripId={tripId!}
+          tripStartDate={trip.start_date}
+          tripEndDate={trip.end_date}
+        />
+      </div>
+
+      <div className="bg-background border border-border rounded-sm p-6 mb-6">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-sm font-sans font-semibold tracking-widest uppercase text-foreground flex items-center gap-2">
-            <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-accent/10"><Calendar className="w-4 h-4 text-accent" /></span> Itinerary
+            <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-accent/10"><Calendar className="w-4 h-4 text-accent" /></span> Legacy Itinerary Items
           </h2>
           <div className="flex items-center gap-2">
             <Button

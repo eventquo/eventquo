@@ -3,9 +3,10 @@ import { useParams, Link, Navigate } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { Loader2, ArrowLeft, MapPin, Clock, Calendar, User, Mail, Phone, Building2, Utensils, Bike, Car, Hotel, MoreHorizontal } from "lucide-react";
+import { Loader2, ArrowLeft, MapPin, Clock, Calendar, User, Mail, Phone, Building2 } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import { Badge } from "@/components/ui/badge";
 
 interface Trip {
   id: string;
@@ -17,18 +18,28 @@ interface Trip {
   org_id: string | null;
 }
 
-interface ItineraryItem {
+interface ItineraryBlock {
   id: string;
-  item_date: string | null;
+  title: string;
   start_time: string | null;
   end_time: string | null;
+  item_date: string | null;
+  location_vendor_id: string | null;
+  location_name: string | null;
+}
+
+interface BlockEvent {
+  id: string;
+  block_id: string;
+  vendor_id: string | null;
   title: string;
   description: string | null;
-  location_name: string | null;
-  location_address: string | null;
-  category: string;
-  vendor_id: string | null;
-  sort_order: number;
+  start_time: string | null;
+}
+
+interface Vendor {
+  id: string;
+  name: string;
 }
 
 interface PlannerInfo {
@@ -39,19 +50,13 @@ interface PlannerInfo {
   company_slogan: string | null;
 }
 
-const CATEGORY_ICONS: Record<string, typeof Utensils> = {
-  dining: Utensils,
-  activity: Bike,
-  transport: Car,
-  accommodation: Hotel,
-  other: MoreHorizontal,
-};
-
 const VendorEventDetail = () => {
   const { tripId } = useParams();
   const { user, role, loading } = useAuth();
   const [trip, setTrip] = useState<Trip | null>(null);
-  const [items, setItems] = useState<ItineraryItem[]>([]);
+  const [blocks, setBlocks] = useState<ItineraryBlock[]>([]);
+  const [events, setEvents] = useState<Record<string, BlockEvent[]>>({});
+  const [vendors, setVendors] = useState<Vendor[]>([]);
   const [planner, setPlanner] = useState<PlannerInfo | null>(null);
   const [orgName, setOrgName] = useState("");
   const [vendorIds, setVendorIds] = useState<string[]>([]);
@@ -60,45 +65,40 @@ const VendorEventDetail = () => {
   useEffect(() => {
     if (!user || !tripId || role !== "vendor") return;
     const fetchAll = async () => {
-      // Get vendor IDs for this user
-      const { data: vRecords } = await supabase
-        .from("vendors")
-        .select("id")
-        .eq("user_id", user.id);
+      const { data: vRecords } = await supabase.from("vendors").select("id").eq("user_id", user.id);
       const vIds = (vRecords || []).map((v) => v.id);
       setVendorIds(vIds);
 
-      // Get trip
-      const { data: t } = await supabase
-        .from("trips")
-        .select("id, name, destination, start_date, end_date, status, org_id")
-        .eq("id", tripId)
-        .maybeSingle();
+      const { data: t } = await supabase.from("trips").select("id, name, destination, start_date, end_date, status, org_id").eq("id", tripId).maybeSingle();
       setTrip(t as Trip | null);
 
-      // Get all itinerary items for this trip
-      const { data: i } = await supabase
-        .from("itinerary_items")
-        .select("id, item_date, start_time, end_time, title, description, location_name, location_address, category, vendor_id, sort_order")
-        .eq("trip_id", tripId)
-        .order("item_date")
-        .order("sort_order");
-      setItems((i as ItineraryItem[]) || []);
+      // Fetch blocks
+      const { data: b } = await (supabase.from("itinerary_blocks" as any).select("*").eq("trip_id", tripId).order("start_time") as any);
+      const blockData = (b as ItineraryBlock[]) || [];
+      setBlocks(blockData);
+
+      // Fetch vendors
+      const { data: allV } = await supabase.from("vendors").select("id, name");
+      setVendors((allV as Vendor[]) || []);
+
+      // Fetch events
+      if (blockData.length > 0) {
+        const blockIds = blockData.map(bl => bl.id);
+        const { data: ev } = await (supabase.from("block_events" as any).select("*").in("block_id", blockIds).order("start_time") as any);
+        const evMap: Record<string, BlockEvent[]> = {};
+        ((ev as BlockEvent[]) || []).forEach(e => {
+          if (!evMap[e.block_id]) evMap[e.block_id] = [];
+          evMap[e.block_id].push(e);
+        });
+        setEvents(evMap);
+      }
 
       // Get planner info
       if (t?.org_id) {
-        const { data: org } = await supabase
-          .from("organizations")
-          .select("name, owner_id")
-          .eq("id", t.org_id)
-          .maybeSingle();
+        const { data: org } = await supabase.from("organizations").select("name, owner_id").eq("id", t.org_id).maybeSingle();
         if (org) {
           setOrgName(org.name);
-          const { data: profile } = await supabase
-            .from("profiles")
-            .select("first_name, last_name, email, phone, company_slogan")
-            .eq("id", org.owner_id)
-            .maybeSingle();
+          const { data: profile } = await supabase.from("profiles").select("first_name, last_name, email, phone, company_slogan").eq("id", org.owner_id).maybeSingle();
           setPlanner(profile as PlannerInfo | null);
         }
       }
@@ -107,6 +107,11 @@ const VendorEventDetail = () => {
     };
     fetchAll();
   }, [user, tripId, role]);
+
+  const getVendorName = (vendorId: string | null) => {
+    if (!vendorId) return null;
+    return vendors.find(v => v.id === vendorId)?.name || null;
+  };
 
   if (loading || fetching) return (
     <div className="min-h-screen flex items-center justify-center bg-cream">
@@ -120,19 +125,6 @@ const VendorEventDetail = () => {
       <p className="text-muted-foreground">Event not found.</p>
     </div>
   );
-
-  // Group items by date
-  const grouped: Record<string, ItineraryItem[]> = {};
-  items.forEach((item) => {
-    const key = item.item_date || "Unscheduled";
-    if (!grouped[key]) grouped[key] = [];
-    grouped[key].push(item);
-  });
-  const sortedDates = Object.keys(grouped).sort((a, b) => {
-    if (a === "Unscheduled") return 1;
-    if (b === "Unscheduled") return -1;
-    return a.localeCompare(b);
-  });
 
   return (
     <>
@@ -166,113 +158,90 @@ const VendorEventDetail = () => {
       <main className="pb-24 min-h-screen bg-cream">
         <div className="container mx-auto px-6 pt-8">
           <div className="grid lg:grid-cols-3 gap-8">
-            {/* Itinerary */}
+            {/* Day Planner */}
             <div className="lg:col-span-2">
               <h2 className="text-xs font-sans font-semibold tracking-widest uppercase text-muted-foreground mb-6">
-                Full Itinerary
+                Event Schedule
               </h2>
 
-              {sortedDates.map((date) => (
-                <div key={date} className="mb-8">
-                  <h3 className="text-sm font-sans font-semibold text-foreground mb-3 pb-2 border-b border-border">
-                    {date === "Unscheduled"
-                      ? "Unscheduled"
-                      : new Date(date + "T00:00:00").toLocaleDateString("en-US", {
-                          weekday: "long",
-                          month: "long",
-                          day: "numeric",
-                          year: "numeric",
-                        })}
-                  </h3>
-                  <div className="space-y-3">
-                    {(() => {
-                      const timelineEntries: { time: string | null; sortKey: string; type: 'start' | 'end' | 'single'; item: ItineraryItem }[] = [];
-                      grouped[date].forEach((item) => {
-                        if (item.start_time && item.end_time) {
-                          timelineEntries.push({ time: item.start_time, sortKey: item.start_time + '_0_' + item.sort_order, type: 'start', item });
-                          timelineEntries.push({ time: item.end_time, sortKey: item.end_time + '_1_' + item.sort_order, type: 'end', item });
-                        } else {
-                          timelineEntries.push({ time: item.start_time, sortKey: (item.start_time || 'zz') + '_0_' + item.sort_order, type: 'single', item });
-                        }
-                      });
-                      timelineEntries.sort((a, b) => a.sortKey.localeCompare(b.sortKey));
-
-                      return timelineEntries.map((entry, idx) => {
-                        const item = entry.item;
-                        const isAssignedToMe = vendorIds.includes(item.vendor_id || "");
-                        const Icon = CATEGORY_ICONS[item.category] || MoreHorizontal;
-
-                        if (entry.type === 'end') {
-                          return (
-                            <div
-                              key={`${item.id}-end`}
-                              className={`bg-background border border-dashed rounded-sm px-4 py-3 flex items-center gap-3 ${
-                                isAssignedToMe ? "border-accent" : "border-border"
-                              }`}
-                            >
-                              <Clock className="w-3 h-3 text-muted-foreground" />
-                              <span className="text-xs text-muted-foreground">{item.end_time!.slice(0, 5)}</span>
-                              <span className="text-sm text-muted-foreground">{item.title} <span className="italic">Ends</span></span>
-                              {isAssignedToMe && (
-                                <span className="text-[10px] font-sans font-semibold tracking-widest uppercase px-2 py-0.5 bg-accent/20 text-accent rounded-full ml-auto">
-                                  Your Assignment
-                                </span>
-                              )}
-                            </div>
-                          );
-                        }
-
-                        const isStartEntry = entry.type === 'start';
-                        return (
-                          <div
-                            key={isStartEntry ? `${item.id}-start` : item.id}
-                            className={`bg-background border rounded-sm p-4 ${
-                              isAssignedToMe ? "border-accent border-l-4" : "border-border"
-                            }`}
-                          >
-                            <div className="flex items-start gap-3">
-                              <div className={`mt-0.5 p-1.5 rounded-sm ${isAssignedToMe ? "bg-accent/20 text-accent" : "bg-muted text-muted-foreground"}`}>
-                                <Icon className="w-4 h-4" />
-                              </div>
-                              <div className="flex-1 min-w-0">
-                                <div className="flex items-center gap-2">
-                                  <h4 className="font-serif font-medium text-foreground">{item.title}{isStartEntry ? ' Starts' : ''}</h4>
-                                  {isAssignedToMe && (
-                                    <span className="text-[10px] font-sans font-semibold tracking-widest uppercase px-2 py-0.5 bg-accent/20 text-accent rounded-full">
-                                      Your Assignment
-                                    </span>
-                                  )}
-                                </div>
-                                {item.description && (
-                                  <p className="text-sm text-muted-foreground mt-1">{item.description}</p>
-                                )}
-                                <div className="flex flex-wrap gap-3 mt-2 text-xs text-muted-foreground">
-                                  {item.start_time && (
-                                    <span className="flex items-center gap-1">
-                                      <Clock className="w-3 h-3" />
-                                      {item.start_time.slice(0, 5)}
-                                      {isStartEntry && <span className="italic ml-0.5">Starts</span>}
-                                    </span>
-                                  )}
-                                  {item.location_name && (
-                                    <span className="flex items-center gap-1">
-                                      <MapPin className="w-3 h-3" /> {item.location_name}
-                                    </span>
-                                  )}
-                                </div>
-                              </div>
-                            </div>
-                          </div>
-                        );
-                      });
-                    })()}
-                  </div>
-                </div>
-              ))}
-
-              {items.length === 0 && (
+              {blocks.length === 0 ? (
                 <div className="bg-background border border-border rounded-sm p-8 text-center">
-                  <p className="text-muted-foreground">No itinerary items yet.</p>
+                  <p className="text-muted-foreground">No schedule available yet.</p>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {blocks.map((block) => {
+                    const blockEvents = events[block.id] || [];
+                    const locationName = block.location_vendor_id ? getVendorName(block.location_vendor_id) || block.location_name : block.location_name;
+
+                    return (
+                      <div key={block.id} className="border border-border rounded-sm overflow-hidden">
+                        {/* Block header */}
+                        <div className="bg-primary/5 border-b border-border px-4 py-3">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            {block.start_time && (
+                              <span className="text-xs font-mono font-semibold text-accent">
+                                {block.start_time.slice(0, 5)}
+                                {block.end_time ? ` – ${block.end_time.slice(0, 5)}` : ""}
+                              </span>
+                            )}
+                            <h3 className="font-sans font-semibold text-foreground uppercase tracking-wider text-sm">
+                              {block.title}
+                            </h3>
+                          </div>
+                          {locationName && (
+                            <p className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5">
+                              <MapPin className="w-3 h-3" /> {locationName}
+                            </p>
+                          )}
+                        </div>
+
+                        {/* Events */}
+                        <div className="divide-y divide-border">
+                          {blockEvents.map((ev) => {
+                            const vendorName = getVendorName(ev.vendor_id);
+                            const isAssignedToMe = vendorIds.includes(ev.vendor_id || "");
+                            return (
+                              <div
+                                key={ev.id}
+                                className={`px-4 py-3 flex items-start gap-3 ${isAssignedToMe ? "border-l-4 border-l-accent bg-accent/5" : ""}`}
+                              >
+                                <div className="flex items-center gap-2 shrink-0 mt-0.5">
+                                  {ev.start_time && (
+                                    <span className="text-xs font-mono text-muted-foreground w-12">
+                                      {ev.start_time.slice(0, 5)}
+                                    </span>
+                                  )}
+                                  {!ev.start_time && <span className="w-12" />}
+                                </div>
+                                <div className="flex-1 min-w-0">
+                                  <div className="flex items-center gap-2 flex-wrap">
+                                    <span className="text-sm font-sans font-medium text-foreground">{ev.title}</span>
+                                    {vendorName && (
+                                      <Badge variant="outline" className="text-[10px] font-sans">
+                                        {vendorName}
+                                      </Badge>
+                                    )}
+                                    {isAssignedToMe && (
+                                      <span className="text-[10px] font-sans font-semibold tracking-widest uppercase px-2 py-0.5 bg-accent/20 text-accent rounded-full">
+                                        Your Assignment
+                                      </span>
+                                    )}
+                                  </div>
+                                  {ev.description && <p className="text-xs text-muted-foreground mt-0.5">{ev.description}</p>}
+                                </div>
+                              </div>
+                            );
+                          })}
+                          {blockEvents.length === 0 && (
+                            <div className="px-4 py-3 text-center">
+                              <p className="text-xs text-muted-foreground">No events scheduled.</p>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
               )}
             </div>
