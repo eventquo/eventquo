@@ -418,7 +418,7 @@ const AdminPayments = () => {
         <DialogContent className="sm:max-w-lg max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="font-serif text-xl">{editingPaymentId ? "Edit Invoice" : "Create Invoice"}</DialogTitle>
-            <p className="text-sm text-muted-foreground mt-1">{editingPaymentId ? "Update the invoice details below." : "Select a contact and trip, then build the invoice."}</p>
+            <p className="text-sm text-muted-foreground mt-1">{editingPaymentId ? "Update the invoice details below." : "Select a contact and event, then build the invoice."}</p>
           </DialogHeader>
 
           <div className="space-y-5 mt-2">
@@ -437,14 +437,14 @@ const AdminPayments = () => {
               </Select>
             </div>
 
-            {/* Trip Selection (required) */}
+            {/* Event Selection (required) */}
             {selectedClientId && (
               <div>
-                <label className="text-xs font-sans font-semibold tracking-widest uppercase text-muted-foreground mb-2 block">Trip *</label>
+                <label className="text-xs font-sans font-semibold tracking-widest uppercase text-muted-foreground mb-2 block">Event *</label>
                 {clientTrips.length > 0 ? (
                   <Select value={selectedTripId} onValueChange={setSelectedTripId}>
                     <SelectTrigger>
-                      <SelectValue placeholder="Select a trip" />
+                      <SelectValue placeholder="Select an event" />
                     </SelectTrigger>
                     <SelectContent>
                       {clientTrips.map((t) => (
@@ -454,9 +454,9 @@ const AdminPayments = () => {
                   </Select>
                 ) : (
                   <div className="border border-dashed border-border rounded-sm p-4 text-center">
-                    <p className="text-sm text-muted-foreground mb-2">No trips found for this contact.</p>
+                    <p className="text-sm text-muted-foreground mb-2">No events found for this contact.</p>
                     <Button size="sm" variant="outline" onClick={() => setShowAddTrip(true)} className="gap-2">
-                      <Plus className="w-3.5 h-3.5" /> Create Trip
+                      <Plus className="w-3.5 h-3.5" /> Create Event
                     </Button>
                   </div>
                 )}

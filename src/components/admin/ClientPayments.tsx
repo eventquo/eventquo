@@ -316,12 +316,12 @@ const ClientPayments = ({ clientId }: { clientId: string }) => {
           </DialogHeader>
 
           <div className="space-y-5 mt-2">
-            {/* Trip Selection */}
+            {/* Event Selection */}
             <div>
-              <label className="text-xs font-sans font-semibold tracking-widest uppercase text-muted-foreground mb-2 block">Trip</label>
+              <label className="text-xs font-sans font-semibold tracking-widest uppercase text-muted-foreground mb-2 block">Event</label>
               {trips.length > 0 ? (
                 <Select value={selectedTripId} onValueChange={setSelectedTripId}>
-                  <SelectTrigger><SelectValue placeholder="Select a trip" /></SelectTrigger>
+                  <SelectTrigger><SelectValue placeholder="Select an event" /></SelectTrigger>
                   <SelectContent>
                     {trips.map((t) => (
                       <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>
@@ -329,7 +329,7 @@ const ClientPayments = ({ clientId }: { clientId: string }) => {
                   </SelectContent>
                 </Select>
               ) : (
-                <p className="text-sm text-muted-foreground">No trips for this contact.</p>
+                <p className="text-sm text-muted-foreground">No events for this contact.</p>
               )}
             </div>
 
