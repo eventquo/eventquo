@@ -18,9 +18,29 @@ interface Event {
 }
 
 const Dashboard = () => {
-  const { user, role, loading, signOut } = useAuth();
+  const { user, role, loading, signOut, refreshRole } = useAuth();
   const [events, setEvents] = useState<Event[]>([]);
   const [fetching, setFetching] = useState(true);
+  const [settingUp, setSettingUp] = useState(false);
+
+  // If user is logged in but has no role, run setup-account to create their org
+  useEffect(() => {
+    if (!user || loading || role) return;
+    const runSetup = async () => {
+      setSettingUp(true);
+      try {
+        await supabase.functions.invoke("setup-account", {
+          body: { org_name: undefined },
+        });
+        // Refresh role after setup
+        await refreshRole();
+      } catch (e) {
+        console.error("Setup account failed:", e);
+      }
+      setSettingUp(false);
+    };
+    runSetup();
+  }, [user, loading, role]);
 
   useEffect(() => {
     if (!user) return;
@@ -35,7 +55,7 @@ const Dashboard = () => {
     fetchEvents();
   }, [user]);
 
-  if (loading) return (
+  if (loading || settingUp) return (
     <div className="min-h-screen flex items-center justify-center bg-cream">
       <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
     </div>
