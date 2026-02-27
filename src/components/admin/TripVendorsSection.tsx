@@ -153,52 +153,54 @@ const TripVendorsSection = ({ tripId, onVendorsChange, onTotalsChange }: Props) 
           </Button>
         </div>
       ) : (
-        <div className="divide-y divide-border border border-border rounded-sm overflow-hidden">
+        <div className="space-y-2">
           {tripVendors.map((tv) => {
             const vendor = getVendor(tv.vendor_id);
             if (!vendor) return null;
             const isLocation = vendor.vendor_type === "location";
             return (
-              <div key={tv.id} className="px-4 py-3 flex items-center gap-3 group hover:bg-muted/30 transition-colors">
-                <div className="shrink-0">
-                  {isLocation ? (
-                    <MapPin className="w-4 h-4 text-muted-foreground" />
-                  ) : (
-                    <User className="w-4 h-4 text-muted-foreground" />
-                  )}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-sm font-medium text-foreground">{vendor.name}</span>
-                    <Badge variant="outline" className="text-[10px]">
-                      {isLocation ? "Venue" : "Service"}
-                    </Badge>
-                    {vendor.category && (
-                      <span className="text-xs text-muted-foreground">{vendor.category}</span>
+              <div key={tv.id} className="group relative bg-card border border-border rounded-lg px-4 py-3 hover:border-accent/40 hover:shadow-sm transition-all duration-200">
+                <div className="flex items-start gap-3">
+                  <div className={`shrink-0 mt-0.5 w-8 h-8 rounded-full flex items-center justify-center ${isLocation ? 'bg-primary/10' : 'bg-accent/10'}`}>
+                    {isLocation ? (
+                      <MapPin className="w-4 h-4 text-primary" />
+                    ) : (
+                      <User className="w-4 h-4 text-accent" />
                     )}
                   </div>
-                  <div className="flex items-center gap-3 mt-0.5 flex-wrap">
-                    {tv.cost != null && tv.cost > 0 && (
-                      <span className="text-xs font-mono text-accent">${Number(tv.cost).toFixed(2)}</span>
-                    )}
-                    {tv.charge_mgmt_fee && tv.cost != null && tv.cost > 0 && (
-                      <Badge variant="outline" className="text-[10px] text-accent border-accent/30">Mgmt Fee</Badge>
-                    )}
-                    {tv.confirmation_number && (
-                      <span className="text-xs text-muted-foreground">Conf: {tv.confirmation_number}</span>
-                    )}
-                    {tv.notes && (
-                      <span className="text-xs text-muted-foreground italic">{tv.notes}</span>
-                    )}
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="text-sm font-medium text-foreground">{vendor.name}</span>
+                      <Badge variant="outline" className={`text-[10px] font-medium ${isLocation ? 'border-primary/30 text-primary' : 'border-accent/30 text-accent'}`}>
+                        {isLocation ? "Venue" : "Service"}
+                      </Badge>
+                      {vendor.category && (
+                        <span className="text-[11px] text-muted-foreground bg-muted/50 px-1.5 py-0.5 rounded">{vendor.category}</span>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-3 mt-1 flex-wrap">
+                      {tv.cost != null && tv.cost > 0 && (
+                        <span className="text-xs font-semibold font-mono text-foreground">${Number(tv.cost).toFixed(2)}</span>
+                      )}
+                      {tv.charge_mgmt_fee && tv.cost != null && tv.cost > 0 && (
+                        <Badge variant="outline" className="text-[10px] text-accent border-accent/30">Mgmt Fee</Badge>
+                      )}
+                      {tv.confirmation_number && (
+                        <span className="text-[11px] text-muted-foreground">Conf: {tv.confirmation_number}</span>
+                      )}
+                      {tv.notes && (
+                        <span className="text-[11px] text-muted-foreground italic truncate max-w-[200px]">{tv.notes}</span>
+                      )}
+                    </div>
                   </div>
-                </div>
-                <div className="flex items-center gap-1 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
-                  <button onClick={() => openEdit(tv)} className="text-muted-foreground hover:text-accent transition-colors p-1">
-                    <Pencil className="w-3.5 h-3.5" />
-                  </button>
-                  <button onClick={() => remove(tv.id)} className="text-muted-foreground hover:text-destructive transition-colors p-1">
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
+                  <div className="flex items-center gap-0.5 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <button onClick={() => openEdit(tv)} className="text-muted-foreground hover:text-accent transition-colors p-1.5 rounded-md hover:bg-accent/10">
+                      <Pencil className="w-3.5 h-3.5" />
+                    </button>
+                    <button onClick={() => remove(tv.id)} className="text-muted-foreground hover:text-destructive transition-colors p-1.5 rounded-md hover:bg-destructive/10">
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
                 </div>
               </div>
             );
