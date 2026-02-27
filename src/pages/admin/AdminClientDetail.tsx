@@ -74,6 +74,7 @@ const AdminClientDetail = () => {
   const [postingNote, setPostingNote] = useState(false);
 
   // Stripe card on file
+  const [hasStripeKey, setHasStripeKey] = useState(false);
   const [cardInfo, setCardInfo] = useState<{ has_card: boolean; last4?: string; brand?: string; exp_month?: number; exp_year?: number } | null>(null);
   const [loadingCard, setLoadingCard] = useState(false);
 
@@ -106,6 +107,14 @@ const AdminClientDetail = () => {
   const fetchCardInfo = async (cId: string) => {
     setLoadingCard(true);
     try {
+      // Check if org has a Stripe key first
+      const { data: keyData } = await supabase.from("org_stripe_keys").select("id").limit(1);
+      if (!keyData || keyData.length === 0) {
+        setHasStripeKey(false);
+        setLoadingCard(false);
+        return;
+      }
+      setHasStripeKey(true);
       const { data, error } = await supabase.functions.invoke("get-card-info", {
         body: { client_id: cId },
       });
@@ -391,32 +400,34 @@ const AdminClientDetail = () => {
         )}
       </div>
 
-      {/* Stripe Card on File */}
-      <div className="bg-background border border-border rounded-sm p-6 mb-6">
-        <h2 className="text-sm font-sans font-semibold tracking-widest uppercase text-foreground flex items-center gap-2 mb-3">
-          <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-accent/10"><CreditCard className="w-4 h-4 text-accent" /></span> Card on File
-        </h2>
-        {loadingCard ? (
-          <p className="text-sm text-muted-foreground flex items-center gap-2"><Loader2 className="w-3 h-3 animate-spin" /> Checking...</p>
-        ) : cardInfo?.has_card ? (
-          <div className="flex items-center gap-3">
-            <span className="text-sm font-mono bg-muted px-3 py-1.5 rounded-sm text-foreground">
-              {cardInfo.brand?.toUpperCase()} •••• {cardInfo.last4}
-              {cardInfo.exp_month && ` — ${cardInfo.exp_month}/${cardInfo.exp_year}`}
-            </span>
-            <Button variant="outline" size="sm" onClick={handleSaveCard} disabled={loadingCard}>
-              Update Card
-            </Button>
-          </div>
-        ) : (
-          <div className="flex items-center gap-3">
-            <p className="text-sm text-muted-foreground">No card saved for this contact.</p>
-            <Button size="sm" onClick={handleSaveCard} disabled={loadingCard} className="gap-2">
-              <CreditCard className="w-3.5 h-3.5" /> Save Card
-            </Button>
-          </div>
-        )}
-      </div>
+      {/* Stripe Card on File — only show if org has Stripe key */}
+      {hasStripeKey && (
+        <div className="bg-background border border-border rounded-sm p-6 mb-6">
+          <h2 className="text-sm font-sans font-semibold tracking-widest uppercase text-foreground flex items-center gap-2 mb-3">
+            <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-accent/10"><CreditCard className="w-4 h-4 text-accent" /></span> Card on File
+          </h2>
+          {loadingCard ? (
+            <p className="text-sm text-muted-foreground flex items-center gap-2"><Loader2 className="w-3 h-3 animate-spin" /> Checking...</p>
+          ) : cardInfo?.has_card ? (
+            <div className="flex items-center gap-3">
+              <span className="text-sm font-mono bg-muted px-3 py-1.5 rounded-sm text-foreground">
+                {cardInfo.brand?.toUpperCase()} •••• {cardInfo.last4}
+                {cardInfo.exp_month && ` — ${cardInfo.exp_month}/${cardInfo.exp_year}`}
+              </span>
+              <Button variant="outline" size="sm" onClick={handleSaveCard} disabled={loadingCard}>
+                Update Card
+              </Button>
+            </div>
+          ) : (
+            <div className="flex items-center gap-3">
+              <p className="text-sm text-muted-foreground">No card saved for this contact.</p>
+              <Button size="sm" onClick={handleSaveCard} disabled={loadingCard} className="gap-2">
+                <CreditCard className="w-3.5 h-3.5" /> Save Card
+              </Button>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Manual Card (Vendor Bookings) */}
       {manualCardTrip && (

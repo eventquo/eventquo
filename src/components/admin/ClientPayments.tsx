@@ -79,6 +79,8 @@ const ClientPayments = ({ clientId }: { clientId: string }) => {
   const fetchCardInfo = async () => {
     setLoadingCard(true);
     try {
+      const { data: keyData } = await supabase.from("org_stripe_keys").select("id").limit(1);
+      if (!keyData || keyData.length === 0) { setLoadingCard(false); return; }
       const { data, error } = await supabase.functions.invoke("get-card-info", { body: { client_id: clientId } });
       if (!error && data) setCardInfo(data);
     } catch (e) { console.error(e); }
