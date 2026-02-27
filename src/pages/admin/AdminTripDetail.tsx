@@ -123,6 +123,7 @@ const AdminTripDetail = () => {
 
   const [saving, setSaving] = useState(false);
 
+  const fetchData = async () => {
     if (!tripId) return;
     const [{ data: t }, { data: v }, { data: u }, { data: tf }] = await Promise.all([
       supabase.from("trips").select("*").eq("id", tripId).maybeSingle(),
