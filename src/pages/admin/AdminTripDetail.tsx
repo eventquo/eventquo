@@ -1269,20 +1269,53 @@ const AdminTripDetail = () => {
       )}
 
 
-      {/* Event Budget - auto-calculated from trip vendors */}
-      {eventBudgetTotal > 0 && (
+      {/* Event Budget - vendor costs vs client budget */}
+      {(eventBudgetTotal > 0 || (trip.budget != null && trip.budget > 0)) && (
         <div className="bg-background border border-border rounded-sm p-5 mb-6">
-          <div className="flex items-center justify-between mb-1">
-            <h2 className="text-sm font-sans font-semibold tracking-widest uppercase text-foreground flex items-center gap-2">
-              <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-accent/10"><DollarSign className="w-4 h-4 text-accent" /></span> Event Budget
-            </h2>
-            <span className="text-lg font-serif font-semibold text-foreground">
-              ${eventBudgetTotal.toFixed(2)}
-            </span>
-          </div>
-          <p className="text-xs text-muted-foreground">
-            Calculated from {eventVendorCount} vendor{eventVendorCount !== 1 ? "s" : ""} with costs
-          </p>
+          {(() => {
+            const budget = trip.budget || 0;
+            const spent = eventBudgetTotal;
+            const remaining = budget - spent;
+            const pct = budget > 0 ? Math.min((spent / budget) * 100, 100) : 0;
+            const isOver = remaining < 0;
+            return (
+              <>
+                <div className="flex items-center justify-between mb-3">
+                  <h2 className="text-sm font-sans font-semibold tracking-widest uppercase text-foreground flex items-center gap-2">
+                    <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-accent/10"><DollarSign className="w-4 h-4 text-accent" /></span> Event Budget
+                  </h2>
+                  <div className="text-right">
+                    {budget > 0 ? (
+                      <>
+                        <span className={`text-lg font-serif font-semibold ${isOver ? 'text-destructive' : 'text-foreground'}`}>
+                          ${Math.abs(remaining).toFixed(2)} {isOver ? 'over' : 'remaining'}
+                        </span>
+                        <span className="text-xs text-muted-foreground ml-2">
+                          of ${budget.toFixed(2)}
+                        </span>
+                      </>
+                    ) : (
+                      <span className="text-lg font-serif font-semibold text-foreground">
+                        ${spent.toFixed(2)} total
+                      </span>
+                    )}
+                  </div>
+                </div>
+                {budget > 0 && (
+                  <div className="w-full bg-muted rounded-full h-3 overflow-hidden">
+                    <div
+                      className={`h-full rounded-full transition-all duration-500 ${isOver ? 'bg-destructive' : pct > 80 ? 'bg-accent' : 'bg-primary'}`}
+                      style={{ width: `${pct}%` }}
+                    />
+                  </div>
+                )}
+                <div className="flex justify-between mt-2 text-xs text-muted-foreground">
+                  <span>Vendor costs: ${spent.toFixed(2)}</span>
+                  <span>{eventVendorCount} vendor{eventVendorCount !== 1 ? "s" : ""} with costs</span>
+                </div>
+              </>
+            );
+          })()}
         </div>
       )}
 
