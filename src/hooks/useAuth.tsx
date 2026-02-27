@@ -94,9 +94,16 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const { data } = await supabase
       .from("user_roles")
       .select("role")
-      .eq("user_id", userId)
-      .maybeSingle();
-    setRole((data?.role as UserRole) ?? null);
+      .eq("user_id", userId);
+    if (!data || data.length === 0) {
+      setRole(null);
+      return;
+    }
+    // Prioritize super_admin > admin > client
+    const roles = data.map((r) => r.role as UserRole);
+    if (roles.includes("super_admin")) setRole("super_admin");
+    else if (roles.includes("admin")) setRole("admin");
+    else setRole(roles[0]);
   };
 
   const checkSubscription = useCallback(async () => {
