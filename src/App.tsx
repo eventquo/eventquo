@@ -21,6 +21,7 @@ import AdminPayments from "./pages/admin/AdminPayments";
 import AdminMessages from "./pages/admin/AdminMessages";
 import AdminDashboard from "./pages/admin/AdminDashboard";
 import AdminProfile from "./pages/admin/AdminProfile";
+import AdminBilling from "./pages/admin/AdminBilling";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -57,6 +58,7 @@ const App = () => (
                 <Route path="payments" element={<AdminPayments />} />
                 <Route path="messages" element={<AdminMessages />} />
                 <Route path="profile" element={<AdminProfile />} />
+                <Route path="billing" element={<AdminBilling />} />
               </Route>
 
               <Route path="*" element={<NotFound />} />

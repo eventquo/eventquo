@@ -1,8 +1,41 @@
-import { createContext, useContext, useEffect, useState, ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, ReactNode, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import type { User, Session } from "@supabase/supabase-js";
 
 type UserRole = "super_admin" | "admin" | "client" | null;
+
+export const PLAN_TIERS = {
+  starter: {
+    price_id: "price_1T5VMwLsAwzWAa1FJBooKPnE",
+    product_id: "prod_U3ccTyKs9Sqwu0",
+    name: "Starter",
+    price: 29,
+  },
+  pro: {
+    price_id: "price_1T5VNDLsAwzWAa1F0vYZElpm",
+    product_id: "prod_U3cc6JutAIafci",
+    name: "Pro",
+    price: 59,
+  },
+  business: {
+    price_id: "price_1T5VNPLsAwzWAa1F8wMWDKzT",
+    product_id: "prod_U3cc4WfzzLAw2D",
+    name: "Business",
+    price: 99,
+  },
+} as const;
+
+export type PlanTier = keyof typeof PLAN_TIERS | null;
+
+export interface SubscriptionInfo {
+  subscribed: boolean;
+  onTrial: boolean;
+  trialEnd: string | null;
+  productId: string | null;
+  subscriptionEnd: string | null;
+  tier: PlanTier;
+  loading: boolean;
+}
 
 interface AuthContextType {
   user: User | null;
@@ -11,7 +44,19 @@ interface AuthContextType {
   loading: boolean;
   signOut: () => Promise<void>;
   refreshRole: () => Promise<void>;
+  subscription: SubscriptionInfo;
+  refreshSubscription: () => Promise<void>;
 }
+
+const defaultSubscription: SubscriptionInfo = {
+  subscribed: false,
+  onTrial: false,
+  trialEnd: null,
+  productId: null,
+  subscriptionEnd: null,
+  tier: null,
+  loading: true,
+};
 
 const AuthContext = createContext<AuthContextType>({
   user: null,
@@ -20,13 +65,24 @@ const AuthContext = createContext<AuthContextType>({
   loading: true,
   signOut: async () => {},
   refreshRole: async () => {},
+  subscription: defaultSubscription,
+  refreshSubscription: async () => {},
 });
+
+function getTierFromProductId(productId: string | null): PlanTier {
+  if (!productId) return null;
+  for (const [key, val] of Object.entries(PLAN_TIERS)) {
+    if (val.product_id === productId) return key as PlanTier;
+  }
+  return null;
+}
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [role, setRole] = useState<UserRole>(null);
   const [loading, setLoading] = useState(true);
+  const [subscription, setSubscription] = useState<SubscriptionInfo>(defaultSubscription);
 
   const fetchRole = async (userId: string) => {
     const { data } = await supabase
@@ -37,8 +93,27 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     setRole((data?.role as UserRole) ?? null);
   };
 
+  const checkSubscription = useCallback(async () => {
+    try {
+      const { data, error } = await supabase.functions.invoke("check-subscription");
+      if (error) throw error;
+      setSubscription({
+        subscribed: data.subscribed ?? false,
+        onTrial: data.on_trial ?? false,
+        trialEnd: data.trial_end ?? null,
+        productId: data.product_id ?? null,
+        subscriptionEnd: data.subscription_end ?? null,
+        tier: getTierFromProductId(data.product_id ?? null),
+        loading: false,
+      });
+    } catch (e) {
+      console.error("check-subscription error:", e);
+      setSubscription((prev) => ({ ...prev, loading: false }));
+    }
+  }, []);
+
   useEffect(() => {
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
+    const { data: { subscription: authSub } } = supabase.auth.onAuthStateChange(
       (_event, session) => {
         setSession(session);
         setUser(session?.user ?? null);
@@ -48,6 +123,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
           }, 0);
         } else {
           setRole(null);
+          setSubscription(defaultSubscription);
           setLoading(false);
         }
       }
@@ -63,8 +139,15 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       }
     });
 
-    return () => subscription.unsubscribe();
+    return () => authSub.unsubscribe();
   }, []);
+
+  // Check subscription when role is admin
+  useEffect(() => {
+    if (role === "admin" || role === "super_admin") {
+      checkSubscription();
+    }
+  }, [role, checkSubscription]);
 
   const signOut = async () => {
     await supabase.auth.signOut();
@@ -75,7 +158,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   };
 
   return (
-    <AuthContext.Provider value={{ user, session, role, loading, signOut, refreshRole }}>
+    <AuthContext.Provider value={{ user, session, role, loading, signOut, refreshRole, subscription, refreshSubscription: checkSubscription }}>
       {children}
     </AuthContext.Provider>
   );

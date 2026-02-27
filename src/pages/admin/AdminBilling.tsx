@@ -1,0 +1,204 @@
+import { useState } from "react";
+import { useAuth, PLAN_TIERS, PlanTier } from "@/hooks/useAuth";
+import { supabase } from "@/integrations/supabase/client";
+import { CreditCard, CheckCircle2, Loader2, ExternalLink, Crown, Clock } from "lucide-react";
+import { toast } from "sonner";
+
+const tiers: { key: PlanTier; name: string; price: number; features: string[]; popular?: boolean }[] = [
+  {
+    key: "starter",
+    name: "Starter",
+    price: 29,
+    features: ["Up to 5 active events", "50 contacts", "Basic itinerary builder", "Email support"],
+  },
+  {
+    key: "pro",
+    name: "Pro",
+    price: 59,
+    popular: true,
+    features: ["Up to 20 active events", "Unlimited contacts", "Client portal", "Payment tracking", "Priority support"],
+  },
+  {
+    key: "business",
+    name: "Business",
+    price: 99,
+    features: ["Unlimited events & contacts", "Advanced analytics", "White-label options", "Dedicated support", "API access"],
+  },
+];
+
+const AdminBilling = () => {
+  const { subscription, refreshSubscription } = useAuth();
+  const [checkingOut, setCheckingOut] = useState<string | null>(null);
+  const [managingPortal, setManagingPortal] = useState(false);
+
+  const handleCheckout = async (tierKey: PlanTier) => {
+    if (!tierKey) return;
+    setCheckingOut(tierKey);
+    try {
+      const priceId = PLAN_TIERS[tierKey].price_id;
+      const { data, error } = await supabase.functions.invoke("create-checkout", {
+        body: { priceId },
+      });
+      if (error) throw error;
+      if (data?.url) window.open(data.url, "_blank");
+    } catch (e: any) {
+      toast.error(e.message || "Failed to start checkout");
+    }
+    setCheckingOut(null);
+  };
+
+  const handleManageSubscription = async () => {
+    setManagingPortal(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("customer-portal");
+      if (error) throw error;
+      if (data?.url) window.open(data.url, "_blank");
+    } catch (e: any) {
+      toast.error(e.message || "Failed to open billing portal");
+    }
+    setManagingPortal(false);
+  };
+
+  const handleRefresh = async () => {
+    await refreshSubscription();
+    toast.success("Subscription status refreshed");
+  };
+
+  return (
+    <div>
+      <h1 className="text-2xl font-serif font-medium text-foreground mb-6">Billing & Plan</h1>
+
+      {/* Current status */}
+      <div className="bg-background border border-border rounded-sm p-6 mb-8">
+        <h3 className="text-xs font-sans font-semibold tracking-widest uppercase text-muted-foreground mb-4 flex items-center gap-2">
+          <CreditCard className="w-4 h-4 text-accent" /> Current Plan
+        </h3>
+        {subscription.loading ? (
+          <div className="flex items-center gap-2 text-muted-foreground">
+            <Loader2 className="w-4 h-4 animate-spin" /> Checking subscription…
+          </div>
+        ) : subscription.subscribed ? (
+          <div className="space-y-3">
+            <div className="flex items-center gap-3">
+              <Crown className="w-5 h-5 text-accent" />
+              <span className="text-lg font-serif font-medium text-foreground">
+                {subscription.tier ? PLAN_TIERS[subscription.tier].name : "Active"} Plan
+              </span>
+              {subscription.onTrial && (
+                <span className="text-xs font-sans font-bold tracking-widest uppercase px-2 py-0.5 rounded-full bg-accent/10 text-accent">
+                  Trial
+                </span>
+              )}
+            </div>
+            {subscription.onTrial && subscription.trialEnd && (
+              <p className="text-sm text-muted-foreground flex items-center gap-1">
+                <Clock className="w-3 h-3" /> Trial ends {new Date(subscription.trialEnd).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}
+              </p>
+            )}
+            {subscription.subscriptionEnd && !subscription.onTrial && (
+              <p className="text-sm text-muted-foreground">
+                Next billing: {new Date(subscription.subscriptionEnd).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}
+              </p>
+            )}
+            <div className="flex gap-3 mt-4">
+              <button
+                onClick={handleManageSubscription}
+                disabled={managingPortal}
+                className="px-4 py-2 bg-primary text-primary-foreground text-xs font-sans font-semibold tracking-widest uppercase rounded-sm hover:bg-navy-light transition-colors flex items-center gap-2 disabled:opacity-50"
+              >
+                {managingPortal ? <Loader2 className="w-3 h-3 animate-spin" /> : <ExternalLink className="w-3 h-3" />}
+                Manage Subscription
+              </button>
+              <button
+                onClick={handleRefresh}
+                className="px-4 py-2 border border-border text-xs font-sans font-semibold tracking-widest uppercase rounded-sm hover:bg-muted transition-colors"
+              >
+                Refresh Status
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div>
+            <p className="text-sm text-muted-foreground mb-2">You don't have an active subscription. Choose a plan below to get started.</p>
+            <button
+              onClick={handleRefresh}
+              className="text-xs text-accent hover:underline"
+            >
+              Refresh status
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* Plan cards */}
+      <h3 className="text-xs font-sans font-semibold tracking-widest uppercase text-muted-foreground mb-4">
+        {subscription.subscribed ? "Change Plan" : "Choose a Plan"}
+      </h3>
+      <div className="grid md:grid-cols-3 gap-6">
+        {tiers.map((tier) => {
+          const isCurrentPlan = subscription.tier === tier.key && subscription.subscribed;
+          return (
+            <div
+              key={tier.key}
+              className={`relative bg-background border rounded-sm p-6 flex flex-col ${
+                tier.popular ? "border-accent shadow-md" : "border-border"
+              } ${isCurrentPlan ? "ring-2 ring-accent" : ""}`}
+            >
+              {tier.popular && !isCurrentPlan && (
+                <span className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-0.5 bg-accent text-accent-foreground text-[10px] font-sans font-bold tracking-widest uppercase rounded-full">
+                  Most Popular
+                </span>
+              )}
+              {isCurrentPlan && (
+                <span className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-0.5 bg-accent text-accent-foreground text-[10px] font-sans font-bold tracking-widest uppercase rounded-full">
+                  Your Plan
+                </span>
+              )}
+              <h3 className="text-lg font-serif font-medium text-foreground">{tier.name}</h3>
+              <div className="mt-3 mb-5">
+                <span className="text-3xl font-serif font-semibold text-foreground">${tier.price}</span>
+                <span className="text-muted-foreground font-sans text-sm">/mo</span>
+              </div>
+              <ul className="space-y-2 mb-6 flex-1">
+                {tier.features.map((f) => (
+                  <li key={f} className="flex items-center gap-2 text-sm font-sans text-foreground">
+                    <CheckCircle2 className="w-4 h-4 text-accent shrink-0" /> {f}
+                  </li>
+                ))}
+              </ul>
+              {isCurrentPlan ? (
+                <button
+                  onClick={handleManageSubscription}
+                  disabled={managingPortal}
+                  className="w-full py-2.5 border border-border text-xs font-sans font-semibold tracking-widest uppercase rounded-sm hover:bg-muted transition-colors disabled:opacity-50"
+                >
+                  Manage Plan
+                </button>
+              ) : (
+                <button
+                  onClick={() => handleCheckout(tier.key)}
+                  disabled={checkingOut !== null}
+                  className={`w-full py-2.5 text-xs font-sans font-semibold tracking-widest uppercase rounded-sm transition-colors disabled:opacity-50 ${
+                    tier.popular
+                      ? "bg-accent text-accent-foreground hover:bg-gold-dark"
+                      : "bg-primary text-primary-foreground hover:bg-navy-light"
+                  }`}
+                >
+                  {checkingOut === tier.key ? (
+                    <Loader2 className="w-4 h-4 animate-spin mx-auto" />
+                  ) : subscription.subscribed ? (
+                    "Switch Plan"
+                  ) : (
+                    "Start Free Trial"
+                  )}
+                </button>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+};
+
+export default AdminBilling;
