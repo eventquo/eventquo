@@ -931,6 +931,7 @@ export type Database = {
           destination: string | null
           end_date: string | null
           id: string
+          mgmt_fee_enabled: boolean
           name: string
           notes: string | null
           org_id: string | null
@@ -951,6 +952,7 @@ export type Database = {
           destination?: string | null
           end_date?: string | null
           id?: string
+          mgmt_fee_enabled?: boolean
           name: string
           notes?: string | null
           org_id?: string | null
@@ -971,6 +973,7 @@ export type Database = {
           destination?: string | null
           end_date?: string | null
           id?: string
+          mgmt_fee_enabled?: boolean
           name?: string
           notes?: string | null
           org_id?: string | null
