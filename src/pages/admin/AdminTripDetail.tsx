@@ -60,7 +60,7 @@ interface TripUpdate {
 
 
 
-const STATUSES = ["draft", "published", "editing", "complete"];
+
 
 const AdminTripDetail = () => {
   const { tripId } = useParams();
@@ -555,9 +555,15 @@ const AdminTripDetail = () => {
             </div>
           </div>
           <div className="flex items-center gap-3">
-            <select value={trip.status} onChange={(e) => updateStatus(e.target.value)} className="px-3 py-1.5 border border-input rounded-sm text-sm bg-background font-sans">
-              {STATUSES.map((s) => <option key={s} value={s}>{s.replace("_", " ")}</option>)}
-            </select>
+            <div className="flex items-center gap-2">
+              <span className={`text-xs font-sans font-medium px-2 py-1 rounded-md ${trip.status === "published" ? "bg-accent/10 text-accent" : "bg-muted text-muted-foreground"}`}>
+                {trip.status === "published" ? "Live" : "Draft"}
+              </span>
+              <Switch
+                checked={trip.status === "published"}
+                onCheckedChange={(checked) => updateStatus(checked ? "published" : "draft")}
+              />
+            </div>
             <Button variant="outline" size="sm" onClick={openEditTrip} className="gap-2"><Pencil className="w-4 h-4" /> Edit</Button>
             <Button variant="outline" size="sm" onClick={async () => {
               if (!window.confirm("Delete this trip and all associated data? This cannot be undone.")) return;
