@@ -979,6 +979,14 @@ const AdminTripDetail = () => {
                   key={c.id}
                   onClick={async () => {
                     await supabase.from("trip_clients").insert({ trip_id: tripId!, client_id: c.id });
+                    // Send registration/notification invite
+                    supabase.functions.invoke("invite-contact", {
+                      body: { client_id: c.id, trip_id: tripId, trip_name: trip?.name || "" },
+                    }).then(({ data, error }) => {
+                      if (error) console.error("Invite failed:", error);
+                      else if (data?.invited) toast.success(`Registration invite sent to ${c.email}`);
+                      else if (data?.already_registered) toast.success(`${c.first_name} notified by email`);
+                    }).catch(e => console.error("Invite failed:", e));
                     toast.success(`${c.first_name} ${c.last_name} added`);
                     setShowAddContact(false);
                     fetchData();
