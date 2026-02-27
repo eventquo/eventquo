@@ -1,0 +1,1 @@
+ALTER TABLE public.organizations ADD CONSTRAINT organizations_owner_id_unique UNIQUE (owner_id);
