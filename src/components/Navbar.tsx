@@ -2,7 +2,6 @@ import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Menu, X, User } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
-import logoBlue from "@/assets/logo-blue.png";
 
 const Navbar = () => {
   const [open, setOpen] = useState(false);
@@ -11,16 +10,17 @@ const Navbar = () => {
 
   const links = [
     { to: "/", label: "Home" },
-    { to: "/about", label: "About" },
-    { to: "/services", label: "Services" },
-    { to: "/contact", label: "Contact" },
+    { to: "/#pricing", label: "Pricing" },
   ];
 
   return (
     <nav className="fixed top-0 left-0 right-0 z-50 bg-background/95 backdrop-blur-sm border-b border-border">
       <div className="container mx-auto flex items-center justify-between py-4 px-6">
-        <Link to="/" className="flex items-center">
-          <img src={logoBlue} alt="The Itinerary Assistant" className="h-12 w-auto" />
+        <Link to="/" className="flex items-center gap-2">
+          <div className="w-8 h-8 rounded-sm bg-accent flex items-center justify-center">
+            <span className="text-accent-foreground font-serif font-bold text-lg">E</span>
+          </div>
+          <span className="text-xl font-serif font-semibold text-foreground">EventFlow</span>
         </Link>
         <div className="hidden md:flex items-center gap-8">
           {links.map((link) => (
@@ -34,24 +34,30 @@ const Navbar = () => {
               {link.label}
             </Link>
           ))}
-          <Link
-            to="/services"
-            className="ml-4 px-6 py-2.5 bg-primary text-primary-foreground text-xs font-sans font-semibold tracking-widest uppercase rounded-sm hover:bg-navy-light transition-colors"
-          >
-            Start Planning
-          </Link>
-          <Link
-            to={user ? "/dashboard" : "/auth"}
-            className="flex items-center gap-1.5 text-sm font-sans font-medium tracking-widest uppercase text-muted-foreground hover:text-accent transition-colors"
-          >
-            <User className="w-4 h-4" />
-            {user ? (
-              <span className="flex flex-col items-start leading-tight">
-                <span>Dashboard</span>
-                <span className="text-[10px] normal-case tracking-normal text-muted-foreground/70 truncate max-w-[160px]">{user.email}</span>
-              </span>
-            ) : "Sign In"}
-          </Link>
+          {user ? (
+            <Link
+              to="/dashboard"
+              className="flex items-center gap-1.5 text-sm font-sans font-medium tracking-widest uppercase text-muted-foreground hover:text-accent transition-colors"
+            >
+              <User className="w-4 h-4" />
+              Dashboard
+            </Link>
+          ) : (
+            <>
+              <Link
+                to="/auth"
+                className="text-sm font-sans font-medium tracking-widest uppercase text-foreground hover:text-accent transition-colors"
+              >
+                Sign In
+              </Link>
+              <Link
+                to="/auth"
+                className="ml-2 px-6 py-2.5 bg-accent text-accent-foreground text-xs font-sans font-semibold tracking-widest uppercase rounded-sm hover:bg-gold-dark transition-colors"
+              >
+                Start Free Trial
+              </Link>
+            </>
+          )}
         </div>
         <button
           onClick={() => setOpen(!open)}
@@ -74,11 +80,11 @@ const Navbar = () => {
             </Link>
           ))}
           <Link
-            to="/services"
+            to="/auth"
             onClick={() => setOpen(false)}
-            className="block text-center px-6 py-2.5 bg-primary text-primary-foreground text-xs font-sans font-semibold tracking-widest uppercase rounded-sm"
+            className="block text-center px-6 py-2.5 bg-accent text-accent-foreground text-xs font-sans font-semibold tracking-widest uppercase rounded-sm"
           >
-            Start Planning
+            {user ? "Dashboard" : "Start Free Trial"}
           </Link>
         </div>
       )}

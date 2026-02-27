@@ -99,6 +99,7 @@ export type Database = {
           is_read: boolean
           last_name: string
           notes: string | null
+          org_id: string | null
           phone: string | null
           stripe_customer_id: string | null
           updated_at: string
@@ -115,6 +116,7 @@ export type Database = {
           is_read?: boolean
           last_name: string
           notes?: string | null
+          org_id?: string | null
           phone?: string | null
           stripe_customer_id?: string | null
           updated_at?: string
@@ -131,12 +133,21 @@ export type Database = {
           is_read?: boolean
           last_name?: string
           notes?: string | null
+          org_id?: string | null
           phone?: string | null
           stripe_customer_id?: string | null
           updated_at?: string
           user_id?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "clients_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       itinerary_item_communications: {
         Row: {
@@ -312,6 +323,45 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      organizations: {
+        Row: {
+          created_at: string
+          id: string
+          is_active: boolean
+          name: string
+          owner_id: string
+          plan: string
+          stripe_customer_id: string | null
+          stripe_subscription_id: string | null
+          trial_ends_at: string | null
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name: string
+          owner_id: string
+          plan?: string
+          stripe_customer_id?: string | null
+          stripe_subscription_id?: string | null
+          trial_ends_at?: string | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name?: string
+          owner_id?: string
+          plan?: string
+          stripe_customer_id?: string | null
+          stripe_subscription_id?: string | null
+          trial_ends_at?: string | null
+          updated_at?: string
+        }
+        Relationships: []
       }
       page_views: {
         Row: {
@@ -505,6 +555,7 @@ export type Database = {
           id: string
           name: string
           notes: string | null
+          org_id: string | null
           package_type: string | null
           start_date: string | null
           status: Database["public"]["Enums"]["trip_status"]
@@ -523,6 +574,7 @@ export type Database = {
           id?: string
           name: string
           notes?: string | null
+          org_id?: string | null
           package_type?: string | null
           start_date?: string | null
           status?: Database["public"]["Enums"]["trip_status"]
@@ -541,6 +593,7 @@ export type Database = {
           id?: string
           name?: string
           notes?: string | null
+          org_id?: string | null
           package_type?: string | null
           start_date?: string | null
           status?: Database["public"]["Enums"]["trip_status"]
@@ -554,25 +607,43 @@ export type Database = {
             referencedRelation: "clients"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "trips_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
         ]
       }
       user_roles: {
         Row: {
           id: string
+          org_id: string | null
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
         Insert: {
           id?: string
+          org_id?: string | null
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
         Update: {
           id?: string
+          org_id?: string | null
           role?: Database["public"]["Enums"]["app_role"]
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "user_roles_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       vendor_communications: {
         Row: {
@@ -683,6 +754,7 @@ export type Database = {
           longitude: number | null
           name: string
           notes: string | null
+          org_id: string | null
           phone: string | null
           updated_at: string
           website: string | null
@@ -699,6 +771,7 @@ export type Database = {
           longitude?: number | null
           name: string
           notes?: string | null
+          org_id?: string | null
           phone?: string | null
           updated_at?: string
           website?: string | null
@@ -715,11 +788,20 @@ export type Database = {
           longitude?: number | null
           name?: string
           notes?: string | null
+          org_id?: string | null
           phone?: string | null
           updated_at?: string
           website?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "vendors_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Views: {
@@ -727,6 +809,7 @@ export type Database = {
     }
     Functions: {
       get_client_id_for_user: { Args: never; Returns: string }
+      get_user_org_id: { Args: never; Returns: string }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -735,9 +818,10 @@ export type Database = {
         Returns: boolean
       }
       is_admin: { Args: never; Returns: boolean }
+      is_super_admin: { Args: never; Returns: boolean }
     }
     Enums: {
-      app_role: "admin" | "client"
+      app_role: "admin" | "client" | "super_admin"
       client_type: "lead" | "booked" | "current" | "past"
       comm_type: "email" | "call" | "text" | "other"
       item_note_type: "important" | "update" | "general"
@@ -876,7 +960,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      app_role: ["admin", "client"],
+      app_role: ["admin", "client", "super_admin"],
       client_type: ["lead", "booked", "current", "past"],
       comm_type: ["email", "call", "text", "other"],
       item_note_type: ["important", "update", "general"],

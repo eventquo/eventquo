@@ -38,11 +38,11 @@ const AddTripDialog = ({ open, onOpenChange, clientId, onCreated }: Props) => {
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle className="font-serif">New Trip</DialogTitle>
+          <DialogTitle className="font-serif">New Event</DialogTitle>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
-          <Input placeholder="Trip name" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
-          <Input placeholder="Destination" value={form.destination} onChange={(e) => setForm({ ...form, destination: e.target.value })} />
+          <Input placeholder="Event name" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+          <Input placeholder="Location / Venue" value={form.destination} onChange={(e) => setForm({ ...form, destination: e.target.value })} />
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="text-xs font-sans text-muted-foreground mb-1 block">Start Date</label>
@@ -53,18 +53,8 @@ const AddTripDialog = ({ open, onOpenChange, clientId, onCreated }: Props) => {
               <Input type="date" value={form.end_date} min={form.start_date || undefined} onChange={(e) => setForm({ ...form, end_date: e.target.value })} />
             </div>
           </div>
-          <select
-            value={form.package_type}
-            onChange={(e) => setForm({ ...form, package_type: e.target.value })}
-            className="w-full px-3 py-2 border border-input rounded-md text-sm bg-background"
-          >
-            <option value="">Select Package (optional)</option>
-            <option value="Package 1: Custom Itinerary">Package 1: Custom Itinerary</option>
-            <option value="Package 2: Done-For-You">Package 2: Done-For-You</option>
-            <option value="Package 3: Big Bang Concierge">Package 3: Big Bang Concierge</option>
-          </select>
           <Button type="submit" disabled={saving} className="w-full">
-            {saving && <Loader2 className="w-4 h-4 animate-spin mr-2" />} Create Trip
+            {saving && <Loader2 className="w-4 h-4 animate-spin mr-2" />} Create Event
           </Button>
         </form>
       </DialogContent>
