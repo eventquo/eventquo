@@ -51,8 +51,7 @@ const ClientPayments = ({ clientId }: { clientId: string }) => {
   const [selectedTripId, setSelectedTripId] = useState("");
   const [invoicePackage, setInvoicePackage] = useState("");
   const [invoiceAddons, setInvoiceAddons] = useState<Record<string, number>>({});
-  const [invoiceCustomDesc, setInvoiceCustomDesc] = useState("");
-  const [invoiceCustomAmount, setInvoiceCustomAmount] = useState("");
+  const [customLines, setCustomLines] = useState<{ desc: string; amount: string; saveToDb: boolean }[]>([{ desc: "", amount: "", saveToDb: false }]);
   const [invoiceDueDate, setInvoiceDueDate] = useState("");
   const [invoicePaymentMethod, setInvoicePaymentMethod] = useState<"etransfer" | "credit_card">("etransfer");
   const [creating, setCreating] = useState(false);
@@ -101,8 +100,7 @@ const ClientPayments = ({ clientId }: { clientId: string }) => {
     setSelectedTripId("");
     setInvoicePackage("");
     setInvoiceAddons({});
-    setInvoiceCustomDesc("");
-    setInvoiceCustomAmount("");
+    setCustomLines([{ desc: "", amount: "", saveToDb: false }]);
     setInvoiceDueDate("");
     setInvoicePaymentMethod("etransfer");
   };
@@ -114,7 +112,9 @@ const ClientPayments = ({ clientId }: { clientId: string }) => {
     for (const addon of addons) {
       if (addon.id in invoiceAddons) total += addon.price * (invoiceAddons[addon.id] || 1);
     }
-    if (invoiceCustomAmount) total += parseFloat(invoiceCustomAmount) || 0;
+    for (const line of customLines) {
+      if (line.amount) total += parseFloat(line.amount) || 0;
+    }
     return total;
   })();
 
@@ -128,7 +128,9 @@ const ClientPayments = ({ clientId }: { clientId: string }) => {
         parts.push(`${addon.label}${qty > 1 ? ` x${qty}` : ""}`);
       }
     }
-    if (invoiceCustomDesc.trim()) parts.push(invoiceCustomDesc.trim());
+    for (const line of customLines) {
+      if (line.desc.trim()) parts.push(line.desc.trim());
+    }
     return parts.join(" + ");
   })();
 
@@ -161,9 +163,11 @@ const ClientPayments = ({ clientId }: { clientId: string }) => {
       ...addons.filter(a => parts.some(pt => pt.startsWith(a.label))).map(a => a.label),
     ];
     const customParts = parts.filter(pt => !matchedLabels.some(ml => pt.startsWith(ml)));
-    setInvoiceCustomDesc(customParts.join(" + "));
     const remainder = (p.amount || 0) - matchedTotal;
-    setInvoiceCustomAmount(remainder > 0 ? String(remainder) : "");
+    const perLineAmount = customParts.length > 0 ? remainder / customParts.length : 0;
+    setCustomLines(customParts.length > 0
+      ? customParts.map(cp => ({ desc: cp, amount: perLineAmount > 0 ? String(perLineAmount) : "", saveToDb: false }))
+      : [{ desc: "", amount: "", saveToDb: false }]);
     setSelectedTripId(p.trip_id || "");
     setInvoicePaymentMethod("etransfer");
     setShowDialog(true);
@@ -203,6 +207,27 @@ const ClientPayments = ({ clientId }: { clientId: string }) => {
       }).catch((e) => console.error("Invoice notification failed:", e));
       toast.success("Invoice created & notification sent");
     }
+
+    // Save checked custom lines to invoice_line_items
+    const linesToSave = customLines.filter(l => l.saveToDb && l.desc.trim() && l.amount);
+    if (linesToSave.length > 0) {
+      const { data: orgData } = await supabase.rpc("get_user_org_id");
+      if (orgData) {
+        const maxSort = lineItems.length > 0 ? Math.max(...lineItems.map(i => (i as any).sort_order || 0)) : 0;
+        await supabase.from("invoice_line_items").insert(
+          linesToSave.map((l, i) => ({
+            org_id: orgData,
+            label: l.desc.trim(),
+            price: parseFloat(l.amount) || 0,
+            item_type: "addon",
+            sort_order: maxSort + i + 1,
+          }))
+        );
+        fetchLineItems();
+        toast.success(`${linesToSave.length} item(s) saved to Settings`);
+      }
+    }
+
     setCreating(false);
     setShowDialog(false);
     setEditingId(null);
@@ -398,12 +423,32 @@ const ClientPayments = ({ clientId }: { clientId: string }) => {
             </div>
             )}
 
-            {/* Custom */}
+            {/* Custom Line Items */}
             <div>
-              <label className="text-xs font-sans font-semibold tracking-widest uppercase text-muted-foreground mb-2 block">Custom Line Item (optional)</label>
-              <div className="grid grid-cols-3 gap-2">
-                <Input placeholder="Description" value={invoiceCustomDesc} onChange={e => setInvoiceCustomDesc(e.target.value)} className="col-span-2 text-sm" />
-                <Input type="number" step="0.01" min="0" placeholder="$ Amount" value={invoiceCustomAmount} onChange={e => setInvoiceCustomAmount(e.target.value)} className="text-sm" />
+              <label className="text-xs font-sans font-semibold tracking-widest uppercase text-muted-foreground mb-2 block">Custom Line Items (optional)</label>
+              <div className="space-y-2">
+                {customLines.map((line, idx) => (
+                  <div key={idx} className="space-y-1.5">
+                    <div className="grid grid-cols-[1fr_100px_auto] gap-2 items-center">
+                      <Input placeholder="Description" value={line.desc} onChange={(e) => setCustomLines(prev => prev.map((l, i) => i === idx ? { ...l, desc: e.target.value } : l))} className="text-sm" />
+                      <Input type="number" step="0.01" min="0" placeholder="$ Amount" value={line.amount} onChange={(e) => setCustomLines(prev => prev.map((l, i) => i === idx ? { ...l, amount: e.target.value } : l))} className="text-sm" />
+                      {customLines.length > 1 && (
+                        <button type="button" onClick={() => setCustomLines(prev => prev.filter((_, i) => i !== idx))} className="text-muted-foreground hover:text-destructive transition-colors p-1">
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+                    {line.desc.trim() && line.amount && (
+                      <label className="flex items-center gap-2 ml-1 cursor-pointer">
+                        <input type="checkbox" checked={line.saveToDb} onChange={(e) => setCustomLines(prev => prev.map((l, i) => i === idx ? { ...l, saveToDb: e.target.checked } : l))} className="rounded border-border" />
+                        <span className="text-xs text-muted-foreground">Save as reusable add-on in Settings</span>
+                      </label>
+                    )}
+                  </div>
+                ))}
+                <Button type="button" size="sm" variant="ghost" onClick={() => setCustomLines(prev => [...prev, { desc: "", amount: "", saveToDb: false }])} className="gap-1.5 text-xs">
+                  <Plus className="w-3.5 h-3.5" /> Add Another Line
+                </Button>
               </div>
             </div>
 
