@@ -491,6 +491,41 @@ export type Database = {
           },
         ]
       }
+      org_fees: {
+        Row: {
+          created_at: string
+          id: string
+          management_fee_rate: number
+          org_id: string
+          tax_rate: number
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          management_fee_rate?: number
+          org_id: string
+          tax_rate?: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          management_fee_rate?: number
+          org_id?: string
+          tax_rate?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "org_fees_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: true
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       org_stripe_keys: {
         Row: {
           created_at: string
