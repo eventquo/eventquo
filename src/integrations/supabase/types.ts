@@ -934,6 +934,7 @@ export type Database = {
           org_id: string | null
           phone: string | null
           updated_at: string
+          user_id: string | null
           website: string | null
         }
         Insert: {
@@ -951,6 +952,7 @@ export type Database = {
           org_id?: string | null
           phone?: string | null
           updated_at?: string
+          user_id?: string | null
           website?: string | null
         }
         Update: {
@@ -968,6 +970,7 @@ export type Database = {
           org_id?: string | null
           phone?: string | null
           updated_at?: string
+          user_id?: string | null
           website?: string | null
         }
         Relationships: [
@@ -1031,6 +1034,7 @@ export type Database = {
     Functions: {
       get_client_id_for_user: { Args: never; Returns: string }
       get_user_org_id: { Args: never; Returns: string }
+      get_vendor_ids_for_user: { Args: never; Returns: string[] }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -1040,6 +1044,7 @@ export type Database = {
       }
       is_admin: { Args: never; Returns: boolean }
       is_super_admin: { Args: never; Returns: boolean }
+      is_vendor: { Args: never; Returns: boolean }
     }
     Enums: {
       app_role: "admin" | "client" | "super_admin" | "vendor"

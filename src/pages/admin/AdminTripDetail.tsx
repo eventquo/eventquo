@@ -426,6 +426,15 @@ const AdminTripDetail = () => {
     // Auto-create management fee payment when publishing
     if (newStatus === "published" && oldStatus !== "published" && trip) {
       await createManagementFeePayment();
+      
+      // Invite vendors assigned to this itinerary
+      try {
+        await supabase.functions.invoke("invite-vendor", {
+          body: { trip_id: tripId },
+        });
+      } catch (e) {
+        console.error("Failed to invite vendors:", e);
+      }
     }
 
     // Send email when changing to "complete" from draft or editing

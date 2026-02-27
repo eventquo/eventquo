@@ -44,19 +44,48 @@ Deno.serve(async (req) => {
 
     const { org_name } = await req.json();
 
-    // Check if user already has any admin/super_admin role
-    const { data: existingRole } = await supabase
+    // Check if user already has any role
+    const { data: existingRoles } = await supabase
       .from("user_roles")
-      .select("id")
-      .eq("user_id", user.id)
-      .in("role", ["admin", "super_admin"])
-      .maybeSingle();
+      .select("id, role")
+      .eq("user_id", user.id);
 
-    if (existingRole) {
+    if (existingRoles && existingRoles.length > 0) {
+      // If user is a vendor (invited via vendor invite), don't create org
+      const hasVendorRole = existingRoles.some((r: any) => r.role === "vendor");
+      const hasAdminRole = existingRoles.some((r: any) => r.role === "admin" || r.role === "super_admin");
+      
+      if (hasAdminRole || hasVendorRole) {
+        return new Response(
+          JSON.stringify({ success: true, already_setup: true }),
+          {
+            status: 200,
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+          }
+        );
+      }
+    }
+
+    // Check if this user was invited as a vendor (by checking vendors table for matching email)
+    const { data: vendorMatch } = await supabase
+      .from("vendors")
+      .select("id")
+      .eq("email", user.email)
+      .is("user_id", null);
+
+    if (vendorMatch && vendorMatch.length > 0) {
+      // Link all matching vendor records to this user
+      for (const v of vendorMatch) {
+        await supabase.from("vendors").update({ user_id: user.id }).eq("id", v.id);
+      }
+      // Assign vendor role
+      await supabase.from("user_roles").insert({
+        user_id: user.id,
+        role: "vendor",
+      });
       return new Response(
-        JSON.stringify({ success: true, already_setup: true }),
+        JSON.stringify({ success: true, vendor_setup: true }),
         {
-          status: 200,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         }
       );
