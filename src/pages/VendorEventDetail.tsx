@@ -185,52 +185,87 @@ const VendorEventDetail = () => {
                         })}
                   </h3>
                   <div className="space-y-3">
-                    {grouped[date].map((item) => {
-                      const isAssignedToMe = vendorIds.includes(item.vendor_id || "");
-                      const Icon = CATEGORY_ICONS[item.category] || MoreHorizontal;
+                    {(() => {
+                      const timelineEntries: { time: string | null; sortKey: string; type: 'start' | 'end' | 'single'; item: ItineraryItem }[] = [];
+                      grouped[date].forEach((item) => {
+                        if (item.start_time && item.end_time) {
+                          timelineEntries.push({ time: item.start_time, sortKey: item.start_time + '_0_' + item.sort_order, type: 'start', item });
+                          timelineEntries.push({ time: item.end_time, sortKey: item.end_time + '_1_' + item.sort_order, type: 'end', item });
+                        } else {
+                          timelineEntries.push({ time: item.start_time, sortKey: (item.start_time || 'zz') + '_0_' + item.sort_order, type: 'single', item });
+                        }
+                      });
+                      timelineEntries.sort((a, b) => a.sortKey.localeCompare(b.sortKey));
 
-                      return (
-                        <div
-                          key={item.id}
-                          className={`bg-background border rounded-sm p-4 ${
-                            isAssignedToMe ? "border-accent border-l-4" : "border-border"
-                          }`}
-                        >
-                          <div className="flex items-start gap-3">
-                            <div className={`mt-0.5 p-1.5 rounded-sm ${isAssignedToMe ? "bg-accent/20 text-accent" : "bg-muted text-muted-foreground"}`}>
-                              <Icon className="w-4 h-4" />
-                            </div>
-                            <div className="flex-1 min-w-0">
-                              <div className="flex items-center gap-2">
-                                <h4 className="font-serif font-medium text-foreground">{item.title}</h4>
-                                {isAssignedToMe && (
-                                  <span className="text-[10px] font-sans font-semibold tracking-widest uppercase px-2 py-0.5 bg-accent/20 text-accent rounded-full">
-                                    Your Assignment
-                                  </span>
-                                )}
-                              </div>
-                              {item.description && (
-                                <p className="text-sm text-muted-foreground mt-1">{item.description}</p>
+                      return timelineEntries.map((entry, idx) => {
+                        const item = entry.item;
+                        const isAssignedToMe = vendorIds.includes(item.vendor_id || "");
+                        const Icon = CATEGORY_ICONS[item.category] || MoreHorizontal;
+
+                        if (entry.type === 'end') {
+                          return (
+                            <div
+                              key={`${item.id}-end`}
+                              className={`bg-background border border-dashed rounded-sm px-4 py-3 flex items-center gap-3 ${
+                                isAssignedToMe ? "border-accent" : "border-border"
+                              }`}
+                            >
+                              <Clock className="w-3 h-3 text-muted-foreground" />
+                              <span className="text-xs text-muted-foreground">{item.end_time!.slice(0, 5)}</span>
+                              <span className="text-sm text-muted-foreground">{item.title} <span className="italic">Ends</span></span>
+                              {isAssignedToMe && (
+                                <span className="text-[10px] font-sans font-semibold tracking-widest uppercase px-2 py-0.5 bg-accent/20 text-accent rounded-full ml-auto">
+                                  Your Assignment
+                                </span>
                               )}
-                              <div className="flex flex-wrap gap-3 mt-2 text-xs text-muted-foreground">
-                                {item.start_time && (
-                                  <span className="flex items-center gap-1">
-                                    <Clock className="w-3 h-3" />
-                                    {item.start_time.slice(0, 5)}
-                                    {item.end_time ? ` – ${item.end_time.slice(0, 5)}` : ""}
-                                  </span>
+                            </div>
+                          );
+                        }
+
+                        const isStartEntry = entry.type === 'start';
+                        return (
+                          <div
+                            key={isStartEntry ? `${item.id}-start` : item.id}
+                            className={`bg-background border rounded-sm p-4 ${
+                              isAssignedToMe ? "border-accent border-l-4" : "border-border"
+                            }`}
+                          >
+                            <div className="flex items-start gap-3">
+                              <div className={`mt-0.5 p-1.5 rounded-sm ${isAssignedToMe ? "bg-accent/20 text-accent" : "bg-muted text-muted-foreground"}`}>
+                                <Icon className="w-4 h-4" />
+                              </div>
+                              <div className="flex-1 min-w-0">
+                                <div className="flex items-center gap-2">
+                                  <h4 className="font-serif font-medium text-foreground">{item.title}{isStartEntry ? ' Starts' : ''}</h4>
+                                  {isAssignedToMe && (
+                                    <span className="text-[10px] font-sans font-semibold tracking-widest uppercase px-2 py-0.5 bg-accent/20 text-accent rounded-full">
+                                      Your Assignment
+                                    </span>
+                                  )}
+                                </div>
+                                {item.description && (
+                                  <p className="text-sm text-muted-foreground mt-1">{item.description}</p>
                                 )}
-                                {item.location_name && (
-                                  <span className="flex items-center gap-1">
-                                    <MapPin className="w-3 h-3" /> {item.location_name}
-                                  </span>
-                                )}
+                                <div className="flex flex-wrap gap-3 mt-2 text-xs text-muted-foreground">
+                                  {item.start_time && (
+                                    <span className="flex items-center gap-1">
+                                      <Clock className="w-3 h-3" />
+                                      {item.start_time.slice(0, 5)}
+                                      {isStartEntry && <span className="italic ml-0.5">Starts</span>}
+                                    </span>
+                                  )}
+                                  {item.location_name && (
+                                    <span className="flex items-center gap-1">
+                                      <MapPin className="w-3 h-3" /> {item.location_name}
+                                    </span>
+                                  )}
+                                </div>
                               </div>
                             </div>
                           </div>
-                        </div>
-                      );
-                    })}
+                        );
+                      });
+                    })()}
                   </div>
                 </div>
               ))}
