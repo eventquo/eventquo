@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ResponsiveDialog as Dialog, ResponsiveDialogContent as DialogContent, ResponsiveDialogHeader as DialogHeader, ResponsiveDialogTitle as DialogTitle } from "@/components/ui/responsive-dialog";
-import { ArrowLeft, Plus, MapPin, Clock, Trash2, ExternalLink, Pencil, MessageSquare, ChevronDown, ChevronUp, Loader2, Send, Bell, AlertTriangle, Info, RefreshCw, Paperclip, FileText, X, CreditCard, Percent, CheckCircle2, DollarSign, Download, Calendar, User, Mail, Phone, ShoppingBag, Check, Eye, EyeOff } from "lucide-react";
+import { ArrowLeft, Plus, MapPin, Clock, Trash2, ExternalLink, Pencil, MessageSquare, ChevronDown, ChevronUp, Loader2, Send, Bell, AlertTriangle, Info, RefreshCw, Paperclip, FileText, X, CreditCard, Percent, CheckCircle2, DollarSign, Download, Calendar, User, Mail, Phone, ShoppingBag, Check, Eye, EyeOff, ImagePlus } from "lucide-react";
 import { toast } from "sonner";
 
 interface Trip {
@@ -22,6 +22,7 @@ interface Trip {
   notes: string | null;
   client_id: string;
   budget: number | null;
+  cover_photo_url?: string | null;
 }
 
 interface ItineraryItem {
@@ -169,6 +170,7 @@ const AdminTripDetail = () => {
   }
   const [tripFiles, setTripFiles] = useState<TripFile[]>([]);
   const [uploadingFile, setUploadingFile] = useState(false);
+  const [uploadingCover, setUploadingCover] = useState(false);
 
   const emptyForm = {
     title: "", item_date: "", start_time: "", end_time: "",
@@ -794,11 +796,66 @@ const AdminTripDetail = () => {
     </>
   );
 
+  const handleCoverPhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !tripId) return;
+    setUploadingCover(true);
+    try {
+      const ext = file.name.split(".").pop();
+      const path = `cover-photos/${tripId}.${ext}`;
+      const { error: uploadErr } = await supabase.storage.from("itinerary-files").upload(path, file, { upsert: true });
+      if (uploadErr) throw uploadErr;
+      const { data: urlData } = supabase.storage.from("itinerary-files").getPublicUrl(path);
+      const publicUrl = urlData.publicUrl + "?t=" + Date.now();
+      await supabase.from("trips").update({ cover_photo_url: publicUrl } as any).eq("id", tripId);
+      toast.success("Cover photo updated");
+      fetchData();
+    } catch (err: any) {
+      console.error(err);
+      toast.error("Failed to upload cover photo");
+    }
+    setUploadingCover(false);
+    e.target.value = "";
+  };
+
+  const removeCoverPhoto = async () => {
+    if (!tripId) return;
+    await supabase.from("trips").update({ cover_photo_url: null } as any).eq("id", tripId);
+    toast.success("Cover photo removed");
+    fetchData();
+  };
+
   return (
     <div>
       <Link to="/admin/trips" className="text-sm text-muted-foreground hover:text-foreground flex items-center gap-1 mb-4">
         <ArrowLeft className="w-4 h-4" /> Back to Trips
       </Link>
+
+      {/* Cover Photo */}
+      <div className="relative mb-6 rounded-sm overflow-hidden border border-border group">
+        {trip.cover_photo_url ? (
+          <div className="relative h-48 bg-cover bg-center" style={{ backgroundImage: `url(${trip.cover_photo_url})` }}>
+            <div className="absolute inset-0 bg-black/20 group-hover:bg-black/40 transition-colors" />
+            <div className="absolute top-3 right-3 flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+              <label className="cursor-pointer">
+                <span className="inline-flex items-center gap-1.5 h-8 px-3 text-xs font-medium rounded-md bg-background text-foreground hover:bg-muted transition-colors shadow-sm">
+                  {uploadingCover ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <ImagePlus className="w-3.5 h-3.5" />} Change
+                </span>
+                <input type="file" accept="image/*" className="hidden" onChange={handleCoverPhotoUpload} disabled={uploadingCover} />
+              </label>
+              <Button size="sm" variant="destructive" onClick={removeCoverPhoto} className="h-8 text-xs gap-1.5">
+                <X className="w-3.5 h-3.5" /> Remove
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <label className="cursor-pointer flex items-center justify-center gap-2 h-32 bg-muted/50 hover:bg-muted transition-colors text-muted-foreground">
+            {uploadingCover ? <Loader2 className="w-4 h-4 animate-spin" /> : <ImagePlus className="w-5 h-5" />}
+            <span className="text-sm font-sans">Upload Cover Photo</span>
+            <input type="file" accept="image/*" className="hidden" onChange={handleCoverPhotoUpload} disabled={uploadingCover} />
+          </label>
+        )}
+      </div>
 
       {/* Trip header */}
       <div className="bg-background border border-border rounded-sm p-6 mb-6">

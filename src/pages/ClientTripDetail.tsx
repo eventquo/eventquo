@@ -19,6 +19,7 @@ interface Trip {
   start_date: string | null;
   end_date: string | null;
   status: string;
+  cover_photo_url?: string | null;
 }
 
 interface ItineraryItem {
@@ -339,7 +340,7 @@ const ClientTripDetail = () => {
       <section className="relative h-[70vh] min-h-[500px] flex items-end overflow-hidden">
         <div
           className="absolute inset-0 bg-cover bg-center"
-          style={{ backgroundImage: `url(${tripHeroBg})` }}
+          style={{ backgroundImage: `url(${trip.cover_photo_url || tripHeroBg})` }}
         />
         <div className="absolute inset-0 bg-navy-dark/55" />
         <div className="absolute inset-0 bg-gradient-to-t from-navy-dark via-navy-dark/40 to-transparent" />
