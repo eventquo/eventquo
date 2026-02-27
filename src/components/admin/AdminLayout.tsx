@@ -6,6 +6,7 @@ import {
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import TrialBanner from "@/components/admin/TrialBanner";
 
 const navItems = [
   { to: "/admin", icon: LayoutDashboard, label: "Dashboard", end: true },
@@ -150,6 +151,7 @@ const AdminLayout = () => {
 
       {/* Main */}
       <div className="flex-1 flex flex-col h-screen overflow-hidden">
+        <TrialBanner />
         <button
           onClick={() => setSidebarOpen(true)}
           className="fixed bottom-6 right-6 z-30 lg:hidden w-12 h-12 rounded-full bg-primary text-primary-foreground shadow-lg flex items-center justify-center hover:bg-navy-light transition-colors"
