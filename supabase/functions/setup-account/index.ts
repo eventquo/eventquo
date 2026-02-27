@@ -44,19 +44,19 @@ Deno.serve(async (req) => {
 
     const { org_name } = await req.json();
 
-    // Check if user already has an org
+    // Check if user already has any admin/super_admin role
     const { data: existingRole } = await supabase
       .from("user_roles")
       .select("id")
       .eq("user_id", user.id)
-      .eq("role", "admin")
+      .in("role", ["admin", "super_admin"])
       .maybeSingle();
 
     if (existingRole) {
       return new Response(
-        JSON.stringify({ error: "Account already set up" }),
+        JSON.stringify({ success: true, already_setup: true }),
         {
-          status: 400,
+          status: 200,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         }
       );
