@@ -1045,6 +1045,7 @@ export type Database = {
       is_admin: { Args: never; Returns: boolean }
       is_super_admin: { Args: never; Returns: boolean }
       is_vendor: { Args: never; Returns: boolean }
+      vendor_has_trip_access: { Args: { p_trip_id: string }; Returns: boolean }
     }
     Enums: {
       app_role: "admin" | "client" | "super_admin" | "vendor"
