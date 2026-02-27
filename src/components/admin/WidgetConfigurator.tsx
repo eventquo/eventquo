@@ -304,14 +304,39 @@ const WidgetConfigurator = () => {
                       </button>
                     </div>
                     {field.type === "select" && (
-                      <div>
-                        <Label className="text-xs">Options (comma-separated)</Label>
-                        <Input
-                          value={field.options?.join(", ") || ""}
-                          onChange={(e) => updateField(field.id, { options: e.target.value.split(",").map((s) => s.trim()).filter(Boolean) })}
-                          placeholder="Option 1, Option 2, Option 3"
-                          className="mt-1 text-sm"
-                        />
+                      <div className="space-y-2">
+                        <Label className="text-xs">Options</Label>
+                        {(field.options || []).map((opt, idx) => (
+                          <div key={idx} className="flex items-center gap-2">
+                            <Input
+                              value={opt}
+                              onChange={(e) => {
+                                const updated = [...(field.options || [])];
+                                updated[idx] = e.target.value;
+                                updateField(field.id, { options: updated });
+                              }}
+                              placeholder={`Option ${idx + 1}`}
+                              className="text-sm"
+                            />
+                            <button
+                              onClick={() => {
+                                const updated = (field.options || []).filter((_, i) => i !== idx);
+                                updateField(field.id, { options: updated });
+                              }}
+                              className="text-muted-foreground hover:text-destructive shrink-0"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        ))}
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => updateField(field.id, { options: [...(field.options || []), ""] })}
+                        >
+                          <Plus className="w-3.5 h-3.5 mr-1.5" /> Add Option
+                        </Button>
                       </div>
                     )}
                   </div>
