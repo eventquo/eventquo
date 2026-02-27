@@ -175,6 +175,14 @@ const AdminTripDetail = () => {
   const [uploadingCover, setUploadingCover] = useState(false);
   const [eventBudgetTotal, setEventBudgetTotal] = useState(0);
   const [eventVendorCount, setEventVendorCount] = useState(0);
+  const [orgFees, setOrgFees] = useState<{ tax_rate: number; management_fee_rate: number } | null>(null);
+
+  useEffect(() => {
+    (async () => {
+      const { data } = await (supabase.from("org_fees" as any).select("tax_rate, management_fee_rate").maybeSingle() as any);
+      setOrgFees(data as any);
+    })();
+  }, []);
 
   const emptyForm = {
     title: "", item_date: "", start_time: "", end_time: "",
@@ -1312,6 +1320,107 @@ const AdminTripDetail = () => {
                 <div className="flex justify-between mt-2 text-xs text-muted-foreground">
                   <span>Vendor costs: ${spent.toFixed(2)}</span>
                   <span>{eventVendorCount} vendor{eventVendorCount !== 1 ? "s" : ""} with costs</span>
+                </div>
+              </>
+            );
+          })()}
+        </div>
+      )}
+
+      {/* Management Fee Box */}
+      {orgFees && orgFees.management_fee_rate > 0 && eventBudgetTotal > 0 && (
+        <div className="bg-background border border-border rounded-sm p-5 mb-6">
+          {(() => {
+            const mgmtFee = eventBudgetTotal * (orgFees.management_fee_rate / 100);
+            const taxOnFee = orgFees.tax_rate > 0 ? mgmtFee * (orgFees.tax_rate / 100) : 0;
+            const totalDue = mgmtFee + taxOnFee;
+            return (
+              <>
+                <div className="flex items-center justify-between mb-3">
+                  <h2 className="text-sm font-sans font-semibold tracking-widest uppercase text-foreground flex items-center gap-2">
+                    <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-accent/10"><Percent className="w-4 h-4 text-accent" /></span>
+                    Management Fee
+                  </h2>
+                  <span className="text-lg font-serif font-semibold text-foreground">
+                    ${totalDue.toFixed(2)}
+                  </span>
+                </div>
+                <div className="space-y-1 text-xs text-muted-foreground mb-4">
+                  <div className="flex justify-between">
+                    <span>Vendor total</span>
+                    <span>${eventBudgetTotal.toFixed(2)}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Management fee ({orgFees.management_fee_rate}%)</span>
+                    <span>${mgmtFee.toFixed(2)}</span>
+                  </div>
+                  {taxOnFee > 0 && (
+                    <div className="flex justify-between">
+                      <span>Tax ({orgFees.tax_rate}%)</span>
+                      <span>${taxOnFee.toFixed(2)}</span>
+                    </div>
+                  )}
+                  <div className="flex justify-between font-medium text-foreground pt-1 border-t border-border">
+                    <span>Total due</span>
+                    <span>${totalDue.toFixed(2)}</span>
+                  </div>
+                </div>
+                <div className="flex gap-2">
+                  {cardInfo?.has_card && (
+                    <Button
+                      size="sm"
+                      className="gap-2"
+                      disabled={chargingMarkup}
+                      onClick={async () => {
+                        if (!trip || !window.confirm(`Charge $${totalDue.toFixed(2)} management fee to card on file?`)) return;
+                        setChargingMarkup(true);
+                        try {
+                          const { data, error } = await supabase.functions.invoke("charge-addon", {
+                            body: {
+                              client_id: trip.client_id,
+                              trip_id: trip.id,
+                              addons: [{ id: "management_fee", quantity: 1, custom_amount: Math.round(totalDue * 100), label: `Management Fee (${orgFees.management_fee_rate}%)` }],
+                            },
+                          });
+                          if (error) throw error;
+                          if (data?.error) throw new Error(data.error);
+                          toast.success(`Charged $${totalDue.toFixed(2)} management fee`);
+                          fetchData();
+                        } catch (e: any) {
+                          toast.error(e.message || "Failed to charge");
+                        }
+                        setChargingMarkup(false);
+                      }}
+                    >
+                      <CreditCard className="w-4 h-4" /> Run Card on File
+                    </Button>
+                  )}
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="gap-2"
+                    onClick={async () => {
+                      if (!trip) return;
+                      try {
+                        const { data, error } = await supabase.functions.invoke("notify-invoice", {
+                          body: {
+                            client_id: trip.client_id,
+                            trip_id: trip.id,
+                            amount: totalDue,
+                            description: `Management Fee (${orgFees.management_fee_rate}%)${taxOnFee > 0 ? ` + Tax (${orgFees.tax_rate}%)` : ""}`,
+                          },
+                        });
+                        if (error) throw error;
+                        if (data?.error) throw new Error(data.error);
+                        toast.success("Invoice created");
+                        fetchData();
+                      } catch (e: any) {
+                        toast.error(e.message || "Failed to create invoice");
+                      }
+                    }}
+                  >
+                    <FileText className="w-4 h-4" /> Create Invoice
+                  </Button>
                 </div>
               </>
             );
