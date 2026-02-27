@@ -1,10 +1,11 @@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { CreditCard, UserCog, Key, FileText, Percent } from "lucide-react";
+import { CreditCard, UserCog, Key, FileText, Percent, Building2 } from "lucide-react";
 import AdminBilling from "./AdminBilling";
 import AdminProfile from "./AdminProfile";
 import AdminStripeIntegration from "./AdminStripeIntegration";
 import InvoiceLineItemsSettings from "@/components/admin/InvoiceLineItemsSettings";
 import FeeSettings from "@/components/admin/FeeSettings";
+import CompanySettings from "@/components/admin/CompanySettings";
 
 const AdminSettings = () => {
   return (
@@ -12,8 +13,11 @@ const AdminSettings = () => {
       <h1 className="text-2xl font-serif font-bold text-foreground mb-1">Settings</h1>
       <p className="text-sm text-muted-foreground mb-6">Manage your account, billing, and integrations.</p>
 
-      <Tabs defaultValue="billing" className="w-full">
-        <TabsList className="w-full justify-start bg-muted/50 border border-border rounded-sm mb-6">
+      <Tabs defaultValue="company" className="w-full">
+        <TabsList className="w-full justify-start bg-muted/50 border border-border rounded-sm mb-6 flex-wrap">
+          <TabsTrigger value="company" className="flex items-center gap-2 text-sm font-sans">
+            <Building2 className="w-4 h-4" /> Company
+          </TabsTrigger>
           <TabsTrigger value="billing" className="flex items-center gap-2 text-sm font-sans">
             <CreditCard className="w-4 h-4" /> Billing
           </TabsTrigger>
@@ -30,6 +34,9 @@ const AdminSettings = () => {
             <Key className="w-4 h-4" /> Stripe Integration
           </TabsTrigger>
         </TabsList>
+        <TabsContent value="company">
+          <CompanySettings />
+        </TabsContent>
         <TabsContent value="billing">
           <AdminBilling />
         </TabsContent>
