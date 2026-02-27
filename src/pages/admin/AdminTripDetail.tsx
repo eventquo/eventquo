@@ -107,6 +107,9 @@ const AdminTripDetail = () => {
   const { user } = useAuth();
   const [trip, setTrip] = useState<Trip | null>(null);
   const [clientInfo, setClientInfo] = useState<ClientInfo | null>(null);
+  const [associatedContacts, setAssociatedContacts] = useState<ClientInfo[]>([]);
+  const [showAddContact, setShowAddContact] = useState(false);
+  const [contactSearchResults, setContactSearchResults] = useState<ClientInfo[]>([]);
   const [items, setItems] = useState<ItineraryItem[]>([]);
   const [vendors, setVendors] = useState<Vendor[]>([]);
   const [showAdd, setShowAdd] = useState(false);
@@ -189,10 +192,20 @@ const AdminTripDetail = () => {
     setItems((i as ItineraryItem[]) || []);
     setVendors((v as Vendor[]) || []);
 
-    // Fetch client info
+    // Fetch primary client info
     if (t?.client_id) {
       const { data: c } = await supabase.from("clients").select("id, first_name, last_name, email, phone").eq("id", t.client_id).maybeSingle();
       setClientInfo(c as ClientInfo | null);
+    }
+
+    // Fetch associated contacts via trip_clients
+    if (tripId) {
+      const { data: tc } = await supabase
+        .from("trip_clients")
+        .select("client_id, clients:client_id(id, first_name, last_name, email, phone)")
+        .eq("trip_id", tripId);
+      const contacts = (tc || []).map((r: any) => r.clients).filter(Boolean) as ClientInfo[];
+      setAssociatedContacts(contacts);
     }
     setTripUpdates((u as TripUpdate[]) || []);
     setTripFiles((tf as TripFile[]) || []);
@@ -873,31 +886,113 @@ const AdminTripDetail = () => {
             </div>
           </div>
 
-          {/* Contact Info */}
-          {clientInfo && (
-            <div className="flex items-start gap-4">
-              <div className="p-2.5 bg-accent/10 rounded-sm">
-                <User className="w-5 h-5 text-accent" />
-              </div>
-              <div>
-                <Link to={`/admin/clients/${clientInfo.id}`} className="text-base font-sans font-semibold text-foreground hover:text-accent transition-colors">
-                  {clientInfo.first_name} {clientInfo.last_name}
-                </Link>
-                {clientInfo.email && (
-                  <a href={`mailto:${clientInfo.email}`} className="text-sm text-muted-foreground hover:text-foreground flex items-center gap-1.5 mt-0.5">
-                    <Mail className="w-3.5 h-3.5" /> {clientInfo.email}
-                  </a>
-                )}
-                {clientInfo.phone && (
-                  <a href={`tel:${clientInfo.phone}`} className="text-sm text-muted-foreground hover:text-foreground flex items-center gap-1.5 mt-0.5">
-                    <Phone className="w-3.5 h-3.5" /> {formatPhone(clientInfo.phone)}
-                  </a>
-                )}
-              </div>
+          {/* Contacts */}
+          <div className="flex items-start gap-4">
+            <div className="p-2.5 bg-accent/10 rounded-sm">
+              <User className="w-5 h-5 text-accent" />
             </div>
-          )}
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center justify-between mb-1">
+                <span className="text-xs font-sans font-semibold tracking-widest uppercase text-muted-foreground">Contacts</span>
+                <Button size="sm" variant="ghost" onClick={async () => {
+                  const { data } = await supabase.from("clients").select("id, first_name, last_name, email, phone").order("first_name");
+                  const existingIds = new Set([trip.client_id, ...associatedContacts.map(c => c.id)]);
+                  setContactSearchResults(((data as ClientInfo[]) || []).filter(c => !existingIds.has(c.id)));
+                  setShowAddContact(true);
+                }} className="gap-1 text-xs h-7 px-2">
+                  <Plus className="w-3 h-3" /> Add
+                </Button>
+              </div>
+
+              {/* Primary contact */}
+              {clientInfo && (
+                <div className="mb-2">
+                  <Link to={`/admin/clients/${clientInfo.id}`} className="text-sm font-sans font-semibold text-foreground hover:text-accent transition-colors">
+                    {clientInfo.first_name} {clientInfo.last_name}
+                  </Link>
+                  <span className="text-[10px] font-sans font-semibold tracking-widest uppercase text-muted-foreground ml-2">Primary</span>
+                  <div className="flex flex-wrap gap-x-4 gap-y-0.5">
+                    {clientInfo.email && (
+                      <a href={`mailto:${clientInfo.email}`} className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1">
+                        <Mail className="w-3 h-3" /> {clientInfo.email}
+                      </a>
+                    )}
+                    {clientInfo.phone && (
+                      <a href={`tel:${clientInfo.phone}`} className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1">
+                        <Phone className="w-3 h-3" /> {formatPhone(clientInfo.phone)}
+                      </a>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* Associated contacts */}
+              {associatedContacts.map((contact) => (
+                <div key={contact.id} className="mb-2 group flex items-start justify-between">
+                  <div>
+                    <Link to={`/admin/clients/${contact.id}`} className="text-sm font-sans font-semibold text-foreground hover:text-accent transition-colors">
+                      {contact.first_name} {contact.last_name}
+                    </Link>
+                    <div className="flex flex-wrap gap-x-4 gap-y-0.5">
+                      {contact.email && (
+                        <a href={`mailto:${contact.email}`} className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1">
+                          <Mail className="w-3 h-3" /> {contact.email}
+                        </a>
+                      )}
+                      {contact.phone && (
+                        <a href={`tel:${contact.phone}`} className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1">
+                          <Phone className="w-3 h-3" /> {formatPhone(contact.phone)}
+                        </a>
+                      )}
+                    </div>
+                  </div>
+                  <button
+                    onClick={async () => {
+                      if (!window.confirm(`Remove ${contact.first_name} ${contact.last_name} from this event?`)) return;
+                      await supabase.from("trip_clients").delete().eq("trip_id", tripId!).eq("client_id", contact.id);
+                      toast.success("Contact removed");
+                      fetchData();
+                    }}
+                    className="opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-destructive transition-all p-1"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
       </div>
+
+      {/* Add Contact Dialog */}
+      <Dialog open={showAddContact} onOpenChange={setShowAddContact}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="font-serif text-xl">Add Contact to Event</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-2 mt-2 max-h-[50vh] overflow-y-auto">
+            {contactSearchResults.length === 0 ? (
+              <p className="text-sm text-muted-foreground py-4 text-center">No other contacts available to add.</p>
+            ) : (
+              contactSearchResults.map((c) => (
+                <button
+                  key={c.id}
+                  onClick={async () => {
+                    await supabase.from("trip_clients").insert({ trip_id: tripId!, client_id: c.id });
+                    toast.success(`${c.first_name} ${c.last_name} added`);
+                    setShowAddContact(false);
+                    fetchData();
+                  }}
+                  className="w-full text-left p-3 rounded-sm border border-border hover:border-accent/40 transition-all"
+                >
+                  <span className="text-sm font-sans font-semibold text-foreground">{c.first_name} {c.last_name}</span>
+                  {c.email && <span className="text-xs text-muted-foreground ml-2">{c.email}</span>}
+                </button>
+              ))
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
 
 
 
