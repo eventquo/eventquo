@@ -503,6 +503,44 @@ export type Database = {
         }
         Relationships: []
       }
+      support_messages: {
+        Row: {
+          content: string
+          created_at: string
+          id: string
+          org_id: string
+          read: boolean
+          sender_id: string
+          sender_role: string
+        }
+        Insert: {
+          content: string
+          created_at?: string
+          id?: string
+          org_id: string
+          read?: boolean
+          sender_id: string
+          sender_role: string
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          id?: string
+          org_id?: string
+          read?: boolean
+          sender_id?: string
+          sender_role?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "support_messages_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       trip_files: {
         Row: {
           created_at: string
@@ -833,6 +871,50 @@ export type Database = {
             foreignKeyName: "vendors_org_id_fkey"
             columns: ["org_id"]
             isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      widget_configs: {
+        Row: {
+          created_at: string
+          custom_fields: Json
+          icon_type: string
+          id: string
+          org_id: string
+          position: string
+          primary_color: string
+          updated_at: string
+          welcome_message: string
+        }
+        Insert: {
+          created_at?: string
+          custom_fields?: Json
+          icon_type?: string
+          id?: string
+          org_id: string
+          position?: string
+          primary_color?: string
+          updated_at?: string
+          welcome_message?: string
+        }
+        Update: {
+          created_at?: string
+          custom_fields?: Json
+          icon_type?: string
+          id?: string
+          org_id?: string
+          position?: string
+          primary_color?: string
+          updated_at?: string
+          welcome_message?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "widget_configs_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: true
             referencedRelation: "organizations"
             referencedColumns: ["id"]
           },
