@@ -491,7 +491,7 @@ const AdminClientDetail = () => {
       <Dialog open={showManualCard} onOpenChange={setShowManualCard}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle className="font-serif">Client Card for Vendor Bookings</DialogTitle>
+            <DialogTitle className="font-serif">Contact Card for Vendor Bookings</DialogTitle>
           </DialogHeader>
           <form onSubmit={async (e) => {
             e.preventDefault();
@@ -515,7 +515,7 @@ const AdminClientDetail = () => {
               <Input placeholder="MM/YY" value={manualCardForm.card_expiry} onChange={(e) => setManualCardForm({ ...manualCardForm, card_expiry: e.target.value })} />
               <Input placeholder="CVV" value={manualCardForm.card_cvv} onChange={(e) => setManualCardForm({ ...manualCardForm, card_cvv: e.target.value })} />
             </div>
-            <p className="text-xs text-muted-foreground italic">⚠️ This data is stored for vendor booking purposes only. It will be automatically deleted when the trip is marked complete.</p>
+            <p className="text-xs text-muted-foreground italic">⚠️ This data is stored for vendor booking purposes only. It will be automatically deleted when the event is marked complete.</p>
             <Button type="submit" disabled={savingManualCard} className="w-full">
               {savingManualCard && <Loader2 className="w-4 h-4 animate-spin mr-2" />} Save Card
             </Button>
@@ -529,7 +529,7 @@ const AdminClientDetail = () => {
       <div className="bg-background border border-border rounded-sm p-6 mb-6">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-lg font-serif font-medium text-foreground flex items-center gap-2">
-            <MapPin className="w-5 h-5" /> Trips
+            <MapPin className="w-5 h-5" /> Events
             {trips.length > 0 && (
               <span className="bg-muted text-muted-foreground text-xs font-semibold px-2 py-0.5 rounded-full">
                 {trips.length}
@@ -537,12 +537,12 @@ const AdminClientDetail = () => {
             )}
           </h2>
           <Button size="sm" onClick={() => setShowAddTrip(true)} className="gap-2">
-            <Plus className="w-4 h-4" /> New Trip
+            <Plus className="w-4 h-4" /> New Event
           </Button>
         </div>
 
         {trips.length === 0 ? (
-          <p className="text-muted-foreground text-sm">No trips yet.</p>
+          <p className="text-muted-foreground text-sm">No events yet.</p>
         ) : (
           <div className="grid gap-3">
             {trips.map((trip) => (
@@ -581,7 +581,7 @@ const AdminClientDetail = () => {
       <Dialog open={showEdit} onOpenChange={setShowEdit}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle className="font-serif">Edit Client</DialogTitle>
+            <DialogTitle className="font-serif">Edit Contact</DialogTitle>
           </DialogHeader>
           <form onSubmit={handleSave} className="space-y-4">
             <div className="grid grid-cols-2 gap-3">
