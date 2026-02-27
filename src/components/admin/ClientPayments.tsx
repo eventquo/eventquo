@@ -25,23 +25,24 @@ interface TripOption {
   name: string;
 }
 
-const INVOICE_PACKAGES = [
-  { id: "package-1", label: "Package 1: Custom Itinerary", price: 350 },
-  { id: "package-2", label: "Package 2: Done-For-You", price: 500 },
-  { id: "package-3", label: "Package 3: Big Bang Concierge", price: 750 },
-];
-const INVOICE_ADDONS = [
-  { id: "accommodation", label: "Accommodation Sourcing", price: 300, hasQty: false, unit: "" },
-  { id: "transportation", label: "Transportation Sourcing", price: 300, hasQty: false, unit: "" },
-  { id: "extra_days", label: "Extra Days", price: 95, hasQty: true, unit: "/day" },
-  { id: "extra_people", label: "Extra People", price: 15, hasQty: true, unit: "/guest" },
-];
+interface InvoiceLineItem {
+  id: string;
+  label: string;
+  item_type: string;
+  price: number;
+  has_quantity: boolean;
+  unit_label: string;
+  is_active: boolean;
+}
 
 const ClientPayments = ({ clientId }: { clientId: string }) => {
   const [payments, setPayments] = useState<Payment[]>([]);
   const [loading, setLoading] = useState(true);
   const [markingPaid, setMarkingPaid] = useState<string | null>(null);
   const [chargingCardFor, setChargingCardFor] = useState<string | null>(null);
+
+  // Line items from DB
+  const [lineItems, setLineItems] = useState<InvoiceLineItem[]>([]);
 
   // Invoice dialog
   const [showDialog, setShowDialog] = useState(false);
@@ -59,6 +60,9 @@ const ClientPayments = ({ clientId }: { clientId: string }) => {
   // Card info
   const [cardInfo, setCardInfo] = useState<{ has_card: boolean; last4?: string; brand?: string; exp_month?: number; exp_year?: number } | null>(null);
   const [loadingCard, setLoadingCard] = useState(false);
+
+  const packages = lineItems.filter(i => i.item_type === "package" && i.is_active);
+  const addons = lineItems.filter(i => i.item_type === "addon" && i.is_active);
 
   const fetchPayments = async () => {
     setLoading(true);
@@ -87,8 +91,12 @@ const ClientPayments = ({ clientId }: { clientId: string }) => {
     setLoadingCard(false);
   };
 
-  useEffect(() => { fetchPayments(); fetchTrips(); fetchCardInfo(); }, [clientId]);
+  useEffect(() => { fetchPayments(); fetchTrips(); fetchCardInfo(); fetchLineItems(); }, [clientId]);
 
+  const fetchLineItems = async () => {
+    const { data } = await supabase.from("invoice_line_items").select("*").eq("is_active", true).order("sort_order");
+    setLineItems((data as InvoiceLineItem[]) || []);
+  };
   const resetForm = () => {
     setSelectedTripId("");
     setInvoicePackage("");
@@ -101,9 +109,9 @@ const ClientPayments = ({ clientId }: { clientId: string }) => {
 
   const invoiceTotal = (() => {
     let total = 0;
-    const pkg = INVOICE_PACKAGES.find(p => p.id === invoicePackage);
+    const pkg = packages.find(p => p.id === invoicePackage);
     if (pkg) total += pkg.price;
-    for (const addon of INVOICE_ADDONS) {
+    for (const addon of addons) {
       if (addon.id in invoiceAddons) total += addon.price * (invoiceAddons[addon.id] || 1);
     }
     if (invoiceCustomAmount) total += parseFloat(invoiceCustomAmount) || 0;
@@ -112,9 +120,9 @@ const ClientPayments = ({ clientId }: { clientId: string }) => {
 
   const invoiceDescription = (() => {
     const parts: string[] = [];
-    const pkg = INVOICE_PACKAGES.find(p => p.id === invoicePackage);
+    const pkg = packages.find(p => p.id === invoicePackage);
     if (pkg) parts.push(pkg.label);
-    for (const addon of INVOICE_ADDONS) {
+    for (const addon of addons) {
       if (addon.id in invoiceAddons) {
         const qty = invoiceAddons[addon.id] || 1;
         parts.push(`${addon.label}${qty > 1 ? ` x${qty}` : ""}`);
@@ -131,7 +139,7 @@ const ClientPayments = ({ clientId }: { clientId: string }) => {
     const parts = desc.split(" + ").map(s => s.trim());
     let matchedTotal = 0;
 
-    for (const pkg of INVOICE_PACKAGES) {
+    for (const pkg of packages) {
       if (parts.some(pt => pt === pkg.label)) {
         setInvoicePackage(pkg.id);
         matchedTotal += pkg.price;
@@ -139,7 +147,7 @@ const ClientPayments = ({ clientId }: { clientId: string }) => {
       }
     }
     const restoredAddons: Record<string, number> = {};
-    for (const addon of INVOICE_ADDONS) {
+    for (const addon of addons) {
       const match = parts.find(pt => pt.startsWith(addon.label));
       if (match) {
         const qtyMatch = match.match(/x(\d+)$/);
@@ -149,8 +157,8 @@ const ClientPayments = ({ clientId }: { clientId: string }) => {
     }
     setInvoiceAddons(restoredAddons);
     const matchedLabels = [
-      ...INVOICE_PACKAGES.filter(pkg => parts.some(pt => pt === pkg.label)).map(pkg => pkg.label),
-      ...INVOICE_ADDONS.filter(a => parts.some(pt => pt.startsWith(a.label))).map(a => a.label),
+      ...packages.filter(pkg => parts.some(pt => pt === pkg.label)).map(pkg => pkg.label),
+      ...addons.filter(a => parts.some(pt => pt.startsWith(a.label))).map(a => a.label),
     ];
     const customParts = parts.filter(pt => !matchedLabels.some(ml => pt.startsWith(ml)));
     setInvoiceCustomDesc(customParts.join(" + "));
@@ -326,10 +334,11 @@ const ClientPayments = ({ clientId }: { clientId: string }) => {
             </div>
 
             {/* Package */}
+            {packages.length > 0 && (
             <div>
               <label className="text-xs font-sans font-semibold tracking-widest uppercase text-muted-foreground mb-2 block">Package (optional)</label>
               <div className="space-y-2">
-                {INVOICE_PACKAGES.map((pkg) => {
+                {packages.map((pkg) => {
                   const isSelected = invoicePackage === pkg.id;
                   return (
                     <button key={pkg.id} type="button" onClick={() => setInvoicePackage(isSelected ? "" : pkg.id)}
@@ -337,7 +346,7 @@ const ClientPayments = ({ clientId }: { clientId: string }) => {
                       <div className="flex items-center justify-between">
                         <span className="font-sans font-semibold text-foreground">{pkg.label}</span>
                         <div className="flex items-center gap-2">
-                          <span className="text-sm font-semibold text-accent">${pkg.price} CAD</span>
+                          <span className="text-sm font-semibold text-accent">${Number(pkg.price).toFixed(2)} CAD</span>
                           {isSelected && <Check className="w-4 h-4 text-accent" />}
                         </div>
                       </div>
@@ -346,12 +355,14 @@ const ClientPayments = ({ clientId }: { clientId: string }) => {
                 })}
               </div>
             </div>
+            )}
 
             {/* Addons */}
+            {addons.length > 0 && (
             <div>
               <label className="text-xs font-sans font-semibold tracking-widest uppercase text-muted-foreground mb-2 block">Add-ons (optional)</label>
               <div className="space-y-2">
-                {INVOICE_ADDONS.map((addon) => {
+                {addons.map((addon) => {
                   const isSelected = addon.id in invoiceAddons;
                   const qty = invoiceAddons[addon.id] || 1;
                   return (
@@ -366,18 +377,18 @@ const ClientPayments = ({ clientId }: { clientId: string }) => {
                         <div className="flex items-center justify-between">
                           <span className="font-sans font-semibold text-foreground">{addon.label}</span>
                           <div className="flex items-center gap-2">
-                            <span className="text-sm font-semibold text-accent">${addon.price} CAD{addon.hasQty ? addon.unit : ""}</span>
+                            <span className="text-sm font-semibold text-accent">${Number(addon.price).toFixed(2)} CAD{addon.has_quantity ? addon.unit_label : ""}</span>
                             {isSelected && <Check className="w-4 h-4 text-accent" />}
                           </div>
                         </div>
                       </button>
-                      {isSelected && addon.hasQty && (
+                      {isSelected && addon.has_quantity && (
                         <div className="flex items-center gap-3 mt-2 ml-4">
                           <label className="text-xs font-sans text-muted-foreground">Qty:</label>
                           <button type="button" onClick={() => setInvoiceAddons(p => ({ ...p, [addon.id]: Math.max(1, qty - 1) }))} className="w-7 h-7 rounded border border-border flex items-center justify-center text-sm hover:bg-muted">−</button>
                           <span className="text-sm font-semibold w-6 text-center">{qty}</span>
                           <button type="button" onClick={() => setInvoiceAddons(p => ({ ...p, [addon.id]: qty + 1 }))} className="w-7 h-7 rounded border border-border flex items-center justify-center text-sm hover:bg-muted">+</button>
-                          <span className="text-xs text-muted-foreground ml-auto">${addon.price * qty} CAD</span>
+                          <span className="text-xs text-muted-foreground ml-auto">${Number(addon.price) * qty} CAD</span>
                         </div>
                       )}
                     </div>
@@ -385,6 +396,7 @@ const ClientPayments = ({ clientId }: { clientId: string }) => {
                 })}
               </div>
             </div>
+            )}
 
             {/* Custom */}
             <div>

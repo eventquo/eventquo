@@ -149,6 +149,56 @@ export type Database = {
           },
         ]
       }
+      invoice_line_items: {
+        Row: {
+          created_at: string
+          has_quantity: boolean
+          id: string
+          is_active: boolean
+          item_type: string
+          label: string
+          org_id: string
+          price: number
+          sort_order: number
+          unit_label: string | null
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          has_quantity?: boolean
+          id?: string
+          is_active?: boolean
+          item_type?: string
+          label: string
+          org_id: string
+          price?: number
+          sort_order?: number
+          unit_label?: string | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          has_quantity?: boolean
+          id?: string
+          is_active?: boolean
+          item_type?: string
+          label?: string
+          org_id?: string
+          price?: number
+          sort_order?: number
+          unit_label?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "invoice_line_items_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       itinerary_item_communications: {
         Row: {
           comm_date: string
