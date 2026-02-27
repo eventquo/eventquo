@@ -5,23 +5,29 @@ import type { User, Session } from "@supabase/supabase-js";
 type UserRole = "super_admin" | "admin" | "client" | null;
 
 export const PLAN_TIERS = {
-  starter: {
-    price_id: "price_1T5VMwLsAwzWAa1FJBooKPnE",
-    product_id: "prod_U3ccTyKs9Sqwu0",
-    name: "Starter",
-    price: 29,
+  package_one: {
+    price_id: "price_1T5Vf9LsAwzWAa1F597IaIAx",
+    product_id: "prod_U3cupfSyvDqli7",
+    name: "Package One",
+    price: 9.95,
+    contacts: 50,
+    events: 5,
   },
-  pro: {
-    price_id: "price_1T5VNDLsAwzWAa1F0vYZElpm",
-    product_id: "prod_U3cc6JutAIafci",
-    name: "Pro",
-    price: 59,
+  package_two: {
+    price_id: "price_1T5VfLLsAwzWAa1FjsGFsxCq",
+    product_id: "prod_U3cvtoUeTbiuGc",
+    name: "Package Two",
+    price: 29.95,
+    contacts: 500,
+    events: 25,
   },
-  business: {
-    price_id: "price_1T5VNPLsAwzWAa1F8wMWDKzT",
-    product_id: "prod_U3cc4WfzzLAw2D",
-    name: "Business",
-    price: 99,
+  package_three: {
+    price_id: "price_1T5VhXLsAwzWAa1Fqybzv401",
+    product_id: "prod_U3cxpmqZQKycRf",
+    name: "Package Three",
+    price: 49.95,
+    contacts: -1,
+    events: -1,
   },
 } as const;
 

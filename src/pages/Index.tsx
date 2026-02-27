@@ -16,9 +16,9 @@ const features = [
 ];
 
 const tiers = [
-  { name: "Starter", price: "$29", period: "/mo", features: ["Up to 5 active events", "50 contacts", "Basic itinerary builder", "Email support"], cta: "Start Free Trial" },
-  { name: "Pro", price: "$59", period: "/mo", popular: true, features: ["Up to 20 active events", "Unlimited contacts", "Client portal", "Payment tracking", "Priority support"], cta: "Start Free Trial" },
-  { name: "Business", price: "$99", period: "/mo", features: ["Everything in Pro", "Unlimited events & contacts", "White-label options", "Advanced analytics", "API access"], cta: "Start Free Trial" },
+  { name: "Package One", price: "$9.95", period: "/mo", features: ["Up to 5 active events", "50 contacts", "Basic itinerary builder", "Email support"], cta: "Start Free Trial" },
+  { name: "Package Two", price: "$29.95", period: "/mo", popular: true, features: ["Up to 25 active events", "500 contacts", "Client portal", "Payment tracking", "Priority support"], cta: "Start Free Trial" },
+  { name: "Package Three", price: "$49.95", period: "/mo", features: ["Unlimited events & contacts", "Advanced analytics", "White-label options", "Dedicated support", "API access"], cta: "Start Free Trial" },
 ];
 
 const Index = () => {
