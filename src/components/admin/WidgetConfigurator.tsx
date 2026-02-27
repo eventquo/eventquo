@@ -266,40 +266,45 @@ const WidgetConfigurator = () => {
             ) : (
               <div className="space-y-3">
                 {config.custom_fields.map((field) => (
-                  <div key={field.id} className="flex items-start gap-3 p-3 bg-muted/50 rounded-sm border border-border">
-                    <div className="flex-1 grid grid-cols-3 gap-3">
-                      <div>
-                        <Label className="text-xs">Label</Label>
-                        <Input
-                          value={field.label}
-                          onChange={(e) => updateField(field.id, { label: e.target.value })}
-                          placeholder="e.g. Company Name"
-                          className="mt-1 text-sm"
-                        />
-                      </div>
-                      <div>
-                        <Label className="text-xs">Type</Label>
-                        <Select value={field.type} onValueChange={(v) => updateField(field.id, { type: v as CustomField["type"] })}>
-                          <SelectTrigger className="mt-1 text-sm"><SelectValue /></SelectTrigger>
-                          <SelectContent>
-                            {fieldTypes.map((t) => <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>)}
-                          </SelectContent>
-                        </Select>
-                      </div>
-                      <div className="flex items-end gap-3">
-                        <label className="flex items-center gap-2 text-xs cursor-pointer mb-2">
-                          <input
-                            type="checkbox"
-                            checked={field.required}
-                            onChange={(e) => updateField(field.id, { required: e.target.checked })}
-                            className="rounded"
+                  <div key={field.id} className="p-3 bg-muted/50 rounded-sm border border-border space-y-3">
+                    <div className="flex items-start gap-3">
+                      <div className="flex-1 grid grid-cols-3 gap-3">
+                        <div>
+                          <Label className="text-xs">Label</Label>
+                          <Input
+                            value={field.label}
+                            onChange={(e) => updateField(field.id, { label: e.target.value })}
+                            placeholder="e.g. Company Name"
+                            className="mt-1 text-sm"
                           />
-                          Required
-                        </label>
+                        </div>
+                        <div>
+                          <Label className="text-xs">Type</Label>
+                          <Select value={field.type} onValueChange={(v) => updateField(field.id, { type: v as CustomField["type"] })}>
+                            <SelectTrigger className="mt-1 text-sm"><SelectValue /></SelectTrigger>
+                            <SelectContent>
+                              {fieldTypes.map((t) => <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>)}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        <div className="flex items-end gap-3">
+                          <label className="flex items-center gap-2 text-xs cursor-pointer mb-2">
+                            <input
+                              type="checkbox"
+                              checked={field.required}
+                              onChange={(e) => updateField(field.id, { required: e.target.checked })}
+                              className="rounded"
+                            />
+                            Required
+                          </label>
+                        </div>
                       </div>
+                      <button onClick={() => removeField(field.id)} className="mt-5 text-muted-foreground hover:text-destructive">
+                        <Trash2 className="w-4 h-4" />
+                      </button>
                     </div>
                     {field.type === "select" && (
-                      <div className="w-full mt-2">
+                      <div>
                         <Label className="text-xs">Options (comma-separated)</Label>
                         <Input
                           value={field.options?.join(", ") || ""}
@@ -309,9 +314,6 @@ const WidgetConfigurator = () => {
                         />
                       </div>
                     )}
-                    <button onClick={() => removeField(field.id)} className="mt-5 text-muted-foreground hover:text-destructive">
-                      <Trash2 className="w-4 h-4" />
-                    </button>
                   </div>
                 ))}
               </div>
