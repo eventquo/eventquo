@@ -1042,7 +1042,7 @@ export type Database = {
       is_super_admin: { Args: never; Returns: boolean }
     }
     Enums: {
-      app_role: "admin" | "client" | "super_admin"
+      app_role: "admin" | "client" | "super_admin" | "vendor"
       client_type: "lead" | "booked" | "current" | "past"
       comm_type: "email" | "call" | "text" | "other"
       item_note_type: "important" | "update" | "general"
@@ -1181,7 +1181,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      app_role: ["admin", "client", "super_admin"],
+      app_role: ["admin", "client", "super_admin", "vendor"],
       client_type: ["lead", "booked", "current", "past"],
       comm_type: ["email", "call", "text", "other"],
       item_note_type: ["important", "update", "general"],
