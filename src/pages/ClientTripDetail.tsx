@@ -8,8 +8,6 @@ import { MapPin, Clock, ExternalLink, Download, Loader2, Bell, AlertTriangle, Re
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { motion } from "framer-motion";
-import Navbar from "@/components/Navbar";
-import Footer from "@/components/Footer";
 import tripHeroBg from "@/assets/trip-hero-bg.jpg";
 
 interface Trip {
@@ -322,7 +320,7 @@ const ClientTripDetail = () => {
   };
 
   if (!trip) return <div className="min-h-screen flex items-center justify-center text-muted-foreground">Loading…</div>;
-  if (trip.status === "draft") return <Navigate to="/my-trips" replace />;
+  if (trip.status === "draft") return <Navigate to="/portal" replace />;
 
   const formattedDates = trip.start_date
     ? `${new Date(trip.start_date + "T00:00:00").toLocaleDateString("en-US", { month: "long", day: "numeric" })}${trip.end_date ? ` — ${new Date(trip.end_date + "T00:00:00").toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}` : `, ${new Date(trip.start_date + "T00:00:00").getFullYear()}`}`
@@ -334,8 +332,6 @@ const ClientTripDetail = () => {
         <title>{trip.name} | The Itinerary Assistant</title>
         <meta name="robots" content="noindex" />
       </Helmet>
-      <Navbar />
-
       {/* Hero Section */}
       <section className="relative h-[70vh] min-h-[500px] flex items-end overflow-hidden">
         <div
@@ -835,7 +831,6 @@ const ClientTripDetail = () => {
           </div>
         </div>
       </main>
-      <Footer />
     </>
   );
 };
