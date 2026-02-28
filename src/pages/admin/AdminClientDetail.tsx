@@ -6,7 +6,8 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ResponsiveDialog as Dialog, ResponsiveDialogContent as DialogContent, ResponsiveDialogHeader as DialogHeader, ResponsiveDialogTitle as DialogTitle } from "@/components/ui/responsive-dialog";
-import { Plus, ArrowLeft, MapPin, Calendar, Pencil, Loader2, Send, Phone, Mail, MessageSquare, FileText, Trash2, CreditCard, Eye, EyeOff } from "lucide-react";
+import { Plus, ArrowLeft, MapPin, Calendar, Pencil, Loader2, Send, Phone, Mail, MessageSquare, FileText, Trash2, CreditCard, Eye, EyeOff, ShieldCheck } from "lucide-react";
+import { Switch } from "@/components/ui/switch";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
 import { formatPhone } from "@/lib/utils";
@@ -326,6 +327,36 @@ const AdminClientDetail = () => {
           </div>
         </div>
 
+      </div>
+
+      {/* Portal Access Toggle */}
+      <div className="bg-background border border-border rounded-sm p-6 mb-6">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 rounded-full bg-accent/10 flex items-center justify-center">
+              <ShieldCheck className="w-4 h-4 text-accent" />
+            </div>
+            <div>
+              <h2 className="text-sm font-sans font-semibold text-foreground">Client Portal Access</h2>
+              <p className="text-xs text-muted-foreground">Allow this contact to log in and view their events.</p>
+            </div>
+          </div>
+          <Switch
+            checked={(client as any).has_portal_access ?? false}
+            onCheckedChange={async (checked) => {
+              const { error } = await supabase
+                .from("clients")
+                .update({ has_portal_access: checked } as any)
+                .eq("id", clientId!);
+              if (error) {
+                toast.error("Failed to update portal access");
+              } else {
+                toast.success(checked ? "Portal access granted" : "Portal access revoked");
+                fetchData();
+              }
+            }}
+          />
+        </div>
       </div>
 
       {/* Notes / Communication Log */}
