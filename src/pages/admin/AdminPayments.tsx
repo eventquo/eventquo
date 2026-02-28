@@ -99,8 +99,24 @@ const AdminPayments = () => {
   useEffect(() => { fetchPayments(); fetchClients(); fetchLineItems(); }, []);
 
   const fetchClientTrips = async (clientId: string) => {
-    const { data } = await supabase.from("trips").select("id, name, client_id").eq("client_id", clientId).order("start_date", { ascending: false });
-    setClientTrips((data as TripOption[]) || []);
+    // Get trips where client is primary
+    const { data: primaryTrips } = await supabase.from("trips").select("id, name, client_id").eq("client_id", clientId).order("start_date", { ascending: false });
+
+    // Get trips where client is a secondary contact via trip_clients
+    const { data: linkedRows } = await supabase.from("trip_clients").select("trip_id").eq("client_id", clientId);
+    const linkedTripIds = (linkedRows || []).map(r => r.trip_id);
+
+    // Remove duplicates (primary trips already included)
+    const primaryIds = new Set((primaryTrips || []).map(t => t.id));
+    const secondaryIds = linkedTripIds.filter(id => !primaryIds.has(id));
+
+    let secondaryTrips: TripOption[] = [];
+    if (secondaryIds.length > 0) {
+      const { data } = await supabase.from("trips").select("id, name, client_id").in("id", secondaryIds);
+      secondaryTrips = (data as TripOption[]) || [];
+    }
+
+    setClientTrips([...(primaryTrips as TripOption[] || []), ...secondaryTrips]);
   };
 
   // Fetch trips when client changes

@@ -35,13 +35,41 @@ const ClientInvoices = () => {
         return;
       }
 
-      const { data } = await supabase
+      // Get direct payments
+      const { data: directPayments } = await supabase
         .from("payments")
         .select("id, amount, currency, status, created_at, due_date, package_type, trip:trips(name)")
         .eq("client_id", client.id)
         .order("created_at", { ascending: false });
 
-      setPayments((data as any[]) || []);
+      // Get payments for trips this client is linked to via trip_clients
+      const { data: linkedRows } = await supabase
+        .from("trip_clients")
+        .select("trip_id")
+        .eq("client_id", client.id);
+
+      const linkedTripIds = (linkedRows || []).map(r => r.trip_id);
+      let linkedPayments: any[] = [];
+      if (linkedTripIds.length > 0) {
+        const { data } = await supabase
+          .from("payments")
+          .select("id, amount, currency, status, created_at, due_date, package_type, trip:trips(name)")
+          .in("trip_id", linkedTripIds)
+          .neq("client_id", client.id)
+          .order("created_at", { ascending: false });
+        linkedPayments = (data as any[]) || [];
+      }
+
+      // Combine and deduplicate
+      const allPayments = [...(directPayments || []), ...linkedPayments];
+      const seen = new Set<string>();
+      const unique = allPayments.filter(p => {
+        if (seen.has(p.id)) return false;
+        seen.add(p.id);
+        return true;
+      });
+
+      setPayments(unique);
       setLoading(false);
     };
     fetchPayments();
