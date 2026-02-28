@@ -70,7 +70,7 @@ const ClientEvents = () => {
               {upcoming.map((event) => {
                 const isDraft = event.status === "draft";
                 const Wrapper = isDraft ? "div" : Link;
-                const wrapperProps = isDraft ? {} : { to: `/my-trips/${event.id}` };
+                const wrapperProps = isDraft ? {} : { to: `/portal/events/${event.id}` };
                 return (
                   <Wrapper
                     key={event.id}
@@ -116,7 +116,7 @@ const ClientEvents = () => {
                   {past.map((event) => (
                     <Link
                       key={event.id}
-                      to={`/my-trips/${event.id}`}
+                      to={`/portal/events/${event.id}`}
                       className="bg-background border border-border rounded-sm p-6 hover:border-accent transition-colors block opacity-75"
                     >
                       <h3 className="text-lg font-serif font-medium text-foreground mb-1">{event.name}</h3>

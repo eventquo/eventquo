@@ -65,6 +65,7 @@ const App = () => (
                 <Route index element={<ClientEvents />} />
                 <Route path="invoices" element={<ClientInvoices />} />
                 <Route path="profile" element={<ClientProfile />} />
+                <Route path="events/:tripId" element={<ClientTripDetail />} />
               </Route>
               <Route path="/my-trips" element={<ClientTrips />} />
               <Route path="/my-trips/:tripId" element={<ClientTripDetail />} />
