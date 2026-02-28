@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { Receipt, Loader2, Download, ExternalLink } from "lucide-react";
+import { Receipt, Loader2, CreditCard } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { format } from "date-fns";
+import { toast } from "sonner";
 
 interface Payment {
   id: string;
@@ -12,6 +14,7 @@ interface Payment {
   created_at: string;
   due_date: string | null;
   package_type: string | null;
+  trip_id: string | null;
   trip: { name: string } | null;
 }
 
@@ -19,11 +22,11 @@ const ClientInvoices = () => {
   const { user } = useAuth();
   const [payments, setPayments] = useState<Payment[]>([]);
   const [loading, setLoading] = useState(true);
+  const [payingId, setPayingId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!user) return;
     const fetchPayments = async () => {
-      // Get the client record for this user
       const { data: client } = await supabase
         .from("clients")
         .select("id")
@@ -35,14 +38,12 @@ const ClientInvoices = () => {
         return;
       }
 
-      // Get direct payments
       const { data: directPayments } = await supabase
         .from("payments")
-        .select("id, amount, currency, status, created_at, due_date, package_type, trip:trips(name)")
+        .select("id, amount, currency, status, created_at, due_date, package_type, trip_id, trip:trips(name)")
         .eq("client_id", client.id)
         .order("created_at", { ascending: false });
 
-      // Get payments for trips this client is linked to via trip_clients
       const { data: linkedRows } = await supabase
         .from("trip_clients")
         .select("trip_id")
@@ -53,14 +54,13 @@ const ClientInvoices = () => {
       if (linkedTripIds.length > 0) {
         const { data } = await supabase
           .from("payments")
-          .select("id, amount, currency, status, created_at, due_date, package_type, trip:trips(name)")
+          .select("id, amount, currency, status, created_at, due_date, package_type, trip_id, trip:trips(name)")
           .in("trip_id", linkedTripIds)
           .neq("client_id", client.id)
           .order("created_at", { ascending: false });
         linkedPayments = (data as any[]) || [];
       }
 
-      // Combine and deduplicate
       const allPayments = [...(directPayments || []), ...linkedPayments];
       const seen = new Set<string>();
       const unique = allPayments.filter(p => {
@@ -69,11 +69,28 @@ const ClientInvoices = () => {
         return true;
       });
 
-      setPayments(unique);
+      setPayments(unique as Payment[]);
       setLoading(false);
     };
     fetchPayments();
   }, [user]);
+
+  const handlePay = async (paymentId: string) => {
+    setPayingId(paymentId);
+    try {
+      const { data, error } = await supabase.functions.invoke("pay-invoice", {
+        body: { payment_id: paymentId },
+      });
+      if (error) throw error;
+      if (data?.url) {
+        window.location.href = data.url;
+      }
+    } catch (e: any) {
+      console.error("Payment error:", e);
+      toast.error(e.message || "Unable to process payment. Please try again.");
+    }
+    setPayingId(null);
+  };
 
   const statusColor = (status: string) => {
     switch (status) {
@@ -93,7 +110,7 @@ const ClientInvoices = () => {
   return (
     <div className="max-w-4xl">
       <h1 className="text-2xl font-serif font-bold text-foreground mb-1">My Invoices</h1>
-      <p className="text-sm text-muted-foreground mb-6">View your payment history and invoices.</p>
+      <p className="text-sm text-muted-foreground mb-6">View your invoices and make payments.</p>
 
       <div className="bg-background border border-border rounded-sm overflow-hidden">
         {loading ? (
@@ -111,8 +128,10 @@ const ClientInvoices = () => {
               <tr className="border-b border-border bg-muted/30">
                 <th className="text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground">Event</th>
                 <th className="text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground">Date</th>
+                <th className="text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground">Due</th>
                 <th className="text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground">Amount</th>
                 <th className="text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground">Status</th>
+                <th className="text-right px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground"></th>
               </tr>
             </thead>
             <tbody>
@@ -124,6 +143,9 @@ const ClientInvoices = () => {
                   <td className="px-4 py-3 text-muted-foreground">
                     {format(new Date(p.created_at), "MMM d, yyyy")}
                   </td>
+                  <td className="px-4 py-3 text-muted-foreground">
+                    {p.due_date ? format(new Date(p.due_date + "T00:00:00"), "MMM d, yyyy") : "—"}
+                  </td>
                   <td className="px-4 py-3 text-foreground font-medium">
                     ${Number(p.amount).toFixed(2)} {p.currency.toUpperCase()}
                   </td>
@@ -133,6 +155,23 @@ const ClientInvoices = () => {
                     >
                       {p.status}
                     </span>
+                  </td>
+                  <td className="px-4 py-3 text-right">
+                    {p.status === "pending" && (
+                      <Button
+                        size="sm"
+                        onClick={() => handlePay(p.id)}
+                        disabled={payingId === p.id}
+                        className="bg-accent text-accent-foreground hover:bg-accent/90 text-[11px] font-sans font-semibold tracking-wider uppercase gap-1.5"
+                      >
+                        {payingId === p.id ? (
+                          <Loader2 className="w-3 h-3 animate-spin" />
+                        ) : (
+                          <CreditCard className="w-3 h-3" />
+                        )}
+                        Pay Now
+                      </Button>
+                    )}
                   </td>
                 </tr>
               ))}

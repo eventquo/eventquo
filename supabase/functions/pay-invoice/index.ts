@@ -55,9 +55,31 @@ serve(async (req) => {
 
     if (paymentError || !payment) throw new Error("Invoice not found or already paid");
 
-    if ((payment as any).clients?.email?.toLowerCase() !== user.email.toLowerCase()) {
-      throw new Error("Unauthorized");
+    // Check if user is the direct client
+    const clientEmail = (payment as any).clients?.email?.toLowerCase();
+    const userEmail = user.email.toLowerCase();
+    let authorized = clientEmail === userEmail;
+
+    // Also allow secondary contacts linked via trip_clients
+    if (!authorized && payment.trip_id) {
+      const { data: linkedClient } = await supabaseAdmin
+        .from("clients")
+        .select("id")
+        .eq("user_id", user.id)
+        .maybeSingle();
+
+      if (linkedClient) {
+        const { data: link } = await supabaseAdmin
+          .from("trip_clients")
+          .select("id")
+          .eq("trip_id", payment.trip_id)
+          .eq("client_id", linkedClient.id)
+          .maybeSingle();
+        if (link) authorized = true;
+      }
     }
+
+    if (!authorized) throw new Error("Unauthorized");
 
     const orgId = (payment as any).clients?.org_id;
     if (!orgId) throw new Error("Organization not found for this client");
@@ -91,8 +113,8 @@ serve(async (req) => {
         },
       ],
       mode: "payment",
-      success_url: `${origin}/my-trips/${payment.trip_id}?payment_success=true`,
-      cancel_url: `${origin}/my-trips/${payment.trip_id}`,
+      success_url: `${origin}/portal/invoices?payment_success=true`,
+      cancel_url: `${origin}/portal/invoices`,
       metadata: { payment_id: payment.id },
     };
 
