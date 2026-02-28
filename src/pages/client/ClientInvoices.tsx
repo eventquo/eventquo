@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { Receipt, Loader2, CreditCard } from "lucide-react";
+import { useSearchParams } from "react-router-dom";
+import { Receipt, Loader2, CreditCard, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { format } from "date-fns";
 import { toast } from "sonner";
@@ -20,14 +21,18 @@ interface Payment {
 
 const ClientInvoices = () => {
   const { user } = useAuth();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [payments, setPayments] = useState<Payment[]>([]);
   const [loading, setLoading] = useState(true);
   const [payingId, setPayingId] = useState<string | null>(null);
+  const [clientId, setClientId] = useState<string | null>(null);
+  const [cardInfo, setCardInfo] = useState<{ has_card: boolean; brand?: string; last4?: string; exp_month?: number; exp_year?: number } | null>(null);
+  const [cardLoading, setCardLoading] = useState(true);
+  const [addingCard, setAddingCard] = useState(false);
 
   useEffect(() => {
     if (!user) return;
     const fetchPayments = async () => {
-      // Get ALL client records for this user (there may be multiple across orgs)
       const { data: clientRecords } = await supabase
         .from("clients")
         .select("id")
@@ -35,19 +40,31 @@ const ClientInvoices = () => {
 
       if (!clientRecords || clientRecords.length === 0) {
         setLoading(false);
+        setCardLoading(false);
         return;
       }
 
       const clientIds = clientRecords.map(c => c.id);
+      // Use first client record for card operations
+      setClientId(clientIds[0]);
 
-      // Get direct payments for all client records
+      // Fetch card info
+      try {
+        const { data, error } = await supabase.functions.invoke("get-card-info", {
+          body: { client_id: clientIds[0] },
+        });
+        if (!error && data) setCardInfo(data);
+      } catch {
+        // silently fail
+      }
+      setCardLoading(false);
+
       const { data: directPayments } = await supabase
         .from("payments")
         .select("id, amount, currency, status, created_at, due_date, package_type, trip_id, trip:trips(name)")
         .in("client_id", clientIds)
         .order("created_at", { ascending: false });
 
-      // Get linked trip IDs from trip_clients for all client records
       const { data: linkedRows } = await supabase
         .from("trip_clients")
         .select("trip_id")
@@ -78,6 +95,15 @@ const ClientInvoices = () => {
     fetchPayments();
   }, [user]);
 
+  // Handle card_saved redirect
+  useEffect(() => {
+    if (searchParams.get("card_saved") === "true") {
+      toast.success("Card saved successfully!");
+      searchParams.delete("card_saved");
+      setSearchParams(searchParams, { replace: true });
+    }
+  }, [searchParams, setSearchParams]);
+
   const handlePay = async (paymentId: string) => {
     setPayingId(paymentId);
     try {
@@ -93,6 +119,21 @@ const ClientInvoices = () => {
       toast.error(e.message || "Unable to process payment. Please try again.");
     }
     setPayingId(null);
+  };
+
+  const handleAddCard = async () => {
+    if (!clientId) return;
+    setAddingCard(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("save-card", {
+        body: { client_id: clientId, return_url: window.location.href },
+      });
+      if (error) throw error;
+      if (data?.url) window.location.href = data.url;
+    } catch (e: any) {
+      toast.error(e.message || "Unable to set up card. Please try again.");
+    }
+    setAddingCard(false);
   };
 
   const statusColor = (status: string) => {
@@ -114,6 +155,55 @@ const ClientInvoices = () => {
     <div className="max-w-4xl">
       <h1 className="text-2xl font-serif font-bold text-foreground mb-1">My Invoices</h1>
       <p className="text-sm text-muted-foreground mb-6">View your invoices and make payments.</p>
+
+      {/* Card on File */}
+      <div className="bg-background border border-border rounded-sm p-5 mb-6">
+        <h2 className="text-xs font-sans font-semibold tracking-widest uppercase text-muted-foreground mb-3">Card on File</h2>
+        {cardLoading ? (
+          <div className="flex items-center gap-2 text-muted-foreground text-sm">
+            <Loader2 className="w-4 h-4 animate-spin" /> Loading card info…
+          </div>
+        ) : !clientId ? (
+          <p className="text-sm text-muted-foreground">No account linked. Please contact your planner.</p>
+        ) : cardInfo?.has_card ? (
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <CreditCard className="w-5 h-5 text-muted-foreground" />
+              <div>
+                <p className="text-sm font-medium text-foreground capitalize">
+                  {cardInfo.brand || "Card"} •••• {cardInfo.last4}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  Expires {String(cardInfo.exp_month).padStart(2, "0")}/{cardInfo.exp_year}
+                </p>
+              </div>
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleAddCard}
+              disabled={addingCard}
+              className="text-xs font-sans font-semibold tracking-wider uppercase gap-1.5"
+            >
+              {addingCard ? <Loader2 className="w-3 h-3 animate-spin" /> : <ExternalLink className="w-3 h-3" />}
+              Update Card
+            </Button>
+          </div>
+        ) : (
+          <div className="flex items-center justify-between">
+            <p className="text-sm text-muted-foreground">No card on file. Add a card to make future payments seamless.</p>
+            <Button
+              size="sm"
+              onClick={handleAddCard}
+              disabled={addingCard}
+              className="bg-accent text-accent-foreground hover:bg-accent/90 text-xs font-sans font-semibold tracking-wider uppercase gap-1.5"
+            >
+              {addingCard ? <Loader2 className="w-3 h-3 animate-spin" /> : <CreditCard className="w-3 h-3" />}
+              Add Card
+            </Button>
+          </div>
+        )}
+      </div>
 
       <div className="bg-background border border-border rounded-sm overflow-hidden">
         {loading ? (
