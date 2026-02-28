@@ -4,7 +4,7 @@ import { Helmet } from "react-helmet-async";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
-import { MapPin, Clock, ExternalLink, Download, Loader2, Bell, AlertTriangle, RefreshCw, Info, Paperclip, CalendarDays, Plus, ArrowDown, Check, FileText, Receipt, Printer, CreditCard, Mail } from "lucide-react";
+import { MapPin, Clock, ExternalLink, Download, Loader2, Bell, AlertTriangle, RefreshCw, Info, Paperclip, CalendarDays, Plus, ArrowDown, Check, FileText, Receipt, Printer, CreditCard, Mail, Users, Phone, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { motion } from "framer-motion";
@@ -69,6 +69,18 @@ interface Payment {
   package_type: string | null;
   created_at: string;
   due_date: string | null;
+}
+
+interface TripVendorWithDetails {
+  id: string;
+  vendor_id: string;
+  vendors: {
+    name: string;
+    email: string | null;
+    phone: string | null;
+    category: string | null;
+    vendor_type: string;
+  } | null;
 }
 
 const COMM_TYPE_LABELS: Record<string, string> = {
@@ -222,7 +234,7 @@ const ClientTripDetail = () => {
   const [payments, setPayments] = useState<Payment[]>([]);
   const [generating, setGenerating] = useState(false);
   const [payingInvoiceId, setPayingInvoiceId] = useState<string | null>(null);
-
+  const [tripVendors, setTripVendors] = useState<TripVendorWithDetails[]>([]);
   const countdown = useCountdown(trip?.start_date ?? null);
 
   // Show success toast if returning from add-on checkout
@@ -252,9 +264,13 @@ const ClientTripDetail = () => {
       setTripUpdates((u as TripUpdate[]) || []);
       setTripFiles((f as TripFile[]) || []);
 
-      // Fetch payments for this trip
-      const { data: p } = await supabase.from("payments").select("*").eq("trip_id", tripId).order("created_at", { ascending: false });
+      // Fetch payments and vendors for this trip
+      const [{ data: p }, { data: tv }] = await Promise.all([
+        supabase.from("payments").select("*").eq("trip_id", tripId).order("created_at", { ascending: false }),
+        supabase.from("trip_vendors").select("id, vendor_id, vendors(name, email, phone, category, vendor_type)").eq("trip_id", tripId),
+      ]);
       setPayments((p as Payment[]) || []);
+      setTripVendors((tv as unknown as TripVendorWithDetails[]) || []);
 
       if (itemsData.length > 0) {
         const itemIds = itemsData.map(item => item.id);
@@ -501,6 +517,58 @@ const ClientTripDetail = () => {
             </motion.div>
           )}
 
+          {/* Your Vendors */}
+          {tripVendors.length > 0 && (
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.35 }}
+              className="py-10"
+            >
+              <h2 className="text-xs font-sans font-semibold tracking-[0.25em] uppercase text-accent mb-4 flex items-center gap-2">
+                <Users className="w-4 h-4" /> Your Vendors
+              </h2>
+              <div className="grid gap-3 sm:grid-cols-2">
+                {tripVendors.map((tv) => {
+                  const v = tv.vendors;
+                  if (!v) return null;
+                  const isLocation = v.vendor_type === "location";
+                  return (
+                    <div key={tv.id} className="bg-background border border-border rounded-sm p-5 hover:border-accent/30 transition-colors">
+                      <div className="flex items-center gap-3 mb-3">
+                        <div className={`shrink-0 w-9 h-9 rounded-lg flex items-center justify-center ${isLocation ? 'bg-primary/10' : 'bg-accent/10'}`}>
+                          {isLocation ? <MapPin className="w-4 h-4 text-primary" /> : <User className="w-4 h-4 text-accent" />}
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-sm font-medium text-foreground">{v.name}</p>
+                          <div className="flex items-center gap-1.5 mt-0.5">
+                            <span className={`text-[10px] font-medium px-1.5 py-0.5 rounded-md ${isLocation ? 'bg-primary/10 text-primary' : 'bg-accent/10 text-accent'}`}>
+                              {isLocation ? "Venue" : "Service"}
+                            </span>
+                            {v.category && (
+                              <span className="text-[10px] text-muted-foreground bg-muted/50 px-1.5 py-0.5 rounded-md">{v.category}</span>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                      <div className="space-y-1.5">
+                        {v.email && (
+                          <a href={`mailto:${v.email}`} className="flex items-center gap-2 text-xs text-muted-foreground hover:text-accent transition-colors">
+                            <Mail className="w-3.5 h-3.5 shrink-0" /> {v.email}
+                          </a>
+                        )}
+                        {v.phone && (
+                          <a href={`tel:${v.phone}`} className="flex items-center gap-2 text-xs text-muted-foreground hover:text-accent transition-colors">
+                            <Phone className="w-3.5 h-3.5 shrink-0" /> {v.phone}
+                          </a>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </motion.div>
+          )}
 
           <div id="itinerary" className="pt-10">
             <div className="flex items-center justify-between mb-8">
