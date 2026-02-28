@@ -17,9 +17,8 @@ const Navbar = () => {
   return (
     <nav className="fixed top-0 left-0 right-0 z-50 bg-background/95 backdrop-blur-sm border-b border-border">
       <div className="container mx-auto flex items-center justify-between py-4 px-6">
-        <Link to="/" className="flex items-center gap-2">
-          <img src={logoWhite} alt="Itinerary Assistant" className="h-8 invert dark:invert-0" />
-          <span className="text-xl font-serif font-semibold text-foreground">Itinerary Assistant</span>
+        <Link to="/">
+          <img src={logoWhite} alt="Itinerary Assistant" className="h-10 invert dark:invert-0" />
         </Link>
         <div className="hidden md:flex items-center gap-8">
           {links.map((link) => (

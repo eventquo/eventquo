@@ -77,9 +77,8 @@ const AdminLayout = () => {
           sidebarOpen ? "translate-x-0" : "-translate-x-full"
         } lg:static lg:h-screen`}
       >
-        <div className="p-6 border-b border-navy-light flex items-center justify-center gap-2">
-          <img src={logoWhite} alt="Itinerary Assistant" className="h-8" />
-          <span className="text-lg font-serif font-semibold text-cream">Itinerary Assistant</span>
+        <div className="p-6 border-b border-navy-light flex items-center justify-center">
+          <img src={logoWhite} alt="Itinerary Assistant" className="h-10" />
         </div>
         <nav className="flex-1 py-4 space-y-1 px-3">
           {navItems.map((item) => {
