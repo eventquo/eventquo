@@ -1,7 +1,7 @@
 import { Link, Outlet, useLocation, Navigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import {
-  Users, CalendarCheck, Building2, CreditCard, LogOut, Menu, LayoutDashboard, MessageCircle, UserPlus, Settings,
+  Users, CalendarCheck, Building2, CreditCard, LogOut, Menu, LayoutDashboard, MessageCircle, UserPlus, Settings, FileText,
 } from "lucide-react";
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -13,6 +13,7 @@ const navItems = [
   { to: "/admin/clients", icon: Users, label: "Contacts", notifyKey: "clients" as const },
   { to: "/admin/trips", icon: CalendarCheck, label: "Events" },
   { to: "/admin/vendors", icon: Building2, label: "Vendors" },
+  { to: "/admin/forms", icon: FileText, label: "Forms" },
   { to: "/admin/payments", icon: CreditCard, label: "Payments" },
   { to: "/admin/messages", icon: MessageCircle, label: "Messages", notifyKey: "messages" as const },
 ];
