@@ -1,8 +1,23 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useAuth, PLAN_TIERS, PlanTier } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
-import { CreditCard, CheckCircle2, Loader2, ExternalLink, Crown, Clock } from "lucide-react";
+import { CreditCard, CheckCircle2, Loader2, ExternalLink, Crown, Clock, Download, FileText, Receipt } from "lucide-react";
 import { toast } from "sonner";
+import { format } from "date-fns";
+
+interface StripeInvoice {
+  id: string;
+  number: string | null;
+  status: string;
+  amount_due: number;
+  amount_paid: number;
+  currency: string;
+  created: number;
+  period_start: number;
+  period_end: number;
+  invoice_pdf: string | null;
+  hosted_invoice_url: string | null;
+}
 
 const tiers: { key: PlanTier; name: string; price: number; features: string[]; popular?: boolean }[] = [
   {
@@ -30,6 +45,23 @@ const AdminBilling = () => {
   const { subscription, refreshSubscription } = useAuth();
   const [checkingOut, setCheckingOut] = useState<string | null>(null);
   const [managingPortal, setManagingPortal] = useState(false);
+  const [invoices, setInvoices] = useState<StripeInvoice[]>([]);
+  const [loadingInvoices, setLoadingInvoices] = useState(true);
+
+  useEffect(() => {
+    const fetchInvoices = async () => {
+      try {
+        const { data, error } = await supabase.functions.invoke("list-invoices");
+        if (error) throw error;
+        setInvoices(data?.invoices || []);
+      } catch (e: any) {
+        console.error("Failed to load invoices:", e);
+      } finally {
+        setLoadingInvoices(false);
+      }
+    };
+    fetchInvoices();
+  }, []);
 
   const handleCheckout = async (tierKey: PlanTier) => {
     if (!tierKey) return;
@@ -193,6 +225,84 @@ const AdminBilling = () => {
             </div>
           );
         })}
+      </div>
+
+      {/* Invoices */}
+      <div className="mt-10">
+        <h3 className="text-xs font-sans font-semibold tracking-widest uppercase text-muted-foreground mb-4 flex items-center gap-2">
+          <Receipt className="w-4 h-4 text-accent" /> Invoice History
+        </h3>
+        <div className="bg-background border border-border rounded-sm overflow-hidden">
+          {loadingInvoices ? (
+            <div className="flex items-center gap-2 text-muted-foreground p-6">
+              <Loader2 className="w-4 h-4 animate-spin" /> Loading invoices…
+            </div>
+          ) : invoices.length === 0 ? (
+            <p className="text-sm text-muted-foreground p-6">No invoices found.</p>
+          ) : (
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-border bg-muted/30">
+                  <th className="text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground">Invoice</th>
+                  <th className="text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground">Date</th>
+                  <th className="text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground">Amount</th>
+                  <th className="text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground">Status</th>
+                  <th className="text-right px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground">Download</th>
+                </tr>
+              </thead>
+              <tbody>
+                {invoices.map((inv) => (
+                  <tr key={inv.id} className="border-b border-border last:border-0 hover:bg-muted/20 transition-colors">
+                    <td className="px-4 py-3 font-sans text-foreground">
+                      {inv.number || inv.id.slice(0, 12)}
+                    </td>
+                    <td className="px-4 py-3 text-muted-foreground">
+                      {format(new Date(inv.created * 1000), "MMM d, yyyy")}
+                    </td>
+                    <td className="px-4 py-3 text-foreground font-medium">
+                      ${(inv.amount_paid / 100).toFixed(2)} {inv.currency.toUpperCase()}
+                    </td>
+                    <td className="px-4 py-3">
+                      <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-sans font-bold tracking-widest uppercase ${
+                        inv.status === "paid"
+                          ? "bg-green-100 text-green-700"
+                          : inv.status === "open"
+                          ? "bg-yellow-100 text-yellow-700"
+                          : "bg-muted text-muted-foreground"
+                      }`}>
+                        {inv.status}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3 text-right">
+                      <div className="flex items-center justify-end gap-2">
+                        {inv.invoice_pdf && (
+                          <a
+                            href={inv.invoice_pdf}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 text-xs text-accent hover:text-accent/80 transition-colors"
+                          >
+                            <Download className="w-3.5 h-3.5" /> PDF
+                          </a>
+                        )}
+                        {inv.hosted_invoice_url && (
+                          <a
+                            href={inv.hosted_invoice_url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
+                          >
+                            <ExternalLink className="w-3.5 h-3.5" /> View
+                          </a>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
       </div>
     </div>
   );
