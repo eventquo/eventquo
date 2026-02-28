@@ -51,19 +51,46 @@ Deno.serve(async (req) => {
       .eq("user_id", user.id);
 
     if (existingRoles && existingRoles.length > 0) {
-      // If user is a vendor (invited via vendor invite), don't create org
-      const hasVendorRole = existingRoles.some((r: any) => r.role === "vendor");
-      const hasAdminRole = existingRoles.some((r: any) => r.role === "admin" || r.role === "super_admin");
-      
-      if (hasAdminRole || hasVendorRole) {
-        return new Response(
-          JSON.stringify({ success: true, already_setup: true }),
-          {
-            status: 200,
-            headers: { ...corsHeaders, "Content-Type": "application/json" },
-          }
-        );
+      // User already has a role — don't create another org
+      return new Response(
+        JSON.stringify({ success: true, already_setup: true }),
+        {
+          status: 200,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        }
+      );
+    }
+
+    // Check if this user matches a client record (invited contact)
+    const { data: clientMatch } = await supabase
+      .from("clients")
+      .select("id")
+      .eq("email", user.email);
+
+    if (clientMatch && clientMatch.length > 0) {
+      // Link client records to this user (trigger may have done this, but ensure it)
+      for (const c of clientMatch) {
+        await supabase.from("clients").update({ user_id: user.id }).eq("id", c.id);
       }
+      // Assign client role (no org_id needed for clients)
+      const { data: existingClientRole } = await supabase
+        .from("user_roles")
+        .select("id")
+        .eq("user_id", user.id)
+        .eq("role", "client")
+        .maybeSingle();
+      if (!existingClientRole) {
+        await supabase.from("user_roles").insert({
+          user_id: user.id,
+          role: "client",
+        });
+      }
+      return new Response(
+        JSON.stringify({ success: true, client_setup: true }),
+        {
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        }
+      );
     }
 
     // Check if this user was invited as a vendor (by checking vendors table for matching email)
