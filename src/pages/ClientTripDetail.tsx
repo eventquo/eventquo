@@ -375,12 +375,6 @@ const ClientTripDetail = () => {
               {countdown && countdown.days === 0 && (
                 <p className="text-base font-serif text-[hsl(var(--gold))] italic">✨ {countdown.label}</p>
               )}
-              <a
-                href="#itinerary"
-                className="inline-flex items-center gap-2 px-5 py-2.5 bg-[hsl(var(--gold))] text-[hsl(var(--navy-dark))] font-sans font-semibold text-[11px] tracking-widest uppercase rounded-lg hover:bg-[hsl(var(--gold-light))] transition-colors"
-              >
-                <ArrowDown className="w-3.5 h-3.5" /> View Itinerary
-              </a>
               <Button onClick={downloadPdf} disabled={generating} variant="ghost" size="sm" className="text-white/60 hover:text-white hover:bg-white/10 gap-1.5 text-xs">
                 {generating ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
                 PDF
