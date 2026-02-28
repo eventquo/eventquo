@@ -39,7 +39,7 @@ const SuperAdminLayout = () => {
             <Zap className="w-4 h-4 text-white" />
           </div>
           <div>
-            <span className="text-sm font-semibold text-white tracking-wide">EventFlow</span>
+            <span className="text-sm font-semibold text-white tracking-wide">Itinerary Assistant</span>
             <span className="block text-[10px] uppercase tracking-[0.2em] text-[hsl(210,100%,55%)] font-semibold">
               Platform
             </span>

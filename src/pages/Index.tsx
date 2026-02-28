@@ -25,12 +25,12 @@ const Index = () => {
   return (
     <>
       <Helmet>
-        <title>EventFlow | The CRM Built for Event Planners</title>
+        <title>Itinerary Assistant | The CRM Built for Event Planners</title>
         <meta
           name="description"
-          content="EventFlow is the all-in-one CRM for event planners. Manage clients, events, vendors, invoicing, and more. Start your 14-day free trial today."
+          content="Itinerary Assistant is the all-in-one CRM for event planners. Manage clients, events, vendors, invoicing, and more. Start your 14-day free trial today."
         />
-        <link rel="canonical" href="https://eventflow.app" />
+        <link rel="canonical" href="https://theitineraryassistant.com" />
       </Helmet>
 
       <Navbar />
@@ -50,7 +50,7 @@ const Index = () => {
                 Everything You Need to Run Your Planning Business
               </h2>
               <p className="text-muted-foreground font-sans max-w-2xl mx-auto">
-                Stop juggling spreadsheets, emails, and sticky notes. EventFlow brings it all together.
+                Stop juggling spreadsheets, emails, and sticky notes. Itinerary Assistant brings it all together.
               </p>
             </motion.div>
             <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
@@ -157,7 +157,7 @@ const Index = () => {
               Ready to Streamline Your Planning Business?
             </h2>
             <p className="text-gold-light/80 font-sans mb-8 max-w-xl mx-auto">
-              Join hundreds of event planners who save hours every week with EventFlow.
+              Join hundreds of event planners who save hours every week with Itinerary Assistant.
             </p>
             <Link
               to="/auth"

@@ -78,9 +78,9 @@ const AdminLayout = () => {
       >
         <div className="p-6 border-b border-navy-light flex items-center justify-center gap-2">
           <div className="w-8 h-8 rounded-sm bg-accent flex items-center justify-center">
-            <span className="text-accent-foreground font-serif font-bold text-lg">E</span>
+            <span className="text-accent-foreground font-serif font-bold text-xs">IA</span>
           </div>
-          <span className="text-lg font-serif font-semibold text-cream">EventFlow</span>
+          <span className="text-lg font-serif font-semibold text-cream">Itinerary Assistant</span>
         </div>
         <nav className="flex-1 py-4 space-y-1 px-3">
           {navItems.map((item) => {

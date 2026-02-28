@@ -89,7 +89,7 @@ const Auth = () => {
   return (
     <>
       <Helmet>
-        <title>{mode === "login" ? "Sign In" : mode === "signup" ? "Start Free Trial" : "Sign In"} | EventFlow</title>
+        <title>{mode === "login" ? "Sign In" : mode === "signup" ? "Start Free Trial" : "Sign In"} | Itinerary Assistant</title>
         <meta name="robots" content="noindex" />
       </Helmet>
       <Navbar />
@@ -118,7 +118,7 @@ const Auth = () => {
                 </h1>
                 <p className="text-muted-foreground font-sans text-sm text-center mb-6">
                   {mode === "login"
-                    ? "Sign in to your EventFlow account."
+                    ? "Sign in to your Itinerary Assistant account."
                     : mode === "signup"
                     ? "14 days free. No credit card required."
                     : "Enter your email and we'll send you a link to sign in."}
