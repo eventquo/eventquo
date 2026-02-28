@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Menu, X, User } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
+import logoWhite from "@/assets/logo-white-transparent.png";
 
 const Navbar = () => {
   const [open, setOpen] = useState(false);
@@ -17,9 +18,7 @@ const Navbar = () => {
     <nav className="fixed top-0 left-0 right-0 z-50 bg-background/95 backdrop-blur-sm border-b border-border">
       <div className="container mx-auto flex items-center justify-between py-4 px-6">
         <Link to="/" className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-sm bg-accent flex items-center justify-center">
-            <span className="text-accent-foreground font-serif font-bold text-xs">IA</span>
-          </div>
+          <img src={logoWhite} alt="Itinerary Assistant" className="h-8 invert dark:invert-0" />
           <span className="text-xl font-serif font-semibold text-foreground">Itinerary Assistant</span>
         </Link>
         <div className="hidden md:flex items-center gap-8">

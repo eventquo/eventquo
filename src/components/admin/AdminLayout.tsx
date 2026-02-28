@@ -1,5 +1,6 @@
 import { Link, Outlet, useLocation, Navigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
+import logoWhite from "@/assets/logo-white-transparent.png";
 import {
   Users, CalendarCheck, Building2, CreditCard, LogOut, Menu, LayoutDashboard, MessageCircle, UserPlus, Settings, FileText,
 } from "lucide-react";
@@ -77,9 +78,7 @@ const AdminLayout = () => {
         } lg:static lg:h-screen`}
       >
         <div className="p-6 border-b border-navy-light flex items-center justify-center gap-2">
-          <div className="w-8 h-8 rounded-sm bg-accent flex items-center justify-center">
-            <span className="text-accent-foreground font-serif font-bold text-xs">IA</span>
-          </div>
+          <img src={logoWhite} alt="Itinerary Assistant" className="h-8" />
           <span className="text-lg font-serif font-semibold text-cream">Itinerary Assistant</span>
         </div>
         <nav className="flex-1 py-4 space-y-1 px-3">
