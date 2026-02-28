@@ -14,6 +14,7 @@ import ClientLayout from "./components/client/ClientLayout";
 import ClientEvents from "./pages/client/ClientEvents";
 import ClientInvoices from "./pages/client/ClientInvoices";
 import ClientProfile from "./pages/client/ClientProfile";
+import ClientAgreements from "./pages/client/ClientAgreements";
 import AdminLayout from "./components/admin/AdminLayout";
 import AdminClients from "./pages/admin/AdminClients";
 import AdminClientDetail from "./pages/admin/AdminClientDetail";
@@ -64,6 +65,7 @@ const App = () => (
               <Route path="/portal" element={<ClientLayout />}>
                 <Route index element={<ClientEvents />} />
                 <Route path="invoices" element={<ClientInvoices />} />
+                <Route path="agreements" element={<ClientAgreements />} />
                 <Route path="profile" element={<ClientProfile />} />
                 <Route path="events/:tripId" element={<ClientTripDetail />} />
               </Route>

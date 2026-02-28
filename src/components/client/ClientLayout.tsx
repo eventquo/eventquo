@@ -1,6 +1,6 @@
 import { Link, Outlet, useLocation, Navigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
-import { CalendarCheck, Receipt, LogOut, UserCog, Menu, ChevronUp } from "lucide-react";
+import { CalendarCheck, Receipt, LogOut, UserCog, Menu, ChevronUp, FileText } from "lucide-react";
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -15,6 +15,7 @@ import logoWhite from "@/assets/logo-white-transparent.png";
 const navItems = [
   { to: "/portal", icon: CalendarCheck, label: "My Events", end: true },
   { to: "/portal/invoices", icon: Receipt, label: "My Invoices" },
+  { to: "/portal/agreements", icon: FileText, label: "My Agreements" },
 ];
 
 const ClientLayout = () => {
