@@ -2,8 +2,11 @@ import { Link, Outlet, useLocation, Navigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import logoWhite from "@/assets/logo-white-transparent.png";
 import {
-  Users, CalendarCheck, Building2, CreditCard, LogOut, Menu, LayoutDashboard, MessageCircle, UserPlus, Settings, FileText,
+  Users, CalendarCheck, Building2, CreditCard, LogOut, Menu, LayoutDashboard, MessageCircle, UserPlus, Settings, FileText, ChevronUp,
 } from "lucide-react";
+import {
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -120,37 +123,40 @@ const AdminLayout = () => {
             );
           })}
         </nav>
-        <div className="p-3 border-t border-navy-light space-y-3">
-          <div className="flex items-center gap-3 px-4 py-2">
-            <Avatar className="h-8 w-8">
-              <AvatarFallback className="bg-accent/20 text-accent text-xs font-semibold">
-                {(profileName || profileEmail || "?").charAt(0).toUpperCase()}
-              </AvatarFallback>
-            </Avatar>
-            <div className="min-w-0 flex-1">
-              {profileName && (
-                <p className="text-sm font-medium text-primary-foreground truncate">{profileName}</p>
-              )}
-              <p className="text-xs text-primary-foreground/50 truncate">{profileEmail}</p>
-            </div>
-          </div>
-          <Link
-            to="/admin/settings"
-            onClick={() => setSidebarOpen(false)}
-            className={`flex items-center gap-3 px-4 py-2.5 rounded-sm text-sm font-sans transition-colors ${
-              location.pathname.startsWith("/admin/settings") || location.pathname === "/admin/billing" || location.pathname === "/admin/profile"
-                ? "bg-navy-light text-accent"
-                : "text-primary-foreground/70 hover:bg-navy-light hover:text-primary-foreground"
-            }`}
-          >
-            <Settings className="w-4 h-4" /> Settings
-          </Link>
-          <button
-            onClick={signOut}
-            className="flex items-center gap-3 px-4 py-2.5 rounded-sm text-sm font-sans text-primary-foreground/70 hover:bg-navy-light hover:text-primary-foreground transition-colors w-full"
-          >
-            <LogOut className="w-4 h-4" /> Sign Out
-          </button>
+        <div className="p-3 border-t border-navy-light">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button className="flex items-center gap-3 px-4 py-2.5 w-full rounded-sm text-sm font-sans text-primary-foreground/70 hover:bg-navy-light hover:text-primary-foreground transition-colors">
+                <Avatar className="h-8 w-8">
+                  <AvatarFallback className="bg-accent/20 text-accent text-xs font-semibold">
+                    {(profileName || profileEmail || "?").charAt(0).toUpperCase()}
+                  </AvatarFallback>
+                </Avatar>
+                <div className="min-w-0 flex-1 text-left">
+                  {profileName && (
+                    <p className="text-sm font-medium text-primary-foreground truncate">{profileName}</p>
+                  )}
+                  <p className="text-xs text-primary-foreground/50 truncate">{profileEmail}</p>
+                </div>
+                <ChevronUp className="w-4 h-4 shrink-0" />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent side="top" align="start" className="w-56">
+              <DropdownMenuItem asChild>
+                <Link to="/admin/settings" onClick={() => setSidebarOpen(false)}>
+                  <Settings className="w-4 h-4 mr-2" /> Settings
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild>
+                <Link to="/admin/billing" onClick={() => setSidebarOpen(false)}>
+                  <CreditCard className="w-4 h-4 mr-2" /> Billing
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={signOut}>
+                <LogOut className="w-4 h-4 mr-2" /> Sign Out
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </aside>
 
