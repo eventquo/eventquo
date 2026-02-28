@@ -14,6 +14,41 @@ export type Database = {
   }
   public: {
     Tables: {
+      admin_invites: {
+        Row: {
+          created_at: string
+          email: string
+          id: string
+          invited_by: string
+          org_id: string
+          status: string
+        }
+        Insert: {
+          created_at?: string
+          email: string
+          id?: string
+          invited_by: string
+          org_id: string
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          id?: string
+          invited_by?: string
+          org_id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "admin_invites_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       block_events: {
         Row: {
           block_id: string
@@ -155,6 +190,7 @@ export type Database = {
           created_at: string
           email: string | null
           first_name: string
+          has_portal_access: boolean
           id: string
           is_read: boolean
           last_name: string
@@ -172,6 +208,7 @@ export type Database = {
           created_at?: string
           email?: string | null
           first_name: string
+          has_portal_access?: boolean
           id?: string
           is_read?: boolean
           last_name: string
@@ -189,6 +226,7 @@ export type Database = {
           created_at?: string
           email?: string | null
           first_name?: string
+          has_portal_access?: boolean
           id?: string
           is_read?: boolean
           last_name?: string
@@ -663,6 +701,7 @@ export type Database = {
           name: string
           owner_id: string
           plan: string
+          slug: string
           social_facebook: string | null
           social_instagram: string | null
           social_tiktok: string | null
@@ -684,6 +723,7 @@ export type Database = {
           name: string
           owner_id: string
           plan?: string
+          slug?: string
           social_facebook?: string | null
           social_instagram?: string | null
           social_tiktok?: string | null
@@ -705,6 +745,7 @@ export type Database = {
           name?: string
           owner_id?: string
           plan?: string
+          slug?: string
           social_facebook?: string | null
           social_instagram?: string | null
           social_tiktok?: string | null
@@ -1247,6 +1288,7 @@ export type Database = {
           created_at: string
           email: string | null
           google_rating: number | null
+          has_portal_access: boolean
           hours: string | null
           id: string
           latitude: number | null
@@ -1266,6 +1308,7 @@ export type Database = {
           created_at?: string
           email?: string | null
           google_rating?: number | null
+          has_portal_access?: boolean
           hours?: string | null
           id?: string
           latitude?: number | null
@@ -1285,6 +1328,7 @@ export type Database = {
           created_at?: string
           email?: string | null
           google_rating?: number | null
+          has_portal_access?: boolean
           hours?: string | null
           id?: string
           latitude?: number | null

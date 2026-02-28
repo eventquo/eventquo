@@ -32,11 +32,9 @@ const Dashboard = () => {
         const { error } = await supabase.functions.invoke("setup-account", {
           body: { org_name: undefined },
         });
-        // "Account already set up" is not a real error — ignore it
         if (error && !error.message?.includes("already set up")) {
           console.error("Setup account failed:", error);
         }
-        // Refresh role after setup
         await refreshRole();
       } catch (e) {
         console.error("Setup account failed:", e);
@@ -45,6 +43,23 @@ const Dashboard = () => {
     };
     runSetup();
   }, [user, loading, role]);
+
+  // Check portal access for clients
+  useEffect(() => {
+    if (!user || role !== "client") return;
+    const checkAccess = async () => {
+      const { data } = await supabase
+        .from("clients")
+        .select("has_portal_access")
+        .eq("user_id", user.id)
+        .maybeSingle();
+      if (data && !(data as any).has_portal_access) {
+        // Client doesn't have portal access — sign them out
+        await supabase.auth.signOut();
+      }
+    };
+    checkAccess();
+  }, [user, role]);
 
   useEffect(() => {
     if (!user) return;

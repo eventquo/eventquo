@@ -93,6 +93,34 @@ Deno.serve(async (req) => {
       );
     }
 
+    // Check if this user was invited as an admin (team invite)
+    const { data: adminInvite } = await supabase
+      .from("admin_invites")
+      .select("id, org_id")
+      .eq("email", user.email)
+      .eq("status", "pending")
+      .maybeSingle();
+
+    if (adminInvite) {
+      // Accept the invite — assign admin role with the inviting org
+      await supabase.from("user_roles").insert({
+        user_id: user.id,
+        role: "admin",
+        org_id: adminInvite.org_id,
+      });
+      // Mark invite as accepted
+      await supabase
+        .from("admin_invites")
+        .update({ status: "accepted" })
+        .eq("id", adminInvite.id);
+      return new Response(
+        JSON.stringify({ success: true, admin_invite_accepted: true }),
+        {
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        }
+      );
+    }
+
     // Check if this user was invited as a vendor (by checking vendors table for matching email)
     const { data: vendorMatch } = await supabase
       .from("vendors")
@@ -118,12 +146,23 @@ Deno.serve(async (req) => {
       );
     }
 
-    // Create organization
+    // Generate a URL-safe slug from org name
+    const rawName = org_name || `${user.email?.split("@")[0]}`;
+    const slug = rawName
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "")
+      || "org";
+    // Ensure uniqueness by appending random suffix
+    const uniqueSlug = `${slug}-${crypto.randomUUID().slice(0, 4)}`;
+
+    // Create organization with slug
     const { data: org, error: orgError } = await supabase
       .from("organizations")
       .insert({
         name: org_name || `${user.email}'s Organization`,
         owner_id: user.id,
+        slug: uniqueSlug,
       })
       .select("id")
       .single();
