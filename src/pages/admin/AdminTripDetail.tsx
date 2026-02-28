@@ -75,6 +75,7 @@ const AdminTripDetail = () => {
   const [vendors, setVendors] = useState<Vendor[]>([]);
   const [showEditTrip, setShowEditTrip] = useState(false);
   const [tripForm, setTripForm] = useState({ name: "", destination: "", start_date: "", end_date: "", package_type: "", notes: "", budget: "", client_id: "" });
+  const [isMultiDay, setIsMultiDay] = useState(false);
   const [allClients, setAllClients] = useState<{ id: string; first_name: string; last_name: string }[]>([]);
 
 
@@ -302,6 +303,9 @@ const AdminTripDetail = () => {
       budget: trip.budget?.toString() || "",
       client_id: trip.client_id,
     });
+    // Determine if multi-day based on existing dates
+    const isMulti = !!(trip.start_date && trip.end_date && trip.start_date !== trip.end_date);
+    setIsMultiDay(isMulti);
     setShowEditTrip(true);
   };
 
@@ -313,7 +317,7 @@ const AdminTripDetail = () => {
       name: tripForm.name.trim(),
       destination: tripForm.destination.trim() || null,
       start_date: tripForm.start_date || null,
-      end_date: tripForm.end_date || null,
+      end_date: isMultiDay ? (tripForm.end_date || null) : (tripForm.start_date || null),
       package_type: tripForm.package_type || null,
       notes: tripForm.notes.trim() || null,
       budget: tripForm.budget ? parseFloat(tripForm.budget) : null,
@@ -1020,15 +1024,39 @@ const AdminTripDetail = () => {
             </div>
             <Input placeholder="Trip name" required value={tripForm.name} onChange={(e) => setTripForm({ ...tripForm, name: e.target.value })} />
             <Input placeholder="Destination" value={tripForm.destination} onChange={(e) => setTripForm({ ...tripForm, destination: e.target.value })} />
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="text-xs font-sans text-muted-foreground mb-1 block">Start Date</label>
-                <Input type="date" value={tripForm.start_date} max={tripForm.end_date || undefined} onChange={(e) => setTripForm({ ...tripForm, start_date: e.target.value })} />
+
+            {/* One Day / Multi Day Toggle */}
+            <div>
+              <label className="text-xs font-sans text-muted-foreground mb-2 block">Event Duration</label>
+              <div className="flex rounded-md border border-border overflow-hidden">
+                <button
+                  type="button"
+                  onClick={() => { setIsMultiDay(false); setTripForm(f => ({ ...f, end_date: f.start_date })); }}
+                  className={`flex-1 px-3 py-2 text-sm font-medium transition-colors ${!isMultiDay ? "bg-accent text-accent-foreground" : "bg-background text-muted-foreground hover:bg-muted"}`}
+                >
+                  One Day
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsMultiDay(true)}
+                  className={`flex-1 px-3 py-2 text-sm font-medium transition-colors ${isMultiDay ? "bg-accent text-accent-foreground" : "bg-background text-muted-foreground hover:bg-muted"}`}
+                >
+                  Multi-Day
+                </button>
               </div>
+            </div>
+
+            <div className={isMultiDay ? "grid grid-cols-2 gap-3" : ""}>
               <div>
-                <label className="text-xs font-sans text-muted-foreground mb-1 block">End Date</label>
-                <Input type="date" value={tripForm.end_date} min={tripForm.start_date || undefined} onChange={(e) => setTripForm({ ...tripForm, end_date: e.target.value })} />
+                <label className="text-xs font-sans text-muted-foreground mb-1 block">{isMultiDay ? "Start Date" : "Event Date"}</label>
+                <Input type="date" value={tripForm.start_date} max={isMultiDay ? (tripForm.end_date || undefined) : undefined} onChange={(e) => setTripForm({ ...tripForm, start_date: e.target.value, ...(!isMultiDay ? { end_date: e.target.value } : {}) })} />
               </div>
+              {isMultiDay && (
+                <div>
+                  <label className="text-xs font-sans text-muted-foreground mb-1 block">End Date</label>
+                  <Input type="date" value={tripForm.end_date} min={tripForm.start_date || undefined} onChange={(e) => setTripForm({ ...tripForm, end_date: e.target.value })} />
+                </div>
+              )}
             </div>
             <Textarea placeholder="Notes" value={tripForm.notes} onChange={(e) => setTripForm({ ...tripForm, notes: e.target.value })} rows={3} />
             <div>

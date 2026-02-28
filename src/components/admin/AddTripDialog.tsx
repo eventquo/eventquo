@@ -21,6 +21,7 @@ interface Props {
 
 const AddTripDialog = ({ open, onOpenChange, clientId, onCreated }: Props) => {
   const [form, setForm] = useState({ name: "", destination: "", start_date: "", end_date: "", package_type: "" });
+  const [isMultiDay, setIsMultiDay] = useState(false);
   const [saving, setSaving] = useState(false);
   const [clients, setClients] = useState<Client[]>([]);
   const [selectedClients, setSelectedClients] = useState<Client[]>([]);
@@ -51,6 +52,7 @@ const AddTripDialog = ({ open, onOpenChange, clientId, onCreated }: Props) => {
 
   const resetForm = () => {
     setForm({ name: "", destination: "", start_date: "", end_date: "", package_type: "" });
+    setIsMultiDay(false);
     setSelectedClients([]);
     setClientSearch("");
     setShowDropdown(false);
@@ -69,7 +71,7 @@ const AddTripDialog = ({ open, onOpenChange, clientId, onCreated }: Props) => {
       name: form.name.trim(),
       destination: form.destination.trim() || null,
       start_date: form.start_date || null,
-      end_date: form.end_date || null,
+      end_date: isMultiDay ? (form.end_date || null) : (form.start_date || null),
       package_type: form.package_type || null,
       status: "draft" as any,
     }).select("id").single();
@@ -119,15 +121,39 @@ const AddTripDialog = ({ open, onOpenChange, clientId, onCreated }: Props) => {
         <form onSubmit={handleSubmit} className="space-y-4">
           <Input placeholder="Event name" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
           <Input placeholder="Location / Venue" value={form.destination} onChange={(e) => setForm({ ...form, destination: e.target.value })} />
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="text-xs font-sans text-muted-foreground mb-1 block">Start Date</label>
-              <Input type="date" value={form.start_date} max={form.end_date || undefined} onChange={(e) => setForm({ ...form, start_date: e.target.value })} />
+
+          {/* One Day / Multi Day Toggle */}
+          <div>
+            <label className="text-xs font-sans text-muted-foreground mb-2 block">Event Duration</label>
+            <div className="flex rounded-md border border-border overflow-hidden">
+              <button
+                type="button"
+                onClick={() => { setIsMultiDay(false); setForm(f => ({ ...f, end_date: f.start_date })); }}
+                className={`flex-1 px-3 py-2 text-sm font-medium transition-colors ${!isMultiDay ? "bg-accent text-accent-foreground" : "bg-background text-muted-foreground hover:bg-muted"}`}
+              >
+                One Day
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsMultiDay(true)}
+                className={`flex-1 px-3 py-2 text-sm font-medium transition-colors ${isMultiDay ? "bg-accent text-accent-foreground" : "bg-background text-muted-foreground hover:bg-muted"}`}
+              >
+                Multi-Day
+              </button>
             </div>
+          </div>
+
+          <div className={isMultiDay ? "grid grid-cols-2 gap-3" : ""}>
             <div>
-              <label className="text-xs font-sans text-muted-foreground mb-1 block">End Date</label>
-              <Input type="date" value={form.end_date} min={form.start_date || undefined} onChange={(e) => setForm({ ...form, end_date: e.target.value })} />
+              <label className="text-xs font-sans text-muted-foreground mb-1 block">{isMultiDay ? "Start Date" : "Event Date"}</label>
+              <Input type="date" value={form.start_date} max={isMultiDay ? (form.end_date || undefined) : undefined} onChange={(e) => setForm({ ...form, start_date: e.target.value, ...(!isMultiDay ? { end_date: e.target.value } : {}) })} />
             </div>
+            {isMultiDay && (
+              <div>
+                <label className="text-xs font-sans text-muted-foreground mb-1 block">End Date</label>
+                <Input type="date" value={form.end_date} min={form.start_date || undefined} onChange={(e) => setForm({ ...form, end_date: e.target.value })} />
+              </div>
+            )}
           </div>
 
           {/* Multi-contact selector */}
