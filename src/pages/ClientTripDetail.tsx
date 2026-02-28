@@ -541,6 +541,7 @@ const ClientTripDetail = () => {
 
             {/* ── Sidebar ── */}
             <aside className="space-y-4">
+              <h2 className="text-lg font-serif font-semibold text-foreground">At a Glance</h2>
 
               {/* Vendors */}
               {tripVendors.length > 0 && (
