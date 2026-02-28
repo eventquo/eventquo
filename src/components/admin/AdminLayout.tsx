@@ -8,6 +8,7 @@ import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import TrialBanner from "@/components/admin/TrialBanner";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 
 const navItems = [
   { to: "/admin", icon: LayoutDashboard, label: "Dashboard", end: true },
@@ -20,11 +21,25 @@ const navItems = [
 ];
 
 const AdminLayout = () => {
-  const { role, loading, signOut } = useAuth();
+  const { role, loading, signOut, user } = useAuth();
   const location = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [hasUnreadClients, setHasUnreadClients] = useState(false);
   const [hasUnreadMessages, setHasUnreadMessages] = useState(false);
+  const [profileName, setProfileName] = useState<string | null>(null);
+  const [profileEmail, setProfileEmail] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!user) return;
+    supabase.from("profiles").select("full_name, first_name, last_name, email").eq("id", user.id).single().then(({ data }) => {
+      if (data) {
+        setProfileName(data.full_name || [data.first_name, data.last_name].filter(Boolean).join(" ") || null);
+        setProfileEmail(data.email || user.email || null);
+      } else {
+        setProfileEmail(user.email || null);
+      }
+    });
+  }, [user]);
 
   useEffect(() => {
     const checkUnreadClients = async () => {
@@ -105,7 +120,20 @@ const AdminLayout = () => {
             );
           })}
         </nav>
-        <div className="p-3 border-t border-navy-light space-y-1">
+        <div className="p-3 border-t border-navy-light space-y-3">
+          <div className="flex items-center gap-3 px-4 py-2">
+            <Avatar className="h-8 w-8">
+              <AvatarFallback className="bg-accent/20 text-accent text-xs font-semibold">
+                {(profileName || profileEmail || "?").charAt(0).toUpperCase()}
+              </AvatarFallback>
+            </Avatar>
+            <div className="min-w-0 flex-1">
+              {profileName && (
+                <p className="text-sm font-medium text-primary-foreground truncate">{profileName}</p>
+              )}
+              <p className="text-xs text-primary-foreground/50 truncate">{profileEmail}</p>
+            </div>
+          </div>
           <Link
             to="/admin/settings"
             onClick={() => setSidebarOpen(false)}
