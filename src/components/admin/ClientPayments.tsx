@@ -65,18 +65,53 @@ const ClientPayments = ({ clientId }: { clientId: string }) => {
 
   const fetchPayments = async () => {
     setLoading(true);
-    const { data } = await supabase
+    // Direct payments
+    const { data: directPayments } = await supabase
       .from("payments")
       .select("id, amount, currency, status, package_type, stripe_session_id, created_at, trip_id, trips(name)")
       .eq("client_id", clientId)
       .order("created_at", { ascending: false });
-    setPayments((data as any[]) || []);
+
+    // Payments for trips this client is linked to via trip_clients
+    const { data: linkedRows } = await supabase
+      .from("trip_clients")
+      .select("trip_id")
+      .eq("client_id", clientId);
+    const linkedTripIds = (linkedRows || []).map(r => r.trip_id);
+
+    let linkedPayments: any[] = [];
+    if (linkedTripIds.length > 0) {
+      const { data } = await supabase
+        .from("payments")
+        .select("id, amount, currency, status, package_type, stripe_session_id, created_at, trip_id, trips(name)")
+        .in("trip_id", linkedTripIds)
+        .neq("client_id", clientId)
+        .order("created_at", { ascending: false });
+      linkedPayments = (data as any[]) || [];
+    }
+
+    // Combine and deduplicate
+    const all = [...(directPayments || []), ...linkedPayments];
+    const seen = new Set<string>();
+    const unique = all.filter(p => { if (seen.has(p.id)) return false; seen.add(p.id); return true; });
+    setPayments(unique);
     setLoading(false);
   };
 
   const fetchTrips = async () => {
-    const { data } = await supabase.from("trips").select("id, name").eq("client_id", clientId).order("start_date", { ascending: false });
-    setTrips((data as TripOption[]) || []);
+    // Primary trips
+    const { data: primaryTrips } = await supabase.from("trips").select("id, name").eq("client_id", clientId).order("start_date", { ascending: false });
+    // Secondary trips via trip_clients
+    const { data: linkedRows } = await supabase.from("trip_clients").select("trip_id").eq("client_id", clientId);
+    const linkedTripIds = (linkedRows || []).map(r => r.trip_id);
+    const primaryIds = new Set((primaryTrips || []).map(t => t.id));
+    const secondaryIds = linkedTripIds.filter(id => !primaryIds.has(id));
+    let secondaryTrips: TripOption[] = [];
+    if (secondaryIds.length > 0) {
+      const { data } = await supabase.from("trips").select("id, name").in("id", secondaryIds);
+      secondaryTrips = (data as TripOption[]) || [];
+    }
+    setTrips([...(primaryTrips as TripOption[] || []), ...secondaryTrips]);
   };
 
   const fetchCardInfo = async () => {
