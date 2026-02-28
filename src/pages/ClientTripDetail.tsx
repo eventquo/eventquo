@@ -414,14 +414,6 @@ const ClientTripDetail = () => {
               >
                 <ArrowDown className="w-4 h-4" /> View My Itinerary
               </a>
-              <AddOnsDialog
-                tripId={tripId!}
-                trigger={
-                  <button className="inline-flex items-center gap-2 px-6 py-3 bg-white/10 backdrop-blur-sm border border-white/30 text-white font-sans font-semibold text-xs tracking-widest uppercase rounded-sm hover:bg-white/20 transition-colors">
-                    <Plus className="w-4 h-4" /> Add-ons
-                  </button>
-                }
-              />
               <Button
                 onClick={downloadPdf}
                 disabled={generating}
@@ -509,160 +501,6 @@ const ClientTripDetail = () => {
             </motion.div>
           )}
 
-          {/* Invoices */}
-          {payments.length > 0 && (
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.35 }}
-              className="py-10"
-            >
-              <h2 className="text-xs font-sans font-semibold tracking-[0.25em] uppercase text-accent mb-4 flex items-center gap-2">
-                <Receipt className="w-4 h-4" /> Invoices
-              </h2>
-              <div className="space-y-2">
-                {payments.map((payment) => {
-                  const statusColors: Record<string, string> = {
-                    paid: "bg-green-100 text-green-800",
-                    pending: "bg-amber-100 text-amber-800",
-                    refunded: "bg-muted text-muted-foreground",
-                    failed: "bg-destructive/10 text-destructive",
-                  };
-                  const statusClass = statusColors[payment.status] || statusColors.pending;
-                  const formattedAmount = new Intl.NumberFormat("en-CA", { style: "currency", currency: payment.currency.toUpperCase() }).format(payment.amount);
-
-                  const printInvoice = () => {
-                    const printWindow = window.open("", "_blank");
-                    if (!printWindow) return;
-                    printWindow.document.write(`
-                      <!DOCTYPE html>
-                      <html><head><title>Invoice</title>
-                      <style>
-                        body { font-family: Georgia, serif; max-width: 600px; margin: 40px auto; padding: 20px; color: #1a2238; }
-                        .header { text-align: center; border-bottom: 2px solid #c9a96e; padding-bottom: 20px; margin-bottom: 30px; }
-                        .header h1 { font-size: 11px; letter-spacing: 4px; text-transform: uppercase; color: #c9a96e; margin: 0; }
-                        .header p { font-size: 24px; margin: 10px 0 0; }
-                        .detail { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #eee; font-size: 14px; }
-                        .label { color: #888; text-transform: uppercase; font-size: 10px; letter-spacing: 2px; font-family: sans-serif; }
-                        .amount { font-size: 28px; text-align: center; margin: 30px 0; }
-                        .footer { text-align: center; margin-top: 40px; font-size: 11px; color: #888; }
-                        @media print { body { margin: 0; } }
-                      </style></head><body>
-                        <div class="header">
-                          <h1>The Itinerary Assistant</h1>
-                          <p>Invoice</p>
-                        </div>
-                        <div class="detail"><span class="label">Date</span><span>${new Date(payment.created_at).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}</span></div>
-                        ${payment.package_type ? `<div class="detail"><span class="label">Description</span><span>${payment.package_type}</span></div>` : ""}
-                        <div class="detail"><span class="label">Status</span><span>${payment.status.charAt(0).toUpperCase() + payment.status.slice(1)}</span></div>
-                        <div class="amount"><strong>${formattedAmount}</strong></div>
-                        ${trip ? `<div class="detail"><span class="label">Trip</span><span>${trip.name}</span></div>` : ""}
-                        <div class="footer">
-                          <p>Thoughtfully planned. Locally curated. Stress-free.</p>
-                          <p>© ${new Date().getFullYear()} The Itinerary Assistant · Okanagan, BC</p>
-                        </div>
-                      </body></html>
-                    `);
-                    printWindow.document.close();
-                    setTimeout(() => printWindow.print(), 300);
-                  };
-
-                  return (
-                    <div
-                      key={payment.id}
-                      className="bg-background border border-border rounded-sm p-4 group"
-                    >
-                      <div className="flex items-center gap-3">
-                        <Receipt className="w-5 h-5 text-accent shrink-0" />
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <p className="text-sm font-sans font-medium text-foreground">
-                              {formattedAmount}
-                            </p>
-                            <span className={`text-[10px] font-sans font-bold tracking-widest uppercase px-2 py-0.5 rounded-full ${statusClass}`}>
-                              {payment.status}
-                            </span>
-                          </div>
-                          <p className="text-xs text-muted-foreground">
-                            {payment.package_type && `${payment.package_type} · `}
-                            {new Date(payment.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
-                            {payment.due_date && ` · Due ${new Date(payment.due_date + "T00:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}`}
-                          </p>
-                        </div>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={printInvoice}
-                          className="text-muted-foreground hover:text-accent gap-1.5"
-                        >
-                          <Printer className="w-4 h-4" /> Print
-                        </Button>
-                      </div>
-
-                      {/* Payment options for pending invoices */}
-                      {payment.status === "pending" && (
-                        <div className="mt-3 pt-3 border-t border-border">
-                          <p className="text-xs font-sans font-semibold tracking-widest uppercase text-muted-foreground mb-2">Pay This Invoice</p>
-                          <div className="flex flex-col sm:flex-row gap-2">
-                            <Button
-                              size="sm"
-                              className="gap-2 flex-1"
-                              disabled={payingInvoiceId === payment.id}
-                              onClick={async () => {
-                                setPayingInvoiceId(payment.id);
-                                try {
-                                  const { data, error } = await supabase.functions.invoke("pay-invoice", {
-                                    body: { payment_id: payment.id },
-                                  });
-                                  if (error) throw error;
-                                  if (data?.url) window.location.href = data.url;
-                                } catch (e: any) {
-                                  console.error("Pay invoice error:", e);
-                                  toast.error("Failed to start payment. Please try again.");
-                                }
-                                setPayingInvoiceId(null);
-                              }}
-                            >
-                              {payingInvoiceId === payment.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <CreditCard className="w-4 h-4" />}
-                              Pay with Card
-                            </Button>
-                            <Dialog>
-                              <DialogTrigger asChild>
-                                <Button variant="outline" size="sm" className="gap-2 flex-1">
-                                  <Mail className="w-4 h-4" /> Pay by e-Transfer
-                                </Button>
-                              </DialogTrigger>
-                              <DialogContent className="sm:max-w-md">
-                                <DialogHeader>
-                                  <DialogTitle className="font-serif">Pay by Interac e-Transfer</DialogTitle>
-                                </DialogHeader>
-                                <div className="space-y-4 py-2">
-                                  <p className="text-sm text-muted-foreground">
-                                    Send an Interac e-Transfer for <strong className="text-foreground">{formattedAmount}</strong> to:
-                                  </p>
-                                  <div className="bg-muted rounded-sm p-4 text-center">
-                                    <p className="text-xs font-sans font-semibold tracking-widest uppercase text-muted-foreground mb-1">Email</p>
-                                    <p className="text-lg font-sans font-medium text-foreground select-all">itineraryassistant@gmail.com</p>
-                                  </div>
-                                  <div className="text-xs text-muted-foreground space-y-1.5">
-                                    <p>📌 Please include your <strong>name</strong> and <strong>invoice reference</strong> in the e-Transfer message:</p>
-                                    <div className="bg-muted rounded-sm px-3 py-2 font-mono text-foreground select-all">
-                                      INV-{payment.id.slice(0, 8).toUpperCase()}
-                                    </div>
-                                    <p>Your invoice will be marked as paid once we confirm receipt of your e-Transfer.</p>
-                                  </div>
-                                </div>
-                              </DialogContent>
-                            </Dialog>
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            </motion.div>
-          )}
 
           <div id="itinerary" className="pt-10">
             <div className="flex items-center justify-between mb-8">
@@ -814,21 +652,6 @@ const ClientTripDetail = () => {
             )}
           </div>
 
-          {/* Bottom CTA */}
-          <div className="mt-16 text-center">
-            <div className="bg-primary rounded-sm p-10">
-              <h3 className="text-2xl font-serif font-medium text-primary-foreground mb-2">Want to enhance your trip?</h3>
-              <p className="text-sm text-primary-foreground/70 font-sans mb-6">Add accommodation sourcing, transportation, or upgrade your package.</p>
-              <AddOnsDialog
-                tripId={tripId!}
-                trigger={
-                  <button className="inline-flex items-center gap-2 px-8 py-3 bg-[hsl(var(--gold))] text-[hsl(var(--navy-dark))] font-sans font-semibold text-xs tracking-widest uppercase rounded-sm hover:bg-[hsl(var(--gold-light))] transition-colors">
-                    <Plus className="w-4 h-4" /> Add-ons
-                  </button>
-                }
-              />
-            </div>
-          </div>
         </div>
       </main>
     </>
