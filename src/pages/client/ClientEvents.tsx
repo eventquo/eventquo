@@ -92,7 +92,7 @@ const ClientEvents = () => {
                       <p className="text-sm text-muted-foreground flex items-center gap-1 mt-1">
                         <Calendar className="w-3 h-3" />{" "}
                         {new Date(event.start_date + "T00:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
-                        {event.end_date
+                        {event.end_date && event.end_date !== event.start_date
                           ? ` — ${new Date(event.end_date + "T00:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}`
                           : ""}
                       </p>
