@@ -18,9 +18,9 @@ const Navbar = () => {
       <div className="container mx-auto flex items-center justify-between py-4 px-6">
         <Link to="/" className="flex items-center gap-2">
           <div className="w-8 h-8 rounded-sm bg-accent flex items-center justify-center">
-            <span className="text-accent-foreground font-serif font-bold text-lg">E</span>
+            <span className="text-accent-foreground font-serif font-bold text-xs">IA</span>
           </div>
-          <span className="text-xl font-serif font-semibold text-foreground">EventFlow</span>
+          <span className="text-xl font-serif font-semibold text-foreground">Itinerary Assistant</span>
         </Link>
         <div className="hidden md:flex items-center gap-8">
           {links.map((link) => (

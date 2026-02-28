@@ -145,7 +145,7 @@ const WidgetConfigurator = () => {
   const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
   const supabaseKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 
-  const embedCode = `<!-- EventFlow Chat Widget -->
+  const embedCode = `<!-- Itinerary Assistant Chat Widget -->
 <script>
 (function() {
   var cfg = {
@@ -162,7 +162,7 @@ const WidgetConfigurator = () => {
   var s = document.createElement('script');
   s.src = '${window.location.origin}/widget.js';
   s.async = true;
-  s.onload = function() { if(window.EventFlowWidget) window.EventFlowWidget.init(cfg); };
+  s.onload = function() { if(window.ItineraryAssistantWidget) window.ItineraryAssistantWidget.init(cfg); };
   document.body.appendChild(s);
 })();
 </script>`;

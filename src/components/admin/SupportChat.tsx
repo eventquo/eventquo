@@ -107,7 +107,7 @@ const SupportChat = () => {
         </div>
         <div>
           <p className="text-sm font-sans font-semibold text-foreground">Platform Support</p>
-          <p className="text-xs text-muted-foreground">Chat with the EventFlow team</p>
+          <p className="text-xs text-muted-foreground">Chat with the Itinerary Assistant team</p>
         </div>
       </div>
 
