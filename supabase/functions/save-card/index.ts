@@ -26,7 +26,7 @@ serve(async (req) => {
   }
 
   try {
-    const { client_id } = await req.json();
+    const { client_id, return_url } = await req.json();
     if (!client_id) throw new Error("client_id is required");
 
     const supabaseAdmin = createClient(
@@ -70,13 +70,15 @@ serve(async (req) => {
     }
 
     const origin = req.headers.get("origin") || "https://itineraryassistant.lovable.app";
+    const successUrl = return_url ? `${return_url}${return_url.includes('?') ? '&' : '?'}card_saved=true` : `${origin}/admin/clients/${client_id}?card_saved=true`;
+    const cancelUrl = return_url || `${origin}/admin/clients/${client_id}`;
 
     const session = await stripe.checkout.sessions.create({
       customer: customerId,
       mode: "setup",
       payment_method_types: ["card"],
-      success_url: `${origin}/admin/clients/${client_id}?card_saved=true`,
-      cancel_url: `${origin}/admin/clients/${client_id}`,
+      success_url: successUrl,
+      cancel_url: cancelUrl,
     });
 
     return new Response(JSON.stringify({ url: session.url }), {
