@@ -333,7 +333,7 @@ const ClientTripDetail = () => {
         <meta name="robots" content="noindex" />
       </Helmet>
       {/* Hero Section */}
-      <section className="relative h-[70vh] min-h-[500px] flex items-end overflow-hidden">
+      <section className="relative h-[70vh] min-h-[500px] flex items-end overflow-hidden -m-3 sm:-m-6 lg:-m-8 mb-0">
         <div
           className="absolute inset-0 bg-cover bg-center"
           style={{ backgroundImage: `url(${trip.cover_photo_url || tripHeroBg})` }}
