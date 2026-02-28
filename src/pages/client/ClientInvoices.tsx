@@ -27,27 +27,31 @@ const ClientInvoices = () => {
   useEffect(() => {
     if (!user) return;
     const fetchPayments = async () => {
-      const { data: client } = await supabase
+      // Get ALL client records for this user (there may be multiple across orgs)
+      const { data: clientRecords } = await supabase
         .from("clients")
         .select("id")
-        .eq("user_id", user.id)
-        .maybeSingle();
+        .eq("user_id", user.id);
 
-      if (!client) {
+      if (!clientRecords || clientRecords.length === 0) {
         setLoading(false);
         return;
       }
 
+      const clientIds = clientRecords.map(c => c.id);
+
+      // Get direct payments for all client records
       const { data: directPayments } = await supabase
         .from("payments")
         .select("id, amount, currency, status, created_at, due_date, package_type, trip_id, trip:trips(name)")
-        .eq("client_id", client.id)
+        .in("client_id", clientIds)
         .order("created_at", { ascending: false });
 
+      // Get linked trip IDs from trip_clients for all client records
       const { data: linkedRows } = await supabase
         .from("trip_clients")
         .select("trip_id")
-        .eq("client_id", client.id);
+        .in("client_id", clientIds);
 
       const linkedTripIds = (linkedRows || []).map(r => r.trip_id);
       let linkedPayments: any[] = [];
@@ -56,7 +60,6 @@ const ClientInvoices = () => {
           .from("payments")
           .select("id, amount, currency, status, created_at, due_date, package_type, trip_id, trip:trips(name)")
           .in("trip_id", linkedTripIds)
-          .neq("client_id", client.id)
           .order("created_at", { ascending: false });
         linkedPayments = (data as any[]) || [];
       }
