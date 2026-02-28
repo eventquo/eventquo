@@ -4,10 +4,11 @@ import { Helmet } from "react-helmet-async";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
-import { MapPin, Clock, ExternalLink, Download, Loader2, Bell, CalendarDays, ArrowDown, Check, FileText, Mail, Users, Phone, User } from "lucide-react";
+import { MapPin, Clock, ExternalLink, Download, Loader2, Bell, CalendarDays, ArrowDown, Check, FileText, Mail, Users, Phone, User, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { motion } from "framer-motion";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { motion, AnimatePresence } from "framer-motion";
 import tripHeroBg from "@/assets/trip-hero-bg.jpg";
 
 interface Trip {
@@ -81,6 +82,14 @@ interface BlockEvent {
   confirmation_number: string | null;
 }
 
+interface DbAddon {
+  id: string;
+  label: string;
+  price: number;
+  has_quantity: boolean;
+  unit_label: string | null;
+}
+
 const useCountdown = (targetDate: string | null) => {
   const [now, setNow] = useState(new Date());
   useEffect(() => {
@@ -98,23 +107,34 @@ const useCountdown = (targetDate: string | null) => {
   }, [targetDate, now]);
 };
 
-const ADD_ONS = [
-  { id: "accommodation", label: "Accommodation Sourcing", price: 300, description: "We'll find and book the perfect stay for your trip." },
-  { id: "transportation", label: "Transportation Sourcing", price: 300, description: "We'll arrange all ground transport, transfers, and rentals." },
-  { id: "extra_days", label: "Extra Days", price: 95, description: "Extend your itinerary planning by additional days.", unit: "/day" },
-  { id: "extra_people", label: "Extra People", price: 15, description: "Add more guests to your itinerary planning.", unit: "/guest" },
-];
-
 const AddOnsDialog = ({ trigger, tripId }: { trigger: React.ReactNode; tripId: string }) => {
+  const [addons, setAddons] = useState<DbAddon[]>([]);
   const [selected, setSelected] = useState<string[]>([]);
   const [quantities, setQuantities] = useState<Record<string, number>>({});
   const [loading, setLoading] = useState(false);
+  const [fetching, setFetching] = useState(true);
+
+  useEffect(() => {
+    const fetchAddons = async () => {
+      setFetching(true);
+      const { data } = await supabase
+        .from("invoice_line_items")
+        .select("id, label, price, has_quantity, unit_label")
+        .eq("item_type", "addon")
+        .eq("is_active", true)
+        .order("sort_order");
+      setAddons((data as DbAddon[]) || []);
+      setFetching(false);
+    };
+    fetchAddons();
+  }, []);
+
   const toggle = (id: string) => {
     setSelected((s) => s.includes(id) ? s.filter((x) => x !== id) : [...s, id]);
     if (!quantities[id]) setQuantities((q) => ({ ...q, [id]: 1 }));
   };
   const setQty = (id: string, val: number) => setQuantities((q) => ({ ...q, [id]: Math.max(1, val) }));
-  const total = ADD_ONS.filter((a) => selected.includes(a.id)).reduce((s, a) => s + a.price * (quantities[a.id] || 1), 0);
+  const total = addons.filter((a) => selected.includes(a.id)).reduce((s, a) => s + a.price * (quantities[a.id] || 1), 0);
 
   const handleCheckout = async () => {
     setLoading(true);
@@ -143,46 +163,53 @@ const AddOnsDialog = ({ trigger, tripId }: { trigger: React.ReactNode; tripId: s
           <DialogTitle className="font-serif text-xl">Add Services to Your Trip</DialogTitle>
           <p className="text-sm text-muted-foreground mt-1">Enhance your experience with these optional add-ons.</p>
         </DialogHeader>
-        <div className="space-y-3 mt-2">
-          {ADD_ONS.map((addon) => {
-            const isSelected = selected.includes(addon.id);
-            const hasUnit = !!(addon as any).unit;
-            const qty = quantities[addon.id] || 1;
-            return (
-              <div key={addon.id}>
-                <button
-                  onClick={() => toggle(addon.id)}
-                  className={`w-full text-left p-4 rounded-sm border-2 transition-all ${
-                    isSelected ? "border-accent bg-accent/5" : "border-border hover:border-accent/40"
-                  }`}
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="font-sans font-semibold text-foreground">{addon.label}</span>
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm font-semibold text-accent">${addon.price} CAD{hasUnit ? (addon as any).unit : ""}</span>
-                      {isSelected && <Check className="w-4 h-4 text-accent" />}
+        {fetching ? (
+          <div className="py-8 flex items-center justify-center text-muted-foreground text-sm">
+            <Loader2 className="w-4 h-4 animate-spin mr-2" /> Loading add-ons…
+          </div>
+        ) : addons.length === 0 ? (
+          <p className="text-sm text-muted-foreground text-center py-6">No add-ons available at this time.</p>
+        ) : (
+          <div className="space-y-3 mt-2">
+            {addons.map((addon) => {
+              const isSelected = selected.includes(addon.id);
+              const hasUnit = addon.has_quantity && !!addon.unit_label;
+              const qty = quantities[addon.id] || 1;
+              return (
+                <div key={addon.id}>
+                  <button
+                    onClick={() => toggle(addon.id)}
+                    className={`w-full text-left p-4 rounded-sm border-2 transition-all ${
+                      isSelected ? "border-accent bg-accent/5" : "border-border hover:border-accent/40"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="font-sans font-semibold text-foreground">{addon.label}</span>
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm font-semibold text-accent">${Number(addon.price).toFixed(2)}{hasUnit ? ` ${addon.unit_label}` : ""}</span>
+                        {isSelected && <Check className="w-4 h-4 text-accent" />}
+                      </div>
                     </div>
-                  </div>
-                  <p className="text-xs text-muted-foreground mt-1">{addon.description}</p>
-                </button>
-                {isSelected && hasUnit && (
-                  <div className="flex items-center gap-3 mt-2 ml-4">
-                    <label className="text-xs font-sans text-muted-foreground">Quantity:</label>
-                    <button onClick={() => setQty(addon.id, qty - 1)} className="w-7 h-7 rounded border border-border flex items-center justify-center text-sm hover:bg-muted">−</button>
-                    <span className="text-sm font-semibold w-6 text-center">{qty}</span>
-                    <button onClick={() => setQty(addon.id, qty + 1)} className="w-7 h-7 rounded border border-border flex items-center justify-center text-sm hover:bg-muted">+</button>
-                    <span className="text-xs text-muted-foreground ml-auto">${addon.price * qty} CAD</span>
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
+                  </button>
+                  {isSelected && hasUnit && (
+                    <div className="flex items-center gap-3 mt-2 ml-4">
+                      <label className="text-xs font-sans text-muted-foreground">Quantity:</label>
+                      <button onClick={() => setQty(addon.id, qty - 1)} className="w-7 h-7 rounded border border-border flex items-center justify-center text-sm hover:bg-muted">−</button>
+                      <span className="text-sm font-semibold w-6 text-center">{qty}</span>
+                      <button onClick={() => setQty(addon.id, qty + 1)} className="w-7 h-7 rounded border border-border flex items-center justify-center text-sm hover:bg-muted">+</button>
+                      <span className="text-xs text-muted-foreground ml-auto">${(addon.price * qty).toFixed(2)}</span>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
         {selected.length > 0 && (
           <div className="mt-4 pt-4 border-t border-border">
             <div className="flex items-center justify-between mb-3">
               <span className="text-sm font-sans font-semibold text-foreground">Total</span>
-              <span className="text-lg font-semibold text-accent">${total} CAD</span>
+              <span className="text-lg font-semibold text-accent">${total.toFixed(2)}</span>
             </div>
             <Button
               onClick={handleCheckout}
@@ -213,6 +240,7 @@ const ClientTripDetail = () => {
   const [blocks, setBlocks] = useState<ItineraryBlock[]>([]);
   const [blockEvents, setBlockEvents] = useState<BlockEvent[]>([]);
   const [vendorMap, setVendorMap] = useState<Record<string, string>>({});
+  const [openUpdateId, setOpenUpdateId] = useState<string | null>(null);
   const countdown = useCountdown(trip?.start_date ?? null);
 
   useEffect(() => {
@@ -294,6 +322,8 @@ const ClientTripDetail = () => {
     ? `${new Date(trip.start_date + "T00:00:00").toLocaleDateString("en-US", { month: "long", day: "numeric" })}${trip.end_date ? ` — ${new Date(trip.end_date + "T00:00:00").toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}` : `, ${new Date(trip.start_date + "T00:00:00").getFullYear()}`}`
     : null;
 
+  const selectedUpdate = tripUpdates.find((u) => u.id === openUpdateId);
+
   return (
     <>
       <Helmet>
@@ -355,19 +385,71 @@ const ClientTripDetail = () => {
                 {generating ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
                 PDF
               </Button>
+
+              {/* Updates bell */}
+              {tripUpdates.length > 0 && (
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <button className="relative p-2 rounded-lg bg-white/10 backdrop-blur-md border border-white/20 hover:bg-white/20 transition-colors">
+                      <Bell className="w-4 h-4 text-white" />
+                      <span className="absolute -top-1 -right-1 w-4 h-4 bg-destructive rounded-full flex items-center justify-center text-[9px] font-bold text-white">
+                        {tripUpdates.length}
+                      </span>
+                    </button>
+                  </PopoverTrigger>
+                  <PopoverContent align="end" className="w-80 p-0 rounded-lg overflow-hidden">
+                    <div className="px-4 py-2.5 border-b border-border bg-muted/50">
+                      <h3 className="text-xs font-sans font-semibold text-foreground">Updates</h3>
+                    </div>
+                    <div className="divide-y divide-border/50 max-h-72 overflow-y-auto">
+                      {tripUpdates.map((u) => (
+                        <button
+                          key={u.id}
+                          onClick={() => setOpenUpdateId(u.id)}
+                          className="w-full text-left px-4 py-3 hover:bg-muted/30 transition-colors"
+                        >
+                          <p className="text-[13px] font-sans font-medium text-foreground leading-snug">{u.title}</p>
+                          <p className="text-[11px] text-muted-foreground mt-0.5">
+                            {new Date(u.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
+                          </p>
+                        </button>
+                      ))}
+                    </div>
+                  </PopoverContent>
+                </Popover>
+              )}
             </div>
           </motion.div>
         </div>
       </section>
 
+      {/* Update detail dialog */}
+      <Dialog open={!!openUpdateId} onOpenChange={(open) => { if (!open) setOpenUpdateId(null); }}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="font-serif text-lg">{selectedUpdate?.title}</DialogTitle>
+            {selectedUpdate && (
+              <p className="text-xs text-muted-foreground">
+                {new Date(selectedUpdate.created_at).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}
+              </p>
+            )}
+          </DialogHeader>
+          {selectedUpdate?.content ? (
+            <p className="text-sm text-foreground leading-relaxed whitespace-pre-wrap">{selectedUpdate.content}</p>
+          ) : (
+            <p className="text-sm text-muted-foreground italic">No additional details.</p>
+          )}
+        </DialogContent>
+      </Dialog>
+
       {/* Content */}
       <main className="pb-16 bg-[hsl(var(--cream))]">
         <div className="container mx-auto px-4 sm:px-6 max-w-5xl">
-          <div className="grid lg:grid-cols-[1fr_300px] gap-6 pt-8">
+          <div className="grid lg:grid-cols-[1fr_300px] gap-6 pt-14">
 
-            {/* ── Main: Day Planner ── */}
+            {/* ── Main: Your Itinerary ── */}
             <div id="itinerary">
-              <h2 className="text-lg font-serif font-semibold text-foreground mb-4">Day Planner</h2>
+              <h2 className="text-lg font-serif font-semibold text-foreground mb-4">Your Itinerary</h2>
 
               {blocks.length === 0 ? (
                 <div className="text-center py-14 bg-background border border-border rounded-lg">
@@ -460,31 +542,9 @@ const ClientTripDetail = () => {
             {/* ── Sidebar ── */}
             <aside className="space-y-4">
 
-              {/* Updates */}
-              {tripUpdates.length > 0 && (
-                <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="bg-background rounded-lg border border-border overflow-hidden">
-                  <div className="px-4 py-2.5 border-b border-border bg-primary/[0.03]">
-                    <h3 className="text-[10px] font-sans font-semibold tracking-widest uppercase text-muted-foreground flex items-center gap-1.5">
-                      <Bell className="w-3 h-3 text-accent" /> Updates
-                    </h3>
-                  </div>
-                  <div className="divide-y divide-border/50 max-h-64 overflow-y-auto">
-                    {tripUpdates.map((u) => (
-                      <div key={u.id} className="px-4 py-2.5">
-                        <p className="text-xs font-sans font-medium text-foreground leading-snug">{u.title}</p>
-                        {u.content && <p className="text-[11px] text-muted-foreground mt-0.5 line-clamp-2">{u.content}</p>}
-                        <p className="text-[10px] text-muted-foreground/50 mt-1">
-                          {new Date(u.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
-                        </p>
-                      </div>
-                    ))}
-                  </div>
-                </motion.div>
-              )}
-
               {/* Vendors */}
               {tripVendors.length > 0 && (
-                <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }} className="bg-background rounded-lg border border-border overflow-hidden">
+                <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="bg-background rounded-lg border border-border overflow-hidden">
                   <div className="px-4 py-2.5 border-b border-border bg-primary/[0.03]">
                     <h3 className="text-[10px] font-sans font-semibold tracking-widest uppercase text-muted-foreground flex items-center gap-1.5">
                       <Users className="w-3 h-3 text-accent" /> Your Vendors
@@ -529,7 +589,7 @@ const ClientTripDetail = () => {
 
               {/* Documents */}
               {tripFiles.length > 0 && (
-                <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} className="bg-background rounded-lg border border-border overflow-hidden">
+                <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }} className="bg-background rounded-lg border border-border overflow-hidden">
                   <div className="px-4 py-2.5 border-b border-border bg-primary/[0.03]">
                     <h3 className="text-[10px] font-sans font-semibold tracking-widest uppercase text-muted-foreground flex items-center gap-1.5">
                       <FileText className="w-3 h-3 text-accent" /> Documents
@@ -568,7 +628,7 @@ const ClientTripDetail = () => {
               )}
 
               {/* Add-ons CTA */}
-              <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.25 }} className="bg-primary rounded-lg p-4 text-center">
+              <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} className="bg-primary rounded-lg p-4 text-center">
                 <p className="text-[10px] font-sans font-semibold tracking-widest uppercase text-primary-foreground/70 mb-0.5">Enhance Your Experience</p>
                 <p className="text-[11px] text-primary-foreground/40 mb-3 font-sans">Add accommodation, transport & more.</p>
                 <AddOnsDialog
