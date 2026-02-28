@@ -10,6 +10,10 @@ import Auth from "./pages/Auth";
 import Dashboard from "./pages/Dashboard";
 import ClientTrips from "./pages/ClientTrips";
 import ClientTripDetail from "./pages/ClientTripDetail";
+import ClientLayout from "./components/client/ClientLayout";
+import ClientEvents from "./pages/client/ClientEvents";
+import ClientInvoices from "./pages/client/ClientInvoices";
+import ClientProfile from "./pages/client/ClientProfile";
 import AdminLayout from "./components/admin/AdminLayout";
 import AdminClients from "./pages/admin/AdminClients";
 import AdminClientDetail from "./pages/admin/AdminClientDetail";
@@ -57,6 +61,11 @@ const App = () => (
               <Route path="/dashboard" element={<Dashboard />} />
 
               {/* Client portal */}
+              <Route path="/portal" element={<ClientLayout />}>
+                <Route index element={<ClientEvents />} />
+                <Route path="invoices" element={<ClientInvoices />} />
+                <Route path="profile" element={<ClientProfile />} />
+              </Route>
               <Route path="/my-trips" element={<ClientTrips />} />
               <Route path="/my-trips/:tripId" element={<ClientTripDetail />} />
 
