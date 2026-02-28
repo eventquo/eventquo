@@ -16,6 +16,8 @@ import AdminClientDetail from "./pages/admin/AdminClientDetail";
 import AdminTrips from "./pages/admin/AdminTrips";
 import AdminTripDetail from "./pages/admin/AdminTripDetail";
 import AdminVendors from "./pages/admin/AdminVendors";
+import AdminForms from "./pages/admin/AdminForms";
+import AdminFormDetail from "./pages/admin/AdminFormDetail";
 import AdminVendorDetail from "./pages/admin/AdminVendorDetail";
 import AdminPayments from "./pages/admin/AdminPayments";
 import AdminMessages from "./pages/admin/AdminMessages";
@@ -71,6 +73,8 @@ const App = () => (
                 <Route path="trips/:tripId" element={<AdminTripDetail />} />
                 <Route path="vendors" element={<AdminVendors />} />
                 <Route path="vendors/:vendorId" element={<AdminVendorDetail />} />
+                <Route path="forms" element={<AdminForms />} />
+                <Route path="forms/:formId" element={<AdminFormDetail />} />
                 <Route path="payments" element={<AdminPayments />} />
                 <Route path="messages" element={<AdminMessages />} />
                 <Route path="profile" element={<AdminProfile />} />
