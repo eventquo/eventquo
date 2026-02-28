@@ -91,6 +91,9 @@ const Dashboard = () => {
   if (role === "vendor") {
     return <Navigate to="/vendor-portal" replace />;
   }
+  if (role === "client") {
+    return <Navigate to="/portal" replace />;
+  }
 
   const now = new Date();
   const upcomingEvents = events.filter(
