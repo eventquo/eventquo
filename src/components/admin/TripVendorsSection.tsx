@@ -14,6 +14,8 @@ interface Vendor {
   name: string;
   category: string | null;
   vendor_type: string;
+  email: string | null;
+  phone: string | null;
 }
 
 interface TripVendor {

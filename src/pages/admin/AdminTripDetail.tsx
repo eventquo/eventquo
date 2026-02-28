@@ -685,6 +685,11 @@ const AdminTripDetail = () => {
         </DialogContent>
       </Dialog>
 
+      {/* Event Vendors — shown first */}
+      <div className="bg-background border border-border rounded-sm p-6 mb-6">
+        <TripVendorsSection tripId={tripId!} onTotalsChange={(total, count) => { setEventBudgetTotal(total); setEventVendorCount(count); }} />
+      </div>
+
       {/* Add-on Charge Dialog */}
       <Dialog open={showAddonDialog} onOpenChange={setShowAddonDialog}>
         <DialogContent className="sm:max-w-md">
@@ -767,135 +772,30 @@ const AdminTripDetail = () => {
                   <span className="text-lg font-serif font-semibold text-foreground">${spent.toFixed(2)} {budget > 0 && <>/ ${budget.toFixed(2)}</>}</span>
                 </div>
                 {budget > 0 && (
-                  <div className="w-full bg-muted rounded-full h-2.5 mb-2">
-                    <div className={`h-2.5 rounded-full transition-all ${isOver ? 'bg-destructive' : pct > 80 ? 'bg-accent' : 'bg-primary'}`} style={{ width: `${Math.min(pct, 100)}%` }} />
+                  <div className="mb-3">
+                    <div className="w-full bg-muted rounded-full h-2 overflow-hidden">
+                      <div className={`h-full rounded-full transition-all ${isOver ? 'bg-destructive' : 'bg-accent'}`} style={{ width: `${pct}%` }} />
+                    </div>
+                    <div className="flex justify-between mt-1">
+                      <span className="text-xs text-muted-foreground">{pct.toFixed(0)}% used</span>
+                      <span className={`text-xs font-semibold ${isOver ? 'text-destructive' : 'text-accent'}`}>${Math.abs(remaining).toFixed(2)} {isOver ? 'over' : 'remaining'}</span>
+                    </div>
                   </div>
                 )}
-                <p className="text-xs text-muted-foreground">
-                  {eventVendorCount} vendor{eventVendorCount !== 1 ? 's' : ''} with costs
-                  {budget > 0 && <> — <span className={isOver ? 'text-destructive font-semibold' : 'text-foreground font-medium'}>{isOver ? `$${Math.abs(remaining).toFixed(2)} over budget` : `$${remaining.toFixed(2)} remaining`}</span></>}
-                </p>
               </>
             );
           })()}
         </div>
       )}
 
-      {/* Management Fee Box */}
-      {(trip as any).mgmt_fee_enabled !== false && orgFees && orgFees.management_fee_rate > 0 && eventBudgetTotal > 0 && (
-        <div className="bg-background border border-border rounded-sm p-5 mb-6">
-          {(() => {
-            const mgmtFee = eventBudgetTotal * (orgFees.management_fee_rate / 100);
-            const taxOnFee = orgFees.tax_rate > 0 ? mgmtFee * (orgFees.tax_rate / 100) : 0;
-            const totalDue = mgmtFee + taxOnFee;
-            return (
-              <>
-                <div className="flex items-center justify-between mb-3">
-                  <h2 className="text-sm font-sans font-semibold tracking-widest uppercase text-foreground flex items-center gap-2">
-                    <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-accent/10"><Percent className="w-4 h-4 text-accent" /></span>
-                    Management Fee
-                  </h2>
-                  <span className="text-lg font-serif font-semibold text-foreground">
-                    ${totalDue.toFixed(2)}
-                  </span>
-                </div>
-                <div className="space-y-1 text-xs text-muted-foreground mb-4">
-                  <div className="flex justify-between">
-                    <span>Vendor total</span>
-                    <span>${eventBudgetTotal.toFixed(2)}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>Management fee ({orgFees.management_fee_rate}%)</span>
-                    <span>${mgmtFee.toFixed(2)}</span>
-                  </div>
-                  {taxOnFee > 0 && (
-                    <div className="flex justify-between">
-                      <span>Tax ({orgFees.tax_rate}%)</span>
-                      <span>${taxOnFee.toFixed(2)}</span>
-                    </div>
-                  )}
-                  <div className="flex justify-between font-medium text-foreground pt-1 border-t border-border">
-                    <span>Total due</span>
-                    <span>${totalDue.toFixed(2)}</span>
-                  </div>
-                </div>
-                <div className="flex gap-2">
-                  {cardInfo?.has_card && (
-                    <Button
-                      size="sm"
-                      className="gap-2"
-                      disabled={chargingMarkup}
-                      onClick={async () => {
-                        if (!trip || !window.confirm(`Charge $${totalDue.toFixed(2)} management fee to card on file?`)) return;
-                        setChargingMarkup(true);
-                        try {
-                          const { data, error } = await supabase.functions.invoke("charge-addon", {
-                            body: {
-                              client_id: trip.client_id,
-                              trip_id: trip.id,
-                              addons: [{ id: "management_fee", quantity: 1, custom_amount: Math.round(totalDue * 100), label: `Management Fee (${orgFees.management_fee_rate}%)` }],
-                            },
-                          });
-                          if (error) throw error;
-                          if (data?.error) throw new Error(data.error);
-                          toast.success(`Charged $${totalDue.toFixed(2)} management fee`);
-                          fetchData();
-                        } catch (e: any) {
-                          toast.error(e.message || "Failed to charge");
-                        }
-                        setChargingMarkup(false);
-                      }}
-                    >
-                      <CreditCard className="w-4 h-4" /> Run Card on File
-                    </Button>
-                  )}
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className="gap-2"
-                    onClick={async () => {
-                      if (!trip) return;
-                      try {
-                        const { data, error } = await supabase.functions.invoke("notify-invoice", {
-                          body: {
-                            client_id: trip.client_id,
-                            trip_id: trip.id,
-                            amount: totalDue,
-                            description: `Management Fee (${orgFees.management_fee_rate}%)${taxOnFee > 0 ? ` + Tax (${orgFees.tax_rate}%)` : ""}`,
-                          },
-                        });
-                        if (error) throw error;
-                        if (data?.error) throw new Error(data.error);
-                        toast.success("Invoice created");
-                        fetchData();
-                      } catch (e: any) {
-                        toast.error(e.message || "Failed to create invoice");
-                      }
-                    }}
-                  >
-                    <FileText className="w-4 h-4" /> Create Invoice
-                  </Button>
-                </div>
-              </>
-            );
-          })()}
-        </div>
-      )}
-
-      {/* Event Vendors */}
+      {/* Day Planner */}
       <div className="bg-background border border-border rounded-sm p-6 mb-6">
-        <TripVendorsSection tripId={tripId!} onTotalsChange={(total, count) => { setEventBudgetTotal(total); setEventVendorCount(count); }} />
-      </div>
-
-      <div className="bg-background border border-border rounded-sm p-6 mb-6">
-        {/* Day Planner (Block-based) */}
         <ItineraryBlocksSection
           tripId={tripId!}
           tripStartDate={trip.start_date}
           tripEndDate={trip.end_date}
         />
       </div>
-
 
       {/* Trip Files Section */}
       <div className="mt-10 bg-background border border-border rounded-sm p-6">
