@@ -13,6 +13,7 @@ import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
 import ItineraryBlocksSection from "@/components/admin/ItineraryBlocksSection";
 import TripVendorsSection from "@/components/admin/TripVendorsSection";
+import TripAgreementsSection from "@/components/admin/TripAgreementsSection";
 
 interface Trip {
   id: string;
@@ -795,6 +796,11 @@ const AdminTripDetail = () => {
           tripStartDate={trip.start_date}
           tripEndDate={trip.end_date}
         />
+      </div>
+
+      {/* Agreements Section */}
+      <div className="bg-background border border-border rounded-sm p-6 mb-6">
+        <TripAgreementsSection tripId={tripId!} />
       </div>
 
       {/* Trip Files Section */}
