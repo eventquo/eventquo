@@ -1,6 +1,6 @@
 import { Link, Outlet, useLocation, Navigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
-import { CalendarCheck, Receipt, LogOut, UserCog, Menu, ChevronUp, FileText } from "lucide-react";
+import { CalendarCheck, Receipt, LogOut, UserCog, FileText, ChevronDown } from "lucide-react";
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -11,6 +11,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import logoWhite from "@/assets/logo-white-transparent.png";
+import tripHeroBg from "@/assets/trip-hero-bg.jpg";
 
 const navItems = [
   { to: "/portal", icon: CalendarCheck, label: "My Events", end: true },
@@ -21,7 +22,6 @@ const navItems = [
 const ClientLayout = () => {
   const { user, role, loading, signOut } = useAuth();
   const location = useLocation();
-  const [sidebarOpen, setSidebarOpen] = useState(false);
   const [profileName, setProfileName] = useState<string | null>(null);
   const [profileEmail, setProfileEmail] = useState<string | null>(null);
 
@@ -57,102 +57,88 @@ const ClientLayout = () => {
   if (role === "super_admin") return <Navigate to="/super-admin" replace />;
   if (role === "vendor") return <Navigate to="/vendor-portal" replace />;
 
+  const initials = (profileName || profileEmail || "?").charAt(0).toUpperCase();
+
   return (
-    <div className="h-screen flex bg-muted overflow-hidden">
-      {/* Sidebar */}
-      <aside
-        className={`fixed inset-y-0 left-0 z-50 w-64 bg-primary text-primary-foreground flex flex-col transition-transform lg:translate-x-0 ${
-          sidebarOpen ? "translate-x-0" : "-translate-x-full"
-        } lg:static lg:h-screen`}
-      >
-        <div className="p-6 border-b border-navy-light flex items-center justify-center">
-          <img src={logoWhite} alt="Itinerary Assistant" className="h-10" />
-        </div>
-        <nav className="flex-1 py-4 space-y-1 px-3">
-          {navItems.map((item) => {
-            const active = item.end
-              ? location.pathname === item.to
-              : location.pathname.startsWith(item.to);
-            return (
-              <Link
-                key={item.to}
-                to={item.to}
-                onClick={() => setSidebarOpen(false)}
-                className={`flex items-center gap-3 px-4 py-2.5 rounded-sm text-sm font-sans transition-colors ${
-                  active
-                    ? "bg-navy-light text-accent"
-                    : "text-primary-foreground/70 hover:bg-navy-light hover:text-primary-foreground"
-                }`}
-              >
-                <item.icon className="w-4 h-4" />
-                {item.label}
-              </Link>
-            );
-          })}
-        </nav>
-
-        {/* User dropdown at bottom */}
-        <div className="p-3 border-t border-navy-light">
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <button className="flex items-center gap-3 px-4 py-2.5 w-full rounded-sm text-sm font-sans text-primary-foreground/70 hover:bg-navy-light hover:text-primary-foreground transition-colors">
-                <Avatar className="h-8 w-8">
-                  <AvatarFallback className="bg-accent/20 text-accent text-xs font-semibold">
-                    {(profileName || profileEmail || "?")
-                      .charAt(0)
-                      .toUpperCase()}
-                  </AvatarFallback>
-                </Avatar>
-                <div className="min-w-0 flex-1 text-left">
-                  {profileName && (
-                    <p className="text-sm font-medium text-primary-foreground truncate">
-                      {profileName}
-                    </p>
-                  )}
-                  <p className="text-xs text-primary-foreground/50 truncate">
-                    {profileEmail}
-                  </p>
-                </div>
-                <ChevronUp className="w-4 h-4 shrink-0" />
-              </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent side="top" align="start" className="w-56">
-              <DropdownMenuItem asChild>
-                <Link
-                  to="/portal/profile"
-                  onClick={() => setSidebarOpen(false)}
-                >
-                  <UserCog className="w-4 h-4 mr-2" /> Profile
-                </Link>
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={signOut}>
-                <LogOut className="w-4 h-4 mr-2" /> Sign Out
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-      </aside>
-
-      {/* Overlay */}
-      {sidebarOpen && (
+    <div className="min-h-screen bg-muted">
+      {/* Hero Header */}
+      <header className="relative">
         <div
-          className="fixed inset-0 bg-black/50 z-40 lg:hidden"
-          onClick={() => setSidebarOpen(false)}
+          className="absolute inset-0 bg-cover bg-center"
+          style={{ backgroundImage: `url(${tripHeroBg})` }}
         />
-      )}
+        <div className="absolute inset-0 bg-primary/60" />
+        <div className="absolute inset-0 bg-gradient-to-b from-primary/30 to-primary/80" />
 
-      {/* Main */}
-      <div className="flex-1 flex flex-col h-screen overflow-hidden">
-        <button
-          onClick={() => setSidebarOpen(true)}
-          className="fixed bottom-6 right-6 z-30 lg:hidden w-12 h-12 rounded-full bg-primary text-primary-foreground shadow-lg flex items-center justify-center hover:bg-navy-light transition-colors"
-        >
-          <Menu className="w-5 h-5" />
-        </button>
-        <main className="flex-1 overflow-auto p-3 sm:p-6 lg:p-8">
-          <Outlet />
-        </main>
-      </div>
+        <div className="relative z-10 container mx-auto px-4 sm:px-6">
+          {/* Top row: logo + user badge */}
+          <div className="flex items-center justify-between pt-6 pb-4">
+            <img src={logoWhite} alt="Logo" className="h-8 sm:h-10" />
+
+            {/* Glass user badge */}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button className="flex items-center gap-2.5 px-3 py-2 rounded-lg bg-white/10 backdrop-blur-md border border-white/20 hover:bg-white/20 transition-colors">
+                  <Avatar className="h-7 w-7">
+                    <AvatarFallback className="bg-accent/30 text-accent text-xs font-semibold">
+                      {initials}
+                    </AvatarFallback>
+                  </Avatar>
+                  <div className="hidden sm:block text-left">
+                    {profileName && (
+                      <p className="text-xs font-medium text-white/90 leading-tight truncate max-w-[120px]">
+                        {profileName}
+                      </p>
+                    )}
+                    <p className="text-[10px] text-white/50 leading-tight truncate max-w-[120px]">
+                      {profileEmail}
+                    </p>
+                  </div>
+                  <ChevronDown className="w-3.5 h-3.5 text-white/50" />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-48">
+                <DropdownMenuItem asChild>
+                  <Link to="/portal/profile">
+                    <UserCog className="w-4 h-4 mr-2" /> Profile
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={signOut}>
+                  <LogOut className="w-4 h-4 mr-2" /> Sign Out
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+
+          {/* Navigation tabs */}
+          <nav className="flex gap-1 pb-0 -mb-px">
+            {navItems.map((item) => {
+              const active = item.end
+                ? location.pathname === item.to
+                : location.pathname.startsWith(item.to);
+              return (
+                <Link
+                  key={item.to}
+                  to={item.to}
+                  className={`flex items-center gap-2 px-4 py-2.5 text-sm font-sans font-medium rounded-t-md transition-colors ${
+                    active
+                      ? "bg-muted text-foreground"
+                      : "text-white/70 hover:text-white hover:bg-white/10"
+                  }`}
+                >
+                  <item.icon className="w-4 h-4" />
+                  <span className="hidden sm:inline">{item.label}</span>
+                </Link>
+              );
+            })}
+          </nav>
+        </div>
+      </header>
+
+      {/* Main content */}
+      <main className="container mx-auto px-4 sm:px-6 py-6 lg:py-8">
+        <Outlet />
+      </main>
     </div>
   );
 };
