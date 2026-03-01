@@ -1,6 +1,6 @@
 import { Link, Outlet, useLocation, Navigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
-import { CalendarCheck, Receipt, LogOut, UserCog, FileText, ChevronDown } from "lucide-react";
+import { CalendarCheck, Receipt, LogOut, UserCog, FileText, ChevronDown, Bell } from "lucide-react";
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -24,6 +24,7 @@ const ClientLayout = () => {
   const location = useLocation();
   const [profileName, setProfileName] = useState<string | null>(null);
   const [profileEmail, setProfileEmail] = useState<string | null>(null);
+  const [notificationCount, setNotificationCount] = useState(0);
 
   useEffect(() => {
     if (!user) return;
@@ -44,6 +45,26 @@ const ClientLayout = () => {
           setProfileEmail(user.email || null);
         }
       });
+  }, [user]);
+
+  useEffect(() => {
+    if (!user) return;
+    const fetchCounts = async () => {
+      const [agreementsRes, paymentsRes] = await Promise.all([
+        supabase
+          .from("agreements")
+          .select("id", { count: "exact", head: true })
+          .eq("status", "sent"),
+        supabase
+          .from("payments")
+          .select("id", { count: "exact", head: true })
+          .eq("status", "pending"),
+      ]);
+      setNotificationCount((agreementsRes.count ?? 0) + (paymentsRes.count ?? 0));
+    };
+    fetchCounts();
+    const interval = setInterval(fetchCounts, 30000);
+    return () => clearInterval(interval);
   }, [user]);
 
   if (loading)
@@ -68,6 +89,18 @@ const ClientLayout = () => {
           {/* Top row: logo + user badge */}
           <div className="flex items-center justify-between pt-6 pb-4">
             <img src={logoWhite} alt="Logo" className="h-8 sm:h-10" />
+            {/* Notification bell */}
+            <Link
+              to="/portal/agreements"
+              className="relative p-2 rounded-lg bg-white/10 backdrop-blur-md border border-white/20 hover:bg-white/20 transition-colors"
+            >
+              <Bell className="w-5 h-5 text-white/80" />
+              {notificationCount > 0 && (
+                <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] flex items-center justify-center rounded-full bg-accent text-accent-foreground text-[10px] font-bold px-1">
+                  {notificationCount}
+                </span>
+              )}
+            </Link>
 
             {/* Glass user badge */}
             <DropdownMenu>
