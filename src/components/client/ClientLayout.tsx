@@ -1,6 +1,6 @@
 import { Link, Outlet, useLocation, Navigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
-import { CalendarCheck, Receipt, LogOut, UserCog, FileText, ChevronDown, Bell, PenLine, CreditCard } from "lucide-react";
+import { CalendarCheck, Receipt, LogOut, UserCog, FileText, ChevronDown, Bell, PenLine, CreditCard, MessageCircle } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -18,6 +18,7 @@ const navItems = [
   { to: "/portal", icon: CalendarCheck, label: "My Events", end: true },
   { to: "/portal/invoices", icon: Receipt, label: "My Invoices" },
   { to: "/portal/agreements", icon: FileText, label: "My Agreements" },
+  { to: "/portal/messages", icon: MessageCircle, label: "Messages" },
 ];
 
 const ClientLayout = () => {
@@ -29,7 +30,7 @@ const ClientLayout = () => {
   interface NotificationItem {
     id: string;
     label: string;
-    type: "agreement" | "payment";
+    type: "agreement" | "payment" | "message";
     link: string;
   }
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
@@ -58,7 +59,7 @@ const ClientLayout = () => {
   useEffect(() => {
     if (!user) return;
     const fetchNotifications = async () => {
-      const [agreementsRes, paymentsRes] = await Promise.all([
+      const [agreementsRes, paymentsRes, unreadMsgsRes] = await Promise.all([
         supabase
           .from("agreements")
           .select("id, title")
@@ -67,6 +68,11 @@ const ClientLayout = () => {
           .from("payments")
           .select("id, amount, currency")
           .eq("status", "pending"),
+        supabase
+          .from("chat_messages")
+          .select("id", { count: "exact", head: true })
+          .eq("sender_role", "admin")
+          .eq("read", false),
       ]);
       const items: NotificationItem[] = [];
       (agreementsRes.data ?? []).forEach((a) => {
@@ -86,6 +92,15 @@ const ClientLayout = () => {
           link: "/portal/invoices",
         });
       });
+      const unreadCount = unreadMsgsRes.count ?? 0;
+      if (unreadCount > 0) {
+        items.push({
+          id: "unread-messages",
+          label: `${unreadCount} new message${unreadCount > 1 ? "s" : ""}`,
+          type: "message",
+          link: "/portal/messages",
+        });
+      }
       setNotifications(items);
     };
     fetchNotifications();
@@ -177,6 +192,8 @@ const ClientLayout = () => {
                       >
                         {n.type === "agreement" ? (
                           <PenLine className="w-4 h-4 mr-2 shrink-0 text-accent" />
+                        ) : n.type === "message" ? (
+                          <MessageCircle className="w-4 h-4 mr-2 shrink-0 text-accent" />
                         ) : (
                           <CreditCard className="w-4 h-4 mr-2 shrink-0 text-accent" />
                         )}
