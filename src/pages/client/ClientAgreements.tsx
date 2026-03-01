@@ -231,9 +231,10 @@ const ClientAgreements = () => {
             <div className="mt-2">
               {/* Contract body */}
               <div className="bg-muted/30 border border-border rounded-sm p-5 mb-6 max-h-[40vh] overflow-y-auto">
-                <div className="whitespace-pre-wrap font-sans text-sm leading-relaxed text-foreground">
-                  {showSign.body}
-                </div>
+                <div
+                  className="prose prose-sm max-w-none font-sans text-foreground"
+                  dangerouslySetInnerHTML={{ __html: showSign.body }}
+                />
               </div>
 
               {showSign.status === "signed" ? (
