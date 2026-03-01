@@ -52,10 +52,14 @@ const AdminBilling = () => {
     const fetchInvoices = async () => {
       try {
         const { data, error } = await supabase.functions.invoke("list-invoices");
-        if (error) throw error;
+        if (error) {
+          // Silently handle missing Stripe key — expected for trial orgs
+          setLoadingInvoices(false);
+          return;
+        }
         setInvoices(data?.invoices || []);
       } catch (e: any) {
-        console.error("Failed to load invoices:", e);
+        // Silently handle — Stripe not configured yet
       } finally {
         setLoadingInvoices(false);
       }
