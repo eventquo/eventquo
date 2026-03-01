@@ -793,6 +793,8 @@ export type Database = {
           contact_phone: string | null
           created_at: string
           custom_domain: string | null
+          footer_image_url: string | null
+          header_image_url: string | null
           id: string
           is_active: boolean
           logo_url: string | null
@@ -815,6 +817,8 @@ export type Database = {
           contact_phone?: string | null
           created_at?: string
           custom_domain?: string | null
+          footer_image_url?: string | null
+          header_image_url?: string | null
           id?: string
           is_active?: boolean
           logo_url?: string | null
@@ -837,6 +841,8 @@ export type Database = {
           contact_phone?: string | null
           created_at?: string
           custom_domain?: string | null
+          footer_image_url?: string | null
+          header_image_url?: string | null
           id?: string
           is_active?: boolean
           logo_url?: string | null
