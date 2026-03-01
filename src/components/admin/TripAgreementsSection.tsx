@@ -317,9 +317,10 @@ const TripAgreementsSection = ({ tripId }: { tripId: string }) => {
           </DialogHeader>
           {previewAgreement && (
             <div className="mt-2">
-              <div className="prose prose-sm max-w-none whitespace-pre-wrap font-sans text-sm leading-relaxed text-foreground">
-                {previewAgreement.body}
-              </div>
+              <div
+                className="prose prose-sm max-w-none font-sans text-sm leading-relaxed text-foreground"
+                dangerouslySetInnerHTML={{ __html: previewAgreement.body }}
+              />
               {previewAgreement.status === "signed" && previewAgreement.signature_data && (
                 <div className="mt-6 pt-4 border-t border-border">
                   <p className="text-xs text-muted-foreground mb-2">Signature</p>
