@@ -119,7 +119,7 @@ const AdminDashboard = () => {
       </div>
 
       <div className="mb-8">
-        <UsageLimits contactCount={stats.totalClients + stats.totalVendors} />
+        <UsageLimits contactCount={stats.totalClients + stats.totalVendors} eventCount={stats.activeEvents} />
       </div>
 
       <div className="bg-background border border-border rounded-sm p-5 mb-8">
