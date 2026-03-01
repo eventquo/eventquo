@@ -11,7 +11,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import logoWhite from "@/assets/logo-white-transparent.png";
-import tripHeroBg from "@/assets/trip-hero-bg.jpg";
+
 
 const navItems = [
   { to: "/portal", icon: CalendarCheck, label: "My Events", end: true },
@@ -62,13 +62,7 @@ const ClientLayout = () => {
   return (
     <div className="min-h-screen bg-muted">
       {/* Hero Header */}
-      <header className="relative">
-        <div
-          className="absolute inset-0 bg-cover bg-center"
-          style={{ backgroundImage: `url(${tripHeroBg})` }}
-        />
-        <div className="absolute inset-0 bg-primary/60" />
-        <div className="absolute inset-0 bg-gradient-to-b from-primary/30 to-primary/80" />
+      <header className="relative bg-primary">
 
         <div className="relative z-10 container mx-auto px-4 sm:px-6">
           {/* Top row: logo + user badge */}
