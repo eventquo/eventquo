@@ -8,18 +8,6 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
-async function getOrgStripeKey(supabaseAdmin: any, orgId: string): Promise<string> {
-  const { data, error } = await supabaseAdmin
-    .from("org_stripe_keys")
-    .select("stripe_secret_key")
-    .eq("org_id", orgId)
-    .single();
-  if (error || !data?.stripe_secret_key) {
-    throw new Error("No Stripe API key configured. Please add your Stripe key in Settings.");
-  }
-  return data.stripe_secret_key;
-}
-
 serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
@@ -28,6 +16,10 @@ serve(async (req) => {
   try {
     const { priceId } = await req.json();
     if (!priceId) throw new Error("priceId is required");
+
+    // Use the PLATFORM's Stripe key for SaaS subscription checkout
+    const stripeKey = Deno.env.get("STRIPE_SECRET_KEY");
+    if (!stripeKey) throw new Error("Platform Stripe key not configured");
 
     const supabaseAdmin = createClient(
       Deno.env.get("SUPABASE_URL") ?? "",
@@ -40,17 +32,6 @@ serve(async (req) => {
     const user = data.user;
     if (!user?.email) throw new Error("User not authenticated");
 
-    // Get org_id
-    const { data: roleData } = await supabaseAdmin
-      .from("user_roles")
-      .select("org_id")
-      .eq("user_id", user.id)
-      .eq("role", "admin")
-      .maybeSingle();
-
-    if (!roleData?.org_id) throw new Error("Organization not found");
-
-    const stripeKey = await getOrgStripeKey(supabaseAdmin, roleData.org_id);
     const stripe = new Stripe(stripeKey, { apiVersion: "2025-08-27.basil" });
 
     // Check for existing customer

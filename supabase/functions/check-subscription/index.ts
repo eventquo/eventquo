@@ -13,16 +13,6 @@ const logStep = (step: string, details?: any) => {
   console.log(`[CHECK-SUBSCRIPTION] ${step}${detailsStr}`);
 };
 
-async function getOrgStripeKey(supabaseAdmin: any, orgId: string): Promise<string | null> {
-  const { data, error } = await supabaseAdmin
-    .from("org_stripe_keys")
-    .select("stripe_secret_key")
-    .eq("org_id", orgId)
-    .single();
-  if (error || !data?.stripe_secret_key) return null;
-  return data.stripe_secret_key;
-}
-
 serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
@@ -42,7 +32,6 @@ serve(async (req) => {
 
     const token = authHeader.replace("Bearer ", "");
     
-    // Use getClaims for fast JWT validation, then getUser for full user data
     const anonClient = createClient(
       Deno.env.get("SUPABASE_URL") ?? "",
       Deno.env.get("SUPABASE_ANON_KEY") ?? "",
@@ -64,11 +53,11 @@ serve(async (req) => {
       .eq("role", "admin")
       .maybeSingle();
 
-    // Try to get org stripe key
-    const stripeKey = roleData?.org_id ? await getOrgStripeKey(supabaseAdmin, roleData.org_id) : null;
+    // Use the PLATFORM's Stripe key for SaaS subscription checks
+    const stripeKey = Deno.env.get("STRIPE_SECRET_KEY");
 
     if (!stripeKey) {
-      logStep("No Stripe key configured, checking org trial");
+      logStep("No platform Stripe key, checking org trial");
 
       // Fall back to org trial_ends_at
       if (roleData?.org_id) {
@@ -109,7 +98,6 @@ serve(async (req) => {
     if (customers.data.length === 0) {
       logStep("No Stripe customer found, checking org trial");
 
-      // Fall back to org trial_ends_at
       if (roleData?.org_id) {
         const { data: org } = await supabaseAdmin
           .from("organizations")
@@ -145,9 +133,7 @@ serve(async (req) => {
     const customerId = customers.data[0].id;
     logStep("Found customer", { customerId });
 
-    // Check active subscriptions
     const activeSubs = await stripe.subscriptions.list({ customer: customerId, status: "active", limit: 1 });
-    // Check trialing subscriptions
     const trialSubs = await stripe.subscriptions.list({ customer: customerId, status: "trialing", limit: 1 });
 
     const subscription = activeSubs.data[0] || trialSubs.data[0];
