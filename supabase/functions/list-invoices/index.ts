@@ -27,8 +27,9 @@ serve(async (req) => {
     const { data: userData, error: userError } = await supabaseAdmin.auth.getUser(token);
     if (userError) throw new Error(`Auth error: ${userError.message}`);
     const user = userData.user;
-    if (!user?.email) throw new Error("User not authenticated");
+    if (!user) throw new Error("User not authenticated");
 
+    // Get the org for this admin
     const { data: roleData } = await supabaseAdmin
       .from("user_roles")
       .select("org_id")
@@ -38,27 +39,27 @@ serve(async (req) => {
 
     if (!roleData?.org_id) throw new Error("Organization not found");
 
-    const { data: keyData, error: keyError } = await supabaseAdmin
-      .from("org_stripe_keys")
-      .select("stripe_secret_key")
-      .eq("org_id", roleData.org_id)
+    // Get the org's stripe_customer_id (this is their customer record on the PLATFORM's Stripe)
+    const { data: orgData } = await supabaseAdmin
+      .from("organizations")
+      .select("stripe_customer_id")
+      .eq("id", roleData.org_id)
       .single();
 
-    if (keyError || !keyData?.stripe_secret_key) {
-      throw new Error("No Stripe API key configured.");
-    }
-
-    const stripe = new Stripe(keyData.stripe_secret_key, { apiVersion: "2025-08-27.basil" });
-
-    const customers = await stripe.customers.list({ email: user.email, limit: 1 });
-    if (customers.data.length === 0) {
+    if (!orgData?.stripe_customer_id) {
       return new Response(JSON.stringify({ invoices: [] }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
+    // Use the PLATFORM's Stripe key, not the org's own key
+    const stripeKey = Deno.env.get("STRIPE_SECRET_KEY");
+    if (!stripeKey) throw new Error("Platform Stripe key not configured");
+
+    const stripe = new Stripe(stripeKey, { apiVersion: "2025-08-27.basil" });
+
     const invoices = await stripe.invoices.list({
-      customer: customers.data[0].id,
+      customer: orgData.stripe_customer_id,
       limit: 100,
     });
 
