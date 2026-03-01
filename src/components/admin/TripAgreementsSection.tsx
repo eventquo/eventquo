@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   ResponsiveDialog as Dialog,
   ResponsiveDialogContent as DialogContent,
@@ -26,23 +26,89 @@ interface Agreement {
   updated_at: string;
 }
 
+interface Template {
+  id: string;
+  name: string;
+  body: string;
+}
+
+interface ClientInfo {
+  first_name: string;
+  last_name: string;
+  email: string | null;
+  phone: string | null;
+}
+
+interface TripInfo {
+  name: string;
+  destination: string | null;
+  start_date: string | null;
+  end_date: string | null;
+}
+
+const replaceTokens = (body: string, client: ClientInfo | null, trip: TripInfo | null, companyName: string) => {
+  let result = body;
+  result = result.replace(/\{\{client_first_name\}\}/g, client?.first_name || "");
+  result = result.replace(/\{\{client_last_name\}\}/g, client?.last_name || "");
+  result = result.replace(/\{\{client_email\}\}/g, client?.email || "");
+  result = result.replace(/\{\{client_phone\}\}/g, client?.phone || "");
+  result = result.replace(/\{\{event_name\}\}/g, trip?.name || "");
+  result = result.replace(/\{\{event_destination\}\}/g, trip?.destination || "");
+  result = result.replace(/\{\{event_start_date\}\}/g, trip?.start_date ? new Date(trip.start_date + "T00:00:00").toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }) : "");
+  result = result.replace(/\{\{event_end_date\}\}/g, trip?.end_date ? new Date(trip.end_date + "T00:00:00").toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }) : "");
+  result = result.replace(/\{\{company_name\}\}/g, companyName);
+  result = result.replace(/\{\{today_date\}\}/g, new Date().toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }));
+  return result;
+};
+
 const TripAgreementsSection = ({ tripId }: { tripId: string }) => {
-  const { user } = useAuth();
   const [agreements, setAgreements] = useState<Agreement[]>([]);
+  const [templates, setTemplates] = useState<Template[]>([]);
   const [loading, setLoading] = useState(true);
   const [showCreate, setShowCreate] = useState(false);
   const [showEdit, setShowEdit] = useState<string | null>(null);
   const [showPreview, setShowPreview] = useState<string | null>(null);
   const [form, setForm] = useState({ title: "", body: "" });
+  const [selectedTemplate, setSelectedTemplate] = useState<string>("");
   const [saving, setSaving] = useState(false);
 
-  const fetchAgreements = async () => {
-    const { data } = await (supabase.from("agreements" as any).select("*").eq("trip_id", tripId).order("created_at", { ascending: false }) as any);
-    setAgreements((data as Agreement[]) || []);
+  // Context for token replacement
+  const [clientInfo, setClientInfo] = useState<ClientInfo | null>(null);
+  const [tripInfo, setTripInfo] = useState<TripInfo | null>(null);
+  const [companyName, setCompanyName] = useState("");
+
+  const fetchAll = async () => {
+    const [{ data: agr }, { data: tmpl }] = await Promise.all([
+      supabase.from("agreements" as any).select("*").eq("trip_id", tripId).order("created_at", { ascending: false }) as any,
+      supabase.from("agreement_templates" as any).select("id, name, body").order("name") as any,
+    ]);
+    setAgreements((agr as Agreement[]) || []);
+    setTemplates((tmpl as Template[]) || []);
+
+    // Fetch trip + client + org for token replacement
+    const { data: trip } = await supabase.from("trips").select("name, destination, start_date, end_date, client_id, org_id").eq("id", tripId).maybeSingle();
+    if (trip) {
+      setTripInfo(trip as TripInfo);
+      const { data: client } = await supabase.from("clients").select("first_name, last_name, email, phone").eq("id", (trip as any).client_id).maybeSingle();
+      setClientInfo(client as ClientInfo | null);
+      if ((trip as any).org_id) {
+        const { data: org } = await supabase.from("organizations").select("name").eq("id", (trip as any).org_id).maybeSingle();
+        setCompanyName((org as any)?.name || "");
+      }
+    }
     setLoading(false);
   };
 
-  useEffect(() => { fetchAgreements(); }, [tripId]);
+  useEffect(() => { fetchAll(); }, [tripId]);
+
+  const handleTemplateSelect = (templateId: string) => {
+    setSelectedTemplate(templateId);
+    const tmpl = templates.find((t) => t.id === templateId);
+    if (tmpl) {
+      const resolvedBody = replaceTokens(tmpl.body, clientInfo, tripInfo, companyName);
+      setForm({ title: tmpl.name, body: resolvedBody });
+    }
+  };
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -59,7 +125,8 @@ const TripAgreementsSection = ({ tripId }: { tripId: string }) => {
     toast.success("Agreement created");
     setShowCreate(false);
     setForm({ title: "", body: "" });
-    fetchAgreements();
+    setSelectedTemplate("");
+    fetchAll();
   };
 
   const handleUpdate = async (e: React.FormEvent) => {
@@ -75,21 +142,21 @@ const TripAgreementsSection = ({ tripId }: { tripId: string }) => {
     toast.success("Agreement updated");
     setShowEdit(null);
     setForm({ title: "", body: "" });
-    fetchAgreements();
+    fetchAll();
   };
 
   const handleSend = async (id: string) => {
     const { error } = await (supabase.from("agreements" as any) as any).update({ status: "sent" }).eq("id", id);
     if (error) { toast.error("Failed to send"); return; }
     toast.success("Agreement sent to client for signing");
-    fetchAgreements();
+    fetchAll();
   };
 
   const handleDelete = async (id: string) => {
     if (!window.confirm("Delete this agreement?")) return;
     await (supabase.from("agreements" as any) as any).delete().eq("id", id);
     toast.success("Agreement deleted");
-    fetchAgreements();
+    fetchAll();
   };
 
   const openEdit = (a: Agreement) => {
@@ -123,7 +190,7 @@ const TripAgreementsSection = ({ tripId }: { tripId: string }) => {
           </span>
           Agreements
         </h2>
-        <Button size="sm" variant="outline" onClick={() => { setForm({ title: "", body: "" }); setShowCreate(true); }} className="gap-2">
+        <Button size="sm" variant="outline" onClick={() => { setForm({ title: "", body: "" }); setSelectedTemplate(""); setShowCreate(true); }} className="gap-2">
           <Plus className="w-4 h-4" /> New Agreement
         </Button>
       </div>
@@ -177,13 +244,28 @@ const TripAgreementsSection = ({ tripId }: { tripId: string }) => {
         </div>
       )}
 
-      {/* Create Dialog */}
+      {/* Create Dialog — with template selector */}
       <Dialog open={showCreate} onOpenChange={setShowCreate}>
         <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="font-serif text-xl">New Agreement</DialogTitle>
           </DialogHeader>
           <form onSubmit={handleCreate} className="space-y-4 mt-2">
+            {templates.length > 0 && (
+              <div>
+                <label className="text-xs font-sans text-muted-foreground mb-1 block">Start from Template</label>
+                <Select value={selectedTemplate} onValueChange={handleTemplateSelect}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select a template (optional)" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {templates.map((t) => (
+                      <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
             <Input placeholder="Agreement title *" required value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
             <div>
               <label className="text-xs font-sans text-muted-foreground mb-1 block">Contract Body</label>

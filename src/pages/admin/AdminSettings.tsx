@@ -1,5 +1,5 @@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { UserCog, Key, FileText, Percent, Building2, Users } from "lucide-react";
+import { UserCog, Key, FileText, Percent, Building2, Users, ScrollText } from "lucide-react";
 import AdminBilling from "./AdminBilling";
 import AdminProfile from "./AdminProfile";
 import AdminStripeIntegration from "./AdminStripeIntegration";
@@ -7,6 +7,7 @@ import InvoiceLineItemsSettings from "@/components/admin/InvoiceLineItemsSetting
 import FeeSettings from "@/components/admin/FeeSettings";
 import CompanySettings from "@/components/admin/CompanySettings";
 import TeamSettings from "@/components/admin/TeamSettings";
+import AgreementTemplatesSettings from "@/components/admin/AgreementTemplatesSettings";
 
 const AdminSettings = () => {
   return (
@@ -34,6 +35,9 @@ const AdminSettings = () => {
           <TabsTrigger value="stripe" className="flex items-center gap-2 text-sm font-sans">
             <Key className="w-4 h-4" /> Stripe Integration
           </TabsTrigger>
+          <TabsTrigger value="agreements" className="flex items-center gap-2 text-sm font-sans">
+            <ScrollText className="w-4 h-4" /> Agreements
+          </TabsTrigger>
         </TabsList>
         <TabsContent value="company">
           <CompanySettings />
@@ -52,6 +56,9 @@ const AdminSettings = () => {
         </TabsContent>
         <TabsContent value="stripe">
           <AdminStripeIntegration />
+        </TabsContent>
+        <TabsContent value="agreements">
+          <AgreementTemplatesSettings />
         </TabsContent>
       </Tabs>
     </div>
