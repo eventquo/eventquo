@@ -1,6 +1,7 @@
 import { Link, Outlet, useLocation, Navigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
-import { CalendarCheck, Receipt, LogOut, UserCog, FileText, ChevronDown, Bell } from "lucide-react";
+import { CalendarCheck, Receipt, LogOut, UserCog, FileText, ChevronDown, Bell, PenLine, CreditCard } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -20,11 +21,18 @@ const navItems = [
 ];
 
 const ClientLayout = () => {
+  const navigate = useNavigate();
   const { user, role, loading, signOut } = useAuth();
   const location = useLocation();
   const [profileName, setProfileName] = useState<string | null>(null);
   const [profileEmail, setProfileEmail] = useState<string | null>(null);
-  const [notificationCount, setNotificationCount] = useState(0);
+  interface NotificationItem {
+    id: string;
+    label: string;
+    type: "agreement" | "payment";
+    link: string;
+  }
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
 
   useEffect(() => {
     if (!user) return;
@@ -49,21 +57,39 @@ const ClientLayout = () => {
 
   useEffect(() => {
     if (!user) return;
-    const fetchCounts = async () => {
+    const fetchNotifications = async () => {
       const [agreementsRes, paymentsRes] = await Promise.all([
         supabase
           .from("agreements")
-          .select("id", { count: "exact", head: true })
+          .select("id, title")
           .eq("status", "sent"),
         supabase
           .from("payments")
-          .select("id", { count: "exact", head: true })
+          .select("id, amount, currency")
           .eq("status", "pending"),
       ]);
-      setNotificationCount((agreementsRes.count ?? 0) + (paymentsRes.count ?? 0));
+      const items: NotificationItem[] = [];
+      (agreementsRes.data ?? []).forEach((a) => {
+        items.push({
+          id: a.id,
+          label: `Sign: ${a.title}`,
+          type: "agreement",
+          link: "/portal/agreements",
+        });
+      });
+      (paymentsRes.data ?? []).forEach((p) => {
+        const amt = new Intl.NumberFormat("en", { style: "currency", currency: p.currency || "cad" }).format(p.amount);
+        items.push({
+          id: p.id,
+          label: `Pay: ${amt} invoice`,
+          type: "payment",
+          link: "/portal/invoices",
+        });
+      });
+      setNotifications(items);
     };
-    fetchCounts();
-    const interval = setInterval(fetchCounts, 30000);
+    fetchNotifications();
+    const interval = setInterval(fetchNotifications, 30000);
     return () => clearInterval(interval);
   }, [user]);
 
@@ -90,19 +116,40 @@ const ClientLayout = () => {
           <div className="flex items-center justify-between pt-6 pb-4">
             <img src={logoWhite} alt="Logo" className="h-8 sm:h-10" />
             {/* Notification bell */}
-            <Link
-              to="/portal/agreements"
-              className="relative p-2 rounded-lg bg-white/10 backdrop-blur-md border border-white/20 hover:bg-white/20 transition-colors"
-            >
-              <Bell className="w-5 h-5 text-white/80" />
-              {notificationCount > 0 && (
-                <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] flex items-center justify-center rounded-full bg-accent text-accent-foreground text-[10px] font-bold px-1">
-                  {notificationCount}
-                </span>
-              )}
-            </Link>
-
-            {/* Glass user badge */}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button className="relative p-2 rounded-lg bg-white/10 backdrop-blur-md border border-white/20 hover:bg-white/20 transition-colors">
+                  <Bell className="w-5 h-5 text-white/80" />
+                  {notifications.length > 0 && (
+                    <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] flex items-center justify-center rounded-full bg-accent text-accent-foreground text-[10px] font-bold px-1">
+                      {notifications.length}
+                    </span>
+                  )}
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-64">
+                {notifications.length === 0 ? (
+                  <div className="px-3 py-4 text-center text-sm text-muted-foreground">
+                    You're all caught up!
+                  </div>
+                ) : (
+                  notifications.map((n) => (
+                    <DropdownMenuItem
+                      key={n.id}
+                      onClick={() => navigate(n.link)}
+                      className="cursor-pointer"
+                    >
+                      {n.type === "agreement" ? (
+                        <PenLine className="w-4 h-4 mr-2 shrink-0 text-accent" />
+                      ) : (
+                        <CreditCard className="w-4 h-4 mr-2 shrink-0 text-accent" />
+                      )}
+                      <span className="truncate">{n.label}</span>
+                    </DropdownMenuItem>
+                  ))
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <button className="flex items-center gap-2.5 px-3 py-2 rounded-lg bg-white/10 backdrop-blur-md border border-white/20 hover:bg-white/20 transition-colors">
