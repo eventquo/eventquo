@@ -27,11 +27,11 @@ const ClientMessages = () => {
       .from("clients")
       .select("id, first_name")
       .eq("user_id", user.id)
-      .maybeSingle()
+      .limit(1)
       .then(({ data }) => {
-        if (data) {
-          setClientId(data.id);
-          setClientName(data.first_name || "");
+        if (data && data.length > 0) {
+          setClientId(data[0].id);
+          setClientName(data[0].first_name || "");
         } else {
           setLoading(false);
         }
