@@ -115,42 +115,46 @@ const ClientLayout = () => {
           {/* Top row: logo + user badge */}
           <div className="flex items-center justify-between pt-6 pb-4">
             <img src={logoWhite} alt="Logo" className="h-8 sm:h-10" />
-            {/* Notification bell */}
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <button className="relative p-2 rounded-lg bg-white/10 backdrop-blur-md border border-white/20 hover:bg-white/20 transition-colors">
-                  <Bell className="w-5 h-5 text-white/80" />
-                  {notifications.length > 0 && (
-                    <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] flex items-center justify-center rounded-full bg-accent text-accent-foreground text-[10px] font-bold px-1">
-                      {notifications.length}
-                    </span>
+
+            <div className="flex items-center gap-2">
+              {/* Notification bell */}
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button className="relative p-2 rounded-lg bg-white/10 backdrop-blur-md border border-white/20 hover:bg-white/20 transition-colors">
+                    <Bell className="w-5 h-5 text-white/80" />
+                    {notifications.length > 0 && (
+                      <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] flex items-center justify-center rounded-full bg-accent text-accent-foreground text-[10px] font-bold px-1">
+                        {notifications.length}
+                      </span>
+                    )}
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-64">
+                  {notifications.length === 0 ? (
+                    <div className="px-3 py-4 text-center text-sm text-muted-foreground">
+                      You're all caught up!
+                    </div>
+                  ) : (
+                    notifications.map((n) => (
+                      <DropdownMenuItem
+                        key={n.id}
+                        onClick={() => navigate(n.link)}
+                        className="cursor-pointer"
+                      >
+                        {n.type === "agreement" ? (
+                          <PenLine className="w-4 h-4 mr-2 shrink-0 text-accent" />
+                        ) : (
+                          <CreditCard className="w-4 h-4 mr-2 shrink-0 text-accent" />
+                        )}
+                        <span className="truncate">{n.label}</span>
+                      </DropdownMenuItem>
+                    ))
                   )}
-                </button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-64">
-                {notifications.length === 0 ? (
-                  <div className="px-3 py-4 text-center text-sm text-muted-foreground">
-                    You're all caught up!
-                  </div>
-                ) : (
-                  notifications.map((n) => (
-                    <DropdownMenuItem
-                      key={n.id}
-                      onClick={() => navigate(n.link)}
-                      className="cursor-pointer"
-                    >
-                      {n.type === "agreement" ? (
-                        <PenLine className="w-4 h-4 mr-2 shrink-0 text-accent" />
-                      ) : (
-                        <CreditCard className="w-4 h-4 mr-2 shrink-0 text-accent" />
-                      )}
-                      <span className="truncate">{n.label}</span>
-                    </DropdownMenuItem>
-                  ))
-                )}
-              </DropdownMenuContent>
-            </DropdownMenu>
-            <DropdownMenu>
+                </DropdownMenuContent>
+              </DropdownMenu>
+
+              {/* Glass user badge */}
+              <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <button className="flex items-center gap-2.5 px-3 py-2 rounded-lg bg-white/10 backdrop-blur-md border border-white/20 hover:bg-white/20 transition-colors">
                   <Avatar className="h-7 w-7">
@@ -181,7 +185,8 @@ const ClientLayout = () => {
                   <LogOut className="w-4 h-4 mr-2" /> Sign Out
                 </DropdownMenuItem>
               </DropdownMenuContent>
-            </DropdownMenu>
+              </DropdownMenu>
+            </div>
           </div>
 
           {/* Navigation tabs */}
