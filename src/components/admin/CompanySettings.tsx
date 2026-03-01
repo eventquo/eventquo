@@ -23,6 +23,10 @@ const CompanySettings = () => {
   const [socialInstagram, setSocialInstagram] = useState("");
   const [socialFacebook, setSocialFacebook] = useState("");
   const [socialTiktok, setSocialTiktok] = useState("");
+  const [headerImageUrl, setHeaderImageUrl] = useState("");
+  const [footerImageUrl, setFooterImageUrl] = useState("");
+  const [uploadingHeader, setUploadingHeader] = useState(false);
+  const [uploadingFooter, setUploadingFooter] = useState(false);
 
   useEffect(() => {
     if (!user) return;
@@ -57,6 +61,8 @@ const CompanySettings = () => {
         setContactPhone((data as any).contact_phone || "");
         setSocialInstagram((data as any).social_instagram || "");
         setSocialFacebook((data as any).social_facebook || "");
+        setHeaderImageUrl((data as any).header_image_url || "");
+        setFooterImageUrl((data as any).footer_image_url || "");
         setSocialTiktok((data as any).social_tiktok || "");
       }
       setLoading(false);
@@ -99,6 +105,48 @@ const CompanySettings = () => {
     toast.success("Logo uploaded");
   };
 
+  const handleBrandingImageUpload = async (
+    e: React.ChangeEvent<HTMLInputElement>,
+    type: "header" | "footer"
+  ) => {
+    const file = e.target.files?.[0];
+    if (!file || !orgId) return;
+
+    if (!file.type.startsWith("image/")) {
+      toast.error("Please upload an image file");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error("Image must be under 5MB");
+      return;
+    }
+
+    const setUploadingFn = type === "header" ? setUploadingHeader : setUploadingFooter;
+    const setUrlFn = type === "header" ? setHeaderImageUrl : setFooterImageUrl;
+
+    setUploadingFn(true);
+    const ext = file.name.split(".").pop();
+    const path = `${orgId}/${type}-image.${ext}`;
+
+    const { error: uploadErr } = await supabase.storage
+      .from("itinerary-files")
+      .upload(path, file, { upsert: true });
+
+    if (uploadErr) {
+      toast.error("Upload failed");
+      setUploadingFn(false);
+      return;
+    }
+
+    const { data: urlData } = supabase.storage
+      .from("itinerary-files")
+      .getPublicUrl(path);
+
+    setUrlFn(urlData.publicUrl);
+    setUploadingFn(false);
+    toast.success(`${type === "header" ? "Header" : "Footer"} image uploaded`);
+  };
+
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!orgId) return;
@@ -117,6 +165,8 @@ const CompanySettings = () => {
         social_instagram: socialInstagram.trim() || null,
         social_facebook: socialFacebook.trim() || null,
         social_tiktok: socialTiktok.trim() || null,
+        header_image_url: headerImageUrl || null,
+        footer_image_url: footerImageUrl || null,
       } as any)
       .eq("id", orgId);
 
@@ -226,6 +276,62 @@ const CompanySettings = () => {
             />
           </div>
           <p className="text-xs text-muted-foreground mt-1">Used for accent colors in the client portal and PDFs.</p>
+        </div>
+
+        {/* Document Header & Footer Images */}
+        <div className="border-t border-border pt-6">
+          <label className="block text-sm font-sans font-medium text-foreground mb-1">Document Branding</label>
+          <p className="text-xs text-muted-foreground mb-4">
+            Upload header and footer images for itinerary PDFs, invoices, and quotes.
+          </p>
+          <div className="space-y-4">
+            {/* Header Image */}
+            <div>
+              <label className="block text-xs text-muted-foreground mb-2">Header Image</label>
+              {headerImageUrl ? (
+                <div className="relative border border-border rounded-lg overflow-hidden bg-muted/20 p-2">
+                  <img src={headerImageUrl} alt="Document header" className="w-full h-auto max-h-24 object-contain" />
+                  <button
+                    type="button"
+                    onClick={() => setHeaderImageUrl("")}
+                    className="absolute top-1 right-1 w-5 h-5 rounded-full bg-destructive text-destructive-foreground flex items-center justify-center"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                </div>
+              ) : (
+                <label className="cursor-pointer flex items-center justify-center gap-2 px-4 py-4 border-2 border-dashed border-border rounded-lg text-sm font-sans text-muted-foreground hover:bg-muted/30 transition-colors">
+                  {uploadingHeader ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
+                  {uploadingHeader ? "Uploading…" : "Upload Header Image"}
+                  <input type="file" accept="image/*" onChange={(e) => handleBrandingImageUpload(e, "header")} className="hidden" />
+                </label>
+              )}
+              <p className="text-xs text-muted-foreground mt-1">Recommended: wide banner (e.g. 1200×200px). Max 5MB.</p>
+            </div>
+            {/* Footer Image */}
+            <div>
+              <label className="block text-xs text-muted-foreground mb-2">Footer Image</label>
+              {footerImageUrl ? (
+                <div className="relative border border-border rounded-lg overflow-hidden bg-muted/20 p-2">
+                  <img src={footerImageUrl} alt="Document footer" className="w-full h-auto max-h-24 object-contain" />
+                  <button
+                    type="button"
+                    onClick={() => setFooterImageUrl("")}
+                    className="absolute top-1 right-1 w-5 h-5 rounded-full bg-destructive text-destructive-foreground flex items-center justify-center"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                </div>
+              ) : (
+                <label className="cursor-pointer flex items-center justify-center gap-2 px-4 py-4 border-2 border-dashed border-border rounded-lg text-sm font-sans text-muted-foreground hover:bg-muted/30 transition-colors">
+                  {uploadingFooter ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
+                  {uploadingFooter ? "Uploading…" : "Upload Footer Image"}
+                  <input type="file" accept="image/*" onChange={(e) => handleBrandingImageUpload(e, "footer")} className="hidden" />
+                </label>
+              )}
+              <p className="text-xs text-muted-foreground mt-1">Recommended: wide banner (e.g. 1200×150px). Max 5MB.</p>
+            </div>
+          </div>
         </div>
 
         {/* Custom Domain */}
