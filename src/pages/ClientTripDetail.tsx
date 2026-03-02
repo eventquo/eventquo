@@ -642,7 +642,7 @@ const ClientTripDetail = () => {
                   </div>
                   <div className="divide-y divide-border/50">
                     {eventForms.map((ef) => {
-                      const formUrl = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/submit-form?form_id=${ef.id}`;
+                      const formUrl = `${window.location.origin}/forms/${ef.id}`;
                       return (
                         <a
                           key={ef.id}

@@ -119,9 +119,9 @@ const AdminFormDetail = () => {
     setForm({ ...form, fields: newFields });
   };
 
-  const projectId = import.meta.env.VITE_SUPABASE_PROJECT_ID;
-  const formUrl = form ? `https://${projectId}.supabase.co/functions/v1/submit-form?form_id=${form.id}` : "";
-  const embedCode = form ? `<iframe src="${formUrl}&embed=1" style="width:100%;min-height:500px;border:none;" title="${form.name}"></iframe>` : "";
+  const formUrl = form ? `${window.location.origin}/forms/${form.id}` : "";
+  const embedFormUrl = form ? `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/submit-form?form_id=${form.id}&embed=1` : "";
+  const embedCode = form ? `<iframe src="${embedFormUrl}" style="width:100%;min-height:500px;border:none;" title="${form.name}"></iframe>` : "";
 
   const copyEmbed = () => {
     navigator.clipboard.writeText(embedCode);
