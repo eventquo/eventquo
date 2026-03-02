@@ -1,6 +1,6 @@
 import { Link, Outlet, useLocation, Navigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
-import { CalendarCheck, Receipt, LogOut, UserCog, FileText, ChevronDown, Bell, PenLine, CreditCard, MessageCircle } from "lucide-react";
+import { CalendarCheck, Receipt, LogOut, UserCog, FileText, ChevronDown, Bell, PenLine, CreditCard, MessageCircle, ClipboardList } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -16,6 +16,7 @@ import logoWhite from "@/assets/logo-white-transparent.png";
 
 const navItems = [
   { to: "/portal", icon: CalendarCheck, label: "My Events", end: true },
+  { to: "/portal/forms", icon: ClipboardList, label: "My Forms" },
   { to: "/portal/invoices", icon: Receipt, label: "My Invoices" },
   { to: "/portal/agreements", icon: FileText, label: "My Agreements" },
   { to: "/portal/messages", icon: MessageCircle, label: "Messages" },
@@ -59,7 +60,7 @@ const ClientLayout = () => {
   useEffect(() => {
     if (!user) return;
     const fetchNotifications = async () => {
-      const [agreementsRes, paymentsRes, unreadMsgsRes] = await Promise.all([
+      const [agreementsRes, paymentsRes, unreadMsgsRes, tripFormsRes] = await Promise.all([
         supabase
           .from("agreements")
           .select("id, title")
@@ -73,6 +74,8 @@ const ClientLayout = () => {
           .select("id", { count: "exact", head: true })
           .eq("sender_role", "admin")
           .eq("read", false),
+        (supabase.from("trip_forms" as any) as any)
+          .select("form_id, forms:form_id(id, name)"),
       ]);
       const items: NotificationItem[] = [];
       (agreementsRes.data ?? []).forEach((a) => {
@@ -101,6 +104,38 @@ const ClientLayout = () => {
           link: "/portal/messages",
         });
       }
+
+      // Check for pending forms (linked to trips but not yet submitted)
+      const linkedForms = (tripFormsRes.data as any[]) || [];
+      if (linkedForms.length > 0) {
+        const formIds = linkedForms.map((tf: any) => tf.form_id);
+        // Get client record
+        const { data: clientRec } = await supabase
+          .from("clients")
+          .select("id")
+          .eq("user_id", user!.id)
+          .maybeSingle();
+        if (clientRec) {
+          const { data: subs } = await supabase
+            .from("form_submissions")
+            .select("form_id")
+            .eq("client_id", clientRec.id)
+            .in("form_id", formIds);
+          const submittedIds = new Set((subs || []).map((s) => s.form_id));
+          const pendingForms = linkedForms.filter(
+            (tf: any) => !submittedIds.has(tf.form_id) && tf.forms
+          );
+          if (pendingForms.length > 0) {
+            items.push({
+              id: "pending-forms",
+              label: `${pendingForms.length} form${pendingForms.length > 1 ? "s" : ""} to fill out`,
+              type: "agreement" as const,
+              link: "/portal/forms",
+            });
+          }
+        }
+      }
+
       setNotifications(items);
     };
     fetchNotifications();
