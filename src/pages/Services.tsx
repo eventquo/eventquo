@@ -62,7 +62,7 @@ const packages = [
     features: [
       "Personalized daily itinerary planning & real-time adjustments",
       "Booking and reservation management",
-      "On-call concierge support throughout your trip",
+      "On-call concierge support throughout your event",
       "Priority assistance for changes, weather pivots, or last-minute requests",
       "One dedicated point of contact",
     ],

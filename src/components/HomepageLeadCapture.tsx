@@ -22,7 +22,7 @@ const HomepageLeadCapture = () => {
           last_name: "",
           email: form.email,
           phone: "",
-          message: "Requested free Okanagan trip planning checklist",
+          message: "Requested free Okanagan event planning checklist",
           source: "homepage_lead_magnet",
         },
       });
@@ -58,8 +58,8 @@ const HomepageLeadCapture = () => {
               </span>
             </div>
             <h2 className="text-3xl md:text-4xl font-serif font-light text-cream leading-tight mb-4">
-              Get Your Free Okanagan{" "}
-              <span className="text-accent italic">Trip Planning</span> Checklist
+               Get Your Free Okanagan{" "}
+               <span className="text-accent italic">Event Planning</span> Checklist
             </h2>
             <p className="text-cream/70 font-sans text-sm leading-relaxed mb-4">
               Not sure where to start? Our insider checklist covers the best
@@ -98,7 +98,7 @@ const HomepageLeadCapture = () => {
                 </h3>
                 <p className="text-muted-foreground font-sans text-sm">
                   Your free checklist is on its way. We'll also send you a few
-                  tips to make the most of your Okanagan trip.
+                  tips to make the most of your Okanagan event.
                 </p>
               </div>
             ) : (

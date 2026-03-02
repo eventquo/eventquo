@@ -100,7 +100,7 @@ const useCountdown = (targetDate: string | null) => {
     if (!targetDate) return null;
     const target = new Date(targetDate + "T00:00:00");
     const diff = target.getTime() - now.getTime();
-    if (diff <= 0) return { days: 0, hours: 0, label: "Your trip is here!" };
+    if (diff <= 0) return { days: 0, hours: 0, label: "Your event is here!" };
     const days = Math.floor(diff / (1000 * 60 * 60 * 24));
     const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
     return { days, hours, label: days === 0 ? "Today!" : `${days} day${days !== 1 ? "s" : ""} to go` };
@@ -160,7 +160,7 @@ const AddOnsDialog = ({ trigger, tripId }: { trigger: React.ReactNode; tripId: s
       <DialogTrigger asChild>{trigger}</DialogTrigger>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle className="font-serif text-xl">Add Services to Your Trip</DialogTitle>
+          <DialogTitle className="font-serif text-xl">Add Services to Your Event</DialogTitle>
           <p className="text-sm text-muted-foreground mt-1">Enhance your experience with these optional add-ons.</p>
         </DialogHeader>
         {fetching ? (
