@@ -61,6 +61,18 @@ const ClientLayout = () => {
     });
   };
 
+  // Listen for storage changes from other components (e.g. auto-dismiss on event view)
+  useEffect(() => {
+    const onStorage = () => {
+      try {
+        const stored = localStorage.getItem("eq_dismissed_notifs");
+        if (stored) setDismissedIds(new Set(JSON.parse(stored)));
+      } catch {}
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, []);
+
   const visibleNotifications = notifications.filter((n) => !dismissedIds.has(n.id));
 
   useEffect(() => {

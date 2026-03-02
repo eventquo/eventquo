@@ -251,6 +251,36 @@ const ClientTripDetail = () => {
   const [eventForms, setEventForms] = useState<EventForm[]>([]);
   const countdown = useCountdown(trip?.start_date ?? null);
 
+  // Auto-dismiss update notifications for this trip when viewed
+  useEffect(() => {
+    if (!tripId) return;
+    try {
+      const stored = localStorage.getItem("eq_dismissed_notifs");
+      const dismissed: string[] = stored ? JSON.parse(stored) : [];
+      const key = `update-`;
+      // We need to dismiss all update notifications for this trip
+      // Fetch trip_updates for this trip and dismiss them
+      supabase
+        .from("trip_updates")
+        .select("id")
+        .eq("trip_id", tripId)
+        .then(({ data }) => {
+          if (!data?.length) return;
+          const newIds = data.map((u) => `update-${u.id}`);
+          const existing = new Set(dismissed);
+          let changed = false;
+          newIds.forEach((id) => {
+            if (!existing.has(id)) { existing.add(id); changed = true; }
+          });
+          if (changed) {
+            localStorage.setItem("eq_dismissed_notifs", JSON.stringify([...existing]));
+            // Dispatch storage event so ClientLayout picks it up
+            window.dispatchEvent(new Event("storage"));
+          }
+        });
+    } catch {}
+  }, [tripId]);
+
   useEffect(() => {
     if (searchParams.get("addon_success") === "true") {
       toast.success("Add-ons purchased successfully! Your planner will be in touch.");
