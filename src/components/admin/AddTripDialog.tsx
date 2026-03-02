@@ -3,7 +3,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { ResponsiveDialog as Dialog, ResponsiveDialogContent as DialogContent, ResponsiveDialogHeader as DialogHeader, ResponsiveDialogTitle as DialogTitle } from "@/components/ui/responsive-dialog";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Loader2, X, Search, UserPlus } from "lucide-react";
+import { Loader2, X, Search, UserPlus, AlertTriangle } from "lucide-react";
+import { Link } from "react-router-dom";
+import { usePlanLimits } from "@/hooks/usePlanLimits";
 
 interface Client {
   id: string;
@@ -27,6 +29,7 @@ const AddTripDialog = ({ open, onOpenChange, clientId, onCreated }: Props) => {
   const [selectedClients, setSelectedClients] = useState<Client[]>([]);
   const [clientSearch, setClientSearch] = useState("");
   const [showDropdown, setShowDropdown] = useState(false);
+  const { canAddEvent, eventCount, eventLimit, isUnlimited, loading: limitsLoading } = usePlanLimits();
 
   useEffect(() => {
     if (!open) return;
@@ -40,7 +43,6 @@ const AddTripDialog = ({ open, onOpenChange, clientId, onCreated }: Props) => {
     fetchClients();
   }, [open]);
 
-  // Pre-select the passed clientId
   useEffect(() => {
     if (open && clientId && clients.length > 0) {
       const c = clients.find((cl) => cl.id === clientId);
@@ -60,10 +62,9 @@ const AddTripDialog = ({ open, onOpenChange, clientId, onCreated }: Props) => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (selectedClients.length === 0) return;
+    if (selectedClients.length === 0 || !canAddEvent) return;
     setSaving(true);
 
-    // Use first selected client as the primary client_id (required by schema)
     const primaryClientId = selectedClients[0].id;
 
     const { data: trip, error } = await supabase.from("trips").insert({
@@ -77,7 +78,6 @@ const AddTripDialog = ({ open, onOpenChange, clientId, onCreated }: Props) => {
     }).select("id").single();
 
     if (trip && !error) {
-      // Insert all selected clients into the junction table
       const rows = selectedClients.map((c) => ({
         trip_id: trip.id,
         client_id: c.id,
@@ -118,103 +118,125 @@ const AddTripDialog = ({ open, onOpenChange, clientId, onCreated }: Props) => {
         <DialogHeader>
           <DialogTitle className="font-serif">New Event</DialogTitle>
         </DialogHeader>
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <Input placeholder="Event name" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
-          <Input placeholder="Location / Venue" value={form.destination} onChange={(e) => setForm({ ...form, destination: e.target.value })} />
 
-          {/* One Day / Multi Day Toggle */}
-          <div>
-            <label className="text-xs font-sans text-muted-foreground mb-2 block">Event Duration</label>
-            <div className="flex rounded-md border border-border overflow-hidden">
-              <button
-                type="button"
-                onClick={() => { setIsMultiDay(false); setForm(f => ({ ...f, end_date: f.start_date })); }}
-                className={`flex-1 px-3 py-2 text-sm font-medium transition-colors ${!isMultiDay ? "bg-accent text-accent-foreground" : "bg-background text-muted-foreground hover:bg-muted"}`}
-              >
-                One Day
-              </button>
-              <button
-                type="button"
-                onClick={() => setIsMultiDay(true)}
-                className={`flex-1 px-3 py-2 text-sm font-medium transition-colors ${isMultiDay ? "bg-accent text-accent-foreground" : "bg-background text-muted-foreground hover:bg-muted"}`}
-              >
-                Multi-Day
-              </button>
-            </div>
+        {!limitsLoading && !canAddEvent ? (
+          <div className="text-center py-4 space-y-3">
+            <AlertTriangle className="w-10 h-10 text-destructive mx-auto" />
+            <p className="text-sm font-sans text-foreground font-medium">Event limit reached</p>
+            <p className="text-sm text-muted-foreground">
+              You've used {eventCount}/{eventLimit} events on your current plan.
+            </p>
+            <Link
+              to="/admin/billing"
+              onClick={() => { resetForm(); onOpenChange(false); }}
+              className="inline-block px-6 py-2 bg-accent text-accent-foreground text-xs font-sans font-semibold tracking-widest uppercase rounded-sm hover:bg-accent/90 transition-colors"
+            >
+              Upgrade Plan
+            </Link>
           </div>
+        ) : (
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <Input placeholder="Event name" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+            <Input placeholder="Location / Venue" value={form.destination} onChange={(e) => setForm({ ...form, destination: e.target.value })} />
 
-          <div className={isMultiDay ? "grid grid-cols-2 gap-3" : ""}>
+            {/* One Day / Multi Day Toggle */}
             <div>
-              <label className="text-xs font-sans text-muted-foreground mb-1 block">{isMultiDay ? "Start Date" : "Event Date"}</label>
-              <Input type="date" value={form.start_date} max={isMultiDay ? (form.end_date || undefined) : undefined} onChange={(e) => setForm({ ...form, start_date: e.target.value, ...(!isMultiDay ? { end_date: e.target.value } : {}) })} />
+              <label className="text-xs font-sans text-muted-foreground mb-2 block">Event Duration</label>
+              <div className="flex rounded-md border border-border overflow-hidden">
+                <button
+                  type="button"
+                  onClick={() => { setIsMultiDay(false); setForm(f => ({ ...f, end_date: f.start_date })); }}
+                  className={`flex-1 px-3 py-2 text-sm font-medium transition-colors ${!isMultiDay ? "bg-accent text-accent-foreground" : "bg-background text-muted-foreground hover:bg-muted"}`}
+                >
+                  One Day
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsMultiDay(true)}
+                  className={`flex-1 px-3 py-2 text-sm font-medium transition-colors ${isMultiDay ? "bg-accent text-accent-foreground" : "bg-background text-muted-foreground hover:bg-muted"}`}
+                >
+                  Multi-Day
+                </button>
+              </div>
             </div>
-            {isMultiDay && (
+
+            <div className={isMultiDay ? "grid grid-cols-2 gap-3" : ""}>
               <div>
-                <label className="text-xs font-sans text-muted-foreground mb-1 block">End Date</label>
-                <Input type="date" value={form.end_date} min={form.start_date || undefined} onChange={(e) => setForm({ ...form, end_date: e.target.value })} />
+                <label className="text-xs font-sans text-muted-foreground mb-1 block">{isMultiDay ? "Start Date" : "Event Date"}</label>
+                <Input type="date" value={form.start_date} max={isMultiDay ? (form.end_date || undefined) : undefined} onChange={(e) => setForm({ ...form, start_date: e.target.value, ...(!isMultiDay ? { end_date: e.target.value } : {}) })} />
               </div>
-            )}
-          </div>
-
-          {/* Multi-contact selector */}
-          <div>
-            <label className="text-xs font-sans text-muted-foreground mb-1 block">
-              Associated Contacts <span className="text-destructive">*</span>
-            </label>
-
-            {/* Selected chips */}
-            {selectedClients.length > 0 && (
-              <div className="flex flex-wrap gap-1.5 mb-2">
-                {selectedClients.map((c) => (
-                  <span key={c.id} className="inline-flex items-center gap-1 px-2.5 py-1 bg-accent/10 text-accent text-xs font-sans rounded-full border border-accent/20">
-                    {c.first_name} {c.last_name}
-                    <button type="button" onClick={() => removeClient(c.id)} className="hover:text-destructive">
-                      <X className="w-3 h-3" />
-                    </button>
-                  </span>
-                ))}
-              </div>
-            )}
-
-            {/* Search input */}
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
-              <Input
-                placeholder="Search contacts…"
-                value={clientSearch}
-                onChange={(e) => { setClientSearch(e.target.value); setShowDropdown(true); }}
-                onFocus={() => setShowDropdown(true)}
-                className="pl-9 text-sm"
-              />
-              {showDropdown && (
-                <div className="absolute z-50 top-full mt-1 left-0 right-0 max-h-40 overflow-y-auto bg-popover border border-border rounded-sm shadow-lg">
-                  {filteredClients.length === 0 ? (
-                    <p className="text-xs text-muted-foreground p-3 text-center">No contacts found</p>
-                  ) : (
-                    filteredClients.map((c) => (
-                      <button
-                        key={c.id}
-                        type="button"
-                        onClick={() => toggleClient(c)}
-                        className="w-full text-left px-3 py-2 hover:bg-muted transition-colors flex items-center gap-2"
-                      >
-                        <UserPlus className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
-                        <div className="min-w-0">
-                          <p className="text-sm font-sans text-foreground truncate">{c.first_name} {c.last_name}</p>
-                          {c.email && <p className="text-xs text-muted-foreground truncate">{c.email}</p>}
-                        </div>
-                      </button>
-                    ))
-                  )}
+              {isMultiDay && (
+                <div>
+                  <label className="text-xs font-sans text-muted-foreground mb-1 block">End Date</label>
+                  <Input type="date" value={form.end_date} min={form.start_date || undefined} onChange={(e) => setForm({ ...form, end_date: e.target.value })} />
                 </div>
               )}
             </div>
-          </div>
 
-          <Button type="submit" disabled={saving || selectedClients.length === 0} className="w-full">
-            {saving && <Loader2 className="w-4 h-4 animate-spin mr-2" />} Create Event
-          </Button>
-        </form>
+            {/* Multi-contact selector */}
+            <div>
+              <label className="text-xs font-sans text-muted-foreground mb-1 block">
+                Associated Contacts <span className="text-destructive">*</span>
+              </label>
+
+              {selectedClients.length > 0 && (
+                <div className="flex flex-wrap gap-1.5 mb-2">
+                  {selectedClients.map((c) => (
+                    <span key={c.id} className="inline-flex items-center gap-1 px-2.5 py-1 bg-accent/10 text-accent text-xs font-sans rounded-full border border-accent/20">
+                      {c.first_name} {c.last_name}
+                      <button type="button" onClick={() => removeClient(c.id)} className="hover:text-destructive">
+                        <X className="w-3 h-3" />
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              )}
+
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
+                <Input
+                  placeholder="Search contacts…"
+                  value={clientSearch}
+                  onChange={(e) => { setClientSearch(e.target.value); setShowDropdown(true); }}
+                  onFocus={() => setShowDropdown(true)}
+                  className="pl-9 text-sm"
+                />
+                {showDropdown && (
+                  <div className="absolute z-50 top-full mt-1 left-0 right-0 max-h-40 overflow-y-auto bg-popover border border-border rounded-sm shadow-lg">
+                    {filteredClients.length === 0 ? (
+                      <p className="text-xs text-muted-foreground p-3 text-center">No contacts found</p>
+                    ) : (
+                      filteredClients.map((c) => (
+                        <button
+                          key={c.id}
+                          type="button"
+                          onClick={() => toggleClient(c)}
+                          className="w-full text-left px-3 py-2 hover:bg-muted transition-colors flex items-center gap-2"
+                        >
+                          <UserPlus className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+                          <div className="min-w-0">
+                            <p className="text-sm font-sans text-foreground truncate">{c.first_name} {c.last_name}</p>
+                            {c.email && <p className="text-xs text-muted-foreground truncate">{c.email}</p>}
+                          </div>
+                        </button>
+                      ))
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {!isUnlimited && (
+              <p className="text-xs text-muted-foreground">
+                {eventCount}/{eventLimit} events used
+              </p>
+            )}
+
+            <Button type="submit" disabled={saving || selectedClients.length === 0} className="w-full">
+              {saving && <Loader2 className="w-4 h-4 animate-spin mr-2" />} Create Event
+            </Button>
+          </form>
+        )}
       </DialogContent>
     </Dialog>
   );

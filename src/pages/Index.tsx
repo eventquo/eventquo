@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Helmet } from "react-helmet-async";
 import Navbar from "@/components/Navbar";
 import HeroSection from "@/components/HeroSection";
@@ -5,6 +6,7 @@ import Footer from "@/components/Footer";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { CalendarCheck, Users, CreditCard, BarChart3, Shield, Zap, CheckCircle2 } from "lucide-react";
+import { PLAN_TIERS } from "@/hooks/useAuth";
 
 const features = [
   { icon: CalendarCheck, title: "Event Management", desc: "Create, organize, and track every detail of your events from start to finish." },
@@ -15,13 +17,25 @@ const features = [
   { icon: Zap, title: "Real-Time Chat", desc: "Communicate with clients directly through built-in messaging." },
 ];
 
-const tiers = [
-  { name: "Package One", price: "$9.95", period: "/mo", features: ["Up to 5 active events", "50 contacts", "Basic itinerary builder", "Email support"], cta: "Start Free Trial" },
-  { name: "Package Two", price: "$29.95", period: "/mo", popular: true, features: ["Up to 25 active events", "500 contacts", "Client portal", "Payment tracking", "Priority support"], cta: "Start Free Trial" },
-  { name: "Package Three", price: "$49.95", period: "/mo", features: ["Unlimited events & contacts", "Advanced analytics", "White-label options", "Dedicated support", "API access"], cta: "Start Free Trial" },
+const tierData = [
+  {
+    key: "package_one" as const,
+    features: ["Up to 5 active events", "50 contacts", "Basic itinerary builder", "Email support"],
+  },
+  {
+    key: "package_two" as const,
+    popular: true,
+    features: ["Up to 25 active events", "500 contacts", "Client portal", "Payment tracking", "Priority support"],
+  },
+  {
+    key: "package_three" as const,
+    features: ["Unlimited events & contacts", "Advanced analytics", "White-label options", "Dedicated support", "API access"],
+  },
 ];
 
 const Index = () => {
+  const [billingInterval, setBillingInterval] = useState<"monthly" | "yearly">("monthly");
+
   return (
     <>
       <Helmet>
@@ -93,7 +107,7 @@ const Index = () => {
         <section id="pricing" className="py-24 bg-background">
           <div className="container mx-auto px-6">
             <motion.div
-              className="text-center mb-16"
+              className="text-center mb-8"
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
@@ -105,47 +119,94 @@ const Index = () => {
                 Start free for 14 days. No credit card required.
               </p>
             </motion.div>
-            <div className="grid md:grid-cols-3 gap-8 max-w-5xl mx-auto">
-              {tiers.map((tier, i) => (
-                <motion.div
-                  key={tier.name}
-                  className={`relative bg-card border rounded-sm p-8 flex flex-col ${
-                    tier.popular ? "border-accent shadow-lg scale-105" : "border-border"
+
+            {/* Billing toggle */}
+            <div className="flex justify-center mb-10">
+              <div className="flex items-center gap-2 bg-muted rounded-full p-1">
+                <button
+                  onClick={() => setBillingInterval("monthly")}
+                  className={`px-5 py-2 text-xs font-sans font-semibold tracking-wider uppercase rounded-full transition-colors ${
+                    billingInterval === "monthly"
+                      ? "bg-background text-foreground shadow-sm"
+                      : "text-muted-foreground hover:text-foreground"
                   }`}
-                  initial={{ opacity: 0, y: 20 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ delay: i * 0.1 }}
                 >
-                  {tier.popular && (
-                    <span className="absolute -top-3 left-1/2 -translate-x-1/2 px-4 py-1 bg-accent text-accent-foreground text-xs font-sans font-bold tracking-widest uppercase rounded-full">
-                      Most Popular
-                    </span>
-                  )}
-                  <h3 className="text-xl font-serif font-medium text-foreground">{tier.name}</h3>
-                  <div className="mt-4 mb-6">
-                    <span className="text-4xl font-serif font-semibold text-foreground">{tier.price}</span>
-                    <span className="text-muted-foreground font-sans text-sm">{tier.period}</span>
-                  </div>
-                  <ul className="space-y-3 mb-8 flex-1">
-                    {tier.features.map((f) => (
-                      <li key={f} className="flex items-center gap-2 text-sm font-sans text-foreground">
-                        <CheckCircle2 className="w-4 h-4 text-accent shrink-0" /> {f}
-                      </li>
-                    ))}
-                  </ul>
-                  <Link
-                    to="/auth"
-                    className={`block text-center py-3 font-sans font-semibold text-xs tracking-widest uppercase rounded-sm transition-colors ${
-                      tier.popular
-                        ? "bg-accent text-accent-foreground hover:bg-gold-dark"
-                        : "bg-primary text-primary-foreground hover:bg-navy-light"
+                  Monthly
+                </button>
+                <button
+                  onClick={() => setBillingInterval("yearly")}
+                  className={`px-5 py-2 text-xs font-sans font-semibold tracking-wider uppercase rounded-full transition-colors relative ${
+                    billingInterval === "yearly"
+                      ? "bg-background text-foreground shadow-sm"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  Yearly
+                  <span className="ml-1.5 inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-accent text-accent-foreground">
+                    2 months free
+                  </span>
+                </button>
+              </div>
+            </div>
+
+            <div className="grid md:grid-cols-3 gap-8 max-w-5xl mx-auto">
+              {tierData.map((td, i) => {
+                const plan = PLAN_TIERS[td.key];
+                const monthlyPrice = plan.price;
+                const yearlyPrice = plan.yearly_price;
+                const displayPrice = billingInterval === "yearly" ? yearlyPrice : monthlyPrice;
+                const perMonthYearly = yearlyPrice / 12;
+
+                return (
+                  <motion.div
+                    key={td.key}
+                    className={`relative bg-card border rounded-sm p-8 flex flex-col ${
+                      td.popular ? "border-accent shadow-lg scale-105" : "border-border"
                     }`}
+                    initial={{ opacity: 0, y: 20 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true }}
+                    transition={{ delay: i * 0.1 }}
                   >
-                    {tier.cta}
-                  </Link>
-                </motion.div>
-              ))}
+                    {td.popular && (
+                      <span className="absolute -top-3 left-1/2 -translate-x-1/2 px-4 py-1 bg-accent text-accent-foreground text-xs font-sans font-bold tracking-widest uppercase rounded-full">
+                        Most Popular
+                      </span>
+                    )}
+                    <h3 className="text-xl font-serif font-medium text-foreground">{plan.name}</h3>
+                    <div className="mt-4 mb-1">
+                      <span className="text-4xl font-serif font-semibold text-foreground">${displayPrice.toFixed(2)}</span>
+                      <span className="text-muted-foreground font-sans text-sm">/{billingInterval === "yearly" ? "yr" : "mo"}</span>
+                    </div>
+                    {billingInterval === "yearly" ? (
+                      <div className="mb-6">
+                        <span className="text-xs font-sans text-muted-foreground">
+                          ${perMonthYearly.toFixed(2)}/mo · <span className="text-accent font-semibold line-through decoration-muted-foreground/50">${(monthlyPrice * 12).toFixed(2)}</span>
+                        </span>
+                      </div>
+                    ) : (
+                      <div className="mb-6" />
+                    )}
+                    <ul className="space-y-3 mb-8 flex-1">
+                      {td.features.map((f) => (
+                        <li key={f} className="flex items-center gap-2 text-sm font-sans text-foreground">
+                          <CheckCircle2 className="w-4 h-4 text-accent shrink-0" /> {f}
+                        </li>
+                      ))}
+                    </ul>
+                    <Link
+                      to="/auth"
+                      className={`block text-center py-3 font-sans font-semibold text-xs tracking-widest uppercase rounded-sm transition-colors ${
+                        td.popular
+                          ? "bg-accent text-accent-foreground hover:bg-gold-dark"
+                          : "bg-primary text-primary-foreground hover:bg-navy-light"
+                      }`}
+                    >
+                      Start Free Trial
+                    </Link>
+                  </motion.div>
+                );
+              })}
             </div>
           </div>
         </section>
