@@ -28,7 +28,7 @@ const PublicForm = () => {
         .select("*")
         .eq("id", formId)
         .eq("is_active", true)
-        .single();
+        .maybeSingle();
       if (!f) { setLoading(false); return; }
       setForm(f);
       if (f.org_id) {

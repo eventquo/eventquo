@@ -104,8 +104,6 @@ const ClientForms = () => {
                   <a
                     key={`${f.formId}-${f.tripId}`}
                     href={`/forms/${f.formId}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
                     className="flex items-center justify-between p-4 bg-background border-2 border-accent/30 rounded-sm hover:border-accent transition-colors group"
                   >
                     <div className="flex items-center gap-3 min-w-0">
