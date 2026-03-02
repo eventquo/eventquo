@@ -138,7 +138,10 @@ document.getElementById('form').addEventListener('submit', async function(e) {
     const html = isEmbed ? embedWrapper(formInner) : standaloneWrapper(formInner);
 
     return new Response(html, {
-      headers: { ...corsHeaders, "Content-Type": "text/html; charset=utf-8" },
+      headers: new Headers({
+        ...corsHeaders,
+        "Content-Type": "text/html; charset=utf-8",
+      }),
     });
   }
 

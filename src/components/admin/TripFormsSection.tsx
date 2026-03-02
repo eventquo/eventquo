@@ -103,7 +103,7 @@ const TripFormsSection = ({ tripId }: { tripId: string }) => {
           {tripForms.map((tf) => {
             const form = tf.forms;
             if (!form) return null;
-            const formUrl = `https://${projectId}.supabase.co/functions/v1/submit-form?form_id=${form.id}`;
+            const formUrl = `${window.location.origin}/forms/${form.id}`;
             return (
               <div key={tf.id} className="flex items-center justify-between p-3 bg-muted/30 border border-border rounded-sm">
                 <div className="flex items-center gap-3 min-w-0">

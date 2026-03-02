@@ -39,6 +39,7 @@ import SuperAdminLeads from "./pages/super-admin/SuperAdminLeads";
 import SuperAdminSubscriptions from "./pages/super-admin/SuperAdminSubscriptions";
 import SuperAdminSupport from "./pages/super-admin/SuperAdminSupport";
 import NotFound from "./pages/NotFound";
+import PublicForm from "./pages/PublicForm";
 import VendorLayout from "./components/vendor/VendorLayout";
 import VendorEvents from "./pages/vendor/VendorEvents";
 import VendorMessages from "./pages/vendor/VendorMessages";
@@ -60,6 +61,7 @@ const App = () => (
               {/* Public pages */}
               <Route path="/" element={<Index />} />
               <Route path="/auth" element={<Auth />} />
+              <Route path="/forms/:formId" element={<PublicForm />} />
 
               {/* Dashboard redirect */}
               <Route path="/dashboard" element={<Dashboard />} />
