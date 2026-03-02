@@ -39,7 +39,9 @@ import SuperAdminLeads from "./pages/super-admin/SuperAdminLeads";
 import SuperAdminSubscriptions from "./pages/super-admin/SuperAdminSubscriptions";
 import SuperAdminSupport from "./pages/super-admin/SuperAdminSupport";
 import NotFound from "./pages/NotFound";
-import VendorPortal from "./pages/VendorPortal";
+import VendorLayout from "./components/vendor/VendorLayout";
+import VendorEvents from "./pages/vendor/VendorEvents";
+import VendorMessages from "./pages/vendor/VendorMessages";
 import VendorEventDetail from "./pages/VendorEventDetail";
 import ImpersonationBanner from "./components/ImpersonationBanner";
 
@@ -75,8 +77,11 @@ const App = () => (
               <Route path="/my-trips/:tripId" element={<ClientTripDetail />} />
 
               {/* Vendor portal */}
-              <Route path="/vendor-portal" element={<VendorPortal />} />
-              <Route path="/vendor-portal/:tripId" element={<VendorEventDetail />} />
+              <Route path="/vendor-portal" element={<VendorLayout />}>
+                <Route index element={<VendorEvents />} />
+                <Route path="messages" element={<VendorMessages />} />
+                <Route path="events/:tripId" element={<VendorEventDetail />} />
+              </Route>
 
               {/* Admin CRM */}
               <Route path="/admin" element={<AdminLayout />}>
