@@ -5,8 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Select as UISelect, SelectContent as UISelectContent, SelectItem as UISelectItem, SelectTrigger as UISelectTrigger, SelectValue as UISelectValue } from "@/components/ui/select";
-import { ArrowLeft, Plus, Trash2, GripVertical, Save, Loader2, Code, Copy, Check, Eye, Link2, CalendarDays } from "lucide-react";
+import { ArrowLeft, Plus, Trash2, GripVertical, Save, Loader2, Code, Copy, Check, Eye, Link2 } from "lucide-react";
 import { toast } from "sonner";
 
 interface FormField {
@@ -26,13 +25,6 @@ interface FormData {
   success_message: string;
   brand_color: string;
   is_active: boolean;
-  trip_id: string | null;
-}
-
-interface TripOption {
-  id: string;
-  name: string;
-  client_name: string;
 }
 
 const FIELD_TYPES = [
@@ -55,16 +47,13 @@ const AdminFormDetail = () => {
   const [showPreview, setShowPreview] = useState(false);
   const [showLink, setShowLink] = useState(false);
   const [linkCopied, setLinkCopied] = useState(false);
-  const [trips, setTrips] = useState<TripOption[]>([]);
 
-  // Submission stats
   const [submissionCount, setSubmissionCount] = useState(0);
 
   const fetchForm = async () => {
-    const [{ data }, { count }, { data: tripsData }] = await Promise.all([
+    const [{ data }, { count }] = await Promise.all([
       (supabase.from("forms" as any) as any).select("*").eq("id", formId).single(),
       (supabase.from("form_submissions" as any) as any).select("id", { count: "exact", head: true }).eq("form_id", formId),
-      supabase.from("trips").select("id, name, clients(first_name, last_name)").order("created_at", { ascending: false }),
     ]);
     if (data) {
       setForm({
@@ -73,13 +62,6 @@ const AdminFormDetail = () => {
       } as FormData);
     }
     setSubmissionCount(count || 0);
-    setTrips(
-      ((tripsData as any[]) || []).map((t: any) => ({
-        id: t.id,
-        name: t.name,
-        client_name: t.clients ? `${t.clients.first_name} ${t.clients.last_name}` : "",
-      }))
-    );
     setLoading(false);
   };
 
@@ -96,7 +78,6 @@ const AdminFormDetail = () => {
       success_message: form.success_message,
       brand_color: form.brand_color,
       is_active: form.is_active,
-      trip_id: form.trip_id,
     }).eq("id", form.id);
     setSaving(false);
     toast.success("Form saved");
@@ -261,22 +242,11 @@ const AdminFormDetail = () => {
         <input value={form.success_message} onChange={(e) => setForm({ ...form, success_message: e.target.value })} className={inputClass} />
       </div>
 
-      {/* Attach to Event */}
+      {/* Tip about attaching to events */}
       <div className="mt-4 p-4 bg-muted/30 border border-border rounded-xl">
-        <label className="block text-xs text-muted-foreground mb-1 flex items-center gap-1.5">
-          <CalendarDays className="w-3.5 h-3.5" /> Attach to Event
-        </label>
-        <p className="text-[11px] text-muted-foreground mb-2">Link this form to an event so it appears in the client's portal.</p>
-        <select
-          value={form.trip_id || ""}
-          onChange={(e) => setForm({ ...form, trip_id: e.target.value || null })}
-          className={inputClass}
-        >
-          <option value="">None (standalone form)</option>
-          {trips.map((t) => (
-            <option key={t.id} value={t.id}>{t.name}{t.client_name ? ` — ${t.client_name}` : ""}</option>
-          ))}
-        </select>
+        <p className="text-xs text-muted-foreground">
+          💡 To attach this form to an event, go to the event detail page and link it from there. One form can be used across multiple events.
+        </p>
       </div>
 
       {/* Fields */}
@@ -347,7 +317,8 @@ const AdminFormDetail = () => {
                   <input type={field.type} placeholder={field.placeholder} className={inputClass} readOnly />
                 )}
               </div>
-            ))}
+            ))
+            }
             <button
               type="button"
               className="w-full py-2.5 rounded-lg text-sm font-semibold text-white"
