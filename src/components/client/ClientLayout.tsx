@@ -235,9 +235,9 @@ const ClientLayout = () => {
 
   const initials = (profileName || profileEmail || "?").charAt(0).toUpperCase();
 
-  // Compute per-tab badge counts from live (not dismissed) notifications
+  // Compute per-tab badge counts from visible (not dismissed) notifications only
   const tabBadges: Record<string, number> = {};
-  notifications.forEach((n) => {
+  visibleNotifications.forEach((n) => {
     const route = n.link;
     tabBadges[route] = (tabBadges[route] || 0) + 1;
   });
