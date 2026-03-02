@@ -45,6 +45,7 @@ const AdminBilling = () => {
   const { subscription, refreshSubscription } = useAuth();
   const [checkingOut, setCheckingOut] = useState<string | null>(null);
   const [managingPortal, setManagingPortal] = useState(false);
+  const [billingInterval, setBillingInterval] = useState<"monthly" | "yearly">("monthly");
   const [invoices, setInvoices] = useState<StripeInvoice[]>([]);
   const [loadingInvoices, setLoadingInvoices] = useState(true);
 
@@ -71,7 +72,9 @@ const AdminBilling = () => {
     if (!tierKey) return;
     setCheckingOut(tierKey);
     try {
-      const priceId = PLAN_TIERS[tierKey].price_id;
+      const priceId = billingInterval === "yearly"
+        ? PLAN_TIERS[tierKey].yearly_price_id
+        : PLAN_TIERS[tierKey].price_id;
       const { data, error } = await supabase.functions.invoke("create-checkout", {
         body: { priceId },
       });
@@ -164,12 +167,43 @@ const AdminBilling = () => {
       </div>
 
       {/* Plan cards */}
-      <h3 className="text-xs font-sans font-semibold tracking-widest uppercase text-muted-foreground mb-4">
-        {subscription.subscribed ? "Change Plan" : "Choose a Plan"}
-      </h3>
+      <div className="flex items-center justify-between mb-4">
+        <h3 className="text-xs font-sans font-semibold tracking-widest uppercase text-muted-foreground">
+          {subscription.subscribed ? "Change Plan" : "Choose a Plan"}
+        </h3>
+        <div className="flex items-center gap-2 bg-muted rounded-full p-1">
+          <button
+            onClick={() => setBillingInterval("monthly")}
+            className={`px-4 py-1.5 text-xs font-sans font-semibold tracking-wider uppercase rounded-full transition-colors ${
+              billingInterval === "monthly"
+                ? "bg-background text-foreground shadow-sm"
+                : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            Monthly
+          </button>
+          <button
+            onClick={() => setBillingInterval("yearly")}
+            className={`px-4 py-1.5 text-xs font-sans font-semibold tracking-wider uppercase rounded-full transition-colors relative ${
+              billingInterval === "yearly"
+                ? "bg-background text-foreground shadow-sm"
+                : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            Yearly
+            <span className="ml-1.5 inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-accent text-accent-foreground">
+              2 months free
+            </span>
+          </button>
+        </div>
+      </div>
       <div className="grid md:grid-cols-3 gap-6">
         {tiers.map((tier) => {
           const isCurrentPlan = subscription.tier === tier.key && subscription.subscribed;
+          const monthlyPrice = tier.price;
+          const yearlyPrice = PLAN_TIERS[tier.key].yearly_price;
+          const displayPrice = billingInterval === "yearly" ? yearlyPrice : monthlyPrice;
+          const perMonthYearly = yearlyPrice / 12;
           return (
             <div
               key={tier.key}
@@ -188,10 +222,18 @@ const AdminBilling = () => {
                 </span>
               )}
               <h3 className="text-lg font-serif font-medium text-foreground">{tier.name}</h3>
-              <div className="mt-3 mb-5">
-                <span className="text-3xl font-serif font-semibold text-foreground">${tier.price.toFixed(2)}</span>
-                <span className="text-muted-foreground font-sans text-sm">/mo</span>
+              <div className="mt-3 mb-1">
+                <span className="text-3xl font-serif font-semibold text-foreground">${displayPrice.toFixed(2)}</span>
+                <span className="text-muted-foreground font-sans text-sm">/{billingInterval === "yearly" ? "yr" : "mo"}</span>
               </div>
+              {billingInterval === "yearly" && (
+                <div className="mb-5">
+                  <span className="text-xs font-sans text-muted-foreground">
+                    ${perMonthYearly.toFixed(2)}/mo · <span className="text-accent font-semibold line-through decoration-muted-foreground/50">${(monthlyPrice * 12).toFixed(2)}</span>
+                  </span>
+                </div>
+              )}
+              {billingInterval === "monthly" && <div className="mb-5" />}
               <ul className="space-y-2 mb-6 flex-1">
                 {tier.features.map((f) => (
                   <li key={f} className="flex items-center gap-2 text-sm font-sans text-foreground">

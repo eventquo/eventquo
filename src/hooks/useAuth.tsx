@@ -7,25 +7,34 @@ type UserRole = "super_admin" | "admin" | "client" | "vendor" | null;
 export const PLAN_TIERS = {
   package_one: {
     price_id: "price_1T5Vf9LsAwzWAa1F597IaIAx",
+    yearly_price_id: "price_1T6cxiLsAwzWAa1Fedi7UWKP",
     product_id: "prod_U3cupfSyvDqli7",
+    yearly_product_id: "prod_U4mW9KuNx3wz5F",
     name: "Package One",
     price: 9.95,
+    yearly_price: 99.50,
     contacts: 50,
     events: 5,
   },
   package_two: {
     price_id: "price_1T5VfLLsAwzWAa1FjsGFsxCq",
+    yearly_price_id: "price_1T6cyPLsAwzWAa1Fkpxpkew0",
     product_id: "prod_U3cvtoUeTbiuGc",
+    yearly_product_id: "prod_U4mXjmXkBZANoB",
     name: "Package Two",
     price: 29.95,
+    yearly_price: 299.50,
     contacts: 500,
     events: 25,
   },
   package_three: {
     price_id: "price_1T5VhXLsAwzWAa1Fqybzv401",
+    yearly_price_id: "price_1T6cyeLsAwzWAa1FxQcIXjtQ",
     product_id: "prod_U3cxpmqZQKycRf",
+    yearly_product_id: "prod_U4mXSdBSLjEmXh",
     name: "Package Three",
     price: 49.95,
+    yearly_price: 499.50,
     contacts: -1,
     events: -1,
   },
@@ -78,7 +87,7 @@ const AuthContext = createContext<AuthContextType>({
 function getTierFromProductId(productId: string | null): PlanTier {
   if (!productId) return null;
   for (const [key, val] of Object.entries(PLAN_TIERS)) {
-    if (val.product_id === productId) return key as PlanTier;
+    if (val.product_id === productId || val.yearly_product_id === productId) return key as PlanTier;
   }
   return null;
 }
