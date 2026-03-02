@@ -40,7 +40,7 @@ const ClientTrips = () => {
   return (
     <>
       <Helmet>
-        <title>My Events | The Itinerary Assistant</title>
+        <title>My Events | EventQuo</title>
         <meta name="robots" content="noindex" />
       </Helmet>
       <Navbar />

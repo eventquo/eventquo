@@ -337,7 +337,7 @@ const ClientTripDetail = () => {
   return (
     <>
       <Helmet>
-        <title>{trip.name} | The Itinerary Assistant</title>
+        <title>{trip.name} | EventQuo</title>
         <meta name="robots" content="noindex" />
       </Helmet>
 
