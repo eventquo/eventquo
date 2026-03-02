@@ -54,7 +54,7 @@ const values = [
     icon: Compass,
     title: "Stress-Free from Start to Finish",
     description:
-      "From the moment you reach out until the last sunset of your trip, we handle the logistics so you can focus on making memories.",
+      "From the moment you reach out until the last sunset of your event, we handle the logistics so you can focus on making memories.",
   },
 ];
 

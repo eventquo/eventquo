@@ -356,7 +356,7 @@ const AdminPayments = () => {
             <thead>
               <tr className="border-b border-border bg-muted">
                 <th className="text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground">Contact</th>
-                <th className="text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground hidden md:table-cell">Trip</th>
+                <th className="text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground hidden md:table-cell">Event</th>
                 <th className="text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground hidden md:table-cell">Description</th>
                 <th className="text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground">Amount</th>
                 <th className="text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground hidden md:table-cell">Method</th>
@@ -458,7 +458,7 @@ const AdminPayments = () => {
         <DialogContent className="sm:max-w-lg max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="font-serif text-xl">{editingPaymentId ? "Edit Invoice" : "Create Invoice"}</DialogTitle>
-            <p className="text-sm text-muted-foreground mt-1">{editingPaymentId ? "Update the invoice details below." : "Select a contact and event, then build the invoice."}</p>
+            <p className="text-sm text-muted-foreground mt-1">{editingPaymentId ? "Update the invoice details below." : "Select a contact and event to build the invoice."}</p>
           </DialogHeader>
 
           <div className="space-y-5 mt-2">

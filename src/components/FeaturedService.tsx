@@ -34,7 +34,7 @@ const FeaturedService = () => {
               Our Signature Service
             </p>
             <h2 className="text-3xl md:text-4xl font-serif font-light text-foreground leading-tight mb-6">
-              Custom Itinerary — The Fastest Way to Plan Your Trip
+              Custom Itinerary — The Fastest Way to Plan Your Event
             </h2>
             <p className="text-muted-foreground font-sans leading-relaxed mb-4">
               Tell us your dates, interests, and travel style, and we'll deliver a

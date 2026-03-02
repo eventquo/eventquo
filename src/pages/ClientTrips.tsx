@@ -40,7 +40,7 @@ const ClientTrips = () => {
   return (
     <>
       <Helmet>
-        <title>My Trips | The Itinerary Assistant</title>
+        <title>My Events | The Itinerary Assistant</title>
         <meta name="robots" content="noindex" />
       </Helmet>
       <Navbar />
@@ -54,7 +54,7 @@ const ClientTrips = () => {
         <div className="absolute inset-0 bg-gradient-to-t from-navy-dark via-navy-dark/40 to-transparent" />
         <div className="relative z-10 container mx-auto px-6">
           <div className="flex items-center justify-between">
-            <h1 className="text-3xl font-serif font-medium text-cream">My Trips</h1>
+            <h1 className="text-3xl font-serif font-medium text-cream">My Events</h1>
             <button onClick={signOut} className="text-sm text-cream/70 hover:text-cream flex items-center gap-1 font-sans">
               <LogOut className="w-4 h-4" /> Sign Out
             </button>
@@ -66,10 +66,10 @@ const ClientTrips = () => {
         <div className="container mx-auto px-6 pt-8">
 
           {fetching ? (
-            <p className="text-muted-foreground text-sm">Loading your trips…</p>
+            <p className="text-muted-foreground text-sm">Loading your events…</p>
           ) : trips.length === 0 ? (
             <div className="text-center py-16">
-              <p className="text-muted-foreground font-sans mb-4">You don't have any trips yet.</p>
+              <p className="text-muted-foreground font-sans mb-4">You don't have any events yet.</p>
               <Link to="/services" className="inline-block px-6 py-3 bg-primary text-primary-foreground font-sans font-semibold text-xs tracking-widest uppercase rounded-sm hover:bg-navy-light transition-colors">
                 Browse Packages
               </Link>
@@ -127,7 +127,7 @@ const ClientTrips = () => {
                   onClick={() => setShowCompleted(!showCompleted)}
                   className="mt-4 text-xs font-sans text-muted-foreground hover:text-accent transition-colors"
                 >
-                  {showCompleted ? "Hide" : "View"} completed trips ({trips.filter(t => t.status === "complete").length})
+                  {showCompleted ? "Hide" : "View"} completed events ({trips.filter(t => t.status === "complete").length})
                 </button>
               )}
             </>

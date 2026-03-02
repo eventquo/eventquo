@@ -325,8 +325,8 @@ const AdminTripDetail = () => {
       client_id: tripForm.client_id,
     }).eq("id", tripId);
     setSaving(false);
-    if (error) { toast.error("Failed to update trip"); return; }
-    toast.success("Trip updated");
+    if (error) { toast.error("Failed to update event"); return; }
+    toast.success("Event updated");
     setShowEditTrip(false);
     fetchData();
   };
@@ -413,7 +413,7 @@ const AdminTripDetail = () => {
       return `$${fee.toFixed(2)}`;
     });
 
-    const description = `15% Management Fee (${chargeableItems.length} item${chargeableItems.length > 1 ? "s" : ""}) — ${trip.package_type || "Trip"}`;
+    const description = `15% Management Fee (${chargeableItems.length} item${chargeableItems.length > 1 ? "s" : ""}) — ${trip.package_type || "Event"}`;
 
     // Check if a management fee payment already exists for this trip to avoid duplicates
     const { data: existing } = await supabase
@@ -423,7 +423,7 @@ const AdminTripDetail = () => {
       .like("package_type", "%Management Fee%");
 
     if (existing && existing.length > 0) {
-      toast.info("Management fee payment already exists for this trip");
+      toast.info("Management fee payment already exists for this event");
       return;
     }
 
@@ -571,9 +571,9 @@ const AdminTripDetail = () => {
             </div>
             <Button variant="outline" size="sm" onClick={openEditTrip} className="gap-2"><Pencil className="w-4 h-4" /> Edit</Button>
             <Button variant="outline" size="sm" onClick={async () => {
-              if (!window.confirm("Delete this trip and all associated data? This cannot be undone.")) return;
+              if (!window.confirm("Delete this event and all associated data? This cannot be undone.")) return;
               await supabase.from("trips").delete().eq("id", trip.id);
-              toast.success("Trip deleted");
+              toast.success("Event deleted");
               navigate(`/admin/clients/${trip.client_id}`);
             }} className="gap-2 text-destructive hover:text-destructive">
               <Trash2 className="w-4 h-4" /> Delete
@@ -599,13 +599,13 @@ const AdminTripDetail = () => {
                     const startUTC = Date.UTC(sy, sm - 1, sd);
                     const diffDays = Math.round((startUTC - todayUTC) / (1000 * 60 * 60 * 24));
                     if (diffDays > 0) return <p className="text-sm font-sans font-semibold text-accent mt-0.5">{diffDays} day{diffDays !== 1 ? 's' : ''} away</p>;
-                    if (diffDays === 0) return <p className="text-sm font-sans font-semibold text-accent mt-0.5">Trip starts today!</p>;
+                    if (diffDays === 0) return <p className="text-sm font-sans font-semibold text-accent mt-0.5">Event starts today!</p>;
                     const end = trip.end_date || trip.start_date!;
                     const [ey, em, ed] = end.split('-').map(Number);
                     const endUTC = Date.UTC(ey, em - 1, ed);
                     const endDiff = Math.round((endUTC - todayUTC) / (1000 * 60 * 60 * 24));
-                    if (endDiff >= 0) return <p className="text-sm font-sans font-semibold text-green-600 mt-0.5">Currently on trip</p>;
-                    return <p className="text-sm text-muted-foreground mt-0.5">Trip completed</p>;
+                     if (endDiff >= 0) return <p className="text-sm font-sans font-semibold text-green-600 mt-0.5">Event in progress</p>;
+                     return <p className="text-sm text-muted-foreground mt-0.5">Event completed</p>;
                   })()}
                   {trip.end_date && (
                     <p className="text-xs text-muted-foreground mt-0.5">
@@ -866,7 +866,7 @@ const AdminTripDetail = () => {
             <Plus className="w-4 h-4" /> Add Update
           </Button>
         </div>
-        <p className="text-xs text-muted-foreground mb-4">Updates posted here are visible to the client on their trip page.</p>
+        <p className="text-xs text-muted-foreground mb-4">Updates posted here are visible to the contact on their event page.</p>
         {tripUpdates.length === 0 ? (
           <p className="text-muted-foreground text-sm">No updates yet.</p>
         ) : (
@@ -895,7 +895,7 @@ const AdminTripDetail = () => {
       <Dialog open={showAddUpdate} onOpenChange={setShowAddUpdate}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle className="font-serif">Add Trip Update</DialogTitle>
+            <DialogTitle className="font-serif">Add Event Update</DialogTitle>
           </DialogHeader>
           <form onSubmit={addTripUpdate} className="space-y-3">
             <Input placeholder="Update title *" required value={updateForm.title} onChange={(e) => setUpdateForm({ ...updateForm, title: e.target.value })} />
@@ -912,7 +912,7 @@ const AdminTripDetail = () => {
       <Dialog open={showEditTrip} onOpenChange={setShowEditTrip}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle className="font-serif">Edit Trip Details</DialogTitle>
+            <DialogTitle className="font-serif">Edit Event Details</DialogTitle>
           </DialogHeader>
           <form onSubmit={saveTrip} className="space-y-4">
             <div>
@@ -928,7 +928,7 @@ const AdminTripDetail = () => {
                 ))}
               </select>
             </div>
-            <Input placeholder="Trip name" required value={tripForm.name} onChange={(e) => setTripForm({ ...tripForm, name: e.target.value })} />
+            <Input placeholder="Event name" required value={tripForm.name} onChange={(e) => setTripForm({ ...tripForm, name: e.target.value })} />
             <Input placeholder="Destination" value={tripForm.destination} onChange={(e) => setTripForm({ ...tripForm, destination: e.target.value })} />
 
             {/* One Day / Multi Day Toggle */}
@@ -966,11 +966,11 @@ const AdminTripDetail = () => {
             </div>
             <Textarea placeholder="Notes" value={tripForm.notes} onChange={(e) => setTripForm({ ...tripForm, notes: e.target.value })} rows={3} />
             <div>
-              <label className="text-xs font-sans text-muted-foreground mb-1 block">Client Budget (CAD) — for reference only</label>
+              <label className="text-xs font-sans text-muted-foreground mb-1 block">Budget (CAD) — for reference only</label>
               <Input type="number" step="0.01" placeholder="e.g. 5000" value={tripForm.budget} onChange={(e) => setTripForm({ ...tripForm, budget: e.target.value })} />
             </div>
             <Button type="submit" disabled={saving} className="w-full">
-              {saving && <Loader2 className="w-4 h-4 animate-spin mr-2" />} Save Trip
+              {saving && <Loader2 className="w-4 h-4 animate-spin mr-2" />} Save Event
             </Button>
           </form>
         </DialogContent>

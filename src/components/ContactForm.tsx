@@ -54,7 +54,7 @@ const ContactForm = () => {
           transition={{ duration: 0.6 }}
         >
           <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-4">Get in Touch</p>
-          <h2 className="text-3xl md:text-4xl font-serif font-light text-foreground">Start Planning Your Trip</h2>
+          <h2 className="text-3xl md:text-4xl font-serif font-light text-foreground">Start Planning Your Event</h2>
           <p className="mt-3 text-muted-foreground font-sans text-sm max-w-md mx-auto">
             Tell us a little about yourself and we'll reach out to begin crafting your bespoke Okanagan experience.
           </p>
@@ -100,7 +100,7 @@ const ContactForm = () => {
             maxLength={20}
           />
           <Textarea
-            placeholder="Tell us about your trip — dates, group size, interests…"
+            placeholder="Tell us about your event — dates, group size, interests…"
             value={form.message}
             onChange={(e) => setForm({ ...form, message: e.target.value })}
             rows={4}

@@ -32,7 +32,7 @@ const steps = [
 
 const ThankYou = () => {
   useEffect(() => {
-    trackEvent("Purchase", { content_name: "Trip Booking" });
+    trackEvent("Purchase", { content_name: "Event Booking" });
   }, []);
 
   return (
