@@ -1,7 +1,8 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useAuth, PLAN_TIERS, PlanTier } from "@/hooks/useAuth";
+import { usePlanLimits } from "@/hooks/usePlanLimits";
 import { supabase } from "@/integrations/supabase/client";
-import { CreditCard, CheckCircle2, Loader2, ExternalLink, Crown, Clock, Download, FileText, Receipt } from "lucide-react";
+import { CreditCard, CheckCircle2, Loader2, ExternalLink, Crown, Clock, Download, AlertTriangle, Receipt } from "lucide-react";
 import { toast } from "sonner";
 import { format } from "date-fns";
 
@@ -41,26 +42,29 @@ const tiers: { key: PlanTier; name: string; price: number; features: string[]; p
   },
 ];
 
+const tierOrder: PlanTier[] = ["package_one", "package_two", "package_three"];
+
 const AdminBilling = () => {
   const { subscription, refreshSubscription } = useAuth();
+  const { contactCount, eventCount } = usePlanLimits();
   const [checkingOut, setCheckingOut] = useState<string | null>(null);
   const [managingPortal, setManagingPortal] = useState(false);
   const [billingInterval, setBillingInterval] = useState<"monthly" | "yearly">("monthly");
   const [invoices, setInvoices] = useState<StripeInvoice[]>([]);
   const [loadingInvoices, setLoadingInvoices] = useState(true);
+  const [downgradeTarget, setDowngradeTarget] = useState<PlanTier | null>(null);
 
   useEffect(() => {
     const fetchInvoices = async () => {
       try {
         const { data, error } = await supabase.functions.invoke("list-invoices");
         if (error) {
-          // Silently handle missing Stripe key — expected for trial orgs
           setLoadingInvoices(false);
           return;
         }
         setInvoices(data?.invoices || []);
       } catch (e: any) {
-        // Silently handle — Stripe not configured yet
+        // Silently handle
       } finally {
         setLoadingInvoices(false);
       }
@@ -68,9 +72,43 @@ const AdminBilling = () => {
     fetchInvoices();
   }, []);
 
+  const isDowngrade = (targetKey: PlanTier): boolean => {
+    if (!subscription.tier || !targetKey) return false;
+    const currentIdx = tierOrder.indexOf(subscription.tier);
+    const targetIdx = tierOrder.indexOf(targetKey);
+    return targetIdx < currentIdx;
+  };
+
+  const downgradeWarnings = useMemo(() => {
+    if (!downgradeTarget) return [];
+    const target = PLAN_TIERS[downgradeTarget];
+    const warnings: string[] = [];
+    if (target.contacts !== -1 && contactCount > target.contacts) {
+      warnings.push(`You currently have ${contactCount} contacts but the new plan only allows ${target.contacts}. You won't be able to add new contacts until you're under the limit.`);
+    }
+    if (target.events !== -1 && eventCount > target.events) {
+      warnings.push(`You currently have ${eventCount} events but the new plan only allows ${target.events}. You won't be able to create new events until you're under the limit.`);
+    }
+    if (warnings.length === 0) {
+      warnings.push("You'll lose access to features included in your current plan.");
+    }
+    return warnings;
+  }, [downgradeTarget, contactCount, eventCount]);
+
   const handleCheckout = async (tierKey: PlanTier) => {
     if (!tierKey) return;
+    // Check for downgrade
+    if (subscription.subscribed && isDowngrade(tierKey)) {
+      setDowngradeTarget(tierKey);
+      return;
+    }
+    await proceedCheckout(tierKey);
+  };
+
+  const proceedCheckout = async (tierKey: PlanTier) => {
+    if (!tierKey) return;
     setCheckingOut(tierKey);
+    setDowngradeTarget(null);
     try {
       const priceId = billingInterval === "yearly"
         ? PLAN_TIERS[tierKey].yearly_price_id
@@ -105,6 +143,39 @@ const AdminBilling = () => {
 
   return (
     <div>
+      {/* Downgrade warning modal */}
+      {downgradeTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+          <div className="bg-background border border-border rounded-sm p-6 max-w-md w-full mx-4 shadow-xl">
+            <div className="flex items-center gap-3 mb-4">
+              <AlertTriangle className="w-6 h-6 text-destructive shrink-0" />
+              <h3 className="text-lg font-serif font-medium text-foreground">Downgrade to {PLAN_TIERS[downgradeTarget].name}?</h3>
+            </div>
+            <div className="space-y-3 mb-6">
+              {downgradeWarnings.map((w, i) => (
+                <p key={i} className="text-sm text-muted-foreground bg-destructive/5 border border-destructive/20 rounded-sm p-3">
+                  {w}
+                </p>
+              ))}
+            </div>
+            <div className="flex gap-3 justify-end">
+              <button
+                onClick={() => setDowngradeTarget(null)}
+                className="px-4 py-2 text-sm font-sans font-medium text-muted-foreground hover:text-foreground transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={() => proceedCheckout(downgradeTarget)}
+                className="px-4 py-2 text-sm font-sans font-semibold bg-destructive text-destructive-foreground rounded-sm hover:bg-destructive/90 transition-colors"
+              >
+                Downgrade Anyway
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       <h2 className="text-lg font-serif font-medium text-foreground mb-6">Billing & Plan</h2>
 
       {/* Current status */}
@@ -201,9 +272,10 @@ const AdminBilling = () => {
         {tiers.map((tier) => {
           const isCurrentPlan = subscription.tier === tier.key && subscription.subscribed;
           const monthlyPrice = tier.price;
-          const yearlyPrice = PLAN_TIERS[tier.key].yearly_price;
+          const yearlyPrice = PLAN_TIERS[tier.key!].yearly_price;
           const displayPrice = billingInterval === "yearly" ? yearlyPrice : monthlyPrice;
           const perMonthYearly = yearlyPrice / 12;
+          const wouldDowngrade = subscription.subscribed && isDowngrade(tier.key);
           return (
             <div
               key={tier.key}
@@ -254,15 +326,19 @@ const AdminBilling = () => {
                   onClick={() => handleCheckout(tier.key)}
                   disabled={checkingOut !== null}
                   className={`w-full py-2.5 text-xs font-sans font-semibold tracking-widest uppercase rounded-sm transition-colors disabled:opacity-50 ${
-                    tier.popular
+                    wouldDowngrade
+                      ? "bg-muted text-muted-foreground hover:bg-muted/80 border border-border"
+                      : tier.popular
                       ? "bg-accent text-accent-foreground hover:bg-gold-dark"
                       : "bg-primary text-primary-foreground hover:bg-navy-light"
                   }`}
                 >
                   {checkingOut === tier.key ? (
                     <Loader2 className="w-4 h-4 animate-spin mx-auto" />
+                  ) : wouldDowngrade ? (
+                    "Downgrade"
                   ) : subscription.subscribed ? (
-                    "Switch Plan"
+                    "Upgrade"
                   ) : (
                     "Start Free Trial"
                   )}
