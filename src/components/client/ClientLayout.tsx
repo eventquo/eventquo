@@ -201,6 +201,13 @@ const ClientLayout = () => {
 
   const initials = (profileName || profileEmail || "?").charAt(0).toUpperCase();
 
+  // Compute per-tab badge counts from live (not dismissed) notifications
+  const tabBadges: Record<string, number> = {};
+  notifications.forEach((n) => {
+    const route = n.link;
+    tabBadges[route] = (tabBadges[route] || 0) + 1;
+  });
+
   return (
     <div className="min-h-screen bg-muted">
       {/* Hero Header */}
@@ -310,11 +317,12 @@ const ClientLayout = () => {
               const active = item.end
                 ? location.pathname === item.to
                 : location.pathname.startsWith(item.to);
+              const badgeCount = tabBadges[item.to] || 0;
               return (
                 <Link
                   key={item.to}
                   to={item.to}
-                  className={`flex items-center gap-2 px-4 py-2.5 text-sm font-sans font-medium rounded-t-md transition-colors ${
+                  className={`relative flex items-center gap-2 px-4 py-2.5 text-sm font-sans font-medium rounded-t-md transition-colors ${
                     active
                       ? "bg-muted text-foreground"
                       : "text-white/70 hover:text-white hover:bg-white/10"
@@ -322,6 +330,11 @@ const ClientLayout = () => {
                 >
                   <item.icon className="w-4 h-4" />
                   <span className="hidden sm:inline">{item.label}</span>
+                  {badgeCount > 0 && (
+                    <span className="min-w-[18px] h-[18px] flex items-center justify-center rounded-full bg-accent text-accent-foreground text-[10px] font-bold px-1">
+                      {badgeCount}
+                    </span>
+                  )}
                 </Link>
               );
             })}
