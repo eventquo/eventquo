@@ -106,7 +106,7 @@ const Dashboard = () => {
   return (
     <>
       <Helmet>
-        <title>Dashboard | Itinerary Assistant</title>
+        <title>Dashboard | EventQuo</title>
         <meta name="robots" content="noindex" />
       </Helmet>
       <Navbar />

@@ -11,7 +11,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import logoWhite from "@/assets/logo-white-transparent.png";
+import logoFallback from "@/assets/logo-eventquo-white.png";
 
 const navItems = [
   { to: "/vendor-portal", icon: CalendarCheck, label: "My Events", end: true },
@@ -24,6 +24,7 @@ const VendorLayout = () => {
   const location = useLocation();
   const [profileName, setProfileName] = useState<string | null>(null);
   const [profileEmail, setProfileEmail] = useState<string | null>(null);
+  const [orgLogoUrl, setOrgLogoUrl] = useState<string | null>(null);
 
   useEffect(() => {
     if (!user) return;
@@ -44,6 +45,23 @@ const VendorLayout = () => {
           setProfileEmail(user.email || null);
         }
       });
+    // Fetch org logo via vendor -> org
+    const fetchOrgLogo = async () => {
+      const { data: vendor } = await supabase
+        .from("vendors")
+        .select("org_id")
+        .eq("user_id", user.id)
+        .maybeSingle();
+      if (vendor?.org_id) {
+        const { data: org } = await supabase
+          .from("organizations")
+          .select("logo_url")
+          .eq("id", vendor.org_id)
+          .maybeSingle();
+        if (org?.logo_url) setOrgLogoUrl(org.logo_url);
+      }
+    };
+    fetchOrgLogo();
   }, [user]);
 
   if (loading)
@@ -66,7 +84,7 @@ const VendorLayout = () => {
         <div className="relative z-10 container mx-auto px-4 sm:px-6">
           {/* Top row: logo + user badge */}
           <div className="flex items-center justify-between pt-6 pb-4">
-            <img src={logoWhite} alt="Logo" className="h-8 sm:h-10" />
+            <img src={orgLogoUrl || logoFallback} alt="Logo" className="h-8 sm:h-10" />
 
             <div className="flex items-center gap-2">
               <DropdownMenu>

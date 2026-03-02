@@ -127,7 +127,7 @@ const VendorPortal = () => {
   return (
     <>
       <Helmet>
-        <title>My Events | Itinerary Assistant</title>
+        <title>My Events | EventQuo</title>
         <meta name="robots" content="noindex" />
       </Helmet>
       <Navbar />

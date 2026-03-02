@@ -1,6 +1,6 @@
 import { Link, Outlet, useLocation, Navigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
-import logoWhite from "@/assets/logo-white-transparent.png";
+import logoWhite from "@/assets/logo-eventquo-white.png";
 import {
   Users, CalendarCheck, Building2, CreditCard, LogOut, Menu, LayoutDashboard, MessageCircle, UserPlus, Settings, FileText, ChevronUp,
 } from "lucide-react";
@@ -96,7 +96,7 @@ const AdminLayout = () => {
         } lg:static lg:h-screen`}
       >
         <div className="p-6 border-b border-navy-light flex items-center justify-center">
-          <img src={logoWhite} alt="Itinerary Assistant" className="h-10" />
+          <img src={logoWhite} alt="EventQuo" className="h-10" />
         </div>
         <nav className="flex-1 py-4 space-y-1 px-3">
           {navItems.map((item) => {

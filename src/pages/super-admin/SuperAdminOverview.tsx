@@ -42,7 +42,7 @@ const SuperAdminOverview = () => {
   return (
     <div>
       <h1 className="text-2xl font-semibold text-white mb-1">Platform Overview</h1>
-      <p className="text-[hsl(220,10%,50%)] text-sm mb-8">Itinerary Assistant platform management</p>
+      <p className="text-[hsl(220,10%,50%)] text-sm mb-8">EventQuo platform management</p>
 
       {loading ? (
         <p className="text-[hsl(220,10%,50%)]">Loading…</p>

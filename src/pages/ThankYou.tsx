@@ -38,7 +38,7 @@ const ThankYou = () => {
   return (
     <>
       <Helmet>
-        <title>Thank You | The Itinerary Assistant</title>
+        <title>Thank You | EventQuo</title>
         <meta name="robots" content="noindex" />
       </Helmet>
 
@@ -71,7 +71,7 @@ const ThankYou = () => {
             animate={{ opacity: 1 }}
             transition={{ duration: 0.6, delay: 0.4 }}
           >
-            Thank you for choosing The Itinerary Assistant. Here's what happens next:
+            Thank you for choosing EventQuo. Here's what happens next:
           </motion.p>
 
           <div className="grid md:grid-cols-3 gap-10 max-w-4xl mx-auto mb-16">

@@ -62,12 +62,12 @@ const About = () => {
   return (
     <>
       <Helmet>
-        <title>About Us | The Itinerary Assistant</title>
+        <title>About Us | EventQuo</title>
         <meta
           name="description"
-          content="Learn why The Itinerary Assistant is the Okanagan's trusted vacation planning concierge — locally rooted since 2005 with deep connections to the region's best experiences."
+          content="Learn why EventQuo is the Okanagan's trusted vacation planning concierge — locally rooted since 2005 with deep connections to the region's best experiences."
         />
-        <link rel="canonical" href="https://theitineraryassistant.com/about" />
+        <link rel="canonical" href="https://eventquo.lovable.app/about" />
       </Helmet>
 
       <Navbar />

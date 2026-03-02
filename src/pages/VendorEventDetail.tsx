@@ -187,7 +187,7 @@ const VendorEventDetail = () => {
   return (
     <>
       <Helmet>
-        <title>{trip.name} | Itinerary Assistant</title>
+        <title>{trip.name} | EventQuo</title>
         <meta name="robots" content="noindex" />
       </Helmet>
       <Navbar />

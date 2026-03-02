@@ -136,7 +136,7 @@ const [loadingId, setLoadingId] = useState<string | null>(null);
   return (
     <>
       <Helmet>
-        <title>Services & Packages | The Itinerary Assistant</title>
+        <title>Services & Packages | EventQuo</title>
         <meta name="description" content="Choose from our Okanagan travel concierge packages. Custom itineraries, full concierge experiences, and group event planning — all stress-free." />
       </Helmet>
 

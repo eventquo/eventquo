@@ -7,12 +7,12 @@ const Contact = () => {
   return (
     <>
       <Helmet>
-        <title>Contact Us | The Itinerary Assistant</title>
+        <title>Contact Us | EventQuo</title>
         <meta
           name="description"
-          content="Get in touch with The Itinerary Assistant to start planning your custom Okanagan vacation. We'd love to hear from you."
+          content="Get in touch with EventQuo to start planning your custom event. We'd love to hear from you."
         />
-        <link rel="canonical" href="https://theitineraryassistant.com/contact" />
+        <link rel="canonical" href="https://eventquo.lovable.app/contact" />
       </Helmet>
 
       <Navbar />
