@@ -1,6 +1,6 @@
 import { Link, Outlet, useLocation, Navigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
-import { CalendarCheck, Receipt, LogOut, UserCog, FileText, ChevronDown, Bell, PenLine, CreditCard, MessageCircle, ClipboardList } from "lucide-react";
+import { CalendarCheck, Receipt, LogOut, UserCog, FileText, ChevronDown, Bell, PenLine, CreditCard, MessageCircle, ClipboardList, X } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -36,6 +36,32 @@ const ClientLayout = () => {
     link: string;
   }
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  const [dismissedIds, setDismissedIds] = useState<Set<string>>(() => {
+    try {
+      const stored = localStorage.getItem("eq_dismissed_notifs");
+      return stored ? new Set(JSON.parse(stored)) : new Set();
+    } catch { return new Set(); }
+  });
+
+  const dismissNotification = (id: string) => {
+    setDismissedIds((prev) => {
+      const next = new Set(prev);
+      next.add(id);
+      localStorage.setItem("eq_dismissed_notifs", JSON.stringify([...next]));
+      return next;
+    });
+  };
+
+  const clearAllNotifications = () => {
+    const allIds = notifications.map((n) => n.id);
+    setDismissedIds(() => {
+      const next = new Set(allIds);
+      localStorage.setItem("eq_dismissed_notifs", JSON.stringify([...next]));
+      return next;
+    });
+  };
+
+  const visibleNotifications = notifications.filter((n) => !dismissedIds.has(n.id));
 
   useEffect(() => {
     if (!user) return;
@@ -225,35 +251,53 @@ const ClientLayout = () => {
                 <DropdownMenuTrigger asChild>
                   <button className="relative flex items-center justify-center px-3 py-2 rounded-lg bg-white/10 backdrop-blur-md border border-white/20 hover:bg-white/20 transition-colors self-stretch">
                     <Bell className="w-5 h-5 text-white/80" />
-                    {notifications.length > 0 && (
+                    {visibleNotifications.length > 0 && (
                       <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] flex items-center justify-center rounded-full bg-accent text-accent-foreground text-[10px] font-bold px-1">
-                        {notifications.length}
+                        {visibleNotifications.length}
                       </span>
                     )}
                   </button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-64">
-                  {notifications.length === 0 ? (
+                <DropdownMenuContent align="end" className="w-72">
+                  {visibleNotifications.length === 0 ? (
                     <div className="px-3 py-4 text-center text-sm text-muted-foreground">
                       You're all caught up!
                     </div>
                   ) : (
-                    notifications.map((n) => (
-                      <DropdownMenuItem
-                        key={n.id}
-                        onClick={() => navigate(n.link)}
-                        className="cursor-pointer"
-                      >
-                        {n.type === "agreement" ? (
-                          <PenLine className="w-4 h-4 mr-2 shrink-0 text-accent" />
-                        ) : n.type === "message" ? (
-                          <MessageCircle className="w-4 h-4 mr-2 shrink-0 text-accent" />
-                        ) : (
-                          <CreditCard className="w-4 h-4 mr-2 shrink-0 text-accent" />
-                        )}
-                        <span className="truncate">{n.label}</span>
-                      </DropdownMenuItem>
-                    ))
+                    <>
+                      {visibleNotifications.map((n) => (
+                        <div key={n.id} className="flex items-center gap-1 group">
+                          <DropdownMenuItem
+                            onClick={() => navigate(n.link)}
+                            className="cursor-pointer flex-1 min-w-0"
+                          >
+                            {n.type === "agreement" ? (
+                              <PenLine className="w-4 h-4 mr-2 shrink-0 text-accent" />
+                            ) : n.type === "message" ? (
+                              <MessageCircle className="w-4 h-4 mr-2 shrink-0 text-accent" />
+                            ) : (
+                              <CreditCard className="w-4 h-4 mr-2 shrink-0 text-accent" />
+                            )}
+                            <span className="truncate">{n.label}</span>
+                          </DropdownMenuItem>
+                          <button
+                            onClick={(e) => { e.stopPropagation(); dismissNotification(n.id); }}
+                            className="p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground opacity-0 group-hover:opacity-100 transition-opacity shrink-0 mr-1"
+                            title="Dismiss"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      ))}
+                      <div className="border-t border-border mt-1 pt-1 px-2 pb-1">
+                        <button
+                          onClick={clearAllNotifications}
+                          className="w-full text-xs text-muted-foreground hover:text-foreground py-1.5 text-center transition-colors"
+                        >
+                          Clear all
+                        </button>
+                      </div>
+                    </>
                   )}
                 </DropdownMenuContent>
               </DropdownMenu>
