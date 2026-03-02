@@ -396,7 +396,6 @@ export type Database = {
           org_id: string | null
           submit_button_text: string
           success_message: string
-          trip_id: string | null
           updated_at: string
         }
         Insert: {
@@ -410,7 +409,6 @@ export type Database = {
           org_id?: string | null
           submit_button_text?: string
           success_message?: string
-          trip_id?: string | null
           updated_at?: string
         }
         Update: {
@@ -424,7 +422,6 @@ export type Database = {
           org_id?: string | null
           submit_button_text?: string
           success_message?: string
-          trip_id?: string | null
           updated_at?: string
         }
         Relationships: [
@@ -433,13 +430,6 @@ export type Database = {
             columns: ["org_id"]
             isOneToOne: false
             referencedRelation: "organizations"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "forms_trip_id_fkey"
-            columns: ["trip_id"]
-            isOneToOne: false
-            referencedRelation: "trips"
             referencedColumns: ["id"]
           },
         ]
@@ -1096,6 +1086,42 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "trip_files_trip_id_fkey"
+            columns: ["trip_id"]
+            isOneToOne: false
+            referencedRelation: "trips"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      trip_forms: {
+        Row: {
+          created_at: string
+          form_id: string
+          id: string
+          trip_id: string
+        }
+        Insert: {
+          created_at?: string
+          form_id: string
+          id?: string
+          trip_id: string
+        }
+        Update: {
+          created_at?: string
+          form_id?: string
+          id?: string
+          trip_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "trip_forms_form_id_fkey"
+            columns: ["form_id"]
+            isOneToOne: false
+            referencedRelation: "forms"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "trip_forms_trip_id_fkey"
             columns: ["trip_id"]
             isOneToOne: false
             referencedRelation: "trips"

@@ -279,14 +279,14 @@ const ClientTripDetail = () => {
         supabase.from("trip_vendors").select("id, vendor_id, vendors(name, email, phone, category, vendor_type)").eq("trip_id", tripId),
         supabase.from("itinerary_blocks").select("*").eq("trip_id", tripId).order("sort_order"),
         supabase.from("block_events").select("*, itinerary_blocks!inner(trip_id)").eq("itinerary_blocks.trip_id", tripId).order("sort_order"),
-        (supabase.from("forms" as any) as any).select("id, name, description, brand_color").eq("trip_id", tripId).eq("is_active", true),
+        (supabase.from("trip_forms" as any) as any).select("form_id, forms:form_id(id, name, description, brand_color)").eq("trip_id", tripId),
       ]);
       setPayments((p as Payment[]) || []);
       const tvData = (tv as unknown as TripVendorWithDetails[]) || [];
       setTripVendors(tvData);
       setBlocks((ib as unknown as ItineraryBlock[]) || []);
       setBlockEvents(((be as unknown as any[]) || []).map(({ itinerary_blocks: _, ...rest }) => rest as BlockEvent));
-      setEventForms((ef as EventForm[]) || []);
+      setEventForms(((ef as any[]) || []).map((r: any) => r.forms).filter(Boolean) as EventForm[]);
 
       const vMap: Record<string, string> = {};
       tvData.forEach((item) => { if (item.vendors) vMap[item.vendor_id] = item.vendors.name; });

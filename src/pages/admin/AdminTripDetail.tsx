@@ -14,6 +14,7 @@ import { toast } from "sonner";
 import ItineraryBlocksSection from "@/components/admin/ItineraryBlocksSection";
 import TripVendorsSection from "@/components/admin/TripVendorsSection";
 import TripAgreementsSection from "@/components/admin/TripAgreementsSection";
+import TripFormsSection from "@/components/admin/TripFormsSection";
 
 interface Trip {
   id: string;
@@ -801,6 +802,11 @@ const AdminTripDetail = () => {
       {/* Agreements Section */}
       <div className="bg-background border border-border rounded-sm p-6 mb-6">
         <TripAgreementsSection tripId={tripId!} />
+      </div>
+
+      {/* Forms Section */}
+      <div className="bg-background border border-border rounded-sm p-6 mb-6">
+        <TripFormsSection tripId={tripId!} />
       </div>
 
       {/* Trip Files Section */}
