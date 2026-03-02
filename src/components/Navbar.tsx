@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { Menu, X, User, LogOut, CalendarCheck, Building2 } from "lucide-react";
+import { Menu, X, LogOut } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import logoWhite from "@/assets/logo-white-transparent.png";
 
@@ -9,28 +9,22 @@ const Navbar = () => {
   const location = useLocation();
   const { user, role, signOut } = useAuth();
 
-  // Role-specific navigation links
-  const getLinks = () => {
-    if (role === "client") {
-      return [
-        { to: "/portal", label: "My Events", icon: CalendarCheck },
-      ];
-    }
-    if (role === "vendor") {
-      return [
-        { to: "/vendor-portal", label: "My Events", icon: Building2 },
-      ];
-    }
-    // Public / unauthenticated
-    return [
-      { to: "/", label: "Home" },
-      { to: "/#pricing", label: "Pricing" },
-    ];
-  };
+  const links = [
+    { to: "/", label: "Home" },
+    { to: "/#pricing", label: "Pricing" },
+    { to: "/services", label: "Services" },
+    { to: "/about", label: "About" },
+    { to: "/contact", label: "Contact" },
+  ];
 
-  const links = getLinks();
   const isLoggedIn = !!user;
-  const displayEmail = user?.email;
+
+  const getDashboardLink = () => {
+    if (role === "admin" || role === "super_admin") return "/admin";
+    if (role === "vendor") return "/vendor-portal";
+    if (role === "client") return "/portal";
+    return "/auth";
+  };
 
   return (
     <nav className="fixed top-0 left-0 right-0 z-50 bg-background/95 backdrop-blur-sm border-b border-border">
@@ -43,25 +37,22 @@ const Navbar = () => {
             <Link
               key={link.to}
               to={link.to}
-              className={`text-sm font-sans font-medium tracking-widest uppercase transition-colors hover:text-accent flex items-center gap-1.5 ${
+              className={`text-sm font-sans font-medium tracking-widest uppercase transition-colors hover:text-accent ${
                 location.pathname === link.to ? "text-accent" : "text-foreground"
               }`}
             >
-              {"icon" in link && link.icon && <link.icon className="w-4 h-4" />}
               {link.label}
             </Link>
           ))}
 
           {isLoggedIn ? (
             <div className="flex items-center gap-4">
-              <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                <div className="w-7 h-7 rounded-full bg-accent/20 flex items-center justify-center">
-                  <User className="w-3.5 h-3.5 text-accent" />
-                </div>
-                <span className="font-sans text-xs tracking-wide max-w-[160px] truncate">
-                  {displayEmail}
-                </span>
-              </div>
+              <Link
+                to={getDashboardLink()}
+                className="px-5 py-2 bg-accent text-accent-foreground text-xs font-sans font-semibold tracking-widest uppercase rounded-sm hover:bg-accent/90 transition-colors"
+              >
+                Dashboard
+              </Link>
               <button
                 onClick={signOut}
                 className="flex items-center gap-1.5 text-sm font-sans font-medium tracking-widest uppercase text-muted-foreground hover:text-accent transition-colors"
@@ -80,7 +71,7 @@ const Navbar = () => {
               </Link>
               <Link
                 to="/auth"
-                className="ml-2 px-6 py-2.5 bg-accent text-accent-foreground text-xs font-sans font-semibold tracking-widest uppercase rounded-sm hover:bg-gold-dark transition-colors"
+                className="ml-2 px-6 py-2.5 bg-accent text-accent-foreground text-xs font-sans font-semibold tracking-widest uppercase rounded-sm hover:bg-accent/90 transition-colors"
               >
                 Start Free Trial
               </Link>
@@ -109,10 +100,13 @@ const Navbar = () => {
           ))}
           {isLoggedIn ? (
             <div className="space-y-3 pt-2 border-t border-border">
-              <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                <User className="w-4 h-4 text-accent" />
-                <span className="font-sans text-xs tracking-wide truncate">{displayEmail}</span>
-              </div>
+              <Link
+                to={getDashboardLink()}
+                onClick={() => setOpen(false)}
+                className="block text-center px-6 py-2.5 bg-accent text-accent-foreground text-xs font-sans font-semibold tracking-widest uppercase rounded-sm"
+              >
+                Dashboard
+              </Link>
               <button
                 onClick={() => { signOut(); setOpen(false); }}
                 className="block w-full text-center px-6 py-2.5 bg-muted text-foreground text-xs font-sans font-semibold tracking-widest uppercase rounded-sm"
