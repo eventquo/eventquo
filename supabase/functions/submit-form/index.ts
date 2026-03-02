@@ -39,6 +39,22 @@ Deno.serve(async (req) => {
       });
     }
 
+    // Fetch org branding
+    let org: any = null;
+    if (form.org_id) {
+      const { data: orgData } = await supabase
+        .from("organizations")
+        .select("name, logo_url, header_image_url, brand_color")
+        .eq("id", form.org_id)
+        .single();
+      org = orgData;
+    }
+
+    const brandColor = form.brand_color || org?.brand_color || "#c9a96e";
+    const headerImage = org?.header_image_url || "";
+    const logoUrl = org?.logo_url || "";
+    const orgName = org?.name || "";
+
     const fields = (form.fields as any[]) || [];
     const submitUrl = `${supabaseUrl}/functions/v1/submit-form`;
 
@@ -53,18 +69,40 @@ Deno.serve(async (req) => {
       })
       .join("\n");
 
+    const headerHtml = headerImage
+      ? `<div style="width:100%;height:200px;background:url('${headerImage}') center/cover no-repeat;border-radius:12px 12px 0 0;"></div>`
+      : `<div style="width:100%;height:12px;background:${brandColor};border-radius:12px 12px 0 0;"></div>`;
+
+    const logoHtml = logoUrl
+      ? `<div style="margin-bottom:16px;"><img src="${logoUrl}" alt="${orgName}" style="max-height:48px;max-width:200px;object-fit:contain;" /></div>`
+      : "";
+
     const standaloneWrapper = (inner: string) => `<!DOCTYPE html>
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${form.name}</title>
-<style>*{margin:0;padding:0;box-sizing:border-box;}body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f5f3ef;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:40px 20px;}
-.card{background:#fff;border-radius:12px;box-shadow:0 4px 24px rgba(0,0,0,0.08);max-width:480px;width:100%;padding:40px;}
-.card h1{font-size:22px;font-weight:600;color:#1a2238;margin-bottom:4px;}.card p.desc{font-size:14px;color:#666;margin-bottom:24px;}
-#success{display:none;text-align:center;padding:40px 20px;}#success h2{font-size:24px;color:#333;margin-bottom:8px;}#success p{color:#666;font-size:14px;}</style></head>
-<body><div class="card">
+<title>${form.name}${orgName ? ` — ${orgName}` : ""}</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f0ebe4;min-height:100vh;display:flex;align-items:flex-start;justify-content:center;padding:40px 16px;}
+.wrapper{max-width:640px;width:100%;border-radius:12px;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,0.08);}
+.card{background:#fff;padding:32px 36px 36px;}
+.card h1{font-size:24px;font-weight:700;color:#1a2238;margin-bottom:6px;}
+.card p.desc{font-size:15px;color:#555;margin-bottom:24px;line-height:1.5;}
+.powered{text-align:center;padding:16px;font-size:11px;color:#999;background:#f9f7f4;}
+#success{display:none;text-align:center;padding:48px 24px;}
+#success .check{width:56px;height:56px;border-radius:50%;background:${brandColor};color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:28px;margin-bottom:16px;}
+#success h2{font-size:20px;color:#333;margin-bottom:8px;}#success p{color:#666;font-size:14px;line-height:1.5;}
+</style></head>
+<body>
+<div class="wrapper">
+${headerHtml}
+<div class="card">
+${logoHtml}
 <h1>${form.name}</h1>
-${form.description ? `<p class="desc">${form.description}</p>` : '<div style="margin-bottom:24px;"></div>'}
+${form.description ? `<p class="desc">${form.description}</p>` : '<div style="margin-bottom:20px;"></div>'}
 ${inner}
-</div></body></html>`;
+</div>
+</div>
+</body></html>`;
 
     const embedWrapper = (inner: string) => `<!DOCTYPE html>
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -76,12 +114,14 @@ ${inner}
 <form id="form" action="${submitUrl}" method="POST">
   <input type="hidden" name="form_id" value="${form.id}" />
   ${fieldInputs}
-  <button type="submit" style="width:100%;padding:12px;background:${form.brand_color};color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;">${form.submit_button_text}</button>
+  <button type="submit" style="width:100%;padding:12px;background:${brandColor};color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;transition:opacity 0.2s;" onmouseover="this.style.opacity='0.9'" onmouseout="this.style.opacity='1'">${form.submit_button_text}</button>
 </form>
-<div id="success"><h2>✓</h2><p>${form.success_message}</p></div>
+<div id="success"><div class="check">✓</div><h2>Submitted!</h2><p>${form.success_message}</p></div>
 <script>
 document.getElementById('form').addEventListener('submit', async function(e) {
   e.preventDefault();
+  const btn = this.querySelector('button[type=submit]');
+  btn.disabled = true; btn.textContent = 'Submitting...';
   const fd = new FormData(this);
   const body = {};
   fd.forEach((v,k) => body[k] = v);
@@ -90,8 +130,8 @@ document.getElementById('form').addEventListener('submit', async function(e) {
     if (res.ok) {
       document.getElementById('form').style.display='none';
       document.getElementById('success').style.display='block';
-    } else { alert('Something went wrong. Please try again.'); }
-  } catch(err) { alert('Something went wrong. Please try again.'); }
+    } else { alert('Something went wrong. Please try again.'); btn.disabled = false; btn.textContent = '${form.submit_button_text}'; }
+  } catch(err) { alert('Something went wrong. Please try again.'); btn.disabled = false; btn.textContent = '${form.submit_button_text}'; }
 });
 </script>`;
 
