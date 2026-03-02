@@ -4,7 +4,7 @@ import { formatPhone } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Link } from "react-router-dom";
-import { Plus, Search, Trash2, Star, Upload, MapPin, Wrench } from "lucide-react";
+import { Plus, Search, Trash2, Star, Upload, MapPin, HandHeart } from "lucide-react";
 import { ResponsiveDialog as Dialog, ResponsiveDialogContent as DialogContent, ResponsiveDialogHeader as DialogHeader, ResponsiveDialogTitle as DialogTitle } from "@/components/ui/responsive-dialog";
 import { toast } from "sonner";
 import CsvImportDialog from "@/components/admin/CsvImportDialog";
@@ -155,7 +155,7 @@ const AdminVendors = () => {
                   </td>
                   <td className="px-4 py-3 hidden sm:table-cell">
                     <Badge variant={v.vendor_type === "location" ? "default" : "secondary"} className="text-[10px] gap-1">
-                      {v.vendor_type === "location" ? <><MapPin className="w-3 h-3" /> Location</> : <><Wrench className="w-3 h-3" /> Service</>}
+                      {v.vendor_type === "location" ? <><MapPin className="w-3 h-3" /> Location</> : <><HandHeart className="w-3 h-3" /> Service</>}
                     </Badge>
                   </td>
                   <td className="px-4 py-3 text-muted-foreground hidden md:table-cell">
@@ -202,7 +202,7 @@ const AdminVendors = () => {
               <label className="text-xs text-muted-foreground mb-1 block">Vendor Type</label>
               <div className="flex gap-2">
                 <button type="button" onClick={() => setForm({ ...form, vendor_type: "service" })} className={`flex-1 px-3 py-2 text-sm rounded-md border transition-colors ${form.vendor_type === "service" ? "bg-accent text-accent-foreground border-accent" : "bg-background text-muted-foreground border-border"}`}>
-                  <Wrench className="w-3.5 h-3.5 inline mr-1.5" />Service
+                  <HandHeart className="w-3.5 h-3.5 inline mr-1.5" />Service
                 </button>
                 <button type="button" onClick={() => setForm({ ...form, vendor_type: "location" })} className={`flex-1 px-3 py-2 text-sm rounded-md border transition-colors ${form.vendor_type === "location" ? "bg-accent text-accent-foreground border-accent" : "bg-background text-muted-foreground border-border"}`}>
                   <MapPin className="w-3.5 h-3.5 inline mr-1.5" />Location
