@@ -105,12 +105,12 @@ const ClientLayout = () => {
   useEffect(() => {
     if (!user) return;
     const fetchNotifications = async () => {
-      // First get client record for later queries
-      const { data: clientRec } = await supabase
+      // Get all client records for this user (may have multiple)
+      const { data: clientRecs } = await supabase
         .from("clients")
         .select("id")
-        .eq("user_id", user.id)
-        .maybeSingle();
+        .eq("user_id", user.id);
+      const clientIds = (clientRecs || []).map((c) => c.id);
 
       const [agreementsRes, paymentsRes, unreadMsgsRes, tripFormsRes, tripUpdatesRes] = await Promise.all([
         supabase
@@ -171,12 +171,12 @@ const ClientLayout = () => {
 
       // Pending forms
       const linkedForms = (tripFormsRes.data as any[]) || [];
-      if (linkedForms.length > 0 && clientRec) {
+      if (linkedForms.length > 0 && clientIds.length > 0) {
         const formIds = linkedForms.map((tf: any) => tf.form_id);
         const { data: subs } = await supabase
           .from("form_submissions")
           .select("form_id")
-          .eq("client_id", clientRec.id)
+          .in("client_id", clientIds)
           .in("form_id", formIds);
         const submittedIds = new Set((subs || []).map((s) => s.form_id));
         const pendingForms = linkedForms.filter(
