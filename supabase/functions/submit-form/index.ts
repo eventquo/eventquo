@@ -17,8 +17,9 @@ Deno.serve(async (req) => {
 
   const url = new URL(req.url);
 
-  // GET = serve embedded form HTML
-  if (req.method === "GET" && url.searchParams.get("embed") === "1") {
+  // GET = serve form HTML (standalone page or embed)
+  if (req.method === "GET") {
+    const isEmbed = url.searchParams.get("embed") === "1";
     const formId = url.searchParams.get("form_id");
     if (!formId) {
       return new Response("Missing form_id", { status: 400, headers: corsHeaders });
@@ -52,11 +53,26 @@ Deno.serve(async (req) => {
       })
       .join("\n");
 
-    const html = `<!DOCTYPE html>
+    const standaloneWrapper = (inner: string) => `<!DOCTYPE html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${form.name}</title>
+<style>*{margin:0;padding:0;box-sizing:border-box;}body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f5f3ef;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:40px 20px;}
+.card{background:#fff;border-radius:12px;box-shadow:0 4px 24px rgba(0,0,0,0.08);max-width:480px;width:100%;padding:40px;}
+.card h1{font-size:22px;font-weight:600;color:#1a2238;margin-bottom:4px;}.card p.desc{font-size:14px;color:#666;margin-bottom:24px;}
+#success{display:none;text-align:center;padding:40px 20px;}#success h2{font-size:24px;color:#333;margin-bottom:8px;}#success p{color:#666;font-size:14px;}</style></head>
+<body><div class="card">
+<h1>${form.name}</h1>
+${form.description ? `<p class="desc">${form.description}</p>` : '<div style="margin-bottom:24px;"></div>'}
+${inner}
+</div></body></html>`;
+
+    const embedWrapper = (inner: string) => `<!DOCTYPE html>
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <style>*{margin:0;padding:0;box-sizing:border-box;}body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;padding:24px;background:transparent;}
 #success{display:none;text-align:center;padding:40px 20px;}#success h2{font-size:20px;color:#333;margin-bottom:8px;}#success p{color:#666;font-size:14px;}</style></head>
-<body>
+<body>${inner}</body></html>`;
+
+    const formInner = `
 <form id="form" action="${submitUrl}" method="POST">
   <input type="hidden" name="form_id" value="${form.id}" />
   ${fieldInputs}
@@ -77,8 +93,9 @@ document.getElementById('form').addEventListener('submit', async function(e) {
     } else { alert('Something went wrong. Please try again.'); }
   } catch(err) { alert('Something went wrong. Please try again.'); }
 });
-</script>
-</body></html>`;
+</script>`;
+
+    const html = isEmbed ? embedWrapper(formInner) : standaloneWrapper(formInner);
 
     return new Response(html, {
       headers: { ...corsHeaders, "Content-Type": "text/html; charset=utf-8" },
