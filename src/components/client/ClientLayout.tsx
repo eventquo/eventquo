@@ -1,6 +1,6 @@
 import { Link, Outlet, useLocation, Navigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
-import { CalendarCheck, Receipt, LogOut, UserCog, FileText, ChevronDown, Bell, PenLine, CreditCard, MessageCircle, ClipboardList, X } from "lucide-react";
+import { CalendarCheck, Receipt, LogOut, UserCog, FileText, ChevronDown, Bell, PenLine, CreditCard, MessageCircle, ClipboardList, X, RefreshCw } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -32,7 +32,7 @@ const ClientLayout = () => {
   interface NotificationItem {
     id: string;
     label: string;
-    type: "agreement" | "payment" | "message";
+    type: "agreement" | "payment" | "message" | "form" | "update";
     link: string;
   }
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
@@ -105,7 +105,14 @@ const ClientLayout = () => {
   useEffect(() => {
     if (!user) return;
     const fetchNotifications = async () => {
-      const [agreementsRes, paymentsRes, unreadMsgsRes, tripFormsRes] = await Promise.all([
+      // First get client record for later queries
+      const { data: clientRec } = await supabase
+        .from("clients")
+        .select("id")
+        .eq("user_id", user.id)
+        .maybeSingle();
+
+      const [agreementsRes, paymentsRes, unreadMsgsRes, tripFormsRes, tripUpdatesRes] = await Promise.all([
         supabase
           .from("agreements")
           .select("id, title")
@@ -121,25 +128,37 @@ const ClientLayout = () => {
           .eq("read", false),
         (supabase.from("trip_forms" as any) as any)
           .select("form_id, forms:form_id(id, name)"),
+        supabase
+          .from("trip_updates")
+          .select("id, title, trip_id, trips:trip_id(name)")
+          .order("created_at", { ascending: false })
+          .limit(20),
       ]);
+
       const items: NotificationItem[] = [];
+
+      // Agreements needing signature
       (agreementsRes.data ?? []).forEach((a) => {
         items.push({
-          id: a.id,
-          label: `Sign: ${a.title}`,
+          id: `agreement-${a.id}`,
+          label: `"${a.title}" needs your signature`,
           type: "agreement",
           link: "/portal/agreements",
         });
       });
+
+      // Invoices needing payment
       (paymentsRes.data ?? []).forEach((p) => {
         const amt = new Intl.NumberFormat("en", { style: "currency", currency: p.currency || "cad" }).format(p.amount);
         items.push({
-          id: p.id,
-          label: `Pay: ${amt} invoice`,
+          id: `payment-${p.id}`,
+          label: `Invoice for ${amt} needs payment`,
           type: "payment",
           link: "/portal/invoices",
         });
       });
+
+      // Unread messages
       const unreadCount = unreadMsgsRes.count ?? 0;
       if (unreadCount > 0) {
         items.push({
@@ -150,36 +169,39 @@ const ClientLayout = () => {
         });
       }
 
-      // Check for pending forms (linked to trips but not yet submitted)
+      // Pending forms
       const linkedForms = (tripFormsRes.data as any[]) || [];
-      if (linkedForms.length > 0) {
+      if (linkedForms.length > 0 && clientRec) {
         const formIds = linkedForms.map((tf: any) => tf.form_id);
-        // Get client record
-        const { data: clientRec } = await supabase
-          .from("clients")
-          .select("id")
-          .eq("user_id", user!.id)
-          .maybeSingle();
-        if (clientRec) {
-          const { data: subs } = await supabase
-            .from("form_submissions")
-            .select("form_id")
-            .eq("client_id", clientRec.id)
-            .in("form_id", formIds);
-          const submittedIds = new Set((subs || []).map((s) => s.form_id));
-          const pendingForms = linkedForms.filter(
-            (tf: any) => !submittedIds.has(tf.form_id) && tf.forms
-          );
-          if (pendingForms.length > 0) {
-            items.push({
-              id: "pending-forms",
-              label: `${pendingForms.length} form${pendingForms.length > 1 ? "s" : ""} to fill out`,
-              type: "agreement" as const,
-              link: "/portal/forms",
-            });
-          }
-        }
+        const { data: subs } = await supabase
+          .from("form_submissions")
+          .select("form_id")
+          .eq("client_id", clientRec.id)
+          .in("form_id", formIds);
+        const submittedIds = new Set((subs || []).map((s) => s.form_id));
+        const pendingForms = linkedForms.filter(
+          (tf: any) => !submittedIds.has(tf.form_id) && tf.forms
+        );
+        pendingForms.forEach((tf: any) => {
+          items.push({
+            id: `form-${tf.form_id}`,
+            label: `"${tf.forms.name}" form has been added`,
+            type: "form",
+            link: "/portal/forms",
+          });
+        });
       }
+
+      // Event updates
+      (tripUpdatesRes.data ?? []).forEach((u: any) => {
+        const tripName = u.trips?.name || "An event";
+        items.push({
+          id: `update-${u.id}`,
+          label: `${tripName} has been updated`,
+          type: "update",
+          link: "/portal",
+        });
+      });
 
       setNotifications(items);
     };
@@ -282,6 +304,10 @@ const ClientLayout = () => {
                               <PenLine className="w-4 h-4 mr-2 shrink-0 text-accent" />
                             ) : n.type === "message" ? (
                               <MessageCircle className="w-4 h-4 mr-2 shrink-0 text-accent" />
+                            ) : n.type === "form" ? (
+                              <ClipboardList className="w-4 h-4 mr-2 shrink-0 text-accent" />
+                            ) : n.type === "update" ? (
+                              <RefreshCw className="w-4 h-4 mr-2 shrink-0 text-accent" />
                             ) : (
                               <CreditCard className="w-4 h-4 mr-2 shrink-0 text-accent" />
                             )}
