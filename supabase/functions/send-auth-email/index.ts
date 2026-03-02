@@ -25,21 +25,21 @@ Deno.serve(async (req) => {
     const resendKey = Deno.env.get("RESEND_API_KEY")!;
 
     // Build the verification link
-    const magicLink = `${supabaseUrl}/auth/v1/verify?token=${token_hash}&type=${email_action_type}&redirect_to=${redirect_to || "https://itineraryassistant.lovable.app/dashboard"}`;
+    const magicLink = `${supabaseUrl}/auth/v1/verify?token=${token_hash}&type=${email_action_type}&redirect_to=${redirect_to || "https://eventquo.lovable.app/dashboard"}`;
 
     // Determine content based on action type
-    let subject = "Sign in to The Itinerary Assistant";
+    let subject = "Sign in to EventQuo";
     let heading = "Sign In";
     let bodyText = "Click the button below to securely sign in to your client portal. This link expires in 1 hour and can only be used once.";
     let buttonLabel = "Sign In to My Portal";
 
     if (email_action_type === "signup") {
-      subject = "Welcome to The Itinerary Assistant";
+      subject = "Welcome to EventQuo";
       heading = "Confirm Your Account";
       bodyText = "Welcome! Click the button below to confirm your email address and access your client portal.";
       buttonLabel = "Confirm My Account";
     } else if (email_action_type === "recovery") {
-      subject = "Reset Your Password — The Itinerary Assistant";
+      subject = "Reset Your Password — EventQuo";
       heading = "Password Reset";
       bodyText = "You requested a password reset. Click the button below to set a new password for your account.";
       buttonLabel = "Reset My Password";
@@ -66,7 +66,7 @@ Deno.serve(async (req) => {
               <!-- Header -->
               <tr>
                 <td style="background-color: #1a2238; padding: 32px 40px; text-align: center; border-radius: 2px 2px 0 0;">
-                  <p style="margin: 0; font-family: Georgia, serif; font-size: 11px; letter-spacing: 4px; text-transform: uppercase; color: #c9a96e;">The Itinerary Assistant</p>
+                  <p style="margin: 0; font-family: Georgia, serif; font-size: 11px; letter-spacing: 4px; text-transform: uppercase; color: #c9a96e;">EventQuo</p>
                   <div style="margin: 12px auto 0; width: 40px; height: 1px; background-color: #c9a96e; opacity: 0.5;"></div>
                   <p style="margin: 12px 0 0; font-family: Georgia, serif; font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: #8a9ab5; font-weight: normal;">${heading}</p>
                 </td>
@@ -105,10 +105,10 @@ Deno.serve(async (req) => {
               <tr>
                 <td style="background-color: #1a2238; padding: 24px 40px; text-align: center; border-radius: 0 0 2px 2px;">
                   <p style="margin: 0; font-family: sans-serif; font-size: 11px; color: #8a9ab5; letter-spacing: 1px;">
-                    Thoughtfully planned. Locally curated. Stress-free.
+                    Plan . Share . Flow
                   </p>
                   <p style="margin: 8px 0 0; font-family: sans-serif; font-size: 10px; color: #4a5568;">
-                    © ${new Date().getFullYear()} The Itinerary Assistant &nbsp;·&nbsp; Okanagan, BC
+                    © ${new Date().getFullYear()} EventQuo
                   </p>
                 </td>
               </tr>
@@ -127,7 +127,7 @@ Deno.serve(async (req) => {
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        from: "The Itinerary Assistant <hello@itineraryassistant.ca>",
+        from: "EventQuo <onboarding@resend.dev>",
         to: [email],
         subject,
         html: emailHtml,
