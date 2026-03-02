@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Link } from "react-router-dom";
-import { Search, ExternalLink } from "lucide-react";
+import { Search, ExternalLink, Pencil, Trash2, X, Check } from "lucide-react";
 import { format } from "date-fns";
+import { toast } from "sonner";
 
 interface Org {
   id: string;
@@ -25,30 +26,81 @@ const SuperAdminPlanners = () => {
   const [orgs, setOrgs] = useState<(Org & { owner?: Profile })[]>([]);
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editName, setEditName] = useState("");
+  const [editPlan, setEditPlan] = useState("");
+  const [editActive, setEditActive] = useState(true);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+
+  const fetchData = async () => {
+    const { data: orgsData } = await supabase
+      .from("organizations")
+      .select("*")
+      .order("created_at", { ascending: false });
+
+    if (orgsData && orgsData.length > 0) {
+      const ownerIds = [...new Set(orgsData.map((o) => o.owner_id))];
+      const { data: profiles } = await supabase
+        .from("profiles")
+        .select("id, full_name, email")
+        .in("id", ownerIds);
+
+      const profileMap = new Map((profiles || []).map((p) => [p.id, p]));
+      setOrgs(orgsData.map((o) => ({ ...o, owner: profileMap.get(o.owner_id) })));
+    } else {
+      setOrgs([]);
+    }
+    setLoading(false);
+  };
 
   useEffect(() => {
-    const fetchData = async () => {
-      const { data: orgsData } = await supabase
-        .from("organizations")
-        .select("*")
-        .order("created_at", { ascending: false });
-
-      if (orgsData && orgsData.length > 0) {
-        const ownerIds = [...new Set(orgsData.map((o) => o.owner_id))];
-        const { data: profiles } = await supabase
-          .from("profiles")
-          .select("id, full_name, email")
-          .in("id", ownerIds);
-
-        const profileMap = new Map((profiles || []).map((p) => [p.id, p]));
-        setOrgs(orgsData.map((o) => ({ ...o, owner: profileMap.get(o.owner_id) })));
-      } else {
-        setOrgs([]);
-      }
-      setLoading(false);
-    };
     fetchData();
   }, []);
+
+  const startEdit = (org: Org) => {
+    setEditingId(org.id);
+    setEditName(org.name);
+    setEditPlan(org.plan);
+    setEditActive(org.is_active);
+  };
+
+  const cancelEdit = () => {
+    setEditingId(null);
+  };
+
+  const saveEdit = async () => {
+    if (!editingId || !editName.trim()) return;
+    const { error } = await supabase
+      .from("organizations")
+      .update({ name: editName.trim(), plan: editPlan, is_active: editActive })
+      .eq("id", editingId);
+
+    if (error) {
+      toast.error("Failed to update: " + error.message);
+    } else {
+      toast.success("Planner updated");
+      setEditingId(null);
+      fetchData();
+    }
+  };
+
+  const confirmDelete = async () => {
+    if (!deletingId) return;
+    // Delete org roles, then org
+    const { error: rolesErr } = await supabase.from("user_roles").delete().eq("org_id", deletingId);
+    if (rolesErr) {
+      toast.error("Failed to remove roles: " + rolesErr.message);
+      return;
+    }
+    const { error } = await supabase.from("organizations").delete().eq("id", deletingId);
+    if (error) {
+      toast.error("Failed to delete: " + error.message);
+    } else {
+      toast.success("Planner deleted");
+      setDeletingId(null);
+      fetchData();
+    }
+  };
 
   const filtered = orgs.filter((o) => {
     const q = search.toLowerCase();
@@ -77,6 +129,26 @@ const SuperAdminPlanners = () => {
 
   return (
     <div>
+      {/* Delete confirmation modal */}
+      {deletingId && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60">
+          <div className="bg-[hsl(220,15%,13%)] border border-[hsl(220,15%,22%)] rounded-xl p-6 max-w-sm w-full mx-4">
+            <h3 className="text-white font-semibold text-lg mb-2">Delete Planner?</h3>
+            <p className="text-[hsl(220,10%,50%)] text-sm mb-6">
+              This will permanently delete the organization and remove all associated roles. This action cannot be undone.
+            </p>
+            <div className="flex gap-3 justify-end">
+              <button onClick={() => setDeletingId(null)} className="px-4 py-2 text-sm text-[hsl(220,10%,60%)] hover:text-white transition-colors">
+                Cancel
+              </button>
+              <button onClick={confirmDelete} className="px-4 py-2 text-sm bg-red-600 hover:bg-red-700 text-white rounded-lg transition-colors">
+                Delete
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="text-2xl font-semibold text-white">Planners</h1>
@@ -117,27 +189,91 @@ const SuperAdminPlanners = () => {
             <tbody>
               {filtered.map((org) => (
                 <tr key={org.id} className="border-b border-[hsl(220,15%,18%)] hover:bg-[hsl(220,15%,17%)] transition-colors">
-                  <td className="px-4 py-3 text-white font-medium">{org.name}</td>
+                  <td className="px-4 py-3">
+                    {editingId === org.id ? (
+                      <input
+                        value={editName}
+                        onChange={(e) => setEditName(e.target.value)}
+                        className="bg-[hsl(220,15%,12%)] border border-[hsl(220,15%,25%)] rounded px-2 py-1 text-white text-sm w-full focus:outline-none focus:border-[hsl(210,100%,55%)]"
+                      />
+                    ) : (
+                      <span className="text-white font-medium">{org.name}</span>
+                    )}
+                  </td>
                   <td className="px-4 py-3">
                     <div className="text-[hsl(220,10%,75%)]">{org.owner?.full_name || "—"}</div>
                     <div className="text-[hsl(220,10%,45%)] text-xs">{org.owner?.email || ""}</div>
                   </td>
-                  <td className="px-4 py-3">{planBadge(org.plan, org.trial_ends_at)}</td>
+                  <td className="px-4 py-3">
+                    {editingId === org.id ? (
+                      <select
+                        value={editPlan}
+                        onChange={(e) => setEditPlan(e.target.value)}
+                        className="bg-[hsl(220,15%,12%)] border border-[hsl(220,15%,25%)] rounded px-2 py-1 text-white text-sm focus:outline-none focus:border-[hsl(210,100%,55%)]"
+                      >
+                        <option value="trial">Trial</option>
+                        <option value="starter">Starter</option>
+                        <option value="professional">Professional</option>
+                        <option value="business">Business</option>
+                      </select>
+                    ) : (
+                      planBadge(org.plan, org.trial_ends_at)
+                    )}
+                  </td>
                   <td className="px-4 py-3 text-[hsl(220,10%,55%)]">
                     {format(new Date(org.created_at), "MMM d, yyyy")}
                   </td>
                   <td className="px-4 py-3">
-                    <span className={`text-xs px-2 py-0.5 rounded font-semibold ${org.is_active ? "bg-green-500/20 text-green-400" : "bg-red-500/20 text-red-400"}`}>
-                      {org.is_active ? "Active" : "Inactive"}
-                    </span>
+                    {editingId === org.id ? (
+                      <button
+                        onClick={() => setEditActive(!editActive)}
+                        className={`text-xs px-2 py-0.5 rounded font-semibold cursor-pointer ${editActive ? "bg-green-500/20 text-green-400" : "bg-red-500/20 text-red-400"}`}
+                      >
+                        {editActive ? "Active" : "Inactive"}
+                      </button>
+                    ) : (
+                      <span className={`text-xs px-2 py-0.5 rounded font-semibold ${org.is_active ? "bg-green-500/20 text-green-400" : "bg-red-500/20 text-red-400"}`}>
+                        {org.is_active ? "Active" : "Inactive"}
+                      </span>
+                    )}
                   </td>
                   <td className="px-4 py-3">
-                    <Link
-                      to={`/super-admin/planners/${org.id}`}
-                      className="text-[hsl(210,100%,55%)] hover:text-[hsl(210,100%,70%)] transition-colors"
-                    >
-                      <ExternalLink className="w-4 h-4" />
-                    </Link>
+                    <div className="flex items-center gap-2">
+                      {editingId === org.id ? (
+                        <>
+                          <button onClick={saveEdit} className="text-green-400 hover:text-green-300 transition-colors" title="Save">
+                            <Check className="w-4 h-4" />
+                          </button>
+                          <button onClick={cancelEdit} className="text-[hsl(220,10%,50%)] hover:text-white transition-colors" title="Cancel">
+                            <X className="w-4 h-4" />
+                          </button>
+                        </>
+                      ) : (
+                        <>
+                          <Link
+                            to={`/super-admin/planners/${org.id}`}
+                            className="text-[hsl(210,100%,55%)] hover:text-[hsl(210,100%,70%)] transition-colors"
+                            title="View details"
+                          >
+                            <ExternalLink className="w-4 h-4" />
+                          </Link>
+                          <button
+                            onClick={() => startEdit(org)}
+                            className="text-[hsl(220,10%,45%)] hover:text-[hsl(210,100%,55%)] transition-colors"
+                            title="Edit"
+                          >
+                            <Pencil className="w-4 h-4" />
+                          </button>
+                          <button
+                            onClick={() => setDeletingId(org.id)}
+                            className="text-[hsl(220,10%,45%)] hover:text-red-400 transition-colors"
+                            title="Delete"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </>
+                      )}
+                    </div>
                   </td>
                 </tr>
               ))}
