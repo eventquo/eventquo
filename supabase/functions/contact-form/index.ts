@@ -6,7 +6,7 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
-const SITE_URL = "https://itineraryassistant.lovable.app";
+const SITE_URL = "https://eventquo.lovable.app";
 
 serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -64,7 +64,7 @@ serve(async (req) => {
                   <!-- Header -->
                   <tr>
                     <td style="background-color: #1a2238; padding: 32px 40px; text-align: center; border-radius: 2px 2px 0 0;">
-                      <p style="margin: 0; font-family: Georgia, serif; font-size: 11px; letter-spacing: 4px; text-transform: uppercase; color: #c9a96e;">The Itinerary Assistant</p>
+                      <p style="margin: 0; font-family: Georgia, serif; font-size: 11px; letter-spacing: 4px; text-transform: uppercase; color: #c9a96e;">EventQuo</p>
                       <div style="margin: 12px auto 0; width: 40px; height: 1px; background-color: #c9a96e; opacity: 0.5;"></div>
                       <p style="margin: 12px 0 0; font-family: Georgia, serif; font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: #8a9ab5; font-weight: normal;">
                         ${is50OffSubscriber ? "🎟️ New 50% Off Subscriber" : "New Lead Inquiry"}
@@ -121,7 +121,7 @@ serve(async (req) => {
                         Thoughtfully planned. Locally curated. Stress-free.
                       </p>
                       <p style="margin: 8px 0 0; font-family: sans-serif; font-size: 10px; color: #4a5568;">
-                        © ${new Date().getFullYear()} The Itinerary Assistant &nbsp;·&nbsp; Okanagan, BC
+                        © ${new Date().getFullYear()} EventQuo
                       </p>
                     </td>
                   </tr>
@@ -141,7 +141,7 @@ serve(async (req) => {
               "Content-Type": "application/json",
             },
             body: JSON.stringify({
-              from: "The Itinerary Assistant <onboarding@resend.dev>",
+              from: "EventQuo <onboarding@resend.dev>",
               to: notifyEmails,
               subject: is50OffSubscriber ? `🎟️ 50% Off Subscriber: ${clientName}` : `New lead: ${clientName}`,
               html: emailHtml,

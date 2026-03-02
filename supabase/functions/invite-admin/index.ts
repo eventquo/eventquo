@@ -6,7 +6,7 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
-const SITE_URL = "https://event-flow-application.lovable.app";
+const SITE_URL = "https://eventquo.lovable.app";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -124,7 +124,7 @@ Deno.serve(async (req) => {
               <table width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;">
                 <tr>
                   <td style="background-color:#1a2238;padding:32px 40px;text-align:center;border-radius:2px 2px 0 0;">
-                    <p style="margin:0;font-family:Georgia,serif;font-size:11px;letter-spacing:4px;text-transform:uppercase;color:#c9a96e;">${org?.name || "Itinerary Assistant"}</p>
+                    <p style="margin:0;font-family:Georgia,serif;font-size:11px;letter-spacing:4px;text-transform:uppercase;color:#c9a96e;">${org?.name || "EventQuo"}</p>
                     <div style="margin:12px auto 0;width:40px;height:1px;background-color:#c9a96e;opacity:0.5;"></div>
                     <p style="margin:12px 0 0;font-family:Georgia,serif;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#8a9ab5;">Team Invitation</p>
                   </td>
@@ -157,7 +157,7 @@ Deno.serve(async (req) => {
                 <tr>
                   <td style="background-color:#1a2238;padding:24px 40px;text-align:center;border-radius:0 0 2px 2px;">
                     <p style="margin:0;font-family:sans-serif;font-size:10px;color:#4a5568;">
-                      © ${new Date().getFullYear()} ${org?.name || "Itinerary Assistant"}
+                      © ${new Date().getFullYear()} ${org?.name || "EventQuo"}
                     </p>
                   </td>
                 </tr>
@@ -175,7 +175,7 @@ Deno.serve(async (req) => {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          from: "The Itinerary Assistant <hello@itineraryassistant.ca>",
+          from: "EventQuo <onboarding@resend.dev>",
           to: [email.toLowerCase()],
           subject: `You've been invited to join ${org?.name || "a team"} as an admin`,
           html: emailHtml,
