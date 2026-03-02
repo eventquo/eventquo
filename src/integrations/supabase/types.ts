@@ -396,6 +396,7 @@ export type Database = {
           org_id: string | null
           submit_button_text: string
           success_message: string
+          trip_id: string | null
           updated_at: string
         }
         Insert: {
@@ -409,6 +410,7 @@ export type Database = {
           org_id?: string | null
           submit_button_text?: string
           success_message?: string
+          trip_id?: string | null
           updated_at?: string
         }
         Update: {
@@ -422,6 +424,7 @@ export type Database = {
           org_id?: string | null
           submit_button_text?: string
           success_message?: string
+          trip_id?: string | null
           updated_at?: string
         }
         Relationships: [
@@ -430,6 +433,13 @@ export type Database = {
             columns: ["org_id"]
             isOneToOne: false
             referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "forms_trip_id_fkey"
+            columns: ["trip_id"]
+            isOneToOne: false
+            referencedRelation: "trips"
             referencedColumns: ["id"]
           },
         ]

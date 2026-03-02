@@ -4,7 +4,7 @@ import { Helmet } from "react-helmet-async";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
-import { MapPin, Clock, ExternalLink, Download, Loader2, Bell, CalendarDays, ArrowDown, Check, FileText, Mail, Users, Phone, User, X } from "lucide-react";
+import { MapPin, Clock, ExternalLink, Download, Loader2, Bell, CalendarDays, ArrowDown, Check, FileText, Mail, Users, Phone, User, X, ClipboardList } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -88,6 +88,13 @@ interface DbAddon {
   price: number;
   has_quantity: boolean;
   unit_label: string | null;
+}
+
+interface EventForm {
+  id: string;
+  name: string;
+  description: string | null;
+  brand_color: string;
 }
 
 const useCountdown = (targetDate: string | null) => {
@@ -241,6 +248,7 @@ const ClientTripDetail = () => {
   const [blockEvents, setBlockEvents] = useState<BlockEvent[]>([]);
   const [vendorMap, setVendorMap] = useState<Record<string, string>>({});
   const [openUpdateId, setOpenUpdateId] = useState<string | null>(null);
+  const [eventForms, setEventForms] = useState<EventForm[]>([]);
   const countdown = useCountdown(trip?.start_date ?? null);
 
   useEffect(() => {
@@ -266,17 +274,19 @@ const ClientTripDetail = () => {
       setTripUpdates((u as TripUpdate[]) || []);
       setTripFiles((f as TripFile[]) || []);
 
-      const [{ data: p }, { data: tv }, { data: ib }, { data: be }] = await Promise.all([
+      const [{ data: p }, { data: tv }, { data: ib }, { data: be }, { data: ef }] = await Promise.all([
         supabase.from("payments").select("*").eq("trip_id", tripId).order("created_at", { ascending: false }),
         supabase.from("trip_vendors").select("id, vendor_id, vendors(name, email, phone, category, vendor_type)").eq("trip_id", tripId),
         supabase.from("itinerary_blocks").select("*").eq("trip_id", tripId).order("sort_order"),
         supabase.from("block_events").select("*, itinerary_blocks!inner(trip_id)").eq("itinerary_blocks.trip_id", tripId).order("sort_order"),
+        (supabase.from("forms" as any) as any).select("id, name, description, brand_color").eq("trip_id", tripId).eq("is_active", true),
       ]);
       setPayments((p as Payment[]) || []);
       const tvData = (tv as unknown as TripVendorWithDetails[]) || [];
       setTripVendors(tvData);
       setBlocks((ib as unknown as ItineraryBlock[]) || []);
       setBlockEvents(((be as unknown as any[]) || []).map(({ itinerary_blocks: _, ...rest }) => rest as BlockEvent));
+      setEventForms((ef as EventForm[]) || []);
 
       const vMap: Record<string, string> = {};
       tvData.forEach((item) => { if (item.vendors) vMap[item.vendor_id] = item.vendors.name; });
@@ -622,7 +632,38 @@ const ClientTripDetail = () => {
                 </motion.div>
               )}
 
-              {/* Add-ons CTA */}
+              {/* Forms */}
+              {eventForms.length > 0 && (
+                <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.18 }} className="bg-background rounded-lg border border-border overflow-hidden">
+                  <div className="px-4 py-2.5 border-b border-border bg-primary/[0.03]">
+                    <h3 className="text-[10px] font-sans font-semibold tracking-widest uppercase text-muted-foreground flex items-center gap-1.5">
+                      <ClipboardList className="w-3 h-3 text-accent" /> Forms to Complete
+                    </h3>
+                  </div>
+                  <div className="divide-y divide-border/50">
+                    {eventForms.map((ef) => {
+                      const formUrl = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/submit-form?form_id=${ef.id}`;
+                      return (
+                        <a
+                          key={ef.id}
+                          href={formUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="flex items-center gap-2 px-4 py-2.5 hover:bg-muted/20 transition-colors group"
+                        >
+                          <ClipboardList className="w-3.5 h-3.5 text-accent shrink-0" />
+                          <div className="flex-1 min-w-0">
+                            <p className="text-[11px] font-sans font-medium text-foreground truncate group-hover:text-accent transition-colors">{ef.name}</p>
+                            {ef.description && <p className="text-[10px] text-muted-foreground/50 truncate">{ef.description}</p>}
+                          </div>
+                          <ExternalLink className="w-3 h-3 text-muted-foreground/30 group-hover:text-accent transition-colors shrink-0" />
+                        </a>
+                      );
+                    })}
+                  </div>
+                </motion.div>
+              )}
+
               <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} className="bg-primary rounded-lg p-4 text-center">
                 <p className="text-[10px] font-sans font-semibold tracking-widest uppercase text-primary-foreground/70 mb-0.5">Enhance Your Experience</p>
                 <p className="text-[11px] text-primary-foreground/40 mb-3 font-sans">Add accommodation, transport & more.</p>

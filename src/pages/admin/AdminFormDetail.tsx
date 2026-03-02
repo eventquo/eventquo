@@ -5,7 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ArrowLeft, Plus, Trash2, GripVertical, Save, Loader2, Code, Copy, Check, Eye } from "lucide-react";
+import { Select as UISelect, SelectContent as UISelectContent, SelectItem as UISelectItem, SelectTrigger as UISelectTrigger, SelectValue as UISelectValue } from "@/components/ui/select";
+import { ArrowLeft, Plus, Trash2, GripVertical, Save, Loader2, Code, Copy, Check, Eye, Link2, CalendarDays } from "lucide-react";
 import { toast } from "sonner";
 
 interface FormField {
@@ -25,6 +26,13 @@ interface FormData {
   success_message: string;
   brand_color: string;
   is_active: boolean;
+  trip_id: string | null;
+}
+
+interface TripOption {
+  id: string;
+  name: string;
+  client_name: string;
 }
 
 const FIELD_TYPES = [
@@ -45,22 +53,33 @@ const AdminFormDetail = () => {
   const [showEmbed, setShowEmbed] = useState(false);
   const [copied, setCopied] = useState(false);
   const [showPreview, setShowPreview] = useState(false);
+  const [showLink, setShowLink] = useState(false);
+  const [linkCopied, setLinkCopied] = useState(false);
+  const [trips, setTrips] = useState<TripOption[]>([]);
 
   // Submission stats
   const [submissionCount, setSubmissionCount] = useState(0);
 
   const fetchForm = async () => {
-    const { data } = await (supabase.from("forms" as any) as any).select("*").eq("id", formId).single();
+    const [{ data }, { count }, { data: tripsData }] = await Promise.all([
+      (supabase.from("forms" as any) as any).select("*").eq("id", formId).single(),
+      (supabase.from("form_submissions" as any) as any).select("id", { count: "exact", head: true }).eq("form_id", formId),
+      supabase.from("trips").select("id, name, clients(first_name, last_name)").order("created_at", { ascending: false }),
+    ]);
     if (data) {
       setForm({
         ...data,
         fields: Array.isArray(data.fields) ? data.fields : [],
       } as FormData);
     }
-    const { count } = await (supabase.from("form_submissions" as any) as any)
-      .select("id", { count: "exact", head: true })
-      .eq("form_id", formId);
     setSubmissionCount(count || 0);
+    setTrips(
+      ((tripsData as any[]) || []).map((t: any) => ({
+        id: t.id,
+        name: t.name,
+        client_name: t.clients ? `${t.clients.first_name} ${t.clients.last_name}` : "",
+      }))
+    );
     setLoading(false);
   };
 
@@ -77,6 +96,7 @@ const AdminFormDetail = () => {
       success_message: form.success_message,
       brand_color: form.brand_color,
       is_active: form.is_active,
+      trip_id: form.trip_id,
     }).eq("id", form.id);
     setSaving(false);
     toast.success("Form saved");
@@ -119,13 +139,21 @@ const AdminFormDetail = () => {
   };
 
   const projectId = import.meta.env.VITE_SUPABASE_PROJECT_ID;
-  const embedCode = form ? `<iframe src="https://${projectId}.supabase.co/functions/v1/submit-form?form_id=${form.id}&embed=1" style="width:100%;min-height:500px;border:none;" title="${form.name}"></iframe>` : "";
+  const formUrl = form ? `https://${projectId}.supabase.co/functions/v1/submit-form?form_id=${form.id}` : "";
+  const embedCode = form ? `<iframe src="${formUrl}&embed=1" style="width:100%;min-height:500px;border:none;" title="${form.name}"></iframe>` : "";
 
   const copyEmbed = () => {
     navigator.clipboard.writeText(embedCode);
     setCopied(true);
     toast.success("Embed code copied");
     setTimeout(() => setCopied(false), 2000);
+  };
+
+  const copyLink = () => {
+    navigator.clipboard.writeText(formUrl);
+    setLinkCopied(true);
+    toast.success("Form link copied");
+    setTimeout(() => setLinkCopied(false), 2000);
   };
 
   if (loading) return <div className="flex justify-center py-12"><Loader2 className="w-5 h-5 animate-spin text-muted-foreground" /></div>;
@@ -159,7 +187,10 @@ const AdminFormDetail = () => {
           <Button variant="outline" size="sm" onClick={() => setShowPreview(!showPreview)} className="gap-2">
             <Eye className="w-4 h-4" /> Preview
           </Button>
-          <Button variant="outline" size="sm" onClick={() => setShowEmbed(!showEmbed)} className="gap-2">
+          <Button variant="outline" size="sm" onClick={() => { setShowLink(!showLink); setShowEmbed(false); }} className="gap-2">
+            <Link2 className="w-4 h-4" /> Link
+          </Button>
+          <Button variant="outline" size="sm" onClick={() => { setShowEmbed(!showEmbed); setShowLink(false); }} className="gap-2">
             <Code className="w-4 h-4" /> Embed
           </Button>
           <Button size="sm" onClick={save} disabled={saving} className="gap-2">
@@ -167,6 +198,24 @@ const AdminFormDetail = () => {
           </Button>
         </div>
       </div>
+
+      {/* Shareable Link */}
+      {showLink && (
+        <div className="bg-muted/50 border border-border rounded-xl p-4 mb-6">
+          <div className="flex items-center justify-between mb-2">
+            <h3 className="text-sm font-medium text-foreground">Shareable Link</h3>
+            <Button variant="outline" size="sm" onClick={copyLink} className="gap-2">
+              {linkCopied ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+              {linkCopied ? "Copied" : "Copy"}
+            </Button>
+          </div>
+          <div className="flex items-center gap-2 bg-background border border-border rounded-lg p-3">
+            <Link2 className="w-4 h-4 text-muted-foreground shrink-0" />
+            <code className="text-xs text-muted-foreground font-mono break-all">{formUrl}</code>
+          </div>
+          <p className="text-xs text-muted-foreground mt-2">Share this link directly — anyone can fill out the form.</p>
+        </div>
+      )}
 
       {/* Embed Code */}
       {showEmbed && (
@@ -210,6 +259,24 @@ const AdminFormDetail = () => {
       <div>
         <label className="block text-xs text-muted-foreground mb-1">Success Message</label>
         <input value={form.success_message} onChange={(e) => setForm({ ...form, success_message: e.target.value })} className={inputClass} />
+      </div>
+
+      {/* Attach to Event */}
+      <div className="mt-4 p-4 bg-muted/30 border border-border rounded-xl">
+        <label className="block text-xs text-muted-foreground mb-1 flex items-center gap-1.5">
+          <CalendarDays className="w-3.5 h-3.5" /> Attach to Event
+        </label>
+        <p className="text-[11px] text-muted-foreground mb-2">Link this form to an event so it appears in the client's portal.</p>
+        <select
+          value={form.trip_id || ""}
+          onChange={(e) => setForm({ ...form, trip_id: e.target.value || null })}
+          className={inputClass}
+        >
+          <option value="">None (standalone form)</option>
+          {trips.map((t) => (
+            <option key={t.id} value={t.id}>{t.name}{t.client_name ? ` — ${t.client_name}` : ""}</option>
+          ))}
+        </select>
       </div>
 
       {/* Fields */}
