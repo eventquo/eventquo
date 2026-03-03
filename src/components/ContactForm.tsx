@@ -35,7 +35,7 @@ const ContactForm = () => {
             <CheckCircle className="w-12 h-12 text-accent mx-auto mb-4" />
             <h3 className="text-2xl font-serif font-light text-foreground mb-2">Thank You!</h3>
             <p className="text-muted-foreground font-sans text-sm">
-              We've received your inquiry and will be in touch shortly to start planning your perfect Okanagan escape.
+              We've received your inquiry and will be in touch shortly to learn more about your planning business.
             </p>
           </motion.div>
         </div>
@@ -54,9 +54,9 @@ const ContactForm = () => {
           transition={{ duration: 0.6 }}
         >
           <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-4">Get in Touch</p>
-          <h2 className="text-3xl md:text-4xl font-serif font-light text-foreground">Start Planning Your Event</h2>
+          <h2 className="text-3xl md:text-4xl font-serif font-light text-foreground">Let's Talk About Your Business</h2>
           <p className="mt-3 text-muted-foreground font-sans text-sm max-w-md mx-auto">
-            Tell us a little about yourself and we'll reach out to begin crafting your bespoke Okanagan experience.
+            Whether you're an event planner, wedding coordinator, or DMC — tell us about your business and we'll show you how EventQuo can help.
           </p>
         </motion.div>
 
@@ -100,7 +100,7 @@ const ContactForm = () => {
             maxLength={20}
           />
           <Textarea
-            placeholder="Tell us about your event — dates, group size, interests…"
+            placeholder="Tell us about your business — team size, types of events you plan, what you're looking for…"
             value={form.message}
             onChange={(e) => setForm({ ...form, message: e.target.value })}
             rows={4}
