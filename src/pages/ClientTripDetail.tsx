@@ -4,7 +4,7 @@ import { Helmet } from "react-helmet-async";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
-import { MapPin, Clock, ExternalLink, Download, Loader2, Bell, CalendarDays, ArrowDown, Check, FileText, Mail, Users, Phone, User, X, ClipboardList } from "lucide-react";
+import { MapPin, Clock, ExternalLink, Download, Loader2, Bell, CalendarDays, ArrowDown, Check, CheckCircle2, FileText, Mail, Users, Phone, User, X, ClipboardList } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -95,6 +95,7 @@ interface EventForm {
   name: string;
   description: string | null;
   brand_color: string;
+  submitted?: boolean;
 }
 
 const useCountdown = (targetDate: string | null) => {
@@ -316,7 +317,23 @@ const ClientTripDetail = () => {
       setTripVendors(tvData);
       setBlocks((ib as unknown as ItineraryBlock[]) || []);
       setBlockEvents(((be as unknown as any[]) || []).map(({ itinerary_blocks: _, ...rest }) => rest as BlockEvent));
-      setEventForms(((ef as any[]) || []).map((r: any) => r.forms).filter(Boolean) as EventForm[]);
+
+      // Map forms and check submission status
+      const rawForms = ((ef as any[]) || []).map((r: any) => r.forms).filter(Boolean) as EventForm[];
+      if (rawForms.length > 0) {
+        const { data: clientId } = await supabase.rpc("get_client_id_for_user");
+        if (clientId) {
+          const formIds = rawForms.map((f) => f.id);
+          const { data: subs } = await supabase
+            .from("form_submissions")
+            .select("form_id")
+            .eq("client_id", clientId)
+            .in("form_id", formIds);
+          const submittedIds = new Set((subs || []).map((s: any) => s.form_id));
+          rawForms.forEach((f) => { f.submitted = submittedIds.has(f.id); });
+        }
+      }
+      setEventForms(rawForms);
 
       const vMap: Record<string, string> = {};
       tvData.forEach((item) => { if (item.vendors) vMap[item.vendor_id] = item.vendors.name; });
@@ -667,7 +684,7 @@ const ClientTripDetail = () => {
                 <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.18 }} className="bg-background rounded-lg border border-border overflow-hidden">
                   <div className="px-4 py-2.5 border-b border-border bg-primary/[0.03]">
                     <h3 className="text-[10px] font-sans font-semibold tracking-widest uppercase text-muted-foreground flex items-center gap-1.5">
-                      <ClipboardList className="w-3 h-3 text-accent" /> Forms to Complete
+                      <ClipboardList className="w-3 h-3 text-accent" /> Forms
                     </h3>
                   </div>
                   <div className="divide-y divide-border/50">
@@ -681,10 +698,16 @@ const ClientTripDetail = () => {
                           rel="noopener noreferrer"
                           className="flex items-center gap-2 px-4 py-2.5 hover:bg-muted/20 transition-colors group"
                         >
-                          <ClipboardList className="w-3.5 h-3.5 text-accent shrink-0" />
+                          {ef.submitted ? (
+                            <CheckCircle2 className="w-3.5 h-3.5 text-green-500 shrink-0" />
+                          ) : (
+                            <ClipboardList className="w-3.5 h-3.5 text-accent shrink-0" />
+                          )}
                           <div className="flex-1 min-w-0">
                             <p className="text-[11px] font-sans font-medium text-foreground truncate group-hover:text-accent transition-colors">{ef.name}</p>
-                            {ef.description && <p className="text-[10px] text-muted-foreground/50 truncate">{ef.description}</p>}
+                            <p className="text-[10px] text-muted-foreground/50 truncate">
+                              {ef.submitted ? "Submitted" : "Pending"}
+                            </p>
                           </div>
                           <ExternalLink className="w-3 h-3 text-muted-foreground/30 group-hover:text-accent transition-colors shrink-0" />
                         </a>
