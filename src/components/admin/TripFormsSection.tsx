@@ -36,6 +36,7 @@ const TripFormsSection = ({ tripId }: { tripId: string }) => {
       (supabase.from("forms" as any) as any)
         .select("id, name")
         .eq("is_active", true)
+        .eq("form_type", "internal")
         .order("name"),
     ]);
     setTripForms((tf as TripForm[]) || []);
