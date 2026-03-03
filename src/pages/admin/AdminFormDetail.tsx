@@ -5,7 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ArrowLeft, Plus, Trash2, GripVertical, Save, Loader2, Code, Copy, Check, Eye, Link2, Globe, FolderOpen } from "lucide-react";
+import { ArrowLeft, Plus, Trash2, GripVertical, Save, Loader2, Code, Copy, Check, Eye, Link2, Globe, FolderOpen, ChevronDown, ChevronUp, Printer, User } from "lucide-react";
+import { format } from "date-fns";
 import { toast } from "sonner";
 
 interface FormField {
@@ -50,11 +51,16 @@ const AdminFormDetail = () => {
   const [linkCopied, setLinkCopied] = useState(false);
 
   const [submissionCount, setSubmissionCount] = useState(0);
+  const [submissions, setSubmissions] = useState<any[]>([]);
+  const [expandedSubmission, setExpandedSubmission] = useState<string | null>(null);
 
   const fetchForm = async () => {
-    const [{ data }, { count }] = await Promise.all([
+    const [{ data }, { data: subs }] = await Promise.all([
       (supabase.from("forms" as any) as any).select("*").eq("id", formId).single(),
-      (supabase.from("form_submissions" as any) as any).select("id", { count: "exact", head: true }).eq("form_id", formId),
+      (supabase.from("form_submissions" as any) as any)
+        .select("id, data, created_at, client_id, clients:client_id(first_name, last_name, email)")
+        .eq("form_id", formId)
+        .order("created_at", { ascending: false }),
     ]);
     if (data) {
       setForm({
@@ -63,7 +69,9 @@ const AdminFormDetail = () => {
         form_type: data.form_type || "external",
       } as FormData);
     }
-    setSubmissionCount(count || 0);
+    const subsList = subs || [];
+    setSubmissions(subsList);
+    setSubmissionCount(subsList.length);
     setLoading(false);
   };
 
@@ -347,6 +355,87 @@ const AdminFormDetail = () => {
               {form.submit_button_text}
             </button>
           </div>
+        </div>
+      )}
+
+      {/* Submissions */}
+      <div className="mt-8 mb-4 flex items-center justify-between">
+        <h2 className="text-sm font-sans font-semibold tracking-widest uppercase text-foreground">
+          Submissions ({submissionCount})
+        </h2>
+      </div>
+
+      {submissions.length === 0 ? (
+        <p className="text-sm text-muted-foreground">No submissions yet.</p>
+      ) : (
+        <div className="space-y-2">
+          {submissions.map((sub) => {
+            const client = sub.clients;
+            const isExpanded = expandedSubmission === sub.id;
+            const subData = (sub.data || {}) as Record<string, string>;
+            return (
+              <div key={sub.id} className="border border-border rounded-xl overflow-hidden">
+                <button
+                  onClick={() => setExpandedSubmission(isExpanded ? null : sub.id)}
+                  className="w-full flex items-center justify-between p-4 hover:bg-muted/30 transition-colors text-left"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-8 h-8 rounded-full bg-accent/10 flex items-center justify-center shrink-0">
+                      <User className="w-4 h-4 text-accent" />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-sm font-sans font-medium text-foreground truncate">
+                        {client ? `${client.first_name} ${client.last_name}` : "Anonymous"}
+                      </p>
+                      <p className="text-[10px] text-muted-foreground">
+                        {format(new Date(sub.created_at), "MMM d, yyyy 'at' h:mm a")}
+                        {client?.email && ` · ${client.email}`}
+                      </p>
+                    </div>
+                  </div>
+                  {isExpanded ? <ChevronUp className="w-4 h-4 text-muted-foreground shrink-0" /> : <ChevronDown className="w-4 h-4 text-muted-foreground shrink-0" />}
+                </button>
+                {isExpanded && (
+                  <div className="border-t border-border p-4 bg-muted/20">
+                    <div className="space-y-2 mb-4">
+                      {form.fields.map((field) => (
+                        <div key={field.id} className="flex flex-col sm:flex-row sm:gap-4">
+                          <span className="text-[10px] font-semibold tracking-widest uppercase text-muted-foreground sm:w-1/3 shrink-0">{field.label}</span>
+                          <span className="text-sm text-foreground whitespace-pre-wrap">{subData[field.id] || "—"}</span>
+                        </div>
+                      ))}
+                    </div>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="gap-1.5"
+                      onClick={() => {
+                        const printWindow = window.open("", "_blank");
+                        if (!printWindow) return;
+                        const rows = form.fields.map((f) =>
+                          `<tr><td style="padding:8px 12px;font-weight:600;border:1px solid #ddd;background:#f9f7f4;width:35%;">${f.label}</td><td style="padding:8px 12px;border:1px solid #ddd;">${subData[f.id] || "—"}</td></tr>`
+                        ).join("");
+                        const clientName = client ? `${client.first_name} ${client.last_name}` : "Anonymous";
+                        printWindow.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${form.name} — ${clientName}</title>
+<style>*{margin:0;padding:0;box-sizing:border-box;}body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;padding:40px;color:#333;}
+h1{font-size:22px;margin-bottom:4px;}p.sub{font-size:13px;color:#666;margin-bottom:20px;}
+table{width:100%;border-collapse:collapse;font-size:14px;}
+.footer{margin-top:24px;font-size:11px;color:#999;}</style></head>
+<body><h1>${form.name}</h1>
+<p class="sub">${clientName} · Submitted ${format(new Date(sub.created_at), "MMMM d, yyyy")}</p>
+<table>${rows}</table>
+<p class="footer">Printed from EventQuo Admin</p></body></html>`);
+                        printWindow.document.close();
+                        setTimeout(() => printWindow.print(), 300);
+                      }}
+                    >
+                      <Printer className="w-3.5 h-3.5" /> Print
+                    </Button>
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </div>
       )}
     </div>
