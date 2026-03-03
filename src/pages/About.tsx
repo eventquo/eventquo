@@ -1,11 +1,12 @@
 import { Helmet } from "react-helmet-async";
 import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
-import { MapPin, Wine, Camera, Heart, Star, Compass } from "lucide-react";
+import { Users, Calendar, BarChart3, FileText, CreditCard, Shield } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
-import aboutHero from "@/assets/about-okanagan.jpg";
-import heroOkanagan from "@/assets/hero-okanagan.jpg";
+import screenshotDashboard from "@/assets/screenshot-admin-dashboard.png";
+import screenshotClientPortal from "@/assets/screenshot-client-portal.png";
+import screenshotAdminEvent from "@/assets/screenshot-admin-event.png";
 
 const fadeUp = {
   hidden: { opacity: 0, y: 30 },
@@ -16,45 +17,42 @@ const fadeUp = {
   }),
 };
 
-const pillars = [
+const features = [
   {
-    icon: MapPin,
-    title: "Local Since 2005",
+    icon: Users,
+    title: "Contact Management",
     description:
-      "We've called the Okanagan home for nearly two decades. Every hidden gem, seasonal event, and off-the-beaten-path experience — we know it because we live it.",
+      "Track leads, booked clients, and past customers in one place. Store contact details, notes, and communication history effortlessly.",
   },
   {
-    icon: Camera,
-    title: "Roots in Tourism",
+    icon: Calendar,
+    title: "Event & Itinerary Builder",
     description:
-      "Our journey began behind the lens as a local photographer, capturing the beauty of this valley and building deep connections with the people and places that make it unforgettable.",
+      "Build detailed day-of timelines with time blocks, vendor assignments, and locations. Publish polished itineraries your clients can access anytime.",
   },
   {
-    icon: Wine,
-    title: "Insider Connections",
+    icon: BarChart3,
+    title: "Vendor Directory",
     description:
-      "From exclusive wine club access to preferred relationships with top tour operators, restaurants, and accommodation providers — our network is your advantage.",
-  },
-];
-
-const values = [
-  {
-    icon: Heart,
-    title: "Passion-Driven Planning",
-    description:
-      "Every itinerary we create reflects our genuine love for this region. We don't just plan trips — we craft the kind of vacation we'd want to experience ourselves.",
+      "Maintain your own curated vendor database with contact info, categories, costs, and communication logs — all tied to specific events.",
   },
   {
-    icon: Star,
-    title: "Curated, Not Cookie-Cutter",
+    icon: FileText,
+    title: "Agreements & Forms",
     description:
-      "No two guests are the same, so no two itineraries should be either. We tailor every detail to your tastes, pace, and sense of adventure.",
+      "Send digital contracts for e-signature and custom intake forms to collect guest details, preferences, and requirements before the big day.",
   },
   {
-    icon: Compass,
-    title: "Stress-Free from Start to Finish",
+    icon: CreditCard,
+    title: "Invoicing & Payments",
     description:
-      "From the moment you reach out until the last sunset of your event, we handle the logistics so you can focus on making memories.",
+      "Create invoices, track payments, and charge management fees — all powered by Stripe. Your clients can pay directly from their portal.",
+  },
+  {
+    icon: Shield,
+    title: "Branded Client Portal",
+    description:
+      "Give your clients a beautiful, branded portal where they view their itinerary, sign agreements, complete forms, and communicate with you.",
   },
 ];
 
@@ -62,10 +60,10 @@ const About = () => {
   return (
     <>
       <Helmet>
-        <title>About Us | EventQuo</title>
+        <title>About EventQuo | CRM for Event & Wedding Planners</title>
         <meta
           name="description"
-          content="Learn why EventQuo is the Okanagan's trusted vacation planning concierge — locally rooted since 2005 with deep connections to the region's best experiences."
+          content="EventQuo is the all-in-one CRM built for event and wedding planners. Manage contacts, build itineraries, collect payments, and delight clients with a branded portal."
         />
         <link rel="canonical" href="https://eventquo.lovable.app/about" />
       </Helmet>
@@ -73,76 +71,95 @@ const About = () => {
       <Navbar />
 
       {/* Hero */}
-      <section className="relative min-h-[60vh] flex items-center justify-center overflow-hidden">
-        <div className="absolute inset-0">
-          <img
-            src={aboutHero}
-            alt="Okanagan Valley vineyards and lake"
-            className="w-full h-full object-cover"
-          />
-          <div className="absolute inset-0 bg-navy-dark/70" />
-        </div>
+      <section className="relative min-h-[55vh] flex items-center justify-center overflow-hidden bg-primary">
         <div className="relative z-10 container mx-auto px-6 text-center py-32">
           <motion.p
-            className="text-gold font-sans text-xs tracking-[0.3em] uppercase mb-4"
+            className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-4"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: 0.6 }}
           >
-            Our Story
+            Built for Planners, by Planners
           </motion.p>
           <motion.h1
-            className="text-4xl md:text-6xl font-serif font-light text-cream tracking-wide leading-tight max-w-3xl mx-auto"
+            className="text-4xl md:text-6xl font-serif font-light text-primary-foreground tracking-wide leading-tight max-w-4xl mx-auto"
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.8, delay: 0.2 }}
           >
-            Born & Raised in the{" "}
-            <span className="text-gold italic">Okanagan</span>
+            The All-in-One CRM for{" "}
+            <span className="text-accent italic">Event Planners</span>
           </motion.h1>
           <motion.p
-            className="mt-6 text-gold-light/80 font-sans text-lg tracking-wide max-w-xl mx-auto"
+            className="mt-6 text-primary-foreground/70 font-sans text-lg tracking-wide max-w-2xl mx-auto"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: 0.8, delay: 0.5 }}
           >
-            Nearly two decades of local expertise, dedicated to creating your perfect escape.
+            Manage contacts, build stunning itineraries, collect payments, and give your clients a premium branded experience — all from one platform.
           </motion.p>
+          <motion.div
+            className="mt-10 flex flex-col sm:flex-row gap-4 justify-center"
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, delay: 0.7 }}
+          >
+            <Link
+              to="/auth"
+              className="px-10 py-4 bg-accent text-accent-foreground font-sans font-semibold text-sm tracking-widest uppercase rounded-sm hover:bg-accent/90 transition-colors"
+            >
+              Start Free Trial
+            </Link>
+            <Link
+              to="/contact"
+              className="px-10 py-4 border border-primary-foreground/30 text-primary-foreground font-sans font-semibold text-sm tracking-widest uppercase rounded-sm hover:bg-primary-foreground/10 transition-colors"
+            >
+              Get in Touch
+            </Link>
+          </motion.div>
         </div>
       </section>
 
       <main>
-        {/* Intro Section */}
+        {/* Admin Dashboard Screenshot */}
         <section className="py-20 md:py-28 bg-background">
-          <div className="container mx-auto px-6 max-w-4xl">
+          <div className="container mx-auto px-6 max-w-6xl">
             <motion.div
-              className="text-center"
+              className="text-center mb-14"
               initial="hidden"
               whileInView="visible"
-              viewport={{ once: true, margin: "-50px" }}
+              viewport={{ once: true }}
               custom={0}
               variants={fadeUp}
             >
-              <div className="w-16 h-px bg-gold/40 mx-auto mb-8" />
-              <p className="text-foreground/80 font-sans text-lg md:text-xl leading-relaxed">
-                We didn't start as travel planners — we started as people who fell completely in love
-                with the Okanagan. Since making this valley our home in{" "}
-                <span className="text-gold font-semibold">2005</span>, we've explored every corner,
-                tasted at nearly every winery, and built relationships with the passionate locals who
-                make this place extraordinary.
+              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3">
+                Your Command Center
               </p>
-              <p className="mt-6 text-foreground/80 font-sans text-lg md:text-xl leading-relaxed">
-                Our background in the tourism industry — from professional photography to wine club
-                memberships and deep vendor partnerships — means we don't just recommend
-                experiences. We <em className="text-gold italic font-serif text-2xl">know</em> them.
-                We know the chef who sources from the farm next door, the hidden beach the locals
-                keep to themselves, and the vineyard that stays open late for private tastings.
+              <h2 className="text-3xl md:text-4xl font-serif font-light text-foreground">
+                Everything You Need, One Dashboard
+              </h2>
+              <p className="mt-4 text-muted-foreground font-sans max-w-2xl mx-auto">
+                Track revenue, monitor your contact pipeline, view upcoming events, and manage your entire business at a glance.
               </p>
+            </motion.div>
+            <motion.div
+              className="rounded-lg overflow-hidden shadow-2xl border border-border"
+              initial={{ opacity: 0, y: 40 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.8 }}
+            >
+              <img
+                src={screenshotDashboard}
+                alt="EventQuo admin dashboard showing revenue, contacts, events, and pipeline overview"
+                className="w-full h-auto"
+                loading="lazy"
+              />
             </motion.div>
           </div>
         </section>
 
-        {/* What Sets Us Apart */}
+        {/* Features Grid */}
         <section className="py-20 md:py-28 bg-muted">
           <div className="container mx-auto px-6">
             <motion.div
@@ -153,31 +170,31 @@ const About = () => {
               custom={0}
               variants={fadeUp}
             >
-              <p className="text-gold font-sans text-xs tracking-[0.3em] uppercase mb-3">
-                What Sets Us Apart
+              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3">
+                Powerful Features
               </p>
               <h2 className="text-3xl md:text-4xl font-serif font-light text-foreground">
-                Decades of Local Knowledge
+                Everything a Planner Needs
               </h2>
             </motion.div>
 
-            <div className="grid md:grid-cols-3 gap-8 max-w-5xl mx-auto">
-              {pillars.map((pillar, i) => (
+            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8 max-w-5xl mx-auto">
+              {features.map((feature, i) => (
                 <motion.div
-                  key={pillar.title}
-                  className="bg-background rounded-sm p-8 text-center border border-border"
+                  key={feature.title}
+                  className="bg-background rounded-sm p-8 border border-border"
                   initial="hidden"
                   whileInView="visible"
                   viewport={{ once: true }}
                   custom={i + 1}
                   variants={fadeUp}
                 >
-                  <div className="w-12 h-12 mx-auto mb-5 rounded-full bg-gold/10 flex items-center justify-center">
-                    <pillar.icon className="w-5 h-5 text-gold" />
+                  <div className="w-12 h-12 mb-5 rounded-full bg-accent/10 flex items-center justify-center">
+                    <feature.icon className="w-5 h-5 text-accent" />
                   </div>
-                  <h3 className="font-serif text-xl text-foreground mb-3">{pillar.title}</h3>
+                  <h3 className="font-serif text-xl text-foreground mb-3">{feature.title}</h3>
                   <p className="font-sans text-sm text-muted-foreground leading-relaxed">
-                    {pillar.description}
+                    {feature.description}
                   </p>
                 </motion.div>
               ))}
@@ -185,67 +202,87 @@ const About = () => {
           </div>
         </section>
 
-        {/* Image break */}
-        <section className="relative h-72 md:h-96 overflow-hidden">
-          <img
-            src={heroOkanagan}
-            alt="Okanagan scenery"
-            className="w-full h-full object-cover"
-            loading="lazy"
-          />
-          <div className="absolute inset-0 bg-navy-dark/50" />
-          <div className="absolute inset-0 flex items-center justify-center">
-            <motion.blockquote
-              className="text-cream font-serif text-2xl md:text-4xl italic text-center max-w-3xl px-6"
-              initial={{ opacity: 0 }}
-              whileInView={{ opacity: 1 }}
-              viewport={{ once: true }}
-              transition={{ duration: 1 }}
-            >
-              "We don't just plan vacations — we share the place we love most."
-            </motion.blockquote>
+        {/* Admin Event Detail Screenshot */}
+        <section className="py-20 md:py-28 bg-background">
+          <div className="container mx-auto px-6 max-w-6xl">
+            <div className="grid lg:grid-cols-2 gap-12 items-center">
+              <motion.div
+                initial="hidden"
+                whileInView="visible"
+                viewport={{ once: true }}
+                custom={0}
+                variants={fadeUp}
+              >
+                <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3">
+                  Event Management
+                </p>
+                <h2 className="text-3xl md:text-4xl font-serif font-light text-foreground mb-6">
+                  Build Beautiful Itineraries
+                </h2>
+                <p className="text-muted-foreground font-sans leading-relaxed mb-4">
+                  Create detailed day-of timelines with time blocks, assign vendors, manage budgets, upload files, and send agreements — all from one event page.
+                </p>
+                <p className="text-muted-foreground font-sans leading-relaxed">
+                  Toggle events live so your clients see their polished itinerary in real-time on their branded portal.
+                </p>
+              </motion.div>
+              <motion.div
+                className="rounded-lg overflow-hidden shadow-2xl border border-border"
+                initial={{ opacity: 0, x: 30 }}
+                whileInView={{ opacity: 1, x: 0 }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.8 }}
+              >
+                <img
+                  src={screenshotAdminEvent}
+                  alt="EventQuo event detail page with itinerary builder, vendor management, and budget tracking"
+                  className="w-full h-auto"
+                  loading="lazy"
+                />
+              </motion.div>
+            </div>
           </div>
         </section>
 
-        {/* Our Values */}
-        <section className="py-20 md:py-28 bg-background">
-          <div className="container mx-auto px-6">
-            <motion.div
-              className="text-center mb-16"
-              initial="hidden"
-              whileInView="visible"
-              viewport={{ once: true }}
-              custom={0}
-              variants={fadeUp}
-            >
-              <p className="text-gold font-sans text-xs tracking-[0.3em] uppercase mb-3">
-                Our Approach
-              </p>
-              <h2 className="text-3xl md:text-4xl font-serif font-light text-foreground">
-                How We Create Your Perfect Trip
-              </h2>
-            </motion.div>
-
-            <div className="grid md:grid-cols-3 gap-8 max-w-5xl mx-auto">
-              {values.map((value, i) => (
-                <motion.div
-                  key={value.title}
-                  className="text-center"
-                  initial="hidden"
-                  whileInView="visible"
-                  viewport={{ once: true }}
-                  custom={i + 1}
-                  variants={fadeUp}
-                >
-                  <div className="w-12 h-12 mx-auto mb-5 rounded-full bg-gold/10 flex items-center justify-center">
-                    <value.icon className="w-5 h-5 text-gold" />
-                  </div>
-                  <h3 className="font-serif text-xl text-foreground mb-3">{value.title}</h3>
-                  <p className="font-sans text-sm text-muted-foreground leading-relaxed">
-                    {value.description}
-                  </p>
-                </motion.div>
-              ))}
+        {/* Client Portal Screenshot */}
+        <section className="py-20 md:py-28 bg-muted">
+          <div className="container mx-auto px-6 max-w-6xl">
+            <div className="grid lg:grid-cols-2 gap-12 items-center">
+              <motion.div
+                className="rounded-lg overflow-hidden shadow-2xl border border-border order-2 lg:order-1"
+                initial={{ opacity: 0, x: -30 }}
+                whileInView={{ opacity: 1, x: 0 }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.8 }}
+              >
+                <img
+                  src={screenshotClientPortal}
+                  alt="EventQuo client portal showing a wedding event itinerary with vendor details and documents"
+                  className="w-full h-auto"
+                  loading="lazy"
+                />
+              </motion.div>
+              <motion.div
+                className="order-1 lg:order-2"
+                initial="hidden"
+                whileInView="visible"
+                viewport={{ once: true }}
+                custom={0}
+                variants={fadeUp}
+              >
+                <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3">
+                  Client Experience
+                </p>
+                <h2 className="text-3xl md:text-4xl font-serif font-light text-foreground mb-6">
+                  A Portal Your Clients Will Love
+                </h2>
+                <p className="text-muted-foreground font-sans leading-relaxed mb-4">
+                  Your clients get their own branded portal where they can view their itinerary, see vendor contacts, download documents, sign agreements, and complete forms.
+                </p>
+                <p className="text-muted-foreground font-sans leading-relaxed">
+                  No more back-and-forth emails. Everything they need is in one beautiful, easy-to-navigate place.
+                </p>
+              </motion.div>
             </div>
           </div>
         </section>
@@ -260,17 +297,17 @@ const About = () => {
               custom={0}
               variants={fadeUp}
             >
-              <h2 className="text-3xl md:text-4xl font-serif font-light text-cream mb-4">
-                Ready for Your Okanagan Adventure?
+              <h2 className="text-3xl md:text-4xl font-serif font-light text-primary-foreground mb-4">
+                Ready to Streamline Your Planning Business?
               </h2>
-              <p className="text-gold-light/70 font-sans tracking-wide max-w-xl mx-auto mb-8">
-                Let us turn our local expertise into your unforgettable vacation.
+              <p className="text-primary-foreground/60 font-sans tracking-wide max-w-xl mx-auto mb-8">
+                Join event and wedding planners who use EventQuo to save time, look professional, and delight their clients.
               </p>
               <Link
-                to="/services"
-                className="inline-block px-10 py-4 bg-gold text-navy-dark font-sans font-semibold text-sm tracking-widest uppercase rounded-sm hover:bg-gold-light transition-colors"
+                to="/auth"
+                className="inline-block px-10 py-4 bg-accent text-accent-foreground font-sans font-semibold text-sm tracking-widest uppercase rounded-sm hover:bg-accent/90 transition-colors"
               >
-                Start Planning
+                Start Your Free Trial
               </Link>
             </motion.div>
           </div>
