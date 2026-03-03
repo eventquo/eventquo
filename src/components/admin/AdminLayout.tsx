@@ -11,6 +11,7 @@ import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import TrialBanner from "@/components/admin/TrialBanner";
+import BugReportButton from "@/components/admin/BugReportButton";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 
 const navItems = [
@@ -177,6 +178,7 @@ const AdminLayout = () => {
         <main className="flex-1 overflow-auto p-3 sm:p-6 lg:p-8">
           <Outlet />
         </main>
+        <BugReportButton />
       </div>
     </div>
   );

@@ -1,0 +1,249 @@
+import { useState, useRef } from "react";
+import { useLocation } from "react-router-dom";
+import { Bug, Lightbulb, Camera, Loader2, Send, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@/components/ui/input";
+import {
+  ResponsiveDialog as Dialog,
+  ResponsiveDialogContent as DialogContent,
+  ResponsiveDialogHeader as DialogHeader,
+  ResponsiveDialogTitle as DialogTitle,
+} from "@/components/ui/responsive-dialog";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
+import { toast } from "sonner";
+import html2canvas from "html2canvas";
+
+type ReportType = "bug" | "feature";
+
+const BugReportButton = () => {
+  const [open, setOpen] = useState(false);
+  const [type, setType] = useState<ReportType>("bug");
+  const [subject, setSubject] = useState("");
+  const [description, setDescription] = useState("");
+  const [screenshot, setScreenshot] = useState<string | null>(null);
+  const [capturing, setCapturing] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const location = useLocation();
+  const { user } = useAuth();
+  const [profileInfo, setProfileInfo] = useState<{ name: string; orgName: string } | null>(null);
+
+  const loadProfileInfo = async () => {
+    if (!user) return;
+    const [{ data: profile }, { data: org }] = await Promise.all([
+      supabase.from("profiles").select("full_name, first_name, last_name").eq("id", user.id).single(),
+      (supabase.from("organizations" as any) as any).select("name").limit(1).single(),
+    ]);
+    setProfileInfo({
+      name: profile
+        ? profile.full_name || [profile.first_name, profile.last_name].filter(Boolean).join(" ")
+        : "",
+      orgName: org?.name || "",
+    });
+  };
+
+  const handleOpen = async () => {
+    setOpen(true);
+    loadProfileInfo();
+  };
+
+  const captureScreenshot = async () => {
+    setCapturing(true);
+    setOpen(false);
+    // Small delay so dialog is fully closed
+    await new Promise((r) => setTimeout(r, 400));
+    try {
+      const canvas = await html2canvas(document.body, {
+        useCORS: true,
+        scale: 0.75,
+        logging: false,
+        windowWidth: document.documentElement.scrollWidth,
+        windowHeight: document.documentElement.scrollHeight,
+      });
+      const dataUrl = canvas.toDataURL("image/png", 0.7);
+      setScreenshot(dataUrl);
+    } catch {
+      toast.error("Failed to capture screenshot");
+    }
+    setCapturing(false);
+    setOpen(true);
+  };
+
+  const handleSubmit = async () => {
+    if (!subject.trim() || !description.trim()) {
+      toast.error("Please fill in the subject and description");
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const { error } = await supabase.functions.invoke("submit-bug-report", {
+        body: {
+          type,
+          subject: subject.trim(),
+          description: description.trim(),
+          screenshot,
+          userInfo: {
+            email: user?.email || "Unknown",
+            name: profileInfo?.name || "Unknown",
+            orgName: profileInfo?.orgName || "Unknown",
+            currentPage: location.pathname,
+            userAgent: navigator.userAgent,
+            screenSize: `${window.innerWidth}x${window.innerHeight}`,
+            timestamp: new Date().toISOString(),
+          },
+        },
+      });
+      if (error) throw error;
+      toast.success(
+        type === "bug" ? "Bug report sent — thank you!" : "Feature request sent — thank you!"
+      );
+      resetForm();
+      setOpen(false);
+    } catch (err: any) {
+      toast.error("Failed to send report. Please try again.");
+      console.error(err);
+    }
+    setSubmitting(false);
+  };
+
+  const resetForm = () => {
+    setSubject("");
+    setDescription("");
+    setScreenshot(null);
+    setType("bug");
+  };
+
+  return (
+    <>
+      {/* Floating button */}
+      <button
+        onClick={handleOpen}
+        className="fixed bottom-6 left-6 z-50 hidden lg:flex items-center gap-2 px-4 py-2.5 rounded-full bg-primary text-primary-foreground shadow-lg hover:bg-primary/90 transition-all text-sm font-sans font-medium group"
+        title="Report a bug or request a feature"
+      >
+        <Bug className="w-4 h-4" />
+        <span className="group-hover:inline">Feedback</span>
+      </button>
+
+      <Dialog open={open} onOpenChange={(v) => { if (!v) setOpen(false); }}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="font-serif text-xl">Send Feedback</DialogTitle>
+          </DialogHeader>
+
+          {/* Type toggle */}
+          <div className="flex gap-2 mt-2">
+            <button
+              onClick={() => setType("bug")}
+              className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-sm text-sm font-sans font-medium border transition-colors ${
+                type === "bug"
+                  ? "bg-destructive/10 border-destructive text-destructive"
+                  : "border-border text-muted-foreground hover:border-foreground/30"
+              }`}
+            >
+              <Bug className="w-4 h-4" /> Bug Report
+            </button>
+            <button
+              onClick={() => setType("feature")}
+              className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-sm text-sm font-sans font-medium border transition-colors ${
+                type === "feature"
+                  ? "bg-accent/10 border-accent text-accent"
+                  : "border-border text-muted-foreground hover:border-foreground/30"
+              }`}
+            >
+              <Lightbulb className="w-4 h-4" /> Feature Request
+            </button>
+          </div>
+
+          {/* Subject */}
+          <div className="mt-3">
+            <label className="text-[10px] font-sans font-semibold tracking-widest uppercase text-muted-foreground mb-1 block">
+              Subject
+            </label>
+            <Input
+              placeholder={type === "bug" ? "Brief description of the issue…" : "What would you like to see?"}
+              value={subject}
+              onChange={(e) => setSubject(e.target.value)}
+              className="text-sm"
+            />
+          </div>
+
+          {/* Description */}
+          <div className="mt-3">
+            <label className="text-[10px] font-sans font-semibold tracking-widest uppercase text-muted-foreground mb-1 block">
+              {type === "bug" ? "Steps to Reproduce / Details" : "Description"}
+            </label>
+            <Textarea
+              placeholder={
+                type === "bug"
+                  ? "1. What were you doing?\n2. What did you expect to happen?\n3. What happened instead?"
+                  : "Describe the feature you'd like and how it would help you…"
+              }
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              rows={5}
+              className="text-sm resize-none"
+            />
+          </div>
+
+          {/* Screenshot */}
+          <div className="mt-3">
+            <label className="text-[10px] font-sans font-semibold tracking-widest uppercase text-muted-foreground mb-1 block">
+              Screenshot (optional)
+            </label>
+            {screenshot ? (
+              <div className="relative border border-border rounded-sm overflow-hidden">
+                <img src={screenshot} alt="Screenshot" className="w-full max-h-48 object-cover object-top" />
+                <button
+                  onClick={() => setScreenshot(null)}
+                  className="absolute top-2 right-2 bg-background/80 backdrop-blur-sm rounded-full p-1 hover:bg-background transition-colors"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            ) : (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={captureScreenshot}
+                disabled={capturing}
+                className="gap-2 w-full"
+              >
+                {capturing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Camera className="w-3.5 h-3.5" />}
+                Capture Screenshot
+              </Button>
+            )}
+          </div>
+
+          {/* Context info */}
+          <div className="mt-3 bg-muted/50 rounded-sm p-3">
+            <p className="text-[10px] font-sans font-semibold tracking-widest uppercase text-muted-foreground mb-1">
+              Automatically included
+            </p>
+            <p className="text-xs text-muted-foreground">
+              Your name, email, current page ({location.pathname}), browser info, and screen size will be included to help us diagnose the issue.
+            </p>
+          </div>
+
+          {/* Actions */}
+          <div className="flex gap-2 mt-4">
+            <Button
+              onClick={handleSubmit}
+              disabled={submitting || !subject.trim() || !description.trim()}
+              className="flex-1 gap-2"
+            >
+              {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+              Send {type === "bug" ? "Bug Report" : "Feature Request"}
+            </Button>
+            <Button variant="ghost" onClick={() => setOpen(false)}>
+              Cancel
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+};
+
+export default BugReportButton;
