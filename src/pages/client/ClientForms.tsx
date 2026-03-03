@@ -126,15 +126,11 @@ const ClientForms = () => {
     if (!formData) return;
     setSubmitting(true);
     try {
-      // Get client_id for the current user
-      const { data: clientRecord } = await supabase
-        .from("clients")
-        .select("id")
-        .eq("user_id", user!.id)
-        .maybeSingle();
+      // Get client_id using the secure DB function
+      const { data: clientId } = await supabase.rpc("get_client_id_for_user");
 
       const res = await supabase.functions.invoke("submit-form", {
-        body: { form_id: formData.id, client_id: clientRecord?.id, ...values },
+        body: { form_id: formData.id, client_id: clientId || undefined, ...values },
       });
       if (res.error) throw res.error;
       setSubmitted(true);
