@@ -390,6 +390,7 @@ export type Database = {
           created_at: string
           description: string | null
           fields: Json
+          form_type: string
           id: string
           is_active: boolean
           name: string
@@ -403,6 +404,7 @@ export type Database = {
           created_at?: string
           description?: string | null
           fields?: Json
+          form_type?: string
           id?: string
           is_active?: boolean
           name: string
@@ -416,6 +418,7 @@ export type Database = {
           created_at?: string
           description?: string | null
           fields?: Json
+          form_type?: string
           id?: string
           is_active?: boolean
           name?: string

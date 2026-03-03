@@ -1,0 +1,2 @@
+ALTER TABLE public.forms ADD COLUMN form_type text NOT NULL DEFAULT 'external';
+COMMENT ON COLUMN public.forms.form_type IS 'external = creates contacts/leads, internal = adds info to existing contacts/events';

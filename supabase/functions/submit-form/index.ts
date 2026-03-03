@@ -2,7 +2,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
 };
 
@@ -181,6 +181,7 @@ document.getElementById('form').addEventListener('submit', async function(e) {
 
     const fields = (form.fields as any[]) || [];
     const { form_id: _, ...submissionData } = body;
+    const isExternal = (form as any).form_type !== "internal";
 
     // Extract known contact fields by label
     let firstName = "";
@@ -199,9 +200,9 @@ document.getElementById('form').addEventListener('submit', async function(e) {
       else if (lbl.includes("message") || field.type === "textarea") message = val;
     }
 
-    // Create or find contact
+    // Only create/find contacts for external forms
     let clientId: string | null = null;
-    if (email || (firstName && lastName)) {
+    if (isExternal && (email || (firstName && lastName))) {
       // Check if contact exists by email in this org
       if (email) {
         const { data: existing } = await supabase
@@ -233,6 +234,11 @@ document.getElementById('form').addEventListener('submit', async function(e) {
 
         clientId = newClient?.id || null;
       }
+    }
+
+    // For internal forms, client_id may be passed in from the client portal
+    if (!isExternal && body.client_id) {
+      clientId = body.client_id;
     }
 
     // Store submission

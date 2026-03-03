@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ArrowLeft, Plus, Trash2, GripVertical, Save, Loader2, Code, Copy, Check, Eye, Link2 } from "lucide-react";
+import { ArrowLeft, Plus, Trash2, GripVertical, Save, Loader2, Code, Copy, Check, Eye, Link2, Globe, FolderOpen } from "lucide-react";
 import { toast } from "sonner";
 
 interface FormField {
@@ -25,6 +25,7 @@ interface FormData {
   success_message: string;
   brand_color: string;
   is_active: boolean;
+  form_type: string;
 }
 
 const FIELD_TYPES = [
@@ -59,6 +60,7 @@ const AdminFormDetail = () => {
       setForm({
         ...data,
         fields: Array.isArray(data.fields) ? data.fields : [],
+        form_type: data.form_type || "external",
       } as FormData);
     }
     setSubmissionCount(count || 0);
@@ -78,6 +80,7 @@ const AdminFormDetail = () => {
       success_message: form.success_message,
       brand_color: form.brand_color,
       is_active: form.is_active,
+      form_type: form.form_type,
     }).eq("id", form.id);
     setSaving(false);
     toast.success("Form saved");
@@ -119,6 +122,7 @@ const AdminFormDetail = () => {
     setForm({ ...form, fields: newFields });
   };
 
+  const isExternal = form?.form_type === "external";
   const formUrl = form ? `${window.location.origin}/forms/${form.id}` : "";
   const embedFormUrl = form ? `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/submit-form?form_id=${form.id}&embed=1` : "";
   const embedCode = form ? `<iframe src="${embedFormUrl}" style="width:100%;min-height:500px;border:none;" title="${form.name}"></iframe>` : "";
@@ -150,6 +154,11 @@ const AdminFormDetail = () => {
 
       <div className="flex items-center justify-between mb-6 gap-4">
         <div className="flex-1">
+          <div className="flex items-center gap-2 mb-1">
+            <span className={`text-[10px] font-medium px-2 py-0.5 rounded-md ${isExternal ? "bg-blue-500/10 text-blue-600" : "bg-purple-500/10 text-purple-600"}`}>
+              {isExternal ? "External" : "Internal"}
+            </span>
+          </div>
           <input
             value={form.name}
             onChange={(e) => setForm({ ...form, name: e.target.value })}
@@ -168,12 +177,16 @@ const AdminFormDetail = () => {
           <Button variant="outline" size="sm" onClick={() => setShowPreview(!showPreview)} className="gap-2">
             <Eye className="w-4 h-4" /> Preview
           </Button>
-          <Button variant="outline" size="sm" onClick={() => { setShowLink(!showLink); setShowEmbed(false); }} className="gap-2">
-            <Link2 className="w-4 h-4" /> Link
-          </Button>
-          <Button variant="outline" size="sm" onClick={() => { setShowEmbed(!showEmbed); setShowLink(false); }} className="gap-2">
-            <Code className="w-4 h-4" /> Embed
-          </Button>
+          {isExternal && (
+            <>
+              <Button variant="outline" size="sm" onClick={() => { setShowLink(!showLink); setShowEmbed(false); }} className="gap-2">
+                <Link2 className="w-4 h-4" /> Link
+              </Button>
+              <Button variant="outline" size="sm" onClick={() => { setShowEmbed(!showEmbed); setShowLink(false); }} className="gap-2">
+                <Code className="w-4 h-4" /> Embed
+              </Button>
+            </>
+          )}
           <Button size="sm" onClick={save} disabled={saving} className="gap-2">
             {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />} Save
           </Button>
@@ -181,7 +194,7 @@ const AdminFormDetail = () => {
       </div>
 
       {/* Shareable Link */}
-      {showLink && (
+      {showLink && isExternal && (
         <div className="bg-muted/50 border border-border rounded-xl p-4 mb-6">
           <div className="flex items-center justify-between mb-2">
             <h3 className="text-sm font-medium text-foreground">Shareable Link</h3>
@@ -199,7 +212,7 @@ const AdminFormDetail = () => {
       )}
 
       {/* Embed Code */}
-      {showEmbed && (
+      {showEmbed && isExternal && (
         <div className="bg-muted/50 border border-border rounded-xl p-4 mb-6">
           <div className="flex items-center justify-between mb-2">
             <h3 className="text-sm font-medium text-foreground">Embed Code</h3>
@@ -242,11 +255,19 @@ const AdminFormDetail = () => {
         <input value={form.success_message} onChange={(e) => setForm({ ...form, success_message: e.target.value })} className={inputClass} />
       </div>
 
-      {/* Tip about attaching to events */}
+      {/* Info tip */}
       <div className="mt-4 p-4 bg-muted/30 border border-border rounded-xl">
-        <p className="text-xs text-muted-foreground">
-          💡 To attach this form to an event, go to the event detail page and link it from there. One form can be used across multiple events.
-        </p>
+        {isExternal ? (
+          <p className="text-xs text-muted-foreground flex items-center gap-2">
+            <Globe className="w-3.5 h-3.5 text-blue-500 shrink-0" />
+            <span><strong>External Form</strong> — Submissions create new contacts as leads. Share via link or embed on your website.</span>
+          </p>
+        ) : (
+          <p className="text-xs text-muted-foreground flex items-center gap-2">
+            <FolderOpen className="w-3.5 h-3.5 text-purple-500 shrink-0" />
+            <span><strong>Internal Form</strong> — Collects information from existing contacts. Attach to events from the event detail page.</span>
+          </p>
+        )}
       </div>
 
       {/* Fields */}
@@ -317,8 +338,7 @@ const AdminFormDetail = () => {
                   <input type={field.type} placeholder={field.placeholder} className={inputClass} readOnly />
                 )}
               </div>
-            ))
-            }
+            ))}
             <button
               type="button"
               className="w-full py-2.5 rounded-lg text-sm font-semibold text-white"
