@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -9,7 +9,7 @@ import {
   ResponsiveDialogHeader as DialogHeader,
   ResponsiveDialogTitle as DialogTitle,
 } from "@/components/ui/responsive-dialog";
-import { ClipboardList, Plus, Trash2, ExternalLink, Loader2, Eye, Check, Printer } from "lucide-react";
+import { ClipboardList, Plus, Trash2, Loader2, Eye, Check, Printer } from "lucide-react";
 import { toast } from "sonner";
 import { format } from "date-fns";
 
@@ -46,12 +46,10 @@ interface AvailableForm {
 }
 
 const TripFormsSection = ({ tripId }: { tripId: string }) => {
-  const navigate = useNavigate();
   const [tripForms, setTripForms] = useState<TripForm[]>([]);
   const [availableForms, setAvailableForms] = useState<AvailableForm[]>([]);
   const [selectedFormId, setSelectedFormId] = useState("");
   const [adding, setAdding] = useState(false);
-  const [creatingNew, setCreatingNew] = useState(false);
   const [submissions, setSubmissions] = useState<Submission[]>([]);
   const [previewSub, setPreviewSub] = useState<{ sub: Submission; form: TripForm["forms"] } | null>(null);
 
@@ -99,28 +97,6 @@ const TripFormsSection = ({ tripId }: { tripId: string }) => {
     toast.success("Form linked to event");
   };
 
-  const createAndAttachForm = async () => {
-    setCreatingNew(true);
-    const defaultFields = [
-      { id: crypto.randomUUID(), label: "Dietary Restrictions", type: "text", required: false, placeholder: "Any dietary needs?" },
-      { id: crypto.randomUUID(), label: "Special Requests", type: "textarea", required: false, placeholder: "Any additional details..." },
-    ];
-    const { data: newForm, error } = await (supabase.from("forms" as any) as any)
-      .insert({ name: "New Internal Form", fields: defaultFields, form_type: "internal" })
-      .select()
-      .single();
-    if (error || !newForm) {
-      toast.error("Failed to create form");
-      setCreatingNew(false);
-      return;
-    }
-    // Auto-attach to this event
-    await (supabase.from("trip_forms" as any) as any).insert({ trip_id: tripId, form_id: newForm.id });
-    setCreatingNew(false);
-    toast.success("Form created and attached");
-    // Navigate to form editor
-    navigate(`/admin/forms/${newForm.id}`);
-  };
 
   const removeForm = async (id: string) => {
     await (supabase.from("trip_forms" as any) as any).delete().eq("id", id);
@@ -167,13 +143,10 @@ table{width:100%;border-collapse:collapse;font-size:14px;}
           </span>
           Forms
         </h2>
-        <Button size="sm" variant="outline" onClick={createAndAttachForm} disabled={creatingNew} className="gap-2">
-          {creatingNew ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />} New Form
-        </Button>
       </div>
 
       {/* Add form */}
-      {availableForms.length > 0 && (
+      {availableForms.length > 0 ? (
         <div className="flex items-center gap-2 mb-4">
           <Select value={selectedFormId} onValueChange={setSelectedFormId}>
             <SelectTrigger className="flex-1 h-9 text-sm">
@@ -189,6 +162,8 @@ table{width:100%;border-collapse:collapse;font-size:14px;}
             {adding ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Plus className="w-3.5 h-3.5" />} Attach
           </Button>
         </div>
+      ) : (
+        <p className="text-sm text-muted-foreground mb-4">No forms available to attach. Create one in the Forms section first.</p>
       )}
 
       {tripForms.length === 0 ? (
