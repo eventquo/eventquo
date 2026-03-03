@@ -10,7 +10,7 @@ const Contact = () => {
         <title>Contact Us | EventQuo</title>
         <meta
           name="description"
-          content="Get in touch with EventQuo to start planning your custom event. We'd love to hear from you."
+          content="Get in touch with EventQuo — the all-in-one CRM for event and wedding planners. We'd love to learn about your business."
         />
         <link rel="canonical" href="https://eventquo.lovable.app/contact" />
       </Helmet>
