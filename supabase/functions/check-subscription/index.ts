@@ -53,7 +53,7 @@ serve(async (req) => {
       .eq("role", "admin")
       .maybeSingle();
 
-    // Check if org has a manually-granted plan (complimentary or package override)
+    // Check if org has a manually-granted or non-trial plan
     if (roleData?.org_id) {
       const { data: orgCheck } = await supabaseAdmin
         .from("organizations")
@@ -61,25 +61,10 @@ serve(async (req) => {
         .eq("id", roleData.org_id)
         .single();
 
-      if (orgCheck && orgCheck.is_active && orgCheck.plan === "complimentary") {
-        logStep("Complimentary plan detected");
-        return new Response(JSON.stringify({
-          subscribed: true,
-          on_trial: false,
-          trial_end: null,
-          product_id: null,
-          subscription_end: null,
-          status: "complimentary",
-        }), {
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
-      }
-
-      // Check if plan matches a package tier (manually assigned by super admin)
-      const manualPlans = ["package_one", "package_two", "package_three"];
-      if (orgCheck && orgCheck.is_active && manualPlans.includes(orgCheck.plan)) {
-        logStep("Manually assigned plan detected", { plan: orgCheck.plan });
-        // Map plan names to product IDs for tier detection
+      // Any active org with a non-trial plan is considered subscribed
+      if (orgCheck && orgCheck.is_active && orgCheck.plan !== "trial") {
+        logStep("Non-trial plan detected", { plan: orgCheck.plan });
+        // Map known package plan names to product IDs for tier detection
         const planProductMap: Record<string, string> = {
           package_one: "prod_U3cupfSyvDqli7",
           package_two: "prod_U3cvtoUeTbiuGc",
@@ -91,7 +76,7 @@ serve(async (req) => {
           trial_end: null,
           product_id: planProductMap[orgCheck.plan] || null,
           subscription_end: null,
-          status: "active",
+          status: orgCheck.plan === "complimentary" ? "complimentary" : "active",
         }), {
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
