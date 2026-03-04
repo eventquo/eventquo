@@ -20,6 +20,47 @@ async function getOrgStripeKey(supabaseAdmin: any, orgId: string): Promise<strin
   return data.stripe_secret_key;
 }
 
+async function tryChargeClient(
+  stripe: any,
+  client: { id: string; stripe_customer_id: string; first_name: string; last_name: string },
+  totalMarkupCents: number,
+  tripId: string,
+  chargeableItemIds: string[]
+): Promise<{ success: boolean; paymentIntent?: any; error?: string }> {
+  try {
+    const customer = await stripe.customers.retrieve(client.stripe_customer_id);
+    if (customer.deleted) return { success: false, error: "Customer deleted" };
+
+    const paymentMethods = await stripe.paymentMethods.list({
+      customer: client.stripe_customer_id,
+      type: "card",
+      limit: 1,
+    });
+
+    if (paymentMethods.data.length === 0) {
+      return { success: false, error: "No payment method" };
+    }
+
+    const paymentIntent = await stripe.paymentIntents.create({
+      amount: totalMarkupCents,
+      currency: "cad",
+      customer: client.stripe_customer_id,
+      payment_method: paymentMethods.data[0].id,
+      off_session: true,
+      confirm: true,
+      description: `15% management fee - ${client.first_name} ${client.last_name}`,
+      metadata: {
+        trip_id: tripId,
+        item_ids: chargeableItemIds.join(","),
+      },
+    });
+
+    return { success: true, paymentIntent };
+  } catch (err: any) {
+    return { success: false, error: err.message || "Charge failed" };
+  }
+}
+
 serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
@@ -54,31 +95,8 @@ serve(async (req) => {
     if (!trip) throw new Error("Trip not found");
     if (!trip.org_id) throw new Error("Trip has no organization");
 
-    const { data: client } = await supabaseAdmin
-      .from("clients")
-      .select("stripe_customer_id, first_name, last_name")
-      .eq("id", trip.client_id)
-      .single();
-
-    if (!client?.stripe_customer_id) throw new Error("No card on file for this client");
-
     const stripeKey = await getOrgStripeKey(supabaseAdmin, trip.org_id);
     const stripe = new Stripe(stripeKey, { apiVersion: "2025-08-27.basil" });
-
-    const customer = await stripe.customers.retrieve(client.stripe_customer_id);
-    if (customer.deleted) throw new Error("Stripe customer was deleted");
-
-    const paymentMethods = await stripe.paymentMethods.list({
-      customer: client.stripe_customer_id,
-      type: "card",
-      limit: 1,
-    });
-
-    if (paymentMethods.data.length === 0) {
-      throw new Error("No payment method found for this client. Please save a card first.");
-    }
-
-    const paymentMethodId = paymentMethods.data[0].id;
 
     const chargeableItems = items.filter(i => !i.markup_applied && i.cost && i.cost > 0);
     if (chargeableItems.length === 0) throw new Error("No uncharged items with costs found");
@@ -92,20 +110,58 @@ serve(async (req) => {
 
     if (totalMarkup < 50) throw new Error("Markup amount too small to charge (minimum $0.50)");
 
-    const paymentIntent = await stripe.paymentIntents.create({
-      amount: totalMarkup,
-      currency: "cad",
-      customer: client.stripe_customer_id,
-      payment_method: paymentMethodId,
-      off_session: true,
-      confirm: true,
-      description: `15% management fee - ${client.first_name} ${client.last_name}`,
-      metadata: {
-        trip_id: tripId,
-        item_ids: chargeableItems.map(i => i.id).join(","),
-      },
-    });
+    // Build ordered list of clients to try: primary contact first, then associated contacts
+    const { data: primaryClient } = await supabaseAdmin
+      .from("clients")
+      .select("id, stripe_customer_id, first_name, last_name")
+      .eq("id", trip.client_id)
+      .single();
 
+    const { data: associatedRows } = await supabaseAdmin
+      .from("trip_clients")
+      .select("client_id, clients:client_id(id, stripe_customer_id, first_name, last_name)")
+      .eq("trip_id", tripId);
+
+    const clientsToTry: { id: string; stripe_customer_id: string; first_name: string; last_name: string }[] = [];
+    
+    if (primaryClient?.stripe_customer_id) {
+      clientsToTry.push(primaryClient);
+    }
+    
+    if (associatedRows) {
+      for (const row of associatedRows) {
+        const c = (row as any).clients;
+        if (c?.stripe_customer_id && c.id !== trip.client_id) {
+          clientsToTry.push(c);
+        }
+      }
+    }
+
+    if (clientsToTry.length === 0) {
+      throw new Error("No contacts with a card on file found for this event.");
+    }
+
+    // Try each client in order until one succeeds
+    const errors: string[] = [];
+    let successResult: any = null;
+    let chargedClient: any = null;
+
+    for (const client of clientsToTry) {
+      const result = await tryChargeClient(stripe, client, totalMarkup, tripId, chargeableItems.map(i => i.id));
+      if (result.success) {
+        successResult = result.paymentIntent;
+        chargedClient = client;
+        break;
+      } else {
+        errors.push(`${client.first_name} ${client.last_name}: ${result.error}`);
+      }
+    }
+
+    if (!successResult) {
+      throw new Error(`All cards declined. ${errors.join("; ")}`);
+    }
+
+    // Mark items as charged
     const now = new Date().toISOString();
     for (const item of chargeableItems) {
       const markupAmount = item.category === "dining" ? 15 : item.cost! * 0.15;
@@ -115,7 +171,7 @@ serve(async (req) => {
           markup_applied: true,
           markup_amount: markupAmount,
           markup_charged_at: now,
-          markup_stripe_charge_id: paymentIntent.id,
+          markup_stripe_charge_id: successResult.id,
         })
         .eq("id", item.id);
     }
@@ -124,7 +180,8 @@ serve(async (req) => {
       success: true,
       charged_amount: totalMarkup / 100,
       items_charged: chargeableItems.length,
-      payment_intent_id: paymentIntent.id,
+      payment_intent_id: successResult.id,
+      charged_contact: `${chargedClient.first_name} ${chargedClient.last_name}`,
     }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
       status: 200,
