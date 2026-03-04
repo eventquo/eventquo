@@ -10,8 +10,9 @@ export const usePageTracker = () => {
   const location = useLocation();
 
   useEffect(() => {
-    // Don't track admin pages
-    if (location.pathname.startsWith("/admin")) return;
+    // Don't track admin or super-admin pages
+    const p = location.pathname.toLowerCase();
+    if (p.startsWith("/admin") || p.startsWith("/super-admin")) return;
 
     supabase.from("page_views").insert({
       path: location.pathname,
