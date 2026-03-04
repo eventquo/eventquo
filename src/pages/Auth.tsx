@@ -110,6 +110,33 @@ const Auth = () => {
                 <p className="text-muted-foreground font-sans text-xs mt-3 bg-muted p-3 rounded-sm">
                   ⚠️ Can't find it? Check your <strong>Junk</strong> or <strong>Spam</strong> folder.
                 </p>
+                <button
+                  onClick={async () => {
+                    setSubmitting(true);
+                    setError("");
+                    if (mode === "magic") {
+                      const { error } = await supabase.auth.signInWithOtp({
+                        email: email.trim(),
+                        options: { emailRedirectTo: window.location.origin + "/dashboard" },
+                      });
+                      if (error) setError(error.message);
+                    } else {
+                      const { error } = await supabase.auth.resend({
+                        type: "signup",
+                        email: email.trim(),
+                        options: { emailRedirectTo: window.location.origin + "/dashboard" },
+                      });
+                      if (error) setError(error.message);
+                    }
+                    setSubmitting(false);
+                  }}
+                  disabled={submitting}
+                  className="mt-4 text-sm font-sans text-accent hover:underline inline-flex items-center gap-1.5 disabled:opacity-50"
+                >
+                  {submitting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : null}
+                  Didn't receive the link? Click here to resend →
+                </button>
+                {error && <p className="text-destructive text-sm font-sans mt-2">{error}</p>}
               </div>
             ) : (
               <>
