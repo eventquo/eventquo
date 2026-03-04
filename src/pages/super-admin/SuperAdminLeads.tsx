@@ -75,6 +75,12 @@ const SuperAdminLeads = () => {
   const [postingNote, setPostingNote] = useState(false);
   const [noteSearch, setNoteSearch] = useState("");
 
+  // Compose dialog state
+  const [composeMode, setComposeMode] = useState<"email" | "sms" | null>(null);
+  const [composeSubject, setComposeSubject] = useState("");
+  const [composeBody, setComposeBody] = useState("");
+  const [composeSending, setComposeSending] = useState(false);
+
   const fetchLeads = async () => {
     const [profilesRes, rolesRes, clientsRes] = await Promise.all([
       supabase.from("profiles").select("id, full_name, email, created_at").order("created_at", { ascending: false }),
@@ -218,6 +224,52 @@ const SuperAdminLeads = () => {
     if (activeLead?.type === "client") fetchNotes(activeLead.data.id);
   };
 
+  const openCompose = (mode: "email" | "sms") => {
+    setComposeMode(mode);
+    setComposeSubject("");
+    setComposeBody("");
+  };
+
+  const handleComposeSend = async () => {
+    if (!activeLead || !user) return;
+    setComposeSending(true);
+
+    const isClient = activeLead.type === "client";
+    const email = activeLead.data.email;
+    const phone = isClient ? (activeLead.data as ClientLead).phone : null;
+
+    // Open native client
+    if (composeMode === "email" && email) {
+      const mailto = `mailto:${email}?subject=${encodeURIComponent(composeSubject)}&body=${encodeURIComponent(composeBody)}`;
+      window.open(mailto, "_blank");
+    } else if (composeMode === "sms" && phone) {
+      const smsBody = composeBody ? `?body=${encodeURIComponent(composeBody)}` : "";
+      window.open(`sms:${phone}${smsBody}`, "_blank");
+    }
+
+    // Log as note if client lead
+    if (isClient) {
+      const noteContent = composeMode === "email"
+        ? `${composeSubject ? `Subject: ${composeSubject}\n\n` : ""}${composeBody}`
+        : composeBody;
+
+      if (noteContent.trim()) {
+        await supabase.from("client_comments").insert({
+          client_id: activeLead.data.id,
+          user_id: user.id,
+          content: noteContent.trim(),
+          comm_type: composeMode === "email" ? "email" : "text",
+          subject: composeMode === "email" ? (composeSubject.trim() || null) : null,
+        } as any);
+        fetchNotes(activeLead.data.id);
+      }
+    }
+
+    setComposeSending(false);
+    setComposeMode(null);
+    toast.success(`${composeMode === "email" ? "Email" : "SMS"} opened & logged as note`);
+  };
+
   const filteredProfiles = leads.filter((l) => {
     const q = search.toLowerCase();
     return l.full_name?.toLowerCase().includes(q) || l.email?.toLowerCase().includes(q);
@@ -317,18 +369,18 @@ const SuperAdminLeads = () => {
               <div className="flex items-center gap-2 flex-wrap justify-end ml-4">
                 {email && (
                   <button
-                    onClick={() => window.open(`mailto:${email}`, "_blank")}
+                    onClick={() => openCompose("email")}
                     className="w-9 h-9 rounded-full bg-blue-500 text-white flex items-center justify-center hover:bg-blue-600 transition-colors"
-                    title="Email"
+                    title="Compose Email"
                   >
                     <Mail className="w-4 h-4" />
                   </button>
                 )}
                 {phone && (
                   <button
-                    onClick={() => window.open(`sms:${phone}`, "_blank")}
+                    onClick={() => openCompose("sms")}
                     className="w-9 h-9 rounded-full bg-emerald-500 text-white flex items-center justify-center hover:bg-emerald-600 transition-colors"
-                    title="Text"
+                    title="Compose Text"
                   >
                     <MessageSquare className="w-4 h-4" />
                   </button>
@@ -364,7 +416,75 @@ const SuperAdminLeads = () => {
           </div>
         </div>
 
-        {/* Notes Section (client leads only) */}
+        {/* Compose Email/SMS Dialog */}
+        {composeMode && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60">
+            <div className="bg-[hsl(220,15%,13%)] border border-[hsl(220,15%,22%)] rounded-xl p-6 max-w-lg w-full mx-4">
+              <div className="flex items-center gap-3 mb-4">
+                <div className={`w-8 h-8 rounded-full ${composeMode === "email" ? "bg-blue-500" : "bg-emerald-500"} flex items-center justify-center`}>
+                  {composeMode === "email" ? <Mail className="w-4 h-4 text-white" /> : <MessageSquare className="w-4 h-4 text-white" />}
+                </div>
+                <div>
+                  <h3 className="text-white font-semibold text-lg">
+                    {composeMode === "email" ? "Compose Email" : "Compose Text Message"}
+                  </h3>
+                  <p className="text-[hsl(220,10%,45%)] text-xs">
+                    This will open your default {composeMode === "email" ? "email client" : "messaging app"} and save a copy as a note.
+                  </p>
+                </div>
+              </div>
+
+              <div className="space-y-3">
+                <div className="text-xs text-[hsl(220,10%,45%)]">
+                  To: <span className="text-[hsl(220,10%,65%)]">
+                    {composeMode === "email" ? email : phone}
+                  </span>
+                </div>
+
+                {composeMode === "email" && (
+                  <input
+                    placeholder="Subject"
+                    value={composeSubject}
+                    onChange={(e) => setComposeSubject(e.target.value)}
+                    className="w-full bg-[hsl(220,15%,15%)] border border-[hsl(220,15%,25%)] rounded-lg px-3 py-2 text-sm text-white placeholder:text-[hsl(220,10%,40%)] focus:outline-none focus:border-[hsl(210,100%,55%)]"
+                  />
+                )}
+
+                <textarea
+                  placeholder={composeMode === "email" ? "Write your email message…" : "Write your text message…"}
+                  value={composeBody}
+                  onChange={(e) => setComposeBody(e.target.value)}
+                  rows={composeMode === "email" ? 8 : 4}
+                  className="w-full bg-[hsl(220,15%,15%)] border border-[hsl(220,15%,25%)] rounded-lg px-3 py-2 text-sm text-white placeholder:text-[hsl(220,10%,40%)] focus:outline-none focus:border-[hsl(210,100%,55%)] resize-none"
+                />
+
+                <p className="text-[10px] text-[hsl(220,10%,38%)] flex items-center gap-1.5">
+                  <StickyNote className="w-3 h-3" />
+                  A copy of this message will be saved as a note for your records.
+                </p>
+              </div>
+
+              <div className="flex gap-3 justify-end mt-4">
+                <button
+                  onClick={() => setComposeMode(null)}
+                  className="px-4 py-2 text-sm text-[hsl(220,10%,60%)] hover:text-white transition-colors"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={handleComposeSend}
+                  disabled={composeSending || !composeBody.trim()}
+                  className="flex items-center gap-2 px-4 py-2 text-sm bg-[hsl(210,100%,55%)] hover:bg-[hsl(210,100%,50%)] text-white rounded-lg transition-colors disabled:opacity-50"
+                >
+                  {composeSending ? <Loader2 className="w-3 h-3 animate-spin" /> : <Send className="w-3 h-3" />}
+                  Open in {composeMode === "email" ? "Email Client" : "Messages"} & Log Note
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+
         {isClient && (
           <div className="bg-[hsl(220,15%,15%)] border border-[hsl(220,15%,20%)] rounded-xl p-6">
             <div className="flex items-center justify-between mb-4">
