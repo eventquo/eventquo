@@ -15,6 +15,7 @@ export const PLAN_TIERS = {
     yearly_price: 99.50,
     contacts: 50,
     events: 5,
+    users: 1,
   },
   package_two: {
     price_id: "price_1T5VfLLsAwzWAa1FjsGFsxCq",
@@ -26,6 +27,7 @@ export const PLAN_TIERS = {
     yearly_price: 299.50,
     contacts: 500,
     events: 25,
+    users: 3,
   },
   package_three: {
     price_id: "price_1T5VhXLsAwzWAa1Fqybzv401",
@@ -37,6 +39,7 @@ export const PLAN_TIERS = {
     yearly_price: 499.50,
     contacts: -1,
     events: -1,
+    users: 10,
   },
 } as const;
 
