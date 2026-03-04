@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { Search, Pencil, Trash2, Check, X, ArrowLeft, Mail, Phone, MessageSquare, Plus, Send, Loader2, FileText, User, Clock, ChevronRight, StickyNote } from "lucide-react";
+import { Search, Pencil, Trash2, Check, X, ArrowLeft, Mail, Phone, MessageSquare, Plus, Send, Loader2, FileText, User, Clock, ChevronRight, StickyNote, Paperclip } from "lucide-react";
 import { format } from "date-fns";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -80,6 +80,13 @@ const SuperAdminLeads = () => {
   const [composeSubject, setComposeSubject] = useState("");
   const [composeBody, setComposeBody] = useState("");
   const [composeSending, setComposeSending] = useState(false);
+  const [composeFile, setComposeFile] = useState<File | null>(null);
+  const [uploadingFile, setUploadingFile] = useState(false);
+
+  // Message templates
+  interface MsgTemplate { id: string; name: string; body: string; }
+  const [msgTemplates, setMsgTemplates] = useState<MsgTemplate[]>([]);
+  const [showTemplates, setShowTemplates] = useState(false);
 
   const fetchLeads = async () => {
     const [profilesRes, rolesRes, clientsRes] = await Promise.all([
@@ -224,10 +231,22 @@ const SuperAdminLeads = () => {
     if (activeLead?.type === "client") fetchNotes(activeLead.data.id);
   };
 
-  const openCompose = (mode: "email" | "sms") => {
+  const openCompose = async (mode: "email" | "sms") => {
     setComposeMode(mode);
     setComposeSubject("");
     setComposeBody("");
+    setComposeFile(null);
+    setShowTemplates(false);
+    const { data } = await (supabase.from("message_templates" as any).select("id, name, body").order("name") as any);
+    setMsgTemplates((data as MsgTemplate[]) || []);
+  };
+
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      if (file.size > 10 * 1024 * 1024) { toast.error("File must be under 10MB"); return; }
+      setComposeFile(file);
+    }
   };
 
   const handleComposeSend = async () => {
@@ -237,6 +256,21 @@ const SuperAdminLeads = () => {
     const isClient = activeLead.type === "client";
     const email = activeLead.data.email;
     const phone = isClient ? (activeLead.data as ClientLead).phone : null;
+
+    // Upload file if present
+    let fileUrl: string | null = null;
+    let fileName: string | null = null;
+    if (composeFile && isClient) {
+      setUploadingFile(true);
+      const ext = composeFile.name.split(".").pop();
+      const path = `${activeLead.data.id}/${Date.now()}.${ext}`;
+      const { error: uploadErr } = await supabase.storage.from("comm-attachments").upload(path, composeFile);
+      if (uploadErr) { toast.error("File upload failed"); setUploadingFile(false); setComposeSending(false); return; }
+      const { data: urlData } = supabase.storage.from("comm-attachments").getPublicUrl(path);
+      fileUrl = urlData.publicUrl;
+      fileName = composeFile.name;
+      setUploadingFile(false);
+    }
 
     // Open native client
     if (composeMode === "email" && email) {
@@ -253,13 +287,15 @@ const SuperAdminLeads = () => {
         ? `${composeSubject ? `Subject: ${composeSubject}\n\n` : ""}${composeBody}`
         : composeBody;
 
-      if (noteContent.trim()) {
+      if (noteContent.trim() || fileUrl) {
         await supabase.from("client_comments").insert({
           client_id: activeLead.data.id,
           user_id: user.id,
-          content: noteContent.trim(),
+          content: noteContent.trim() || (fileName ? `Attached: ${fileName}` : ""),
           comm_type: composeMode === "email" ? "email" : "text",
           subject: composeMode === "email" ? (composeSubject.trim() || null) : null,
+          file_name: fileName,
+          file_url: fileUrl,
         } as any);
         fetchNotes(activeLead.data.id);
       }
@@ -268,6 +304,11 @@ const SuperAdminLeads = () => {
     setComposeSending(false);
     setComposeMode(null);
     toast.success(`${composeMode === "email" ? "Email" : "SMS"} opened & logged as note`);
+  };
+
+  const applyTemplate = (tpl: MsgTemplate) => {
+    setComposeBody(tpl.body);
+    setShowTemplates(false);
   };
 
   const filteredProfiles = leads.filter((l) => {
@@ -441,6 +482,34 @@ const SuperAdminLeads = () => {
                   </span>
                 </div>
 
+                {/* Template picker */}
+                {msgTemplates.length > 0 && (
+                  <div>
+                    <button
+                      type="button"
+                      onClick={() => setShowTemplates(!showTemplates)}
+                      className="text-xs text-[hsl(210,100%,55%)] hover:text-[hsl(210,100%,65%)] flex items-center gap-1.5 font-medium transition-colors"
+                    >
+                      <FileText className="w-3 h-3" /> Use a Template
+                    </button>
+                    {showTemplates && (
+                      <div className="mt-2 border border-[hsl(220,15%,22%)] rounded-lg max-h-40 overflow-y-auto bg-[hsl(220,15%,10%)]">
+                        {msgTemplates.map((tpl) => (
+                          <button
+                            key={tpl.id}
+                            type="button"
+                            onClick={() => applyTemplate(tpl)}
+                            className="w-full text-left px-3 py-2 text-sm hover:bg-[hsl(220,15%,18%)] transition-colors border-b border-[hsl(220,15%,18%)] last:border-0"
+                          >
+                            <span className="font-medium text-white">{tpl.name}</span>
+                            <span className="block text-xs text-[hsl(220,10%,45%)] line-clamp-1 mt-0.5">{tpl.body}</span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+
                 {composeMode === "email" && (
                   <input
                     placeholder="Subject"
@@ -458,9 +527,29 @@ const SuperAdminLeads = () => {
                   className="w-full bg-[hsl(220,15%,15%)] border border-[hsl(220,15%,25%)] rounded-lg px-3 py-2 text-sm text-white placeholder:text-[hsl(220,10%,40%)] focus:outline-none focus:border-[hsl(210,100%,55%)] resize-none"
                 />
 
+                {/* File attachment */}
+                <div>
+                  {composeFile ? (
+                    <div className="flex items-center gap-2 bg-[hsl(220,15%,18%)] border border-[hsl(220,15%,25%)] rounded-lg px-3 py-2">
+                      <Paperclip className="w-3.5 h-3.5 text-[hsl(220,10%,50%)] shrink-0" />
+                      <span className="text-sm text-white truncate flex-1">{composeFile.name}</span>
+                      <span className="text-[10px] text-[hsl(220,10%,45%)] shrink-0">{(composeFile.size / 1024).toFixed(0)} KB</span>
+                      <button onClick={() => setComposeFile(null)} className="text-[hsl(220,10%,50%)] hover:text-red-400 shrink-0">
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  ) : (
+                    <label className="text-xs text-[hsl(220,10%,50%)] hover:text-white flex items-center gap-1.5 cursor-pointer transition-colors">
+                      <Paperclip className="w-3 h-3" /> Attach a file
+                      <input type="file" className="hidden" onChange={handleFileSelect} />
+                    </label>
+                  )}
+                </div>
+
                 <p className="text-[10px] text-[hsl(220,10%,38%)] flex items-center gap-1.5">
                   <StickyNote className="w-3 h-3" />
-                  A copy of this message will be saved as a note for your records.
+                  A copy of this message{composeFile ? " and attachment" : ""} will be saved as a note for your records.
+                  {composeFile && composeMode === "email" && " You'll need to manually attach the file in your email client."}
                 </p>
               </div>
 
@@ -473,7 +562,7 @@ const SuperAdminLeads = () => {
                 </button>
                 <button
                   onClick={handleComposeSend}
-                  disabled={composeSending || !composeBody.trim()}
+                  disabled={composeSending || (!composeBody.trim() && !composeFile)}
                   className="flex items-center gap-2 px-4 py-2 text-sm bg-[hsl(210,100%,55%)] hover:bg-[hsl(210,100%,50%)] text-white rounded-lg transition-colors disabled:opacity-50"
                 >
                   {composeSending ? <Loader2 className="w-3 h-3 animate-spin" /> : <Send className="w-3 h-3" />}
@@ -598,6 +687,11 @@ const SuperAdminLeads = () => {
                           <p className="text-sm font-medium text-white mb-0.5">{note.subject}</p>
                         )}
                         <p className="text-sm text-[hsl(220,10%,60%)] whitespace-pre-wrap">{note.content}</p>
+                        {(note as any).file_name && (note as any).file_url && (
+                          <a href={(note as any).file_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 mt-1.5 text-xs text-[hsl(210,100%,55%)] hover:text-[hsl(210,100%,65%)] transition-colors">
+                            <Paperclip className="w-3 h-3" /> {(note as any).file_name}
+                          </a>
+                        )}
                         <p className="text-xs text-[hsl(220,10%,40%)] mt-1">
                           {format(new Date(note.created_at), "MMM d, yyyy 'at' h:mm a")}
                         </p>
