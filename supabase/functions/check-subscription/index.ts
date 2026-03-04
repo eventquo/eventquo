@@ -45,13 +45,60 @@ serve(async (req) => {
     if (!userEmail) throw new Error("User not authenticated");
     logStep("User authenticated", { email: userEmail });
 
-    // Check org trial status first
+    // Check org status first
     const { data: roleData } = await supabaseAdmin
       .from("user_roles")
       .select("org_id")
       .eq("user_id", userId)
       .eq("role", "admin")
       .maybeSingle();
+
+    // Check if org has a manually-granted plan (complimentary or package override)
+    if (roleData?.org_id) {
+      const { data: orgCheck } = await supabaseAdmin
+        .from("organizations")
+        .select("plan, trial_ends_at, is_active")
+        .eq("id", roleData.org_id)
+        .single();
+
+      if (orgCheck && orgCheck.is_active && orgCheck.plan === "complimentary") {
+        logStep("Complimentary plan detected");
+        return new Response(JSON.stringify({
+          subscribed: true,
+          on_trial: false,
+          trial_end: null,
+          product_id: null,
+          subscription_end: null,
+          status: "complimentary",
+        }), {
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      // Check if plan matches a package tier (manually assigned by super admin)
+      const manualPlans = ["package_one", "package_two", "package_three"];
+      if (orgCheck && orgCheck.is_active && manualPlans.includes(orgCheck.plan)) {
+        logStep("Manually assigned plan detected", { plan: orgCheck.plan });
+        // Map plan names to product IDs for tier detection
+        const planProductMap: Record<string, string> = {
+          package_one: "prod_U3cupfSyvDqli7",
+          package_two: "prod_U3cvtoUeTbiuGc",
+          package_three: "prod_U3cxpmqZQKycRf",
+        };
+        return new Response(JSON.stringify({
+          subscribed: true,
+          on_trial: false,
+          trial_end: null,
+          product_id: planProductMap[orgCheck.plan] || null,
+          subscription_end: null,
+          status: "active",
+        }), {
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+    }
+
+    // Check org trial status
 
     // Use the PLATFORM's Stripe key for SaaS subscription checks
     const stripeKey = Deno.env.get("STRIPE_SECRET_KEY");
