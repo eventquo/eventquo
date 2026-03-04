@@ -1,9 +1,10 @@
 import { useEffect, useState, useRef, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { Send, Loader2, Headphones, ArrowLeft } from "lucide-react";
+import { Send, Loader2, Headphones, ArrowLeft, MessageSquareText, Trash2 } from "lucide-react";
 import { useIsMobile } from "@/hooks/use-mobile";
 
+/* ── Types ── */
 interface SupportMessage {
   id: string;
   org_id: string;
@@ -22,7 +23,30 @@ interface OrgConversation {
   unreadCount: number;
 }
 
-const SuperAdminSupport = () => {
+interface ChatClient {
+  id: string;
+  first_name: string;
+  last_name: string;
+  email: string | null;
+}
+
+interface ChatMessage {
+  id: string;
+  content: string;
+  sender_role: string;
+  created_at: string;
+  read: boolean;
+}
+
+interface ChatConversation {
+  client: ChatClient;
+  lastMessage: string;
+  lastAt: string;
+  unreadCount: number;
+}
+
+/* ── Support Chat (existing planner support) ── */
+const SupportTab = () => {
   const { user } = useAuth();
   const isMobile = useIsMobile();
   const [conversations, setConversations] = useState<OrgConversation[]>([]);
@@ -50,17 +74,16 @@ const SuperAdminSupport = () => {
 
     const orgMap = new Map((orgs || []).map((o) => [o.id, o.name]));
 
-    const convos: OrgConversation[] = orgIds
-      .map((oid) => {
-        const orgMsgs = msgs.filter((m: any) => m.org_id === oid);
-        return {
-          orgId: oid,
-          orgName: orgMap.get(oid) || "Unknown Org",
-          lastMessage: orgMsgs[0]?.content || "",
-          lastAt: orgMsgs[0]?.created_at || "",
-          unreadCount: orgMsgs.filter((m: any) => !m.read && m.sender_role === "admin").length,
-        };
-      });
+    const convos: OrgConversation[] = orgIds.map((oid) => {
+      const orgMsgs = msgs.filter((m: any) => m.org_id === oid);
+      return {
+        orgId: oid,
+        orgName: orgMap.get(oid) || "Unknown Org",
+        lastMessage: orgMsgs[0]?.content || "",
+        lastAt: orgMsgs[0]?.created_at || "",
+        unreadCount: orgMsgs.filter((m: any) => !m.read && m.sender_role === "admin").length,
+      };
+    });
 
     convos.sort((a, b) => new Date(b.lastAt).getTime() - new Date(a.lastAt).getTime());
     setConversations(convos);
@@ -87,7 +110,6 @@ const SuperAdminSupport = () => {
     setMessages((data as SupportMessage[]) || []);
     setLoadingMsgs(false);
 
-    // Mark admin messages as read
     await supabase
       .from("support_messages")
       .update({ read: true })
@@ -143,114 +165,413 @@ const SuperAdminSupport = () => {
   const showChat = !isMobile || !!selectedOrgId;
 
   return (
-    <div>
-      <h1 className="text-2xl font-semibold text-white mb-1">Support Messages</h1>
-      <p className="text-[hsl(220,10%,50%)] text-sm mb-6">Respond to planner support requests</p>
+    <div className="flex bg-[hsl(220,15%,13%)] border border-[hsl(220,15%,20%)] rounded-lg overflow-hidden" style={{ height: "calc(100vh - 280px)" }}>
+      {showList && (
+        <div className={`${isMobile ? "w-full" : "w-80"} border-r border-[hsl(220,15%,20%)] flex flex-col`}>
+          <div className="p-4 border-b border-[hsl(220,15%,20%)]">
+            <h2 className="text-sm font-semibold text-white flex items-center gap-2">
+              <Headphones className="w-4 h-4 text-[hsl(210,100%,55%)]" /> Planner Support
+            </h2>
+          </div>
+          <div className="flex-1 overflow-y-auto">
+            {loadingConvos ? (
+              <div className="flex justify-center py-8"><Loader2 className="w-5 h-5 animate-spin text-[hsl(220,10%,50%)]" /></div>
+            ) : conversations.length === 0 ? (
+              <p className="text-[hsl(220,10%,50%)] text-sm text-center py-8">No support conversations yet</p>
+            ) : (
+              conversations.map((convo) => (
+                <button
+                  key={convo.orgId}
+                  onClick={() => selectConversation(convo.orgId)}
+                  className={`w-full text-left px-4 py-3 border-b border-[hsl(220,15%,18%)] hover:bg-[hsl(220,15%,17%)] transition-colors ${
+                    selectedOrgId === convo.orgId ? "bg-[hsl(220,15%,17%)]" : ""
+                  }`}
+                >
+                  <div className="flex items-center justify-between">
+                    <p className="text-sm font-medium text-white truncate">{convo.orgName}</p>
+                    {convo.unreadCount > 0 && (
+                      <span className="bg-[hsl(210,100%,55%)] text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">
+                        {convo.unreadCount}
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-xs text-[hsl(220,10%,50%)] truncate mt-0.5">{convo.lastMessage}</p>
+                  <p className="text-[10px] text-[hsl(220,10%,40%)] mt-0.5">
+                    {new Date(convo.lastAt).toLocaleDateString()} {new Date(convo.lastAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                  </p>
+                </button>
+              ))
+            )}
+          </div>
+        </div>
+      )}
 
-      <div className="flex bg-[hsl(220,15%,13%)] border border-[hsl(220,15%,20%)] rounded-lg overflow-hidden" style={{ height: "calc(100vh - 220px)" }}>
-        {showList && (
-          <div className={`${isMobile ? "w-full" : "w-80"} border-r border-[hsl(220,15%,20%)] flex flex-col`}>
-            <div className="p-4 border-b border-[hsl(220,15%,20%)]">
-              <h2 className="text-sm font-semibold text-white flex items-center gap-2">
-                <Headphones className="w-4 h-4 text-[hsl(210,100%,55%)]" /> Conversations
-              </h2>
-            </div>
-            <div className="flex-1 overflow-y-auto">
-              {loadingConvos ? (
-                <div className="flex justify-center py-8"><Loader2 className="w-5 h-5 animate-spin text-[hsl(220,10%,50%)]" /></div>
-              ) : conversations.length === 0 ? (
-                <p className="text-[hsl(220,10%,50%)] text-sm text-center py-8">No support conversations yet</p>
-              ) : (
-                conversations.map((convo) => (
+      {showChat && (
+        <div className="flex-1 flex flex-col">
+          {selectedOrgId ? (
+            <>
+              <div className="px-4 py-3 border-b border-[hsl(220,15%,20%)] flex items-center gap-3">
+                {isMobile && (
+                  <button onClick={() => setSelectedOrgId(null)} className="text-[hsl(220,10%,50%)] hover:text-white">
+                    <ArrowLeft className="w-5 h-5" />
+                  </button>
+                )}
+                <p className="text-sm font-semibold text-white">{selectedOrg?.orgName}</p>
+              </div>
+              <div className="flex-1 overflow-y-auto p-4 space-y-3">
+                {loadingMsgs ? (
+                  <div className="flex justify-center py-8"><Loader2 className="w-5 h-5 animate-spin text-[hsl(220,10%,50%)]" /></div>
+                ) : (
+                  messages.map((msg) => (
+                    <div key={msg.id} className={`flex ${msg.sender_role === "super_admin" ? "justify-end" : "justify-start"}`}>
+                      <div className={`max-w-[75%] px-3 py-2 rounded-lg text-sm ${
+                        msg.sender_role === "super_admin"
+                          ? "bg-[hsl(210,100%,55%)] text-white"
+                          : "bg-[hsl(220,15%,18%)] text-[hsl(220,10%,85%)]"
+                      }`}>
+                        {msg.content}
+                        <div className={`text-[10px] mt-1 ${
+                          msg.sender_role === "super_admin" ? "text-white/60" : "text-[hsl(220,10%,50%)]"
+                        }`}>
+                          {new Date(msg.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                        </div>
+                      </div>
+                    </div>
+                  ))
+                )}
+                <div ref={bottomRef} />
+              </div>
+              <div className="p-3 border-t border-[hsl(220,15%,20%)]">
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={input}
+                    onChange={(e) => setInput(e.target.value)}
+                    onKeyDown={handleKeyDown}
+                    placeholder="Type a reply…"
+                    className="flex-1 px-3 py-2 bg-[hsl(220,15%,15%)] border border-[hsl(220,15%,20%)] rounded-lg text-sm text-white placeholder:text-[hsl(220,10%,40%)] focus:outline-none focus:border-[hsl(210,100%,55%)]"
+                  />
                   <button
-                    key={convo.orgId}
-                    onClick={() => selectConversation(convo.orgId)}
-                    className={`w-full text-left px-4 py-3 border-b border-[hsl(220,15%,18%)] hover:bg-[hsl(220,15%,17%)] transition-colors ${
-                      selectedOrgId === convo.orgId ? "bg-[hsl(220,15%,17%)]" : ""
-                    }`}
+                    onClick={sendMessage}
+                    disabled={sending || !input.trim()}
+                    className="px-3 py-2 bg-[hsl(210,100%,55%)] text-white rounded-lg hover:bg-[hsl(210,100%,50%)] transition-colors disabled:opacity-50"
                   >
-                    <div className="flex items-center justify-between">
-                      <p className="text-sm font-medium text-white truncate">{convo.orgName}</p>
+                    <Send className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+            </>
+          ) : (
+            <div className="flex-1 flex items-center justify-center">
+              <p className="text-[hsl(220,10%,50%)] text-sm">Select a conversation to respond</p>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+};
+
+/* ── Website Chats (guest/lead chat_messages) ── */
+const WebsiteChatTab = () => {
+  const isMobile = useIsMobile();
+  const [conversations, setConversations] = useState<ChatConversation[]>([]);
+  const [selectedClientId, setSelectedClientId] = useState<string | null>(null);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [input, setInput] = useState("");
+  const [sending, setSending] = useState(false);
+  const [loadingConvos, setLoadingConvos] = useState(true);
+  const [loadingMsgs, setLoadingMsgs] = useState(false);
+  const bottomRef = useRef<HTMLDivElement>(null);
+
+  const fetchConversations = useCallback(async () => {
+    const { data: msgs } = await supabase
+      .from("chat_messages")
+      .select("client_id, content, created_at, read, sender_role")
+      .order("created_at", { ascending: false });
+
+    if (!msgs) { setLoadingConvos(false); return; }
+
+    const clientIds = [...new Set(msgs.map((m) => m.client_id))];
+    const { data: clients } = await supabase
+      .from("clients")
+      .select("id, first_name, last_name, email")
+      .in("id", clientIds);
+
+    const clientMap = new Map((clients || []).map((c) => [c.id, c]));
+
+    const convos: ChatConversation[] = clientIds
+      .map((cid) => {
+        const clientMsgs = msgs.filter((m) => m.client_id === cid);
+        const client = clientMap.get(cid);
+        if (!client) return null;
+        return {
+          client,
+          lastMessage: clientMsgs[0]?.content || "",
+          lastAt: clientMsgs[0]?.created_at || "",
+          unreadCount: clientMsgs.filter((m) => !m.read && m.sender_role === "client").length,
+        };
+      })
+      .filter(Boolean) as ChatConversation[];
+
+    convos.sort((a, b) => new Date(b.lastAt).getTime() - new Date(a.lastAt).getTime());
+    setConversations(convos);
+    setLoadingConvos(false);
+  }, []);
+
+  useEffect(() => {
+    fetchConversations();
+    const channel = supabase
+      .channel("sa-website-chat-all")
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_messages" }, () => fetchConversations())
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, [fetchConversations]);
+
+  const selectConversation = async (clientId: string) => {
+    setSelectedClientId(clientId);
+    setLoadingMsgs(true);
+    const { data } = await supabase
+      .from("chat_messages")
+      .select("id, content, sender_role, created_at, read")
+      .eq("client_id", clientId)
+      .order("created_at", { ascending: true });
+    setMessages(data || []);
+    setLoadingMsgs(false);
+
+    await supabase
+      .from("chat_messages")
+      .update({ read: true })
+      .eq("client_id", clientId)
+      .eq("sender_role", "client")
+      .eq("read", false);
+
+    fetchConversations();
+  };
+
+  const deleteConversation = async (clientId: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (!window.confirm("Delete this entire conversation?")) return;
+    await supabase.from("chat_messages").delete().eq("client_id", clientId);
+    if (selectedClientId === clientId) {
+      setSelectedClientId(null);
+      setMessages([]);
+    }
+    fetchConversations();
+  };
+
+  useEffect(() => {
+    if (!selectedClientId) return;
+    const channel = supabase
+      .channel(`sa-chat-${selectedClientId}`)
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "chat_messages", filter: `client_id=eq.${selectedClientId}` },
+        (payload) => {
+          setMessages((prev) => [...prev, payload.new as ChatMessage]);
+          if ((payload.new as ChatMessage).sender_role === "client") {
+            supabase.from("chat_messages").update({ read: true }).eq("id", (payload.new as ChatMessage).id).then();
+          }
+        }
+      )
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, [selectedClientId]);
+
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages]);
+
+  const sendMessage = async () => {
+    const text = input.trim();
+    if (!text || !selectedClientId) return;
+    setSending(true);
+    setInput("");
+    await supabase.from("chat_messages").insert({
+      client_id: selectedClientId,
+      content: text,
+      sender_role: "admin",
+    });
+    setSending(false);
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+  };
+
+  const selectedClient = conversations.find((c) => c.client.id === selectedClientId)?.client;
+  const showList = !isMobile || !selectedClientId;
+  const showChat = !isMobile || !!selectedClientId;
+  const totalUnread = conversations.reduce((sum, c) => sum + c.unreadCount, 0);
+
+  return (
+    <div className="flex bg-[hsl(220,15%,13%)] border border-[hsl(220,15%,20%)] rounded-lg overflow-hidden" style={{ height: "calc(100vh - 280px)" }}>
+      {showList && (
+        <div className={`${isMobile ? "w-full" : "w-80"} border-r border-[hsl(220,15%,20%)] flex flex-col`}>
+          <div className="p-4 border-b border-[hsl(220,15%,20%)]">
+            <h2 className="text-sm font-semibold text-white flex items-center gap-2">
+              <MessageSquareText className="w-4 h-4 text-[hsl(150,60%,50%)]" /> Website Visitors
+              {totalUnread > 0 && (
+                <span className="bg-[hsl(150,60%,50%)] text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full ml-auto">
+                  {totalUnread}
+                </span>
+              )}
+            </h2>
+          </div>
+          <div className="flex-1 overflow-y-auto">
+            {loadingConvos ? (
+              <div className="flex justify-center py-8"><Loader2 className="w-5 h-5 animate-spin text-[hsl(220,10%,50%)]" /></div>
+            ) : conversations.length === 0 ? (
+              <p className="text-[hsl(220,10%,50%)] text-sm text-center py-8">No website chats yet</p>
+            ) : (
+              conversations.map((convo) => (
+                <button
+                  key={convo.client.id}
+                  onClick={() => selectConversation(convo.client.id)}
+                  className={`w-full text-left px-4 py-3 border-b border-[hsl(220,15%,18%)] hover:bg-[hsl(220,15%,17%)] transition-colors ${
+                    selectedClientId === convo.client.id ? "bg-[hsl(220,15%,17%)]" : ""
+                  }`}
+                >
+                  <div className="flex items-center justify-between">
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-medium text-white truncate">
+                        {convo.client.first_name} {convo.client.last_name}
+                      </p>
+                      {convo.client.email && (
+                        <p className="text-[10px] text-[hsl(220,10%,45%)] truncate">{convo.client.email}</p>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0 ml-2">
                       {convo.unreadCount > 0 && (
-                        <span className="bg-[hsl(210,100%,55%)] text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">
+                        <span className="bg-[hsl(150,60%,50%)] text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">
                           {convo.unreadCount}
                         </span>
                       )}
+                      <button
+                        onClick={(e) => deleteConversation(convo.client.id, e)}
+                        className="text-[hsl(220,10%,40%)] hover:text-red-400 transition-colors"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
                     </div>
-                    <p className="text-xs text-[hsl(220,10%,50%)] truncate mt-0.5">{convo.lastMessage}</p>
-                    <p className="text-[10px] text-[hsl(220,10%,40%)] mt-0.5">
-                      {new Date(convo.lastAt).toLocaleDateString()} {new Date(convo.lastAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
-                    </p>
-                  </button>
-                ))
-              )}
-            </div>
-          </div>
-        )}
-
-        {showChat && (
-          <div className="flex-1 flex flex-col">
-            {selectedOrgId ? (
-              <>
-                <div className="px-4 py-3 border-b border-[hsl(220,15%,20%)] flex items-center gap-3">
-                  {isMobile && (
-                    <button onClick={() => setSelectedOrgId(null)} className="text-[hsl(220,10%,50%)] hover:text-white">
-                      <ArrowLeft className="w-5 h-5" />
-                    </button>
-                  )}
-                  <p className="text-sm font-semibold text-white">{selectedOrg?.orgName}</p>
-                </div>
-                <div className="flex-1 overflow-y-auto p-4 space-y-3">
-                  {loadingMsgs ? (
-                    <div className="flex justify-center py-8"><Loader2 className="w-5 h-5 animate-spin text-[hsl(220,10%,50%)]" /></div>
-                  ) : (
-                    messages.map((msg) => (
-                      <div key={msg.id} className={`flex ${msg.sender_role === "super_admin" ? "justify-end" : "justify-start"}`}>
-                        <div className={`max-w-[75%] px-3 py-2 rounded-lg text-sm ${
-                          msg.sender_role === "super_admin"
-                            ? "bg-[hsl(210,100%,55%)] text-white"
-                            : "bg-[hsl(220,15%,18%)] text-[hsl(220,10%,85%)]"
-                        }`}>
-                          {msg.content}
-                          <div className={`text-[10px] mt-1 ${
-                            msg.sender_role === "super_admin" ? "text-white/60" : "text-[hsl(220,10%,50%)]"
-                          }`}>
-                            {new Date(msg.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
-                          </div>
-                        </div>
-                      </div>
-                    ))
-                  )}
-                  <div ref={bottomRef} />
-                </div>
-                <div className="p-3 border-t border-[hsl(220,15%,20%)]">
-                  <div className="flex gap-2">
-                    <input
-                      type="text"
-                      value={input}
-                      onChange={(e) => setInput(e.target.value)}
-                      onKeyDown={handleKeyDown}
-                      placeholder="Type a reply…"
-                      className="flex-1 px-3 py-2 bg-[hsl(220,15%,15%)] border border-[hsl(220,15%,20%)] rounded-lg text-sm text-white placeholder:text-[hsl(220,10%,40%)] focus:outline-none focus:border-[hsl(210,100%,55%)]"
-                    />
-                    <button
-                      onClick={sendMessage}
-                      disabled={sending || !input.trim()}
-                      className="px-3 py-2 bg-[hsl(210,100%,55%)] text-white rounded-lg hover:bg-[hsl(210,100%,50%)] transition-colors disabled:opacity-50"
-                    >
-                      <Send className="w-4 h-4" />
-                    </button>
                   </div>
-                </div>
-              </>
-            ) : (
-              <div className="flex-1 flex items-center justify-center">
-                <p className="text-[hsl(220,10%,50%)] text-sm">Select a conversation to respond</p>
-              </div>
+                  <p className="text-xs text-[hsl(220,10%,50%)] truncate mt-1">{convo.lastMessage}</p>
+                  <p className="text-[10px] text-[hsl(220,10%,40%)] mt-0.5">
+                    {new Date(convo.lastAt).toLocaleDateString()} {new Date(convo.lastAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                  </p>
+                </button>
+              ))
             )}
           </div>
-        )}
+        </div>
+      )}
+
+      {showChat && (
+        <div className="flex-1 flex flex-col">
+          {selectedClientId ? (
+            <>
+              <div className="px-4 py-3 border-b border-[hsl(220,15%,20%)] flex items-center gap-3">
+                {isMobile && (
+                  <button onClick={() => { setSelectedClientId(null); setMessages([]); }} className="text-[hsl(220,10%,50%)] hover:text-white">
+                    <ArrowLeft className="w-5 h-5" />
+                  </button>
+                )}
+                <div>
+                  <p className="text-sm font-semibold text-white">
+                    {selectedClient?.first_name} {selectedClient?.last_name}
+                  </p>
+                  {selectedClient?.email && (
+                    <p className="text-xs text-[hsl(220,10%,50%)]">{selectedClient.email}</p>
+                  )}
+                </div>
+              </div>
+              <div className="flex-1 overflow-y-auto p-4 space-y-3">
+                {loadingMsgs ? (
+                  <div className="flex justify-center py-8"><Loader2 className="w-5 h-5 animate-spin text-[hsl(220,10%,50%)]" /></div>
+                ) : (
+                  messages.map((msg) => (
+                    <div key={msg.id} className={`flex ${msg.sender_role === "admin" ? "justify-end" : "justify-start"}`}>
+                      <div className={`max-w-[75%] px-3 py-2 rounded-lg text-sm ${
+                        msg.sender_role === "admin"
+                          ? "bg-[hsl(210,100%,55%)] text-white"
+                          : "bg-[hsl(220,15%,18%)] text-[hsl(220,10%,85%)]"
+                      }`}>
+                        <div className="whitespace-pre-wrap">{msg.content}</div>
+                        <div className={`text-[10px] mt-1 ${
+                          msg.sender_role === "admin" ? "text-white/60" : "text-[hsl(220,10%,50%)]"
+                        }`}>
+                          {new Date(msg.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                        </div>
+                      </div>
+                    </div>
+                  ))
+                )}
+                <div ref={bottomRef} />
+              </div>
+              <div className="p-3 border-t border-[hsl(220,15%,20%)]">
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={input}
+                    onChange={(e) => setInput(e.target.value)}
+                    onKeyDown={handleKeyDown}
+                    placeholder="Type a reply…"
+                    className="flex-1 px-3 py-2 bg-[hsl(220,15%,15%)] border border-[hsl(220,15%,20%)] rounded-lg text-sm text-white placeholder:text-[hsl(220,10%,40%)] focus:outline-none focus:border-[hsl(210,100%,55%)]"
+                  />
+                  <button
+                    onClick={sendMessage}
+                    disabled={sending || !input.trim()}
+                    className="px-3 py-2 bg-[hsl(210,100%,55%)] text-white rounded-lg hover:bg-[hsl(210,100%,50%)] transition-colors disabled:opacity-50"
+                  >
+                    <Send className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+            </>
+          ) : (
+            <div className="flex-1 flex items-center justify-center">
+              <p className="text-[hsl(220,10%,50%)] text-sm">Select a conversation to chat</p>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+};
+
+/* ── Main Page ── */
+const SuperAdminSupport = () => {
+  const [tab, setTab] = useState<"website" | "support">("website");
+
+  return (
+    <div>
+      <h1 className="text-2xl font-semibold text-white mb-1">Messages</h1>
+      <p className="text-[hsl(220,10%,50%)] text-sm mb-4">Website live chat & planner support</p>
+
+      <div className="flex gap-1 bg-[hsl(220,15%,15%)] p-1 rounded-lg mb-4 w-fit">
+        <button
+          onClick={() => setTab("website")}
+          className={`px-4 py-2 text-xs rounded font-medium transition-colors flex items-center gap-2 ${
+            tab === "website"
+              ? "bg-[hsl(150,60%,50%)] text-white"
+              : "text-[hsl(220,10%,55%)] hover:text-white"
+          }`}
+        >
+          <MessageSquareText className="w-3.5 h-3.5" /> Website Chats
+        </button>
+        <button
+          onClick={() => setTab("support")}
+          className={`px-4 py-2 text-xs rounded font-medium transition-colors flex items-center gap-2 ${
+            tab === "support"
+              ? "bg-[hsl(210,100%,55%)] text-white"
+              : "text-[hsl(220,10%,55%)] hover:text-white"
+          }`}
+        >
+          <Headphones className="w-3.5 h-3.5" /> Planner Support
+        </button>
       </div>
+
+      {tab === "website" ? <WebsiteChatTab /> : <SupportTab />}
     </div>
   );
 };
