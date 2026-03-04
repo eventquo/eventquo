@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { Loader2, Save, Upload, X, Building2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import LogoCropDialog from "./LogoCropDialog";
 
 const CompanySettings = () => {
   const { user } = useAuth();
@@ -69,12 +70,15 @@ const CompanySettings = () => {
     })();
   }, [user]);
 
+  const [cropSrc, setCropSrc] = useState<string | null>(null);
+
   const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file || !orgId) return;
 
-    if (!file.type.startsWith("image/")) {
-      toast.error("Please upload an image file");
+    if (file.type !== "image/png") {
+      toast.error("Only PNG files are allowed for the logo");
+      e.target.value = "";
       return;
     }
     if (file.size > 2 * 1024 * 1024) {
@@ -82,13 +86,23 @@ const CompanySettings = () => {
       return;
     }
 
+    // Open cropper instead of uploading directly
+    const reader = new FileReader();
+    reader.onload = () => setCropSrc(reader.result as string);
+    reader.readAsDataURL(file);
+    e.target.value = "";
+  };
+
+  const handleCroppedLogo = async (blob: Blob) => {
+    if (!orgId) return;
+    setCropSrc(null);
     setUploading(true);
-    const ext = file.name.split(".").pop();
-    const path = `${orgId}/logo.${ext}`;
+
+    const path = `${orgId}/logo.png`;
 
     const { error: uploadErr } = await supabase.storage
       .from("itinerary-files")
-      .upload(path, file, { upsert: true });
+      .upload(path, blob, { upsert: true, contentType: "image/png" });
 
     if (uploadErr) {
       toast.error("Upload failed");
@@ -100,7 +114,8 @@ const CompanySettings = () => {
       .from("itinerary-files")
       .getPublicUrl(path);
 
-    setLogoUrl(urlData.publicUrl);
+    // Bust cache with timestamp
+    setLogoUrl(urlData.publicUrl + "?t=" + Date.now());
     setUploading(false);
     toast.success("Logo uploaded");
   };
@@ -221,9 +236,9 @@ const CompanySettings = () => {
               <label className="cursor-pointer inline-flex items-center gap-2 px-4 py-2 border border-border rounded-lg text-sm font-sans text-foreground hover:bg-muted/50 transition-colors">
                 {uploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
                 {uploading ? "Uploading…" : "Upload Logo"}
-                <input type="file" accept="image/*" onChange={handleLogoUpload} className="hidden" />
+                <input type="file" accept="image/png" onChange={handleLogoUpload} className="hidden" />
               </label>
-              <p className="text-xs text-muted-foreground mt-1">PNG, JPG, or SVG. Max 2MB.</p>
+              <p className="text-xs text-muted-foreground mt-1">PNG only. Max 2MB. Image will be cropped.</p>
             </div>
           </div>
         </div>
@@ -420,6 +435,15 @@ const CompanySettings = () => {
           Save Company Settings
         </button>
       </form>
+
+      {cropSrc && (
+        <LogoCropDialog
+          open
+          imageSrc={cropSrc}
+          onClose={() => setCropSrc(null)}
+          onCropComplete={handleCroppedLogo}
+        />
+      )}
     </div>
   );
 };

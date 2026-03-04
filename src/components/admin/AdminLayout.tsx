@@ -33,6 +33,7 @@ const AdminLayout = () => {
   const [hasUnreadMessages, setHasUnreadMessages] = useState(false);
   const [profileName, setProfileName] = useState<string | null>(null);
   const [profileEmail, setProfileEmail] = useState<string | null>(null);
+  const [orgLogoUrl, setOrgLogoUrl] = useState<string | null>(null);
 
   useEffect(() => {
     if (!user) return;
@@ -44,6 +45,27 @@ const AdminLayout = () => {
         setProfileEmail(user.email || null);
       }
     });
+    // Fetch org logo
+    const fetchOrgLogo = async () => {
+      const { data: roleData } = await supabase
+        .from("user_roles")
+        .select("org_id")
+        .eq("user_id", user.id)
+        .eq("role", "admin")
+        .maybeSingle();
+      if (roleData?.org_id) {
+        const { data: org } = await supabase
+          .from("organizations")
+          .select("logo_url, plan")
+          .eq("id", roleData.org_id)
+          .maybeSingle();
+        // Only show custom logo for package_three plans
+        if (org?.logo_url && ["package_three", "enterprise"].includes(org.plan || "")) {
+          setOrgLogoUrl(org.logo_url);
+        }
+      }
+    };
+    fetchOrgLogo();
   }, [user]);
 
   useEffect(() => {
@@ -100,7 +122,7 @@ const AdminLayout = () => {
         } lg:static lg:h-screen`}
       >
         <div className="p-6 border-b border-navy-light flex items-center justify-center">
-          <img src={logoWhite} alt="EventQuo" className="h-10" />
+          <img src={orgLogoUrl || logoWhite} alt="EventQuo" className="h-10" />
         </div>
         <nav className="flex-1 py-4 space-y-1 px-3">
           {navItems.map((item) => {
