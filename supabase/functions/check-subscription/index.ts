@@ -68,7 +68,9 @@ serve(async (req) => {
         const planProductMap: Record<string, string> = {
           starter: "prod_U3cupfSyvDqli7",
           package_one: "prod_U3cupfSyvDqli7",
+          professional: "prod_U3cvtoUeTbiuGc",
           package_two: "prod_U3cvtoUeTbiuGc",
+          business: "prod_U3cxpmqZQKycRf",
           package_three: "prod_U3cxpmqZQKycRf",
         };
         return new Response(JSON.stringify({
