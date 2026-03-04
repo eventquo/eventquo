@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import UpgradeGate from "@/components/admin/UpgradeGate";
 import { supabase } from "@/integrations/supabase/client";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -340,6 +341,7 @@ const AdminPayments = () => {
   if (loading) return <p className="text-muted-foreground text-sm">Loading…</p>;
 
   return (
+    <UpgradeGate minTier="package_two" featureName="Payments & Invoicing">
     <div>
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-2xl font-serif font-medium text-foreground">Payments</h1>
@@ -652,6 +654,7 @@ const AdminPayments = () => {
         />
       )}
     </div>
+    </UpgradeGate>
   );
 };
 

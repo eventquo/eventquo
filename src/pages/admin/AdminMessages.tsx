@@ -1,4 +1,5 @@
 import { useEffect, useState, useRef, useCallback } from "react";
+import UpgradeGate from "@/components/admin/UpgradeGate";
 import { supabase } from "@/integrations/supabase/client";
 import { Send, Loader2, MessageSquareText, Trash2, ArrowLeft, LifeBuoy, Settings } from "lucide-react";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -282,6 +283,7 @@ const ClientChat = () => {
 
 const AdminMessages = () => {
   return (
+    <UpgradeGate minTier="package_two" featureName="Messages & Chat">
     <div className="h-full flex flex-col p-3 sm:p-6 lg:p-8">
       <h1 className="text-2xl font-serif font-bold text-foreground mb-1">Messages</h1>
       <p className="text-sm text-muted-foreground mb-4">Manage client conversations, get support, and configure your chat widget.</p>
@@ -309,6 +311,7 @@ const AdminMessages = () => {
         </TabsContent>
       </Tabs>
     </div>
+    </UpgradeGate>
   );
 };
 
