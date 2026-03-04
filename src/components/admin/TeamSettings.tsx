@@ -147,12 +147,22 @@ const TeamSettings = () => {
         Invite team members as Admins (full access) or Staff (event logistics only, no billing).
       </p>
 
-      <div className="flex items-start gap-2 p-3 rounded-lg bg-muted/50 border border-border mb-6 text-xs text-muted-foreground">
-        <Info className="w-4 h-4 shrink-0 mt-0.5" />
-        <div>
-          <span className="font-medium text-foreground">{totalMembers} / {userLimit} seats used</span>
-          {" · "}Your plan includes {userLimit} user{userLimit > 1 ? "s" : ""}. Additional users are $10/month each.
+      <div className="rounded-lg border border-border bg-muted/30 p-4 mb-6">
+        <div className="flex items-center justify-between mb-2">
+          <span className="text-sm font-medium text-foreground">{totalMembers} / {userLimit} users</span>
+          {atLimit && (
+            <span className="text-xs font-medium text-accent">+ Add more users</span>
+          )}
         </div>
+        <div className="w-full h-2 rounded-full bg-muted overflow-hidden">
+          <div
+            className="h-full rounded-full transition-all bg-accent"
+            style={{ width: `${Math.min((totalMembers / userLimit) * 100, 100)}%` }}
+          />
+        </div>
+        <p className="text-xs text-muted-foreground mt-2">
+          Your plan includes {userLimit} user{userLimit > 1 ? "s" : ""}. Additional users are $10/month each.
+        </p>
       </div>
 
       {/* Invite Form */}
