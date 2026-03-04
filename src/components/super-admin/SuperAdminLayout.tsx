@@ -1,7 +1,7 @@
 import { Link, Outlet, useLocation, Navigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import {
-  Users, BarChart3, CreditCard, LogOut, Menu, Zap, UserCheck, TrendingUp, Headphones,
+  Users, BarChart3, CreditCard, LogOut, Menu, Zap, UserCheck, TrendingUp, Headphones, Megaphone,
 } from "lucide-react";
 import { useState } from "react";
 
@@ -11,6 +11,7 @@ const navItems = [
   { to: "/super-admin/leads", icon: Users, label: "Leads" },
   { to: "/super-admin/subscriptions", icon: CreditCard, label: "Subscriptions" },
   { to: "/super-admin/support", icon: Headphones, label: "Support" },
+  { to: "/super-admin/memos", icon: Megaphone, label: "Memos" },
 ];
 
 const SuperAdminLayout = () => {

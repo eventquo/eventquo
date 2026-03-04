@@ -43,6 +43,7 @@ import SuperAdminPlannerDetail from "./pages/super-admin/SuperAdminPlannerDetail
 import SuperAdminLeads from "./pages/super-admin/SuperAdminLeads";
 import SuperAdminSubscriptions from "./pages/super-admin/SuperAdminSubscriptions";
 import SuperAdminSupport from "./pages/super-admin/SuperAdminSupport";
+import SuperAdminMemos from "./pages/super-admin/SuperAdminMemos";
 import NotFound from "./pages/NotFound";
 import PublicForm from "./pages/PublicForm";
 import VendorLayout from "./components/vendor/VendorLayout";
@@ -130,6 +131,7 @@ const App = () => (
                 <Route path="leads" element={<SuperAdminLeads />} />
                 <Route path="subscriptions" element={<SuperAdminSubscriptions />} />
                 <Route path="support" element={<SuperAdminSupport />} />
+                <Route path="memos" element={<SuperAdminMemos />} />
               </Route>
 
               <Route path="*" element={<NotFound />} />
