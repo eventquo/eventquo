@@ -66,6 +66,7 @@ serve(async (req) => {
         logStep("Non-trial plan detected", { plan: orgCheck.plan });
         // Map known package plan names to product IDs for tier detection
         const planProductMap: Record<string, string> = {
+          starter: "prod_U3cupfSyvDqli7",
           package_one: "prod_U3cupfSyvDqli7",
           package_two: "prod_U3cvtoUeTbiuGc",
           package_three: "prod_U3cxpmqZQKycRf",
