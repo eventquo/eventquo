@@ -40,8 +40,8 @@ const ChatBubble = () => {
     }
   }, [user]);
 
-  // Don't show chat for admins
-  if (role === "admin") return null;
+  // Don't show chat for admins, super admins, staff, or vendors
+  if (role === "admin" || role === "super_admin" || role === "staff" || role === "vendor") return null;
 
   const handleSessionStart = (id: string, firstName: string) => {
     setClientId(id);
