@@ -5,9 +5,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ResponsiveDialog as Dialog, ResponsiveDialogContent as DialogContent, ResponsiveDialogHeader as DialogHeader, ResponsiveDialogTitle as DialogTitle } from "@/components/ui/responsive-dialog";
-import { Plus, Clock, MapPin, Trash2, Pencil, ChevronDown, ChevronUp, User } from "lucide-react";
+import { Plus, Clock, MapPin, Trash2, Pencil, ChevronDown, ChevronUp, User, UserPlus, X } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
 interface Vendor {
   id: string;
@@ -55,12 +56,26 @@ interface Props {
   tripVendors?: TripVendorRecord[];
 }
 
+interface StaffUser {
+  user_id: string;
+  email: string;
+  name: string | null;
+}
+
+interface StaffAssignment {
+  id: string;
+  block_id: string;
+  user_id: string;
+}
+
 const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendors = [] }: Props) => {
   const { user } = useAuth();
   const [blocks, setBlocks] = useState<ItineraryBlock[]>([]);
   const [events, setEvents] = useState<Record<string, BlockEvent[]>>({});
   const [vendors, setVendors] = useState<Vendor[]>([]);
   const [loading, setLoading] = useState(true);
+  const [staffUsers, setStaffUsers] = useState<StaffUser[]>([]);
+  const [staffAssignments, setStaffAssignments] = useState<StaffAssignment[]>([]);
 
   // Block form
   const [showBlockForm, setShowBlockForm] = useState(false);
@@ -94,16 +109,46 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
     // Fetch events for all blocks
     if (blockData.length > 0) {
       const blockIds = blockData.map(bl => bl.id);
-      const { data: ev } = await (supabase.from("block_events" as any).select("*").in("block_id", blockIds).order("start_time") as any);
+      const [{ data: ev }, { data: sa }] = await Promise.all([
+        supabase.from("block_events" as any).select("*").in("block_id", blockIds).order("start_time") as any,
+        supabase.from("staff_assignments" as any).select("id, block_id, user_id").in("block_id", blockIds) as any,
+      ]);
       const evMap: Record<string, BlockEvent[]> = {};
       ((ev as BlockEvent[]) || []).forEach(e => {
         if (!evMap[e.block_id]) evMap[e.block_id] = [];
         evMap[e.block_id].push(e);
       });
       setEvents(evMap);
+      setStaffAssignments((sa as StaffAssignment[]) || []);
     } else {
       setEvents({});
+      setStaffAssignments([]);
     }
+
+    // Fetch staff users in org
+    const { data: orgData } = await supabase.rpc("get_user_org_id");
+    if (orgData) {
+      const { data: staffRoles } = await supabase
+        .from("user_roles")
+        .select("user_id")
+        .eq("org_id", orgData)
+        .eq("role", "staff" as any);
+      if (staffRoles && staffRoles.length > 0) {
+        const userIds = staffRoles.map(r => r.user_id);
+        const { data: profiles } = await supabase
+          .from("profiles")
+          .select("id, email, full_name, first_name, last_name")
+          .in("id", userIds);
+        setStaffUsers((profiles || []).map(p => ({
+          user_id: p.id,
+          email: p.email || "",
+          name: p.full_name || [p.first_name, p.last_name].filter(Boolean).join(" ") || null,
+        })));
+      } else {
+        setStaffUsers([]);
+      }
+    }
+
     setLoading(false);
   };
 
@@ -236,6 +281,26 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
     return vendors.find(v => v.id === vendorId)?.name || null;
   };
 
+  const assignStaff = async (blockId: string, userId: string) => {
+    await (supabase.from("staff_assignments" as any) as any).insert({ block_id: blockId, user_id: userId });
+    toast.success("Staff assigned");
+    fetchAll();
+  };
+
+  const unassignStaff = async (assignmentId: string) => {
+    await (supabase.from("staff_assignments" as any) as any).delete().eq("id", assignmentId);
+    toast.success("Staff unassigned");
+    fetchAll();
+  };
+
+  const getBlockAssignments = (blockId: string) =>
+    staffAssignments.filter(sa => sa.block_id === blockId);
+
+  const getStaffName = (userId: string) => {
+    const s = staffUsers.find(su => su.user_id === userId);
+    return s?.name || s?.email || "Unknown";
+  };
+
   if (loading) return <p className="text-muted-foreground text-sm">Loading…</p>;
 
   return (
@@ -267,6 +332,8 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
             const blockEvents = events[block.id] || [];
             const locationName = getLocationName(block);
             const isCollapsed = collapsedBlocks.has(block.id);
+            const blockStaff = getBlockAssignments(block.id);
+            const unassignedStaff = staffUsers.filter(su => !blockStaff.some(bs => bs.user_id === su.user_id));
 
             return (
               <div key={block.id} className="group/block relative">
@@ -302,6 +369,36 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
                           <MapPin className="w-3 h-3" /> {locationName}
                         </p>
                       )}
+                      {/* Staff assignments row */}
+                      <div className="flex items-center gap-1.5 mt-1 flex-wrap">
+                        {blockStaff.map((sa) => (
+                          <span key={sa.id} className="inline-flex items-center gap-1 text-[10px] font-medium text-primary bg-primary/10 px-1.5 py-0.5 rounded-full">
+                            <UserPlus className="w-2.5 h-2.5" />
+                            {getStaffName(sa.user_id)}
+                            <button onClick={() => unassignStaff(sa.id)} className="hover:text-destructive ml-0.5"><X className="w-2.5 h-2.5" /></button>
+                          </span>
+                        ))}
+                        {staffUsers.length > 0 && unassignedStaff.length > 0 && (
+                          <Popover>
+                            <PopoverTrigger asChild>
+                              <button className="inline-flex items-center gap-1 text-[10px] text-muted-foreground hover:text-accent transition-colors px-1.5 py-0.5 rounded-full hover:bg-accent/5">
+                                <UserPlus className="w-2.5 h-2.5" /> Assign Staff
+                              </button>
+                            </PopoverTrigger>
+                            <PopoverContent className="w-48 p-1" align="start">
+                              {unassignedStaff.map((su) => (
+                                <button
+                                  key={su.user_id}
+                                  onClick={() => assignStaff(block.id, su.user_id)}
+                                  className="w-full text-left px-3 py-2 text-sm hover:bg-muted rounded-sm transition-colors"
+                                >
+                                  {su.name || su.email}
+                                </button>
+                              ))}
+                            </PopoverContent>
+                          </Popover>
+                        )}
+                      </div>
                     </div>
                     <div className="flex items-center gap-0.5 shrink-0">
                       <button onClick={() => toggleCollapse(block.id)} className="text-muted-foreground hover:text-foreground transition-colors p-1.5 rounded-md hover:bg-muted/50">

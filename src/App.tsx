@@ -49,6 +49,9 @@ import VendorEvents from "./pages/vendor/VendorEvents";
 import VendorMessages from "./pages/vendor/VendorMessages";
 import VendorEventDetail from "./pages/VendorEventDetail";
 import ImpersonationBanner from "./components/ImpersonationBanner";
+import StaffLayout from "./components/staff/StaffLayout";
+import StaffDashboard from "./pages/staff/StaffDashboard";
+import StaffEventDetail from "./pages/staff/StaffEventDetail";
 
 const queryClient = new QueryClient();
 
@@ -91,6 +94,12 @@ const App = () => (
                 <Route index element={<VendorEvents />} />
                 <Route path="messages" element={<VendorMessages />} />
                 <Route path="events/:tripId" element={<VendorEventDetail />} />
+              </Route>
+
+              {/* Staff portal */}
+              <Route path="/staff" element={<StaffLayout />}>
+                <Route index element={<StaffDashboard />} />
+                <Route path="events/:tripId" element={<StaffEventDetail />} />
               </Route>
 
               {/* Admin CRM */}
