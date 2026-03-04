@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
+import UpgradeGate from "@/components/admin/UpgradeGate";
 
 interface StaffMember {
   user_id: string;
@@ -164,6 +165,7 @@ const AdminStaff = () => {
   });
 
   return (
+    <UpgradeGate minTier="package_two" featureName="Staff Management">
     <>
       <Helmet>
         <title>Staff | EventQuo</title>
@@ -316,6 +318,7 @@ const AdminStaff = () => {
         </div>
       )}
     </>
+    </UpgradeGate>
   );
 };
 
