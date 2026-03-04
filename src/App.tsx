@@ -54,8 +54,11 @@ import ImpersonationBanner from "./components/ImpersonationBanner";
 import StaffLayout from "./components/staff/StaffLayout";
 import StaffDashboard from "./pages/staff/StaffDashboard";
 import StaffEventDetail from "./pages/staff/StaffEventDetail";
+import { usePageTracker } from "./hooks/usePageTracker";
 
 const queryClient = new QueryClient();
+
+const PageTracker = () => { usePageTracker(); return null; };
 
 const App = () => (
   <HelmetProvider>
@@ -65,6 +68,7 @@ const App = () => (
         <Sonner />
         <BrowserRouter>
           <AuthProvider>
+            <PageTracker />
             <ImpersonationBanner />
             <Routes>
               {/* Public pages */}
