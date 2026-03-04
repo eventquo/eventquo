@@ -47,24 +47,41 @@ const SuperAdminOverview = () => {
   const [loading, setLoading] = useState(true);
   const [range, setRange] = useState<7 | 14 | 30>(30);
 
+  const fetchData = async () => {
+    const since = subDays(new Date(), 90).toISOString();
+    const [orgsR, pvR, tripsR, clientsR, adminsR] = await Promise.all([
+      supabase.from("organizations").select("id, name, plan, is_active, trial_ends_at, created_at, stripe_subscription_id"),
+      supabase.from("page_views").select("created_at, path, referrer").gte("created_at", since).order("created_at", { ascending: true }),
+      supabase.from("trips").select("id, created_at, status, destination"),
+      supabase.from("clients").select("id, created_at, client_type"),
+      supabase.from("user_roles").select("id").eq("role", "admin"),
+    ]);
+    setOrgs(orgsR.data || []);
+    setPageViews(pvR.data || []);
+    setTrips(tripsR.data || []);
+    setClients(clientsR.data || []);
+    setAdminCount(adminsR.data?.length || 0);
+    setLoading(false);
+  };
+
   useEffect(() => {
-    const fetch = async () => {
-      const since = subDays(new Date(), 90).toISOString();
-      const [orgsR, pvR, tripsR, clientsR, adminsR] = await Promise.all([
-        supabase.from("organizations").select("id, name, plan, is_active, trial_ends_at, created_at, stripe_subscription_id"),
-        supabase.from("page_views").select("created_at, path, referrer").gte("created_at", since).order("created_at", { ascending: true }),
-        supabase.from("trips").select("id, created_at, status, destination"),
-        supabase.from("clients").select("id, created_at, client_type"),
-        supabase.from("user_roles").select("id").eq("role", "admin"),
-      ]);
-      setOrgs(orgsR.data || []);
-      setPageViews(pvR.data || []);
-      setTrips(tripsR.data || []);
-      setClients(clientsR.data || []);
-      setAdminCount(adminsR.data?.length || 0);
-      setLoading(false);
+    fetchData();
+
+    // Poll every 30 seconds for live data
+    const interval = setInterval(fetchData, 30_000);
+
+    // Also subscribe to realtime page_views for instant updates
+    const channel = supabase
+      .channel('page-views-realtime')
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'page_views' }, () => {
+        fetchData();
+      })
+      .subscribe();
+
+    return () => {
+      clearInterval(interval);
+      supabase.removeChannel(channel);
     };
-    fetch();
   }, []);
 
   /* ── derived stats ── */
