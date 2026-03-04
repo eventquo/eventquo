@@ -175,11 +175,13 @@ const AdminTripDetail = () => {
       return;
     }
 
+    // Fetch trip vendors with costs
     const { data: tripVendors } = await supabase
       .from("trip_vendors")
       .select("cost, charge_mgmt_fee, vendors:vendor_id(name)")
       .eq("trip_id", tripId);
 
+    // Fetch itinerary items with costs
     const { data: tripItems } = await supabase
       .from("itinerary_items")
       .select("id, title, cost, category, markup_applied")
@@ -193,22 +195,35 @@ const AdminTripDetail = () => {
       .like("package_type", "%Management Fee%");
     setMgmtFeeExists((existing || []).length > 0);
 
-    const chargeableItems = (tripItems || []).filter(item => item.cost && item.cost > 0 && !item.markup_applied);
-    if (chargeableItems.length === 0) {
-      setMgmtFeeData(null);
-      return;
+    const feeRate = orgFees?.management_fee_rate ?? 15;
+    const items: { id: string; title: string; cost: number; fee: number; category: string }[] = [];
+
+    // Add vendor-based fees
+    const chargeableVendors = (tripVendors || []).filter(v => v.charge_mgmt_fee && v.cost && v.cost > 0);
+    for (const v of chargeableVendors) {
+      const vendorName = (v as any).vendors?.name || "Vendor";
+      items.push({
+        id: `vendor-${vendorName}`,
+        title: vendorName,
+        cost: v.cost!,
+        fee: v.cost! * (feeRate / 100),
+        category: "vendor",
+      });
     }
 
-    const feeRate = orgFees?.management_fee_rate ?? 15;
-    const items = chargeableItems.map(item => ({
-      id: item.id,
-      title: item.title,
-      cost: item.cost!,
-      fee: item.category === "dining" ? 15 : item.cost! * (feeRate / 100),
-      category: item.category,
-    }));
-    const totalFee = items.reduce((sum, i) => sum + i.fee, 0);
+    // Add itinerary item-based fees (that aren't already charged)
+    const chargeableItems = (tripItems || []).filter(item => item.cost && item.cost > 0 && !item.markup_applied);
+    for (const item of chargeableItems) {
+      items.push({
+        id: item.id,
+        title: item.title,
+        cost: item.cost!,
+        fee: item.category === "dining" ? 15 : item.cost! * (feeRate / 100),
+        category: item.category,
+      });
+    }
 
+    const totalFee = items.reduce((sum, i) => sum + i.fee, 0);
     setMgmtFeeData({ totalFee, itemCount: items.length, items });
   };
 
@@ -811,7 +826,7 @@ const AdminTripDetail = () => {
       </Dialog>
 
       {/* Management Fee Summary */}
-      {(trip as any).mgmt_fee_enabled !== false && mgmtFeeData && mgmtFeeData.totalFee > 0 && (
+      {(trip as any).mgmt_fee_enabled !== false && mgmtFeeData && (
         <div className="bg-background border border-border rounded-sm p-5 mb-6">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-sm font-sans font-semibold tracking-widest uppercase text-foreground flex items-center gap-2">
