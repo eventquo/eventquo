@@ -88,13 +88,13 @@ const AdminDashboard = () => {
   const statCards = [
     { label: "Total Revenue", value: `$${stats.totalRevenue.toLocaleString()}`, icon: DollarSign, to: "/admin/payments", color: "bg-accent" },
     { label: "Total Contacts", value: stats.totalClients, icon: Users, to: "/admin/clients", color: "bg-primary" },
-    { label: "Active Events", value: stats.activeEvents, icon: CalendarCheck, to: "/admin/trips", color: "bg-primary" },
+    { label: "Active Events", value: stats.activeEvents, icon: CalendarCheck, to: "/admin/events", color: "bg-primary" },
     { label: "Pending Payments", value: stats.pendingPayments, icon: CreditCard, to: "/admin/payments", color: "bg-destructive" },
   ];
 
   const quickLinks = [
     { label: "Contacts", description: "Manage all contacts", icon: Users, to: "/admin/clients" },
-    { label: "Events", description: "View & build itineraries", icon: CalendarCheck, to: "/admin/trips" },
+    { label: "Events", description: "View & build itineraries", icon: CalendarCheck, to: "/admin/events" },
     { label: "Vendors", description: "Vendor directory", icon: Building2, to: "/admin/vendors" },
     { label: "Payments", description: "Track payments", icon: CreditCard, to: "/admin/payments" },
   ];
@@ -169,7 +169,7 @@ const AdminDashboard = () => {
           ) : (
             <div className="space-y-2">
               {stats.upcomingEvents.map((t) => (
-                <Link key={t.id} to={`/admin/trips/${t.id}`} className="flex items-center justify-between p-3 rounded-sm hover:bg-muted/50 transition-colors group">
+                <Link key={t.id} to={`/admin/events/${t.id}`} className="flex items-center justify-between p-3 rounded-sm hover:bg-muted/50 transition-colors group">
                   <div>
                     <p className="text-sm font-sans font-medium text-foreground group-hover:text-accent transition-colors">{t.name}</p>
                     <p className="text-xs text-muted-foreground">

@@ -598,7 +598,7 @@ const AdminClientDetail = () => {
             {trips.map((trip) => (
               <Link
                 key={trip.id}
-                to={`/admin/trips/${trip.id}`}
+                to={`/admin/events/${trip.id}`}
                 className="bg-muted/40 border border-border rounded-sm p-4 hover:border-accent transition-colors block"
               >
                 <div className="flex items-start justify-between">
