@@ -311,30 +311,37 @@ const TripAgreementsSection = ({ tripId }: { tripId: string }) => {
 
       {/* Preview Dialog */}
       <Dialog open={!!showPreview} onOpenChange={(open) => { if (!open) setShowPreview(null); }}>
-        <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle className="font-serif text-xl">{previewAgreement?.title}</DialogTitle>
-          </DialogHeader>
+        <DialogContent className="sm:max-w-3xl max-h-[90vh] overflow-y-auto p-0">
           {previewAgreement && (
-            <div className="mt-2">
-              <div
-                className="prose prose-sm max-w-none font-sans text-sm leading-relaxed text-foreground"
-                dangerouslySetInnerHTML={{ __html: previewAgreement.body }}
-              />
-              {previewAgreement.status === "signed" && previewAgreement.signature_data && (
-                <div className="mt-6 pt-4 border-t border-border">
-                  <p className="text-xs text-muted-foreground mb-2">Signature</p>
-                  {previewAgreement.signature_method === "draw" ? (
-                    <img src={previewAgreement.signature_data} alt="Signature" className="max-h-24 border border-border rounded-sm p-2 bg-background" />
-                  ) : (
-                    <p className="text-lg font-serif italic text-foreground">{previewAgreement.signature_data}</p>
-                  )}
-                  <p className="text-xs text-muted-foreground mt-2">
-                    Signed by {previewAgreement.signed_by_name} on{" "}
-                    {new Date(previewAgreement.signed_at!).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" })}
-                  </p>
-                </div>
-              )}
+            <div className="bg-background min-h-[60vh]">
+              <div className="border-b border-border px-8 py-5">
+                <DialogHeader>
+                  <DialogTitle className="font-serif text-2xl">{previewAgreement.title}</DialogTitle>
+                </DialogHeader>
+                <p className="text-xs text-muted-foreground mt-1">
+                  Created {new Date(previewAgreement.created_at).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}
+                </p>
+              </div>
+              <div className="px-10 py-8 sm:px-16 sm:py-10">
+                <div
+                  className="prose prose-sm max-w-none font-sans text-sm leading-relaxed text-foreground"
+                  dangerouslySetInnerHTML={{ __html: previewAgreement.body }}
+                />
+                {previewAgreement.status === "signed" && previewAgreement.signature_data && (
+                  <div className="mt-10 pt-6 border-t border-border">
+                    <p className="text-xs text-muted-foreground mb-3 uppercase tracking-wider font-semibold">Signature</p>
+                    {previewAgreement.signature_method === "draw" ? (
+                      <img src={previewAgreement.signature_data} alt="Signature" className="max-h-24 border border-border rounded-sm p-2 bg-background" />
+                    ) : (
+                      <p className="text-lg font-serif italic text-foreground">{previewAgreement.signature_data}</p>
+                    )}
+                    <p className="text-xs text-muted-foreground mt-3">
+                      Signed by {previewAgreement.signed_by_name} on{" "}
+                      {new Date(previewAgreement.signed_at!).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" })}
+                    </p>
+                  </div>
+                )}
+              </div>
             </div>
           )}
         </DialogContent>
