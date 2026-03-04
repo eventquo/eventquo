@@ -2,7 +2,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
 import { HelmetProvider } from "react-helmet-async";
 import { AuthProvider } from "@/hooks/useAuth";
 import Index from "./pages/Index";
@@ -55,10 +55,20 @@ import StaffLayout from "./components/staff/StaffLayout";
 import StaffDashboard from "./pages/staff/StaffDashboard";
 import StaffEventDetail from "./pages/staff/StaffEventDetail";
 import { usePageTracker } from "./hooks/usePageTracker";
+import ChatBubble from "./components/chat/ChatBubble";
 
 const queryClient = new QueryClient();
 
 const PageTracker = () => { usePageTracker(); return null; };
+
+const PUBLIC_PATHS = ["/", "/about", "/contact", "/auth"];
+
+const PublicChatWidget = () => {
+  const location = useLocation();
+  const isPublic = PUBLIC_PATHS.includes(location.pathname) || location.pathname.startsWith("/forms/");
+  if (!isPublic) return null;
+  return <ChatBubble />;
+};
 
 const App = () => (
   <HelmetProvider>
@@ -69,6 +79,7 @@ const App = () => (
         <BrowserRouter>
           <AuthProvider>
             <PageTracker />
+            <PublicChatWidget />
             <ImpersonationBanner />
             <Routes>
               {/* Public pages */}
