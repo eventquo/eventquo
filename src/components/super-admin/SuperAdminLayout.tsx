@@ -6,12 +6,12 @@ import {
 import { useState } from "react";
 
 const navItems = [
-  { to: "/super-admin", icon: BarChart3, label: "Overview", end: true },
-  { to: "/super-admin/planners", icon: UserCheck, label: "Planners" },
-  { to: "/super-admin/leads", icon: Users, label: "Leads" },
-  { to: "/super-admin/subscriptions", icon: CreditCard, label: "Subscriptions" },
-  { to: "/super-admin/support", icon: Headphones, label: "Support" },
-  { to: "/super-admin/memos", icon: Megaphone, label: "Memos" },
+  { to: "/super-admin", icon: BarChart3, label: "Overview", end: true, color: "bg-blue-500" },
+  { to: "/super-admin/planners", icon: UserCheck, label: "Planners", color: "bg-emerald-500" },
+  { to: "/super-admin/leads", icon: Users, label: "Leads", color: "bg-amber-500" },
+  { to: "/super-admin/subscriptions", icon: CreditCard, label: "Subscriptions", color: "bg-purple-500" },
+  { to: "/super-admin/support", icon: Headphones, label: "Support", color: "bg-rose-500" },
+  { to: "/super-admin/memos", icon: Megaphone, label: "Memos", color: "bg-orange-500" },
 ];
 
 const SuperAdminLayout = () => {
@@ -63,7 +63,9 @@ const SuperAdminLayout = () => {
                     : "text-[hsl(220,10%,60%)] hover:bg-[hsl(220,15%,18%)] hover:text-[hsl(220,10%,85%)]"
                 }`}
               >
-                <item.icon className="w-4 h-4" />
+                <div className={`w-7 h-7 rounded-full ${item.color} flex items-center justify-center shrink-0`}>
+                  <item.icon className="w-3.5 h-3.5 text-white" />
+                </div>
                 {item.label}
               </Link>
             );

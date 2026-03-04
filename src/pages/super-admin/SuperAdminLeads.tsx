@@ -1,8 +1,13 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { Search, Pencil, Trash2, Check, X } from "lucide-react";
+import { Search, Pencil, Trash2, Check, X, ArrowLeft, Mail, Phone, MessageSquare, Plus, Send, Loader2, FileText, User, Clock, ChevronRight, StickyNote } from "lucide-react";
 import { format } from "date-fns";
 import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useAuth } from "@/hooks/useAuth";
 
 interface Lead {
   id: string;
@@ -22,22 +27,53 @@ interface ClientLead {
   created_at: string;
 }
 
+type ActiveLead =
+  | { type: "profile"; data: Lead }
+  | { type: "client"; data: ClientLead };
+
+interface ClientNote {
+  id: string;
+  content: string;
+  created_at: string;
+  user_id: string;
+  comm_type: string;
+  subject: string | null;
+}
+
+const COMM_TYPES = [
+  { value: "call", label: "Phone Call", icon: Phone },
+  { value: "email", label: "Email", icon: Mail },
+  { value: "text", label: "Text", icon: MessageSquare },
+  { value: "other", label: "Other", icon: FileText },
+] as const;
+
+const SECTION_ICONS = {
+  contact: { icon: User, color: "bg-blue-500" },
+  notes: { icon: StickyNote, color: "bg-amber-500" },
+  details: { icon: Clock, color: "bg-emerald-500" },
+};
+
 const SuperAdminLeads = () => {
+  const { user } = useAuth();
   const [leads, setLeads] = useState<Lead[]>([]);
   const [clientLeads, setClientLeads] = useState<ClientLead[]>([]);
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [editName, setEditName] = useState("");
-  const [editEmail, setEditEmail] = useState("");
+  const [activeLead, setActiveLead] = useState<ActiveLead | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [deletingType, setDeletingType] = useState<"profile" | "client">("profile");
 
-  // Editing state for client leads
-  const [editingClientId, setEditingClientId] = useState<string | null>(null);
-  const [editClientFirst, setEditClientFirst] = useState("");
-  const [editClientLast, setEditClientLast] = useState("");
-  const [editClientEmail, setEditClientEmail] = useState("");
+  // Edit state
+  const [editing, setEditing] = useState(false);
+  const [editForm, setEditForm] = useState({ name: "", email: "", first_name: "", last_name: "", phone: "", notes: "" });
+  const [saving, setSaving] = useState(false);
+
+  // Notes state (for client leads)
+  const [clientNotes, setClientNotes] = useState<ClientNote[]>([]);
+  const [showAddNote, setShowAddNote] = useState(false);
+  const [noteForm, setNoteForm] = useState({ content: "", comm_type: "other", subject: "" });
+  const [postingNote, setPostingNote] = useState(false);
+  const [noteSearch, setNoteSearch] = useState("");
 
   const fetchLeads = async () => {
     const [profilesRes, rolesRes, clientsRes] = await Promise.all([
@@ -62,59 +98,86 @@ const SuperAdminLeads = () => {
     setLoading(false);
   };
 
-  useEffect(() => {
-    fetchLeads();
-  }, []);
-
-  const startEdit = (lead: Lead) => {
-    setEditingId(lead.id);
-    setEditName(lead.full_name || "");
-    setEditEmail(lead.email || "");
+  const fetchNotes = async (clientId: string) => {
+    const { data } = await supabase
+      .from("client_comments")
+      .select("*")
+      .eq("client_id", clientId)
+      .order("created_at", { ascending: false });
+    setClientNotes((data as ClientNote[]) || []);
   };
 
-  const cancelEdit = () => setEditingId(null);
+  useEffect(() => { fetchLeads(); }, []);
+
+  useEffect(() => {
+    if (activeLead?.type === "client") {
+      fetchNotes(activeLead.data.id);
+    } else {
+      setClientNotes([]);
+    }
+    setEditing(false);
+    setShowAddNote(false);
+    setNoteSearch("");
+  }, [activeLead]);
+
+  const openProfile = (lead: Lead) => setActiveLead({ type: "profile", data: lead });
+  const openClient = (cl: ClientLead) => setActiveLead({ type: "client", data: cl });
+
+  const startEdit = () => {
+    if (!activeLead) return;
+    if (activeLead.type === "profile") {
+      setEditForm({ name: activeLead.data.full_name || "", email: activeLead.data.email || "", first_name: "", last_name: "", phone: "", notes: "" });
+    } else {
+      setEditForm({
+        name: "",
+        first_name: activeLead.data.first_name,
+        last_name: activeLead.data.last_name,
+        email: activeLead.data.email || "",
+        phone: activeLead.data.phone || "",
+        notes: activeLead.data.notes || "",
+      });
+    }
+    setEditing(true);
+  };
 
   const saveEdit = async () => {
-    if (!editingId) return;
-    const { error } = await supabase
-      .from("profiles")
-      .update({ full_name: editName.trim() || null, email: editEmail.trim() || null })
-      .eq("id", editingId);
-
-    if (error) {
-      toast.error("Failed to update: " + error.message);
-    } else {
+    if (!activeLead) return;
+    setSaving(true);
+    if (activeLead.type === "profile") {
+      const { error } = await supabase
+        .from("profiles")
+        .update({ full_name: editForm.name.trim() || null, email: editForm.email.trim() || null })
+        .eq("id", activeLead.data.id);
+      if (error) { toast.error("Failed to update"); setSaving(false); return; }
       toast.success("Lead updated");
-      setEditingId(null);
-      fetchLeads();
-    }
-  };
-
-  const startEditClient = (cl: ClientLead) => {
-    setEditingClientId(cl.id);
-    setEditClientFirst(cl.first_name);
-    setEditClientLast(cl.last_name);
-    setEditClientEmail(cl.email || "");
-  };
-
-  const saveEditClient = async () => {
-    if (!editingClientId) return;
-    const { error } = await supabase
-      .from("clients")
-      .update({
-        first_name: editClientFirst.trim(),
-        last_name: editClientLast.trim(),
-        email: editClientEmail.trim() || null,
-      })
-      .eq("id", editingClientId);
-
-    if (error) {
-      toast.error("Failed to update: " + error.message);
+      const updated = { ...activeLead.data, full_name: editForm.name.trim() || null, email: editForm.email.trim() || null };
+      setActiveLead({ type: "profile", data: updated });
     } else {
+      const { error } = await supabase
+        .from("clients")
+        .update({
+          first_name: editForm.first_name.trim(),
+          last_name: editForm.last_name.trim(),
+          email: editForm.email.trim() || null,
+          phone: editForm.phone.trim() || null,
+          notes: editForm.notes.trim() || null,
+        })
+        .eq("id", activeLead.data.id);
+      if (error) { toast.error("Failed to update"); setSaving(false); return; }
       toast.success("Lead updated");
-      setEditingClientId(null);
-      fetchLeads();
+      const updated = {
+        ...activeLead.data,
+        first_name: editForm.first_name.trim(),
+        last_name: editForm.last_name.trim(),
+        email: editForm.email.trim() || null,
+        phone: editForm.phone.trim() || null,
+        notes: editForm.notes.trim() || null,
+      };
+      setActiveLead({ type: "client", data: updated });
     }
+    setSaving(false);
+    setEditing(false);
+    fetchLeads();
   };
 
   const confirmDelete = async () => {
@@ -122,21 +185,37 @@ const SuperAdminLeads = () => {
     if (deletingType === "profile") {
       await supabase.from("user_roles").delete().eq("user_id", deletingId);
       const { error } = await supabase.from("profiles").delete().eq("id", deletingId);
-      if (error) {
-        toast.error("Failed to delete: " + error.message);
-      } else {
-        toast.success("Lead deleted");
-      }
+      if (error) { toast.error("Failed to delete"); } else { toast.success("Lead deleted"); }
     } else {
       const { error } = await supabase.from("clients").delete().eq("id", deletingId);
-      if (error) {
-        toast.error("Failed to delete: " + error.message);
-      } else {
-        toast.success("Lead deleted");
-      }
+      if (error) { toast.error("Failed to delete"); } else { toast.success("Lead deleted"); }
     }
     setDeletingId(null);
+    setActiveLead(null);
     fetchLeads();
+  };
+
+  const addNote = async () => {
+    if (!noteForm.content.trim() || !activeLead || activeLead.type !== "client" || !user) return;
+    setPostingNote(true);
+    const { error } = await supabase.from("client_comments").insert({
+      client_id: activeLead.data.id,
+      user_id: user.id,
+      content: noteForm.content.trim(),
+      comm_type: noteForm.comm_type as any,
+      subject: noteForm.subject.trim() || null,
+    } as any);
+    setPostingNote(false);
+    if (error) { toast.error("Failed to add note"); return; }
+    setNoteForm({ content: "", comm_type: "other", subject: "" });
+    setShowAddNote(false);
+    fetchNotes(activeLead.data.id);
+  };
+
+  const deleteNote = async (id: string) => {
+    const { error } = await supabase.from("client_comments").delete().eq("id", id);
+    if (error) { toast.error("Failed to delete note"); return; }
+    if (activeLead?.type === "client") fetchNotes(activeLead.data.id);
   };
 
   const filteredProfiles = leads.filter((l) => {
@@ -146,75 +225,311 @@ const SuperAdminLeads = () => {
 
   const filteredClients = clientLeads.filter((l) => {
     const q = search.toLowerCase();
-    return (
-      `${l.first_name} ${l.last_name}`.toLowerCase().includes(q) ||
-      l.email?.toLowerCase().includes(q)
-    );
+    return `${l.first_name} ${l.last_name}`.toLowerCase().includes(q) || l.email?.toLowerCase().includes(q);
   });
 
   const inquiries = filteredProfiles.filter((l) => !l.hasOrg);
   const converted = filteredProfiles.filter((l) => l.hasOrg);
 
-  const renderProfileTable = (items: Lead[], label: string, colorClass: string) => (
-    <div>
-      <h2 className={`text-xs uppercase tracking-wider ${colorClass} font-semibold mb-3`}>
-        {label} ({items.length})
-      </h2>
-      {items.length === 0 ? (
-        <div className="bg-[hsl(220,15%,15%)] border border-[hsl(220,15%,20%)] rounded-lg p-6 text-center">
-          <p className="text-[hsl(220,10%,50%)]">No {label.toLowerCase()} found.</p>
-        </div>
-      ) : (
-        <div className="bg-[hsl(220,15%,15%)] border border-[hsl(220,15%,20%)] rounded-lg overflow-hidden">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-[hsl(220,15%,20%)]">
-                <th className="text-left px-4 py-3 text-[hsl(220,10%,50%)] font-semibold text-xs uppercase tracking-wider">Name</th>
-                <th className="text-left px-4 py-3 text-[hsl(220,10%,50%)] font-semibold text-xs uppercase tracking-wider">Email</th>
-                <th className="text-left px-4 py-3 text-[hsl(220,10%,50%)] font-semibold text-xs uppercase tracking-wider">Signed Up</th>
-                <th className="px-4 py-3"></th>
-              </tr>
-            </thead>
-            <tbody>
-              {items.map((l) => (
-                <tr key={l.id} className="border-b border-[hsl(220,15%,18%)] hover:bg-[hsl(220,15%,17%)]">
-                  <td className="px-4 py-3">
-                    {editingId === l.id ? (
-                      <input value={editName} onChange={(e) => setEditName(e.target.value)} placeholder="Full name" className="bg-[hsl(220,15%,12%)] border border-[hsl(220,15%,25%)] rounded px-2 py-1 text-white text-sm w-full focus:outline-none focus:border-[hsl(210,100%,55%)]" />
+  // ───────── Detail View ─────────
+  if (activeLead) {
+    const isClient = activeLead.type === "client";
+    const name = isClient
+      ? `${activeLead.data.first_name} ${activeLead.data.last_name}`
+      : activeLead.data.full_name || "—";
+    const email = activeLead.data.email;
+    const phone = isClient ? activeLead.data.phone : null;
+    const leadNotes = isClient ? activeLead.data.notes : null;
+    const createdAt = activeLead.data.created_at;
+
+    return (
+      <div>
+        {/* Delete modal */}
+        {deletingId && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60">
+            <div className="bg-[hsl(220,15%,13%)] border border-[hsl(220,15%,22%)] rounded-xl p-6 max-w-sm w-full mx-4">
+              <h3 className="text-white font-semibold text-lg mb-2">Delete Lead?</h3>
+              <p className="text-[hsl(220,10%,50%)] text-sm mb-6">This will permanently delete this lead. This action cannot be undone.</p>
+              <div className="flex gap-3 justify-end">
+                <button onClick={() => setDeletingId(null)} className="px-4 py-2 text-sm text-[hsl(220,10%,60%)] hover:text-white transition-colors">Cancel</button>
+                <button onClick={confirmDelete} className="px-4 py-2 text-sm bg-red-600 hover:bg-red-700 text-white rounded-lg transition-colors">Delete</button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        <button
+          onClick={() => setActiveLead(null)}
+          className="flex items-center gap-1.5 text-sm text-[hsl(220,10%,50%)] hover:text-white transition-colors mb-4"
+        >
+          <ArrowLeft className="w-4 h-4" /> Back to Leads
+        </button>
+
+        {/* Contact Info Card */}
+        <div className="bg-[hsl(220,15%,15%)] border border-[hsl(220,15%,20%)] rounded-xl p-6 mb-4">
+          <div className="flex items-start justify-between">
+            <div className="flex items-start gap-4">
+              <div className={`w-10 h-10 rounded-full ${SECTION_ICONS.contact.color} flex items-center justify-center shrink-0`}>
+                <User className="w-5 h-5 text-white" />
+              </div>
+              <div>
+                {editing ? (
+                  <div className="space-y-3">
+                    {isClient ? (
+                      <div className="flex gap-2">
+                        <input value={editForm.first_name} onChange={(e) => setEditForm({ ...editForm, first_name: e.target.value })} placeholder="First name" className="bg-[hsl(220,15%,12%)] border border-[hsl(220,15%,25%)] rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-[hsl(210,100%,55%)]" />
+                        <input value={editForm.last_name} onChange={(e) => setEditForm({ ...editForm, last_name: e.target.value })} placeholder="Last name" className="bg-[hsl(220,15%,12%)] border border-[hsl(220,15%,25%)] rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-[hsl(210,100%,55%)]" />
+                      </div>
                     ) : (
-                      <span className="text-white">{l.full_name || "—"}</span>
+                      <input value={editForm.name} onChange={(e) => setEditForm({ ...editForm, name: e.target.value })} placeholder="Full name" className="bg-[hsl(220,15%,12%)] border border-[hsl(220,15%,25%)] rounded-lg px-3 py-2 text-white text-sm w-full focus:outline-none focus:border-[hsl(210,100%,55%)]" />
                     )}
-                  </td>
-                  <td className="px-4 py-3">
-                    {editingId === l.id ? (
-                      <input value={editEmail} onChange={(e) => setEditEmail(e.target.value)} placeholder="Email" className="bg-[hsl(220,15%,12%)] border border-[hsl(220,15%,25%)] rounded px-2 py-1 text-[hsl(220,10%,60%)] text-sm w-full focus:outline-none focus:border-[hsl(210,100%,55%)]" />
-                    ) : (
-                      <span className="text-[hsl(220,10%,60%)]">{l.email || "—"}</span>
+                    <input value={editForm.email} onChange={(e) => setEditForm({ ...editForm, email: e.target.value })} placeholder="Email" className="bg-[hsl(220,15%,12%)] border border-[hsl(220,15%,25%)] rounded-lg px-3 py-2 text-[hsl(220,10%,60%)] text-sm w-full focus:outline-none focus:border-[hsl(210,100%,55%)]" />
+                    {isClient && (
+                      <>
+                        <input value={editForm.phone} onChange={(e) => setEditForm({ ...editForm, phone: e.target.value })} placeholder="Phone" className="bg-[hsl(220,15%,12%)] border border-[hsl(220,15%,25%)] rounded-lg px-3 py-2 text-[hsl(220,10%,60%)] text-sm w-full focus:outline-none focus:border-[hsl(210,100%,55%)]" />
+                        <textarea value={editForm.notes} onChange={(e) => setEditForm({ ...editForm, notes: e.target.value })} placeholder="Notes" rows={3} className="bg-[hsl(220,15%,12%)] border border-[hsl(220,15%,25%)] rounded-lg px-3 py-2 text-[hsl(220,10%,60%)] text-sm w-full focus:outline-none focus:border-[hsl(210,100%,55%)] resize-none" />
+                      </>
                     )}
-                  </td>
-                  <td className="px-4 py-3 text-[hsl(220,10%,55%)]">{format(new Date(l.created_at), "MMM d, yyyy")}</td>
-                  <td className="px-4 py-3">
-                    <div className="flex items-center gap-2">
-                      {editingId === l.id ? (
-                        <>
-                          <button onClick={saveEdit} className="text-green-400 hover:text-green-300 transition-colors" title="Save"><Check className="w-4 h-4" /></button>
-                          <button onClick={cancelEdit} className="text-[hsl(220,10%,50%)] hover:text-white transition-colors" title="Cancel"><X className="w-4 h-4" /></button>
-                        </>
-                      ) : (
-                        <>
-                          <button onClick={() => startEdit(l)} className="text-[hsl(220,10%,45%)] hover:text-[hsl(210,100%,55%)] transition-colors" title="Edit"><Pencil className="w-4 h-4" /></button>
-                          <button onClick={() => { setDeletingId(l.id); setDeletingType("profile"); }} className="text-[hsl(220,10%,45%)] hover:text-red-400 transition-colors" title="Delete"><Trash2 className="w-4 h-4" /></button>
-                        </>
-                      )}
+                    <div className="flex gap-2">
+                      <button onClick={saveEdit} disabled={saving} className="px-4 py-2 text-sm bg-[hsl(210,100%,55%)] hover:bg-[hsl(210,100%,50%)] text-white rounded-lg transition-colors flex items-center gap-2">
+                        {saving ? <Loader2 className="w-3 h-3 animate-spin" /> : <Check className="w-3 h-3" />} Save
+                      </button>
+                      <button onClick={() => setEditing(false)} className="px-4 py-2 text-sm text-[hsl(220,10%,60%)] hover:text-white transition-colors">Cancel</button>
                     </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+                  </div>
+                ) : (
+                  <>
+                    <h1 className="text-xl font-semibold text-white mb-1">{name}</h1>
+                    <div className="space-y-1 text-sm">
+                      {email && <p className="text-[hsl(220,10%,60%)]">{email}</p>}
+                      {phone && <p className="text-[hsl(220,10%,60%)]">{phone}</p>}
+                      {leadNotes && <p className="text-[hsl(220,10%,50%)] italic mt-2">{leadNotes}</p>}
+                    </div>
+                    <p className="text-xs text-[hsl(220,10%,40%)] mt-2 flex items-center gap-1.5">
+                      <Clock className="w-3 h-3" />
+                      {format(new Date(createdAt), "MMM d, yyyy 'at' h:mm a")}
+                    </p>
+                  </>
+                )}
+              </div>
+            </div>
+            {!editing && (
+              <div className="flex items-center gap-2 flex-wrap justify-end ml-4">
+                {email && (
+                  <button
+                    onClick={() => window.open(`mailto:${email}`, "_blank")}
+                    className="w-9 h-9 rounded-full bg-blue-500 text-white flex items-center justify-center hover:bg-blue-600 transition-colors"
+                    title="Email"
+                  >
+                    <Mail className="w-4 h-4" />
+                  </button>
+                )}
+                {phone && (
+                  <button
+                    onClick={() => window.open(`sms:${phone}`, "_blank")}
+                    className="w-9 h-9 rounded-full bg-emerald-500 text-white flex items-center justify-center hover:bg-emerald-600 transition-colors"
+                    title="Text"
+                  >
+                    <MessageSquare className="w-4 h-4" />
+                  </button>
+                )}
+                {phone && (
+                  <button
+                    onClick={() => window.open(`tel:${phone}`, "_blank")}
+                    className="w-9 h-9 rounded-full bg-purple-500 text-white flex items-center justify-center hover:bg-purple-600 transition-colors"
+                    title="Call"
+                  >
+                    <Phone className="w-4 h-4" />
+                  </button>
+                )}
+                <button
+                  onClick={startEdit}
+                  className="w-9 h-9 rounded-full bg-[hsl(220,15%,25%)] text-[hsl(220,10%,60%)] flex items-center justify-center hover:bg-[hsl(220,15%,30%)] hover:text-white transition-colors"
+                  title="Edit"
+                >
+                  <Pencil className="w-4 h-4" />
+                </button>
+                <button
+                  onClick={() => {
+                    setDeletingId(activeLead.data.id);
+                    setDeletingType(activeLead.type === "profile" ? "profile" : "client");
+                  }}
+                  className="w-9 h-9 rounded-full bg-[hsl(220,15%,25%)] text-red-400 flex items-center justify-center hover:bg-red-600 hover:text-white transition-colors"
+                  title="Delete"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              </div>
+            )}
+          </div>
         </div>
-      )}
-    </div>
+
+        {/* Notes Section (client leads only) */}
+        {isClient && (
+          <div className="bg-[hsl(220,15%,15%)] border border-[hsl(220,15%,20%)] rounded-xl p-6">
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center gap-3">
+                <div className={`w-8 h-8 rounded-full ${SECTION_ICONS.notes.color} flex items-center justify-center shrink-0`}>
+                  <StickyNote className="w-4 h-4 text-white" />
+                </div>
+                <h2 className="text-base font-semibold text-white">
+                  Notes
+                  {clientNotes.length > 0 && (
+                    <span className="ml-2 text-xs font-semibold bg-[hsl(220,15%,25%)] text-[hsl(220,10%,60%)] px-2 py-0.5 rounded-full">
+                      {clientNotes.length}
+                    </span>
+                  )}
+                </h2>
+              </div>
+              <button
+                onClick={() => setShowAddNote(true)}
+                className="flex items-center gap-1.5 px-3 py-1.5 text-sm bg-[hsl(210,100%,55%)] hover:bg-[hsl(210,100%,50%)] text-white rounded-lg transition-colors"
+              >
+                <Plus className="w-3.5 h-3.5" /> Add Note
+              </button>
+            </div>
+
+            {clientNotes.length > 0 && (
+              <div className="relative mb-4">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[hsl(220,10%,40%)]" />
+                <input
+                  type="text"
+                  placeholder="Search notes…"
+                  value={noteSearch}
+                  onChange={(e) => setNoteSearch(e.target.value)}
+                  className="w-full pl-10 pr-4 py-2 bg-[hsl(220,15%,12%)] border border-[hsl(220,15%,22%)] rounded-lg text-sm text-white placeholder:text-[hsl(220,10%,40%)] focus:outline-none focus:border-[hsl(210,100%,55%)]"
+                />
+              </div>
+            )}
+
+            {showAddNote && (
+              <div className="border border-[hsl(220,15%,22%)] rounded-lg p-4 mb-4 space-y-3 bg-[hsl(220,15%,12%)]">
+                <div className="flex gap-3">
+                  <select
+                    value={noteForm.comm_type}
+                    onChange={(e) => setNoteForm({ ...noteForm, comm_type: e.target.value })}
+                    className="bg-[hsl(220,15%,15%)] border border-[hsl(220,15%,25%)] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[hsl(210,100%,55%)]"
+                  >
+                    {COMM_TYPES.map((t) => (
+                      <option key={t.value} value={t.value}>{t.label}</option>
+                    ))}
+                  </select>
+                  <input
+                    placeholder="Subject (optional)"
+                    value={noteForm.subject}
+                    onChange={(e) => setNoteForm({ ...noteForm, subject: e.target.value })}
+                    className="flex-1 bg-[hsl(220,15%,15%)] border border-[hsl(220,15%,25%)] rounded-lg px-3 py-2 text-sm text-white placeholder:text-[hsl(220,10%,40%)] focus:outline-none focus:border-[hsl(210,100%,55%)]"
+                  />
+                </div>
+                <textarea
+                  placeholder="Note details…"
+                  value={noteForm.content}
+                  onChange={(e) => setNoteForm({ ...noteForm, content: e.target.value })}
+                  rows={3}
+                  className="w-full bg-[hsl(220,15%,15%)] border border-[hsl(220,15%,25%)] rounded-lg px-3 py-2 text-sm text-white placeholder:text-[hsl(220,10%,40%)] focus:outline-none focus:border-[hsl(210,100%,55%)] resize-none"
+                />
+                <div className="flex gap-2 justify-end">
+                  <button onClick={() => setShowAddNote(false)} className="px-4 py-2 text-sm text-[hsl(220,10%,60%)] hover:text-white transition-colors">Cancel</button>
+                  <button
+                    onClick={addNote}
+                    disabled={postingNote || !noteForm.content.trim()}
+                    className="flex items-center gap-2 px-4 py-2 text-sm bg-[hsl(210,100%,55%)] hover:bg-[hsl(210,100%,50%)] text-white rounded-lg transition-colors disabled:opacity-50"
+                  >
+                    {postingNote ? <Loader2 className="w-3 h-3 animate-spin" /> : <Send className="w-3 h-3" />} Save Note
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {(() => {
+              const q = noteSearch.toLowerCase().trim();
+              const filtered = q
+                ? clientNotes.filter((n) =>
+                    n.content.toLowerCase().includes(q) ||
+                    (n.subject && n.subject.toLowerCase().includes(q)) ||
+                    n.comm_type.toLowerCase().includes(q)
+                  )
+                : clientNotes;
+
+              if (filtered.length === 0 && !showAddNote) {
+                return (
+                  <p className="text-[hsl(220,10%,40%)] text-sm text-center py-6">
+                    No notes yet. Add one to start tracking communications.
+                  </p>
+                );
+              }
+
+              const commIcon = (type: string) => {
+                const t = COMM_TYPES.find((c) => c.value === type);
+                if (!t) return <FileText className="w-3.5 h-3.5" />;
+                const Icon = t.icon;
+                return <Icon className="w-3.5 h-3.5" />;
+              };
+
+              return (
+                <div className="space-y-3">
+                  {filtered.map((note) => (
+                    <div key={note.id} className="group flex gap-3 p-3 rounded-lg bg-[hsl(220,15%,12%)] border border-[hsl(220,15%,20%)]">
+                      <div className="w-7 h-7 rounded-full bg-[hsl(220,15%,25%)] text-[hsl(220,10%,55%)] flex items-center justify-center shrink-0 mt-0.5">
+                        {commIcon(note.comm_type)}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        {note.subject && (
+                          <p className="text-sm font-medium text-white mb-0.5">{note.subject}</p>
+                        )}
+                        <p className="text-sm text-[hsl(220,10%,60%)] whitespace-pre-wrap">{note.content}</p>
+                        <p className="text-xs text-[hsl(220,10%,40%)] mt-1">
+                          {format(new Date(note.created_at), "MMM d, yyyy 'at' h:mm a")}
+                        </p>
+                      </div>
+                      <button
+                        onClick={() => deleteNote(note.id)}
+                        className="opacity-0 group-hover:opacity-100 text-[hsl(220,10%,40%)] hover:text-red-400 transition-all shrink-0"
+                        title="Delete note"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              );
+            })()}
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // ───────── List View ─────────
+  const renderLeadRow = (
+    id: string,
+    name: string,
+    email: string | null,
+    date: string,
+    badge: { label: string; color: string },
+    onClick: () => void,
+    extra?: string | null
+  ) => (
+    <button
+      key={id}
+      onClick={onClick}
+      className="flex items-center gap-4 w-full px-4 py-3.5 text-left hover:bg-[hsl(220,15%,17%)] transition-colors border-b border-[hsl(220,15%,18%)] last:border-0"
+    >
+      <div className="w-9 h-9 rounded-full bg-[hsl(220,15%,25%)] text-[hsl(220,10%,55%)] flex items-center justify-center shrink-0 text-sm font-semibold">
+        {(name || "?").charAt(0).toUpperCase()}
+      </div>
+      <div className="flex-1 min-w-0">
+        <div className="flex items-center gap-2">
+          <p className="text-sm font-medium text-white truncate">{name || "—"}</p>
+          <span className={`text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full ${badge.color}`}>
+            {badge.label}
+          </span>
+        </div>
+        <p className="text-xs text-[hsl(220,10%,50%)] truncate">{email || "No email"}{extra ? ` · ${extra}` : ""}</p>
+      </div>
+      <span className="text-xs text-[hsl(220,10%,40%)] shrink-0 hidden sm:block">{format(new Date(date), "MMM d, yyyy")}</span>
+      <ChevronRight className="w-4 h-4 text-[hsl(220,10%,30%)] shrink-0" />
+    </button>
   );
 
   return (
@@ -250,77 +565,97 @@ const SuperAdminLeads = () => {
       {loading ? (
         <p className="text-[hsl(220,10%,50%)]">Loading…</p>
       ) : (
-        <div className="space-y-8">
-          {/* Contact Form Leads from clients table */}
+        <div className="space-y-6">
+          {/* Contact Form Leads */}
           <div>
-            <h2 className="text-xs uppercase tracking-wider text-accent font-semibold mb-3">
-              Contact Form Leads ({filteredClients.length})
-            </h2>
+            <div className="flex items-center gap-2 mb-3">
+              <div className="w-6 h-6 rounded-full bg-amber-500 flex items-center justify-center">
+                <Mail className="w-3 h-3 text-white" />
+              </div>
+              <h2 className="text-xs uppercase tracking-wider text-amber-400 font-semibold">
+                Contact Form Leads ({filteredClients.length})
+              </h2>
+            </div>
             {filteredClients.length === 0 ? (
-              <div className="bg-[hsl(220,15%,15%)] border border-[hsl(220,15%,20%)] rounded-lg p-6 text-center">
+              <div className="bg-[hsl(220,15%,15%)] border border-[hsl(220,15%,20%)] rounded-xl p-6 text-center">
                 <p className="text-[hsl(220,10%,50%)]">No contact form leads found.</p>
               </div>
             ) : (
-              <div className="bg-[hsl(220,15%,15%)] border border-[hsl(220,15%,20%)] rounded-lg overflow-hidden">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="border-b border-[hsl(220,15%,20%)]">
-                      <th className="text-left px-4 py-3 text-[hsl(220,10%,50%)] font-semibold text-xs uppercase tracking-wider">Name</th>
-                      <th className="text-left px-4 py-3 text-[hsl(220,10%,50%)] font-semibold text-xs uppercase tracking-wider">Email</th>
-                      <th className="text-left px-4 py-3 text-[hsl(220,10%,50%)] font-semibold text-xs uppercase tracking-wider">Phone</th>
-                      <th className="text-left px-4 py-3 text-[hsl(220,10%,50%)] font-semibold text-xs uppercase tracking-wider">Notes</th>
-                      <th className="text-left px-4 py-3 text-[hsl(220,10%,50%)] font-semibold text-xs uppercase tracking-wider">Date</th>
-                      <th className="px-4 py-3"></th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {filteredClients.map((cl) => (
-                      <tr key={cl.id} className="border-b border-[hsl(220,15%,18%)] hover:bg-[hsl(220,15%,17%)]">
-                        <td className="px-4 py-3">
-                          {editingClientId === cl.id ? (
-                            <div className="flex gap-1">
-                              <input value={editClientFirst} onChange={(e) => setEditClientFirst(e.target.value)} placeholder="First" className="bg-[hsl(220,15%,12%)] border border-[hsl(220,15%,25%)] rounded px-2 py-1 text-white text-sm w-20 focus:outline-none focus:border-[hsl(210,100%,55%)]" />
-                              <input value={editClientLast} onChange={(e) => setEditClientLast(e.target.value)} placeholder="Last" className="bg-[hsl(220,15%,12%)] border border-[hsl(220,15%,25%)] rounded px-2 py-1 text-white text-sm w-20 focus:outline-none focus:border-[hsl(210,100%,55%)]" />
-                            </div>
-                          ) : (
-                            <span className="text-white">{cl.first_name} {cl.last_name}</span>
-                          )}
-                        </td>
-                        <td className="px-4 py-3">
-                          {editingClientId === cl.id ? (
-                            <input value={editClientEmail} onChange={(e) => setEditClientEmail(e.target.value)} placeholder="Email" className="bg-[hsl(220,15%,12%)] border border-[hsl(220,15%,25%)] rounded px-2 py-1 text-[hsl(220,10%,60%)] text-sm w-full focus:outline-none focus:border-[hsl(210,100%,55%)]" />
-                          ) : (
-                            <span className="text-[hsl(220,10%,60%)]">{cl.email || "—"}</span>
-                          )}
-                        </td>
-                        <td className="px-4 py-3 text-[hsl(220,10%,55%)]">{cl.phone || "—"}</td>
-                        <td className="px-4 py-3 text-[hsl(220,10%,55%)] max-w-[200px] truncate" title={cl.notes || ""}>{cl.notes || "—"}</td>
-                        <td className="px-4 py-3 text-[hsl(220,10%,55%)]">{format(new Date(cl.created_at), "MMM d, yyyy")}</td>
-                        <td className="px-4 py-3">
-                          <div className="flex items-center gap-2">
-                            {editingClientId === cl.id ? (
-                              <>
-                                <button onClick={saveEditClient} className="text-green-400 hover:text-green-300 transition-colors" title="Save"><Check className="w-4 h-4" /></button>
-                                <button onClick={() => setEditingClientId(null)} className="text-[hsl(220,10%,50%)] hover:text-white transition-colors" title="Cancel"><X className="w-4 h-4" /></button>
-                              </>
-                            ) : (
-                              <>
-                                <button onClick={() => startEditClient(cl)} className="text-[hsl(220,10%,45%)] hover:text-[hsl(210,100%,55%)] transition-colors" title="Edit"><Pencil className="w-4 h-4" /></button>
-                                <button onClick={() => { setDeletingId(cl.id); setDeletingType("client"); }} className="text-[hsl(220,10%,45%)] hover:text-red-400 transition-colors" title="Delete"><Trash2 className="w-4 h-4" /></button>
-                              </>
-                            )}
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+              <div className="bg-[hsl(220,15%,15%)] border border-[hsl(220,15%,20%)] rounded-xl overflow-hidden">
+                {filteredClients.map((cl) =>
+                  renderLeadRow(
+                    cl.id,
+                    `${cl.first_name} ${cl.last_name}`,
+                    cl.email,
+                    cl.created_at,
+                    { label: "Contact", color: "bg-amber-500/20 text-amber-400" },
+                    () => openClient(cl),
+                    cl.phone
+                  )
+                )}
               </div>
             )}
           </div>
 
-          {renderProfileTable(inquiries, "Platform Sign-ups", "text-yellow-400")}
-          {renderProfileTable(converted, "Converted (Have Org)", "text-green-400")}
+          {/* Platform Sign-ups */}
+          <div>
+            <div className="flex items-center gap-2 mb-3">
+              <div className="w-6 h-6 rounded-full bg-yellow-500 flex items-center justify-center">
+                <User className="w-3 h-3 text-white" />
+              </div>
+              <h2 className="text-xs uppercase tracking-wider text-yellow-400 font-semibold">
+                Platform Sign-ups ({inquiries.length})
+              </h2>
+            </div>
+            {inquiries.length === 0 ? (
+              <div className="bg-[hsl(220,15%,15%)] border border-[hsl(220,15%,20%)] rounded-xl p-6 text-center">
+                <p className="text-[hsl(220,10%,50%)]">No inquiries found.</p>
+              </div>
+            ) : (
+              <div className="bg-[hsl(220,15%,15%)] border border-[hsl(220,15%,20%)] rounded-xl overflow-hidden">
+                {inquiries.map((l) =>
+                  renderLeadRow(
+                    l.id,
+                    l.full_name || "—",
+                    l.email,
+                    l.created_at,
+                    { label: "Sign-up", color: "bg-yellow-500/20 text-yellow-400" },
+                    () => openProfile(l)
+                  )
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* Converted */}
+          <div>
+            <div className="flex items-center gap-2 mb-3">
+              <div className="w-6 h-6 rounded-full bg-green-500 flex items-center justify-center">
+                <Check className="w-3 h-3 text-white" />
+              </div>
+              <h2 className="text-xs uppercase tracking-wider text-green-400 font-semibold">
+                Converted — Have Org ({converted.length})
+              </h2>
+            </div>
+            {converted.length === 0 ? (
+              <div className="bg-[hsl(220,15%,15%)] border border-[hsl(220,15%,20%)] rounded-xl p-6 text-center">
+                <p className="text-[hsl(220,10%,50%)]">No converted leads found.</p>
+              </div>
+            ) : (
+              <div className="bg-[hsl(220,15%,15%)] border border-[hsl(220,15%,20%)] rounded-xl overflow-hidden">
+                {converted.map((l) =>
+                  renderLeadRow(
+                    l.id,
+                    l.full_name || "—",
+                    l.email,
+                    l.created_at,
+                    { label: "Converted", color: "bg-green-500/20 text-green-400" },
+                    () => openProfile(l)
+                  )
+                )}
+              </div>
+            )}
+          </div>
         </div>
       )}
     </div>
