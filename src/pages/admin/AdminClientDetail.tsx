@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ResponsiveDialog as Dialog, ResponsiveDialogContent as DialogContent, ResponsiveDialogHeader as DialogHeader, ResponsiveDialogTitle as DialogTitle } from "@/components/ui/responsive-dialog";
-import { Plus, ArrowLeft, MapPin, Calendar, Pencil, Loader2, Send, Phone, Mail, MessageSquare, FileText, Trash2, CreditCard, Eye, EyeOff, ShieldCheck } from "lucide-react";
+import { Plus, ArrowLeft, MapPin, Calendar, Pencil, Loader2, Send, Phone, Mail, MessageSquare, FileText, Trash2, CreditCard, Eye, EyeOff, ShieldCheck, Search } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
@@ -73,6 +73,7 @@ const AdminClientDetail = () => {
   const [showAddNote, setShowAddNote] = useState(false);
   const [noteForm, setNoteForm] = useState({ content: "", comm_type: "other", subject: "" });
   const [postingNote, setPostingNote] = useState(false);
+  const [noteSearch, setNoteSearch] = useState("");
 
   // Stripe card on file
   const [hasStripeKey, setHasStripeKey] = useState(false);
@@ -90,14 +91,11 @@ const AdminClientDetail = () => {
     const { data: c } = await supabase.from("clients").select("*").eq("id", clientId).maybeSingle();
     if (c) {
       setClient(c as unknown as Client);
-      // Mark as read if not already
       if (!(c as any).is_read) {
         await supabase.from("clients").update({ is_read: true } as any).eq("id", clientId);
       }
     }
-    // Fetch trips where this contact is the primary client
     const { data: primaryTrips } = await supabase.from("trips").select("*").eq("client_id", clientId).order("start_date", { ascending: false });
-    // Fetch trips where this contact is an associated contact via trip_clients
     const { data: linkedRows } = await supabase.from("trip_clients").select("trip_id").eq("client_id", clientId);
     const linkedTripIds = (linkedRows || []).map((r) => r.trip_id);
     let associatedTrips: any[] = [];
@@ -105,7 +103,6 @@ const AdminClientDetail = () => {
       const { data: at } = await supabase.from("trips").select("*").in("id", linkedTripIds);
       associatedTrips = at || [];
     }
-    // Merge and deduplicate
     const allTrips = [...(primaryTrips || []), ...associatedTrips];
     const seen = new Set<string>();
     const deduped = allTrips.filter((t) => { if (seen.has(t.id)) return false; seen.add(t.id); return true; });
@@ -118,7 +115,6 @@ const AdminClientDetail = () => {
   const fetchCardInfo = async (cId: string) => {
     setLoadingCard(true);
     try {
-      // Check if org has a Stripe key first
       const { data: keyData } = await supabase.from("org_stripe_keys").select("id").limit(1);
       if (!keyData || keyData.length === 0) {
         setHasStripeKey(false);
@@ -222,6 +218,7 @@ const AdminClientDetail = () => {
         <ArrowLeft className="w-4 h-4" /> Back to Contacts
       </Link>
 
+      {/* Contact Information — full width */}
       <div className="bg-background border border-border rounded-sm p-6 mb-6">
         <div className="flex items-start justify-between">
           <div>
@@ -240,7 +237,7 @@ const AdminClientDetail = () => {
           <div className="flex items-center gap-2 flex-wrap justify-end ml-auto">
             {client.email && (
               <button
-                className="w-10 h-10 rounded-full bg-blue-500 text-white flex items-center justify-center shadow-md hover:bg-blue-600 transition-colors md:w-auto md:h-auto md:rounded-md md:bg-transparent md:text-foreground md:border md:border-input md:px-3 md:py-1.5 md:shadow-none md:hover:bg-accent md:hover:text-accent-foreground md:gap-2 md:inline-flex md:text-sm md:font-medium"
+                className="w-10 h-10 rounded-full bg-primary text-primary-foreground flex items-center justify-center shadow-md hover:bg-primary/90 transition-colors md:w-auto md:h-auto md:rounded-md md:bg-transparent md:text-foreground md:border md:border-input md:px-3 md:py-1.5 md:shadow-none md:hover:bg-accent md:hover:text-accent-foreground md:gap-2 md:inline-flex md:text-sm md:font-medium"
                 onClick={() => {
                   window.open(`mailto:${client.email}`, "_blank");
                   if (window.confirm("Log this email to the contact's notes?")) {
@@ -261,7 +258,7 @@ const AdminClientDetail = () => {
             )}
             {client.phone && (
               <button
-                className="w-10 h-10 rounded-full bg-green-500 text-white flex items-center justify-center shadow-md hover:bg-green-600 transition-colors md:w-auto md:h-auto md:rounded-md md:bg-transparent md:text-foreground md:border md:border-input md:px-3 md:py-1.5 md:shadow-none md:hover:bg-accent md:hover:text-accent-foreground md:gap-2 md:inline-flex md:text-sm md:font-medium"
+                className="w-10 h-10 rounded-full bg-accent text-accent-foreground flex items-center justify-center shadow-md hover:bg-accent/90 transition-colors md:w-auto md:h-auto md:rounded-md md:bg-transparent md:text-foreground md:border md:border-input md:px-3 md:py-1.5 md:shadow-none md:hover:bg-accent md:hover:text-accent-foreground md:gap-2 md:inline-flex md:text-sm md:font-medium"
                 onClick={() => {
                   window.open(`sms:${client.phone}`, "_blank");
                   if (window.confirm("Log this text to the contact's notes?")) {
@@ -282,7 +279,7 @@ const AdminClientDetail = () => {
             )}
             {client.phone && (
               <button
-                className="w-10 h-10 rounded-full bg-emerald-600 text-white flex items-center justify-center shadow-md hover:bg-emerald-700 transition-colors md:w-auto md:h-auto md:rounded-md md:bg-transparent md:text-foreground md:border md:border-input md:px-3 md:py-1.5 md:shadow-none md:hover:bg-accent md:hover:text-accent-foreground md:gap-2 md:inline-flex md:text-sm md:font-medium"
+                className="w-10 h-10 rounded-full bg-accent text-accent-foreground flex items-center justify-center shadow-md hover:bg-accent/90 transition-colors md:w-auto md:h-auto md:rounded-md md:bg-transparent md:text-foreground md:border md:border-input md:px-3 md:py-1.5 md:shadow-none md:hover:bg-accent md:hover:text-accent-foreground md:gap-2 md:inline-flex md:text-sm md:font-medium"
                 onClick={() => {
                   window.open(`tel:${client.phone}`, "_blank");
                   if (window.confirm("Log this call to the contact's notes?")) {
@@ -302,14 +299,14 @@ const AdminClientDetail = () => {
               </button>
             )}
             <button
-              className="w-10 h-10 rounded-full bg-amber-500 text-white flex items-center justify-center shadow-md hover:bg-amber-600 transition-colors md:w-auto md:h-auto md:rounded-md md:bg-transparent md:text-foreground md:border md:border-input md:px-3 md:py-1.5 md:shadow-none md:hover:bg-accent md:hover:text-accent-foreground md:gap-2 md:inline-flex md:text-sm md:font-medium"
+              className="w-10 h-10 rounded-full bg-muted text-foreground flex items-center justify-center shadow-md hover:bg-muted/80 transition-colors md:w-auto md:h-auto md:rounded-md md:bg-transparent md:text-foreground md:border md:border-input md:px-3 md:py-1.5 md:shadow-none md:hover:bg-accent md:hover:text-accent-foreground md:gap-2 md:inline-flex md:text-sm md:font-medium"
               onClick={openEdit}
             >
               <Pencil className="w-5 h-5 md:w-4 md:h-4" />
               <span className="hidden md:inline">Edit</span>
             </button>
             <button
-              className="w-10 h-10 rounded-full bg-red-500 text-white flex items-center justify-center shadow-md hover:bg-red-600 transition-colors md:w-auto md:h-auto md:rounded-md md:bg-transparent md:text-destructive md:border md:border-input md:px-3 md:py-1.5 md:shadow-none md:hover:bg-accent md:gap-2 md:inline-flex md:text-sm md:font-medium"
+              className="w-10 h-10 rounded-full bg-destructive text-destructive-foreground flex items-center justify-center shadow-md hover:bg-destructive/90 transition-colors md:w-auto md:h-auto md:rounded-md md:bg-transparent md:text-destructive md:border md:border-input md:px-3 md:py-1.5 md:shadow-none md:hover:bg-accent md:gap-2 md:inline-flex md:text-sm md:font-medium"
               onClick={async () => {
                 if (!window.confirm("Delete this contact and all associated data? This cannot be undone.")) return;
                 await supabase.from("clients").delete().eq("id", clientId!);
@@ -322,40 +319,9 @@ const AdminClientDetail = () => {
             </button>
           </div>
         </div>
-
       </div>
 
-      {/* Portal Access Toggle */}
-      <div className="bg-background border border-border rounded-sm p-6 mb-6">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-full bg-accent/10 flex items-center justify-center">
-              <ShieldCheck className="w-4 h-4 text-accent" />
-            </div>
-            <div>
-              <h2 className="text-sm font-sans font-semibold text-foreground">Client Portal Access</h2>
-              <p className="text-xs text-muted-foreground">Allow this contact to log in and view their events.</p>
-            </div>
-          </div>
-          <Switch
-            checked={(client as any).has_portal_access ?? false}
-            onCheckedChange={async (checked) => {
-              const { error } = await supabase
-                .from("clients")
-                .update({ has_portal_access: checked } as any)
-                .eq("id", clientId!);
-              if (error) {
-                toast.error("Failed to update portal access");
-              } else {
-                toast.success(checked ? "Portal access granted" : "Portal access revoked");
-                fetchData();
-              }
-            }}
-          />
-        </div>
-      </div>
-
-      {/* Notes / Communication Log */}
+      {/* Notes / Communication Log — full width, second */}
       <div className="bg-background border border-border rounded-sm p-6 mb-6">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-lg font-serif font-medium text-foreground flex items-center gap-2">
@@ -370,6 +336,19 @@ const AdminClientDetail = () => {
             <Plus className="w-4 h-4" /> Add Note
           </Button>
         </div>
+
+        {/* Search */}
+        {notes.length > 0 && (
+          <div className="relative mb-4">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <Input
+              placeholder="Search notes…"
+              value={noteSearch}
+              onChange={(e) => setNoteSearch(e.target.value)}
+              className="pl-9 h-9"
+            />
+          </div>
+        )}
 
         {/* Add note form */}
         {showAddNote && (
@@ -407,135 +386,235 @@ const AdminClientDetail = () => {
           </div>
         )}
 
-        {notes.length === 0 && !showAddNote ? (
-          <p className="text-muted-foreground text-sm">No notes yet.</p>
-        ) : (
-          <div className="space-y-2">
-            {notes.map((n) => {
-              const typeInfo = COMM_TYPES.find(t => t.value === n.comm_type) || COMM_TYPES[3];
-              const Icon = typeInfo.icon;
-              return (
-                <div key={n.id} className="bg-muted rounded-sm px-4 py-3 group">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex items-start gap-3 min-w-0">
-                      <Icon className="w-4 h-4 text-muted-foreground mt-0.5 shrink-0" />
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <span className="text-xs font-semibold tracking-wide uppercase text-muted-foreground">{typeInfo.label}</span>
-                          {n.subject && <span className="text-sm font-medium text-foreground">— {n.subject}</span>}
+        {(() => {
+          const q = noteSearch.toLowerCase().trim();
+          const filtered = q ? notes.filter(n =>
+            n.content.toLowerCase().includes(q) ||
+            (n.subject && n.subject.toLowerCase().includes(q)) ||
+            n.comm_type.toLowerCase().includes(q)
+          ) : notes;
+
+          if (filtered.length === 0 && !showAddNote) {
+            return <p className="text-muted-foreground text-sm">{q ? "No notes match your search." : "No notes yet."}</p>;
+          }
+          return (
+            <div className="space-y-2">
+              {filtered.map((n) => {
+                const typeInfo = COMM_TYPES.find(t => t.value === n.comm_type) || COMM_TYPES[3];
+                const Icon = typeInfo.icon;
+                return (
+                  <div key={n.id} className="bg-muted rounded-sm px-4 py-3 group">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-start gap-3 min-w-0">
+                        <Icon className="w-4 h-4 text-muted-foreground mt-0.5 shrink-0" />
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="text-xs font-semibold tracking-wide uppercase text-muted-foreground">{typeInfo.label}</span>
+                            {n.subject && <span className="text-sm font-medium text-foreground">— {n.subject}</span>}
+                          </div>
+                          <p className="text-sm text-foreground mt-1 whitespace-pre-wrap">{n.content}</p>
+                          <p className="text-xs text-muted-foreground mt-1">
+                            {new Date(n.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" })}
+                          </p>
                         </div>
-                        <p className="text-sm text-foreground mt-1 whitespace-pre-wrap">{n.content}</p>
-                        <p className="text-xs text-muted-foreground mt-1">
-                          {new Date(n.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" })}
-                        </p>
                       </div>
+                      <button onClick={() => deleteNote(n.id)} className="opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-destructive transition-all">
+                        <Trash2 className="w-4 h-4" />
+                      </button>
                     </div>
-                    <button onClick={() => deleteNote(n.id)} className="opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-destructive transition-all">
-                      <Trash2 className="w-4 h-4" />
-                    </button>
                   </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
+                );
+              })}
+            </div>
+          );
+        })()}
       </div>
 
-      {/* Stripe Card on File — only show if org has Stripe key */}
-      {hasStripeKey && (
-        <div className="bg-background border border-border rounded-sm p-6 mb-6">
-          <h2 className="text-sm font-sans font-semibold tracking-widest uppercase text-foreground flex items-center gap-2 mb-3">
-            <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-accent/10"><CreditCard className="w-4 h-4 text-accent" /></span> Card on File
-          </h2>
-          {loadingCard ? (
-            <p className="text-sm text-muted-foreground flex items-center gap-2"><Loader2 className="w-3 h-3 animate-spin" /> Checking...</p>
-          ) : cardInfo?.has_card ? (
+      {/* 2-column grid for remaining sections */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+        {/* Portal Access Toggle */}
+        <div className="bg-background border border-border rounded-sm p-6">
+          <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <span className="text-sm font-mono bg-muted px-3 py-1.5 rounded-sm text-foreground">
-                {cardInfo.brand?.toUpperCase()} •••• {cardInfo.last4}
-                {cardInfo.exp_month && ` — ${cardInfo.exp_month}/${cardInfo.exp_year}`}
-              </span>
-              <Button variant="outline" size="sm" onClick={handleSaveCard} disabled={loadingCard}>
-                Update Card
+              <div className="w-8 h-8 rounded-full bg-accent/10 flex items-center justify-center">
+                <ShieldCheck className="w-4 h-4 text-accent" />
+              </div>
+              <div>
+                <h2 className="text-sm font-sans font-semibold text-foreground">Client Portal Access</h2>
+                <p className="text-xs text-muted-foreground">Allow this contact to log in and view their events.</p>
+              </div>
+            </div>
+            <Switch
+              checked={(client as any).has_portal_access ?? false}
+              onCheckedChange={async (checked) => {
+                const { error } = await supabase
+                  .from("clients")
+                  .update({ has_portal_access: checked } as any)
+                  .eq("id", clientId!);
+                if (error) {
+                  toast.error("Failed to update portal access");
+                } else {
+                  toast.success(checked ? "Portal access granted" : "Portal access revoked");
+                  fetchData();
+                }
+              }}
+            />
+          </div>
+        </div>
+
+        {/* Stripe Card on File */}
+        {hasStripeKey && (
+          <div className="bg-background border border-border rounded-sm p-6">
+            <h2 className="text-sm font-sans font-semibold tracking-widest uppercase text-foreground flex items-center gap-2 mb-3">
+              <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-accent/10"><CreditCard className="w-4 h-4 text-accent" /></span> Card on File
+            </h2>
+            {loadingCard ? (
+              <p className="text-sm text-muted-foreground flex items-center gap-2"><Loader2 className="w-3 h-3 animate-spin" /> Checking...</p>
+            ) : cardInfo?.has_card ? (
+              <div className="flex items-center gap-3">
+                <span className="text-sm font-mono bg-muted px-3 py-1.5 rounded-sm text-foreground">
+                  {cardInfo.brand?.toUpperCase()} •••• {cardInfo.last4}
+                  {cardInfo.exp_month && ` — ${cardInfo.exp_month}/${cardInfo.exp_year}`}
+                </span>
+                <Button variant="outline" size="sm" onClick={handleSaveCard} disabled={loadingCard}>
+                  Update Card
+                </Button>
+              </div>
+            ) : (
+              <div className="flex items-center gap-3">
+                <p className="text-sm text-muted-foreground">No card saved for this contact.</p>
+                <Button size="sm" onClick={handleSaveCard} disabled={loadingCard} className="gap-2">
+                  <CreditCard className="w-3.5 h-3.5" /> Save Card
+                </Button>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Manual Card (Vendor Bookings) */}
+        <div className="bg-background border border-border rounded-sm p-6">
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-sm font-sans font-semibold tracking-widest uppercase text-foreground flex items-center gap-2">
+              <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-accent/10"><CreditCard className="w-4 h-4 text-accent" /></span> Contact Card (Vendor Bookings)
+            </h2>
+            <div className="flex gap-2">
+              {(client as any)?.card_number_encrypted && (
+                <>
+                  <Button variant="outline" size="sm" onClick={() => setShowManualCardNumbers(!showManualCardNumbers)} className="gap-2">
+                    {showManualCardNumbers ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    {showManualCardNumbers ? "Hide" : "Show"}
+                  </Button>
+                  <Button variant="outline" size="sm" className="gap-2 text-destructive hover:text-destructive" onClick={async () => {
+                    await supabase.from("clients").update({
+                      card_holder_name: null,
+                      card_number_encrypted: null,
+                      card_expiry: null,
+                      card_cvv_encrypted: null,
+                    } as any).eq("id", clientId!);
+                    toast.success("Card details deleted");
+                    fetchData();
+                  }}>
+                    <Trash2 className="w-4 h-4" /> Delete
+                  </Button>
+                </>
+              )}
+              <Button variant="outline" size="sm" onClick={() => {
+                setManualCardForm({
+                  card_holder_name: (client as any)?.card_holder_name || "",
+                  card_number: (client as any)?.card_number_encrypted || "",
+                  card_expiry: (client as any)?.card_expiry || "",
+                  card_cvv: (client as any)?.card_cvv_encrypted || "",
+                });
+                setShowManualCard(true);
+              }} className="gap-2">
+                <Pencil className="w-4 h-4" /> {(client as any)?.card_number_encrypted ? "Edit" : "Add Card"}
               </Button>
             </div>
+          </div>
+
+          {(client as any)?.card_number_encrypted ? (
+            <div className="grid grid-cols-2 gap-4 text-sm font-sans">
+              <div>
+                <p className="text-xs text-muted-foreground mb-1">Cardholder</p>
+                <p className="text-foreground font-medium">{(client as any)?.card_holder_name || "—"}</p>
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground mb-1">Card Number</p>
+                <p className="text-foreground font-mono font-medium">
+                  {showManualCardNumbers ? (client as any)?.card_number_encrypted : `•••• •••• •••• ${(client as any)?.card_number_encrypted?.slice(-4)}`}
+                </p>
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground mb-1">Expiry</p>
+                <p className="text-foreground font-medium">{showManualCardNumbers ? ((client as any)?.card_expiry || "—") : "••/••"}</p>
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground mb-1">CVV</p>
+                <p className="text-foreground font-mono font-medium">{showManualCardNumbers ? ((client as any)?.card_cvv_encrypted || "—") : "•••"}</p>
+              </div>
+            </div>
           ) : (
-            <div className="flex items-center gap-3">
-              <p className="text-sm text-muted-foreground">No card saved for this contact.</p>
-              <Button size="sm" onClick={handleSaveCard} disabled={loadingCard} className="gap-2">
-                <CreditCard className="w-3.5 h-3.5" /> Save Card
-              </Button>
+            <p className="text-muted-foreground text-sm">No card saved for vendor bookings.</p>
+          )}
+        </div>
+
+        {/* Payments Section */}
+        <div className="bg-background border border-border rounded-sm p-6">
+          <ClientPayments clientId={clientId!} />
+        </div>
+
+        {/* Events */}
+        <div className="bg-background border border-border rounded-sm p-6">
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-lg font-serif font-medium text-foreground flex items-center gap-2">
+              <MapPin className="w-5 h-5" /> Events
+              {trips.length > 0 && (
+                <span className="bg-muted text-muted-foreground text-xs font-semibold px-2 py-0.5 rounded-full">
+                  {trips.length}
+                </span>
+              )}
+            </h2>
+            <Button size="sm" onClick={() => setShowAddTrip(true)} className="gap-2">
+              <Plus className="w-4 h-4" /> New Event
+            </Button>
+          </div>
+
+          {trips.length === 0 ? (
+            <p className="text-muted-foreground text-sm">No events yet.</p>
+          ) : (
+            <div className="grid gap-3">
+              {trips.map((trip) => (
+                <Link
+                  key={trip.id}
+                  to={`/admin/events/${trip.id}`}
+                  className="bg-muted/40 border border-border rounded-sm p-4 hover:border-accent transition-colors block"
+                >
+                  <div className="flex items-start justify-between">
+                    <div>
+                      <h3 className="font-sans font-medium text-foreground">{trip.name}</h3>
+                      {trip.destination && (
+                        <p className="text-sm text-muted-foreground flex items-center gap-1 mt-1">
+                          <MapPin className="w-3 h-3" /> {trip.destination}
+                        </p>
+                      )}
+                      {trip.start_date && (
+                        <p className="text-sm text-muted-foreground flex items-center gap-1 mt-0.5">
+                          <Calendar className="w-3 h-3" /> {trip.start_date}{trip.end_date ? ` — ${trip.end_date}` : ""}
+                        </p>
+                      )}
+                    </div>
+                    <span className="text-xs font-sans font-semibold tracking-widest uppercase px-3 py-1 bg-background rounded-full text-muted-foreground">
+                      {trip.status}
+                    </span>
+                  </div>
+                </Link>
+              ))}
             </div>
           )}
         </div>
-      )}
-
-      {/* Manual Card (Vendor Bookings) — stored on client */}
-      <div className="bg-background border border-border rounded-sm p-6 mb-6">
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-sm font-sans font-semibold tracking-widest uppercase text-foreground flex items-center gap-2">
-            <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-accent/10"><CreditCard className="w-4 h-4 text-accent" /></span> Contact Card (Vendor Bookings)
-          </h2>
-          <div className="flex gap-2">
-            {(client as any)?.card_number_encrypted && (
-              <>
-                <Button variant="outline" size="sm" onClick={() => setShowManualCardNumbers(!showManualCardNumbers)} className="gap-2">
-                  {showManualCardNumbers ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  {showManualCardNumbers ? "Hide" : "Show"}
-                </Button>
-                <Button variant="outline" size="sm" className="gap-2 text-destructive hover:text-destructive" onClick={async () => {
-                  await supabase.from("clients").update({
-                    card_holder_name: null,
-                    card_number_encrypted: null,
-                    card_expiry: null,
-                    card_cvv_encrypted: null,
-                  } as any).eq("id", clientId!);
-                  toast.success("Card details deleted");
-                  fetchData();
-                }}>
-                  <Trash2 className="w-4 h-4" /> Delete
-                </Button>
-              </>
-            )}
-            <Button variant="outline" size="sm" onClick={() => {
-              setManualCardForm({
-                card_holder_name: (client as any)?.card_holder_name || "",
-                card_number: (client as any)?.card_number_encrypted || "",
-                card_expiry: (client as any)?.card_expiry || "",
-                card_cvv: (client as any)?.card_cvv_encrypted || "",
-              });
-              setShowManualCard(true);
-            }} className="gap-2">
-              <Pencil className="w-4 h-4" /> {(client as any)?.card_number_encrypted ? "Edit" : "Add Card"}
-            </Button>
-          </div>
-        </div>
-
-        {(client as any)?.card_number_encrypted ? (
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm font-sans">
-            <div>
-              <p className="text-xs text-muted-foreground mb-1">Cardholder</p>
-              <p className="text-foreground font-medium">{(client as any)?.card_holder_name || "—"}</p>
-            </div>
-            <div>
-              <p className="text-xs text-muted-foreground mb-1">Card Number</p>
-              <p className="text-foreground font-mono font-medium">
-                {showManualCardNumbers ? (client as any)?.card_number_encrypted : `•••• •••• •••• ${(client as any)?.card_number_encrypted?.slice(-4)}`}
-              </p>
-            </div>
-            <div>
-              <p className="text-xs text-muted-foreground mb-1">Expiry</p>
-              <p className="text-foreground font-medium">{showManualCardNumbers ? ((client as any)?.card_expiry || "—") : "••/••"}</p>
-            </div>
-            <div>
-              <p className="text-xs text-muted-foreground mb-1">CVV</p>
-              <p className="text-foreground font-mono font-medium">{showManualCardNumbers ? ((client as any)?.card_cvv_encrypted || "—") : "•••"}</p>
-            </div>
-          </div>
-        ) : (
-          <p className="text-muted-foreground text-sm">No card saved for vendor bookings.</p>
-        )}
       </div>
+
+      <AddTripDialog open={showAddTrip} onOpenChange={setShowAddTrip} clientId={clientId!} onCreated={fetchData} />
 
       {/* Edit Manual Card Dialog */}
       <Dialog open={showManualCard} onOpenChange={setShowManualCard}>
@@ -572,60 +651,6 @@ const AdminClientDetail = () => {
           </form>
         </DialogContent>
       </Dialog>
-
-      {/* Payments Section */}
-      <ClientPayments clientId={clientId!} />
-
-      <div className="bg-background border border-border rounded-sm p-6 mb-6">
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-lg font-serif font-medium text-foreground flex items-center gap-2">
-            <MapPin className="w-5 h-5" /> Events
-            {trips.length > 0 && (
-              <span className="bg-muted text-muted-foreground text-xs font-semibold px-2 py-0.5 rounded-full">
-                {trips.length}
-              </span>
-            )}
-          </h2>
-          <Button size="sm" onClick={() => setShowAddTrip(true)} className="gap-2">
-            <Plus className="w-4 h-4" /> New Event
-          </Button>
-        </div>
-
-        {trips.length === 0 ? (
-          <p className="text-muted-foreground text-sm">No events yet.</p>
-        ) : (
-          <div className="grid gap-3">
-            {trips.map((trip) => (
-              <Link
-                key={trip.id}
-                to={`/admin/events/${trip.id}`}
-                className="bg-muted/40 border border-border rounded-sm p-4 hover:border-accent transition-colors block"
-              >
-                <div className="flex items-start justify-between">
-                  <div>
-                    <h3 className="font-sans font-medium text-foreground">{trip.name}</h3>
-                    {trip.destination && (
-                      <p className="text-sm text-muted-foreground flex items-center gap-1 mt-1">
-                        <MapPin className="w-3 h-3" /> {trip.destination}
-                      </p>
-                    )}
-                    {trip.start_date && (
-                      <p className="text-sm text-muted-foreground flex items-center gap-1 mt-0.5">
-                        <Calendar className="w-3 h-3" /> {trip.start_date}{trip.end_date ? ` — ${trip.end_date}` : ""}
-                      </p>
-                    )}
-                  </div>
-                  <span className="text-xs font-sans font-semibold tracking-widest uppercase px-3 py-1 bg-background rounded-full text-muted-foreground">
-                    {trip.status}
-                  </span>
-                </div>
-              </Link>
-            ))}
-          </div>
-        )}
-      </div>
-
-      <AddTripDialog open={showAddTrip} onOpenChange={setShowAddTrip} clientId={clientId!} onCreated={fetchData} />
 
       {/* Edit Client Dialog */}
       <Dialog open={showEdit} onOpenChange={setShowEdit}>
