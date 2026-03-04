@@ -119,7 +119,7 @@ const BugReportButton = () => {
       {/* Floating button */}
       <button
         onClick={handleOpen}
-        className="fixed bottom-6 left-6 z-50 hidden lg:flex items-center gap-2 px-4 py-2.5 rounded-full bg-primary text-primary-foreground shadow-lg hover:bg-primary/90 transition-all text-sm font-sans font-medium group"
+        className="fixed bottom-6 right-6 z-50 hidden lg:flex items-center gap-2 px-4 py-2.5 rounded-full bg-primary text-primary-foreground shadow-lg hover:bg-primary/90 transition-all text-sm font-sans font-medium group"
         title="Report a bug or request a feature"
       >
         <Bug className="w-4 h-4" />
