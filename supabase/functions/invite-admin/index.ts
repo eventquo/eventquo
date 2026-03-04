@@ -177,7 +177,7 @@ Deno.serve(async (req) => {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          from: "EventQuo <onboarding@resend.dev>",
+          from: "EventQuo <notifications@eventquo.com>",
           to: [email.toLowerCase()],
           subject: `You've been invited to join ${org?.name || "a team"} as ${role === "staff" ? "a staff member" : "an admin"}`,
           html: emailHtml,

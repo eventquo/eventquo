@@ -141,7 +141,7 @@ serve(async (req) => {
               "Content-Type": "application/json",
             },
             body: JSON.stringify({
-              from: "EventQuo <onboarding@resend.dev>",
+              from: "EventQuo <notifications@eventquo.com>",
               to: notifyEmails,
               subject: is50OffSubscriber ? `🎟️ 50% Off Subscriber: ${clientName}` : `New lead: ${clientName}`,
               html: emailHtml,

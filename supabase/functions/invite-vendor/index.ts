@@ -177,7 +177,7 @@ async function sendNotificationEmail(resendKey: string, email: string, vendorNam
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      from: "EventQuo <onboarding@resend.dev>",
+      from: "EventQuo <notifications@eventquo.com>",
       to: [email],
       subject: `You've been assigned to ${tripName}`,
       html: buildNotificationEmail(vendorName, tripName),
@@ -193,7 +193,7 @@ async function sendInviteEmail(resendKey: string, email: string, vendorName: str
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      from: "EventQuo <onboarding@resend.dev>",
+      from: "EventQuo <notifications@eventquo.com>",
       to: [email],
       subject: `You've been assigned to ${tripName} — Set up your Vendor Portal`,
       html: buildInviteEmail(vendorName, tripName, actionLink),

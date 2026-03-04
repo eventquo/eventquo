@@ -179,7 +179,7 @@ serve(async (req) => {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          from: "EventQuo <onboarding@resend.dev>",
+          from: "EventQuo <notifications@eventquo.com>",
           to: [client.email],
           subject: `New Invoice: ${formattedAmount} — EventQuo`,
           html: emailHtml,

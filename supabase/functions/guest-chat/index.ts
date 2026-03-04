@@ -117,7 +117,7 @@ async function notifyAdmins(
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        from: "EventQuo <onboarding@resend.dev>",
+        from: "EventQuo <notifications@eventquo.com>",
         to: adminEmails,
         subject: `New chat message from ${clientName}`,
         html: emailHtml,
