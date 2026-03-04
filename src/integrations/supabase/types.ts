@@ -1066,6 +1066,39 @@ export type Database = {
           },
         ]
       }
+      system_memos: {
+        Row: {
+          body: string | null
+          created_at: string
+          created_by: string
+          expires_at: string | null
+          id: string
+          is_active: boolean
+          priority: string
+          title: string
+        }
+        Insert: {
+          body?: string | null
+          created_at?: string
+          created_by: string
+          expires_at?: string | null
+          id?: string
+          is_active?: boolean
+          priority?: string
+          title: string
+        }
+        Update: {
+          body?: string | null
+          created_at?: string
+          created_by?: string
+          expires_at?: string | null
+          id?: string
+          is_active?: boolean
+          priority?: string
+          title?: string
+        }
+        Relationships: []
+      }
       trip_clients: {
         Row: {
           client_id: string

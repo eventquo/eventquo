@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Users, CalendarCheck, Building2, CreditCard, ArrowRight, Calendar, TrendingUp, Clock, DollarSign } from "lucide-react";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
 import UsageLimits from "@/components/admin/UsageLimits";
+import SystemMemoBanner from "@/components/admin/SystemMemoBanner";
 
 interface MonthlyEarning { month: string; amount: number; }
 
@@ -102,6 +103,8 @@ const AdminDashboard = () => {
   return (
     <div>
       <h1 className="text-2xl font-serif font-medium text-foreground mb-6">Welcome Back</h1>
+
+      <SystemMemoBanner />
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
         {statCards.map((s) => (
