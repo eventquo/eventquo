@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ResponsiveDialog as Dialog, ResponsiveDialogContent as DialogContent, ResponsiveDialogHeader as DialogHeader, ResponsiveDialogTitle as DialogTitle } from "@/components/ui/responsive-dialog";
-import { Plus, ArrowLeft, MapPin, Calendar, Pencil, Loader2, Send, Phone, Mail, MessageSquare, FileText, Trash2, CreditCard, Eye, EyeOff, ShieldCheck, Search } from "lucide-react";
+import { Plus, ArrowLeft, MapPin, Calendar, Pencil, Loader2, Send, Phone, Mail, MessageSquare, FileText, Trash2, CreditCard, Eye, EyeOff, ShieldCheck, Search, Paperclip, X, BookTemplate } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
@@ -55,6 +55,8 @@ interface ClientNote {
   user_id: string;
   comm_type: string;
   subject: string | null;
+  file_name: string | null;
+  file_url: string | null;
 }
 
 const AdminClientDetail = () => {
@@ -80,6 +82,13 @@ const AdminClientDetail = () => {
   const [composeSubject, setComposeSubject] = useState("");
   const [composeBody, setComposeBody] = useState("");
   const [composeSending, setComposeSending] = useState(false);
+  const [composeFile, setComposeFile] = useState<File | null>(null);
+  const [uploadingFile, setUploadingFile] = useState(false);
+
+  // Message templates
+  interface MsgTemplate { id: string; name: string; body: string; }
+  const [msgTemplates, setMsgTemplates] = useState<MsgTemplate[]>([]);
+  const [showTemplates, setShowTemplates] = useState(false);
 
   // Stripe card on file
   const [hasStripeKey, setHasStripeKey] = useState(false);
@@ -214,15 +223,43 @@ const AdminClientDetail = () => {
     }
   };
 
-  const openCompose = (mode: "email" | "sms") => {
+  const openCompose = async (mode: "email" | "sms") => {
     setComposeMode(mode);
     setComposeSubject("");
     setComposeBody("");
+    setComposeFile(null);
+    setShowTemplates(false);
+    // Fetch message templates
+    const { data } = await (supabase.from("message_templates" as any).select("id, name, body").order("name") as any);
+    setMsgTemplates((data as MsgTemplate[]) || []);
+  };
+
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      if (file.size > 10 * 1024 * 1024) { toast.error("File must be under 10MB"); return; }
+      setComposeFile(file);
+    }
   };
 
   const handleComposeSend = async () => {
     if (!client || !user || !clientId) return;
     setComposeSending(true);
+
+    // Upload file if present
+    let fileUrl: string | null = null;
+    let fileName: string | null = null;
+    if (composeFile) {
+      setUploadingFile(true);
+      const ext = composeFile.name.split(".").pop();
+      const path = `${clientId}/${Date.now()}.${ext}`;
+      const { error: uploadErr } = await supabase.storage.from("comm-attachments").upload(path, composeFile);
+      if (uploadErr) { toast.error("File upload failed"); setUploadingFile(false); setComposeSending(false); return; }
+      const { data: urlData } = supabase.storage.from("comm-attachments").getPublicUrl(path);
+      fileUrl = urlData.publicUrl;
+      fileName = composeFile.name;
+      setUploadingFile(false);
+    }
 
     if (composeMode === "email" && client.email) {
       const mailto = `mailto:${client.email}?subject=${encodeURIComponent(composeSubject)}&body=${encodeURIComponent(composeBody)}`;
@@ -237,13 +274,15 @@ const AdminClientDetail = () => {
       ? `${composeSubject ? `Subject: ${composeSubject}\n\n` : ""}${composeBody}`
       : composeBody;
 
-    if (noteContent.trim()) {
+    if (noteContent.trim() || fileUrl) {
       await supabase.from("client_comments").insert({
         client_id: clientId,
         user_id: user.id,
-        content: noteContent.trim(),
+        content: noteContent.trim() || (fileName ? `Attached: ${fileName}` : ""),
         comm_type: (composeMode === "email" ? "email" : "text") as any,
         subject: composeMode === "email" ? (composeSubject.trim() || null) : null,
+        file_name: fileName,
+        file_url: fileUrl,
       } as any);
       fetchData();
     }
@@ -251,6 +290,11 @@ const AdminClientDetail = () => {
     setComposeSending(false);
     setComposeMode(null);
     toast.success(`${composeMode === "email" ? "Email" : "SMS"} opened & logged as note`);
+  };
+
+  const applyTemplate = (tpl: MsgTemplate) => {
+    setComposeBody(tpl.body);
+    setShowTemplates(false);
   };
 
   const typeLabel = CLIENT_TYPES.find(t => t.value === client?.client_type)?.label || client?.client_type;
@@ -363,6 +407,34 @@ const AdminClientDetail = () => {
                 </span>
               </div>
 
+              {/* Template picker */}
+              {msgTemplates.length > 0 && (
+                <div>
+                  <button
+                    type="button"
+                    onClick={() => setShowTemplates(!showTemplates)}
+                    className="text-xs text-primary hover:text-primary/80 flex items-center gap-1.5 font-medium transition-colors"
+                  >
+                    <FileText className="w-3 h-3" /> Use a Template
+                  </button>
+                  {showTemplates && (
+                    <div className="mt-2 border border-border rounded-md max-h-40 overflow-y-auto bg-muted/30">
+                      {msgTemplates.map((tpl) => (
+                        <button
+                          key={tpl.id}
+                          type="button"
+                          onClick={() => applyTemplate(tpl)}
+                          className="w-full text-left px-3 py-2 text-sm hover:bg-accent transition-colors border-b border-border last:border-0"
+                        >
+                          <span className="font-medium text-foreground">{tpl.name}</span>
+                          <span className="block text-xs text-muted-foreground line-clamp-1 mt-0.5">{tpl.body}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+
               {composeMode === "email" && (
                 <Input
                   placeholder="Subject"
@@ -378,9 +450,29 @@ const AdminClientDetail = () => {
                 rows={composeMode === "email" ? 8 : 4}
               />
 
+              {/* File attachment */}
+              <div>
+                {composeFile ? (
+                  <div className="flex items-center gap-2 bg-muted/50 border border-border rounded-md px-3 py-2">
+                    <Paperclip className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+                    <span className="text-sm text-foreground truncate flex-1">{composeFile.name}</span>
+                    <span className="text-[10px] text-muted-foreground shrink-0">{(composeFile.size / 1024).toFixed(0)} KB</span>
+                    <button onClick={() => setComposeFile(null)} className="text-muted-foreground hover:text-destructive shrink-0">
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                ) : (
+                  <label className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1.5 cursor-pointer transition-colors">
+                    <Paperclip className="w-3 h-3" /> Attach a file
+                    <input type="file" className="hidden" onChange={handleFileSelect} />
+                  </label>
+                )}
+              </div>
+
               <p className="text-[10px] text-muted-foreground flex items-center gap-1.5">
                 <FileText className="w-3 h-3" />
-                A copy of this message will be saved as a note for your records.
+                A copy of this message{composeFile ? " and attachment" : ""} will be saved as a note for your records.
+                {composeFile && composeMode === "email" && " You'll need to manually attach the file in your email client."}
               </p>
             </div>
 
@@ -388,7 +480,7 @@ const AdminClientDetail = () => {
               <Button variant="ghost" onClick={() => setComposeMode(null)}>Cancel</Button>
               <Button
                 onClick={handleComposeSend}
-                disabled={composeSending || !composeBody.trim()}
+                disabled={composeSending || (!composeBody.trim() && !composeFile)}
                 className="gap-2"
               >
                 {composeSending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
@@ -491,6 +583,11 @@ const AdminClientDetail = () => {
                             {n.subject && <span className="text-sm font-medium text-foreground">— {n.subject}</span>}
                           </div>
                           <p className="text-sm text-foreground mt-1 whitespace-pre-wrap">{n.content}</p>
+                          {n.file_name && n.file_url && (
+                            <a href={n.file_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 mt-1.5 text-xs text-primary hover:text-primary/80 transition-colors">
+                              <Paperclip className="w-3 h-3" /> {n.file_name}
+                            </a>
+                          )}
                           <p className="text-xs text-muted-foreground mt-1">
                             {new Date(n.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" })}
                           </p>

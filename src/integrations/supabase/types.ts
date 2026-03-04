@@ -251,6 +251,8 @@ export type Database = {
           comm_type: Database["public"]["Enums"]["comm_type"]
           content: string
           created_at: string
+          file_name: string | null
+          file_url: string | null
           id: string
           subject: string | null
           user_id: string
@@ -260,6 +262,8 @@ export type Database = {
           comm_type?: Database["public"]["Enums"]["comm_type"]
           content: string
           created_at?: string
+          file_name?: string | null
+          file_url?: string | null
           id?: string
           subject?: string | null
           user_id: string
@@ -269,6 +273,8 @@ export type Database = {
           comm_type?: Database["public"]["Enums"]["comm_type"]
           content?: string
           created_at?: string
+          file_name?: string | null
+          file_url?: string | null
           id?: string
           subject?: string | null
           user_id?: string
@@ -730,6 +736,44 @@ export type Database = {
             columns: ["vendor_id"]
             isOneToOne: false
             referencedRelation: "vendors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      message_templates: {
+        Row: {
+          body: string
+          channel: string
+          created_at: string
+          id: string
+          name: string
+          org_id: string | null
+          updated_at: string
+        }
+        Insert: {
+          body?: string
+          channel?: string
+          created_at?: string
+          id?: string
+          name: string
+          org_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          body?: string
+          channel?: string
+          created_at?: string
+          id?: string
+          name?: string
+          org_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "message_templates_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
             referencedColumns: ["id"]
           },
         ]
