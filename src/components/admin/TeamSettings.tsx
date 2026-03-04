@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Loader2, Send, Trash2, UserPlus, Shield, Clock, Users } from "lucide-react";
+import { Loader2, Send, Trash2, UserPlus, Shield, Clock, Users, RotateCw } from "lucide-react";
 
 interface AdminInvite {
   id: string;
@@ -107,6 +107,20 @@ const TeamSettings = () => {
     await supabase.from("admin_invites").delete().eq("id", id);
     toast.success("Invite cancelled");
     fetchData();
+  };
+
+  const resendInvite = async (invite: AdminInvite) => {
+    setSending(true);
+    try {
+      const { error } = await supabase.functions.invoke("invite-admin", {
+        body: { email: invite.email, invite_role: invite.invite_role },
+      });
+      if (error) throw error;
+      toast.success(`Invite resent to ${invite.email}`);
+    } catch (err: any) {
+      toast.error(err.message || "Failed to resend invite");
+    }
+    setSending(false);
   };
 
   if (loading) {
@@ -230,12 +244,23 @@ const TeamSettings = () => {
                       </p>
                     </div>
                   </div>
-                  <button
-                    onClick={() => cancelInvite(invite.id)}
-                    className="opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-destructive transition-all"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
+                  <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-all">
+                    <button
+                      onClick={() => resendInvite(invite)}
+                      disabled={sending}
+                      className="text-muted-foreground hover:text-primary transition-colors p-1"
+                      title="Resend invite"
+                    >
+                      <RotateCw className="w-4 h-4" />
+                    </button>
+                    <button
+                      onClick={() => cancelInvite(invite.id)}
+                      className="text-muted-foreground hover:text-destructive transition-colors p-1"
+                      title="Cancel invite"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
                 </div>
               ))}
           </div>
