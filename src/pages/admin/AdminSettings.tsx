@@ -8,6 +8,7 @@ import FeeSettings from "@/components/admin/FeeSettings";
 import CompanySettings from "@/components/admin/CompanySettings";
 import TeamSettings from "@/components/admin/TeamSettings";
 import AgreementTemplatesSettings from "@/components/admin/AgreementTemplatesSettings";
+import UpgradeGate from "@/components/admin/UpgradeGate";
 
 interface SettingsSection {
   id: string;
@@ -15,15 +16,16 @@ interface SettingsSection {
   description: string;
   icon: React.ElementType;
   component: React.ComponentType;
+  minTier?: string;
 }
 
 const sections: SettingsSection[] = [
-  { id: "company", label: "Company", description: "Business name, logo, branding & contact info", icon: Building2, component: CompanySettings },
-  { id: "team", label: "Team", description: "Invite and manage team members", icon: Users, component: TeamSettings },
+  { id: "company", label: "Company", description: "Business name, logo, branding & contact info", icon: Building2, component: CompanySettings, minTier: "package_three" },
+  { id: "team", label: "Team", description: "Invite and manage team members", icon: Users, component: TeamSettings, minTier: "package_two" },
   { id: "profile", label: "Profile", description: "Your personal account details", icon: UserCog, component: AdminProfile },
-  { id: "fees", label: "Fees", description: "Tax rate and management fee percentages", icon: Percent, component: FeeSettings },
-  { id: "invoices", label: "Invoice Items", description: "Default line items for client invoices", icon: FileText, component: InvoiceLineItemsSettings },
-  { id: "stripe", label: "Stripe Integration", description: "Connect and manage your Stripe account", icon: Key, component: AdminStripeIntegration },
+  { id: "fees", label: "Fees", description: "Tax rate and management fee percentages", icon: Percent, component: FeeSettings, minTier: "package_two" },
+  { id: "invoices", label: "Invoice Items", description: "Default line items for client invoices", icon: FileText, component: InvoiceLineItemsSettings, minTier: "package_two" },
+  { id: "stripe", label: "Stripe Integration", description: "Connect and manage your Stripe account", icon: Key, component: AdminStripeIntegration, minTier: "package_two" },
   { id: "agreements", label: "Agreements", description: "Templates for client contracts & agreements", icon: ScrollText, component: AgreementTemplatesSettings },
 ];
 
@@ -34,6 +36,13 @@ const AdminSettings = () => {
 
   if (active) {
     const ActiveComponent = active.component;
+    const content = active.minTier ? (
+      <UpgradeGate minTier={active.minTier} featureName={active.label}>
+        <ActiveComponent />
+      </UpgradeGate>
+    ) : (
+      <ActiveComponent />
+    );
     return (
       <div className="max-w-4xl">
         <Button
@@ -45,7 +54,7 @@ const AdminSettings = () => {
           <ChevronLeft className="w-4 h-4" />
           Back to Settings
         </Button>
-        <ActiveComponent />
+        {content}
       </div>
     );
   }

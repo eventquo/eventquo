@@ -1,11 +1,11 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/hooks/useAuth";
+import { useAuth, PLAN_TIERS } from "@/hooks/useAuth";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Loader2, Send, Trash2, UserPlus, Shield, Clock, Users, RotateCw } from "lucide-react";
+import { Loader2, Send, Trash2, UserPlus, Shield, Clock, Users, RotateCw, Info } from "lucide-react";
 
 interface AdminInvite {
   id: string;
@@ -22,7 +22,7 @@ interface TeamMember {
 }
 
 const TeamSettings = () => {
-  const { user } = useAuth();
+  const { user, subscription } = useAuth();
   const [invites, setInvites] = useState<AdminInvite[]>([]);
   const [members, setMembers] = useState<TeamMember[]>([]);
   const [loading, setLoading] = useState(true);
@@ -134,12 +134,26 @@ const TeamSettings = () => {
   const adminMembers = members.filter(m => m.role === "admin");
   const staffMembers = members.filter(m => m.role === "staff");
 
+  const tier = subscription.tier ? PLAN_TIERS[subscription.tier] : null;
+  const userLimit = tier?.users ?? 1;
+  const totalMembers = members.length;
+  const pendingCount = invites.filter(i => i.status === "pending").length;
+  const atLimit = (totalMembers + pendingCount) >= userLimit;
+
   return (
     <div className="max-w-xl">
       <h2 className="text-lg font-serif font-medium text-foreground mb-1">Team Members</h2>
-      <p className="text-sm text-muted-foreground mb-6">
+      <p className="text-sm text-muted-foreground mb-4">
         Invite team members as Admins (full access) or Staff (event logistics only, no billing).
       </p>
+
+      <div className="flex items-start gap-2 p-3 rounded-lg bg-muted/50 border border-border mb-6 text-xs text-muted-foreground">
+        <Info className="w-4 h-4 shrink-0 mt-0.5" />
+        <div>
+          <span className="font-medium text-foreground">{totalMembers} / {userLimit} seats used</span>
+          {" · "}Your plan includes {userLimit} user{userLimit > 1 ? "s" : ""}. Additional users are $10/month each.
+        </div>
+      </div>
 
       {/* Invite Form */}
       <form onSubmit={handleInvite} className="flex gap-3 mb-8">
