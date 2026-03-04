@@ -20,12 +20,10 @@ const UsageLimits = ({ contactCount, eventCount }: UsageLimitsProps) => {
   const eventLimit = tier.events;
   const isUnlimited = contactLimit === -1;
 
-  if (isUnlimited) return null;
-
-  const contactPct = Math.min((contactCount / contactLimit) * 100, 100);
-  const eventPct = Math.min((eventCount / eventLimit) * 100, 100);
-  const contactWarning = contactPct >= 75;
-  const eventWarning = eventPct >= 75;
+  const contactPct = isUnlimited ? 0 : Math.min((contactCount / contactLimit) * 100, 100);
+  const eventPct = isUnlimited ? 0 : Math.min((eventCount / eventLimit) * 100, 100);
+  const contactWarning = !isUnlimited && contactPct >= 75;
+  const eventWarning = !isUnlimited && eventPct >= 75;
   const anyWarning = contactWarning || eventWarning;
 
   return (
@@ -51,7 +49,7 @@ const UsageLimits = ({ contactCount, eventCount }: UsageLimitsProps) => {
               <Users className="w-3.5 h-3.5 text-muted-foreground" /> Contacts
             </span>
             <span className={`text-sm font-semibold font-sans ${contactWarning ? "text-destructive" : "text-foreground"}`}>
-              {contactCount}/{contactLimit}
+              {contactCount}{isUnlimited ? "" : `/${contactLimit}`}
             </span>
           </div>
           <div className="w-full h-2 bg-muted rounded-full overflow-hidden">
@@ -80,7 +78,7 @@ const UsageLimits = ({ contactCount, eventCount }: UsageLimitsProps) => {
               <CalendarCheck className="w-3.5 h-3.5 text-muted-foreground" /> Events
             </span>
             <span className={`text-sm font-semibold font-sans ${eventWarning ? "text-destructive" : "text-foreground"}`}>
-              {eventCount}/{eventLimit}
+              {eventCount}{isUnlimited ? "" : `/${eventLimit}`}
             </span>
           </div>
           <div className="w-full h-2 bg-muted rounded-full overflow-hidden">
