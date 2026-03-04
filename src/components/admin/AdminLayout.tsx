@@ -19,6 +19,7 @@ const navItems = [
   { to: "/admin/clients", icon: Users, label: "Contacts", notifyKey: "clients" as const },
   { to: "/admin/events", icon: CalendarCheck, label: "Events" },
   { to: "/admin/vendors", icon: Building2, label: "Vendors" },
+  { to: "/admin/staff", icon: UserPlus, label: "Staff" },
   { to: "/admin/forms", icon: FileText, label: "Forms" },
   { to: "/admin/payments", icon: CreditCard, label: "Payments" },
   { to: "/admin/messages", icon: MessageCircle, label: "Messages", notifyKey: "messages" as const },
