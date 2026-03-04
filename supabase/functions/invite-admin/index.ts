@@ -59,7 +59,8 @@ Deno.serve(async (req) => {
       });
     }
 
-    const { email } = await req.json();
+    const { email, invite_role } = await req.json();
+    const role = invite_role || "admin";
     if (!email) {
       return new Response(JSON.stringify({ error: "Email is required" }), {
         status: 400,
@@ -83,6 +84,7 @@ Deno.serve(async (req) => {
           email: email.toLowerCase(),
           invited_by: user.id,
           status: "pending",
+          invite_role: role,
         },
         { onConflict: "org_id,email" }
       );
@@ -131,9 +133,9 @@ Deno.serve(async (req) => {
                 </tr>
                 <tr>
                   <td style="background-color:#ffffff;padding:40px;border-left:1px solid #e5e2db;border-right:1px solid #e5e2db;">
-                    <p style="margin:0 0 20px;font-size:16px;color:#1a2238;line-height:1.6;">
-                      You've been invited to join <strong>${org?.name || "a team"}</strong> as an admin.
-                    </p>
+                     <p style="margin:0 0 20px;font-size:16px;color:#1a2238;line-height:1.6;">
+                       You've been invited to join <strong>${org?.name || "a team"}</strong> as ${role === "staff" ? "a staff member" : "an admin"}.
+                     </p>
                     <p style="margin:0 0 28px;font-size:15px;color:#4a5568;line-height:1.7;">
                       Click below to create your account and start managing events, contacts, and more.
                     </p>
@@ -177,7 +179,7 @@ Deno.serve(async (req) => {
         body: JSON.stringify({
           from: "EventQuo <onboarding@resend.dev>",
           to: [email.toLowerCase()],
-          subject: `You've been invited to join ${org?.name || "a team"} as an admin`,
+          subject: `You've been invited to join ${org?.name || "a team"} as ${role === "staff" ? "a staff member" : "an admin"}`,
           html: emailHtml,
         }),
       });

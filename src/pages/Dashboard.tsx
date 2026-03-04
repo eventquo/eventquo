@@ -91,6 +91,9 @@ const Dashboard = () => {
   if (role === "vendor") {
     return <Navigate to="/vendor-portal" replace />;
   }
+  if (role === "staff") {
+    return <Navigate to="/staff" replace />;
+  }
   if (role === "client") {
     return <Navigate to="/portal" replace />;
   }

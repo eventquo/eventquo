@@ -4,13 +4,15 @@ import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Loader2, Send, Trash2, UserPlus, Shield, Clock } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Loader2, Send, Trash2, UserPlus, Shield, Clock, Users } from "lucide-react";
 
 interface AdminInvite {
   id: string;
   email: string;
   status: string;
   created_at: string;
+  invite_role: string;
 }
 
 interface TeamMember {
@@ -25,12 +27,12 @@ const TeamSettings = () => {
   const [members, setMembers] = useState<TeamMember[]>([]);
   const [loading, setLoading] = useState(true);
   const [email, setEmail] = useState("");
+  const [inviteRole, setInviteRole] = useState<string>("admin");
   const [sending, setSending] = useState(false);
 
   const fetchData = async () => {
     if (!user) return;
 
-    // Get org_id
     const { data: roleData } = await supabase
       .from("user_roles")
       .select("org_id")
@@ -52,12 +54,12 @@ const TeamSettings = () => {
 
     setInvites((inviteData as AdminInvite[]) || []);
 
-    // Fetch current team members (admins in the same org)
+    // Fetch current team members (admins + staff in the same org)
     const { data: roleMembers } = await supabase
       .from("user_roles")
-      .select("user_id")
+      .select("user_id, role")
       .eq("org_id", roleData.org_id)
-      .eq("role", "admin");
+      .in("role", ["admin", "staff"] as any[]);
 
     if (roleMembers && roleMembers.length > 0) {
       const userIds = roleMembers.map((r) => r.user_id);
@@ -70,7 +72,7 @@ const TeamSettings = () => {
         (profiles || []).map((p) => ({
           user_id: p.id,
           email: p.email || "Unknown",
-          role: "admin",
+          role: roleMembers.find(r => r.user_id === p.id)?.role || "admin",
         }))
       );
     }
@@ -89,10 +91,10 @@ const TeamSettings = () => {
 
     try {
       const { error } = await supabase.functions.invoke("invite-admin", {
-        body: { email: email.trim() },
+        body: { email: email.trim(), invite_role: inviteRole },
       });
       if (error) throw error;
-      toast.success(`Invite sent to ${email}`);
+      toast.success(`${inviteRole === "staff" ? "Staff" : "Admin"} invite sent to ${email}`);
       setEmail("");
       fetchData();
     } catch (err: any) {
@@ -115,11 +117,14 @@ const TeamSettings = () => {
     );
   }
 
+  const adminMembers = members.filter(m => m.role === "admin");
+  const staffMembers = members.filter(m => m.role === "staff");
+
   return (
     <div className="max-w-xl">
       <h2 className="text-lg font-serif font-medium text-foreground mb-1">Team Members</h2>
       <p className="text-sm text-muted-foreground mb-6">
-        Invite team members to help manage your organization. They'll have full admin access.
+        Invite team members as Admins (full access) or Staff (event logistics only, no billing).
       </p>
 
       {/* Invite Form */}
@@ -132,23 +137,29 @@ const TeamSettings = () => {
           required
           className="flex-1"
         />
+        <Select value={inviteRole} onValueChange={setInviteRole}>
+          <SelectTrigger className="w-28">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="admin">Admin</SelectItem>
+            <SelectItem value="staff">Staff</SelectItem>
+          </SelectContent>
+        </Select>
         <Button type="submit" disabled={sending} className="gap-2">
           {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
-          Send Invite
+          Invite
         </Button>
       </form>
 
-      {/* Current Members */}
+      {/* Admin Members */}
       <div className="mb-8">
         <h3 className="text-xs font-sans font-semibold tracking-widest uppercase text-muted-foreground mb-3 flex items-center gap-2">
-          <Shield className="w-4 h-4" /> Active Members
+          <Shield className="w-4 h-4" /> Admins
         </h3>
         <div className="space-y-2">
-          {members.map((m) => (
-            <div
-              key={m.user_id}
-              className="flex items-center justify-between bg-muted rounded-sm px-4 py-3"
-            >
+          {adminMembers.map((m) => (
+            <div key={m.user_id} className="flex items-center justify-between bg-muted rounded-sm px-4 py-3">
               <div className="flex items-center gap-3">
                 <div className="w-8 h-8 rounded-full bg-accent/20 flex items-center justify-center">
                   <Shield className="w-4 h-4 text-accent" />
@@ -165,6 +176,30 @@ const TeamSettings = () => {
           ))}
         </div>
       </div>
+
+      {/* Staff Members */}
+      {staffMembers.length > 0 && (
+        <div className="mb-8">
+          <h3 className="text-xs font-sans font-semibold tracking-widest uppercase text-muted-foreground mb-3 flex items-center gap-2">
+            <Users className="w-4 h-4" /> Staff
+          </h3>
+          <div className="space-y-2">
+            {staffMembers.map((m) => (
+              <div key={m.user_id} className="flex items-center justify-between bg-muted rounded-sm px-4 py-3">
+                <div className="flex items-center gap-3">
+                  <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center">
+                    <Users className="w-4 h-4 text-primary" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-sans font-medium text-foreground">{m.email}</p>
+                    <p className="text-xs text-muted-foreground capitalize">{m.role}</p>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Pending Invites */}
       {invites.filter((i) => i.status === "pending").length > 0 && (
@@ -187,7 +222,7 @@ const TeamSettings = () => {
                     <div>
                       <p className="text-sm font-sans font-medium text-foreground">{invite.email}</p>
                       <p className="text-xs text-muted-foreground">
-                        Invited{" "}
+                        {invite.invite_role === "staff" ? "Staff" : "Admin"} · Invited{" "}
                         {new Date(invite.created_at).toLocaleDateString("en-US", {
                           month: "short",
                           day: "numeric",

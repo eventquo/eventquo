@@ -19,6 +19,7 @@ export type Database = {
           created_at: string
           email: string
           id: string
+          invite_role: string
           invited_by: string
           org_id: string
           status: string
@@ -27,6 +28,7 @@ export type Database = {
           created_at?: string
           email: string
           id?: string
+          invite_role?: string
           invited_by: string
           org_id: string
           status?: string
@@ -35,6 +37,7 @@ export type Database = {
           created_at?: string
           email?: string
           id?: string
+          invite_role?: string
           invited_by?: string
           org_id?: string
           status?: string
@@ -996,6 +999,35 @@ export type Database = {
         }
         Relationships: []
       }
+      staff_assignments: {
+        Row: {
+          block_id: string
+          created_at: string
+          id: string
+          user_id: string
+        }
+        Insert: {
+          block_id: string
+          created_at?: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          block_id?: string
+          created_at?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "staff_assignments_block_id_fkey"
+            columns: ["block_id"]
+            isOneToOne: false
+            referencedRelation: "itinerary_blocks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       support_messages: {
         Row: {
           content: string
@@ -1557,6 +1589,7 @@ export type Database = {
     }
     Functions: {
       get_client_id_for_user: { Args: never; Returns: string }
+      get_staff_org_id: { Args: never; Returns: string }
       get_user_org_id: { Args: never; Returns: string }
       get_vendor_ids_for_user: { Args: never; Returns: string[] }
       has_role: {
@@ -1567,8 +1600,10 @@ export type Database = {
         Returns: boolean
       }
       is_admin: { Args: never; Returns: boolean }
+      is_staff: { Args: never; Returns: boolean }
       is_super_admin: { Args: never; Returns: boolean }
       is_vendor: { Args: never; Returns: boolean }
+      staff_has_trip_access: { Args: { p_trip_id: string }; Returns: boolean }
       vendor_has_block_trip_access: {
         Args: { p_trip_id: string }
         Returns: boolean
@@ -1576,7 +1611,7 @@ export type Database = {
       vendor_has_trip_access: { Args: { p_trip_id: string }; Returns: boolean }
     }
     Enums: {
-      app_role: "admin" | "client" | "super_admin" | "vendor"
+      app_role: "admin" | "client" | "super_admin" | "vendor" | "staff"
       client_type: "lead" | "booked" | "current" | "past"
       comm_type: "email" | "call" | "text" | "other"
       item_note_type: "important" | "update" | "general"
@@ -1715,7 +1750,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      app_role: ["admin", "client", "super_admin", "vendor"],
+      app_role: ["admin", "client", "super_admin", "vendor", "staff"],
       client_type: ["lead", "booked", "current", "past"],
       comm_type: ["email", "call", "text", "other"],
       item_note_type: ["important", "update", "general"],

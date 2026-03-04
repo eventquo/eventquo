@@ -77,28 +77,30 @@ Deno.serve(async (req) => {
       );
     }
 
-    // --- STEP 2: Check if user was invited as an admin (team invite) ---
+    // --- STEP 2: Check if user was invited as an admin or staff (team invite) ---
     const { data: adminInvite } = await supabase
       .from("admin_invites")
-      .select("id, org_id")
+      .select("id, org_id, invite_role")
       .eq("email", user.email)
       .eq("status", "pending")
       .maybeSingle();
 
     if (adminInvite) {
+      const inviteRole = adminInvite.invite_role || "admin";
+      
       // Check if already accepted
-      const { data: existingAdminRole } = await supabase
+      const { data: existingRole } = await supabase
         .from("user_roles")
         .select("id")
         .eq("user_id", user.id)
-        .eq("role", "admin")
+        .eq("role", inviteRole)
         .eq("org_id", adminInvite.org_id)
         .maybeSingle();
 
-      if (!existingAdminRole) {
+      if (!existingRole) {
         await supabase.from("user_roles").insert({
           user_id: user.id,
-          role: "admin",
+          role: inviteRole,
           org_id: adminInvite.org_id,
         });
       }
@@ -107,8 +109,13 @@ Deno.serve(async (req) => {
         .update({ status: "accepted" })
         .eq("id", adminInvite.id);
 
+      // Remove any incorrectly-assigned admin role + orphan org
+      if (inviteRole !== "admin") {
+        await cleanupWrongAdminRole(supabase, user.id);
+      }
+
       return new Response(
-        JSON.stringify({ success: true, admin_invite_accepted: true }),
+        JSON.stringify({ success: true, [`${inviteRole}_invite_accepted`]: true }),
         { headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }

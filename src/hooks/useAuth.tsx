@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useState, ReactNode, useCallback 
 import { supabase } from "@/integrations/supabase/client";
 import type { User, Session } from "@supabase/supabase-js";
 
-type UserRole = "super_admin" | "admin" | "client" | "vendor" | null;
+type UserRole = "super_admin" | "admin" | "client" | "vendor" | "staff" | null;
 
 export const PLAN_TIERS = {
   package_one: {
@@ -113,6 +113,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     if (roles.includes("super_admin")) setRole("super_admin");
     else if (roles.includes("admin")) setRole("admin");
     else if (roles.includes("vendor")) setRole("vendor" as UserRole);
+    else if (roles.includes("staff")) setRole("staff" as UserRole);
     else setRole(roles[0]);
   };
 
