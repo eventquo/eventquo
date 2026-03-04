@@ -96,11 +96,8 @@ const AdminTripDetail = () => {
   const [selectedAddons, setSelectedAddons] = useState<Record<string, number>>({});
   const [chargingAddon, setChargingAddon] = useState(false);
 
-  // Manual card on file (for vendor bookings)
-  const [showManualCard, setShowManualCard] = useState(false);
-  const [showManualCardNumbers, setShowManualCardNumbers] = useState(false);
-  const [manualCardForm, setManualCardForm] = useState({ card_holder_name: "", card_number: "", card_expiry: "", card_cvv: "" });
-  const [savingManualCard, setSavingManualCard] = useState(false);
+
+
 
 
   // Trip files
@@ -336,15 +333,6 @@ const AdminTripDetail = () => {
     const oldStatus = trip?.status;
     await supabase.from("trips").update({ status: newStatus as any }).eq("id", tripId!);
     
-    // Auto-purge manual card data when trip completes
-    if (newStatus === "complete") {
-      await supabase.from("trips").update({
-        card_holder_name: null,
-        card_number_encrypted: null,
-        card_expiry: null,
-        card_cvv_encrypted: null,
-      } as any).eq("id", tripId!);
-    }
 
     // Auto-create management fee payment when publishing
     if (newStatus === "published" && oldStatus !== "published" && trip) {
