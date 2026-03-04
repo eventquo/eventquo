@@ -274,28 +274,22 @@ const SuperAdminPlannerDetail = () => {
 
         {/* Quick Actions */}
         <div className="mt-4 pt-4 border-t border-[hsl(220,15%,20%)] flex flex-wrap gap-2">
-          <button
-            onClick={() => {
-              const newEnd = new Date();
-              newEnd.setDate(newEnd.getDate() + 14);
-              setEditTrialEnd(newEnd.toISOString().split("T")[0]);
-              setEditPlan("trial");
-            }}
-            className="text-xs px-3 py-1.5 bg-yellow-500/10 text-yellow-400 hover:bg-yellow-500/20 rounded-md transition-colors"
-          >
-            Reset 14-Day Trial
-          </button>
-          <button
-            onClick={() => {
-              const newEnd = new Date();
-              newEnd.setDate(newEnd.getDate() + 30);
-              setEditTrialEnd(newEnd.toISOString().split("T")[0]);
-              setEditPlan("trial");
-            }}
-            className="text-xs px-3 py-1.5 bg-yellow-500/10 text-yellow-400 hover:bg-yellow-500/20 rounded-md transition-colors"
-          >
-            Grant 30-Day Trial
-          </button>
+          {/* Add days to trial */}
+          {[7, 14, 30, 60, 90].map((days) => (
+            <button
+              key={days}
+              onClick={() => {
+                const base = editTrialEnd ? new Date(editTrialEnd) : new Date();
+                const target = base < new Date() ? new Date() : base;
+                target.setDate(target.getDate() + days);
+                setEditTrialEnd(target.toISOString().split("T")[0]);
+                if (editPlan !== "trial") setEditPlan("trial");
+              }}
+              className="text-xs px-3 py-1.5 bg-yellow-500/10 text-yellow-400 hover:bg-yellow-500/20 rounded-md transition-colors"
+            >
+              +{days} Days Trial
+            </button>
+          ))}
           <button
             onClick={() => {
               setEditPlan("complimentary");
