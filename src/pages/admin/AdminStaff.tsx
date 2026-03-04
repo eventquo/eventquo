@@ -165,7 +165,7 @@ const AdminStaff = () => {
   });
 
   return (
-    <UpgradeGate minTier="package_two" featureName="Staff Management">
+    <UpgradeGate minTier="package_three" featureName="Staff Management">
     <>
       <Helmet>
         <title>Staff | EventQuo</title>
