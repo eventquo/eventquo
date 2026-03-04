@@ -825,53 +825,6 @@ const AdminTripDetail = () => {
         </DialogContent>
       </Dialog>
 
-      {/* Management Fee Summary */}
-      {(trip as any).mgmt_fee_enabled !== false && mgmtFeeData && (
-        <div className="bg-background border border-border rounded-sm p-5 mb-6">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-sm font-sans font-semibold tracking-widest uppercase text-foreground flex items-center gap-2">
-              <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-accent/10"><Percent className="w-4 h-4 text-accent" /></span> Management Fee
-            </h2>
-            <span className="text-lg font-serif font-semibold text-accent">${mgmtFeeData.totalFee.toFixed(2)} CAD</span>
-          </div>
-          <div className="space-y-1.5 mb-4">
-            {mgmtFeeData.items.map((item, idx) => (
-              <div key={idx} className="flex items-center justify-between text-sm">
-                <span className="text-muted-foreground truncate mr-4">{item.title} <span className="text-xs">({item.category})</span></span>
-                <div className="flex items-center gap-3 shrink-0">
-                  <span className="text-xs text-muted-foreground">${item.cost.toFixed(2)}</span>
-                  <span className="font-medium text-foreground">${item.fee.toFixed(2)}</span>
-                </div>
-              </div>
-            ))}
-          </div>
-          <div className="flex gap-2 flex-wrap">
-            {mgmtFeeExists ? (
-              <p className="text-xs text-muted-foreground italic">✓ Management fee invoice already created — see Payments section.</p>
-            ) : (
-              <>
-                {cardInfo?.has_card && (
-                  <Button size="sm" onClick={() => handleChargeMarkup(mgmtFeeData.items.map(i => i.id))} disabled={chargingMarkup} className="gap-2">
-                    {chargingMarkup ? <Loader2 className="w-4 h-4 animate-spin" /> : <CreditCard className="w-4 h-4" />}
-                    Bill Card on File — ${mgmtFeeData.totalFee.toFixed(2)}
-                  </Button>
-                )}
-                <Button size="sm" variant="outline" onClick={async () => {
-                  await createManagementFeePayment();
-                  fetchMgmtFeeData();
-                }} className="gap-2">
-                  <FileText className="w-4 h-4" /> Create Invoice
-                </Button>
-              </>
-            )}
-          </div>
-        </div>
-      )}
-
-
-
-
-
       {/* Day Planner */}
       <div className="bg-background border border-border rounded-sm p-6 mb-6">
         <ItineraryBlocksSection
@@ -881,102 +834,132 @@ const AdminTripDetail = () => {
         />
       </div>
 
+      {/* Bottom grid: 2-column layout */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
       {/* Agreements Section */}
       <div className="bg-background border border-border rounded-sm p-6 mb-6">
         <TripAgreementsSection tripId={tripId!} />
-      </div>
-
-      {/* Forms Section */}
-      <div className="bg-background border border-border rounded-sm p-6 mb-6">
-        <TripFormsSection tripId={tripId!} />
-      </div>
-
-      {/* Trip Files Section */}
-      <div className="mt-10 bg-background border border-border rounded-sm p-6">
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-lg font-serif font-medium text-foreground flex items-center gap-2">
-            <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-accent/10"><Paperclip className="w-5 h-5 text-accent" /></span> Event Files
-          </h2>
-          <label className={`cursor-pointer ${uploadingFile ? 'pointer-events-none opacity-50' : ''}`}>
-            <span className="inline-flex items-center gap-2 h-8 px-3 text-xs font-medium rounded-md bg-primary text-primary-foreground hover:bg-primary/90 transition-colors">
-              {uploadingFile ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />} Upload File
-            </span>
-            <input type="file" multiple className="hidden" onChange={handleFileUpload} disabled={uploadingFile} />
-          </label>
         </div>
-        {tripFiles.length === 0 ? (
-          <p className="text-muted-foreground text-sm">No files uploaded yet.</p>
-        ) : (
-          <div className="space-y-2">
-            {tripFiles.map((f) => {
-              const { data: urlData } = supabase.storage.from("itinerary-files").getPublicUrl(f.file_path);
-              return (
-                <div key={f.id} className="bg-muted/30 border border-border rounded-sm p-4 flex items-center justify-between">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <FileText className="w-5 h-5 text-accent shrink-0" />
-                    <div className="min-w-0">
-                      <a
-                        href={urlData.publicUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-sm font-sans font-medium text-foreground hover:text-accent truncate block"
-                      >
-                        {f.file_name}
-                      </a>
-                      <p className="text-[10px] text-muted-foreground">
-                        {f.file_size ? `${(f.file_size / 1024).toFixed(1)} KB • ` : ""}
-                        {new Date(f.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
-                      </p>
+
+        {/* Forms */}
+        <div className="bg-background border border-border rounded-sm p-6">
+          <TripFormsSection tripId={tripId!} />
+        </div>
+
+        {/* Event Files */}
+        <div className="bg-background border border-border rounded-sm p-6">
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-lg font-serif font-medium text-foreground flex items-center gap-2">
+              <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-accent/10"><Paperclip className="w-5 h-5 text-accent" /></span> Event Files
+            </h2>
+            <label className={`cursor-pointer ${uploadingFile ? 'pointer-events-none opacity-50' : ''}`}>
+              <span className="inline-flex items-center gap-2 h-8 px-3 text-xs font-medium rounded-md bg-primary text-primary-foreground hover:bg-primary/90 transition-colors">
+                {uploadingFile ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />} Upload File
+              </span>
+              <input type="file" multiple className="hidden" onChange={handleFileUpload} disabled={uploadingFile} />
+            </label>
+          </div>
+          {tripFiles.length === 0 ? (
+            <p className="text-muted-foreground text-sm">No files uploaded yet.</p>
+          ) : (
+            <div className="space-y-2">
+              {tripFiles.map((f) => {
+                const { data: urlData } = supabase.storage.from("itinerary-files").getPublicUrl(f.file_path);
+                return (
+                  <div key={f.id} className="bg-muted/30 border border-border rounded-sm p-4 flex items-center justify-between">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <FileText className="w-5 h-5 text-accent shrink-0" />
+                      <div className="min-w-0">
+                        <a href={urlData.publicUrl} target="_blank" rel="noopener noreferrer" className="text-sm font-sans font-medium text-foreground hover:text-accent truncate block">{f.file_name}</a>
+                        <p className="text-[10px] text-muted-foreground">
+                          {f.file_size ? `${(f.file_size / 1024).toFixed(1)} KB • ` : ""}
+                          {new Date(f.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <a href={urlData.publicUrl} target="_blank" rel="noopener noreferrer" className="text-muted-foreground hover:text-accent transition-colors"><Download className="w-4 h-4" /></a>
+                      <button onClick={() => deleteTripFile(f.id, f.file_path)} className="text-muted-foreground hover:text-destructive transition-colors"><Trash2 className="w-4 h-4" /></button>
                     </div>
                   </div>
-                  <div className="flex items-center gap-2 shrink-0">
-                    <a href={urlData.publicUrl} target="_blank" rel="noopener noreferrer" className="text-muted-foreground hover:text-accent transition-colors">
-                      <Download className="w-4 h-4" />
-                    </a>
-                    <button onClick={() => deleteTripFile(f.id, f.file_path)} className="text-muted-foreground hover:text-destructive transition-colors">
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
-
-      {/* Trip Updates Section */}
-      <div className="mt-10 bg-background border border-border rounded-sm p-6">
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-sm font-sans font-semibold tracking-widest uppercase text-foreground flex items-center gap-2">
-            <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-accent/10"><Bell className="w-4 h-4 text-accent" /></span> Event Updates
-          </h2>
-          <Button size="sm" variant="outline" onClick={() => setShowAddUpdate(true)} className="gap-2">
-            <Plus className="w-4 h-4" /> Add Update
-          </Button>
+                );
+              })}
+            </div>
+          )}
         </div>
-        <p className="text-xs text-muted-foreground mb-4">Updates posted here are visible to the contact on their event page.</p>
-        {tripUpdates.length === 0 ? (
-          <p className="text-muted-foreground text-sm">No updates yet.</p>
-        ) : (
-          <div className="space-y-3">
-            {tripUpdates.map((u) => (
-              <div key={u.id} className="bg-muted/30 border border-border rounded-sm p-4">
-                <div className="flex items-start justify-between">
-                  <div>
-                    <h4 className="font-sans font-medium text-foreground">{u.title}</h4>
-                    {u.content && <p className="text-sm text-muted-foreground mt-1">{u.content}</p>}
-                    <p className="text-xs text-muted-foreground mt-2">
-                      {new Date(u.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" })}
-                    </p>
+
+        {/* Management Fee */}
+        {(trip as any).mgmt_fee_enabled !== false && mgmtFeeData && (
+          <div className="bg-background border border-border rounded-sm p-6">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-sm font-sans font-semibold tracking-widest uppercase text-foreground flex items-center gap-2">
+                <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-accent/10"><Percent className="w-4 h-4 text-accent" /></span> Management Fee
+              </h2>
+              <span className="text-lg font-serif font-semibold text-accent">${mgmtFeeData.totalFee.toFixed(2)} CAD</span>
+            </div>
+            <div className="space-y-1.5 mb-4">
+              {mgmtFeeData.items.map((item, idx) => (
+                <div key={idx} className="flex items-center justify-between text-sm">
+                  <span className="text-muted-foreground truncate mr-4">{item.title} <span className="text-xs">({item.category})</span></span>
+                  <div className="flex items-center gap-3 shrink-0">
+                    <span className="text-xs text-muted-foreground">${item.cost.toFixed(2)}</span>
+                    <span className="font-medium text-foreground">${item.fee.toFixed(2)}</span>
                   </div>
-                  <button onClick={() => deleteTripUpdate(u.id)} className="text-muted-foreground hover:text-destructive transition-colors">
-                    <Trash2 className="w-4 h-4" />
-                  </button>
                 </div>
-              </div>
-            ))}
+              ))}
+            </div>
+            <div className="flex gap-2 flex-wrap">
+              {mgmtFeeExists ? (
+                <p className="text-xs text-muted-foreground italic">✓ Management fee invoice already created — see Payments section.</p>
+              ) : (
+                <>
+                  {cardInfo?.has_card && (
+                    <Button size="sm" onClick={() => handleChargeMarkup(mgmtFeeData.items.map(i => i.id))} disabled={chargingMarkup} className="gap-2">
+                      {chargingMarkup ? <Loader2 className="w-4 h-4 animate-spin" /> : <CreditCard className="w-4 h-4" />}
+                      Bill Card on File — ${mgmtFeeData.totalFee.toFixed(2)}
+                    </Button>
+                  )}
+                  <Button size="sm" variant="outline" onClick={async () => { await createManagementFeePayment(); fetchMgmtFeeData(); }} className="gap-2">
+                    <FileText className="w-4 h-4" /> Create Invoice
+                  </Button>
+                </>
+              )}
+            </div>
           </div>
         )}
+
+        {/* Event Updates */}
+        <div className="bg-background border border-border rounded-sm p-6">
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-sm font-sans font-semibold tracking-widest uppercase text-foreground flex items-center gap-2">
+              <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-accent/10"><Bell className="w-4 h-4 text-accent" /></span> Event Updates
+            </h2>
+            <Button size="sm" variant="outline" onClick={() => setShowAddUpdate(true)} className="gap-2">
+              <Plus className="w-4 h-4" /> Add Update
+            </Button>
+          </div>
+          <p className="text-xs text-muted-foreground mb-4">Updates posted here are visible to the contact on their event page.</p>
+          {tripUpdates.length === 0 ? (
+            <p className="text-muted-foreground text-sm">No updates yet.</p>
+          ) : (
+            <div className="space-y-3">
+              {tripUpdates.map((u) => (
+                <div key={u.id} className="bg-muted/30 border border-border rounded-sm p-4">
+                  <div className="flex items-start justify-between">
+                    <div>
+                      <h4 className="font-sans font-medium text-foreground">{u.title}</h4>
+                      {u.content && <p className="text-sm text-muted-foreground mt-1">{u.content}</p>}
+                      <p className="text-xs text-muted-foreground mt-2">
+                        {new Date(u.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" })}
+                      </p>
+                    </div>
+                    <button onClick={() => deleteTripUpdate(u.id)} className="text-muted-foreground hover:text-destructive transition-colors"><Trash2 className="w-4 h-4" /></button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Add Update Dialog */}
