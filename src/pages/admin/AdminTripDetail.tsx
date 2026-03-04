@@ -853,23 +853,6 @@ const AdminTripDetail = () => {
         </div>
       )}
 
-      {/* Card on File Section */}
-      {(trip as any).mgmt_fee_enabled !== false && (
-      <div className="bg-background border border-border rounded-sm p-5 mb-6">
-        <div className="flex items-center justify-between mb-3">
-          <h2 className="text-sm font-sans font-semibold tracking-widest uppercase text-foreground flex items-center gap-2">
-            <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-accent/10"><CreditCard className="w-4 h-4 text-accent" /></span> Card on File
-          </h2>
-          {loadingCard ? <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" /> : cardInfo?.has_card ? (
-            <span className="text-xs text-muted-foreground font-mono">{cardInfo.brand} •••• {cardInfo.last4} {cardInfo.exp_month}/{cardInfo.exp_year}</span>
-          ) : <span className="text-xs text-muted-foreground">No card saved</span>}
-        </div>
-        <div className="flex gap-2 flex-wrap">
-          <Button size="sm" variant="outline" onClick={handleSaveCard} disabled={loadingCard} className="gap-2"><CreditCard className="w-4 h-4" /> {cardInfo?.has_card ? "Update Card" : "Add Card"}</Button>
-          {cardInfo?.has_card && <Button size="sm" variant="outline" onClick={() => setShowAddonDialog(true)} className="gap-2"><ShoppingBag className="w-4 h-4" /> Charge Add-ons</Button>}
-        </div>
-      </div>
-      )}
 
 
 
