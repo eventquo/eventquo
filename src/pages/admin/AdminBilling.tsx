@@ -38,7 +38,7 @@ const tiers: { key: PlanTier; name: string; price: number; features: string[]; p
     key: "package_three",
     name: "Package Three",
     price: 49.95,
-    features: ["Unlimited events & contacts", "Advanced analytics", "White-label options", "Dedicated support", "API access"],
+    features: ["Unlimited events & contacts", "Advanced analytics", "White-label options", "Dedicated support"],
   },
 ];
 

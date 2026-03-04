@@ -29,7 +29,7 @@ const tierData = [
   },
   {
     key: "package_three" as const,
-    features: ["Unlimited events & contacts", "Advanced analytics", "White-label options", "Dedicated support", "API access"],
+    features: ["Unlimited events & contacts", "Advanced analytics", "White-label options", "Dedicated support"],
   },
 ];
 
