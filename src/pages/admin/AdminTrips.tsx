@@ -136,7 +136,7 @@ const AdminTrips = () => {
             const contacts = getContactNames(event);
             return (
               <div key={event.id} className="bg-background border border-border rounded-sm hover:border-accent transition-colors flex items-center">
-                <Link to={`/admin/trips/${event.id}`} className="flex-1 flex items-center justify-between p-4 min-w-0">
+                <Link to={`/admin/events/${event.id}`} className="flex-1 flex items-center justify-between p-4 min-w-0">
                   <div className="flex items-center gap-6 min-w-0">
                     <div className="min-w-0">
                       <h3 className="font-sans font-medium text-foreground">{event.name}</h3>

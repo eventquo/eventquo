@@ -98,8 +98,8 @@ const App = () => (
                 <Route index element={<AdminDashboard />} />
                 <Route path="clients" element={<AdminClients />} />
                 <Route path="clients/:clientId" element={<AdminClientDetail />} />
-                <Route path="trips" element={<AdminTrips />} />
-                <Route path="trips/:tripId" element={<AdminTripDetail />} />
+                <Route path="events" element={<AdminTrips />} />
+                <Route path="events/:tripId" element={<AdminTripDetail />} />
                 <Route path="vendors" element={<AdminVendors />} />
                 <Route path="vendors/:vendorId" element={<AdminVendorDetail />} />
                 <Route path="forms" element={<AdminForms />} />

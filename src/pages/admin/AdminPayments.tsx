@@ -374,7 +374,7 @@ const AdminPayments = () => {
                   </td>
                   <td className="px-4 py-3 text-muted-foreground hidden md:table-cell">
                     {p.trips?.name ? (
-                      <Link to={`/admin/trips/${p.trip_id}`} className="hover:text-accent transition-colors">{p.trips.name}</Link>
+                      <Link to={`/admin/events/${p.trip_id}`} className="hover:text-accent transition-colors">{p.trips.name}</Link>
                     ) : "—"}
                   </td>
                   <td className="px-4 py-3 text-muted-foreground hidden md:table-cell">{p.package_type || "—"}</td>
