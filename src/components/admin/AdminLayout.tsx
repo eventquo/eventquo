@@ -7,26 +7,33 @@ import {
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import TrialBanner from "@/components/admin/TrialBanner";
 import BugReportButton from "@/components/admin/BugReportButton";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 
-const navItems = [
+// Tier hierarchy for gating: package_one < package_two < package_three
+const TIER_LEVEL: Record<string, number> = {
+  package_one: 1,
+  package_two: 2,
+  package_three: 3,
+};
+
+const allNavItems = [
   { to: "/admin", icon: LayoutDashboard, label: "Dashboard", end: true },
   { to: "/admin/clients", icon: Users, label: "Contacts", notifyKey: "clients" as const },
   { to: "/admin/events", icon: CalendarCheck, label: "Events" },
   { to: "/admin/vendors", icon: Building2, label: "Vendors" },
-  { to: "/admin/staff", icon: UserPlus, label: "Staff" },
+  { to: "/admin/staff", icon: UserPlus, label: "Staff", minTier: "package_two" },
   { to: "/admin/forms", icon: FileText, label: "Forms" },
-  { to: "/admin/payments", icon: CreditCard, label: "Payments" },
-  { to: "/admin/messages", icon: MessageCircle, label: "Messages", notifyKey: "messages" as const },
+  { to: "/admin/payments", icon: CreditCard, label: "Payments", minTier: "package_two" },
+  { to: "/admin/messages", icon: MessageCircle, label: "Messages", notifyKey: "messages" as const, minTier: "package_two" },
 ];
 
 const AdminLayout = () => {
-  const { role, loading, signOut, user } = useAuth();
+  const { role, loading, signOut, user, subscription } = useAuth();
   const location = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [hasUnreadClients, setHasUnreadClients] = useState(false);
@@ -88,6 +95,13 @@ const AdminLayout = () => {
 
   if (loading) return <div className="min-h-screen flex items-center justify-center text-muted-foreground">Loading…</div>;
   if (role !== "admin" && role !== "super_admin") return <Navigate to="/dashboard" replace />;
+
+  // Filter nav items based on subscription tier
+  const currentTierLevel = subscription.tier ? (TIER_LEVEL[subscription.tier] ?? 99) : (role === "super_admin" ? 99 : 0);
+  const navItems = allNavItems.filter((item) => {
+    if (!item.minTier) return true;
+    return currentTierLevel >= (TIER_LEVEL[item.minTier] ?? 0);
+  });
 
   return (
     <div className="h-screen flex bg-muted overflow-hidden">
