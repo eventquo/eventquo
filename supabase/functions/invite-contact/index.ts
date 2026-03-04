@@ -111,7 +111,7 @@ serve(async (req) => {
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        from: "EventQuo <onboarding@resend.dev>",
+        from: "EventQuo <notifications@eventquo.com>",
         to: [client.email],
         subject: `You've been added to ${trip_name || "an event"} — Set up your portal`,
         html: emailHtml,
@@ -146,7 +146,7 @@ async function sendEventNotificationEmail(client: { first_name: string; email: s
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      from: "EventQuo <onboarding@resend.dev>",
+      from: "EventQuo <notifications@eventquo.com>",
       to: [client.email],
       subject: `You've been added to ${tripName}`,
       html: emailHtml,
