@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
-import { ArrowLeft, Building2, Users, CalendarCheck, CreditCard, LogIn, Loader2 } from "lucide-react";
+import { ArrowLeft, Building2, Users, CalendarCheck, CreditCard, LogIn, Loader2, Save, RotateCcw } from "lucide-react";
 import { format } from "date-fns";
 import { toast } from "sonner";
+import { PLAN_TIERS } from "@/hooks/useAuth";
 
 const SuperAdminPlannerDetail = () => {
   const { orgId } = useParams<{ orgId: string }>();
@@ -12,7 +13,10 @@ const SuperAdminPlannerDetail = () => {
   const [counts, setCounts] = useState({ clients: 0, trips: 0, vendors: 0 });
   const [loading, setLoading] = useState(true);
   const [impersonating, setImpersonating] = useState(false);
-
+  const [editPlan, setEditPlan] = useState("");
+  const [editActive, setEditActive] = useState(true);
+  const [editTrialEnd, setEditTrialEnd] = useState("");
+  const [saving, setSaving] = useState(false);
   useEffect(() => {
     if (!orgId) return;
     const fetchData = async () => {
@@ -22,6 +26,11 @@ const SuperAdminPlannerDetail = () => {
         .eq("id", orgId)
         .single();
       setOrg(orgData);
+      if (orgData) {
+        setEditPlan(orgData.plan || "trial");
+        setEditActive(orgData.is_active);
+        setEditTrialEnd(orgData.trial_ends_at ? orgData.trial_ends_at.split("T")[0] : "");
+      }
 
       if (orgData) {
         const [profileRes, clientsRes, tripsRes, vendorsRes] = await Promise.all([
@@ -41,6 +50,28 @@ const SuperAdminPlannerDetail = () => {
     };
     fetchData();
   }, [orgId]);
+
+  const handleSaveSubscription = async () => {
+    if (!orgId) return;
+    setSaving(true);
+    try {
+      const updates: any = {
+        plan: editPlan,
+        is_active: editActive,
+        trial_ends_at: editTrialEnd ? new Date(editTrialEnd + "T23:59:59Z").toISOString() : null,
+      };
+      const { error } = await supabase
+        .from("organizations")
+        .update(updates)
+        .eq("id", orgId);
+      if (error) throw error;
+      setOrg((prev: any) => prev ? { ...prev, ...updates } : prev);
+      toast.success("Subscription updated successfully");
+    } catch (e: any) {
+      toast.error("Failed to update: " + (e.message || "Unknown error"));
+    }
+    setSaving(false);
+  };
 
   const handleImpersonate = async () => {
     if (!org) return;
@@ -170,6 +201,121 @@ const SuperAdminPlannerDetail = () => {
               <span className="text-white font-semibold">{counts.vendors}</span>
             </div>
           </div>
+        </div>
+      </div>
+
+      {/* Manage Subscription */}
+      <div className="bg-[hsl(220,15%,15%)] border border-[hsl(220,15%,20%)] rounded-lg p-6 mb-8">
+        <h3 className="text-sm uppercase tracking-wider text-[hsl(220,10%,50%)] font-semibold mb-5">Manage Subscription</h3>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          {/* Plan Select */}
+          <div>
+            <label className="text-[hsl(220,10%,55%)] text-xs font-medium mb-1.5 block">Plan</label>
+            <select
+              value={editPlan}
+              onChange={(e) => setEditPlan(e.target.value)}
+              className="w-full bg-[hsl(220,15%,12%)] border border-[hsl(220,15%,22%)] text-white text-sm rounded-lg px-3 py-2 focus:outline-none focus:border-[hsl(210,100%,55%)]"
+            >
+              <option value="trial">Trial</option>
+              <option value="package_one">Package One ($9.95/mo)</option>
+              <option value="package_two">Package Two ($29.95/mo)</option>
+              <option value="package_three">Package Three ($49.95/mo)</option>
+              <option value="complimentary">Complimentary (Free)</option>
+            </select>
+          </div>
+
+          {/* Active Toggle */}
+          <div>
+            <label className="text-[hsl(220,10%,55%)] text-xs font-medium mb-1.5 block">Status</label>
+            <select
+              value={editActive ? "active" : "inactive"}
+              onChange={(e) => setEditActive(e.target.value === "active")}
+              className="w-full bg-[hsl(220,15%,12%)] border border-[hsl(220,15%,22%)] text-white text-sm rounded-lg px-3 py-2 focus:outline-none focus:border-[hsl(210,100%,55%)]"
+            >
+              <option value="active">Active</option>
+              <option value="inactive">Inactive</option>
+            </select>
+          </div>
+
+          {/* Trial End Date */}
+          <div>
+            <label className="text-[hsl(220,10%,55%)] text-xs font-medium mb-1.5 block">Trial End Date</label>
+            <input
+              type="date"
+              value={editTrialEnd}
+              onChange={(e) => setEditTrialEnd(e.target.value)}
+              className="w-full bg-[hsl(220,15%,12%)] border border-[hsl(220,15%,22%)] text-white text-sm rounded-lg px-3 py-2 focus:outline-none focus:border-[hsl(210,100%,55%)]"
+            />
+          </div>
+
+          {/* Actions */}
+          <div className="flex items-end gap-2">
+            <button
+              onClick={handleSaveSubscription}
+              disabled={saving}
+              className="flex items-center gap-1.5 px-4 py-2 bg-[hsl(210,100%,55%)] hover:bg-[hsl(210,100%,45%)] text-white text-sm font-medium rounded-lg transition-colors disabled:opacity-50"
+            >
+              {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
+              Save
+            </button>
+            <button
+              onClick={() => {
+                setEditPlan(org.plan);
+                setEditActive(org.is_active);
+                setEditTrialEnd(org.trial_ends_at ? org.trial_ends_at.split("T")[0] : "");
+              }}
+              className="flex items-center gap-1.5 px-4 py-2 bg-[hsl(220,15%,20%)] hover:bg-[hsl(220,15%,25%)] text-[hsl(220,10%,60%)] text-sm rounded-lg transition-colors"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              Reset
+            </button>
+          </div>
+        </div>
+
+        {/* Quick Actions */}
+        <div className="mt-4 pt-4 border-t border-[hsl(220,15%,20%)] flex flex-wrap gap-2">
+          <button
+            onClick={() => {
+              const newEnd = new Date();
+              newEnd.setDate(newEnd.getDate() + 14);
+              setEditTrialEnd(newEnd.toISOString().split("T")[0]);
+              setEditPlan("trial");
+            }}
+            className="text-xs px-3 py-1.5 bg-yellow-500/10 text-yellow-400 hover:bg-yellow-500/20 rounded-md transition-colors"
+          >
+            Reset 14-Day Trial
+          </button>
+          <button
+            onClick={() => {
+              const newEnd = new Date();
+              newEnd.setDate(newEnd.getDate() + 30);
+              setEditTrialEnd(newEnd.toISOString().split("T")[0]);
+              setEditPlan("trial");
+            }}
+            className="text-xs px-3 py-1.5 bg-yellow-500/10 text-yellow-400 hover:bg-yellow-500/20 rounded-md transition-colors"
+          >
+            Grant 30-Day Trial
+          </button>
+          <button
+            onClick={() => {
+              setEditPlan("complimentary");
+              setEditActive(true);
+              setEditTrialEnd("");
+            }}
+            className="text-xs px-3 py-1.5 bg-green-500/10 text-green-400 hover:bg-green-500/20 rounded-md transition-colors"
+          >
+            Grant Complimentary Access
+          </button>
+          <button
+            onClick={() => {
+              setEditPlan("package_three");
+              setEditActive(true);
+              setEditTrialEnd("");
+            }}
+            className="text-xs px-3 py-1.5 bg-[hsl(210,100%,55%,0.1)] text-[hsl(210,100%,55%)] hover:bg-[hsl(210,100%,55%,0.2)] rounded-md transition-colors"
+          >
+            Grant Package Three
+          </button>
         </div>
       </div>
     </div>
