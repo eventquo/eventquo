@@ -75,6 +75,12 @@ const AdminClientDetail = () => {
   const [postingNote, setPostingNote] = useState(false);
   const [noteSearch, setNoteSearch] = useState("");
 
+  // Compose dialog state
+  const [composeMode, setComposeMode] = useState<"email" | "sms" | null>(null);
+  const [composeSubject, setComposeSubject] = useState("");
+  const [composeBody, setComposeBody] = useState("");
+  const [composeSending, setComposeSending] = useState(false);
+
   // Stripe card on file
   const [hasStripeKey, setHasStripeKey] = useState(false);
   const [cardInfo, setCardInfo] = useState<{ has_card: boolean; last4?: string; brand?: string; exp_month?: number; exp_year?: number } | null>(null);
@@ -208,6 +214,45 @@ const AdminClientDetail = () => {
     }
   };
 
+  const openCompose = (mode: "email" | "sms") => {
+    setComposeMode(mode);
+    setComposeSubject("");
+    setComposeBody("");
+  };
+
+  const handleComposeSend = async () => {
+    if (!client || !user || !clientId) return;
+    setComposeSending(true);
+
+    if (composeMode === "email" && client.email) {
+      const mailto = `mailto:${client.email}?subject=${encodeURIComponent(composeSubject)}&body=${encodeURIComponent(composeBody)}`;
+      window.open(mailto, "_blank");
+    } else if (composeMode === "sms" && client.phone) {
+      const smsBody = composeBody ? `?body=${encodeURIComponent(composeBody)}` : "";
+      window.open(`sms:${client.phone}${smsBody}`, "_blank");
+    }
+
+    // Log as note
+    const noteContent = composeMode === "email"
+      ? `${composeSubject ? `Subject: ${composeSubject}\n\n` : ""}${composeBody}`
+      : composeBody;
+
+    if (noteContent.trim()) {
+      await supabase.from("client_comments").insert({
+        client_id: clientId,
+        user_id: user.id,
+        content: noteContent.trim(),
+        comm_type: (composeMode === "email" ? "email" : "text") as any,
+        subject: composeMode === "email" ? (composeSubject.trim() || null) : null,
+      } as any);
+      fetchData();
+    }
+
+    setComposeSending(false);
+    setComposeMode(null);
+    toast.success(`${composeMode === "email" ? "Email" : "SMS"} opened & logged as note`);
+  };
+
   const typeLabel = CLIENT_TYPES.find(t => t.value === client?.client_type)?.label || client?.client_type;
 
   if (!client) return <p className="text-muted-foreground">Loading…</p>;
@@ -238,19 +283,7 @@ const AdminClientDetail = () => {
             {client.email && (
               <button
                 className="w-10 h-10 rounded-full bg-primary text-primary-foreground flex items-center justify-center shadow-md hover:bg-primary/90 transition-colors md:w-auto md:h-auto md:rounded-md md:bg-transparent md:text-foreground md:border md:border-input md:px-3 md:py-1.5 md:shadow-none md:hover:bg-accent md:hover:text-accent-foreground md:gap-2 md:inline-flex md:text-sm md:font-medium"
-                onClick={() => {
-                  window.open(`mailto:${client.email}`, "_blank");
-                  if (window.confirm("Log this email to the contact's notes?")) {
-                    if (!user) return;
-                    supabase.from("client_comments").insert({
-                      client_id: clientId!,
-                      user_id: user.id,
-                      content: `Sent email to ${client.email}`,
-                      comm_type: "email" as any,
-                      subject: null,
-                    } as any).then(() => fetchData());
-                  }
-                }}
+                onClick={() => openCompose("email")}
               >
                 <Mail className="w-5 h-5 md:w-4 md:h-4" />
                 <span className="hidden md:inline">Email</span>
@@ -259,19 +292,7 @@ const AdminClientDetail = () => {
             {client.phone && (
               <button
                 className="w-10 h-10 rounded-full bg-accent text-accent-foreground flex items-center justify-center shadow-md hover:bg-accent/90 transition-colors md:w-auto md:h-auto md:rounded-md md:bg-transparent md:text-foreground md:border md:border-input md:px-3 md:py-1.5 md:shadow-none md:hover:bg-accent md:hover:text-accent-foreground md:gap-2 md:inline-flex md:text-sm md:font-medium"
-                onClick={() => {
-                  window.open(`sms:${client.phone}`, "_blank");
-                  if (window.confirm("Log this text to the contact's notes?")) {
-                    if (!user) return;
-                    supabase.from("client_comments").insert({
-                      client_id: clientId!,
-                      user_id: user.id,
-                      content: `Sent text to ${formatPhone(client.phone)}`,
-                      comm_type: "text" as any,
-                      subject: null,
-                    } as any).then(() => fetchData());
-                  }
-                }}
+                onClick={() => openCompose("sms")}
               >
                 <MessageSquare className="w-5 h-5 md:w-4 md:h-4" />
                 <span className="hidden md:inline">Text</span>
@@ -320,6 +341,63 @@ const AdminClientDetail = () => {
           </div>
         </div>
       </div>
+
+      {/* Compose Email/SMS Dialog */}
+      {composeMode && (
+        <Dialog open={!!composeMode} onOpenChange={(open) => !open && setComposeMode(null)}>
+          <DialogContent className="sm:max-w-lg">
+            <DialogHeader>
+              <DialogTitle className="font-serif text-xl flex items-center gap-2">
+                {composeMode === "email" ? <Mail className="w-5 h-5" /> : <MessageSquare className="w-5 h-5" />}
+                {composeMode === "email" ? "Compose Email" : "Compose Text Message"}
+              </DialogTitle>
+            </DialogHeader>
+            <p className="text-xs text-muted-foreground -mt-2">
+              This will open your default {composeMode === "email" ? "email client" : "messaging app"} and save a copy as a note.
+            </p>
+
+            <div className="space-y-3 mt-2">
+              <div className="text-xs text-muted-foreground">
+                To: <span className="text-foreground font-medium">
+                  {composeMode === "email" ? client.email : formatPhone(client.phone)}
+                </span>
+              </div>
+
+              {composeMode === "email" && (
+                <Input
+                  placeholder="Subject"
+                  value={composeSubject}
+                  onChange={(e) => setComposeSubject(e.target.value)}
+                />
+              )}
+
+              <Textarea
+                placeholder={composeMode === "email" ? "Write your email message…" : "Write your text message…"}
+                value={composeBody}
+                onChange={(e) => setComposeBody(e.target.value)}
+                rows={composeMode === "email" ? 8 : 4}
+              />
+
+              <p className="text-[10px] text-muted-foreground flex items-center gap-1.5">
+                <FileText className="w-3 h-3" />
+                A copy of this message will be saved as a note for your records.
+              </p>
+            </div>
+
+            <div className="flex gap-3 justify-end mt-2">
+              <Button variant="ghost" onClick={() => setComposeMode(null)}>Cancel</Button>
+              <Button
+                onClick={handleComposeSend}
+                disabled={composeSending || !composeBody.trim()}
+                className="gap-2"
+              >
+                {composeSending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+                Open in {composeMode === "email" ? "Email Client" : "Messages"} & Log
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
+      )}
 
       {/* Notes / Communication Log — full width, second */}
       <div className="bg-background border border-border rounded-sm p-6 mb-6">
