@@ -114,6 +114,8 @@ const AdminTripDetail = () => {
   const [eventBudgetTotal, setEventBudgetTotal] = useState(0);
   const [eventVendorCount, setEventVendorCount] = useState(0);
   const [orgFees, setOrgFees] = useState<{ tax_rate: number; management_fee_rate: number } | null>(null);
+  const [mgmtFeeData, setMgmtFeeData] = useState<{ totalFee: number; itemCount: number; items: { id: string; title: string; cost: number; fee: number; category: string }[] } | null>(null);
+  const [mgmtFeeExists, setMgmtFeeExists] = useState(false);
 
   useEffect(() => {
     (async () => {
@@ -165,6 +167,54 @@ const AdminTripDetail = () => {
       fetchCardInfo(trip.client_id);
     }
   }, [trip?.client_id]);
+
+  // Calculate management fee when trip or vendors change
+  const fetchMgmtFeeData = async () => {
+    if (!tripId || !trip || (trip as any).mgmt_fee_enabled === false) {
+      setMgmtFeeData(null);
+      return;
+    }
+
+    const { data: tripVendors } = await supabase
+      .from("trip_vendors")
+      .select("cost, charge_mgmt_fee, vendors:vendor_id(name)")
+      .eq("trip_id", tripId);
+
+    const { data: tripItems } = await supabase
+      .from("itinerary_items")
+      .select("id, title, cost, category, markup_applied")
+      .eq("trip_id", tripId);
+
+    // Check if management fee payment already exists
+    const { data: existing } = await supabase
+      .from("payments")
+      .select("id")
+      .eq("trip_id", tripId)
+      .like("package_type", "%Management Fee%");
+    setMgmtFeeExists((existing || []).length > 0);
+
+    const chargeableItems = (tripItems || []).filter(item => item.cost && item.cost > 0 && !item.markup_applied);
+    if (chargeableItems.length === 0) {
+      setMgmtFeeData(null);
+      return;
+    }
+
+    const feeRate = orgFees?.management_fee_rate ?? 15;
+    const items = chargeableItems.map(item => ({
+      id: item.id,
+      title: item.title,
+      cost: item.cost!,
+      fee: item.category === "dining" ? 15 : item.cost! * (feeRate / 100),
+      category: item.category,
+    }));
+    const totalFee = items.reduce((sum, i) => sum + i.fee, 0);
+
+    setMgmtFeeData({ totalFee, itemCount: items.length, items });
+  };
+
+  useEffect(() => {
+    fetchMgmtFeeData();
+  }, [tripId, trip?.id, (trip as any)?.mgmt_fee_enabled, eventBudgetTotal, orgFees]);
 
   const fetchCardInfo = async (clientId: string) => {
     setLoadingCard(true);
@@ -759,6 +809,49 @@ const AdminTripDetail = () => {
           )}
         </DialogContent>
       </Dialog>
+
+      {/* Management Fee Summary */}
+      {(trip as any).mgmt_fee_enabled !== false && mgmtFeeData && mgmtFeeData.totalFee > 0 && (
+        <div className="bg-background border border-border rounded-sm p-5 mb-6">
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-sm font-sans font-semibold tracking-widest uppercase text-foreground flex items-center gap-2">
+              <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-accent/10"><Percent className="w-4 h-4 text-accent" /></span> Management Fee
+            </h2>
+            <span className="text-lg font-serif font-semibold text-accent">${mgmtFeeData.totalFee.toFixed(2)} CAD</span>
+          </div>
+          <div className="space-y-1.5 mb-4">
+            {mgmtFeeData.items.map((item, idx) => (
+              <div key={idx} className="flex items-center justify-between text-sm">
+                <span className="text-muted-foreground truncate mr-4">{item.title} <span className="text-xs">({item.category})</span></span>
+                <div className="flex items-center gap-3 shrink-0">
+                  <span className="text-xs text-muted-foreground">${item.cost.toFixed(2)}</span>
+                  <span className="font-medium text-foreground">${item.fee.toFixed(2)}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+          <div className="flex gap-2 flex-wrap">
+            {mgmtFeeExists ? (
+              <p className="text-xs text-muted-foreground italic">✓ Management fee invoice already created — see Payments section.</p>
+            ) : (
+              <>
+                {cardInfo?.has_card && (
+                  <Button size="sm" onClick={() => handleChargeMarkup(mgmtFeeData.items.map(i => i.id))} disabled={chargingMarkup} className="gap-2">
+                    {chargingMarkup ? <Loader2 className="w-4 h-4 animate-spin" /> : <CreditCard className="w-4 h-4" />}
+                    Bill Card on File — ${mgmtFeeData.totalFee.toFixed(2)}
+                  </Button>
+                )}
+                <Button size="sm" variant="outline" onClick={async () => {
+                  await createManagementFeePayment();
+                  fetchMgmtFeeData();
+                }} className="gap-2">
+                  <FileText className="w-4 h-4" /> Create Invoice
+                </Button>
+              </>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Card on File Section */}
       {(trip as any).mgmt_fee_enabled !== false && (
