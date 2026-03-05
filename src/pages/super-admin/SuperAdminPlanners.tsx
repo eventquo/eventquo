@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { Search, ExternalLink, Pencil, Trash2, X, Check } from "lucide-react";
 import { format } from "date-fns";
 import { toast } from "sonner";
+import SATagPicker from "@/components/super-admin/SATagPicker";
 
 interface Org {
   id: string;
@@ -199,6 +200,7 @@ const SuperAdminPlanners = () => {
                 <th className="text-left px-4 py-3 text-[hsl(220,10%,50%)] font-semibold text-xs uppercase tracking-wider">Plan</th>
                 <th className="text-left px-4 py-3 text-[hsl(220,10%,50%)] font-semibold text-xs uppercase tracking-wider">Joined</th>
                 <th className="text-left px-4 py-3 text-[hsl(220,10%,50%)] font-semibold text-xs uppercase tracking-wider">Status</th>
+                <th className="text-left px-4 py-3 text-[hsl(220,10%,50%)] font-semibold text-xs uppercase tracking-wider">Tags</th>
                 <th className="px-4 py-3"></th>
               </tr>
             </thead>
@@ -254,6 +256,9 @@ const SuperAdminPlanners = () => {
                         {org.is_active ? "Active" : "Inactive"}
                       </span>
                     )}
+                  </td>
+                  <td className="px-4 py-3">
+                    <SATagPicker entityType="planner" entityId={org.id} />
                   </td>
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-2">
