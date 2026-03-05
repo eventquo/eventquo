@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ResponsiveDialog as Dialog, ResponsiveDialogContent as DialogContent, ResponsiveDialogHeader as DialogHeader, ResponsiveDialogTitle as DialogTitle } from "@/components/ui/responsive-dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent as AlertContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle as AlertTitle } from "@/components/ui/alert-dialog";
 import { Plus, ArrowLeft, MapPin, Calendar, Pencil, Loader2, Send, Phone, Mail, MessageSquare, FileText, Trash2, CreditCard, Eye, EyeOff, ShieldCheck, Search, Paperclip, X, BookTemplate } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { useAuth } from "@/hooks/useAuth";
@@ -84,6 +85,7 @@ const AdminClientDetail = () => {
   const [composeSending, setComposeSending] = useState(false);
   const [composeFile, setComposeFile] = useState<File | null>(null);
   const [uploadingFile, setUploadingFile] = useState(false);
+  const [showAttachmentWarning, setShowAttachmentWarning] = useState(false);
 
   // Message templates
   interface MsgTemplate { id: string; name: string; body: string; }
@@ -242,7 +244,16 @@ const AdminClientDetail = () => {
     }
   };
 
+  const handleComposeSendClick = () => {
+    if (composeFile && composeMode === "email") {
+      setShowAttachmentWarning(true);
+      return;
+    }
+    handleComposeSend();
+  };
+
   const handleComposeSend = async () => {
+    setShowAttachmentWarning(false);
     if (!client || !user || !clientId) return;
     setComposeSending(true);
 
@@ -479,7 +490,7 @@ const AdminClientDetail = () => {
             <div className="flex gap-3 justify-end mt-2">
               <Button variant="ghost" onClick={() => setComposeMode(null)}>Cancel</Button>
               <Button
-                onClick={handleComposeSend}
+                onClick={handleComposeSendClick}
                 disabled={composeSending || (!composeBody.trim() && !composeFile)}
                 className="gap-2"
               >
@@ -490,6 +501,22 @@ const AdminClientDetail = () => {
           </DialogContent>
         </Dialog>
       )}
+
+      {/* Attachment Warning Dialog */}
+      <AlertDialog open={showAttachmentWarning} onOpenChange={setShowAttachmentWarning}>
+        <AlertContent>
+          <AlertDialogHeader>
+            <AlertTitle>Attachment Reminder</AlertTitle>
+            <AlertDialogDescription>
+              The attached file (<strong>{composeFile?.name}</strong>) cannot be automatically added to your email client. You'll need to manually attach it in your email app. The file is saved and accessible in the contact's notes.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={handleComposeSend}>Continue & Open Email</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertContent>
+      </AlertDialog>
 
       {/* Notes / Communication Log — full width, second */}
       <div className="bg-background border border-border rounded-sm p-6 mb-6">
