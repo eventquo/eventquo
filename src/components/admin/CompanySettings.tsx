@@ -19,6 +19,7 @@ const CompanySettings = () => {
   const [logoUrl, setLogoUrl] = useState("");
   const [brandColor, setBrandColor] = useState("#c9a96e");
   const [customDomain, setCustomDomain] = useState("");
+  const [orgSlug, setOrgSlug] = useState("");
   const [contactEmail, setContactEmail] = useState("");
   const [contactPhone, setContactPhone] = useState("");
   const [socialInstagram, setSocialInstagram] = useState("");
@@ -54,6 +55,7 @@ const CompanySettings = () => {
 
       if (data) {
         setCompanyName(data.name || "");
+        setOrgSlug(data.slug || "");
         setTagline((data as any).tagline || "");
         setLogoUrl((data as any).logo_url || "");
         setBrandColor((data as any).brand_color || "#c9a96e");
@@ -352,6 +354,19 @@ const CompanySettings = () => {
         {/* Custom Domain */}
         <div>
           <label className="block text-sm font-sans font-medium text-foreground mb-1">Custom Domain / URL</label>
+
+          {orgSlug && (
+            <div className="mb-3 p-3 rounded-lg bg-muted/40 border border-border">
+              <p className="text-xs font-medium text-foreground mb-1">Your Default Portal URL</p>
+              <code className="text-xs text-primary break-all">
+                {window.location.origin}/portal/{orgSlug}
+              </code>
+              <p className="text-xs text-muted-foreground mt-1">
+                This is your organization's unique link. Share it with clients for portal access.
+              </p>
+            </div>
+          )}
+
           <input
             type="text"
             value={customDomain}
@@ -359,7 +374,33 @@ const CompanySettings = () => {
             className={inputClass}
             placeholder="events.yourdomain.com"
           />
-          <p className="text-xs text-muted-foreground mt-1">Your branded URL for client access.</p>
+          <p className="text-xs text-muted-foreground mt-1 mb-2">
+            Optional — use your own branded domain instead of the default URL above.
+          </p>
+
+          <details className="group">
+            <summary className="text-xs font-medium text-primary cursor-pointer hover:underline">
+              How to set up a custom domain
+            </summary>
+            <div className="mt-2 p-3 rounded-lg bg-muted/30 border border-border space-y-2 text-xs text-muted-foreground">
+              <p className="font-medium text-foreground">Setup Instructions:</p>
+              <ol className="list-decimal list-inside space-y-1.5">
+                <li>Purchase a domain from a registrar (e.g. GoDaddy, Namecheap, Google Domains).</li>
+                <li>In your registrar's DNS settings, add a <strong>CNAME</strong> record:
+                  <div className="mt-1 ml-4 p-2 bg-background rounded border border-border font-mono">
+                    Type: CNAME<br />
+                    Name: @ or subdomain (e.g. "events")<br />
+                    Value: eventquo.lovable.app
+                  </div>
+                </li>
+                <li>Enter your domain above and save.</li>
+                <li>DNS changes can take up to 48 hours to propagate.</li>
+              </ol>
+              <p className="pt-1 text-muted-foreground/80">
+                Need help? Contact our support team for assistance with domain setup.
+              </p>
+            </div>
+          </details>
         </div>
 
         {/* Contact Info */}
