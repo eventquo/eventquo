@@ -150,6 +150,75 @@ export type Database = {
           },
         ]
       }
+      beta_settings: {
+        Row: {
+          beta_duration_months: number
+          id: string
+          max_testers: number
+          updated_at: string
+        }
+        Insert: {
+          beta_duration_months?: number
+          id?: string
+          max_testers?: number
+          updated_at?: string
+        }
+        Update: {
+          beta_duration_months?: number
+          id?: string
+          max_testers?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      beta_testers: {
+        Row: {
+          beta_ends_at: string
+          beta_starts_at: string
+          bug_count: number
+          chosen_post_beta_plan: string | null
+          company_name: string | null
+          created_at: string
+          email: string
+          full_name: string
+          id: string
+          last_bug_at: string | null
+          notes: string | null
+          status: string
+          user_id: string | null
+        }
+        Insert: {
+          beta_ends_at?: string
+          beta_starts_at?: string
+          bug_count?: number
+          chosen_post_beta_plan?: string | null
+          company_name?: string | null
+          created_at?: string
+          email: string
+          full_name: string
+          id?: string
+          last_bug_at?: string | null
+          notes?: string | null
+          status?: string
+          user_id?: string | null
+        }
+        Update: {
+          beta_ends_at?: string
+          beta_starts_at?: string
+          bug_count?: number
+          chosen_post_beta_plan?: string | null
+          company_name?: string | null
+          created_at?: string
+          email?: string
+          full_name?: string
+          id?: string
+          last_bug_at?: string | null
+          notes?: string | null
+          status?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       block_events: {
         Row: {
           block_id: string

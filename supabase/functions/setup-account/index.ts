@@ -165,7 +165,16 @@ Deno.serve(async (req) => {
       );
     }
 
-    // --- STEP 5: Fresh signup — create org + admin role ---
+    // --- STEP 5: Check if user is a beta tester ---
+    const { data: betaTester } = await supabase
+      .from("beta_testers")
+      .select("id, beta_ends_at")
+      .eq("email", user.email)
+      .eq("status", "active")
+      .is("user_id", null)
+      .maybeSingle();
+
+    // --- STEP 6: Fresh signup — create org + admin role ---
     const rawName = org_name || `${user.email?.split("@")[0]}`;
     const slug = rawName
       .toLowerCase()
@@ -174,12 +183,17 @@ Deno.serve(async (req) => {
       || "org";
     const uniqueSlug = `${slug}-${crypto.randomUUID().slice(0, 4)}`;
 
+    // If beta tester, give them package_three plan; otherwise trial
+    const orgPlan = betaTester ? "package_three" : "trial";
+    const trialEndsAt = betaTester ? betaTester.beta_ends_at : undefined;
+
     const { data: org, error: orgError } = await supabase
       .from("organizations")
       .insert({
         name: org_name || `${user.email}'s Organization`,
         owner_id: user.id,
         slug: uniqueSlug,
+        ...(betaTester ? { plan: orgPlan, trial_ends_at: trialEndsAt } : {}),
       })
       .select("id")
       .single();
@@ -204,8 +218,16 @@ Deno.serve(async (req) => {
       });
     }
 
+    // Link beta tester to user account
+    if (betaTester) {
+      await supabase
+        .from("beta_testers")
+        .update({ user_id: user.id })
+        .eq("id", betaTester.id);
+    }
+
     return new Response(
-      JSON.stringify({ success: true, org_id: org.id }),
+      JSON.stringify({ success: true, org_id: org.id, beta_tester: !!betaTester }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   } catch (err) {

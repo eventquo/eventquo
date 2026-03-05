@@ -1,0 +1,309 @@
+import { useState, useEffect } from "react";
+import { Helmet } from "react-helmet-async";
+import Navbar from "@/components/Navbar";
+import Footer from "@/components/Footer";
+import { motion } from "framer-motion";
+import { CheckCircle2, Users, Clock, Bug, Sparkles, Shield } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { useNavigate } from "react-router-dom";
+import { toast } from "sonner";
+
+const perks = [
+  { icon: Shield, text: "Free Base Package for life ($9.95/mo value)" },
+  { icon: Sparkles, text: "OR 50% OFF any higher tier, forever" },
+  { icon: Users, text: "Full Package Three access during beta (6 months)" },
+  { icon: Bug, text: "Shape the product with direct feedback" },
+];
+
+const BetaSignup = () => {
+  const navigate = useNavigate();
+  const [fullName, setFullName] = useState("");
+  const [email, setEmail] = useState("");
+  const [companyName, setCompanyName] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [spotsLeft, setSpotsLeft] = useState<number | null>(null);
+  const [soldOut, setSoldOut] = useState(false);
+
+  useEffect(() => {
+    const fetchSpots = async () => {
+      const [{ data: settings }, { data: testers }] = await Promise.all([
+        supabase.from("beta_settings" as any).select("max_testers").limit(1).single(),
+        supabase.from("beta_testers" as any).select("id", { count: "exact", head: true }).eq("status", "active"),
+      ]);
+      const max = (settings as any)?.max_testers ?? 25;
+      const taken = (testers as any)?.length ?? 0;
+      const count = (testers as any)?.count ?? 0;
+      const actualCount = count || taken;
+      const remaining = max - actualCount;
+      setSpotsLeft(remaining > 0 ? remaining : 0);
+      setSoldOut(remaining <= 0);
+    };
+    fetchSpots();
+  }, []);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (soldOut) return;
+    setSubmitting(true);
+
+    try {
+      const { data, error } = await supabase.functions.invoke("beta-signup", {
+        body: { full_name: fullName, email, company_name: companyName },
+      });
+
+      if (error) throw error;
+      if (data?.error) {
+        if (data.error.includes("full")) {
+          setSoldOut(true);
+          toast.error("All beta spots have been claimed!");
+        } else {
+          toast.error(data.error);
+        }
+        return;
+      }
+
+      toast.success("You're in! Create your account to get started.");
+      navigate(`/auth?beta=true&email=${encodeURIComponent(email)}`);
+    } catch (err: any) {
+      toast.error(err.message || "Something went wrong");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <>
+      <Helmet>
+        <title>Beta Program | EventQuo — Free Access for Life</title>
+        <meta
+          name="description"
+          content="Claim one of 25 beta spots to get EventQuo's Base Package FREE for life, or 50% off any higher tier. Limited spots available."
+        />
+      </Helmet>
+
+      <Navbar />
+      <main>
+        {/* Hero */}
+        <section className="relative py-24 md:py-32 bg-primary overflow-hidden">
+          <div className="absolute inset-0 bg-gradient-to-br from-primary via-primary to-accent/20 opacity-90" />
+          <div className="container mx-auto px-6 relative z-10">
+            <motion.div
+              className="text-center max-w-3xl mx-auto"
+              initial={{ opacity: 0, y: 30 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6 }}
+            >
+              <span className="inline-block px-4 py-1.5 mb-6 bg-accent/20 text-accent font-sans text-xs font-bold tracking-[0.2em] uppercase rounded-full border border-accent/30">
+                🚀 Limited Beta — {spotsLeft !== null ? `${spotsLeft} spots left` : "Loading…"}
+              </span>
+              <h1 className="text-4xl md:text-5xl lg:text-6xl font-serif font-medium text-primary-foreground leading-tight mb-6">
+                WANTED: 25 Planners to Test EventQuo
+                <span className="block text-accent mt-2">(Free Access for Life)</span>
+              </h1>
+              <p className="text-lg md:text-xl text-primary-foreground/80 font-sans leading-relaxed">
+                Calling all Event and Wedding Planners! We are looking for exactly 25 people to beta test the brand-new EventQuo CRM.
+              </p>
+            </motion.div>
+          </div>
+        </section>
+
+        {/* Problem + Offer */}
+        <section className="py-20 bg-background">
+          <div className="container mx-auto px-6 max-w-4xl">
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              className="text-center mb-12"
+            >
+              <h2 className="text-3xl font-serif font-medium text-foreground mb-4">
+                Stop Juggling Spreadsheets, Missed Emails & Late Payments
+              </h2>
+              <p className="text-muted-foreground font-sans max-w-2xl mx-auto text-lg">
+                If you're tired of balancing a dozen different spreadsheets, missed email threads with vendors, and chasing down client payments — this is your chance to solve it <strong className="text-accent">for free</strong>.
+              </p>
+            </motion.div>
+
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              className="bg-card border border-accent/30 rounded-sm p-8 md:p-12 shadow-lg"
+            >
+              <h3 className="text-2xl font-serif font-medium text-foreground mb-2 text-center">
+                In Exchange for Your Feedback, You Get:
+              </h3>
+              <p className="text-muted-foreground font-sans text-center mb-8">
+                Beta Founder Status — a lifetime perk:
+              </p>
+
+              <div className="grid sm:grid-cols-2 gap-6">
+                {perks.map((perk, i) => (
+                  <motion.div
+                    key={perk.text}
+                    className="flex items-start gap-4"
+                    initial={{ opacity: 0, x: -10 }}
+                    whileInView={{ opacity: 1, x: 0 }}
+                    viewport={{ once: true }}
+                    transition={{ delay: i * 0.1 }}
+                  >
+                    <div className="w-10 h-10 rounded-sm bg-accent/10 flex items-center justify-center shrink-0 mt-0.5">
+                      <perk.icon className="w-5 h-5 text-accent" />
+                    </div>
+                    <p className="text-foreground font-sans">{perk.text}</p>
+                  </motion.div>
+                ))}
+              </div>
+
+              <div className="mt-8 pt-8 border-t border-border">
+                <p className="text-sm text-muted-foreground font-sans text-center">
+                  EventQuo is the all-in-one hub for client logins, vendor coordination, budget tracking, and Stripe-integrated billing.
+                </p>
+              </div>
+            </motion.div>
+          </div>
+        </section>
+
+        {/* How it works */}
+        <section className="py-16 bg-muted">
+          <div className="container mx-auto px-6 max-w-3xl">
+            <h2 className="text-2xl font-serif font-medium text-foreground text-center mb-10">How Beta Works</h2>
+            <div className="space-y-6">
+              {[
+                { step: "1", title: "Claim Your Spot", desc: "Fill out the form below. Only 25 spots available." },
+                { step: "2", title: "Get Full Access", desc: "Enjoy Package Three (our top tier) for 6 months while you test and give feedback." },
+                { step: "3", title: "Submit Bugs & Feedback", desc: "Actively report bugs to maintain your Beta Founder status." },
+                { step: "4", title: "Keep Your Lifetime Perk", desc: "After 6 months, keep Package One free forever — or choose a higher tier at 50% off for life." },
+              ].map((item, i) => (
+                <motion.div
+                  key={item.step}
+                  className="flex gap-4 items-start"
+                  initial={{ opacity: 0, y: 10 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ delay: i * 0.1 }}
+                >
+                  <div className="w-10 h-10 rounded-full bg-accent text-accent-foreground flex items-center justify-center font-serif font-bold text-lg shrink-0">
+                    {item.step}
+                  </div>
+                  <div>
+                    <h3 className="font-serif font-medium text-foreground text-lg">{item.title}</h3>
+                    <p className="text-muted-foreground font-sans text-sm">{item.desc}</p>
+                  </div>
+                </motion.div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Signup form */}
+        <section id="signup" className="py-24 bg-background">
+          <div className="container mx-auto px-6 max-w-lg">
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+            >
+              <div className="text-center mb-8">
+                <div className="flex items-center justify-center gap-2 mb-4">
+                  <Clock className="w-5 h-5 text-accent" />
+                  <span className="text-sm font-sans font-bold text-accent uppercase tracking-wider">
+                    {soldOut ? "All Spots Claimed" : `${spotsLeft ?? "…"} of 25 Spots Remaining`}
+                  </span>
+                </div>
+                <h2 className="text-3xl font-serif font-medium text-foreground mb-2">
+                  Secure Your Spot Now
+                </h2>
+                <p className="text-muted-foreground font-sans text-sm">
+                  Once they're gone, this lifetime deal closes.
+                </p>
+              </div>
+
+              {soldOut ? (
+                <div className="bg-muted border border-border rounded-sm p-8 text-center">
+                  <Users className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
+                  <h3 className="text-xl font-serif font-medium text-foreground mb-2">Beta is Full!</h3>
+                  <p className="text-muted-foreground font-sans text-sm">
+                    All beta spots have been claimed. Sign up for our regular plans to get started.
+                  </p>
+                </div>
+              ) : (
+                <form onSubmit={handleSubmit} className="space-y-4">
+                  <div>
+                    <label className="block text-sm font-sans font-medium text-foreground mb-1.5">
+                      Full Name *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={fullName}
+                      onChange={(e) => setFullName(e.target.value)}
+                      className="w-full px-4 py-3 border border-border rounded-sm bg-background text-foreground font-sans focus:outline-none focus:ring-2 focus:ring-accent/50"
+                      placeholder="Jane Smith"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-sans font-medium text-foreground mb-1.5">
+                      Email *
+                    </label>
+                    <input
+                      type="email"
+                      required
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      className="w-full px-4 py-3 border border-border rounded-sm bg-background text-foreground font-sans focus:outline-none focus:ring-2 focus:ring-accent/50"
+                      placeholder="jane@example.com"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-sans font-medium text-foreground mb-1.5">
+                      Company / Business Name
+                    </label>
+                    <input
+                      type="text"
+                      value={companyName}
+                      onChange={(e) => setCompanyName(e.target.value)}
+                      className="w-full px-4 py-3 border border-border rounded-sm bg-background text-foreground font-sans focus:outline-none focus:ring-2 focus:ring-accent/50"
+                      placeholder="Bloom Events Co."
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={submitting}
+                    className="w-full py-4 bg-accent text-accent-foreground font-sans font-bold text-sm tracking-widest uppercase rounded-sm hover:bg-[hsl(var(--gold-dark))] transition-colors disabled:opacity-50"
+                  >
+                    {submitting ? "Claiming…" : "🚀 Claim My Beta Spot"}
+                  </button>
+                  <p className="text-xs text-muted-foreground font-sans text-center">
+                    You'll create your account on the next step. No credit card required.
+                  </p>
+                </form>
+              )}
+            </motion.div>
+          </div>
+        </section>
+
+        {/* Urgency CTA */}
+        <section className="py-16 bg-primary">
+          <div className="container mx-auto px-6 text-center">
+            <h2 className="text-2xl md:text-3xl font-serif font-medium text-primary-foreground mb-4">
+              Don't Miss Out — This Offer Won't Come Back
+            </h2>
+            <p className="text-primary-foreground/70 font-sans mb-6 max-w-lg mx-auto">
+              We only have 25 spots for Beta Founders. Once they're gone, this lifetime deal closes permanently.
+            </p>
+            <a
+              href="#signup"
+              className="inline-block px-10 py-4 bg-accent text-accent-foreground font-sans font-semibold text-sm tracking-widest uppercase rounded-sm hover:bg-[hsl(var(--gold-dark))] transition-colors"
+            >
+              Secure Your Spot Now 👇
+            </a>
+          </div>
+        </section>
+      </main>
+      <Footer />
+    </>
+  );
+};
+
+export default BetaSignup;
