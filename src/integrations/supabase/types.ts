@@ -279,6 +279,71 @@ export type Database = {
           },
         ]
       }
+      bug_reports: {
+        Row: {
+          admin_notes: string | null
+          beta_tester_id: string | null
+          created_at: string
+          current_page: string | null
+          description: string
+          id: string
+          org_name: string | null
+          screen_size: string | null
+          screenshot_url: string | null
+          status: string
+          subject: string
+          submitted_by: string | null
+          type: string
+          user_agent: string | null
+          user_email: string | null
+          user_name: string | null
+        }
+        Insert: {
+          admin_notes?: string | null
+          beta_tester_id?: string | null
+          created_at?: string
+          current_page?: string | null
+          description: string
+          id?: string
+          org_name?: string | null
+          screen_size?: string | null
+          screenshot_url?: string | null
+          status?: string
+          subject: string
+          submitted_by?: string | null
+          type?: string
+          user_agent?: string | null
+          user_email?: string | null
+          user_name?: string | null
+        }
+        Update: {
+          admin_notes?: string | null
+          beta_tester_id?: string | null
+          created_at?: string
+          current_page?: string | null
+          description?: string
+          id?: string
+          org_name?: string | null
+          screen_size?: string | null
+          screenshot_url?: string | null
+          status?: string
+          subject?: string
+          submitted_by?: string | null
+          type?: string
+          user_agent?: string | null
+          user_email?: string | null
+          user_name?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bug_reports_beta_tester_id_fkey"
+            columns: ["beta_tester_id"]
+            isOneToOne: false
+            referencedRelation: "beta_testers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       chat_messages: {
         Row: {
           client_id: string
@@ -1780,6 +1845,10 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      increment_beta_bug_count: {
+        Args: { tester_id: string }
+        Returns: undefined
       }
       is_admin: { Args: never; Returns: boolean }
       is_staff: { Args: never; Returns: boolean }

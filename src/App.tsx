@@ -45,6 +45,7 @@ import SuperAdminSubscriptions from "./pages/super-admin/SuperAdminSubscriptions
 import SuperAdminSupport from "./pages/super-admin/SuperAdminSupport";
 import SuperAdminMemos from "./pages/super-admin/SuperAdminMemos";
 import SuperAdminBetaTesters from "./pages/super-admin/SuperAdminBetaTesters";
+import SuperAdminBugReports from "./pages/super-admin/SuperAdminBugReports";
 import SuperAdminTeam from "./pages/super-admin/SuperAdminTeam";
 import BetaSignup from "./pages/BetaSignup";
 import NotFound from "./pages/NotFound";
@@ -152,6 +153,7 @@ const App = () => (
                 <Route path="support" element={<SuperAdminSupport />} />
                 <Route path="memos" element={<SuperAdminMemos />} />
                 <Route path="beta-testers" element={<SuperAdminBetaTesters />} />
+                <Route path="bugs" element={<SuperAdminBugReports />} />
                 <Route path="team" element={<SuperAdminTeam />} />
               </Route>
 

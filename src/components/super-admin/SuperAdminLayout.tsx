@@ -1,7 +1,7 @@
 import { Link, Outlet, useLocation, Navigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import {
-  Users, BarChart3, CreditCard, LogOut, Menu, Zap, UserCheck, TrendingUp, Headphones, Megaphone, FlaskConical, ShieldCheck,
+  Users, BarChart3, CreditCard, LogOut, Menu, Zap, UserCheck, TrendingUp, Headphones, Megaphone, FlaskConical, ShieldCheck, Bug,
 } from "lucide-react";
 import { useState } from "react";
 
@@ -13,6 +13,7 @@ const navItems = [
   { to: "/super-admin/support", icon: Headphones, label: "Support", color: "bg-rose-500" },
   { to: "/super-admin/memos", icon: Megaphone, label: "Memos", color: "bg-orange-500" },
   { to: "/super-admin/beta-testers", icon: FlaskConical, label: "Beta Testers", color: "bg-cyan-500" },
+  { to: "/super-admin/bugs", icon: Bug, label: "Bugs & Suggestions", color: "bg-red-500" },
   { to: "/super-admin/team", icon: ShieldCheck, label: "Super Admins", color: "bg-indigo-500" },
 ];
 
