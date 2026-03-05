@@ -15,6 +15,18 @@ import { formatPhone } from "@/lib/utils";
 import AddTripDialog from "@/components/admin/AddTripDialog";
 import ClientPayments from "@/components/admin/ClientPayments";
 import TagPicker from "@/components/admin/TagPicker";
+import { useCardPreferences } from "@/hooks/useCardPreferences";
+import CardVisibilityToggle from "@/components/admin/CardVisibilityToggle";
+
+const CLIENT_CARDS = [
+  { key: "contact_info", label: "Contact Info" },
+  { key: "notes", label: "Notes" },
+  { key: "portal_access", label: "Portal Access" },
+  { key: "stripe_card", label: "Stripe Card on File" },
+  { key: "manual_card", label: "Manual Card" },
+  { key: "payments", label: "Payments" },
+  { key: "events", label: "Events" },
+];
 
 const CLIENT_TYPES = [
   { value: "lead", label: "Lead" },
@@ -72,6 +84,7 @@ const AdminClientDetail = () => {
   const [showEdit, setShowEdit] = useState(false);
   const [editForm, setEditForm] = useState({ first_name: "", last_name: "", email: "", phone: "", notes: "", client_type: "lead" });
   const [saving, setSaving] = useState(false);
+  const { hiddenCards, toggleCard, isVisible } = useCardPreferences("client_detail", CLIENT_CARDS);
   const [notes, setNotes] = useState<ClientNote[]>([]);
   const [showNotes, setShowNotes] = useState(false);
   const [showAddNote, setShowAddNote] = useState(false);
@@ -315,11 +328,15 @@ const AdminClientDetail = () => {
 
   return (
     <div>
-      <Link to="/admin/clients" className="text-sm text-muted-foreground hover:text-foreground flex items-center gap-1 mb-4">
-        <ArrowLeft className="w-4 h-4" /> Back to Contacts
-      </Link>
+      <div className="flex items-center justify-between mb-4">
+        <Link to="/admin/clients" className="text-sm text-muted-foreground hover:text-foreground flex items-center gap-1">
+          <ArrowLeft className="w-4 h-4" /> Back to Contacts
+        </Link>
+        <CardVisibilityToggle cards={CLIENT_CARDS} hiddenCards={hiddenCards} onToggle={toggleCard} />
+      </div>
 
       {/* Contact Information — full width */}
+      {isVisible("contact_info") && (
       <div className="bg-background border border-border rounded-sm p-6 mb-6">
         <div className="flex items-start justify-between">
           <div>
@@ -400,7 +417,7 @@ const AdminClientDetail = () => {
           </div>
         </div>
       </div>
-
+      )}
       {/* Compose Email/SMS Dialog */}
       {composeMode && (
         <Dialog open={!!composeMode} onOpenChange={(open) => !open && setComposeMode(null)}>
@@ -523,6 +540,7 @@ const AdminClientDetail = () => {
       </AlertDialog>
 
       {/* Notes / Communication Log — full width, second */}
+      {isVisible("notes") && (
       <div className="bg-background border border-border rounded-sm p-6 mb-6">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-lg font-serif font-medium text-foreground flex items-center gap-2">
@@ -635,10 +653,12 @@ const AdminClientDetail = () => {
           );
         })()}
       </div>
+      )}
 
       {/* 2-column grid for remaining sections */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
         {/* Portal Access Toggle */}
+        {isVisible("portal_access") && (
         <div className="bg-background border border-border rounded-sm p-6">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
@@ -667,9 +687,10 @@ const AdminClientDetail = () => {
             />
           </div>
         </div>
+        )}
 
         {/* Stripe Card on File */}
-        {hasStripeKey && (
+        {isVisible("stripe_card") && hasStripeKey && (
           <div className="bg-background border border-border rounded-sm p-6">
             <h2 className="text-sm font-sans font-semibold tracking-widest uppercase text-foreground flex items-center gap-2 mb-3">
               <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-accent/10"><CreditCard className="w-4 h-4 text-accent" /></span> Card on File
@@ -698,6 +719,7 @@ const AdminClientDetail = () => {
         )}
 
         {/* Manual Card (Vendor Bookings) */}
+        {isVisible("manual_card") && (
         <div className="bg-background border border-border rounded-sm p-6">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-sm font-sans font-semibold tracking-widest uppercase text-foreground flex items-center gap-2">
@@ -763,13 +785,17 @@ const AdminClientDetail = () => {
             <p className="text-muted-foreground text-sm">No card saved for vendor bookings.</p>
           )}
         </div>
+        )}
 
         {/* Payments Section */}
+        {isVisible("payments") && (
         <div className="bg-background border border-border rounded-sm p-6">
           <ClientPayments clientId={clientId!} />
         </div>
+        )}
 
         {/* Events */}
+        {isVisible("events") && (
         <div className="bg-background border border-border rounded-sm p-6">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-lg font-serif font-medium text-foreground flex items-center gap-2">
@@ -818,6 +844,7 @@ const AdminClientDetail = () => {
             </div>
           )}
         </div>
+        )}
       </div>
 
       <AddTripDialog open={showAddTrip} onOpenChange={setShowAddTrip} clientId={clientId!} onCreated={fetchData} />

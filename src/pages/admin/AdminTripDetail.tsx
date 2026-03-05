@@ -15,6 +15,21 @@ import ItineraryBlocksSection from "@/components/admin/ItineraryBlocksSection";
 import TripVendorsSection from "@/components/admin/TripVendorsSection";
 import TripAgreementsSection from "@/components/admin/TripAgreementsSection";
 import TripFormsSection from "@/components/admin/TripFormsSection";
+import { useCardPreferences } from "@/hooks/useCardPreferences";
+import CardVisibilityToggle from "@/components/admin/CardVisibilityToggle";
+
+const EVENT_CARDS = [
+  { key: "cover_photo", label: "Cover Photo" },
+  { key: "event_header", label: "Event Header" },
+  { key: "event_budget", label: "Event Budget" },
+  { key: "event_vendors", label: "Event Vendors" },
+  { key: "day_planner", label: "Day Planner" },
+  { key: "agreements", label: "Agreements" },
+  { key: "forms", label: "Forms" },
+  { key: "event_files", label: "Event Files" },
+  { key: "management_fee", label: "Management Fee" },
+  { key: "event_updates", label: "Event Updates" },
+];
 
 interface Trip {
   id: string;
@@ -65,7 +80,7 @@ interface TripUpdate {
 
 
 const AdminTripDetail = () => {
-  const { tripId } = useParams();
+  const { hiddenCards, toggleCard, isVisible } = useCardPreferences("event_detail", EVENT_CARDS);
   const navigate = useNavigate();
   const { user } = useAuth();
   const [trip, setTrip] = useState<Trip | null>(null);
@@ -563,11 +578,15 @@ const AdminTripDetail = () => {
 
   return (
     <div>
-      <Link to="/admin/events" className="text-sm text-muted-foreground hover:text-foreground flex items-center gap-1 mb-4">
-        <ArrowLeft className="w-4 h-4" /> Back to Events
-      </Link>
+      <div className="flex items-center justify-between mb-4">
+        <Link to="/admin/events" className="text-sm text-muted-foreground hover:text-foreground flex items-center gap-1">
+          <ArrowLeft className="w-4 h-4" /> Back to Events
+        </Link>
+        <CardVisibilityToggle cards={EVENT_CARDS} hiddenCards={hiddenCards} onToggle={toggleCard} />
+      </div>
 
       {/* Cover Photo */}
+      {isVisible("cover_photo") && (
       <div className="relative mb-6 rounded-sm overflow-hidden border border-border group">
         {trip.cover_photo_url ? (
           <div className="relative h-48 bg-cover bg-center" style={{ backgroundImage: `url(${trip.cover_photo_url})` }}>
@@ -592,8 +611,10 @@ const AdminTripDetail = () => {
           </label>
         )}
       </div>
+      )}
 
       {/* Trip header */}
+      {isVisible("event_header") && (
       <div className="bg-background border border-border rounded-sm p-6 mb-6">
         <div className="flex items-start justify-between flex-wrap gap-4">
           <div>
@@ -715,6 +736,7 @@ const AdminTripDetail = () => {
           </div>
         </div>
       </div>
+      )}
 
       {/* Add Contact Dialog */}
       <Dialog open={showAddContact} onOpenChange={setShowAddContact}>
@@ -741,7 +763,7 @@ const AdminTripDetail = () => {
       </Dialog>
 
       {/* Event Budget */}
-      {(eventBudgetTotal > 0 || (trip.budget != null && trip.budget > 0)) && (
+      {isVisible("event_budget") && (eventBudgetTotal > 0 || (trip.budget != null && trip.budget > 0)) && (
         <div className="bg-background border border-border rounded-sm p-5 mb-6">
           {(() => {
             const budget = trip.budget || 0;
@@ -775,9 +797,11 @@ const AdminTripDetail = () => {
       )}
 
       {/* Event Vendors */}
+      {isVisible("event_vendors") && (
       <div className="bg-background border border-border rounded-sm p-6 mb-6">
         <TripVendorsSection tripId={tripId!} onTotalsChange={(total, count) => { setEventBudgetTotal(total); setEventVendorCount(count); }} />
       </div>
+      )}
 
       {/* Add-on Charge Dialog */}
       <Dialog open={showAddonDialog} onOpenChange={setShowAddonDialog}>
@@ -826,6 +850,7 @@ const AdminTripDetail = () => {
       </Dialog>
 
       {/* Day Planner */}
+      {isVisible("day_planner") && (
       <div className="bg-background border border-border rounded-sm p-6 mb-6">
         <ItineraryBlocksSection
           tripId={tripId!}
@@ -833,20 +858,26 @@ const AdminTripDetail = () => {
           tripEndDate={trip.end_date}
         />
       </div>
+      )}
 
       {/* Bottom grid: 2-column layout */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
-      {/* Agreements Section */}
-      <div className="bg-background border border-border rounded-sm p-6 mb-6">
-        <TripAgreementsSection tripId={tripId!} />
+        {/* Agreements Section */}
+        {isVisible("agreements") && (
+        <div className="bg-background border border-border rounded-sm p-6">
+          <TripAgreementsSection tripId={tripId!} />
         </div>
+        )}
 
         {/* Forms */}
+        {isVisible("forms") && (
         <div className="bg-background border border-border rounded-sm p-6">
           <TripFormsSection tripId={tripId!} />
         </div>
+        )}
 
         {/* Event Files */}
+        {isVisible("event_files") && (
         <div className="bg-background border border-border rounded-sm p-6">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-lg font-serif font-medium text-foreground flex items-center gap-2">
@@ -887,9 +918,10 @@ const AdminTripDetail = () => {
             </div>
           )}
         </div>
+        )}
 
         {/* Management Fee */}
-        {(trip as any).mgmt_fee_enabled !== false && mgmtFeeData && (
+        {isVisible("management_fee") && (trip as any).mgmt_fee_enabled !== false && mgmtFeeData && (
           <div className="bg-background border border-border rounded-sm p-6">
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-sm font-sans font-semibold tracking-widest uppercase text-foreground flex items-center gap-2">
@@ -929,6 +961,7 @@ const AdminTripDetail = () => {
         )}
 
         {/* Event Updates */}
+        {isVisible("event_updates") && (
         <div className="bg-background border border-border rounded-sm p-6">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-sm font-sans font-semibold tracking-widest uppercase text-foreground flex items-center gap-2">
@@ -960,7 +993,10 @@ const AdminTripDetail = () => {
             </div>
           )}
         </div>
+        )}
       </div>
+        </div>
+        )}
 
       {/* Add Update Dialog */}
       <Dialog open={showAddUpdate} onOpenChange={setShowAddUpdate}>

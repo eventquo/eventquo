@@ -12,6 +12,16 @@ import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
 import TagPicker from "@/components/admin/TagPicker";
+import { useCardPreferences } from "@/hooks/useCardPreferences";
+import CardVisibilityToggle from "@/components/admin/CardVisibilityToggle";
+
+const VENDOR_CARDS = [
+  { key: "vendor_header", label: "Vendor Header" },
+  { key: "portal_access", label: "Portal Access" },
+  { key: "contact", label: "Contact" },
+  { key: "details", label: "Details" },
+  { key: "communications", label: "Communications" },
+];
 
 interface Vendor {
   id: string;
@@ -50,6 +60,8 @@ const AdminVendorDetail = () => {
   const [comms, setComms] = useState<VendorComm[]>([]);
   const [showAddComm, setShowAddComm] = useState(false);
   const [commForm, setCommForm] = useState({ comm_type: "email", subject: "", notes: "" });
+
+  const { hiddenCards, toggleCard, isVisible } = useCardPreferences("vendor_detail", VENDOR_CARDS);
 
   const fetchVendor = async () => {
     if (!vendorId) return;
@@ -133,11 +145,15 @@ const AdminVendorDetail = () => {
 
   return (
     <div>
-      <Link to="/admin/vendors" className="text-sm text-muted-foreground hover:text-foreground flex items-center gap-1 mb-4">
-        <ArrowLeft className="w-4 h-4" /> Back to Vendors
-      </Link>
+      <div className="flex items-center justify-between mb-4">
+        <Link to="/admin/vendors" className="text-sm text-muted-foreground hover:text-foreground flex items-center gap-1">
+          <ArrowLeft className="w-4 h-4" /> Back to Vendors
+        </Link>
+        <CardVisibilityToggle cards={VENDOR_CARDS} hiddenCards={hiddenCards} onToggle={toggleCard} />
+      </div>
 
       {/* Vendor Header */}
+      {isVisible("vendor_header") && (
       <div className="bg-background border border-border rounded-sm p-6 mb-6">
         <div className="flex items-start justify-between">
           <div>
@@ -181,8 +197,10 @@ const AdminVendorDetail = () => {
           </div>
         </div>
       </div>
+      )}
 
       {/* Vendor Portal Access Toggle */}
+      {isVisible("portal_access") && (
       <div className="bg-background border border-border rounded-sm p-6 mb-6">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
@@ -211,9 +229,11 @@ const AdminVendorDetail = () => {
           />
         </div>
       </div>
+      )}
 
       {/* Contact & Details */}
       <div className="grid md:grid-cols-2 gap-6 mb-6">
+        {isVisible("contact") && (
         <div className="bg-background border border-border rounded-sm p-6">
           <h2 className="text-sm font-sans font-semibold tracking-widest uppercase text-foreground mb-4">Contact</h2>
           <div className="space-y-3 text-sm">
@@ -240,7 +260,9 @@ const AdminVendorDetail = () => {
             )}
           </div>
         </div>
+        )}
 
+        {isVisible("details") && (
         <div className="bg-background border border-border rounded-sm p-6">
           <h2 className="text-sm font-sans font-semibold tracking-widest uppercase text-foreground mb-4">Details</h2>
           <div className="space-y-3 text-sm">
@@ -266,9 +288,11 @@ const AdminVendorDetail = () => {
             )}
           </div>
         </div>
+        )}
       </div>
 
       {/* Communications */}
+      {isVisible("communications") && (
       <div className="bg-background border border-border rounded-sm p-6">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-sm font-sans font-semibold tracking-widest uppercase text-foreground flex items-center gap-2">
@@ -305,6 +329,7 @@ const AdminVendorDetail = () => {
           </div>
         )}
       </div>
+      )}
 
       {/* Edit Vendor Dialog */}
       <Dialog open={showEdit} onOpenChange={setShowEdit}>
