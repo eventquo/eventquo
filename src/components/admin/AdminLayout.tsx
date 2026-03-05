@@ -17,8 +17,8 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 const allNavItems = [
   { to: "/admin", icon: LayoutDashboard, label: "Dashboard", end: true },
   { to: "/admin/clients", icon: Users, label: "Contacts", notifyKey: "clients" as const },
-  { to: "/admin/events", icon: CalendarCheck, label: "Events" },
   { to: "/admin/vendors", icon: Building2, label: "Vendors" },
+  { to: "/admin/events", icon: CalendarCheck, label: "Events" },
   { to: "/admin/staff", icon: UserPlus, label: "Staff" },
   { to: "/admin/forms", icon: FileText, label: "Forms" },
   { to: "/admin/payments", icon: CreditCard, label: "Payments" },
