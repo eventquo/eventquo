@@ -150,6 +150,27 @@ const SuperAdminOverview = () => {
       .map(([path, count]) => ({ path, count }));
   }, [viewsInRange]);
 
+  /* ── top referrers ── */
+  const topReferrers = useMemo(() => {
+    const counts: Record<string, number> = {};
+    viewsInRange.forEach((v) => {
+      let source = "Direct / None";
+      if (v.referrer) {
+        try {
+          const url = new URL(v.referrer);
+          source = url.hostname.replace(/^www\./, "");
+        } catch {
+          source = v.referrer;
+        }
+      }
+      counts[source] = (counts[source] || 0) + 1;
+    });
+    return Object.entries(counts)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 8)
+      .map(([source, count]) => ({ source, count }));
+  }, [viewsInRange]);
+
   /* ── plan distribution ── */
   const planDistribution = useMemo(() => {
     const counts: Record<string, number> = {};
@@ -344,7 +365,7 @@ const SuperAdminOverview = () => {
       </div>
 
       {/* Bottom row */}
-      <div className="grid lg:grid-cols-3 gap-4">
+      <div className="grid lg:grid-cols-4 gap-4">
         {/* Top Pages */}
         <div className="bg-[hsl(220,15%,15%)] border border-[hsl(220,15%,20%)] rounded-lg p-5">
           <h3 className="text-xs uppercase tracking-[0.15em] text-[hsl(220,10%,50%)] font-semibold mb-4 flex items-center gap-2">
@@ -437,6 +458,39 @@ const SuperAdminOverview = () => {
                     }`}>
                       {trialExpired ? "Expired" : org.plan}
                     </span>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        {/* Top Referrers */}
+        <div className="bg-[hsl(220,15%,15%)] border border-[hsl(220,15%,20%)] rounded-lg p-5">
+          <h3 className="text-xs uppercase tracking-[0.15em] text-[hsl(220,10%,50%)] font-semibold mb-4 flex items-center gap-2">
+            <ArrowUpRight className="w-3.5 h-3.5" style={{ color: amber }} /> Top Referrers
+          </h3>
+          {topReferrers.length === 0 ? (
+            <p className="text-[hsl(220,10%,45%)] text-sm">No referrer data yet.</p>
+          ) : (
+            <div className="space-y-2">
+              {topReferrers.map((r, i) => {
+                const maxCount = topReferrers[0]?.count || 1;
+                return (
+                  <div key={r.source} className="flex items-center gap-3">
+                    <span className="text-[hsl(220,10%,40%)] text-xs w-4 text-right">{i + 1}</span>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center justify-between mb-1">
+                        <span className="text-sm text-white truncate">{r.source}</span>
+                        <span className="text-xs text-[hsl(220,10%,50%)] ml-2 shrink-0">{r.count}</span>
+                      </div>
+                      <div className="w-full h-1 rounded-full bg-[hsl(220,15%,20%)]">
+                        <div
+                          className="h-1 rounded-full transition-all"
+                          style={{ width: `${(r.count / maxCount) * 100}%`, background: amber }}
+                        />
+                      </div>
+                    </div>
                   </div>
                 );
               })}
