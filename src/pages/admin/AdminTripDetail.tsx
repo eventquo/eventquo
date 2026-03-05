@@ -80,6 +80,7 @@ interface TripUpdate {
 
 
 const AdminTripDetail = () => {
+  const { tripId } = useParams();
   const { hiddenCards, toggleCard, isVisible } = useCardPreferences("event_detail", EVENT_CARDS);
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -995,8 +996,6 @@ const AdminTripDetail = () => {
         </div>
         )}
       </div>
-        </div>
-        )}
 
       {/* Add Update Dialog */}
       <Dialog open={showAddUpdate} onOpenChange={setShowAddUpdate}>
