@@ -4,7 +4,9 @@ import { PLAN_TIERS } from "@/hooks/useAuth";
 import {
   Users, Building2, TrendingUp, DollarSign, Eye, Globe, FileText,
   ArrowUpRight, ArrowDownRight, Activity, Calendar, UserPlus, MapPin, CreditCard,
+  ShieldOff, Loader2,
 } from "lucide-react";
+import { toast } from "sonner";
 import { format, subDays, startOfDay, eachDayOfInterval, isSameDay } from "date-fns";
 import {
   AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer,
@@ -21,7 +23,7 @@ interface OrgRow {
   created_at: string;
   stripe_subscription_id: string | null;
 }
-interface PageViewRow { created_at: string; path: string; referrer: string | null }
+interface PageViewRow { created_at: string; path: string; referrer: string | null; country: string | null; region: string | null; city: string | null; ip_address: string | null }
 
 /** Only count views on the public marketing site */
 const MARKETING_PATHS = ["/", "/about", "/contact", "/beta", "/pricing"];
@@ -51,18 +53,21 @@ const SuperAdminOverview = () => {
   const [adminCount, setAdminCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [range, setRange] = useState<7 | 14 | 30>(30);
+  const [excludedIps, setExcludedIps] = useState<string[]>([]);
+  const [myIp, setMyIp] = useState<string | null>(null);
+  const [excludingIp, setExcludingIp] = useState(false);
 
   const fetchData = async () => {
     const since = subDays(new Date(), 90).toISOString();
     const [orgsR, pvR, tripsR, clientsR, adminsR] = await Promise.all([
       supabase.from("organizations").select("id, name, plan, is_active, trial_ends_at, created_at, stripe_subscription_id"),
-      supabase.from("page_views").select("created_at, path, referrer").gte("created_at", since).order("created_at", { ascending: true }),
+      supabase.from("page_views").select("created_at, path, referrer, country, region, city, ip_address").gte("created_at", since).order("created_at", { ascending: true }),
       supabase.from("trips").select("id, created_at, status, destination"),
       supabase.from("clients").select("id, created_at, client_type"),
       supabase.from("user_roles").select("id").eq("role", "admin"),
     ]);
     setOrgs(orgsR.data || []);
-    setPageViews((pvR.data || []).filter((v) => isMarketingView(v.path)));
+    setPageViews((pvR.data || []).filter((v: any) => isMarketingView(v.path) && (!v.ip_address || !excludedIps.includes(v.ip_address))));
     setTrips(tripsR.data || []);
     setClients(clientsR.data || []);
     setAdminCount(adminsR.data?.length || 0);
@@ -70,12 +75,23 @@ const SuperAdminOverview = () => {
   };
 
   useEffect(() => {
+    // Fetch excluded IPs and detect own IP
+    const init = async () => {
+      const { data: ips } = await supabase.from("excluded_ips").select("ip_address") as any;
+      const ipList = (ips || []).map((r: any) => r.ip_address);
+      setExcludedIps(ipList);
+
+      // Detect own IP
+      try {
+        const res = await fetch("https://api.ipify.org?format=json");
+        const { ip } = await res.json();
+        setMyIp(ip);
+      } catch { /* ignore */ }
+    };
+    init();
     fetchData();
 
-    // Poll every 30 seconds for live data
     const interval = setInterval(fetchData, 30_000);
-
-    // Also subscribe to realtime page_views for instant updates
     const channel = supabase
       .channel('page-views-realtime')
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'page_views' }, () => {
@@ -88,6 +104,25 @@ const SuperAdminOverview = () => {
       supabase.removeChannel(channel);
     };
   }, []);
+
+  const handleExcludeMyIp = async () => {
+    if (!myIp) return;
+    setExcludingIp(true);
+    const { data: { user } } = await supabase.auth.getUser();
+    const { error } = await supabase.from("excluded_ips").insert({
+      ip_address: myIp,
+      label: "My IP (auto-detected)",
+      created_by: user?.id,
+    } as any);
+    if (error) {
+      if (error.code === "23505") toast.info("This IP is already excluded");
+      else toast.error("Failed to exclude IP");
+    } else {
+      toast.success(`IP ${myIp} excluded from stats`);
+      setExcludedIps((prev) => [...prev, myIp]);
+    }
+    setExcludingIp(false);
+  };
 
   /* ── derived stats ── */
   const now = new Date();
@@ -171,7 +206,21 @@ const SuperAdminOverview = () => {
       .map(([source, count]) => ({ source, count }));
   }, [viewsInRange]);
 
-  /* ── plan distribution ── */
+  /* ── top locations ── */
+  const topLocations = useMemo(() => {
+    const counts: Record<string, number> = {};
+    viewsInRange.forEach((v) => {
+      if (!v.country) return;
+      const parts = [v.country, v.region, v.city].filter(Boolean);
+      const label = parts.join(", ");
+      counts[label] = (counts[label] || 0) + 1;
+    });
+    return Object.entries(counts)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 10)
+      .map(([location, count]) => ({ location, count }));
+  }, [viewsInRange]);
+
   const planDistribution = useMemo(() => {
     const counts: Record<string, number> = {};
     orgs.forEach((o) => {
@@ -259,23 +308,37 @@ const SuperAdminOverview = () => {
           <h1 className="text-2xl font-semibold text-white mb-1">Platform Overview</h1>
           <p className="text-[hsl(220,10%,50%)] text-sm">EventQuo platform analytics & management</p>
         </div>
-        <div className="flex gap-1 bg-[hsl(220,15%,15%)] p-1 rounded-lg">
-          {([7, 14, 30] as const).map((r) => (
+        <div className="flex items-center gap-3">
+          {myIp && !excludedIps.includes(myIp) && (
             <button
-              key={r}
-              onClick={() => setRange(r)}
-              className={`px-3 py-1.5 text-xs rounded font-medium transition-colors ${
-                range === r
-                  ? "bg-[hsl(210,100%,55%)] text-white"
-                  : "text-[hsl(220,10%,55%)] hover:text-white"
-              }`}
+              onClick={handleExcludeMyIp}
+              disabled={excludingIp}
+              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-[hsl(350,70%,55%)]/20 text-[hsl(350,70%,65%)] hover:bg-[hsl(350,70%,55%)]/30 transition-colors"
             >
-              {r}d
+              {excludingIp ? <Loader2 className="w-3 h-3 animate-spin" /> : <ShieldOff className="w-3 h-3" />}
+              Exclude My IP
             </button>
-          ))}
+          )}
+          {myIp && excludedIps.includes(myIp) && (
+            <span className="text-[10px] text-[hsl(220,10%,40%)]">Your IP excluded ✓</span>
+          )}
+          <div className="flex gap-1 bg-[hsl(220,15%,15%)] p-1 rounded-lg">
+            {([7, 14, 30] as const).map((r) => (
+              <button
+                key={r}
+                onClick={() => setRange(r)}
+                className={`px-3 py-1.5 text-xs rounded font-medium transition-colors ${
+                  range === r
+                    ? "bg-[hsl(210,100%,55%)] text-white"
+                    : "text-[hsl(220,10%,55%)] hover:text-white"
+                }`}
+              >
+                {r}d
+              </button>
+            ))}
+          </div>
         </div>
       </div>
-
       {/* Primary stat cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {stats.map((s) => (
@@ -497,6 +560,28 @@ const SuperAdminOverview = () => {
             </div>
           )}
         </div>
+      </div>
+
+      {/* Visitor Locations */}
+      <div className="bg-[hsl(220,15%,15%)] border border-[hsl(220,15%,20%)] rounded-lg p-5">
+        <h3 className="text-xs uppercase tracking-[0.15em] text-[hsl(220,10%,50%)] font-semibold mb-4 flex items-center gap-2">
+          <MapPin className="w-3.5 h-3.5" style={{ color: rose }} /> Visitor Locations
+        </h3>
+        {topLocations.length === 0 ? (
+          <p className="text-[hsl(220,10%,45%)] text-sm">No location data yet. New visits will include geo data.</p>
+        ) : (
+          <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-3">
+            {topLocations.map((loc, i) => (
+              <div key={loc.location} className="flex items-center gap-3 bg-[hsl(220,15%,12%)] rounded-lg px-4 py-3">
+                <span className="text-lg font-bold text-[hsl(220,10%,30%)]">{i + 1}</span>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm text-white truncate">{loc.location}</p>
+                  <p className="text-xs text-[hsl(220,10%,45%)]">{loc.count} view{loc.count !== 1 ? "s" : ""}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );
