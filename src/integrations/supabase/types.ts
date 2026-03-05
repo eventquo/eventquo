@@ -435,6 +435,30 @@ export type Database = {
           },
         ]
       }
+      excluded_ips: {
+        Row: {
+          created_at: string
+          created_by: string
+          id: string
+          ip_address: string
+          label: string | null
+        }
+        Insert: {
+          created_at?: string
+          created_by: string
+          id?: string
+          ip_address: string
+          label?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          id?: string
+          ip_address?: string
+          label?: string | null
+        }
+        Relationships: []
+      }
       form_submissions: {
         Row: {
           client_id: string | null
@@ -994,24 +1018,36 @@ export type Database = {
       }
       page_views: {
         Row: {
+          city: string | null
+          country: string | null
           created_at: string
           id: string
+          ip_address: string | null
           path: string
           referrer: string | null
+          region: string | null
           user_agent: string | null
         }
         Insert: {
+          city?: string | null
+          country?: string | null
           created_at?: string
           id?: string
+          ip_address?: string | null
           path: string
           referrer?: string | null
+          region?: string | null
           user_agent?: string | null
         }
         Update: {
+          city?: string | null
+          country?: string | null
           created_at?: string
           id?: string
+          ip_address?: string | null
           path?: string
           referrer?: string | null
+          region?: string | null
           user_agent?: string | null
         }
         Relationships: []
