@@ -7,7 +7,7 @@ import { CheckCircle2, Users, Clock, Bug, Sparkles, Shield } from "lucide-react"
 import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import betaLaptopMockup from "@/assets/beta-laptop-mockup.jpg";
+// laptop mockup removed — using actual screenshot instead
 import screenshotDashboard from "@/assets/screenshot-admin-dashboard.png";
 import screenshotClientPortal from "@/assets/screenshot-client-portal.png";
 import screenshotAdminEvent from "@/assets/screenshot-admin-event.png";
@@ -235,9 +235,9 @@ const BetaSignup = () => {
               transition={{ duration: 0.8 }}
             >
               <img
-                src={betaLaptopMockup}
-                alt="EventQuo CRM displayed on a laptop screen showing the full dashboard"
-                className="w-full h-auto rounded-lg shadow-2xl"
+                src={screenshotDashboard}
+                alt="EventQuo CRM admin dashboard showing revenue, contacts, and event overview"
+                className="w-full h-auto rounded-lg shadow-2xl border border-border"
                 loading="lazy"
               />
             </motion.div>
