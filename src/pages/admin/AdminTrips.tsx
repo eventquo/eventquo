@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
-import { MapPin, Calendar, Search, Trash2, Plus } from "lucide-react";
+import { MapPin, Calendar, Search, Trash2, Plus, Filter } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import AddTripDialog from "@/components/admin/AddTripDialog";
+import FilterSidebar, { FilterFieldConfig, FilterValues } from "@/components/admin/FilterSidebar";
 
 interface TripClient {
   client_id: string;
@@ -18,6 +19,8 @@ interface EventRow {
   start_date: string | null;
   end_date: string | null;
   status: string;
+  budget: number | null;
+  package_type: string | null;
   clients: { first_name: string; last_name: string } | null;
   trip_clients?: TripClient[];
 }
@@ -29,21 +32,39 @@ const STATUS_LABELS: Record<string, string> = {
   complete: "Complete",
 };
 
-const ACTIVE_STATUSES = ["all", "draft", "published", "editing"] as const;
+const FILTER_FIELDS: FilterFieldConfig[] = [
+  {
+    key: "status",
+    label: "Status",
+    type: "select",
+    options: [
+      { value: "draft", label: "Draft" },
+      { value: "published", label: "Published" },
+      { value: "editing", label: "Editing" },
+      { value: "complete", label: "Complete" },
+    ],
+  },
+  { key: "name", label: "Event Name", type: "text", placeholder: "Search by name…" },
+  { key: "destination", label: "Destination", type: "text", placeholder: "Search by destination…" },
+  { key: "contact_name", label: "Contact Name", type: "text", placeholder: "Search by contact…" },
+  { key: "date_range", label: "Event Date", type: "date-range" },
+  { key: "budget", label: "Budget", type: "number-range" },
+  { key: "package_type", label: "Package Type", type: "text", placeholder: "Filter by package…" },
+];
 
 const AdminTrips = () => {
   const [events, setEvents] = useState<EventRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState<string>("all");
-  const [showCompleted, setShowCompleted] = useState(false);
   const [showAddDialog, setShowAddDialog] = useState(false);
+  const [showFilters, setShowFilters] = useState(false);
+  const [filters, setFilters] = useState<FilterValues>({});
 
   const fetchEvents = async () => {
     setLoading(true);
     const { data } = await supabase
       .from("trips")
-      .select("id, name, destination, start_date, end_date, status, clients(first_name, last_name), trip_clients(client_id, clients(first_name, last_name))")
+      .select("id, name, destination, start_date, end_date, status, budget, package_type, clients(first_name, last_name), trip_clients(client_id, clients(first_name, last_name))")
       .order("start_date", { ascending: false });
     setEvents((data as any[]) || []);
     setLoading(false);
@@ -60,29 +81,46 @@ const AdminTrips = () => {
   };
 
   const getContactNames = (event: EventRow): string[] => {
-    // Prefer trip_clients junction table
     if (event.trip_clients && event.trip_clients.length > 0) {
       return event.trip_clients
         .filter((tc) => tc.clients)
         .map((tc) => `${tc.clients!.first_name} ${tc.clients!.last_name}`);
     }
-    // Fallback to legacy single client
     if (event.clients) {
       return [`${event.clients.first_name} ${event.clients.last_name}`];
     }
     return [];
   };
 
+  const activeFilterCount = Object.values(filters).filter(v => v !== "" && v !== undefined && v !== null && !(Array.isArray(v) && v.length === 0) && !(typeof v === "object" && !Array.isArray(v) && !v.from && !v.to && !v.min && !v.max)).length;
+
   const filtered = events.filter((t) => {
+    // Quick search
     const q = search.toLowerCase();
-    const contactNames = getContactNames(t).join(" ").toLowerCase();
-    const matchesSearch =
-      t.name.toLowerCase().includes(q) ||
-      (t.destination?.toLowerCase().includes(q) ?? false) ||
-      contactNames.includes(q);
-    const matchesStatus = statusFilter === "all" || t.status === statusFilter;
-    const matchesCompleted = showCompleted || statusFilter === "complete" || t.status !== "complete";
-    return matchesSearch && matchesStatus && matchesCompleted;
+    if (q) {
+      const contactNames = getContactNames(t).join(" ").toLowerCase();
+      const matchesSearch =
+        t.name.toLowerCase().includes(q) ||
+        (t.destination?.toLowerCase().includes(q) ?? false) ||
+        contactNames.includes(q);
+      if (!matchesSearch) return false;
+    }
+
+    // Sidebar filters
+    if (filters.status && t.status !== filters.status) return false;
+    if (filters.name && !t.name.toLowerCase().includes(filters.name.toLowerCase())) return false;
+    if (filters.destination && !(t.destination?.toLowerCase().includes(filters.destination.toLowerCase()))) return false;
+    if (filters.contact_name) {
+      const names = getContactNames(t).join(" ").toLowerCase();
+      if (!names.includes(filters.contact_name.toLowerCase())) return false;
+    }
+    if (filters.date_range?.from && t.start_date && t.start_date < filters.date_range.from) return false;
+    if (filters.date_range?.to && t.start_date && t.start_date > filters.date_range.to) return false;
+    if (filters.budget?.min && (t.budget === null || t.budget < Number(filters.budget.min))) return false;
+    if (filters.budget?.max && (t.budget === null || t.budget > Number(filters.budget.max))) return false;
+    if (filters.package_type && !(t.package_type?.toLowerCase().includes(filters.package_type.toLowerCase()))) return false;
+
+    return true;
   });
 
   if (loading) return <p className="text-muted-foreground text-sm">Loading…</p>;
@@ -91,42 +129,56 @@ const AdminTrips = () => {
     <div>
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-2xl font-serif font-medium text-foreground">All Events</h1>
-        <Button onClick={() => setShowAddDialog(true)} size="sm">
-          <Plus className="w-4 h-4 mr-1.5" /> New Event
-        </Button>
+        <div className="flex gap-2">
+          <Button onClick={() => setShowFilters(true)} size="sm" variant="outline" className="gap-2 relative">
+            <Filter className="w-4 h-4" /> Filters
+            {activeFilterCount > 0 && (
+              <span className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-accent text-accent-foreground text-[10px] font-bold flex items-center justify-center">
+                {activeFilterCount}
+              </span>
+            )}
+          </Button>
+          <Button onClick={() => setShowAddDialog(true)} size="sm">
+            <Plus className="w-4 h-4 mr-1.5" /> New Event
+          </Button>
+        </div>
       </div>
 
       <div className="flex flex-col sm:flex-row gap-3 mb-4">
         <div className="relative max-w-sm flex-1">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-          <Input placeholder="Search events…" value={search} onChange={(e) => setSearch(e.target.value)} className="pl-10" />
-        </div>
-        <div className="flex gap-1.5 flex-wrap items-center">
-          {ACTIVE_STATUSES.map((s) => (
-            <button
-              key={s}
-              onClick={() => setStatusFilter(s)}
-              className={`px-3 py-1.5 text-xs font-sans font-semibold tracking-widest uppercase rounded-full border transition-colors ${
-                statusFilter === s
-                  ? "bg-accent text-accent-foreground border-accent"
-                  : "bg-background text-muted-foreground border-border hover:border-accent/50"
-              }`}
-            >
-              {s === "all" ? "All" : STATUS_LABELS[s] || s}
-            </button>
-          ))}
-          <button
-            onClick={() => { setShowCompleted(!showCompleted); setStatusFilter(showCompleted ? "all" : "complete"); }}
-            className={`px-3 py-1.5 text-xs font-sans font-semibold tracking-widest uppercase rounded-full border transition-colors ${
-              statusFilter === "complete"
-                ? "bg-accent text-accent-foreground border-accent"
-                : "bg-background text-muted-foreground border-border hover:border-accent/50"
-            }`}
-          >
-            Complete
-          </button>
+          <Input placeholder="Quick search…" value={search} onChange={(e) => setSearch(e.target.value)} className="pl-10" />
         </div>
       </div>
+
+      {activeFilterCount > 0 && (
+        <div className="flex items-center gap-2 mb-3 flex-wrap">
+          <span className="text-xs text-muted-foreground font-sans">Active filters:</span>
+          {filters.status && (
+            <span className="px-2 py-0.5 text-[10px] font-sans font-semibold tracking-widest uppercase bg-accent/10 text-accent border border-accent/20 rounded-full">
+              Status: {STATUS_LABELS[filters.status] || filters.status}
+            </span>
+          )}
+          {filters.name && (
+            <span className="px-2 py-0.5 text-[10px] font-sans font-semibold bg-accent/10 text-accent border border-accent/20 rounded-full">
+              Name: {filters.name}
+            </span>
+          )}
+          {filters.destination && (
+            <span className="px-2 py-0.5 text-[10px] font-sans font-semibold bg-accent/10 text-accent border border-accent/20 rounded-full">
+              Destination: {filters.destination}
+            </span>
+          )}
+          {filters.contact_name && (
+            <span className="px-2 py-0.5 text-[10px] font-sans font-semibold bg-accent/10 text-accent border border-accent/20 rounded-full">
+              Contact: {filters.contact_name}
+            </span>
+          )}
+          <button onClick={() => setFilters({})} className="text-xs text-muted-foreground hover:text-foreground transition-colors underline">
+            Clear all
+          </button>
+        </div>
+      )}
 
       {filtered.length === 0 ? (
         <p className="text-muted-foreground text-sm">No events found.</p>
@@ -173,6 +225,14 @@ const AdminTrips = () => {
       )}
 
       <AddTripDialog open={showAddDialog} onOpenChange={setShowAddDialog} onCreated={fetchEvents} />
+      <FilterSidebar
+        open={showFilters}
+        onOpenChange={setShowFilters}
+        section="events"
+        fields={FILTER_FIELDS}
+        filters={filters}
+        onFiltersChange={setFilters}
+      />
     </div>
   );
 };
