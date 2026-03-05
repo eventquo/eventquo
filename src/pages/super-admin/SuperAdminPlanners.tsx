@@ -40,13 +40,22 @@ const SuperAdminPlanners = () => {
 
     if (orgsData && orgsData.length > 0) {
       const ownerIds = [...new Set(orgsData.map((o) => o.owner_id))];
-      const { data: profiles } = await supabase
-        .from("profiles")
-        .select("id, full_name, email")
-        .in("id", ownerIds);
+      
+      // Fetch profiles and super admin roles in parallel
+      const [{ data: profiles }, { data: superAdminRoles }] = await Promise.all([
+        supabase.from("profiles").select("id, full_name, email").in("id", ownerIds),
+        supabase.from("user_roles").select("user_id").in("user_id", ownerIds).eq("role", "super_admin"),
+      ]);
 
       const profileMap = new Map((profiles || []).map((p) => [p.id, p]));
-      setOrgs(orgsData.map((o) => ({ ...o, owner: profileMap.get(o.owner_id) })));
+      const superAdminIds = new Set((superAdminRoles || []).map((r) => r.user_id));
+      
+      // Filter out organizations owned by super admins
+      setOrgs(
+        orgsData
+          .filter((o) => !superAdminIds.has(o.owner_id))
+          .map((o) => ({ ...o, owner: profileMap.get(o.owner_id) }))
+      );
     } else {
       setOrgs([]);
     }
