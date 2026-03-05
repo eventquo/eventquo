@@ -48,6 +48,8 @@ import SuperAdminBetaTesters from "./pages/super-admin/SuperAdminBetaTesters";
 import SuperAdminBugReports from "./pages/super-admin/SuperAdminBugReports";
 import SuperAdminTeam from "./pages/super-admin/SuperAdminTeam";
 import BetaSignup from "./pages/BetaSignup";
+import Privacy from "./pages/Privacy";
+import Conditions from "./pages/Conditions";
 import NotFound from "./pages/NotFound";
 import PublicForm from "./pages/PublicForm";
 import VendorLayout from "./components/vendor/VendorLayout";
@@ -93,6 +95,8 @@ const App = () => (
               <Route path="/contact" element={<Contact />} />
               <Route path="/auth" element={<Auth />} />
               <Route path="/beta" element={<BetaSignup />} />
+              <Route path="/privacy" element={<Privacy />} />
+              <Route path="/conditions" element={<Conditions />} />
               <Route path="/forms/:formId" element={<PublicForm />} />
 
               {/* Dashboard redirect */}
