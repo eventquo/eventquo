@@ -5,6 +5,18 @@ import { Users, CalendarCheck, Building2, CreditCard, ArrowRight, Calendar, Tren
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
 import UsageLimits from "@/components/admin/UsageLimits";
 import SystemMemoBanner from "@/components/admin/SystemMemoBanner";
+import { useCardPreferences } from "@/hooks/useCardPreferences";
+import CardVisibilityToggle from "@/components/admin/CardVisibilityToggle";
+
+const DASHBOARD_CARDS = [
+  { key: "stat_cards", label: "Stat Cards" },
+  { key: "usage_limits", label: "Usage Limits" },
+  { key: "monthly_earnings", label: "Monthly Earnings" },
+  { key: "contact_pipeline", label: "Contact Pipeline" },
+  { key: "upcoming_events", label: "Upcoming Events" },
+  { key: "recent_contacts", label: "Recent Contacts" },
+  { key: "quick_links", label: "Quick Links" },
+];
 
 interface MonthlyEarning { month: string; amount: number; }
 
@@ -83,6 +95,8 @@ const AdminDashboard = () => {
     fetchStats();
   }, []);
 
+  const { hiddenCards, toggleCard, isVisible } = useCardPreferences("dashboard", DASHBOARD_CARDS);
+
   if (loading) return <p className="text-muted-foreground">Loading…</p>;
   if (!stats) return null;
 
@@ -102,10 +116,14 @@ const AdminDashboard = () => {
 
   return (
     <div>
-      <h1 className="text-2xl font-serif font-medium text-foreground mb-6">Welcome Back</h1>
+      <div className="flex items-center justify-between mb-6">
+        <h1 className="text-2xl font-serif font-medium text-foreground">Welcome Back</h1>
+        <CardVisibilityToggle cards={DASHBOARD_CARDS} hiddenCards={hiddenCards} onToggle={toggleCard} />
+      </div>
 
       <SystemMemoBanner />
 
+      {isVisible("stat_cards") && (
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
         {statCards.map((s) => (
           <Link key={s.label} to={s.to} className="bg-background border border-border rounded-sm p-5 hover:shadow-md transition-shadow group">
@@ -120,11 +138,15 @@ const AdminDashboard = () => {
           </Link>
         ))}
       </div>
+      )}
 
+      {isVisible("usage_limits") && (
       <div className="mb-8">
         <UsageLimits contactCount={stats.totalClients + stats.totalVendors} eventCount={stats.activeEvents} />
       </div>
+      )}
 
+      {isVisible("monthly_earnings") && (
       <div className="bg-background border border-border rounded-sm p-5 mb-8">
         <h3 className="text-xs font-sans font-semibold tracking-widest uppercase text-muted-foreground mb-4 flex items-center gap-2">
           <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-accent/10"><DollarSign className="w-4 h-4 text-accent" /></span> Monthly Earnings
@@ -140,8 +162,10 @@ const AdminDashboard = () => {
           </ResponsiveContainer>
         </div>
       </div>
+      )}
 
       <div className="grid lg:grid-cols-3 gap-4 mb-8">
+        {isVisible("contact_pipeline") && (
         <div className="bg-background border border-border rounded-sm p-5">
           <h3 className="text-xs font-sans font-semibold tracking-widest uppercase text-muted-foreground mb-3 flex items-center gap-2">
             <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-accent/10"><TrendingUp className="w-4 h-4 text-accent" /></span> Contact Pipeline
@@ -162,7 +186,9 @@ const AdminDashboard = () => {
             ))}
           </div>
         </div>
+        )}
 
+        {isVisible("upcoming_events") && (
         <div className="bg-background border border-border rounded-sm p-5 lg:col-span-2">
           <h3 className="text-xs font-sans font-semibold tracking-widest uppercase text-muted-foreground mb-3 flex items-center gap-2">
             <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-accent/10"><Calendar className="w-4 h-4 text-accent" /></span> Upcoming Events
@@ -187,8 +213,10 @@ const AdminDashboard = () => {
             </div>
           )}
         </div>
+        )}
       </div>
 
+      {isVisible("recent_contacts") && (
       <div className="bg-background border border-border rounded-sm p-5 mb-8">
         <div className="flex items-center justify-between mb-3">
           <h3 className="text-xs font-sans font-semibold tracking-widest uppercase text-muted-foreground flex items-center gap-2">
@@ -214,7 +242,10 @@ const AdminDashboard = () => {
           ))}
         </div>
       </div>
+      )}
 
+      {isVisible("quick_links") && (
+      <>
       <h3 className="text-xs font-sans font-semibold tracking-widest uppercase text-muted-foreground mb-3">Quick Links</h3>
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {quickLinks.map((link) => (
@@ -225,6 +256,8 @@ const AdminDashboard = () => {
           </Link>
         ))}
       </div>
+      </>
+      )}
     </div>
   );
 };

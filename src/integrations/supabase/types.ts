@@ -1830,6 +1830,30 @@ export type Database = {
           },
         ]
       }
+      user_card_preferences: {
+        Row: {
+          hidden_cards: Json
+          id: string
+          page: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          hidden_cards?: Json
+          id?: string
+          page: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          hidden_cards?: Json
+          id?: string
+          page?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           id: string
