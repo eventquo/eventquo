@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { UserCog, Key, FileText, Percent, Building2, Users, ScrollText, ChevronLeft } from "lucide-react";
+import { UserCog, Key, FileText, Percent, Building2, Users, ScrollText, ChevronLeft, Tag } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import AdminProfile from "./AdminProfile";
 import AdminStripeIntegration from "./AdminStripeIntegration";
@@ -8,6 +8,7 @@ import FeeSettings from "@/components/admin/FeeSettings";
 import CompanySettings from "@/components/admin/CompanySettings";
 import TeamSettings from "@/components/admin/TeamSettings";
 import AgreementTemplatesSettings from "@/components/admin/AgreementTemplatesSettings";
+import TagSettings from "@/components/admin/TagSettings";
 import UpgradeGate from "@/components/admin/UpgradeGate";
 
 interface SettingsSection {
@@ -27,6 +28,7 @@ const sections: SettingsSection[] = [
   { id: "invoices", label: "Invoice Items", description: "Default line items for client invoices", icon: FileText, component: InvoiceLineItemsSettings, minTier: "package_two" },
   { id: "stripe", label: "Stripe Integration", description: "Connect and manage your Stripe account", icon: Key, component: AdminStripeIntegration, minTier: "package_two" },
   { id: "agreements", label: "Agreements", description: "Templates for client contracts & agreements", icon: ScrollText, component: AgreementTemplatesSettings },
+  { id: "tags", label: "Tags", description: "Create and manage tags for contacts & vendors", icon: Tag, component: TagSettings },
 ];
 
 const AdminSettings = () => {

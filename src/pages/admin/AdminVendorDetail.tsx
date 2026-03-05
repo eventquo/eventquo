@@ -11,6 +11,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
+import TagPicker from "@/components/admin/TagPicker";
 
 interface Vendor {
   id: string;
@@ -149,6 +150,9 @@ const AdminVendorDetail = () => {
             <Badge variant={vendor.vendor_type === "location" ? "default" : "secondary"} className="text-xs gap-1 mb-3">
               {vendor.vendor_type === "location" ? <><MapPin className="w-3 h-3" /> Location</> : <><HandHeart className="w-3 h-3" /> Service</>}
             </Badge>
+            <div className="mt-2">
+              <TagPicker entityType="vendor" entityId={vendorId!} />
+            </div>
             {(vendor as any).google_rating && (
               <div className="flex items-center gap-1.5 mt-1">
                 <Star className="w-4 h-4 text-yellow-500 fill-yellow-500" />
