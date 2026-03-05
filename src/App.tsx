@@ -44,6 +44,8 @@ import SuperAdminLeads from "./pages/super-admin/SuperAdminLeads";
 import SuperAdminSubscriptions from "./pages/super-admin/SuperAdminSubscriptions";
 import SuperAdminSupport from "./pages/super-admin/SuperAdminSupport";
 import SuperAdminMemos from "./pages/super-admin/SuperAdminMemos";
+import SuperAdminBetaTesters from "./pages/super-admin/SuperAdminBetaTesters";
+import BetaSignup from "./pages/BetaSignup";
 import NotFound from "./pages/NotFound";
 import PublicForm from "./pages/PublicForm";
 import VendorLayout from "./components/vendor/VendorLayout";
@@ -61,7 +63,7 @@ const queryClient = new QueryClient();
 
 const PageTracker = () => { usePageTracker(); return null; };
 
-const PUBLIC_PATHS = ["/", "/about", "/contact", "/auth"];
+const PUBLIC_PATHS = ["/", "/about", "/contact", "/auth", "/beta"];
 
 const PublicChatWidget = () => {
   const location = useLocation();
@@ -88,6 +90,7 @@ const App = () => (
               
               <Route path="/contact" element={<Contact />} />
               <Route path="/auth" element={<Auth />} />
+              <Route path="/beta" element={<BetaSignup />} />
               <Route path="/forms/:formId" element={<PublicForm />} />
 
               {/* Dashboard redirect */}
@@ -147,6 +150,7 @@ const App = () => (
                 <Route path="subscriptions" element={<SuperAdminSubscriptions />} />
                 <Route path="support" element={<SuperAdminSupport />} />
                 <Route path="memos" element={<SuperAdminMemos />} />
+                <Route path="beta-testers" element={<SuperAdminBetaTesters />} />
               </Route>
 
               <Route path="*" element={<NotFound />} />
