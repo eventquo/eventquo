@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useAuth } from "@/hooks/useAuth";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent as AlertContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle as AlertTitle } from "@/components/ui/alert-dialog";
 
 interface Lead {
   id: string;
@@ -82,6 +83,7 @@ const SuperAdminLeads = () => {
   const [composeSending, setComposeSending] = useState(false);
   const [composeFile, setComposeFile] = useState<File | null>(null);
   const [uploadingFile, setUploadingFile] = useState(false);
+  const [showAttachmentWarning, setShowAttachmentWarning] = useState(false);
 
   // Message templates
   interface MsgTemplate { id: string; name: string; body: string; }
@@ -249,7 +251,16 @@ const SuperAdminLeads = () => {
     }
   };
 
+  const handleComposeSendClick = () => {
+    if (composeFile && composeMode === "email") {
+      setShowAttachmentWarning(true);
+      return;
+    }
+    handleComposeSend();
+  };
+
   const handleComposeSend = async () => {
+    setShowAttachmentWarning(false);
     if (!activeLead || !user) return;
     setComposeSending(true);
 
@@ -561,7 +572,7 @@ const SuperAdminLeads = () => {
                   Cancel
                 </button>
                 <button
-                  onClick={handleComposeSend}
+                  onClick={handleComposeSendClick}
                   disabled={composeSending || (!composeBody.trim() && !composeFile)}
                   className="flex items-center gap-2 px-4 py-2 text-sm bg-[hsl(210,100%,55%)] hover:bg-[hsl(210,100%,50%)] text-white rounded-lg transition-colors disabled:opacity-50"
                 >
@@ -572,6 +583,22 @@ const SuperAdminLeads = () => {
             </div>
           </div>
         )}
+
+        {/* Attachment Warning Dialog */}
+        <AlertDialog open={showAttachmentWarning} onOpenChange={setShowAttachmentWarning}>
+          <AlertContent>
+            <AlertDialogHeader>
+              <AlertTitle>Attachment Reminder</AlertTitle>
+              <AlertDialogDescription>
+                The attached file (<strong>{composeFile?.name}</strong>) cannot be automatically added to your email client. You'll need to manually attach it in your email app. The file is saved and accessible in the contact's notes.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogAction onClick={handleComposeSend}>Continue & Open Email</AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertContent>
+        </AlertDialog>
 
 
         {isClient && (
