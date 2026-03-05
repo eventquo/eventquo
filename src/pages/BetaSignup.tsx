@@ -7,6 +7,10 @@ import { CheckCircle2, Users, Clock, Bug, Sparkles, Shield } from "lucide-react"
 import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
+import betaLaptopMockup from "@/assets/beta-laptop-mockup.jpg";
+import screenshotDashboard from "@/assets/screenshot-admin-dashboard.png";
+import screenshotClientPortal from "@/assets/screenshot-client-portal.png";
+import screenshotAdminEvent from "@/assets/screenshot-admin-event.png";
 
 const perks = [
   { icon: Shield, text: "Free Base Package for life ($9.95/mo value)" },
@@ -14,6 +18,15 @@ const perks = [
   { icon: Users, text: "Full Package Three access during beta (6 months)" },
   { icon: Bug, text: "Shape the product with direct feedback" },
 ];
+
+const fadeUp = {
+  hidden: { opacity: 0, y: 30 },
+  visible: (i: number) => ({
+    opacity: 1,
+    y: 0,
+    transition: { duration: 0.7, delay: i * 0.15 },
+  }),
+};
 
 const BetaSignup = () => {
   const navigate = useNavigate();
@@ -31,10 +44,8 @@ const BetaSignup = () => {
         supabase.from("beta_testers" as any).select("id", { count: "exact", head: true }).eq("status", "active"),
       ]);
       const max = (settings as any)?.max_testers ?? 25;
-      const taken = (testers as any)?.length ?? 0;
       const count = (testers as any)?.count ?? 0;
-      const actualCount = count || taken;
-      const remaining = max - actualCount;
+      const remaining = max - count;
       setSpotsLeft(remaining > 0 ? remaining : 0);
       setSoldOut(remaining <= 0);
     };
@@ -71,6 +82,71 @@ const BetaSignup = () => {
     }
   };
 
+  const SignupForm = () => (
+    <>
+      {soldOut ? (
+        <div className="bg-muted border border-border rounded-sm p-8 text-center">
+          <Users className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
+          <h3 className="text-xl font-serif font-medium text-foreground mb-2">Beta is Full!</h3>
+          <p className="text-muted-foreground font-sans text-sm">
+            All beta spots have been claimed. Sign up for our regular plans to get started.
+          </p>
+        </div>
+      ) : (
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div>
+            <label className="block text-sm font-sans font-medium text-foreground mb-1.5">
+              Full Name *
+            </label>
+            <input
+              type="text"
+              required
+              value={fullName}
+              onChange={(e) => setFullName(e.target.value)}
+              className="w-full px-4 py-3 border border-border rounded-sm bg-background text-foreground font-sans focus:outline-none focus:ring-2 focus:ring-accent/50"
+              placeholder="Jane Smith"
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-sans font-medium text-foreground mb-1.5">
+              Email *
+            </label>
+            <input
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className="w-full px-4 py-3 border border-border rounded-sm bg-background text-foreground font-sans focus:outline-none focus:ring-2 focus:ring-accent/50"
+              placeholder="jane@example.com"
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-sans font-medium text-foreground mb-1.5">
+              Company / Business Name
+            </label>
+            <input
+              type="text"
+              value={companyName}
+              onChange={(e) => setCompanyName(e.target.value)}
+              className="w-full px-4 py-3 border border-border rounded-sm bg-background text-foreground font-sans focus:outline-none focus:ring-2 focus:ring-accent/50"
+              placeholder="Bloom Events Co."
+            />
+          </div>
+          <button
+            type="submit"
+            disabled={submitting}
+            className="w-full py-4 bg-accent text-accent-foreground font-sans font-bold text-sm tracking-widest uppercase rounded-sm hover:bg-[hsl(var(--gold-dark))] transition-colors disabled:opacity-50"
+          >
+            {submitting ? "Claiming…" : "🚀 Claim My Beta Spot"}
+          </button>
+          <p className="text-xs text-muted-foreground font-sans text-center">
+            You'll create your account on the next step. No credit card required.
+          </p>
+        </form>
+      )}
+    </>
+  );
+
   return (
     <>
       <Helmet>
@@ -83,52 +159,99 @@ const BetaSignup = () => {
 
       <Navbar />
       <main>
-        {/* Hero */}
-        <section className="relative py-24 md:py-32 bg-primary overflow-hidden">
+        {/* Hero with Form at Top */}
+        <section className="relative py-20 md:py-28 bg-primary overflow-hidden">
           <div className="absolute inset-0 bg-gradient-to-br from-primary via-primary to-accent/20 opacity-90" />
           <div className="container mx-auto px-6 relative z-10">
+            <div className="grid lg:grid-cols-2 gap-12 items-center max-w-6xl mx-auto">
+              {/* Left: copy */}
+              <motion.div
+                initial={{ opacity: 0, y: 30 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.6 }}
+              >
+                <span className="inline-block px-4 py-1.5 mb-6 bg-accent/20 text-accent font-sans text-xs font-bold tracking-[0.2em] uppercase rounded-full border border-accent/30">
+                  🚀 Limited Beta — {spotsLeft !== null ? `${spotsLeft} spots left` : "Loading…"}
+                </span>
+                <h1 className="text-3xl md:text-4xl lg:text-5xl font-serif font-medium text-primary-foreground leading-tight mb-6">
+                  WANTED: 25 Planners to Test EventQuo
+                  <span className="block text-accent mt-2">(Free Access for Life)</span>
+                </h1>
+                <p className="text-lg text-primary-foreground/80 font-sans leading-relaxed">
+                  Calling all Event and Wedding Planners! We are looking for exactly 25 people to beta test the brand-new EventQuo CRM.
+                </p>
+              </motion.div>
+
+              {/* Right: form */}
+              <motion.div
+                className="bg-card border border-border rounded-sm p-8 shadow-2xl"
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.6, delay: 0.2 }}
+              >
+                <div className="text-center mb-6">
+                  <div className="flex items-center justify-center gap-2 mb-2">
+                    <Clock className="w-4 h-4 text-accent" />
+                    <span className="text-sm font-sans font-bold text-accent uppercase tracking-wider">
+                      {soldOut ? "All Spots Claimed" : `${spotsLeft ?? "…"} of 25 Spots Remaining`}
+                    </span>
+                  </div>
+                  <h2 className="text-xl font-serif font-medium text-foreground">
+                    Secure Your Spot Now
+                  </h2>
+                </div>
+                <SignupForm />
+              </motion.div>
+            </div>
+          </div>
+        </section>
+
+        {/* Laptop Mockup Section */}
+        <section className="py-20 md:py-28 bg-background">
+          <div className="container mx-auto px-6 max-w-6xl">
             <motion.div
-              className="text-center max-w-3xl mx-auto"
-              initial={{ opacity: 0, y: 30 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6 }}
+              className="text-center mb-14"
+              initial="hidden"
+              whileInView="visible"
+              viewport={{ once: true }}
+              custom={0}
+              variants={fadeUp}
             >
-              <span className="inline-block px-4 py-1.5 mb-6 bg-accent/20 text-accent font-sans text-xs font-bold tracking-[0.2em] uppercase rounded-full border border-accent/30">
-                🚀 Limited Beta — {spotsLeft !== null ? `${spotsLeft} spots left` : "Loading…"}
-              </span>
-              <h1 className="text-4xl md:text-5xl lg:text-6xl font-serif font-medium text-primary-foreground leading-tight mb-6">
-                WANTED: 25 Planners to Test EventQuo
-                <span className="block text-accent mt-2">(Free Access for Life)</span>
-              </h1>
-              <p className="text-lg md:text-xl text-primary-foreground/80 font-sans leading-relaxed">
-                Calling all Event and Wedding Planners! We are looking for exactly 25 people to beta test the brand-new EventQuo CRM.
+              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3">
+                Your All-in-One Platform
               </p>
+              <h2 className="text-3xl md:text-4xl font-serif font-light text-foreground">
+                Stop Juggling Spreadsheets, Missed Emails & Late Payments
+              </h2>
+              <p className="mt-4 text-muted-foreground font-sans max-w-2xl mx-auto">
+                If you're tired of balancing a dozen different spreadsheets, missed email threads with vendors, and chasing down client payments — this is your chance to solve it <strong className="text-accent">for free</strong>.
+              </p>
+            </motion.div>
+            <motion.div
+              className="rounded-lg overflow-hidden"
+              initial={{ opacity: 0, y: 40 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.8 }}
+            >
+              <img
+                src={betaLaptopMockup}
+                alt="EventQuo CRM displayed on a laptop screen showing the full dashboard"
+                className="w-full h-auto rounded-lg shadow-2xl"
+                loading="lazy"
+              />
             </motion.div>
           </div>
         </section>
 
-        {/* Problem + Offer */}
-        <section className="py-20 bg-background">
+        {/* Perks / Offer */}
+        <section className="py-20 bg-muted">
           <div className="container mx-auto px-6 max-w-4xl">
             <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              className="text-center mb-12"
-            >
-              <h2 className="text-3xl font-serif font-medium text-foreground mb-4">
-                Stop Juggling Spreadsheets, Missed Emails & Late Payments
-              </h2>
-              <p className="text-muted-foreground font-sans max-w-2xl mx-auto text-lg">
-                If you're tired of balancing a dozen different spreadsheets, missed email threads with vendors, and chasing down client payments — this is your chance to solve it <strong className="text-accent">for free</strong>.
-              </p>
-            </motion.div>
-
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
               className="bg-card border border-accent/30 rounded-sm p-8 md:p-12 shadow-lg"
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
             >
               <h3 className="text-2xl font-serif font-medium text-foreground mb-2 text-center">
                 In Exchange for Your Feedback, You Get:
@@ -164,13 +287,131 @@ const BetaSignup = () => {
           </div>
         </section>
 
+        {/* Dashboard Screenshot */}
+        <section className="py-20 md:py-28 bg-background">
+          <div className="container mx-auto px-6 max-w-6xl">
+            <div className="grid lg:grid-cols-2 gap-12 items-center">
+              <motion.div
+                initial="hidden"
+                whileInView="visible"
+                viewport={{ once: true }}
+                custom={0}
+                variants={fadeUp}
+              >
+                <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3">
+                  Your Command Center
+                </p>
+                <h2 className="text-3xl md:text-4xl font-serif font-light text-foreground mb-6">
+                  Everything You Need, One Dashboard
+                </h2>
+                <p className="text-muted-foreground font-sans leading-relaxed">
+                  Track revenue, monitor your contact pipeline, view upcoming events, and manage your entire business at a glance.
+                </p>
+              </motion.div>
+              <motion.div
+                className="rounded-lg overflow-hidden shadow-2xl border border-border"
+                initial={{ opacity: 0, x: 30 }}
+                whileInView={{ opacity: 1, x: 0 }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.8 }}
+              >
+                <img
+                  src={screenshotDashboard}
+                  alt="EventQuo admin dashboard showing revenue, contacts, events, and pipeline overview"
+                  className="w-full h-auto"
+                  loading="lazy"
+                />
+              </motion.div>
+            </div>
+          </div>
+        </section>
+
+        {/* Event Builder Screenshot */}
+        <section className="py-20 md:py-28 bg-muted">
+          <div className="container mx-auto px-6 max-w-6xl">
+            <div className="grid lg:grid-cols-2 gap-12 items-center">
+              <motion.div
+                className="rounded-lg overflow-hidden shadow-2xl border border-border order-2 lg:order-1"
+                initial={{ opacity: 0, x: -30 }}
+                whileInView={{ opacity: 1, x: 0 }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.8 }}
+              >
+                <img
+                  src={screenshotAdminEvent}
+                  alt="EventQuo event detail page with itinerary builder and vendor management"
+                  className="w-full h-auto"
+                  loading="lazy"
+                />
+              </motion.div>
+              <motion.div
+                className="order-1 lg:order-2"
+                initial="hidden"
+                whileInView="visible"
+                viewport={{ once: true }}
+                custom={0}
+                variants={fadeUp}
+              >
+                <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3">
+                  Event Management
+                </p>
+                <h2 className="text-3xl md:text-4xl font-serif font-light text-foreground mb-6">
+                  Build Beautiful Itineraries
+                </h2>
+                <p className="text-muted-foreground font-sans leading-relaxed">
+                  Create detailed day-of timelines with time blocks, assign vendors, manage budgets, upload files, and send agreements — all from one event page.
+                </p>
+              </motion.div>
+            </div>
+          </div>
+        </section>
+
+        {/* Client Portal Screenshot */}
+        <section className="py-20 md:py-28 bg-background">
+          <div className="container mx-auto px-6 max-w-6xl">
+            <div className="grid lg:grid-cols-2 gap-12 items-center">
+              <motion.div
+                initial="hidden"
+                whileInView="visible"
+                viewport={{ once: true }}
+                custom={0}
+                variants={fadeUp}
+              >
+                <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3">
+                  Client Experience
+                </p>
+                <h2 className="text-3xl md:text-4xl font-serif font-light text-foreground mb-6">
+                  A Portal Your Clients Will Love
+                </h2>
+                <p className="text-muted-foreground font-sans leading-relaxed">
+                  Your clients get their own branded portal where they can view their itinerary, see vendor contacts, download documents, sign agreements, and complete forms.
+                </p>
+              </motion.div>
+              <motion.div
+                className="rounded-lg overflow-hidden shadow-2xl border border-border"
+                initial={{ opacity: 0, x: 30 }}
+                whileInView={{ opacity: 1, x: 0 }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.8 }}
+              >
+                <img
+                  src={screenshotClientPortal}
+                  alt="EventQuo client portal showing a wedding event itinerary"
+                  className="w-full h-auto"
+                  loading="lazy"
+                />
+              </motion.div>
+            </div>
+          </div>
+        </section>
+
         {/* How it works */}
         <section className="py-16 bg-muted">
           <div className="container mx-auto px-6 max-w-3xl">
             <h2 className="text-2xl font-serif font-medium text-foreground text-center mb-10">How Beta Works</h2>
             <div className="space-y-6">
               {[
-                { step: "1", title: "Claim Your Spot", desc: "Fill out the form below. Only 25 spots available." },
+                { step: "1", title: "Claim Your Spot", desc: "Fill out the form above. Only 25 spots available." },
                 { step: "2", title: "Get Full Access", desc: "Enjoy Package Three (our top tier) for 6 months while you test and give feedback." },
                 { step: "3", title: "Submit Bugs & Feedback", desc: "Actively report bugs to maintain your Beta Founder status." },
                 { step: "4", title: "Keep Your Lifetime Perk", desc: "After 6 months, keep Package One free forever — or choose a higher tier at 50% off for life." },
@@ -196,108 +437,33 @@ const BetaSignup = () => {
           </div>
         </section>
 
-        {/* Signup form */}
-        <section id="signup" className="py-24 bg-background">
+        {/* Bottom CTA with form */}
+        <section id="signup" className="py-20 bg-primary">
           <div className="container mx-auto px-6 max-w-lg">
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
+              className="text-center mb-8"
             >
-              <div className="text-center mb-8">
-                <div className="flex items-center justify-center gap-2 mb-4">
-                  <Clock className="w-5 h-5 text-accent" />
+              <h2 className="text-2xl md:text-3xl font-serif font-medium text-primary-foreground mb-4">
+                Don't Miss Out — This Offer Won't Come Back
+              </h2>
+              <p className="text-primary-foreground/70 font-sans mb-6">
+                We only have 25 spots for Beta Founders. Once they're gone, this lifetime deal closes permanently.
+              </p>
+            </motion.div>
+            <div className="bg-card border border-border rounded-sm p-8 shadow-2xl">
+              <div className="text-center mb-4">
+                <div className="flex items-center justify-center gap-2 mb-2">
+                  <Clock className="w-4 h-4 text-accent" />
                   <span className="text-sm font-sans font-bold text-accent uppercase tracking-wider">
                     {soldOut ? "All Spots Claimed" : `${spotsLeft ?? "…"} of 25 Spots Remaining`}
                   </span>
                 </div>
-                <h2 className="text-3xl font-serif font-medium text-foreground mb-2">
-                  Secure Your Spot Now
-                </h2>
-                <p className="text-muted-foreground font-sans text-sm">
-                  Once they're gone, this lifetime deal closes.
-                </p>
               </div>
-
-              {soldOut ? (
-                <div className="bg-muted border border-border rounded-sm p-8 text-center">
-                  <Users className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
-                  <h3 className="text-xl font-serif font-medium text-foreground mb-2">Beta is Full!</h3>
-                  <p className="text-muted-foreground font-sans text-sm">
-                    All beta spots have been claimed. Sign up for our regular plans to get started.
-                  </p>
-                </div>
-              ) : (
-                <form onSubmit={handleSubmit} className="space-y-4">
-                  <div>
-                    <label className="block text-sm font-sans font-medium text-foreground mb-1.5">
-                      Full Name *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      value={fullName}
-                      onChange={(e) => setFullName(e.target.value)}
-                      className="w-full px-4 py-3 border border-border rounded-sm bg-background text-foreground font-sans focus:outline-none focus:ring-2 focus:ring-accent/50"
-                      placeholder="Jane Smith"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-sans font-medium text-foreground mb-1.5">
-                      Email *
-                    </label>
-                    <input
-                      type="email"
-                      required
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      className="w-full px-4 py-3 border border-border rounded-sm bg-background text-foreground font-sans focus:outline-none focus:ring-2 focus:ring-accent/50"
-                      placeholder="jane@example.com"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-sans font-medium text-foreground mb-1.5">
-                      Company / Business Name
-                    </label>
-                    <input
-                      type="text"
-                      value={companyName}
-                      onChange={(e) => setCompanyName(e.target.value)}
-                      className="w-full px-4 py-3 border border-border rounded-sm bg-background text-foreground font-sans focus:outline-none focus:ring-2 focus:ring-accent/50"
-                      placeholder="Bloom Events Co."
-                    />
-                  </div>
-                  <button
-                    type="submit"
-                    disabled={submitting}
-                    className="w-full py-4 bg-accent text-accent-foreground font-sans font-bold text-sm tracking-widest uppercase rounded-sm hover:bg-[hsl(var(--gold-dark))] transition-colors disabled:opacity-50"
-                  >
-                    {submitting ? "Claiming…" : "🚀 Claim My Beta Spot"}
-                  </button>
-                  <p className="text-xs text-muted-foreground font-sans text-center">
-                    You'll create your account on the next step. No credit card required.
-                  </p>
-                </form>
-              )}
-            </motion.div>
-          </div>
-        </section>
-
-        {/* Urgency CTA */}
-        <section className="py-16 bg-primary">
-          <div className="container mx-auto px-6 text-center">
-            <h2 className="text-2xl md:text-3xl font-serif font-medium text-primary-foreground mb-4">
-              Don't Miss Out — This Offer Won't Come Back
-            </h2>
-            <p className="text-primary-foreground/70 font-sans mb-6 max-w-lg mx-auto">
-              We only have 25 spots for Beta Founders. Once they're gone, this lifetime deal closes permanently.
-            </p>
-            <a
-              href="#signup"
-              className="inline-block px-10 py-4 bg-accent text-accent-foreground font-sans font-semibold text-sm tracking-widest uppercase rounded-sm hover:bg-[hsl(var(--gold-dark))] transition-colors"
-            >
-              Secure Your Spot Now 👇
-            </a>
+              <SignupForm />
+            </div>
           </div>
         </section>
       </main>
