@@ -14,6 +14,7 @@ import { toast } from "sonner";
 import { formatPhone } from "@/lib/utils";
 import AddTripDialog from "@/components/admin/AddTripDialog";
 import ClientPayments from "@/components/admin/ClientPayments";
+import TagPicker from "@/components/admin/TagPicker";
 
 const CLIENT_TYPES = [
   { value: "lead", label: "Lead" },
@@ -332,6 +333,9 @@ const AdminClientDetail = () => {
               {client.email && <p>{client.email}</p>}
               {client.phone && <p>{formatPhone(client.phone)}</p>}
               {client.notes && <p className="mt-2 italic">{client.notes}</p>}
+            </div>
+            <div className="mt-3">
+              <TagPicker entityType="contact" entityId={clientId!} />
             </div>
           </div>
           <div className="flex items-center gap-2 flex-wrap justify-end ml-auto">
