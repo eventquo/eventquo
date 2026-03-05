@@ -21,7 +21,8 @@ const Navbar = () => {
   const isLoggedIn = !!user;
 
   const getDashboardLink = () => {
-    if (role === "admin" || role === "super_admin") return "/admin";
+    if (role === "super_admin") return "/super-admin";
+    if (role === "admin") return "/admin";
     if (role === "vendor") return "/vendor-portal";
     if (role === "client") return "/portal";
     return "/auth";
