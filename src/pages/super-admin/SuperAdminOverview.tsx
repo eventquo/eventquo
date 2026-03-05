@@ -22,6 +22,11 @@ interface OrgRow {
   stripe_subscription_id: string | null;
 }
 interface PageViewRow { created_at: string; path: string; referrer: string | null }
+
+/** Only count views on the public marketing site */
+const MARKETING_PATHS = ["/", "/about", "/contact", "/beta", "/pricing"];
+const isMarketingView = (path: string) =>
+  MARKETING_PATHS.includes(path) || path.startsWith("/forms/");
 interface TripRow { id: string; created_at: string; status: string; destination: string | null }
 interface ClientRow { id: string; created_at: string; client_type: string }
 
@@ -57,7 +62,7 @@ const SuperAdminOverview = () => {
       supabase.from("user_roles").select("id").eq("role", "admin"),
     ]);
     setOrgs(orgsR.data || []);
-    setPageViews(pvR.data || []);
+    setPageViews((pvR.data || []).filter((v) => isMarketingView(v.path)));
     setTrips(tripsR.data || []);
     setClients(clientsR.data || []);
     setAdminCount(adminsR.data?.length || 0);
