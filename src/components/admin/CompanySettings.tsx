@@ -390,7 +390,7 @@ const CompanySettings = () => {
                   <div className="mt-1 ml-4 p-2 bg-background rounded border border-border font-mono">
                     Type: CNAME<br />
                     Name: @ or subdomain (e.g. "events")<br />
-                    Value: eventquo.lovable.app
+                    Value: eventquo.com
                   </div>
                 </li>
                 <li>Enter your domain above and save.</li>
