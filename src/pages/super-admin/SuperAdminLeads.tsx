@@ -9,6 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useAuth } from "@/hooks/useAuth";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent as AlertContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle as AlertTitle } from "@/components/ui/alert-dialog";
+import SATagPicker from "@/components/super-admin/SATagPicker";
 
 interface Lead {
   id: string;
@@ -413,6 +414,12 @@ const SuperAdminLeads = () => {
                       <Clock className="w-3 h-3" />
                       {format(new Date(createdAt), "MMM d, yyyy 'at' h:mm a")}
                     </p>
+                    <div className="mt-3">
+                      <SATagPicker
+                        entityType={isClient ? "client" : "lead"}
+                        entityId={activeLead.data.id}
+                      />
+                    </div>
                   </>
                 )}
               </div>

@@ -1249,6 +1249,131 @@ export type Database = {
         }
         Relationships: []
       }
+      sa_client_tags: {
+        Row: {
+          client_id: string
+          created_at: string
+          id: string
+          tag_id: string
+        }
+        Insert: {
+          client_id: string
+          created_at?: string
+          id?: string
+          tag_id: string
+        }
+        Update: {
+          client_id?: string
+          created_at?: string
+          id?: string
+          tag_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sa_client_tags_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sa_client_tags_tag_id_fkey"
+            columns: ["tag_id"]
+            isOneToOne: false
+            referencedRelation: "sa_tags"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sa_lead_tags: {
+        Row: {
+          created_at: string
+          id: string
+          profile_id: string
+          tag_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          profile_id: string
+          tag_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          profile_id?: string
+          tag_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sa_lead_tags_tag_id_fkey"
+            columns: ["tag_id"]
+            isOneToOne: false
+            referencedRelation: "sa_tags"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sa_planner_tags: {
+        Row: {
+          created_at: string
+          id: string
+          org_id: string
+          tag_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          org_id: string
+          tag_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          org_id?: string
+          tag_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sa_planner_tags_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sa_planner_tags_tag_id_fkey"
+            columns: ["tag_id"]
+            isOneToOne: false
+            referencedRelation: "sa_tags"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sa_tags: {
+        Row: {
+          color: string | null
+          created_at: string
+          created_by: string
+          id: string
+          name: string
+        }
+        Insert: {
+          color?: string | null
+          created_at?: string
+          created_by: string
+          id?: string
+          name: string
+        }
+        Update: {
+          color?: string | null
+          created_at?: string
+          created_by?: string
+          id?: string
+          name?: string
+        }
+        Relationships: []
+      }
       saved_filters: {
         Row: {
           created_at: string
