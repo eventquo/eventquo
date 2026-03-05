@@ -72,6 +72,7 @@ serve(async (req) => {
           package_two: "prod_U3cvtoUeTbiuGc",
           business: "prod_U3cxpmqZQKycRf",
           package_three: "prod_U3cxpmqZQKycRf",
+          beta_tester: "prod_U3cxpmqZQKycRf",
         };
         return new Response(JSON.stringify({
           subscribed: true,
@@ -79,7 +80,7 @@ serve(async (req) => {
           trial_end: null,
           product_id: planProductMap[orgCheck.plan] || null,
           subscription_end: null,
-          status: orgCheck.plan === "complimentary" ? "complimentary" : "active",
+          status: orgCheck.plan === "beta_tester" ? "beta_tester" : orgCheck.plan === "complimentary" ? "complimentary" : "active",
         }), {
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
