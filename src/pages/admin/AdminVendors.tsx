@@ -38,11 +38,24 @@ const AdminVendors = () => {
   const [form, setForm] = useState({ name: "", category: "", phone: "", email: "", website: "", notes: "", address: "", latitude: "", longitude: "", hours: "", google_rating: "", vendor_type: "service" });
   const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [allTags, setAllTags] = useState<{ id: string; name: string }[]>([]);
+  const [vendorTagMap, setVendorTagMap] = useState<Record<string, string[]>>({});
 
   const fetchVendors = async () => {
     setLoading(true);
-    const { data } = await supabase.from("vendors").select("*").order("name");
+    const [{ data }, { data: tags }, { data: vt }] = await Promise.all([
+      supabase.from("vendors").select("*").order("name"),
+      supabase.from("tags" as any).select("id, name").order("name") as any,
+      supabase.from("vendor_tags" as any).select("vendor_id, tag_id") as any,
+    ]);
     setVendors((data as Vendor[]) || []);
+    setAllTags((tags as any[]) || []);
+    const map: Record<string, string[]> = {};
+    for (const row of (vt || []) as any[]) {
+      if (!map[row.vendor_id]) map[row.vendor_id] = [];
+      map[row.vendor_id].push(row.tag_id);
+    }
+    setVendorTagMap(map);
     setLoading(false);
   };
 
@@ -111,7 +124,13 @@ const AdminVendors = () => {
     { key: "address", label: "Address", type: "text" as const, placeholder: "Search by address…" },
     { key: "google_rating", label: "Google Rating", type: "number-range" as const },
     { key: "has_portal_access", label: "Portal Access", type: "boolean" as const },
-  ], [categoryOptions]);
+    ...(allTags.length > 0 ? [{
+      key: "tags",
+      label: "Tags",
+      type: "multi-select" as const,
+      options: allTags.map(t => ({ value: t.id, label: t.name })),
+    }] : []),
+  ], [categoryOptions, allTags]);
 
   const activeFilterCount = Object.values(filters).filter(v => v !== "" && v !== undefined && v !== null && !(Array.isArray(v) && v.length === 0) && !(typeof v === "object" && !Array.isArray(v) && !v.from && !v.to && !v.min && !v.max)).length;
 
@@ -136,6 +155,13 @@ const AdminVendors = () => {
     if (filters.google_rating?.max && (v.google_rating === null || v.google_rating > Number(filters.google_rating.max))) return false;
     if (filters.has_portal_access === "true" && !v.has_portal_access) return false;
     if (filters.has_portal_access === "false" && v.has_portal_access) return false;
+
+    // Tag filter
+    const selectedTags: string[] = Array.isArray(filters.tags) ? filters.tags : [];
+    if (selectedTags.length > 0) {
+      const vTags = vendorTagMap[v.id] || [];
+      if (!selectedTags.some(t => vTags.includes(t))) return false;
+    }
 
     return true;
   });

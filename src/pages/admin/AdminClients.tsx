@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { formatPhone } from "@/lib/utils";
@@ -29,7 +29,7 @@ const TYPE_LABELS: Record<string, string> = {
   past: "Past Contact",
 };
 
-const FILTER_FIELDS: FilterFieldConfig[] = [
+const STATIC_FILTER_FIELDS: FilterFieldConfig[] = [
   {
     key: "client_type",
     label: "Type",
@@ -73,16 +73,40 @@ const AdminClients = () => {
   const [showFilters, setShowFilters] = useState(false);
   const [filters, setFilters] = useState<FilterValues>({});
   const [loading, setLoading] = useState(true);
+  const [allTags, setAllTags] = useState<{ id: string; name: string }[]>([]);
+  const [contactTagMap, setContactTagMap] = useState<Record<string, string[]>>({});
 
   const fetchClients = async () => {
     setLoading(true);
-    const { data } = await supabase
-      .from("clients")
-      .select("id, first_name, last_name, email, phone, created_at, client_type, is_read, has_portal_access, notes")
-      .order("created_at", { ascending: false });
+    const [{ data }, { data: tags }, { data: ct }] = await Promise.all([
+      supabase
+        .from("clients")
+        .select("id, first_name, last_name, email, phone, created_at, client_type, is_read, has_portal_access, notes")
+        .order("created_at", { ascending: false }),
+      supabase.from("tags" as any).select("id, name").order("name") as any,
+      supabase.from("contact_tags" as any).select("client_id, tag_id") as any,
+    ]);
     setClients((data as Client[]) || []);
+    setAllTags((tags as any[]) || []);
+    // Build map: client_id -> [tag_id, ...]
+    const map: Record<string, string[]> = {};
+    for (const row of (ct || []) as any[]) {
+      if (!map[row.client_id]) map[row.client_id] = [];
+      map[row.client_id].push(row.tag_id);
+    }
+    setContactTagMap(map);
     setLoading(false);
   };
+
+  const filterFields: FilterFieldConfig[] = useMemo(() => [
+    ...STATIC_FILTER_FIELDS,
+    ...(allTags.length > 0 ? [{
+      key: "tags",
+      label: "Tags",
+      type: "multi-select" as const,
+      options: allTags.map(t => ({ value: t.id, label: t.name })),
+    }] : []),
+  ], [allTags]);
 
   useEffect(() => { fetchClients(); }, []);
 
@@ -117,6 +141,13 @@ const AdminClients = () => {
     if (filters.is_read === "read" && !c.is_read) return false;
     if (filters.created_at?.from && c.created_at < filters.created_at.from) return false;
     if (filters.created_at?.to && c.created_at > filters.created_at.to + "T23:59:59") return false;
+
+    // Tag filter
+    const selectedTags: string[] = Array.isArray(filters.tags) ? filters.tags : [];
+    if (selectedTags.length > 0) {
+      const clientTags = contactTagMap[c.id] || [];
+      if (!selectedTags.some(t => clientTags.includes(t))) return false;
+    }
 
     return true;
   });
@@ -252,7 +283,7 @@ const AdminClients = () => {
         open={showFilters}
         onOpenChange={setShowFilters}
         section="contacts"
-        fields={FILTER_FIELDS}
+        fields={filterFields}
         filters={filters}
         onFiltersChange={setFilters}
       />
