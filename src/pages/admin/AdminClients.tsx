@@ -2,11 +2,12 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { formatPhone } from "@/lib/utils";
-import { Plus, Search, Trash2, Upload } from "lucide-react";
+import { Plus, Search, Trash2, Upload, Filter } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import AddClientDialog from "@/components/admin/AddClientDialog";
 import CsvImportDialog from "@/components/admin/CsvImportDialog";
+import FilterSidebar, { FilterFieldConfig, FilterValues } from "@/components/admin/FilterSidebar";
 
 interface Client {
   id: string;
@@ -17,6 +18,8 @@ interface Client {
   created_at: string;
   client_type: string;
   is_read: boolean;
+  has_portal_access: boolean;
+  notes: string | null;
 }
 
 const TYPE_LABELS: Record<string, string> = {
@@ -26,21 +29,56 @@ const TYPE_LABELS: Record<string, string> = {
   past: "Past Contact",
 };
 
-const ALL_TYPES = ["all", "lead", "booked", "current", "past"] as const;
+const FILTER_FIELDS: FilterFieldConfig[] = [
+  {
+    key: "client_type",
+    label: "Type",
+    type: "select",
+    options: [
+      { value: "lead", label: "Lead" },
+      { value: "booked", label: "Booked" },
+      { value: "current", label: "Current" },
+      { value: "past", label: "Past" },
+    ],
+  },
+  { key: "name", label: "Name", type: "text", placeholder: "Search by name…" },
+  { key: "email", label: "Email", type: "text", placeholder: "Search by email…" },
+  { key: "phone", label: "Phone", type: "text", placeholder: "Search by phone…" },
+  {
+    key: "has_portal_access",
+    label: "Portal Access",
+    type: "boolean",
+  },
+  {
+    key: "is_read",
+    label: "Read Status",
+    type: "select",
+    options: [
+      { value: "unread", label: "Unread" },
+      { value: "read", label: "Read" },
+    ],
+  },
+  {
+    key: "created_at",
+    label: "Created Date",
+    type: "date-range",
+  },
+];
 
 const AdminClients = () => {
   const [clients, setClients] = useState<Client[]>([]);
   const [search, setSearch] = useState("");
-  const [typeFilter, setTypeFilter] = useState<string>("all");
   const [showAdd, setShowAdd] = useState(false);
   const [showImport, setShowImport] = useState(false);
+  const [showFilters, setShowFilters] = useState(false);
+  const [filters, setFilters] = useState<FilterValues>({});
   const [loading, setLoading] = useState(true);
 
   const fetchClients = async () => {
     setLoading(true);
     const { data } = await supabase
       .from("clients")
-      .select("id, first_name, last_name, email, phone, created_at, client_type, is_read")
+      .select("id, first_name, last_name, email, phone, created_at, client_type, is_read, has_portal_access, notes")
       .order("created_at", { ascending: false });
     setClients((data as Client[]) || []);
     setLoading(false);
@@ -54,14 +92,33 @@ const AdminClients = () => {
     fetchClients();
   };
 
+  const activeFilterCount = Object.values(filters).filter(v => v !== "" && v !== undefined && v !== null && !(Array.isArray(v) && v.length === 0)).length;
+
   const filtered = clients.filter((c) => {
+    // Quick search
     const q = search.toLowerCase();
-    const matchesSearch =
-      c.first_name.toLowerCase().includes(q) ||
-      c.last_name.toLowerCase().includes(q) ||
-      (c.email?.toLowerCase().includes(q) ?? false);
-    const matchesType = typeFilter === "all" || c.client_type === typeFilter;
-    return matchesSearch && matchesType;
+    if (q) {
+      const matchesSearch =
+        c.first_name.toLowerCase().includes(q) ||
+        c.last_name.toLowerCase().includes(q) ||
+        (c.email?.toLowerCase().includes(q) ?? false) ||
+        (c.phone?.includes(q) ?? false);
+      if (!matchesSearch) return false;
+    }
+
+    // Sidebar filters
+    if (filters.client_type && c.client_type !== filters.client_type) return false;
+    if (filters.name && !((`${c.first_name} ${c.last_name}`).toLowerCase().includes(filters.name.toLowerCase()))) return false;
+    if (filters.email && !(c.email?.toLowerCase().includes(filters.email.toLowerCase()))) return false;
+    if (filters.phone && !(c.phone?.includes(filters.phone))) return false;
+    if (filters.has_portal_access === "true" && !c.has_portal_access) return false;
+    if (filters.has_portal_access === "false" && c.has_portal_access) return false;
+    if (filters.is_read === "unread" && c.is_read) return false;
+    if (filters.is_read === "read" && !c.is_read) return false;
+    if (filters.created_at?.from && c.created_at < filters.created_at.from) return false;
+    if (filters.created_at?.to && c.created_at > filters.created_at.to + "T23:59:59") return false;
+
+    return true;
   });
 
   return (
@@ -69,6 +126,14 @@ const AdminClients = () => {
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-2xl font-serif font-medium text-foreground">Contacts</h1>
         <div className="flex gap-2">
+          <Button onClick={() => setShowFilters(true)} size="sm" variant="outline" className="gap-2 relative">
+            <Filter className="w-4 h-4" /> Filters
+            {activeFilterCount > 0 && (
+              <span className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-accent text-accent-foreground text-[10px] font-bold flex items-center justify-center">
+                {activeFilterCount}
+              </span>
+            )}
+          </Button>
           <Button onClick={() => setShowImport(true)} size="sm" variant="outline" className="gap-2">
             <Upload className="w-4 h-4" /> Import CSV
           </Button>
@@ -82,28 +147,47 @@ const AdminClients = () => {
         <div className="relative max-w-sm flex-1">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <Input
-            placeholder="Search contacts…"
+            placeholder="Quick search…"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="pl-10"
           />
         </div>
-        <div className="flex gap-1.5 flex-wrap">
-          {ALL_TYPES.map((t) => (
-            <button
-              key={t}
-              onClick={() => setTypeFilter(t)}
-              className={`px-3 py-1.5 text-xs font-sans font-semibold tracking-widest uppercase rounded-full border transition-colors ${
-                typeFilter === t
-                  ? "bg-accent text-accent-foreground border-accent"
-                  : "bg-background text-muted-foreground border-border hover:border-accent/50"
-              }`}
-            >
-              {t === "all" ? "All" : TYPE_LABELS[t] || t}
-            </button>
-          ))}
-        </div>
       </div>
+
+      {activeFilterCount > 0 && (
+        <div className="flex items-center gap-2 mb-3 flex-wrap">
+          <span className="text-xs text-muted-foreground font-sans">Active filters:</span>
+          {filters.client_type && (
+            <span className="px-2 py-0.5 text-[10px] font-sans font-semibold tracking-widest uppercase bg-accent/10 text-accent border border-accent/20 rounded-full">
+              Type: {TYPE_LABELS[filters.client_type] || filters.client_type}
+            </span>
+          )}
+          {filters.name && (
+            <span className="px-2 py-0.5 text-[10px] font-sans font-semibold bg-accent/10 text-accent border border-accent/20 rounded-full">
+              Name: {filters.name}
+            </span>
+          )}
+          {filters.email && (
+            <span className="px-2 py-0.5 text-[10px] font-sans font-semibold bg-accent/10 text-accent border border-accent/20 rounded-full">
+              Email: {filters.email}
+            </span>
+          )}
+          {filters.has_portal_access && (
+            <span className="px-2 py-0.5 text-[10px] font-sans font-semibold bg-accent/10 text-accent border border-accent/20 rounded-full">
+              Portal: {filters.has_portal_access === "true" ? "Yes" : "No"}
+            </span>
+          )}
+          {filters.is_read && (
+            <span className="px-2 py-0.5 text-[10px] font-sans font-semibold bg-accent/10 text-accent border border-accent/20 rounded-full">
+              {filters.is_read === "unread" ? "Unread" : "Read"}
+            </span>
+          )}
+          <button onClick={() => setFilters({})} className="text-xs text-muted-foreground hover:text-foreground transition-colors underline">
+            Clear all
+          </button>
+        </div>
+      )}
 
       {loading ? (
         <p className="text-muted-foreground text-sm">Loading…</p>
@@ -163,6 +247,14 @@ const AdminClients = () => {
           { dbColumn: "phone", label: "Phone" },
           { dbColumn: "notes", label: "Notes" },
         ]}
+      />
+      <FilterSidebar
+        open={showFilters}
+        onOpenChange={setShowFilters}
+        section="contacts"
+        fields={FILTER_FIELDS}
+        filters={filters}
+        onFiltersChange={setFilters}
       />
     </div>
   );

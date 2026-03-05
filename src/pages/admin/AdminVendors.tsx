@@ -4,11 +4,12 @@ import { formatPhone } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Link } from "react-router-dom";
-import { Plus, Search, Trash2, Star, Upload, MapPin, HandHeart } from "lucide-react";
+import { Plus, Search, Trash2, Star, Upload, MapPin, HandHeart, Filter } from "lucide-react";
 import { ResponsiveDialog as Dialog, ResponsiveDialogContent as DialogContent, ResponsiveDialogHeader as DialogHeader, ResponsiveDialogTitle as DialogTitle } from "@/components/ui/responsive-dialog";
 import { toast } from "sonner";
 import CsvImportDialog from "@/components/admin/CsvImportDialog";
 import { Badge } from "@/components/ui/badge";
+import FilterSidebar, { FilterFieldConfig, FilterValues } from "@/components/admin/FilterSidebar";
 
 interface Vendor {
   id: string;
@@ -24,14 +25,16 @@ interface Vendor {
   hours: string | null;
   google_rating: number | null;
   vendor_type: string;
+  has_portal_access: boolean;
 }
 
 const AdminVendors = () => {
   const [vendors, setVendors] = useState<Vendor[]>([]);
   const [search, setSearch] = useState("");
-  const [categoryFilter, setCategoryFilter] = useState<string>("all");
   const [showAdd, setShowAdd] = useState(false);
   const [showImport, setShowImport] = useState(false);
+  const [showFilters, setShowFilters] = useState(false);
+  const [filters, setFilters] = useState<FilterValues>({});
   const [form, setForm] = useState({ name: "", category: "", phone: "", email: "", website: "", notes: "", address: "", latitude: "", longitude: "", hours: "", google_rating: "", vendor_type: "service" });
   const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -80,16 +83,61 @@ const AdminVendors = () => {
     toast.success("Vendor deleted");
   };
 
-  const categories = useMemo(() => {
+  // Build dynamic category options from data
+  const categoryOptions = useMemo(() => {
     const cats = new Set(vendors.map((v) => v.category).filter(Boolean) as string[]);
-    return ["all", ...Array.from(cats).sort()];
+    return Array.from(cats).sort().map(c => ({ value: c, label: c }));
   }, [vendors]);
 
+  const filterFields: FilterFieldConfig[] = useMemo(() => [
+    {
+      key: "vendor_type",
+      label: "Type",
+      type: "select",
+      options: [
+        { value: "service", label: "Service" },
+        { value: "location", label: "Location" },
+      ],
+    },
+    ...(categoryOptions.length > 0 ? [{
+      key: "category",
+      label: "Category",
+      type: "select" as const,
+      options: categoryOptions,
+    }] : []),
+    { key: "name", label: "Name", type: "text" as const, placeholder: "Search by name…" },
+    { key: "email", label: "Email", type: "text" as const, placeholder: "Search by email…" },
+    { key: "phone", label: "Phone", type: "text" as const, placeholder: "Search by phone…" },
+    { key: "address", label: "Address", type: "text" as const, placeholder: "Search by address…" },
+    { key: "google_rating", label: "Google Rating", type: "number-range" as const },
+    { key: "has_portal_access", label: "Portal Access", type: "boolean" as const },
+  ], [categoryOptions]);
+
+  const activeFilterCount = Object.values(filters).filter(v => v !== "" && v !== undefined && v !== null && !(Array.isArray(v) && v.length === 0) && !(typeof v === "object" && !Array.isArray(v) && !v.from && !v.to && !v.min && !v.max)).length;
+
   const filtered = vendors.filter((v) => {
-    const matchesSearch = v.name.toLowerCase().includes(search.toLowerCase()) ||
-      (v.address || "").toLowerCase().includes(search.toLowerCase());
-    const matchesCategory = categoryFilter === "all" || v.category === categoryFilter;
-    return matchesSearch && matchesCategory;
+    // Quick search
+    if (search) {
+      const q = search.toLowerCase();
+      const matchesSearch = v.name.toLowerCase().includes(q) ||
+        (v.address || "").toLowerCase().includes(q) ||
+        (v.email || "").toLowerCase().includes(q);
+      if (!matchesSearch) return false;
+    }
+
+    // Sidebar filters
+    if (filters.vendor_type && v.vendor_type !== filters.vendor_type) return false;
+    if (filters.category && v.category !== filters.category) return false;
+    if (filters.name && !v.name.toLowerCase().includes(filters.name.toLowerCase())) return false;
+    if (filters.email && !(v.email?.toLowerCase().includes(filters.email.toLowerCase()))) return false;
+    if (filters.phone && !(v.phone?.includes(filters.phone))) return false;
+    if (filters.address && !(v.address?.toLowerCase().includes(filters.address.toLowerCase()))) return false;
+    if (filters.google_rating?.min && (v.google_rating === null || v.google_rating < Number(filters.google_rating.min))) return false;
+    if (filters.google_rating?.max && (v.google_rating === null || v.google_rating > Number(filters.google_rating.max))) return false;
+    if (filters.has_portal_access === "true" && !v.has_portal_access) return false;
+    if (filters.has_portal_access === "false" && v.has_portal_access) return false;
+
+    return true;
   });
 
   return (
@@ -97,6 +145,14 @@ const AdminVendors = () => {
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-2xl font-serif font-medium text-foreground">Vendors</h1>
         <div className="flex gap-2">
+          <Button onClick={() => setShowFilters(true)} size="sm" variant="outline" className="gap-2 relative">
+            <Filter className="w-4 h-4" /> Filters
+            {activeFilterCount > 0 && (
+              <span className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-accent text-accent-foreground text-[10px] font-bold flex items-center justify-center">
+                {activeFilterCount}
+              </span>
+            )}
+          </Button>
           <Button onClick={() => setShowImport(true)} size="sm" variant="outline" className="gap-2">
             <Upload className="w-4 h-4" /> Import CSV
           </Button>
@@ -109,26 +165,33 @@ const AdminVendors = () => {
       <div className="flex flex-col sm:flex-row gap-3 mb-4">
         <div className="relative max-w-sm flex-1">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-          <Input placeholder="Search vendors…" value={search} onChange={(e) => setSearch(e.target.value)} className="pl-10" />
+          <Input placeholder="Quick search…" value={search} onChange={(e) => setSearch(e.target.value)} className="pl-10" />
         </div>
-        {categories.length > 2 && (
-          <div className="flex gap-1.5 flex-wrap">
-            {categories.map((cat) => (
-              <button
-                key={cat}
-                onClick={() => setCategoryFilter(cat)}
-                className={`px-3 py-1.5 text-xs font-sans font-semibold tracking-widest uppercase rounded-full border transition-colors ${
-                  categoryFilter === cat
-                    ? "bg-accent text-accent-foreground border-accent"
-                    : "bg-background text-muted-foreground border-border hover:border-accent/50"
-                }`}
-              >
-                {cat === "all" ? "All" : cat}
-              </button>
-            ))}
-          </div>
-        )}
       </div>
+
+      {activeFilterCount > 0 && (
+        <div className="flex items-center gap-2 mb-3 flex-wrap">
+          <span className="text-xs text-muted-foreground font-sans">Active filters:</span>
+          {filters.vendor_type && (
+            <span className="px-2 py-0.5 text-[10px] font-sans font-semibold tracking-widest uppercase bg-accent/10 text-accent border border-accent/20 rounded-full">
+              Type: {filters.vendor_type}
+            </span>
+          )}
+          {filters.category && (
+            <span className="px-2 py-0.5 text-[10px] font-sans font-semibold bg-accent/10 text-accent border border-accent/20 rounded-full">
+              Category: {filters.category}
+            </span>
+          )}
+          {filters.name && (
+            <span className="px-2 py-0.5 text-[10px] font-sans font-semibold bg-accent/10 text-accent border border-accent/20 rounded-full">
+              Name: {filters.name}
+            </span>
+          )}
+          <button onClick={() => setFilters({})} className="text-xs text-muted-foreground hover:text-foreground transition-colors underline">
+            Clear all
+          </button>
+        </div>
+      )}
 
       {loading ? <p className="text-muted-foreground text-sm">Loading…</p> : filtered.length === 0 ? (
         <p className="text-muted-foreground text-sm">No vendors found.</p>
@@ -235,6 +298,14 @@ const AdminVendors = () => {
           { dbColumn: "hours", label: "Hours" },
           { dbColumn: "notes", label: "Notes" },
         ]}
+      />
+      <FilterSidebar
+        open={showFilters}
+        onOpenChange={setShowFilters}
+        section="vendors"
+        fields={filterFields}
+        filters={filters}
+        onFiltersChange={setFilters}
       />
     </div>
   );
