@@ -164,9 +164,9 @@ const SuperAdminPlannerDetail = () => {
           <h3 className="text-xs uppercase tracking-wider text-[hsl(220,10%,50%)] font-semibold mb-3">Subscription</h3>
           <div className="flex items-center gap-2 mb-2">
             <span className={`text-xs px-2 py-0.5 rounded font-semibold ${
-              trialExpired ? "bg-red-500/20 text-red-400" : org.plan === "trial" ? "bg-yellow-500/20 text-yellow-400" : "bg-green-500/20 text-green-400"
+              trialExpired ? "bg-red-500/20 text-red-400" : org.plan === "trial" ? "bg-yellow-500/20 text-yellow-400" : org.plan === "beta_tester" ? "bg-purple-500/20 text-purple-400" : "bg-green-500/20 text-green-400"
             }`}>
-              {trialExpired ? "Trial Expired" : org.plan}
+              {trialExpired ? "Trial Expired" : org.plan === "beta_tester" ? "Beta Tester" : org.plan}
             </span>
             <span className={`text-xs px-2 py-0.5 rounded font-semibold ${org.is_active ? "bg-green-500/20 text-green-400" : "bg-red-500/20 text-red-400"}`}>
               {org.is_active ? "Active" : "Inactive"}
@@ -220,6 +220,7 @@ const SuperAdminPlannerDetail = () => {
               <option value="package_one">Package One ($9.95/mo)</option>
               <option value="package_two">Package Two ($29.95/mo)</option>
               <option value="package_three">Package Three ($49.95/mo)</option>
+              <option value="beta_tester">Beta Tester (Pkg 3 Access)</option>
               <option value="complimentary">Complimentary (Free)</option>
             </select>
           </div>
@@ -309,6 +310,16 @@ const SuperAdminPlannerDetail = () => {
             className="text-xs px-3 py-1.5 bg-[hsl(210,100%,55%,0.1)] text-[hsl(210,100%,55%)] hover:bg-[hsl(210,100%,55%,0.2)] rounded-md transition-colors"
           >
             Grant Package Three
+          </button>
+          <button
+            onClick={() => {
+              setEditPlan("beta_tester");
+              setEditActive(true);
+              setEditTrialEnd("");
+            }}
+            className="text-xs px-3 py-1.5 bg-purple-500/10 text-purple-400 hover:bg-purple-500/20 rounded-md transition-colors"
+          >
+            Set as Beta Tester
           </button>
         </div>
       </div>
