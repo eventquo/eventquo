@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useSearchParams } from "react-router-dom";
 import PaymentTermsSettings from "@/components/admin/PaymentTermsSettings";
 import { UserCog, Key, FileText, Percent, Building2, Users, ScrollText, ChevronLeft, Tag, CreditCard } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -34,7 +35,24 @@ const sections: SettingsSection[] = [
 ];
 
 const AdminSettings = () => {
-  const [activeSection, setActiveSection] = useState<string | null>(null);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [activeSection, setActiveSection] = useState<string | null>(searchParams.get("section"));
+
+  useEffect(() => {
+    const section = searchParams.get("section");
+    if (section && sections.some((s) => s.id === section)) {
+      setActiveSection(section);
+    }
+  }, [searchParams]);
+
+  const handleSetSection = (id: string | null) => {
+    setActiveSection(id);
+    if (id) {
+      setSearchParams({ section: id }, { replace: true });
+    } else {
+      setSearchParams({}, { replace: true });
+    }
+  };
 
   const active = sections.find((s) => s.id === activeSection);
 
@@ -52,7 +70,7 @@ const AdminSettings = () => {
         <Button
           variant="ghost"
           size="sm"
-          onClick={() => setActiveSection(null)}
+          onClick={() => handleSetSection(null)}
           className="mb-4 gap-1.5 text-muted-foreground hover:text-foreground -ml-2"
         >
           <ChevronLeft className="w-4 h-4" />
@@ -72,7 +90,7 @@ const AdminSettings = () => {
         {sections.map((section) => (
           <button
             key={section.id}
-            onClick={() => setActiveSection(section.id)}
+            onClick={() => handleSetSection(section.id)}
             className="flex items-start gap-4 p-4 rounded-lg border border-border bg-card text-left transition-colors hover:bg-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
