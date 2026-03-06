@@ -63,7 +63,8 @@ export function useOnboarding() {
 
       const orgRow = org?.[0];
       const hasLogo = !!(orgRow?.logo_url);
-      const hasBrandColor = !!(orgRow?.brand_color && orgRow.brand_color !== "#c9a96e"); // default doesn't count
+      const hasBrandColor = !!(orgRow?.brand_color && orgRow.brand_color !== "#c9a96e");
+      console.log("[Onboarding] org check:", { orgRow, hasLogo, hasBrandColor, orgError: orgResult.error?.message });
 
       setDismissed(!!(onboardingRow as any)?.[0]?.dismissed_at);
 
