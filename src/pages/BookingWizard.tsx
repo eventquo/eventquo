@@ -214,21 +214,31 @@ const BookingWizard = () => {
   };
 
   const handleSubmitForm = async () => {
-    if (!formTemplate || !bookingLink || !trip) return;
+    if (!formTemplate || !bookingLink || !trip) return false;
     setSaving(true);
 
+    // Submit form data
     const { error } = await supabase.from("form_submissions").insert({
       form_id: formTemplate.id,
       data: formValues,
+      client_id: (trip as any).client_id || null,
     });
 
-    setSaving(false);
     if (error) {
+      setSaving(false);
       toast.error("Failed to submit form");
-      return;
+      return false;
     }
+
+    // Attach form to the trip's forms section (trip_forms)
+    await supabase.from("trip_forms").insert({
+      trip_id: trip.id,
+      form_id: formTemplate.id,
+    } as any);
+
+    setSaving(false);
     setFormSubmitted(true);
-    toast.success("Form submitted!");
+    return true;
   };
 
   const handleComplete = async () => {
