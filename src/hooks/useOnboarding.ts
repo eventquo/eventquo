@@ -166,30 +166,24 @@ export function useOnboarding() {
 
   const dismiss = useCallback(async () => {
     setDismissed(true);
-    // Upsert the row
-    const { data: existing } = await supabase
-      .from("onboarding_progress" as any)
-      .select("id")
-      .limit(1);
+    // Get org_id from user_roles
+    const { data: roleData } = await supabase
+      .from("user_roles" as any)
+      .select("org_id")
+      .eq("user_id", user?.id)
+      .eq("role", "admin")
+      .maybeSingle();
 
-    if ((existing as any)?.length > 0) {
-      await supabase
-        .from("onboarding_progress" as any)
-        .update({ dismissed_at: new Date().toISOString() } as any)
-        .eq("id", (existing as any)[0].id);
-    } else {
-      // Need org_id
-      const { data: orgData } = await supabase
-        .from("organizations")
-        .select("id")
-        .limit(1);
-      if (orgData?.[0]) {
-        await supabase
-          .from("onboarding_progress" as any)
-          .insert({ org_id: orgData[0].id, dismissed_at: new Date().toISOString() } as any);
-      }
-    }
-  }, []);
+    const orgId = (roleData as any)?.org_id;
+    if (!orgId) return;
+
+    await supabase
+      .from("onboarding_progress" as any)
+      .upsert(
+        { org_id: orgId, dismissed_at: new Date().toISOString() } as any,
+        { onConflict: "org_id" }
+      );
+  }, [user]);
 
   const completedCount = steps.filter((s) => s.completed).length;
   const totalCount = steps.length;
