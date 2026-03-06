@@ -33,11 +33,13 @@ serve(async (req) => {
   }
 
   try {
-    const { client_id, trip_id, addons } = await req.json();
-    // addons: Array<{ id: string; quantity: number }>
-
-    if (!client_id || !trip_id || !addons || !Array.isArray(addons) || addons.length === 0) {
-      throw new Error("client_id, trip_id, and addons array are required");
+    // Authenticate the caller
+    const authHeader = req.headers.get("Authorization");
+    if (!authHeader?.startsWith("Bearer ")) {
+      return new Response(JSON.stringify({ error: "Unauthorized" }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 401,
+      });
     }
 
     const supabaseAdmin = createClient(
@@ -45,6 +47,43 @@ serve(async (req) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
       { auth: { persistSession: false } }
     );
+
+    const anonClient = createClient(
+      Deno.env.get("SUPABASE_URL") ?? "",
+      Deno.env.get("SUPABASE_ANON_KEY") ?? ""
+    );
+    const token = authHeader.replace("Bearer ", "");
+    const { data: { user }, error: authError } = await anonClient.auth.getUser(token);
+    if (authError || !user) {
+      return new Response(JSON.stringify({ error: "Unauthorized" }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 401,
+      });
+    }
+
+    // Verify user is an admin
+    const { data: roleData } = await supabaseAdmin
+      .from("user_roles")
+      .select("role, org_id")
+      .eq("user_id", user.id)
+      .in("role", ["admin", "super_admin"]);
+    
+    if (!roleData || roleData.length === 0) {
+      return new Response(JSON.stringify({ error: "Forbidden: admin access required" }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 403,
+      });
+    }
+
+    const callerOrgId = roleData.find(r => r.role === "admin")?.org_id;
+    const isSuperAdmin = roleData.some(r => r.role === "super_admin");
+
+    const { client_id, trip_id, addons } = await req.json();
+    // addons: Array<{ id: string; quantity: number }>
+
+    if (!client_id || !trip_id || !addons || !Array.isArray(addons) || addons.length === 0) {
+      throw new Error("client_id, trip_id, and addons array are required");
+    }
 
     // Get client with Stripe customer ID
     const { data: client } = await supabaseAdmin
@@ -57,6 +96,14 @@ serve(async (req) => {
       throw new Error("No Stripe card on file for this client. Please save a card first.");
     }
     if (!client.org_id) throw new Error("Client has no organization");
+
+    // Verify admin belongs to the same org
+    if (!isSuperAdmin && callerOrgId !== client.org_id) {
+      return new Response(JSON.stringify({ error: "Forbidden: not your organization" }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 403,
+      });
+    }
 
     const stripeKey = await getOrgStripeKey(supabaseAdmin, client.org_id);
     const stripe = new Stripe(stripeKey, { apiVersion: "2025-08-27.basil" });
