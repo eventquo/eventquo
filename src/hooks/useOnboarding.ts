@@ -23,6 +23,20 @@ export function useOnboarding() {
     }
 
     try {
+      // First get the user's org_id
+      const { data: roleData } = await supabase
+        .from("user_roles" as any)
+        .select("org_id")
+        .eq("user_id", user.id)
+        .eq("role", "admin")
+        .maybeSingle();
+
+      const orgId = (roleData as any)?.org_id;
+      if (!orgId) {
+        setLoading(false);
+        return;
+      }
+
       // Fetch all data in parallel
       const [
         orgResult,
@@ -37,7 +51,7 @@ export function useOnboarding() {
         bookingLinksResult,
         onboardingResult,
       ] = await Promise.all([
-        supabase.from("organizations").select("logo_url, brand_color").limit(1),
+        supabase.from("organizations").select("logo_url, brand_color").eq("id", orgId).maybeSingle(),
         supabase.from("clients").select("id").limit(1),
         supabase.from("trips").select("id").limit(1),
         supabase.from("vendors").select("id").limit(1),
@@ -47,10 +61,9 @@ export function useOnboarding() {
         supabase.functions.invoke("manage-stripe-key", { body: { action: "check" } }).catch(() => ({ data: null })),
         supabase.from("payments").select("id").limit(1),
         supabase.from("booking_links").select("id").limit(1),
-        supabase.from("onboarding_progress" as any).select("dismissed_at").limit(1),
+        supabase.from("onboarding_progress" as any).select("dismissed_at").eq("org_id", orgId).maybeSingle(),
       ]);
 
-      const org = orgResult.data;
       const clients = clientsResult.data;
       const trips = tripsResult.data;
       const vendors = vendorsResult.data;
@@ -59,13 +72,14 @@ export function useOnboarding() {
       const lineItems = lineItemsResult.data;
       const payments = paymentsResult.data;
       const bookingLinks = bookingLinksResult.data;
-      const onboardingRow = onboardingResult.data;
 
-      const orgRow = org?.[0];
+      const orgRow = orgResult.data;
       const hasLogo = !!(orgRow?.logo_url);
-      const hasBrandColor = !!(orgRow?.brand_color && orgRow.brand_color !== "#c9a96e"); // default doesn't count
+      const hasBrandColor = !!(orgRow?.brand_color && orgRow.brand_color !== "#c9a96e");
 
-      setDismissed(!!(onboardingRow as any)?.[0]?.dismissed_at);
+      const onboardingData = onboardingResult.data as any;
+      setDismissed(!!(onboardingData?.dismissed_at));
+      
 
       setSteps([
         {
@@ -152,30 +166,24 @@ export function useOnboarding() {
 
   const dismiss = useCallback(async () => {
     setDismissed(true);
-    // Upsert the row
-    const { data: existing } = await supabase
-      .from("onboarding_progress" as any)
-      .select("id")
-      .limit(1);
+    // Get org_id from user_roles
+    const { data: roleData } = await supabase
+      .from("user_roles" as any)
+      .select("org_id")
+      .eq("user_id", user?.id)
+      .eq("role", "admin")
+      .maybeSingle();
 
-    if ((existing as any)?.length > 0) {
-      await supabase
-        .from("onboarding_progress" as any)
-        .update({ dismissed_at: new Date().toISOString() } as any)
-        .eq("id", (existing as any)[0].id);
-    } else {
-      // Need org_id
-      const { data: orgData } = await supabase
-        .from("organizations")
-        .select("id")
-        .limit(1);
-      if (orgData?.[0]) {
-        await supabase
-          .from("onboarding_progress" as any)
-          .insert({ org_id: orgData[0].id, dismissed_at: new Date().toISOString() } as any);
-      }
-    }
-  }, []);
+    const orgId = (roleData as any)?.org_id;
+    if (!orgId) return;
+
+    await supabase
+      .from("onboarding_progress" as any)
+      .upsert(
+        { org_id: orgId, dismissed_at: new Date().toISOString() } as any,
+        { onConflict: "org_id" }
+      );
+  }, [user]);
 
   const completedCount = steps.filter((s) => s.completed).length;
   const totalCount = steps.length;
