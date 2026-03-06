@@ -705,6 +705,27 @@ const WebsiteChatTab = () => {
 /* ── Main Page ── */
 const SuperAdminSupport = () => {
   const [tab, setTab] = useState<"website" | "support">("website");
+  const [unreadWebsite, setUnreadWebsite] = useState(0);
+  const [unreadSupport, setUnreadSupport] = useState(0);
+
+  useEffect(() => {
+    const fetchCounts = async () => {
+      const [{ count: chatCount }, { count: supportCount }] = await Promise.all([
+        supabase.from("chat_messages").select("*", { count: "exact", head: true }).eq("read", false).eq("sender_role", "client"),
+        supabase.from("support_messages").select("*", { count: "exact", head: true }).eq("read", false).eq("sender_role", "admin"),
+      ]);
+      setUnreadWebsite(chatCount ?? 0);
+      setUnreadSupport(supportCount ?? 0);
+    };
+    fetchCounts();
+    const ch1 = supabase.channel("sa-tab-unread-chat")
+      .on("postgres_changes", { event: "*", schema: "public", table: "chat_messages" }, () => fetchCounts())
+      .subscribe();
+    const ch2 = supabase.channel("sa-tab-unread-support")
+      .on("postgres_changes", { event: "*", schema: "public", table: "support_messages" }, () => fetchCounts())
+      .subscribe();
+    return () => { supabase.removeChannel(ch1); supabase.removeChannel(ch2); };
+  }, []);
 
   return (
     <div>
@@ -721,6 +742,11 @@ const SuperAdminSupport = () => {
           }`}
         >
           <MessageSquareText className="w-3.5 h-3.5" /> Website Chats
+          {unreadWebsite > 0 && (
+            <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-white/20 text-white text-[10px] font-bold flex items-center justify-center">
+              {unreadWebsite > 99 ? "99+" : unreadWebsite}
+            </span>
+          )}
         </button>
         <button
           onClick={() => setTab("support")}
@@ -731,6 +757,11 @@ const SuperAdminSupport = () => {
           }`}
         >
           <Headphones className="w-3.5 h-3.5" /> Planner Support
+          {unreadSupport > 0 && (
+            <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center">
+              {unreadSupport > 99 ? "99+" : unreadSupport}
+            </span>
+          )}
         </button>
       </div>
 
