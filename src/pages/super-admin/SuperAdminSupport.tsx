@@ -1,8 +1,17 @@
 import { useEffect, useState, useRef, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { Send, Loader2, Headphones, ArrowLeft, MessageSquareText, Trash2 } from "lucide-react";
+import { Send, Loader2, Headphones, ArrowLeft, MessageSquareText, Trash2, Plus, Search } from "lucide-react";
 import { useIsMobile } from "@/hooks/use-mobile";
+import {
+  ResponsiveDialog as Dialog,
+  ResponsiveDialogContent as DialogContent,
+  ResponsiveDialogHeader as DialogHeader,
+  ResponsiveDialogTitle as DialogTitle,
+} from "@/components/ui/responsive-dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 
 /* ── Types ── */
 interface SupportMessage {
@@ -57,6 +66,46 @@ const SupportTab = () => {
   const [loadingConvos, setLoadingConvos] = useState(true);
   const [loadingMsgs, setLoadingMsgs] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
+
+  // New conversation state
+  const [newConvoOpen, setNewConvoOpen] = useState(false);
+  const [allOrgs, setAllOrgs] = useState<{ id: string; name: string }[]>([]);
+  const [orgSearch, setOrgSearch] = useState("");
+  const [pickedOrgId, setPickedOrgId] = useState<string | null>(null);
+  const [newMessage, setNewMessage] = useState("");
+  const [sendingNew, setSendingNew] = useState(false);
+
+  const openNewConvo = async () => {
+    setNewConvoOpen(true);
+    setOrgSearch("");
+    setPickedOrgId(null);
+    setNewMessage("");
+    const { data } = await supabase
+      .from("organizations")
+      .select("id, name")
+      .order("name");
+    setAllOrgs(data || []);
+  };
+
+  const startConversation = async () => {
+    if (!pickedOrgId || !newMessage.trim() || !user) return;
+    setSendingNew(true);
+    await supabase.from("support_messages").insert({
+      org_id: pickedOrgId,
+      sender_id: user.id,
+      sender_role: "super_admin",
+      content: newMessage.trim(),
+    });
+    setSendingNew(false);
+    setNewConvoOpen(false);
+    fetchConversations();
+    selectConversation(pickedOrgId);
+  };
+
+  const filteredOrgs = allOrgs.filter((o) =>
+    o.name.toLowerCase().includes(orgSearch.toLowerCase())
+  );
+  const existingOrgIds = new Set(conversations.map((c) => c.orgId));
 
   const fetchConversations = useCallback(async () => {
     const { data: msgs } = await supabase
@@ -191,10 +240,17 @@ const SupportTab = () => {
     <div className="flex bg-[hsl(220,15%,13%)] border border-[hsl(220,15%,20%)] rounded-lg overflow-hidden" style={{ height: "calc(100vh - 280px)" }}>
       {showList && (
         <div className={`${isMobile ? "w-full" : "w-80"} border-r border-[hsl(220,15%,20%)] flex flex-col`}>
-          <div className="p-4 border-b border-[hsl(220,15%,20%)]">
+          <div className="p-4 border-b border-[hsl(220,15%,20%)] flex items-center justify-between">
             <h2 className="text-sm font-semibold text-white flex items-center gap-2">
               <Headphones className="w-4 h-4 text-[hsl(210,100%,55%)]" /> Planner Support
             </h2>
+            <button
+              onClick={openNewConvo}
+              className="w-7 h-7 rounded-full bg-[hsl(210,100%,55%)] text-white flex items-center justify-center hover:bg-[hsl(210,100%,50%)] transition-colors"
+              title="New conversation"
+            >
+              <Plus className="w-4 h-4" />
+            </button>
           </div>
           <div className="flex-1 overflow-y-auto">
             {loadingConvos ? (
@@ -291,6 +347,67 @@ const SupportTab = () => {
           )}
         </div>
       )}
+      {/* New Conversation Dialog */}
+      <Dialog open={newConvoOpen} onOpenChange={setNewConvoOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>New Support Message</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 mt-2">
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+              <Input
+                placeholder="Search planners…"
+                value={orgSearch}
+                onChange={(e) => setOrgSearch(e.target.value)}
+                className="pl-9"
+              />
+            </div>
+            <div className="max-h-48 overflow-y-auto border rounded-md">
+              {filteredOrgs.length === 0 ? (
+                <p className="text-sm text-muted-foreground text-center py-4">No planners found</p>
+              ) : (
+                filteredOrgs.map((org) => (
+                  <button
+                    key={org.id}
+                    onClick={() => setPickedOrgId(org.id)}
+                    className={`w-full text-left px-3 py-2.5 text-sm border-b last:border-b-0 transition-colors ${
+                      pickedOrgId === org.id
+                        ? "bg-accent/10 text-accent font-medium"
+                        : "hover:bg-muted/50 text-foreground"
+                    }`}
+                  >
+                    {org.name}
+                    {existingOrgIds.has(org.id) && (
+                      <span className="ml-2 text-[10px] text-muted-foreground">(existing)</span>
+                    )}
+                  </button>
+                ))
+              )}
+            </div>
+            {pickedOrgId && (
+              <Textarea
+                placeholder="Type your welcome message…"
+                value={newMessage}
+                onChange={(e) => setNewMessage(e.target.value)}
+                rows={3}
+              />
+            )}
+            <div className="flex justify-end gap-2">
+              <Button variant="ghost" size="sm" onClick={() => setNewConvoOpen(false)}>Cancel</Button>
+              <Button
+                size="sm"
+                onClick={startConversation}
+                disabled={!pickedOrgId || !newMessage.trim() || sendingNew}
+                className="gap-1.5"
+              >
+                {sendingNew ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
+                Send
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
