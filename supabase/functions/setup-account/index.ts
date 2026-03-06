@@ -42,7 +42,7 @@ Deno.serve(async (req) => {
       });
     }
 
-    const { org_name } = await req.json();
+    const { org_name, phone } = await req.json();
 
     // --- STEP 1: Check if user matches an invited client ---
     const { data: clientMatch } = await supabase
@@ -175,6 +175,7 @@ Deno.serve(async (req) => {
       .maybeSingle();
 
     // --- STEP 6: Fresh signup — create org + admin role ---
+    const displayName = org_name || `${user.email}'s Organization`;
     const rawName = org_name || `${user.email?.split("@")[0]}`;
     const slug = rawName
       .toLowerCase()
@@ -190,7 +191,7 @@ Deno.serve(async (req) => {
     const { data: org, error: orgError } = await supabase
       .from("organizations")
       .insert({
-        name: org_name || `${user.email}'s Organization`,
+        name: displayName,
         owner_id: user.id,
         slug: uniqueSlug,
         ...(betaTester ? { plan: orgPlan, trial_ends_at: trialEndsAt } : {}),
@@ -203,6 +204,14 @@ Deno.serve(async (req) => {
         status: 500,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
+    }
+
+    // Save phone to profile if provided
+    if (phone) {
+      await supabase
+        .from("profiles")
+        .update({ phone })
+        .eq("id", user.id);
     }
 
     const { error: roleError } = await supabase.from("user_roles").insert({

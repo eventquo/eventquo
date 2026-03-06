@@ -13,6 +13,7 @@ const Auth = () => {
   const [mode, setMode] = useState<"login" | "signup">("login");
   const [email, setEmail] = useState("");
   const [orgName, setOrgName] = useState("");
+  const [phone, setPhone] = useState("");
   const [sent, setSent] = useState(false);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -45,7 +46,10 @@ const Auth = () => {
       email: email.trim(),
       options: {
         emailRedirectTo: window.location.origin + "/dashboard",
-        data: { org_name: orgName.trim() || undefined },
+        data: {
+          org_name: orgName.trim() || undefined,
+          phone: phone.trim() || undefined,
+        },
       },
     });
     setSubmitting(false);
@@ -112,13 +116,23 @@ const Auth = () => {
 
                 <form onSubmit={mode === "login" ? handleMagicLink : handleSignup} className="space-y-4">
                   {mode === "signup" && (
-                    <input
-                      type="text"
-                      value={orgName}
-                      onChange={(e) => setOrgName(e.target.value)}
-                      placeholder="Company / Organization name"
-                      className="w-full px-4 py-3 border border-border rounded-sm font-sans text-base md:text-sm focus:outline-none focus:ring-2 focus:ring-accent bg-background text-foreground"
-                    />
+                    <>
+                      <input
+                        type="text"
+                        value={orgName}
+                        onChange={(e) => setOrgName(e.target.value)}
+                        placeholder="Company / Organization name"
+                        required
+                        className="w-full px-4 py-3 border border-border rounded-sm font-sans text-base md:text-sm focus:outline-none focus:ring-2 focus:ring-accent bg-background text-foreground"
+                      />
+                      <input
+                        type="tel"
+                        value={phone}
+                        onChange={(e) => setPhone(e.target.value)}
+                        placeholder="Phone number"
+                        className="w-full px-4 py-3 border border-border rounded-sm font-sans text-base md:text-sm focus:outline-none focus:ring-2 focus:ring-accent bg-background text-foreground"
+                      />
+                    </>
                   )}
                   <input
                     type="email"
