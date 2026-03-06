@@ -77,8 +77,7 @@ export function useOnboarding() {
       const hasLogo = !!(orgRow?.logo_url);
       const hasBrandColor = !!(orgRow?.brand_color && orgRow.brand_color !== "#c9a96e");
 
-      const onboardingData = onboardingResult.data as any;
-      setDismissed(!!(onboardingData?.dismissed_at));
+      setDismissed(!!(onboardingResult.data?.dismissed_at));
       
 
       setSteps([
