@@ -26,24 +26,16 @@ interface EventRow {
   trip_clients?: TripClient[];
 }
 
-const STATUS_LABELS: Record<string, string> = {
-  draft: "Draft",
-  published: "Published",
-  editing: "Editing",
-  complete: "Complete",
-};
+const STATUS_LABELS: Record<string, string> = Object.fromEntries(
+  EVENT_STATUSES.map((s) => [s.value, s.label])
+);
 
 const FILTER_FIELDS: FilterFieldConfig[] = [
   {
     key: "status",
     label: "Status",
     type: "select",
-    options: [
-      { value: "draft", label: "Draft" },
-      { value: "published", label: "Published" },
-      { value: "editing", label: "Editing" },
-      { value: "complete", label: "Complete" },
-    ],
+    options: EVENT_STATUSES.map((s) => ({ value: s.value, label: s.label })),
   },
   { key: "name", label: "Event Name", type: "text", placeholder: "Search by name…" },
   { key: "destination", label: "Destination", type: "text", placeholder: "Search by destination…" },
