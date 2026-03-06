@@ -24,6 +24,7 @@ interface BookingLink {
   viewed_at: string | null;
   started_at: string | null;
   completed_at: string | null;
+  invoice_items: any[] | null;
 }
 
 interface TripInfo {
@@ -33,6 +34,7 @@ interface TripInfo {
   end_date: string | null;
   destination: string | null;
   cover_photo_url: string | null;
+  client_id: string;
 }
 
 interface OrgInfo {
@@ -112,6 +114,7 @@ const BookingWizard = () => {
   steps.push({ key: "overview", label: "Event Details", icon: CalendarDays });
   if (bookingLink?.agreement_template_id) steps.push({ key: "agreement", label: "Agreement", icon: ScrollText });
   if (bookingLink?.form_id) steps.push({ key: "form", label: "Intake Form", icon: ClipboardList });
+  if (bookingLink?.invoice_items && bookingLink.invoice_items.length > 0) steps.push({ key: "invoice", label: "Invoice", icon: CreditCard });
   if (bookingLink?.payment_term_id) steps.push({ key: "payment", label: "Payment", icon: CreditCard });
   steps.push({ key: "confirm", label: "Confirmation", icon: Check });
 
@@ -142,7 +145,7 @@ const BookingWizard = () => {
       }
 
       // Fetch trip, org, related data in parallel
-      const tripRes = await supabase.from("trips").select("id, name, start_date, end_date, destination, cover_photo_url, org_id").eq("id", link.trip_id).single();
+      const tripRes = await supabase.from("trips").select("id, name, start_date, end_date, destination, cover_photo_url, org_id, client_id").eq("id", link.trip_id).single();
 
       if (tripRes.data) {
         const t = tripRes.data as any;
@@ -211,21 +214,31 @@ const BookingWizard = () => {
   };
 
   const handleSubmitForm = async () => {
-    if (!formTemplate || !bookingLink || !trip) return;
+    if (!formTemplate || !bookingLink || !trip) return false;
     setSaving(true);
 
+    // Submit form data
     const { error } = await supabase.from("form_submissions").insert({
       form_id: formTemplate.id,
       data: formValues,
+      client_id: (trip as any).client_id || null,
     });
 
-    setSaving(false);
     if (error) {
+      setSaving(false);
       toast.error("Failed to submit form");
-      return;
+      return false;
     }
+
+    // Attach form to the trip's forms section (trip_forms)
+    await supabase.from("trip_forms").insert({
+      trip_id: trip.id,
+      form_id: formTemplate.id,
+    } as any);
+
+    setSaving(false);
     setFormSubmitted(true);
-    toast.success("Form submitted!");
+    return true;
   };
 
   const handleComplete = async () => {
@@ -243,9 +256,19 @@ const BookingWizard = () => {
 
   const canProceed = () => {
     if (currentStepKey === "agreement") return agreementSigned;
-    if (currentStepKey === "form") return formSubmitted;
+    if (currentStepKey === "form") return true; // auto-submit on Next
+    if (currentStepKey === "invoice") return true;
     if (currentStepKey === "payment") return paymentAcknowledged;
     return true;
+  };
+
+  const handleNext = async () => {
+    // Auto-submit form when moving past form step
+    if (currentStepKey === "form" && !formSubmitted && formTemplate) {
+      const success = await handleSubmitForm();
+      if (!success) return;
+    }
+    setStep(s => s + 1);
   };
 
   const brandColor = org?.brand_color || "#c9a96e";
@@ -398,7 +421,11 @@ const BookingWizard = () => {
               {formTemplate.description && (
                 <p className="text-sm text-muted-foreground">{formTemplate.description}</p>
               )}
-              {!formSubmitted ? (
+              {formSubmitted ? (
+                <div className="flex items-center gap-2 text-sm font-medium pt-2" style={{ color: "hsl(var(--accent))" }}>
+                  <Check className="w-4 h-4" /> Form submitted successfully
+                </div>
+              ) : (
                 <div className="space-y-3">
                   {(Array.isArray(formTemplate.fields) ? formTemplate.fields : []).map((field: any, i: number) => (
                     <div key={i} className="space-y-1">
@@ -433,14 +460,49 @@ const BookingWizard = () => {
                       )}
                     </div>
                   ))}
-                  <Button onClick={handleSubmitForm} disabled={saving} className="gap-1.5">
-                    {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <ClipboardList className="w-4 h-4" />}
-                    {formTemplate.submit_button_text || "Submit"}
-                  </Button>
+                  <p className="text-xs text-muted-foreground italic">Your responses will be saved when you proceed to the next step.</p>
                 </div>
-              ) : (
-                <div className="flex items-center gap-2 text-green-600 text-sm font-medium pt-2">
-                  <Check className="w-4 h-4" /> Form submitted successfully
+              )}
+            </div>
+          )}
+
+          {/* Step: Invoice */}
+          {currentStepKey === "invoice" && bookingLink?.invoice_items && (
+            <div className="space-y-4">
+              <h2 className="text-lg font-serif text-foreground">Invoice Summary</h2>
+              <div className="border border-border rounded-md overflow-hidden">
+                <table className="w-full text-sm">
+                  <thead className="bg-muted/50">
+                    <tr>
+                      <th className="text-left px-4 py-2 font-medium text-foreground">Item</th>
+                      <th className="text-right px-4 py-2 font-medium text-foreground">Qty</th>
+                      <th className="text-right px-4 py-2 font-medium text-foreground">Price</th>
+                      <th className="text-right px-4 py-2 font-medium text-foreground">Total</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {bookingLink.invoice_items.map((item: any, i: number) => (
+                      <tr key={i} className="border-t border-border">
+                        <td className="px-4 py-2 text-foreground">{item.label}</td>
+                        <td className="px-4 py-2 text-right text-muted-foreground">{item.quantity || 1}</td>
+                        <td className="px-4 py-2 text-right text-muted-foreground">${Number(item.price).toFixed(2)}</td>
+                        <td className="px-4 py-2 text-right font-medium text-foreground">${(Number(item.price) * (item.quantity || 1)).toFixed(2)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                  <tfoot className="border-t-2 border-border">
+                    <tr>
+                      <td colSpan={3} className="px-4 py-2 font-semibold text-foreground text-right">Total</td>
+                      <td className="px-4 py-2 text-right font-semibold text-foreground">
+                        ${bookingLink.invoice_items.reduce((sum: number, item: any) => sum + Number(item.price) * (item.quantity || 1), 0).toFixed(2)}
+                      </td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+              {paymentTerm && (
+                <div className="p-3 bg-muted/50 rounded-sm text-xs text-muted-foreground border border-border">
+                  <p>Deposit due now: <span className="font-semibold text-foreground">${(bookingLink.invoice_items.reduce((sum: number, item: any) => sum + Number(item.price) * (item.quantity || 1), 0) * paymentTerm.deposit_percent / 100).toFixed(2)}</span> ({paymentTerm.deposit_percent}%)</p>
                 </div>
               )}
             </div>
@@ -484,17 +546,22 @@ const BookingWizard = () => {
               </p>
               <div className="space-y-2 text-left max-w-sm mx-auto">
                 {agreementSigned && (
-                  <div className="flex items-center gap-2 text-sm text-green-600">
+                  <div className="flex items-center gap-2 text-sm" style={{ color: "hsl(var(--accent))" }}>
                     <Check className="w-4 h-4" /> Agreement signed
                   </div>
                 )}
                 {formSubmitted && (
-                  <div className="flex items-center gap-2 text-sm text-green-600">
+                  <div className="flex items-center gap-2 text-sm" style={{ color: "hsl(var(--accent))" }}>
                     <Check className="w-4 h-4" /> Intake form submitted
                   </div>
                 )}
+                {bookingLink?.invoice_items && bookingLink.invoice_items.length > 0 && (
+                  <div className="flex items-center gap-2 text-sm" style={{ color: "hsl(var(--accent))" }}>
+                    <Check className="w-4 h-4" /> Invoice reviewed
+                  </div>
+                )}
                 {paymentAcknowledged && (
-                  <div className="flex items-center gap-2 text-sm text-green-600">
+                  <div className="flex items-center gap-2 text-sm" style={{ color: "hsl(var(--accent))" }}>
                     <Check className="w-4 h-4" /> Payment terms accepted
                   </div>
                 )}
@@ -519,10 +586,11 @@ const BookingWizard = () => {
               </Button>
               <Button
                 size="sm"
-                onClick={() => setStep(s => s + 1)}
-                disabled={!canProceed()}
+                onClick={handleNext}
+                disabled={!canProceed() || saving}
                 className="gap-1.5"
               >
+                {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
                 Next <ChevronRight className="w-4 h-4" />
               </Button>
             </div>

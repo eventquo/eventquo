@@ -1,0 +1,1 @@
+ALTER TABLE public.booking_links ADD COLUMN invoice_items jsonb DEFAULT '[]'::jsonb;
