@@ -3,7 +3,7 @@ import { Helmet } from "react-helmet-async";
 import { motion } from "framer-motion";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { Navigate } from "react-router-dom";
+import { Navigate, Link } from "react-router-dom";
 import { Mail, Loader2 } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
@@ -14,6 +14,7 @@ const Auth = () => {
   const [email, setEmail] = useState("");
   const [orgName, setOrgName] = useState("");
   const [phone, setPhone] = useState("");
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [sent, setSent] = useState(false);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -132,6 +133,25 @@ const Auth = () => {
                         placeholder="Phone number"
                         className="w-full px-4 py-3 border border-border rounded-sm font-sans text-base md:text-sm focus:outline-none focus:ring-2 focus:ring-accent bg-background text-foreground"
                       />
+                      <label className="flex items-start gap-2.5 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={acceptedTerms}
+                          onChange={(e) => setAcceptedTerms(e.target.checked)}
+                          required
+                          className="mt-0.5 w-4 h-4 rounded border-border text-accent focus:ring-accent"
+                        />
+                        <span className="text-xs font-sans text-muted-foreground leading-relaxed">
+                          I agree to the{" "}
+                          <Link to="/conditions" target="_blank" className="text-accent underline hover:no-underline">
+                            Terms &amp; Conditions
+                          </Link>{" "}
+                          and{" "}
+                          <Link to="/privacy" target="_blank" className="text-accent underline hover:no-underline">
+                            Privacy Policy
+                          </Link>
+                        </span>
+                      </label>
                     </>
                   )}
                   <input
@@ -145,7 +165,7 @@ const Auth = () => {
                   {error && <p className="text-destructive text-sm font-sans">{error}</p>}
                   <button
                     type="submit"
-                    disabled={submitting}
+                    disabled={submitting || (mode === "signup" && !acceptedTerms)}
                     className="w-full py-3 bg-primary text-primary-foreground font-sans font-semibold text-xs tracking-widest uppercase rounded-sm hover:bg-navy-light transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
                   >
                     {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
