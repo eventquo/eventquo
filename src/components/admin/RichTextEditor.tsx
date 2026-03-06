@@ -56,7 +56,7 @@ const ToolbarButton = ({
 
 const Divider = () => <div className="w-px h-6 bg-border mx-0.5" />;
 
-const RichTextEditor = ({ content, onChange, placeholder }: RichTextEditorProps) => {
+const RichTextEditor = ({ content, onChange, placeholder, tokens, onInsertToken }: RichTextEditorProps) => {
   const editor = useEditor({
     extensions: [
       StarterKit.configure({
