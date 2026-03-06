@@ -70,6 +70,12 @@ const SupportTab = () => {
   const [loadingMsgs, setLoadingMsgs] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
 
+  const { typingUsers, sendTyping, stopTyping } = useTypingIndicator({
+    channelName: selectedOrgId ? `support-${selectedOrgId}` : "",
+    userId: user?.id,
+    userName: "Support",
+  });
+
   // New conversation state
   const [newConvoOpen, setNewConvoOpen] = useState(false);
   const [allOrgs, setAllOrgs] = useState<{ id: string; name: string }[]>([]);
