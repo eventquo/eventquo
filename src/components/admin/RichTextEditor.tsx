@@ -13,10 +13,17 @@ import {
 } from "lucide-react";
 import { useEffect } from "react";
 
+interface TokenOption {
+  token: string;
+  label: string;
+}
+
 interface RichTextEditorProps {
   content: string;
   onChange: (html: string) => void;
   placeholder?: string;
+  tokens?: TokenOption[];
+  onInsertToken?: (token: string) => void;
 }
 
 const ToolbarButton = ({
