@@ -555,8 +555,13 @@ const BookingWizard = () => {
                     <Check className="w-4 h-4" /> Intake form submitted
                   </div>
                 )}
+                {bookingLink?.invoice_items && bookingLink.invoice_items.length > 0 && (
+                  <div className="flex items-center gap-2 text-sm" style={{ color: "hsl(var(--accent))" }}>
+                    <Check className="w-4 h-4" /> Invoice reviewed
+                  </div>
+                )}
                 {paymentAcknowledged && (
-                  <div className="flex items-center gap-2 text-sm text-green-600">
+                  <div className="flex items-center gap-2 text-sm" style={{ color: "hsl(var(--accent))" }}>
                     <Check className="w-4 h-4" /> Payment terms accepted
                   </div>
                 )}
