@@ -154,6 +154,7 @@ const App = () => (
                 <Route path="billing" element={<AdminBilling />} />
                 <Route path="settings" element={<AdminSettings />} />
                 <Route path="staff" element={<AdminStaff />} />
+                <Route path="staff/preview" element={<AdminStaffPreview />} />
               </Route>
 
               {/* Super Admin Platform */}
