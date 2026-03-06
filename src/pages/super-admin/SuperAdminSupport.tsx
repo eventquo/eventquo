@@ -90,14 +90,37 @@ const SupportTab = () => {
     setLoadingConvos(false);
   }, []);
 
+  const playNotificationSound = useCallback(() => {
+    try {
+      const ctx = new (window.AudioContext || (window as any).webkitAudioContext)();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.frequency.setValueAtTime(880, ctx.currentTime);
+      osc.frequency.setValueAtTime(1046, ctx.currentTime + 0.1);
+      gain.gain.setValueAtTime(0.3, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.3);
+      osc.start(ctx.currentTime);
+      osc.stop(ctx.currentTime + 0.3);
+    } catch (e) {
+      // Audio not supported
+    }
+  }, []);
+
   useEffect(() => {
     fetchConversations();
     const channel = supabase
       .channel("sa-support-all")
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "support_messages" }, () => fetchConversations())
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "support_messages" }, (payload) => {
+        fetchConversations();
+        if ((payload.new as SupportMessage).sender_role === "admin") {
+          playNotificationSound();
+        }
+      })
       .subscribe();
     return () => { supabase.removeChannel(channel); };
-  }, [fetchConversations]);
+  }, [fetchConversations, playNotificationSound]);
 
   const selectConversation = async (orgId: string) => {
     setSelectedOrgId(orgId);
@@ -319,14 +342,37 @@ const WebsiteChatTab = () => {
     setLoadingConvos(false);
   }, []);
 
+  const playNotificationSound = useCallback(() => {
+    try {
+      const ctx = new (window.AudioContext || (window as any).webkitAudioContext)();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.frequency.setValueAtTime(880, ctx.currentTime);
+      osc.frequency.setValueAtTime(1046, ctx.currentTime + 0.1);
+      gain.gain.setValueAtTime(0.3, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.3);
+      osc.start(ctx.currentTime);
+      osc.stop(ctx.currentTime + 0.3);
+    } catch (e) {
+      // Audio not supported
+    }
+  }, []);
+
   useEffect(() => {
     fetchConversations();
     const channel = supabase
       .channel("sa-website-chat-all")
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_messages" }, () => fetchConversations())
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_messages" }, (payload) => {
+        fetchConversations();
+        if ((payload.new as ChatMessage).sender_role === "client") {
+          playNotificationSound();
+        }
+      })
       .subscribe();
     return () => { supabase.removeChannel(channel); };
-  }, [fetchConversations]);
+  }, [fetchConversations, playNotificationSound]);
 
   const selectConversation = async (clientId: string) => {
     setSelectedClientId(clientId);
