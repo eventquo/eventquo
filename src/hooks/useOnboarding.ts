@@ -25,17 +25,17 @@ export function useOnboarding() {
     try {
       // Fetch all data in parallel
       const [
-        { data: org },
-        { data: clients },
-        { data: trips },
-        { data: vendors },
-        { data: agreements },
-        { data: paymentTerms },
-        { data: lineItems },
+        orgResult,
+        clientsResult,
+        tripsResult,
+        vendorsResult,
+        agreementsResult,
+        paymentTermsResult,
+        lineItemsResult,
         stripeCheck,
-        { data: payments },
-        { data: bookingLinks },
-        { data: onboardingRow },
+        paymentsResult,
+        bookingLinksResult,
+        onboardingResult,
       ] = await Promise.all([
         supabase.from("organizations").select("logo_url, brand_color").limit(1),
         supabase.from("clients").select("id").limit(1),
@@ -44,11 +44,22 @@ export function useOnboarding() {
         supabase.from("agreement_templates").select("id").limit(1),
         supabase.from("payment_terms").select("id").limit(1),
         supabase.from("invoice_line_items").select("id").limit(1),
-        supabase.functions.invoke("manage-stripe-key", { body: { action: "check" } }),
+        supabase.functions.invoke("manage-stripe-key", { body: { action: "check" } }).catch(() => ({ data: null })),
         supabase.from("payments").select("id").limit(1),
         supabase.from("booking_links").select("id").limit(1),
         supabase.from("onboarding_progress" as any).select("dismissed_at").limit(1),
       ]);
+
+      const org = orgResult.data;
+      const clients = clientsResult.data;
+      const trips = tripsResult.data;
+      const vendors = vendorsResult.data;
+      const agreements = agreementsResult.data;
+      const paymentTerms = paymentTermsResult.data;
+      const lineItems = lineItemsResult.data;
+      const payments = paymentsResult.data;
+      const bookingLinks = bookingLinksResult.data;
+      const onboardingRow = onboardingResult.data;
 
       const orgRow = org?.[0];
       const hasLogo = !!(orgRow?.logo_url);
