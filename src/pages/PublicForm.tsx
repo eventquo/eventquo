@@ -119,7 +119,7 @@ const PublicForm = () => {
                           required={f.required}
                           value={values[f.id] || ""}
                           onChange={(e) => setValues({ ...values, [f.id]: e.target.value })}
-                          style={{ width: "100%", padding: "10px 12px", border: "1px solid #ddd", borderRadius: 8, fontSize: 14, fontFamily: "inherit", minHeight: 80, boxSizing: "border-box", resize: "vertical" }}
+                          style={{ width: "100%", padding: "10px 12px", border: "1px solid #ddd", borderRadius: 8, fontSize: 16, fontFamily: "inherit", minHeight: 80, boxSizing: "border-box", resize: "vertical" }}
                         />
                       ) : (
                         <input
@@ -129,7 +129,7 @@ const PublicForm = () => {
                           required={f.required}
                           value={values[f.id] || ""}
                           onChange={(e) => setValues({ ...values, [f.id]: e.target.value })}
-                          style={{ width: "100%", padding: "10px 12px", border: "1px solid #ddd", borderRadius: 8, fontSize: 14, fontFamily: "inherit", boxSizing: "border-box" }}
+                          style={{ width: "100%", padding: "10px 12px", border: "1px solid #ddd", borderRadius: 8, fontSize: 16, fontFamily: "inherit", boxSizing: "border-box" }}
                         />
                       )}
                     </div>

@@ -117,7 +117,7 @@ const Auth = () => {
                       value={orgName}
                       onChange={(e) => setOrgName(e.target.value)}
                       placeholder="Company / Organization name"
-                      className="w-full px-4 py-3 border border-border rounded-sm font-sans text-sm focus:outline-none focus:ring-2 focus:ring-accent bg-background text-foreground"
+                      className="w-full px-4 py-3 border border-border rounded-sm font-sans text-base md:text-sm focus:outline-none focus:ring-2 focus:ring-accent bg-background text-foreground"
                     />
                   )}
                   <input
@@ -126,7 +126,7 @@ const Auth = () => {
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="your@email.com"
                     required
-                    className="w-full px-4 py-3 border border-border rounded-sm font-sans text-sm focus:outline-none focus:ring-2 focus:ring-accent bg-background text-foreground"
+                    className="w-full px-4 py-3 border border-border rounded-sm font-sans text-base md:text-sm focus:outline-none focus:ring-2 focus:ring-accent bg-background text-foreground"
                   />
                   {error && <p className="text-destructive text-sm font-sans">{error}</p>}
                   <button
