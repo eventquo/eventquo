@@ -165,7 +165,7 @@ const Auth = () => {
                   {error && <p className="text-destructive text-sm font-sans">{error}</p>}
                   <button
                     type="submit"
-                    disabled={submitting}
+                    disabled={submitting || (mode === "signup" && !acceptedTerms)}
                     className="w-full py-3 bg-primary text-primary-foreground font-sans font-semibold text-xs tracking-widest uppercase rounded-sm hover:bg-navy-light transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
                   >
                     {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
