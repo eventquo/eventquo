@@ -97,7 +97,8 @@ const AdminTripDetail = () => {
   const [tripForm, setTripForm] = useState({ name: "", destination: "", start_date: "", end_date: "", package_type: "", notes: "", budget: "", client_id: "" });
   const [isMultiDay, setIsMultiDay] = useState(false);
   const [allClients, setAllClients] = useState<{ id: string; first_name: string; last_name: string }[]>([]);
-
+  const [showBookingLink, setShowBookingLink] = useState(false);
+  const [bookingLinks, setBookingLinks] = useState<any[]>([]);
 
 
   // Trip updates
