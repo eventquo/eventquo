@@ -80,7 +80,7 @@ const SuperAdminPlannerDetail = () => {
       // Save current super admin session for return
       const { data: { session: currentSession } } = await supabase.auth.getSession();
       if (currentSession) {
-        localStorage.setItem(
+        sessionStorage.setItem(
           "superadmin_return_session",
           JSON.stringify({
             access_token: currentSession.access_token,
