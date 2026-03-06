@@ -37,7 +37,7 @@ const ClientEvents = () => {
     (e) =>
       e.start_date &&
       new Date(e.start_date) >= now &&
-      ["draft", "published", "editing"].includes(e.status)
+      ["booked"].includes(e.status)
   );
   const past = events.filter(
     (e) =>
