@@ -668,6 +668,11 @@ const AdminTripDetail = () => {
           </div>
           <div className="flex items-center gap-3">
             <EventStatusSelect value={trip.status} onChange={(val) => updateStatus(val)} />
+            {trip.status === "inquiry" && (
+              <Button size="sm" onClick={() => setShowBookingLink(true)} className="gap-2 bg-accent text-accent-foreground hover:bg-accent/90">
+                <LinkIcon className="w-4 h-4" /> Create Booking Link
+              </Button>
+            )}
             <Button variant="outline" size="sm" onClick={openEditTrip} className="gap-2"><Pencil className="w-4 h-4" /> Edit</Button>
             <Button variant="outline" size="sm" onClick={async () => {
               if (!window.confirm("Delete this event and all associated data? This cannot be undone.")) return;
