@@ -110,11 +110,6 @@ const AdminClientDetail = () => {
   const [cardInfo, setCardInfo] = useState<{ has_card: boolean; last4?: string; brand?: string; exp_month?: number; exp_year?: number } | null>(null);
   const [loadingCard, setLoadingCard] = useState(false);
 
-  // Manual card on file (for vendor bookings) - stored on client
-  const [showManualCard, setShowManualCard] = useState(false);
-  const [showManualCardNumbers, setShowManualCardNumbers] = useState(false);
-  const [manualCardForm, setManualCardForm] = useState({ card_holder_name: "", card_number: "", card_expiry: "", card_cvv: "" });
-  const [savingManualCard, setSavingManualCard] = useState(false);
   const [sendingInvite, setSendingInvite] = useState(false);
 
   const fetchData = async () => {
