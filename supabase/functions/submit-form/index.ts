@@ -63,7 +63,8 @@ Deno.serve(async (req) => {
       org = orgData;
     }
 
-    const brandColor = form.brand_color || org?.brand_color || "#c9a96e";
+    const rawBrandColor = form.brand_color || org?.brand_color || "#c9a96e";
+    const brandColor = isValidCssColor(rawBrandColor) ? rawBrandColor : "#c9a96e";
     const headerImage = org?.header_image_url || "";
     const logoUrl = org?.logo_url || "";
     const orgName = org?.name || "";
