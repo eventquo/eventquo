@@ -256,9 +256,19 @@ const BookingWizard = () => {
 
   const canProceed = () => {
     if (currentStepKey === "agreement") return agreementSigned;
-    if (currentStepKey === "form") return formSubmitted;
+    if (currentStepKey === "form") return true; // auto-submit on Next
+    if (currentStepKey === "invoice") return true;
     if (currentStepKey === "payment") return paymentAcknowledged;
     return true;
+  };
+
+  const handleNext = async () => {
+    // Auto-submit form when moving past form step
+    if (currentStepKey === "form" && !formSubmitted && formTemplate) {
+      const success = await handleSubmitForm();
+      if (!success) return;
+    }
+    setStep(s => s + 1);
   };
 
   const brandColor = org?.brand_color || "#c9a96e";
