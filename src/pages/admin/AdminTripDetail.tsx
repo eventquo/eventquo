@@ -175,6 +175,11 @@ const AdminTripDetail = () => {
     setTripUpdates((u as TripUpdate[]) || []);
     setTripFiles((tf as TripFile[]) || []);
 
+    // Fetch booking links
+    if (tripId) {
+      const { data: bl } = await (supabase.from("booking_links" as any).select("*").eq("trip_id", tripId).order("created_at", { ascending: false }) as any);
+      setBookingLinks(bl || []);
+    }
   };
 
 
