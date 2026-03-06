@@ -97,6 +97,14 @@ serve(async (req) => {
     }
     if (!client.org_id) throw new Error("Client has no organization");
 
+    // Verify admin belongs to the same org
+    if (!isSuperAdmin && callerOrgId !== client.org_id) {
+      return new Response(JSON.stringify({ error: "Forbidden: not your organization" }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 403,
+      });
+    }
+
     const stripeKey = await getOrgStripeKey(supabaseAdmin, client.org_id);
     const stripe = new Stripe(stripeKey, { apiVersion: "2025-08-27.basil" });
 

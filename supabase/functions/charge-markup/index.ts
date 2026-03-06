@@ -134,6 +134,14 @@ serve(async (req) => {
     if (!trip) throw new Error("Trip not found");
     if (!trip.org_id) throw new Error("Trip has no organization");
 
+    // Verify admin belongs to the same org
+    if (!isSuperAdmin && callerOrgId !== trip.org_id) {
+      return new Response(JSON.stringify({ error: "Forbidden: not your organization" }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 403,
+      });
+    }
+
     const stripeKey = await getOrgStripeKey(supabaseAdmin, trip.org_id);
     const stripe = new Stripe(stripeKey, { apiVersion: "2025-08-27.basil" });
 
