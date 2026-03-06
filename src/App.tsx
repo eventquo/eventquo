@@ -48,6 +48,7 @@ import SuperAdminBetaTesters from "./pages/super-admin/SuperAdminBetaTesters";
 import SuperAdminBugReports from "./pages/super-admin/SuperAdminBugReports";
 import SuperAdminTeam from "./pages/super-admin/SuperAdminTeam";
 import BetaSignup from "./pages/BetaSignup";
+import KnownIssues from "./pages/KnownIssues";
 import Privacy from "./pages/Privacy";
 import Conditions from "./pages/Conditions";
 import NotFound from "./pages/NotFound";
@@ -67,7 +68,7 @@ const queryClient = new QueryClient();
 
 const PageTracker = () => { usePageTracker(); return null; };
 
-const PUBLIC_PATHS = ["/", "/about", "/contact", "/auth", "/beta"];
+const PUBLIC_PATHS = ["/", "/about", "/contact", "/auth", "/beta", "/known-issues"];
 
 const PublicChatWidget = () => {
   const location = useLocation();
@@ -98,6 +99,7 @@ const App = () => (
               <Route path="/privacy" element={<Privacy />} />
               <Route path="/conditions" element={<Conditions />} />
               <Route path="/forms/:formId" element={<PublicForm />} />
+              <Route path="/known-issues" element={<KnownIssues />} />
 
               {/* Dashboard redirect */}
               <Route path="/dashboard" element={<Dashboard />} />
