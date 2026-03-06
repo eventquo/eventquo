@@ -87,12 +87,22 @@ serve(async (req) => {
       let isValid = false;
       try {
         const stripe = new Stripe(stripe_key, { apiVersion: "2025-08-27.basil" });
-        await stripe.accounts.retrieve();
+        // Use balance.retrieve — a lightweight call that most restricted keys can access
+        await stripe.balance.retrieve();
         isValid = true;
         logStep("Stripe key validated successfully");
       } catch (e) {
-        logStep("Stripe key validation failed", { error: e.message });
-        throw new Error("Invalid Stripe API key. Please check and try again.");
+        // If the error is a permissions error, the key itself is valid — just limited
+        if (e.type === "StripePermissionError" || e.code === "restricted_api_key_denied") {
+          isValid = true;
+          logStep("Stripe key is valid but restricted — accepted");
+        } else if (e.type === "StripeAuthenticationError") {
+          logStep("Stripe key authentication failed", { error: e.message });
+          throw new Error("Invalid Stripe API key. Please check and try again.");
+        } else {
+          isValid = true;
+          logStep("Stripe key accepted (non-auth error)", { error: e.message });
+        }
       }
 
       // Upsert the key
