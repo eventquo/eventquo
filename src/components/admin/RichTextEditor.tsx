@@ -9,14 +9,24 @@ import {
   Bold, Italic, Underline as UnderlineIcon, Strikethrough,
   AlignLeft, AlignCenter, AlignRight, AlignJustify,
   List, ListOrdered, Heading1, Heading2, Heading3,
-  Undo2, Redo2, Minus, Quote,
+  Undo2, Redo2, Minus, Quote, ChevronDown,
 } from "lucide-react";
+import {
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { useEffect } from "react";
+
+interface TokenOption {
+  token: string;
+  label: string;
+}
 
 interface RichTextEditorProps {
   content: string;
   onChange: (html: string) => void;
   placeholder?: string;
+  tokens?: TokenOption[];
+  onInsertToken?: (token: string) => void;
 }
 
 const ToolbarButton = ({
@@ -46,7 +56,7 @@ const ToolbarButton = ({
 
 const Divider = () => <div className="w-px h-6 bg-border mx-0.5" />;
 
-const RichTextEditor = ({ content, onChange, placeholder }: RichTextEditorProps) => {
+const RichTextEditor = ({ content, onChange, placeholder, tokens, onInsertToken }: RichTextEditorProps) => {
   const editor = useEditor({
     extensions: [
       StarterKit.configure({
@@ -216,6 +226,35 @@ const RichTextEditor = ({ content, onChange, placeholder }: RichTextEditorProps)
         >
           <Minus className="w-4 h-4" />
         </ToolbarButton>
+
+        {/* Spacer + Token dropdown */}
+        {tokens && tokens.length > 0 && onInsertToken && (
+          <>
+            <div className="flex-1" />
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button
+                  type="button"
+                  className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-sm border border-border bg-background text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+                >
+                  Insert Token <ChevronDown className="w-3 h-3" />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="max-h-64 overflow-y-auto">
+                {tokens.map((t) => (
+                  <DropdownMenuItem
+                    key={t.token}
+                    onClick={() => onInsertToken(t.token)}
+                    className="font-mono text-xs gap-2"
+                  >
+                    <span className="text-muted-foreground">{t.token}</span>
+                    <span className="ml-auto text-[10px] text-muted-foreground/70">{t.label}</span>
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </>
+        )}
       </div>
 
       {/* Editor area — styled like a document page */}
