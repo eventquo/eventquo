@@ -276,8 +276,67 @@ const CreateBookingLinkDialog = ({ open, onOpenChange, tripId, tripName, clientE
               </div>
             )}
 
-            {/* Step 3: Review */}
+            {/* Step 3: Invoice */}
             {step === 3 && (
+              <div className="space-y-3">
+                <label className="text-xs font-sans text-muted-foreground block">Invoice Line Items</label>
+                {lineItems.length === 0 ? (
+                  <div className="text-center py-6 border border-dashed border-border rounded-sm">
+                    <p className="text-sm text-muted-foreground mb-2">No line items configured.</p>
+                    <p className="text-xs text-muted-foreground">Go to Settings → Invoice Line Items to create them.</p>
+                  </div>
+                ) : (
+                  <>
+                    <div className="space-y-2">
+                      {selectedInvoiceItems.map((si, idx) => (
+                        <div key={idx} className="flex items-center gap-2 p-2 bg-muted/50 rounded-sm text-xs">
+                          <span className="flex-1 font-medium text-foreground">{si.label}</span>
+                          <Input
+                            type="number"
+                            min={1}
+                            value={si.quantity}
+                            onChange={(e) => {
+                              const updated = [...selectedInvoiceItems];
+                              updated[idx] = { ...updated[idx], quantity: Math.max(1, parseInt(e.target.value) || 1) };
+                              setSelectedInvoiceItems(updated);
+                            }}
+                            className="w-16 h-7 text-xs"
+                          />
+                          <span className="text-muted-foreground whitespace-nowrap">× ${Number(si.price).toFixed(2)}</span>
+                          <span className="font-medium text-foreground whitespace-nowrap">${(si.quantity * Number(si.price)).toFixed(2)}</span>
+                          <Button variant="ghost" size="icon" className="h-6 w-6 shrink-0" onClick={() => {
+                            setSelectedInvoiceItems(prev => prev.filter((_, i) => i !== idx));
+                          }}>
+                            <Trash2 className="w-3 h-3" />
+                          </Button>
+                        </div>
+                      ))}
+                    </div>
+                    <Select onValueChange={(id) => {
+                      const item = lineItems.find(l => l.id === id);
+                      if (item) {
+                        setSelectedInvoiceItems(prev => [...prev, { line_item_id: item.id, label: item.label, price: item.price, quantity: 1 }]);
+                      }
+                    }}>
+                      <SelectTrigger className="text-xs"><SelectValue placeholder="Add a line item…" /></SelectTrigger>
+                      <SelectContent>
+                        {lineItems.map((li) => (
+                          <SelectItem key={li.id} value={li.id}>{li.label} — ${Number(li.price).toFixed(2)}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    {selectedInvoiceItems.length > 0 && (
+                      <div className="text-right text-sm font-semibold text-foreground pt-1">
+                        Total: ${selectedInvoiceItems.reduce((sum, i) => sum + i.quantity * Number(i.price), 0).toFixed(2)}
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
+            )}
+
+            {/* Step 4: Review */}
+            {step === 4 && (
               <div className="space-y-3">
                 <p className="text-xs font-sans text-muted-foreground mb-2">Review your booking link configuration:</p>
                 <div className="space-y-2">
@@ -303,6 +362,17 @@ const CreateBookingLinkDialog = ({ open, onOpenChange, tripId, tripName, clientE
                       <p className="text-xs text-muted-foreground">{selectedForm?.name || "None"}</p>
                     </div>
                   </div>
+                  <div className="flex items-start gap-3 p-3 bg-muted/50 rounded-sm">
+                    <DollarSign className="w-4 h-4 text-accent mt-0.5 shrink-0" />
+                    <div>
+                      <p className="text-xs font-medium text-foreground">Invoice</p>
+                      <p className="text-xs text-muted-foreground">
+                        {selectedInvoiceItems.length > 0
+                          ? `${selectedInvoiceItems.length} item${selectedInvoiceItems.length > 1 ? "s" : ""} — $${selectedInvoiceItems.reduce((s, i) => s + i.quantity * Number(i.price), 0).toFixed(2)}`
+                          : "None"}
+                      </p>
+                    </div>
+                  </div>
                 </div>
               </div>
             )}
@@ -320,7 +390,7 @@ const CreateBookingLinkDialog = ({ open, onOpenChange, tripId, tripName, clientE
                 <ChevronLeft className="w-4 h-4" /> Back
               </Button>
 
-              {step < 3 ? (
+              {step < 4 ? (
                 <Button
                   type="button"
                   size="sm"
