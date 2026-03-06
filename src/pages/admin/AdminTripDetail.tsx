@@ -18,6 +18,7 @@ import TripFormsSection from "@/components/admin/TripFormsSection";
 import { useCardPreferences } from "@/hooks/useCardPreferences";
 import CardVisibilityToggle from "@/components/admin/CardVisibilityToggle";
 import { EventStatusSelect } from "@/components/admin/EventStatusBadge";
+import CreateBookingLinkDialog from "@/components/admin/CreateBookingLinkDialog";
 
 const EVENT_CARDS = [
   { key: "cover_photo", label: "Cover Photo" },
