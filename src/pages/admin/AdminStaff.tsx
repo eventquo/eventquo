@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Helmet } from "react-helmet-async";
-import { Loader2, Users, CalendarCheck, Clock, MapPin, Search, UserPlus, Trash2 } from "lucide-react";
+import { Loader2, Users, CalendarCheck, Clock, MapPin, Search, UserPlus, Trash2, Eye } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -219,7 +220,7 @@ const AdminStaff = () => {
             }
 
             return (
-              <div key={member.user_id} className="bg-card border border-border rounded-xl overflow-hidden">
+              <div key={member.user_id} className="bg-card border border-border rounded-xl overflow-hidden relative">
                 {/* Staff Header */}
                 <button
                   onClick={() => toggleExpand(member.user_id)}
@@ -243,6 +244,14 @@ const AdminStaff = () => {
                     {tripGroups.size} event{tripGroups.size !== 1 ? "s" : ""}
                   </Badge>
                 </button>
+                <Link
+                  to={`/admin/staff/preview?user=${member.user_id}&name=${encodeURIComponent(member.name || member.email)}`}
+                  onClick={(e) => e.stopPropagation()}
+                  className="absolute top-4 right-5 inline-flex items-center gap-1.5 h-8 px-3 rounded-md border border-input bg-background text-xs font-medium hover:bg-accent hover:text-accent-foreground transition-colors z-10"
+                  title="Preview as this staff member"
+                >
+                  <Eye className="w-3.5 h-3.5" /> Preview
+                </Link>
 
                 {/* Expanded view */}
                 {isExpanded && (
