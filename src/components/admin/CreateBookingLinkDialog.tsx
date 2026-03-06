@@ -43,6 +43,7 @@ const CreateBookingLinkDialog = ({ open, onOpenChange, tripId, tripName, clientE
   const [paymentTerms, setPaymentTerms] = useState<PaymentTerm[]>([]);
   const [agreementTemplates, setAgreementTemplates] = useState<AgreementTemplate[]>([]);
   const [forms, setForms] = useState<FormTemplate[]>([]);
+  const [lineItems, setLineItems] = useState<InvoiceLineItem[]>([]);
 
   // Selections
   const [selectedTermId, setSelectedTermId] = useState<string>("");
