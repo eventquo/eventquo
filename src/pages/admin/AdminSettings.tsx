@@ -70,7 +70,7 @@ const AdminSettings = () => {
         <Button
           variant="ghost"
           size="sm"
-          onClick={() => setActiveSection(null)}
+          onClick={() => handleSetSection(null)}
           className="mb-4 gap-1.5 text-muted-foreground hover:text-foreground -ml-2"
         >
           <ChevronLeft className="w-4 h-4" />
