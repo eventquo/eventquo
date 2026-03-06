@@ -115,7 +115,7 @@ export function useOnboarding() {
           label: "Add Invoice Items",
           description: "Configure your pricing line items",
           completed: (lineItems?.length ?? 0) > 0,
-          link: "/admin/settings",
+          link: "/admin/settings?section=invoices",
         },
         {
           key: "stripe",
