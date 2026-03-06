@@ -204,9 +204,7 @@ const AdminTrips = () => {
                       </div>
                     </div>
                   </div>
-                  <span className="text-xs font-sans font-semibold tracking-widest uppercase px-3 py-1 bg-muted rounded-full text-muted-foreground shrink-0">
-                    {event.status.replace("_", " ")}
-                  </span>
+                  <EventStatusBadge status={event.status} />
                 </Link>
                 <button onClick={(e) => deleteEvent(event.id, e)} className="text-muted-foreground hover:text-destructive transition-colors px-3 shrink-0">
                   <Trash2 className="w-4 h-4" />
