@@ -154,9 +154,9 @@ const AdminClients = () => {
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
         <h1 className="text-2xl font-serif font-medium text-foreground">Contacts</h1>
-        <div className="flex gap-2">
+        <div className="flex gap-2 flex-wrap">
           <Button onClick={() => setShowFilters(true)} size="sm" variant="outline" className="gap-2 relative">
             <Filter className="w-4 h-4" /> Filters
             {activeFilterCount > 0 && (
