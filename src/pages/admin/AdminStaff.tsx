@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Helmet } from "react-helmet-async";
-import { Loader2, Users, CalendarCheck, Clock, MapPin, Search, UserPlus, Trash2 } from "lucide-react";
+import { Loader2, Users, CalendarCheck, Clock, MapPin, Search, UserPlus, Trash2, Eye } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
