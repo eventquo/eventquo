@@ -75,7 +75,7 @@ const RichTextEditor = ({ content, onChange, placeholder }: RichTextEditorProps)
   // Sync external content changes (e.g. token insertion)
   useEffect(() => {
     if (editor && content !== editor.getHTML()) {
-      editor.commands.setContent(content, false);
+      editor.commands.setContent(content, { emitUpdate: false });
     }
   }, [content]);
 
