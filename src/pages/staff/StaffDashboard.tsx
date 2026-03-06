@@ -120,9 +120,9 @@ const StaffDashboard = () => {
               <div className="flex items-start justify-between mb-3">
                 <h3 className="text-lg font-serif font-medium text-foreground">{event.tripName}</h3>
                 <span className={`text-[10px] font-sans font-semibold tracking-widest uppercase px-2 py-0.5 rounded-full ${
-                  event.status === "published" ? "bg-accent/10 text-accent" : "bg-muted text-muted-foreground"
+                  event.status === "booked" ? "bg-green-100 text-green-800" : "bg-muted text-muted-foreground"
                 }`}>
-                  {event.status === "published" ? "Live" : event.status}
+                  {event.status === "booked" ? "Booked" : event.status}
                 </span>
               </div>
               {event.destination && (

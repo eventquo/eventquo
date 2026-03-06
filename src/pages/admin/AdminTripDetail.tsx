@@ -455,8 +455,8 @@ const AdminTripDetail = () => {
       }
     }
 
-    // Send email when changing to "complete" from draft or editing
-    if (newStatus === "complete" && (oldStatus === "draft" || oldStatus === "editing")) {
+    // Send email when changing to "complete"
+    if (newStatus === "complete" && oldStatus !== "complete") {
       try {
         await supabase.functions.invoke("notify-itinerary-complete", {
           body: { trip_id: tripId },

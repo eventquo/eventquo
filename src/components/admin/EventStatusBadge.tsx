@@ -7,14 +7,11 @@ export const EVENT_STATUSES = [
   { value: "booked", label: "Booked", color: "bg-green-100 text-green-800 border-green-200" },
   { value: "cancelled", label: "Cancelled", color: "bg-red-100 text-red-800 border-red-200" },
   { value: "lost", label: "Lost", color: "bg-gray-200 text-gray-800 border-gray-300" },
-  { value: "draft", label: "Draft", color: "bg-muted text-muted-foreground border-border" },
-  { value: "published", label: "Live", color: "bg-accent/10 text-accent border-accent/20" },
-  { value: "editing", label: "Editing", color: "bg-orange-100 text-orange-800 border-orange-200" },
   { value: "complete", label: "Complete", color: "bg-emerald-100 text-emerald-800 border-emerald-200" },
 ] as const;
 
 export function getStatusConfig(status: string) {
-  return EVENT_STATUSES.find((s) => s.value === status) || EVENT_STATUSES[5]; // default to draft
+  return EVENT_STATUSES.find((s) => s.value === status) || EVENT_STATUSES[0]; // default to inquiry
 }
 
 interface EventStatusBadgeProps {

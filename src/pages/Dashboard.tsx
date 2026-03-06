@@ -144,9 +144,10 @@ const Dashboard = () => {
           ) : (
             <div className="grid md:grid-cols-2 gap-6 mb-8">
               {upcomingEvents.map((event) => {
-                const isDraft = event.status === "draft";
-                const Wrapper = isDraft ? "div" : Link;
-                const wrapperProps = isDraft ? {} : { to: `/my-trips/${event.id}` };
+                return (
+                  <Link
+                    key={event.id}
+                    to={`/my-trips/${event.id}`}
 
                 return (
                   <Wrapper
