@@ -97,7 +97,7 @@ Deno.serve(async (req) => {
 
     const standaloneWrapper = (inner: string) => `<!DOCTYPE html>
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${form.name}${orgName ? ` — ${orgName}` : ""}</title>
+<title>${escapeHtml(form.name)}${orgName ? ` — ${orgName}` : ""}</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;}
 body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f0ebe4;min-height:100vh;display:flex;align-items:flex-start;justify-content:center;padding:40px 16px;}
