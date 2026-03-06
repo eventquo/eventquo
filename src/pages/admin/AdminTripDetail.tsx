@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ResponsiveDialog as Dialog, ResponsiveDialogContent as DialogContent, ResponsiveDialogHeader as DialogHeader, ResponsiveDialogTitle as DialogTitle } from "@/components/ui/responsive-dialog";
-import { ArrowLeft, Plus, MapPin, Trash2, Pencil, Loader2, Bell, AlertTriangle, Paperclip, FileText, X, CreditCard, Percent, DollarSign, Download, Calendar, User, Mail, Phone, ShoppingBag, Check, ImagePlus, Eye, Link as LinkIcon } from "lucide-react";
+import { ArrowLeft, Plus, MapPin, Trash2, Pencil, Loader2, Bell, AlertTriangle, Paperclip, FileText, X, CreditCard, Percent, DollarSign, Download, Calendar, User, Mail, Phone, ShoppingBag, Check, ImagePlus, Eye, Link as LinkIcon, Copy } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
 import ItineraryBlocksSection from "@/components/admin/ItineraryBlocksSection";
@@ -668,9 +668,18 @@ const AdminTripDetail = () => {
           </div>
           <div className="flex items-center gap-3">
             <EventStatusSelect value={trip.status} onChange={(val) => updateStatus(val)} />
-            {trip.status === "inquiry" && (
-              <Button size="sm" onClick={() => setShowBookingLink(true)} className="gap-2 bg-accent text-accent-foreground hover:bg-accent/90">
+            {trip.status === "inquiry" && bookingLinks.length === 0 && (
+              <Button size="sm" onClick={() => setShowBookingLink(true)} className="gap-2">
                 <LinkIcon className="w-4 h-4" /> Create Booking Link
+              </Button>
+            )}
+            {bookingLinks.length > 0 && (
+              <Button size="sm" variant="outline" onClick={() => {
+                const link = `${window.location.origin}/book/${bookingLinks[0].token}`;
+                navigator.clipboard.writeText(link);
+                toast.success("Booking link copied to clipboard");
+              }} className="gap-2">
+                <Copy className="w-4 h-4" /> Copy Booking Link
               </Button>
             )}
             <Button variant="outline" size="sm" onClick={openEditTrip} className="gap-2"><Pencil className="w-4 h-4" /> Edit</Button>
