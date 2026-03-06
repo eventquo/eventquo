@@ -79,7 +79,7 @@ export function useOnboarding() {
 
       const onboardingData = onboardingResult.data as any;
       setDismissed(!!(onboardingData?.dismissed_at));
-      setDismissed(!!(onboardingRow as any)?.[0]?.dismissed_at);
+      
 
       setSteps([
         {
