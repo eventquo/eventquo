@@ -80,7 +80,7 @@ const SuperAdminPlannerDetail = () => {
       // Save current super admin session for return
       const { data: { session: currentSession } } = await supabase.auth.getSession();
       if (currentSession) {
-        localStorage.setItem(
+        sessionStorage.setItem(
           "superadmin_return_session",
           JSON.stringify({
             access_token: currentSession.access_token,
@@ -105,14 +105,14 @@ const SuperAdminPlannerDetail = () => {
       if (sessionError) throw sessionError;
 
       // Mark that we're impersonating
-      localStorage.setItem("impersonating_as", data.email);
+      sessionStorage.setItem("impersonating_as", data.email);
 
       // Redirect to admin panel
       window.location.href = "/admin";
     } catch (e: any) {
       console.error("Impersonation failed:", e);
       toast.error("Impersonation failed: " + (e.message || "Unknown error"));
-      localStorage.removeItem("superadmin_return_session");
+      sessionStorage.removeItem("superadmin_return_session");
     }
     setImpersonating(false);
   };

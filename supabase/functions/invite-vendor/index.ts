@@ -1,4 +1,3 @@
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const corsHeaders = {
@@ -8,12 +7,58 @@ const corsHeaders = {
 
 const SITE_URL = "https://eventquo.lovable.app";
 
-serve(async (req) => {
+Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
 
   try {
+    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    const anonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
+
+    // --- Authentication ---
+    const authHeader = req.headers.get("Authorization");
+    if (!authHeader?.startsWith("Bearer ")) {
+      return new Response(JSON.stringify({ error: "Unauthorized" }), {
+        status: 401,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    const anonClient = createClient(supabaseUrl, anonKey, {
+      global: { headers: { Authorization: authHeader } },
+    });
+
+    const token = authHeader.replace("Bearer ", "");
+    const { data: claimsData, error: claimsError } = await anonClient.auth.getClaims(token);
+    if (claimsError || !claimsData?.claims) {
+      return new Response(JSON.stringify({ error: "Unauthorized" }), {
+        status: 401,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    const userId = claimsData.claims.sub;
+    const supabase = createClient(supabaseUrl, serviceRoleKey);
+
+    // --- Authorization: must be admin or super_admin ---
+    const { data: roles } = await supabase
+      .from("user_roles")
+      .select("role, org_id")
+      .eq("user_id", userId)
+      .in("role", ["admin", "super_admin"]);
+
+    if (!roles || roles.length === 0) {
+      return new Response(JSON.stringify({ error: "Forbidden" }), {
+        status: 403,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    const isSuperAdmin = roles.some((r) => r.role === "super_admin");
+    const adminOrgId = roles.find((r) => r.role === "admin")?.org_id;
+
     const { trip_id } = await req.json();
     if (!trip_id) {
       return new Response(JSON.stringify({ error: "trip_id is required" }), {
@@ -21,10 +66,6 @@ serve(async (req) => {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
-
-    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-    const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const supabase = createClient(supabaseUrl, supabaseKey);
 
     // Get trip info
     const { data: trip } = await supabase
@@ -36,6 +77,14 @@ serve(async (req) => {
     if (!trip) {
       return new Response(JSON.stringify({ error: "Trip not found" }), {
         status: 404,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    // Verify org ownership
+    if (!isSuperAdmin && trip.org_id !== adminOrgId) {
+      return new Response(JSON.stringify({ error: "Forbidden: not your organization" }), {
+        status: 403,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
@@ -55,7 +104,6 @@ serve(async (req) => {
 
     const vendorIds = [...new Set(items.map((i) => i.vendor_id).filter(Boolean))];
 
-    // Get vendor details
     const { data: vendors } = await supabase
       .from("vendors")
       .select("id, name, email, user_id")
@@ -73,9 +121,7 @@ serve(async (req) => {
     for (const vendor of vendors) {
       if (!vendor.email) continue;
 
-      // If vendor already has a user account, just link and notify
       if (vendor.user_id) {
-        // Ensure they have the vendor role
         const { data: existingRole } = await supabase
           .from("user_roles")
           .select("id")
@@ -90,7 +136,6 @@ serve(async (req) => {
           });
         }
 
-        // Send notification email
         if (resendKey) {
           await sendNotificationEmail(resendKey, vendor.email, vendor.name, trip.name);
         }
@@ -98,15 +143,12 @@ serve(async (req) => {
         continue;
       }
 
-      // Check if a user with this email already exists
       const { data: existingUsers } = await supabase.auth.admin.listUsers();
       const existingUser = existingUsers?.users?.find((u) => u.email === vendor.email);
 
       if (existingUser) {
-        // Link vendor to existing user
         await supabase.from("vendors").update({ user_id: existingUser.id }).eq("id", vendor.id);
 
-        // Ensure vendor role
         const { data: existingRole } = await supabase
           .from("user_roles")
           .select("id")
@@ -128,7 +170,6 @@ serve(async (req) => {
         continue;
       }
 
-      // Generate invite link for new vendor
       const { data: inviteData, error: inviteError } = await supabase.auth.admin.generateLink({
         type: "invite",
         email: vendor.email,
@@ -152,8 +193,6 @@ serve(async (req) => {
         await sendInviteEmail(resendKey, vendor.email, vendor.name, trip.name, actionLink);
       }
 
-      // We'll link the vendor to the user after they accept the invite
-      // via a trigger or the setup-account flow
       invited++;
     }
 

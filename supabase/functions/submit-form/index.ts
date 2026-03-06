@@ -236,9 +236,27 @@ document.getElementById('form').addEventListener('submit', async function(e) {
       }
     }
 
-    // For internal forms, client_id may be passed in from the client portal
-    if (!isExternal && body.client_id) {
-      clientId = body.client_id;
+    // For internal forms, derive client_id from the authenticated user
+    if (!isExternal && !clientId) {
+      const authHeader = req.headers.get("Authorization");
+      if (authHeader?.startsWith("Bearer ")) {
+        const anonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
+        const anonClient = createClient(supabaseUrl, anonKey, {
+          global: { headers: { Authorization: authHeader } },
+        });
+        const token = authHeader.replace("Bearer ", "");
+        const { data: claimsData } = await anonClient.auth.getClaims(token);
+        if (claimsData?.claims?.sub) {
+          const { data: clientRecord } = await supabase
+            .from("clients")
+            .select("id")
+            .eq("user_id", claimsData.claims.sub)
+            .maybeSingle();
+          if (clientRecord) {
+            clientId = clientRecord.id;
+          }
+        }
+      }
     }
 
     // Store submission
