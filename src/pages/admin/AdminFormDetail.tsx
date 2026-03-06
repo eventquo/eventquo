@@ -160,7 +160,7 @@ const AdminFormDetail = () => {
         <ArrowLeft className="w-4 h-4" /> Back to Forms
       </Link>
 
-      <div className="flex items-center justify-between mb-6 gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
         <div className="flex-1">
           <div className="flex items-center gap-2 mb-1">
             <span className={`text-[10px] font-medium px-2 py-0.5 rounded-md ${isExternal ? "bg-blue-500/10 text-blue-600" : "bg-purple-500/10 text-purple-600"}`}>

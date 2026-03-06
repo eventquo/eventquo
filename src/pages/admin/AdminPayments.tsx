@@ -343,7 +343,7 @@ const AdminPayments = () => {
   return (
     <UpgradeGate minTier="package_two" featureName="Payments & Invoicing">
     <div>
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
         <h1 className="text-2xl font-serif font-medium text-foreground">Payments</h1>
         <Button size="sm" onClick={() => { resetInvoiceForm(); setEditingPaymentId(null); setShowInvoiceDialog(true); }} className="gap-2">
           <Plus className="w-4 h-4" /> Create Invoice
