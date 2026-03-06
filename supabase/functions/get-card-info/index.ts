@@ -26,8 +26,14 @@ serve(async (req) => {
   }
 
   try {
-    const { client_id } = await req.json();
-    if (!client_id) throw new Error("client_id is required");
+    // Auth check
+    const authHeader = req.headers.get("Authorization");
+    if (!authHeader?.startsWith("Bearer ")) {
+      return new Response(JSON.stringify({ error: "Unauthorized" }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 401,
+      });
+    }
 
     const supabaseAdmin = createClient(
       Deno.env.get("SUPABASE_URL") ?? "",
@@ -35,20 +41,60 @@ serve(async (req) => {
       { auth: { persistSession: false } }
     );
 
+    const anonClient = createClient(
+      Deno.env.get("SUPABASE_URL") ?? "",
+      Deno.env.get("SUPABASE_ANON_KEY") ?? "",
+      { global: { headers: { Authorization: authHeader } } }
+    );
+
+    const token = authHeader.replace("Bearer ", "");
+    const { data: claimsData, error: claimsErr } = await anonClient.auth.getClaims(token);
+    if (claimsErr || !claimsData?.claims) {
+      return new Response(JSON.stringify({ error: "Unauthorized" }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 401,
+      });
+    }
+    const userId = claimsData.claims.sub;
+
+    const { client_id } = await req.json();
+    if (!client_id) throw new Error("client_id is required");
+
     const { data: client } = await supabaseAdmin
       .from("clients")
-      .select("stripe_customer_id, org_id")
+      .select("stripe_customer_id, org_id, user_id")
       .eq("id", client_id)
       .single();
 
-    if (!client?.stripe_customer_id) {
+    if (!client?.org_id) throw new Error("Client not found or has no organization");
+
+    // Authorization: caller must be admin in same org or the client themselves
+    const isClientSelf = client.user_id === userId;
+    if (!isClientSelf) {
+      const { data: role } = await supabaseAdmin
+        .from("user_roles")
+        .select("role, org_id")
+        .eq("user_id", userId)
+        .in("role", ["admin", "super_admin"])
+        .limit(1);
+
+      const isAuthorized = role?.some(
+        (r: any) => r.role === "super_admin" || (r.role === "admin" && r.org_id === client.org_id)
+      );
+      if (!isAuthorized) {
+        return new Response(JSON.stringify({ error: "Forbidden" }), {
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+          status: 403,
+        });
+      }
+    }
+
+    if (!client.stripe_customer_id) {
       return new Response(JSON.stringify({ has_card: false }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
         status: 200,
       });
     }
-
-    if (!client.org_id) throw new Error("Client has no organization");
 
     const stripeKey = await getOrgStripeKey(supabaseAdmin, client.org_id);
     const stripe = new Stripe(stripeKey, { apiVersion: "2025-08-27.basil" });
