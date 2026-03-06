@@ -52,6 +52,7 @@ const CreateBookingLinkDialog = ({ open, onOpenChange, tripId, tripName, clientE
   const [appendixEnabled, setAppendixEnabled] = useState(false);
   const [appendixTitle, setAppendixTitle] = useState("Schedule A");
   const [appendixBody, setAppendixBody] = useState("");
+  const [selectedInvoiceItems, setSelectedInvoiceItems] = useState<SelectedLineItem[]>([]);
 
   useEffect(() => {
     if (!open) return;
