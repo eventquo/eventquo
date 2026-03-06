@@ -6,15 +6,15 @@ const ImpersonationBanner = () => {
   const [impersonatingAs, setImpersonatingAs] = useState<string | null>(null);
 
   useEffect(() => {
-    setImpersonatingAs(localStorage.getItem("impersonating_as"));
+    setImpersonatingAs(sessionStorage.getItem("impersonating_as"));
   }, []);
 
   const handleReturn = async () => {
-    const stored = localStorage.getItem("superadmin_return_session");
+    const stored = sessionStorage.getItem("superadmin_return_session");
     if (!stored) {
       // Fallback: just sign out
-      localStorage.removeItem("impersonating_as");
-      localStorage.removeItem("superadmin_return_session");
+      sessionStorage.removeItem("impersonating_as");
+      sessionStorage.removeItem("superadmin_return_session");
       await supabase.auth.signOut();
       window.location.href = "/auth";
       return;
@@ -22,8 +22,8 @@ const ImpersonationBanner = () => {
 
     try {
       const { access_token, refresh_token } = JSON.parse(stored);
-      localStorage.removeItem("impersonating_as");
-      localStorage.removeItem("superadmin_return_session");
+      sessionStorage.removeItem("impersonating_as");
+      sessionStorage.removeItem("superadmin_return_session");
 
       const { error } = await supabase.auth.setSession({
         access_token,
@@ -40,8 +40,8 @@ const ImpersonationBanner = () => {
       window.location.href = "/super-admin";
     } catch (e) {
       console.error("Failed to restore session:", e);
-      localStorage.removeItem("impersonating_as");
-      localStorage.removeItem("superadmin_return_session");
+      sessionStorage.removeItem("impersonating_as");
+      sessionStorage.removeItem("superadmin_return_session");
       await supabase.auth.signOut();
       window.location.href = "/auth";
     }

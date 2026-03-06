@@ -112,7 +112,7 @@ const SuperAdminPlannerDetail = () => {
     } catch (e: any) {
       console.error("Impersonation failed:", e);
       toast.error("Impersonation failed: " + (e.message || "Unknown error"));
-      localStorage.removeItem("superadmin_return_session");
+      sessionStorage.removeItem("superadmin_return_session");
     }
     setImpersonating(false);
   };
