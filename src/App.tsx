@@ -103,6 +103,7 @@ const App = () => (
               <Route path="/conditions" element={<Conditions />} />
               <Route path="/forms/:formId" element={<PublicForm />} />
               <Route path="/known-issues" element={<KnownIssues />} />
+              <Route path="/book/:token" element={<BookingWizard />} />
 
               {/* Dashboard redirect */}
               <Route path="/dashboard" element={<Dashboard />} />

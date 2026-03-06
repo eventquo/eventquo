@@ -142,25 +142,29 @@ const BookingWizard = () => {
       }
 
       // Fetch trip, org, related data in parallel
-      const promises: Promise<any>[] = [
-        supabase.from("trips").select("id, name, start_date, end_date, destination, cover_photo_url, org_id").eq("id", link.trip_id).single(),
-      ];
+      const tripRes = await supabase.from("trips").select("id, name, start_date, end_date, destination, cover_photo_url, org_id").eq("id", link.trip_id).single();
+
+      if (tripRes.data) {
+        const t = tripRes.data as any;
+        setTrip(t);
+        if (t.org_id) {
+          const { data: orgData } = await supabase.from("organizations").select("name, logo_url, brand_color").eq("id", t.org_id).single();
+          if (orgData) setOrg(orgData as OrgInfo);
+        }
+      }
 
       if (link.payment_term_id) {
-        promises.push(supabase.from("payment_terms").select("id, label, deposit_percent, balance_due_days").eq("id", link.payment_term_id).single());
+        const { data } = await supabase.from("payment_terms").select("id, label, deposit_percent, balance_due_days").eq("id", link.payment_term_id).single();
+        if (data) setPaymentTerm(data as PaymentTerm);
       }
       if (link.agreement_template_id) {
-        promises.push(supabase.from("agreement_templates").select("id, name, body").eq("id", link.agreement_template_id).single());
+        const { data } = await supabase.from("agreement_templates").select("id, name, body").eq("id", link.agreement_template_id).single();
+        if (data) setAgreementTemplate(data as AgreementTemplate);
       }
       if (link.form_id) {
-        promises.push(supabase.from("forms").select("id, name, description, fields, submit_button_text").eq("id", link.form_id).single());
+        const { data } = await supabase.from("forms").select("id, name, description, fields, submit_button_text").eq("id", link.form_id).single();
+        if (data) setFormTemplate(data as FormData);
       }
-
-      const results = await Promise.all(promises);
-      let idx = 0;
-
-      // Trip
-      const tripResult = results[idx++];
       if (tripResult.data) {
         const t = tripResult.data as any;
         setTrip(t);
