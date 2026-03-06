@@ -2160,6 +2160,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      get_active_beta_count: { Args: never; Returns: number }
       get_client_id_for_user: { Args: never; Returns: string }
       get_staff_org_id: { Args: never; Returns: string }
       get_user_org_id: { Args: never; Returns: string }

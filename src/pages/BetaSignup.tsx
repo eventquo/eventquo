@@ -40,12 +40,12 @@ const BetaSignup = () => {
 
   useEffect(() => {
     const fetchSpots = async () => {
-      const [{ data: settings }, { data: testers }] = await Promise.all([
+      const [{ data: settings }, { data: countData }] = await Promise.all([
         supabase.from("beta_settings" as any).select("max_testers").limit(1).single(),
-        supabase.from("beta_testers" as any).select("id", { count: "exact", head: true }).eq("status", "active"),
+        supabase.rpc("get_active_beta_count" as any),
       ]);
       const actualMax = (settings as any)?.max_testers ?? 25;
-      const count = (testers as any)?.count ?? 0;
+      const count = (countData as number) ?? 0;
       const remaining = DISPLAY_MAX - count;
       setSpotsLeft(remaining > 0 ? remaining : 0);
       if (count >= actualMax) {
