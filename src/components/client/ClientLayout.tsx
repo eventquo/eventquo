@@ -1,6 +1,6 @@
-import { Link, Outlet, useLocation, Navigate } from "react-router-dom";
+import { Link, Outlet, useLocation, Navigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
-import { CalendarCheck, Receipt, LogOut, UserCog, FileText, ChevronDown, Bell, PenLine, CreditCard, MessageCircle, ClipboardList, X, RefreshCw } from "lucide-react";
+import { CalendarCheck, Receipt, LogOut, UserCog, FileText, ChevronDown, Bell, PenLine, CreditCard, MessageCircle, ClipboardList, X, RefreshCw, ArrowLeft } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -26,6 +26,8 @@ const ClientLayout = () => {
   const navigate = useNavigate();
   const { user, role, loading, signOut } = useAuth();
   const location = useLocation();
+  const [searchParams] = useSearchParams();
+  const isPreview = searchParams.get("preview") === "true" && (role === "admin" || role === "super_admin");
   const [profileName, setProfileName] = useState<string | null>(null);
   const [profileEmail, setProfileEmail] = useState<string | null>(null);
   const [orgLogoUrl, setOrgLogoUrl] = useState<string | null>(null);
@@ -229,8 +231,8 @@ const ClientLayout = () => {
       </div>
     );
   if (!user) return <Navigate to="/auth" replace />;
-  if (role === "admin") return <Navigate to="/admin" replace />;
-  if (role === "super_admin") return <Navigate to="/super-admin" replace />;
+  if (role === "admin" && !isPreview) return <Navigate to="/admin" replace />;
+  if (role === "super_admin" && !isPreview) return <Navigate to="/super-admin" replace />;
   if (role === "vendor") return <Navigate to="/vendor-portal" replace />;
 
   const initials = (profileName || profileEmail || "?").charAt(0).toUpperCase();
@@ -244,6 +246,18 @@ const ClientLayout = () => {
 
   return (
     <div className="min-h-screen bg-muted">
+      {/* Preview Banner */}
+      {isPreview && (
+        <div className="bg-accent text-accent-foreground px-4 py-2 text-center text-sm font-sans font-medium flex items-center justify-center gap-3">
+          <span>Client Portal Preview Mode</span>
+          <Link
+            to="/admin"
+            className="inline-flex items-center gap-1 underline hover:no-underline text-xs"
+          >
+            <ArrowLeft className="w-3 h-3" /> Back to Admin
+          </Link>
+        </div>
+      )}
       {/* Hero Header */}
       <header className="relative bg-primary">
 
@@ -359,7 +373,7 @@ const ClientLayout = () => {
               return (
                 <Link
                   key={item.to}
-                  to={item.to}
+                  to={isPreview ? `${item.to}?preview=true` : item.to}
                   className={`relative flex items-center gap-2 px-4 py-2.5 text-sm font-sans font-medium rounded-t-md transition-colors ${
                     active
                       ? "bg-muted text-foreground"
