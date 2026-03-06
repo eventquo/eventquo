@@ -88,6 +88,7 @@ const CreateBookingLinkDialog = ({ open, onOpenChange, tripId, tripName, clientE
     setAppendixEnabled(false);
     setAppendixTitle("Schedule A");
     setAppendixBody("");
+    setSelectedInvoiceItems([]);
     setGeneratedLink(null);
   };
 
