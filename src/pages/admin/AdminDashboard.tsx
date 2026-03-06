@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Users, CalendarCheck, Building2, CreditCard, ArrowRight, Calendar, TrendingUp, Clock, DollarSign } from "lucide-react";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
 import UsageLimits from "@/components/admin/UsageLimits";
+import OnboardingChecklist from "@/components/admin/OnboardingChecklist";
 import SystemMemoBanner from "@/components/admin/SystemMemoBanner";
 import { useCardPreferences } from "@/hooks/useCardPreferences";
 import CardVisibilityToggle from "@/components/admin/CardVisibilityToggle";
