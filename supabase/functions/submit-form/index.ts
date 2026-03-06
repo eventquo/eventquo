@@ -65,9 +65,9 @@ Deno.serve(async (req) => {
 
     const rawBrandColor = form.brand_color || org?.brand_color || "#c9a96e";
     const brandColor = isValidCssColor(rawBrandColor) ? rawBrandColor : "#c9a96e";
-    const headerImage = org?.header_image_url || "";
-    const logoUrl = org?.logo_url || "";
-    const orgName = org?.name || "";
+    const headerImage = org?.header_image_url && /^https?:\/\//.test(org.header_image_url) ? escapeHtml(org.header_image_url) : "";
+    const logoUrl = org?.logo_url && /^https?:\/\//.test(org.logo_url) ? escapeHtml(org.logo_url) : "";
+    const orgName = escapeHtml(org?.name || "");
 
     const fields = (form.fields as any[]) || [];
     const submitUrl = `${supabaseUrl}/functions/v1/submit-form`;
