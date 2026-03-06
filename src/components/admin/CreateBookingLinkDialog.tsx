@@ -22,11 +22,14 @@ interface Props {
 interface PaymentTerm { id: string; label: string; deposit_percent: number; balance_due_days: number; is_default: boolean; }
 interface AgreementTemplate { id: string; name: string; }
 interface FormTemplate { id: string; name: string; }
+interface InvoiceLineItem { id: string; label: string; price: number; has_quantity: boolean; unit_label: string | null; }
+interface SelectedLineItem { line_item_id: string; label: string; price: number; quantity: number; }
 
 const STEPS = [
   { key: "payment", label: "Payment Terms", icon: CreditCard },
   { key: "agreement", label: "Agreement", icon: ScrollText },
   { key: "form", label: "Intake Form", icon: ClipboardList },
+  { key: "invoice", label: "Invoice", icon: DollarSign },
   { key: "review", label: "Review & Send", icon: Send },
 ];
 
