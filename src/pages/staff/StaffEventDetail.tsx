@@ -117,8 +117,8 @@ const StaffEventDetail = () => {
             <h1 className="text-2xl font-serif font-medium text-foreground">{trip.name}</h1>
             {trip.destination && <p className="text-sm text-muted-foreground mt-1 flex items-center gap-1"><MapPin className="w-3.5 h-3.5" /> {trip.destination}</p>}
           </div>
-          <span className={`text-xs font-sans font-medium px-2 py-1 rounded-md ${trip.status === "published" ? "bg-accent/10 text-accent" : "bg-muted text-muted-foreground"}`}>
-            {trip.status === "published" ? "Live" : trip.status}
+          <span className={`text-xs font-sans font-medium px-2 py-1 rounded-md ${trip.status === "booked" ? "bg-green-100 text-green-800" : "bg-muted text-muted-foreground"}`}>
+            {trip.status === "booked" ? "Booked" : trip.status}
           </span>
         </div>
         {trip.start_date && (

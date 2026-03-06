@@ -441,8 +441,8 @@ const AdminTripDetail = () => {
     await supabase.from("trips").update({ status: newStatus as any }).eq("id", tripId!);
     
 
-    // Auto-create management fee payment when publishing
-    if (newStatus === "published" && oldStatus !== "published" && trip) {
+    // Auto-create management fee payment when status changes to booked
+    if (newStatus === "booked" && oldStatus !== "booked" && trip) {
       await createManagementFeePayment();
       
       // Invite vendors assigned to this itinerary
@@ -455,8 +455,8 @@ const AdminTripDetail = () => {
       }
     }
 
-    // Send email when changing to "complete" from draft or editing
-    if (newStatus === "complete" && (oldStatus === "draft" || oldStatus === "editing")) {
+    // Send email when changing to "complete"
+    if (newStatus === "complete" && oldStatus !== "complete") {
       try {
         await supabase.functions.invoke("notify-itinerary-complete", {
           body: { trip_id: tripId },
