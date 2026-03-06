@@ -200,7 +200,7 @@ const VendorPortal = () => {
                     <div className="mt-3 pt-3 border-t border-border text-xs text-muted-foreground">
                       <span>{event.item_count} item(s) assigned</span>
                     </div>
-                  </Wrapper>
+                  </Link>
                 );
               })}
             </div>

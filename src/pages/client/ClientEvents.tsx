@@ -92,7 +92,7 @@ const ClientEvents = () => {
                           : ""}
                       </p>
                     )}
-                  </Wrapper>
+                  </Link>
                 );
               })}
             </div>
