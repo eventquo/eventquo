@@ -1,0 +1,1 @@
+DELETE FROM support_messages WHERE org_id = '496a68a1-8e72-4527-a621-f2153fea163f';
