@@ -101,7 +101,7 @@ const Dashboard = () => {
 
   const now = new Date();
   const upcomingEvents = events.filter(
-    (e) => e.start_date && new Date(e.start_date) >= now && ["draft", "published", "editing"].includes(e.status)
+    (e) => e.start_date && new Date(e.start_date) >= now && ["booked"].includes(e.status)
   );
   const pastEvents = events.filter(
     (e) => e.status === "complete" || (e.start_date && new Date(e.start_date) < now)
