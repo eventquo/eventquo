@@ -23,6 +23,20 @@ export function useOnboarding() {
     }
 
     try {
+      // First get the user's org_id
+      const { data: roleData } = await supabase
+        .from("user_roles" as any)
+        .select("org_id")
+        .eq("user_id", user.id)
+        .eq("role", "admin")
+        .maybeSingle();
+
+      const orgId = (roleData as any)?.org_id;
+      if (!orgId) {
+        setLoading(false);
+        return;
+      }
+
       // Fetch all data in parallel
       const [
         orgResult,
@@ -37,7 +51,7 @@ export function useOnboarding() {
         bookingLinksResult,
         onboardingResult,
       ] = await Promise.all([
-        supabase.from("organizations").select("logo_url, brand_color").limit(1),
+        supabase.from("organizations").select("logo_url, brand_color").eq("id", orgId).maybeSingle(),
         supabase.from("clients").select("id").limit(1),
         supabase.from("trips").select("id").limit(1),
         supabase.from("vendors").select("id").limit(1),
@@ -47,7 +61,7 @@ export function useOnboarding() {
         supabase.functions.invoke("manage-stripe-key", { body: { action: "check" } }).catch(() => ({ data: null })),
         supabase.from("payments").select("id").limit(1),
         supabase.from("booking_links").select("id").limit(1),
-        supabase.from("onboarding_progress" as any).select("dismissed_at").limit(1),
+        supabase.from("onboarding_progress" as any).select("dismissed_at").eq("org_id", orgId).maybeSingle(),
       ]);
 
       const org = orgResult.data;
