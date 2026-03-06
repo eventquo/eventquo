@@ -3,13 +3,68 @@ import { CheckCircle2, Circle, ChevronRight, X, PartyPopper, Rocket } from "luci
 import { useOnboarding } from "@/hooks/useOnboarding";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
+import confetti from "canvas-confetti";
 
 const OnboardingChecklist = () => {
   const { steps, loading, dismissed, dismiss, completedCount, totalCount, allCompleted } = useOnboarding();
   const [expanded, setExpanded] = useState(true);
+  const [showCelebration, setShowCelebration] = useState(false);
+  const confettiFired = useRef(false);
 
-  if (loading || dismissed || dismissed === null) return null;
+  useEffect(() => {
+    if (allCompleted && !dismissed && !confettiFired.current) {
+      confettiFired.current = true;
+      setShowCelebration(true);
+      // Fire confetti
+      const duration = 3000;
+      const end = Date.now() + duration;
+      const fire = () => {
+        confetti({
+          particleCount: 3,
+          angle: 60,
+          spread: 55,
+          origin: { x: 0, y: 0.7 },
+          colors: ["#c9a96e", "#1a2b4a", "#976ec9", "#f5f0e8"],
+        });
+        confetti({
+          particleCount: 3,
+          angle: 120,
+          spread: 55,
+          origin: { x: 1, y: 0.7 },
+          colors: ["#c9a96e", "#1a2b4a", "#976ec9", "#f5f0e8"],
+        });
+        if (Date.now() < end) requestAnimationFrame(fire);
+      };
+      fire();
+    }
+  }, [allCompleted, dismissed]);
+
+  if (loading || dismissed === null) return null;
+  if (dismissed) return null;
+
+  // Show celebration state
+  if (allCompleted && showCelebration) {
+    return (
+      <div className="bg-background border border-accent rounded-sm mb-8 overflow-hidden p-8 text-center">
+        <div className="flex justify-center mb-4">
+          <div className="w-14 h-14 rounded-full bg-accent/20 flex items-center justify-center">
+            <PartyPopper className="w-7 h-7 text-accent" />
+          </div>
+        </div>
+        <h3 className="text-lg font-serif font-semibold text-foreground mb-2">
+          You're All Set! 🎉
+        </h3>
+        <p className="text-sm text-muted-foreground mb-6 max-w-md mx-auto">
+          Congratulations! You've completed all the setup steps. Your account is ready to go.
+        </p>
+        <Button onClick={dismiss} variant="outline" size="sm">
+          Dismiss
+        </Button>
+      </div>
+    );
+  }
+
   if (allCompleted) return null;
 
   const progress = totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
