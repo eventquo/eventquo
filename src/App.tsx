@@ -62,6 +62,7 @@ import ImpersonationBanner from "./components/ImpersonationBanner";
 import StaffLayout from "./components/staff/StaffLayout";
 import StaffDashboard from "./pages/staff/StaffDashboard";
 import StaffEventDetail from "./pages/staff/StaffEventDetail";
+import BookingWizard from "./pages/BookingWizard";
 import { usePageTracker } from "./hooks/usePageTracker";
 import ChatBubble from "./components/chat/ChatBubble";
 
@@ -102,6 +103,7 @@ const App = () => (
               <Route path="/conditions" element={<Conditions />} />
               <Route path="/forms/:formId" element={<PublicForm />} />
               <Route path="/known-issues" element={<KnownIssues />} />
+              <Route path="/book/:token" element={<BookingWizard />} />
 
               {/* Dashboard redirect */}
               <Route path="/dashboard" element={<Dashboard />} />
