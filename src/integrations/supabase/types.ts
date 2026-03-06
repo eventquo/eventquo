@@ -451,11 +451,7 @@ export type Database = {
       clients: {
         Row: {
           card_brand: string | null
-          card_cvv_encrypted: string | null
-          card_expiry: string | null
-          card_holder_name: string | null
           card_last4: string | null
-          card_number_encrypted: string | null
           client_type: Database["public"]["Enums"]["client_type"]
           created_at: string
           email: string | null
@@ -474,11 +470,7 @@ export type Database = {
         }
         Insert: {
           card_brand?: string | null
-          card_cvv_encrypted?: string | null
-          card_expiry?: string | null
-          card_holder_name?: string | null
           card_last4?: string | null
-          card_number_encrypted?: string | null
           client_type?: Database["public"]["Enums"]["client_type"]
           created_at?: string
           email?: string | null
@@ -497,11 +489,7 @@ export type Database = {
         }
         Update: {
           card_brand?: string | null
-          card_cvv_encrypted?: string | null
-          card_expiry?: string | null
-          card_holder_name?: string | null
           card_last4?: string | null
-          card_number_encrypted?: string | null
           client_type?: Database["public"]["Enums"]["client_type"]
           created_at?: string
           email?: string | null
@@ -1780,10 +1768,6 @@ export type Database = {
       trips: {
         Row: {
           budget: number | null
-          card_cvv_encrypted: string | null
-          card_expiry: string | null
-          card_holder_name: string | null
-          card_number_encrypted: string | null
           client_id: string
           cover_photo_url: string | null
           created_at: string
@@ -1801,10 +1785,6 @@ export type Database = {
         }
         Insert: {
           budget?: number | null
-          card_cvv_encrypted?: string | null
-          card_expiry?: string | null
-          card_holder_name?: string | null
-          card_number_encrypted?: string | null
           client_id: string
           cover_photo_url?: string | null
           created_at?: string
@@ -1822,10 +1802,6 @@ export type Database = {
         }
         Update: {
           budget?: number | null
-          card_cvv_encrypted?: string | null
-          card_expiry?: string | null
-          card_holder_name?: string | null
-          card_number_encrypted?: string | null
           client_id?: string
           cover_photo_url?: string | null
           created_at?: string

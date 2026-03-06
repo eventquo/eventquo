@@ -7,7 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ResponsiveDialog as Dialog, ResponsiveDialogContent as DialogContent, ResponsiveDialogHeader as DialogHeader, ResponsiveDialogTitle as DialogTitle } from "@/components/ui/responsive-dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent as AlertContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle as AlertTitle } from "@/components/ui/alert-dialog";
-import { Plus, ArrowLeft, MapPin, Calendar, Pencil, Loader2, Send, Phone, Mail, MessageSquare, FileText, Trash2, CreditCard, Eye, EyeOff, ShieldCheck, Search, Paperclip, X, BookTemplate } from "lucide-react";
+import { Plus, ArrowLeft, MapPin, Calendar, Pencil, Loader2, Send, Phone, Mail, MessageSquare, FileText, Trash2, CreditCard, Eye, ShieldCheck, Search, Paperclip, X, BookTemplate } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
@@ -23,7 +23,6 @@ const CLIENT_CARDS = [
   { key: "notes", label: "Notes" },
   { key: "portal_access", label: "Portal Access" },
   { key: "stripe_card", label: "Stripe Card on File" },
-  { key: "manual_card", label: "Manual Card" },
   { key: "payments", label: "Payments" },
   { key: "events", label: "Events" },
 ];
@@ -111,11 +110,6 @@ const AdminClientDetail = () => {
   const [cardInfo, setCardInfo] = useState<{ has_card: boolean; last4?: string; brand?: string; exp_month?: number; exp_year?: number } | null>(null);
   const [loadingCard, setLoadingCard] = useState(false);
 
-  // Manual card on file (for vendor bookings) - stored on client
-  const [showManualCard, setShowManualCard] = useState(false);
-  const [showManualCardNumbers, setShowManualCardNumbers] = useState(false);
-  const [manualCardForm, setManualCardForm] = useState({ card_holder_name: "", card_number: "", card_expiry: "", card_cvv: "" });
-  const [savingManualCard, setSavingManualCard] = useState(false);
   const [sendingInvite, setSendingInvite] = useState(false);
 
   const fetchData = async () => {
@@ -774,74 +768,6 @@ const AdminClientDetail = () => {
           </div>
         )}
 
-        {/* Manual Card (Vendor Bookings) */}
-        {isVisible("manual_card") && (
-        <div className="bg-background border border-border rounded-sm p-6">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-sm font-sans font-semibold tracking-widest uppercase text-foreground flex items-center gap-2">
-              <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-accent/10"><CreditCard className="w-4 h-4 text-accent" /></span> Contact Card (Vendor Bookings)
-            </h2>
-            <div className="flex gap-2">
-              {(client as any)?.card_number_encrypted && (
-                <>
-                  <Button variant="outline" size="sm" onClick={() => setShowManualCardNumbers(!showManualCardNumbers)} className="gap-2">
-                    {showManualCardNumbers ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                    {showManualCardNumbers ? "Hide" : "Show"}
-                  </Button>
-                  <Button variant="outline" size="sm" className="gap-2 text-destructive hover:text-destructive" onClick={async () => {
-                    await supabase.from("clients").update({
-                      card_holder_name: null,
-                      card_number_encrypted: null,
-                      card_expiry: null,
-                      card_cvv_encrypted: null,
-                    } as any).eq("id", clientId!);
-                    toast.success("Card details deleted");
-                    fetchData();
-                  }}>
-                    <Trash2 className="w-4 h-4" /> Delete
-                  </Button>
-                </>
-              )}
-              <Button variant="outline" size="sm" onClick={() => {
-                setManualCardForm({
-                  card_holder_name: (client as any)?.card_holder_name || "",
-                  card_number: (client as any)?.card_number_encrypted || "",
-                  card_expiry: (client as any)?.card_expiry || "",
-                  card_cvv: (client as any)?.card_cvv_encrypted || "",
-                });
-                setShowManualCard(true);
-              }} className="gap-2">
-                <Pencil className="w-4 h-4" /> {(client as any)?.card_number_encrypted ? "Edit" : "Add Card"}
-              </Button>
-            </div>
-          </div>
-
-          {(client as any)?.card_number_encrypted ? (
-            <div className="grid grid-cols-2 gap-4 text-sm font-sans">
-              <div>
-                <p className="text-xs text-muted-foreground mb-1">Cardholder</p>
-                <p className="text-foreground font-medium">{(client as any)?.card_holder_name || "—"}</p>
-              </div>
-              <div>
-                <p className="text-xs text-muted-foreground mb-1">Card Number</p>
-                <p className="text-foreground font-mono font-medium">
-                  {showManualCardNumbers ? (client as any)?.card_number_encrypted : `•••• •••• •••• ${(client as any)?.card_number_encrypted?.slice(-4)}`}
-                </p>
-              </div>
-              <div>
-                <p className="text-xs text-muted-foreground mb-1">Expiry</p>
-                <p className="text-foreground font-medium">{showManualCardNumbers ? ((client as any)?.card_expiry || "—") : "••/••"}</p>
-              </div>
-              <div>
-                <p className="text-xs text-muted-foreground mb-1">CVV</p>
-                <p className="text-foreground font-mono font-medium">{showManualCardNumbers ? ((client as any)?.card_cvv_encrypted || "—") : "•••"}</p>
-              </div>
-            </div>
-          ) : (
-            <p className="text-muted-foreground text-sm">No card saved for vendor bookings.</p>
-          )}
-        </div>
-        )}
 
         {/* Payments Section */}
         {isVisible("payments") && (
@@ -904,42 +830,6 @@ const AdminClientDetail = () => {
       </div>
 
       <AddTripDialog open={showAddTrip} onOpenChange={setShowAddTrip} clientId={clientId!} onCreated={fetchData} />
-
-      {/* Edit Manual Card Dialog */}
-      <Dialog open={showManualCard} onOpenChange={setShowManualCard}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle className="font-serif">Contact Card for Vendor Bookings</DialogTitle>
-          </DialogHeader>
-          <form onSubmit={async (e) => {
-            e.preventDefault();
-            if (!clientId) return;
-            setSavingManualCard(true);
-            const { error } = await supabase.from("clients").update({
-              card_holder_name: manualCardForm.card_holder_name.trim() || null,
-              card_number_encrypted: manualCardForm.card_number.trim() || null,
-              card_expiry: manualCardForm.card_expiry.trim() || null,
-              card_cvv_encrypted: manualCardForm.card_cvv.trim() || null,
-            } as any).eq("id", clientId);
-            setSavingManualCard(false);
-            if (error) { toast.error("Failed to save card"); return; }
-            toast.success("Card saved");
-            setShowManualCard(false);
-            fetchData();
-          }} className="space-y-4">
-            <Input placeholder="Cardholder Name" value={manualCardForm.card_holder_name} onChange={(e) => setManualCardForm({ ...manualCardForm, card_holder_name: e.target.value })} />
-            <Input placeholder="Card Number" value={manualCardForm.card_number} onChange={(e) => setManualCardForm({ ...manualCardForm, card_number: e.target.value })} />
-            <div className="grid grid-cols-2 gap-3">
-              <Input placeholder="MM/YY" value={manualCardForm.card_expiry} onChange={(e) => setManualCardForm({ ...manualCardForm, card_expiry: e.target.value })} />
-              <Input placeholder="CVV" value={manualCardForm.card_cvv} onChange={(e) => setManualCardForm({ ...manualCardForm, card_cvv: e.target.value })} />
-            </div>
-            <p className="text-xs text-muted-foreground italic">⚠️ This data is stored on the contact for vendor booking purposes.</p>
-            <Button type="submit" disabled={savingManualCard} className="w-full">
-              {savingManualCard && <Loader2 className="w-4 h-4 animate-spin mr-2" />} Save Card
-            </Button>
-          </form>
-        </DialogContent>
-      </Dialog>
 
       {/* Edit Client Dialog */}
       <Dialog open={showEdit} onOpenChange={setShowEdit}>
