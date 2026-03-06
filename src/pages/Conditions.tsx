@@ -26,6 +26,9 @@ const Conditions = () => (
         <h2>4. Subscription & Billing</h2>
         <p>Paid plans are billed on a recurring basis. You authorize us to charge your payment method for all fees incurred. Cancellations take effect at the end of the current billing period. Refunds are issued at our discretion.</p>
 
+        <h2>5. Pricing Changes</h2>
+        <p>EventQuo reserves the right to change package prices at any time without prior notice. Subscription fees are not locked in at any rate unless explicitly granted in writing by EventQuo. Continued use of the Platform after a price change constitutes acceptance of the new pricing. We will make reasonable efforts to notify you of significant pricing changes in advance.</p>
+
         <h2>5. Acceptable Use</h2>
         <p>You agree not to use the Platform for any unlawful purpose, to upload malicious content, to attempt unauthorized access, or to interfere with the operation of the service.</p>
 
