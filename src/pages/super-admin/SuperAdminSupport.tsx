@@ -12,6 +12,9 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { useTypingIndicator } from "@/hooks/useTypingIndicator";
+import TypingIndicator from "@/components/chat/TypingIndicator";
+import ReadReceipt from "@/components/chat/ReadReceipt";
 
 /* ── Types ── */
 interface SupportMessage {
@@ -66,6 +69,12 @@ const SupportTab = () => {
   const [loadingConvos, setLoadingConvos] = useState(true);
   const [loadingMsgs, setLoadingMsgs] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
+
+  const { typingUsers, sendTyping, stopTyping } = useTypingIndicator({
+    channelName: selectedOrgId ? `support-${selectedOrgId}` : "",
+    userId: user?.id,
+    userName: "Support",
+  });
 
   // New conversation state
   const [newConvoOpen, setNewConvoOpen] = useState(false);
@@ -176,15 +185,16 @@ const SupportTab = () => {
     setLoadingMsgs(true);
     const { data } = await supabase
       .from("support_messages")
-      .select("id, org_id, sender_id, sender_role, content, read, created_at")
+      .select("id, org_id, sender_id, sender_role, content, read, read_at, created_at")
       .eq("org_id", orgId)
       .order("created_at", { ascending: true });
     setMessages((data as SupportMessage[]) || []);
     setLoadingMsgs(false);
 
+    const now = new Date().toISOString();
     await supabase
       .from("support_messages")
-      .update({ read: true })
+      .update({ read: true, read_at: now } as any)
       .eq("org_id", orgId)
       .eq("sender_role", "admin")
       .eq("read", false);

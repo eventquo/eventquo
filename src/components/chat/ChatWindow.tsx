@@ -2,12 +2,17 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Send, Loader2 } from "lucide-react";
+import { useTypingIndicator } from "@/hooks/useTypingIndicator";
+import TypingIndicator from "@/components/chat/TypingIndicator";
+import ReadReceipt from "@/components/chat/ReadReceipt";
 
 interface Message {
   id: string;
   content: string;
   sender_role: string;
   created_at: string;
+  read?: boolean;
+  read_at?: string | null;
 }
 
 interface ChatWindowProps {
@@ -24,6 +29,12 @@ const ChatWindow = ({ clientId, isGuest, clientName }: ChatWindowProps) => {
   const [loading, setLoading] = useState(true);
   const bottomRef = useRef<HTMLDivElement>(null);
   const pollRef = useRef<ReturnType<typeof setInterval>>();
+
+  const { typingUsers, sendTyping, stopTyping } = useTypingIndicator({
+    channelName: clientId ? `client-chat-${clientId}` : "",
+    userId: isGuest ? `guest-${clientId}` : user?.id,
+    userName: clientName || "Guest",
+  });
 
   const fetchMessages = useCallback(async () => {
     if (isGuest) {
@@ -45,10 +56,10 @@ const ChatWindow = ({ clientId, isGuest, clientName }: ChatWindowProps) => {
     } else {
       const { data } = await supabase
         .from("chat_messages")
-        .select("id, content, sender_role, created_at")
+        .select("id, content, sender_role, created_at, read, read_at")
         .eq("client_id", clientId)
         .order("created_at", { ascending: true });
-      if (data) setMessages(data);
+      if (data) setMessages(data as Message[]);
     }
     setLoading(false);
   }, [clientId, isGuest]);
@@ -65,13 +76,19 @@ const ChatWindow = ({ clientId, isGuest, clientName }: ChatWindowProps) => {
         .on(
           "postgres_changes",
           {
-            event: "INSERT",
+            event: "*",
             schema: "public",
             table: "chat_messages",
             filter: `client_id=eq.${clientId}`,
           },
           (payload) => {
-            setMessages((prev) => [...prev, payload.new as Message]);
+            if (payload.eventType === "INSERT") {
+              setMessages((prev) => [...prev, payload.new as Message]);
+            } else if (payload.eventType === "UPDATE") {
+              setMessages((prev) =>
+                prev.map((m) => (m.id === (payload.new as Message).id ? { ...m, ...(payload.new as Message) } : m))
+              );
+            }
           }
         )
         .subscribe();
@@ -81,13 +98,14 @@ const ChatWindow = ({ clientId, isGuest, clientName }: ChatWindowProps) => {
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages]);
+  }, [messages, typingUsers]);
 
   const sendMessage = async () => {
     const text = input.trim();
     if (!text) return;
     setSending(true);
     setInput("");
+    stopTyping();
 
     if (isGuest) {
       try {
@@ -114,7 +132,6 @@ const ChatWindow = ({ clientId, isGuest, clientName }: ChatWindowProps) => {
         content: text,
         sender_role: "client",
       });
-      // Notify admins via edge function (fire and forget)
       fetch(
         `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/guest-chat`,
         {
@@ -134,6 +151,11 @@ const ChatWindow = ({ clientId, isGuest, clientName }: ChatWindowProps) => {
     }
   };
 
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setInput(e.target.value);
+    if (e.target.value.trim()) sendTyping();
+  };
+
   return (
     <div className="flex flex-col h-full">
       <div className="flex-1 overflow-y-auto p-4 space-y-3">
@@ -143,36 +165,41 @@ const ChatWindow = ({ clientId, isGuest, clientName }: ChatWindowProps) => {
           </div>
         ) : (
           <>
-            {/* Welcome message */}
             <div className="flex justify-start">
               <div className="max-w-[75%] px-3 py-2 rounded-lg text-sm font-sans bg-muted text-foreground">
                 Hello{clientName ? ` ${clientName}` : ""}! 👋 How can we help you today?
               </div>
             </div>
             {messages.map((msg) => (
-            <div
-              key={msg.id}
-              className={`flex ${msg.sender_role === "client" ? "justify-end" : "justify-start"}`}
-            >
               <div
-                className={`max-w-[75%] px-3 py-2 rounded-lg text-sm font-sans ${
-                  msg.sender_role === "client"
-                    ? "bg-primary text-primary-foreground"
-                    : "bg-muted text-foreground"
-                }`}
+                key={msg.id}
+                className={`flex ${msg.sender_role === "client" ? "justify-end" : "justify-start"}`}
               >
-                {msg.content}
                 <div
-                  className={`text-[10px] mt-1 ${
-                    msg.sender_role === "client" ? "text-primary-foreground/60" : "text-muted-foreground"
+                  className={`max-w-[75%] px-3 py-2 rounded-lg text-sm font-sans ${
+                    msg.sender_role === "client"
+                      ? "bg-primary text-primary-foreground"
+                      : "bg-muted text-foreground"
                   }`}
                 >
-                  {new Date(msg.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                  {msg.content}
+                  <div
+                    className={`flex items-center gap-0.5 mt-1 ${
+                      msg.sender_role === "client" ? "text-primary-foreground/60 justify-end" : "text-muted-foreground"
+                    }`}
+                  >
+                    <span className="text-[10px]">
+                      {new Date(msg.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                    </span>
+                    {msg.sender_role === "client" && msg.read !== undefined && (
+                      <ReadReceipt sent read={!!msg.read} readAt={msg.read_at} />
+                    )}
+                  </div>
                 </div>
               </div>
-            </div>
-          ))
-          }</>
+            ))}
+            <TypingIndicator typingUsers={typingUsers} />
+          </>
         )}
         <div ref={bottomRef} />
       </div>
@@ -181,7 +208,7 @@ const ChatWindow = ({ clientId, isGuest, clientName }: ChatWindowProps) => {
           <input
             type="text"
             value={input}
-            onChange={(e) => setInput(e.target.value)}
+            onChange={handleInputChange}
             onKeyDown={handleKeyDown}
             placeholder="Type a message…"
             className="flex-1 px-3 py-2 border border-border rounded-sm text-sm font-sans bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-accent"

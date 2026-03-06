@@ -468,6 +468,7 @@ export type Database = {
           created_at: string
           id: string
           read: boolean
+          read_at: string | null
           sender_role: string
         }
         Insert: {
@@ -476,6 +477,7 @@ export type Database = {
           created_at?: string
           id?: string
           read?: boolean
+          read_at?: string | null
           sender_role: string
         }
         Update: {
@@ -484,6 +486,7 @@ export type Database = {
           created_at?: string
           id?: string
           read?: boolean
+          read_at?: string | null
           sender_role?: string
         }
         Relationships: [
@@ -1635,6 +1638,7 @@ export type Database = {
           id: string
           org_id: string
           read: boolean
+          read_at: string | null
           sender_id: string
           sender_role: string
         }
@@ -1644,6 +1648,7 @@ export type Database = {
           id?: string
           org_id: string
           read?: boolean
+          read_at?: string | null
           sender_id: string
           sender_role: string
         }
@@ -1653,6 +1658,7 @@ export type Database = {
           id?: string
           org_id?: string
           read?: boolean
+          read_at?: string | null
           sender_id?: string
           sender_role?: string
         }
