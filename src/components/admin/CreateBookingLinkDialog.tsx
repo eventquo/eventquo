@@ -104,6 +104,7 @@ const CreateBookingLinkDialog = ({ open, onOpenChange, tripId, tripName, clientE
       appendix_enabled: appendixEnabled,
       appendix_title: appendixEnabled ? appendixTitle.trim() : null,
       appendix_body: appendixEnabled ? appendixBody.trim() : null,
+      invoice_items: selectedInvoiceItems.length > 0 ? selectedInvoiceItems : null,
       created_by: user.id,
     }).select("token").single();
 
