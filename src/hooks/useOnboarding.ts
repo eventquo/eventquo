@@ -101,7 +101,7 @@ export function useOnboarding() {
           label: "Add Agreement Template",
           description: "Create a reusable contract template",
           completed: (agreements?.length ?? 0) > 0,
-          link: "/admin/settings",
+          link: "/admin/settings?section=agreements",
         },
         {
           key: "payment_terms",
