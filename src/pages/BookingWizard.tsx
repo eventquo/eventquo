@@ -539,10 +539,11 @@ const BookingWizard = () => {
               </Button>
               <Button
                 size="sm"
-                onClick={() => setStep(s => s + 1)}
-                disabled={!canProceed()}
+                onClick={handleNext}
+                disabled={!canProceed() || saving}
                 className="gap-1.5"
               >
+                {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
                 Next <ChevronRight className="w-4 h-4" />
               </Button>
             </div>
