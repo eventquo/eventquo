@@ -29,8 +29,9 @@ const AdminLayout = () => {
   const { role, loading, signOut, user } = useAuth();
   const location = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [hasUnreadClients, setHasUnreadClients] = useState(false);
-  const [hasUnreadMessages, setHasUnreadMessages] = useState(false);
+  const [unreadClientsCount, setUnreadClientsCount] = useState(0);
+  const [unreadMessagesCount, setUnreadMessagesCount] = useState(0);
+  const [unreadSupportCount, setUnreadSupportCount] = useState(0);
   const [profileName, setProfileName] = useState<string | null>(null);
   const [profileEmail, setProfileEmail] = useState<string | null>(null);
   const [orgLogoUrl, setOrgLogoUrl] = useState<string | null>(null);
@@ -75,7 +76,7 @@ const AdminLayout = () => {
         .from("clients")
         .select("id", { count: "exact", head: true })
         .eq("is_read", false);
-      setHasUnreadClients((count ?? 0) > 0);
+      setUnreadClientsCount(count ?? 0);
     };
     const checkUnreadMessages = async () => {
       const { count } = await supabase
@@ -83,10 +84,19 @@ const AdminLayout = () => {
         .select("id", { count: "exact", head: true })
         .eq("read", false)
         .eq("sender_role", "client");
-      setHasUnreadMessages((count ?? 0) > 0);
+      setUnreadMessagesCount(count ?? 0);
+    };
+    const checkUnreadSupport = async () => {
+      const { count } = await supabase
+        .from("support_messages")
+        .select("id", { count: "exact", head: true })
+        .eq("read", false)
+        .eq("sender_role", "super_admin");
+      setUnreadSupportCount(count ?? 0);
     };
     checkUnreadClients();
     checkUnreadMessages();
+    checkUnreadSupport();
     const clientsChannel = supabase
       .channel("clients-unread")
       .on("postgres_changes", { event: "*", schema: "public", table: "clients" }, (payload) => {
@@ -103,9 +113,14 @@ const AdminLayout = () => {
       .channel("messages-unread")
       .on("postgres_changes", { event: "*", schema: "public", table: "chat_messages" }, checkUnreadMessages)
       .subscribe();
+    const supportChannel = supabase
+      .channel("support-unread")
+      .on("postgres_changes", { event: "*", schema: "public", table: "support_messages" }, checkUnreadSupport)
+      .subscribe();
     return () => {
       supabase.removeChannel(clientsChannel);
       supabase.removeChannel(messagesChannel);
+      supabase.removeChannel(supportChannel);
     };
   }, []);
 
@@ -142,10 +157,15 @@ const AdminLayout = () => {
                 }`}
               >
                 <item.icon className="w-4 h-4" />
-                {item.label}
-                {"notifyKey" in item && ((item.notifyKey === "clients" && hasUnreadClients) || (item.notifyKey === "messages" && hasUnreadMessages)) && (
-                  <span className="ml-auto w-2 h-2 rounded-full bg-accent" />
-                )}
+                <span className="flex-1">{item.label}</span>
+                {"notifyKey" in item && (() => {
+                  const count = item.notifyKey === "clients" ? unreadClientsCount : (unreadMessagesCount + unreadSupportCount);
+                  return count > 0 ? (
+                    <span className="ml-auto min-w-[20px] h-5 px-1.5 rounded-full bg-accent text-accent-foreground text-[11px] font-semibold flex items-center justify-center">
+                      {count > 99 ? "99+" : count}
+                    </span>
+                  ) : null;
+                })()}
               </Link>
             );
           })}
