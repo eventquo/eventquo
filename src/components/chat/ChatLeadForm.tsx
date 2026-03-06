@@ -58,7 +58,7 @@ const ChatLeadForm = ({ onSessionStart }: ChatLeadFormProps) => {
         value={firstName}
         onChange={(e) => setFirstName(e.target.value)}
         required
-        className="w-full px-3 py-2 border border-border rounded-sm text-sm font-sans bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-accent"
+        className="w-full px-3 py-2 border border-border rounded-sm text-base font-sans bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-accent"
       />
       <input
         type="text"
@@ -66,7 +66,7 @@ const ChatLeadForm = ({ onSessionStart }: ChatLeadFormProps) => {
         value={lastName}
         onChange={(e) => setLastName(e.target.value)}
         required
-        className="w-full px-3 py-2 border border-border rounded-sm text-sm font-sans bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-accent"
+        className="w-full px-3 py-2 border border-border rounded-sm text-base font-sans bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-accent"
       />
       <input
         type="email"
@@ -74,14 +74,14 @@ const ChatLeadForm = ({ onSessionStart }: ChatLeadFormProps) => {
         value={email}
         onChange={(e) => setEmail(e.target.value)}
         required
-        className="w-full px-3 py-2 border border-border rounded-sm text-sm font-sans bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-accent"
+        className="w-full px-3 py-2 border border-border rounded-sm text-base font-sans bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-accent"
       />
       <input
         type="tel"
         placeholder="Phone (optional)"
         value={phone}
         onChange={(e) => setPhone(e.target.value)}
-        className="w-full px-3 py-2 border border-border rounded-sm text-sm font-sans bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-accent"
+        className="w-full px-3 py-2 border border-border rounded-sm text-base font-sans bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-accent"
       />
       {error && <p className="text-destructive text-xs font-sans">{error}</p>}
       <button
