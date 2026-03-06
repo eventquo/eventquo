@@ -23,7 +23,6 @@ const CLIENT_CARDS = [
   { key: "notes", label: "Notes" },
   { key: "portal_access", label: "Portal Access" },
   { key: "stripe_card", label: "Stripe Card on File" },
-  { key: "manual_card", label: "Manual Card" },
   { key: "payments", label: "Payments" },
   { key: "events", label: "Events" },
 ];
