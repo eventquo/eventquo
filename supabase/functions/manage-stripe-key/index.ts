@@ -78,8 +78,9 @@ serve(async (req) => {
       }
 
       // Validate format
-      if (!stripe_key.startsWith("sk_live_") && !stripe_key.startsWith("sk_test_")) {
-        throw new Error("Invalid Stripe key format. Must start with sk_live_ or sk_test_");
+      const validPrefixes = ["sk_live_", "sk_test_", "rk_live_", "rk_test_"];
+      if (!validPrefixes.some(p => stripe_key.startsWith(p))) {
+        throw new Error("Invalid Stripe key format. Must start with sk_live_, sk_test_, rk_live_, or rk_test_");
       }
 
       // Validate by making a test API call
