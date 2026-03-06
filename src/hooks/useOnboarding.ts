@@ -61,7 +61,7 @@ export function useOnboarding() {
         supabase.functions.invoke("manage-stripe-key", { body: { action: "check" } }).catch(() => ({ data: null })),
         supabase.from("payments").select("id").limit(1),
         supabase.from("booking_links").select("id").limit(1),
-        supabase.from("onboarding_progress" as any).select("dismissed_at").eq("org_id", orgId).maybeSingle(),
+        supabase.from("onboarding_progress").select("dismissed_at").eq("org_id", orgId).maybeSingle(),
       ]);
 
       const clients = clientsResult.data;
