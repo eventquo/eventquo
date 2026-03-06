@@ -358,7 +358,7 @@ const AdminClientDetail = () => {
           <div className="flex items-center gap-2 flex-wrap justify-end ml-auto">
             {client.email && (
               <button
-                className="w-10 h-10 rounded-full bg-primary text-primary-foreground flex items-center justify-center shadow-md hover:bg-primary/90 transition-colors md:w-auto md:h-auto md:rounded-md md:bg-transparent md:text-foreground md:border md:border-input md:px-3 md:py-1.5 md:shadow-none md:hover:bg-accent md:hover:text-accent-foreground md:gap-2 md:inline-flex md:text-sm md:font-medium"
+                className="w-10 h-10 rounded-full bg-primary text-primary-foreground flex items-center justify-center shadow-md hover:bg-primary/90 transition-colors md:w-auto md:h-auto md:rounded-md md:bg-primary md:text-primary-foreground md:px-3 md:py-1.5 md:shadow-sm md:hover:bg-primary/80 md:gap-2 md:inline-flex md:text-sm md:font-medium"
                 onClick={() => openCompose("email")}
               >
                 <Mail className="w-5 h-5 md:w-4 md:h-4" />
@@ -367,7 +367,7 @@ const AdminClientDetail = () => {
             )}
             {client.phone && (
               <button
-                className="w-10 h-10 rounded-full bg-accent text-accent-foreground flex items-center justify-center shadow-md hover:bg-accent/90 transition-colors md:w-auto md:h-auto md:rounded-md md:bg-transparent md:text-foreground md:border md:border-input md:px-3 md:py-1.5 md:shadow-none md:hover:bg-accent md:hover:text-accent-foreground md:gap-2 md:inline-flex md:text-sm md:font-medium"
+                className="w-10 h-10 rounded-full bg-emerald-500 text-white flex items-center justify-center shadow-md hover:bg-emerald-600 transition-colors md:w-auto md:h-auto md:rounded-md md:bg-emerald-500 md:text-white md:px-3 md:py-1.5 md:shadow-sm md:hover:bg-emerald-600 md:gap-2 md:inline-flex md:text-sm md:font-medium"
                 onClick={() => openCompose("sms")}
               >
                 <MessageSquare className="w-5 h-5 md:w-4 md:h-4" />
@@ -376,7 +376,7 @@ const AdminClientDetail = () => {
             )}
             {client.phone && (
               <button
-                className="w-10 h-10 rounded-full bg-accent text-accent-foreground flex items-center justify-center shadow-md hover:bg-accent/90 transition-colors md:w-auto md:h-auto md:rounded-md md:bg-transparent md:text-foreground md:border md:border-input md:px-3 md:py-1.5 md:shadow-none md:hover:bg-accent md:hover:text-accent-foreground md:gap-2 md:inline-flex md:text-sm md:font-medium"
+                className="w-10 h-10 rounded-full bg-violet-500 text-white flex items-center justify-center shadow-md hover:bg-violet-600 transition-colors md:w-auto md:h-auto md:rounded-md md:bg-violet-500 md:text-white md:px-3 md:py-1.5 md:shadow-sm md:hover:bg-violet-600 md:gap-2 md:inline-flex md:text-sm md:font-medium"
                 onClick={() => {
                   window.open(`tel:${client.phone}`, "_blank");
                   if (window.confirm("Log this call to the contact's notes?")) {
@@ -396,14 +396,14 @@ const AdminClientDetail = () => {
               </button>
             )}
             <button
-              className="w-10 h-10 rounded-full bg-muted text-foreground flex items-center justify-center shadow-md hover:bg-muted/80 transition-colors md:w-auto md:h-auto md:rounded-md md:bg-transparent md:text-foreground md:border md:border-input md:px-3 md:py-1.5 md:shadow-none md:hover:bg-accent md:hover:text-accent-foreground md:gap-2 md:inline-flex md:text-sm md:font-medium"
+              className="w-10 h-10 rounded-full bg-muted text-foreground flex items-center justify-center shadow-md hover:bg-muted/80 transition-colors md:w-auto md:h-auto md:rounded-md md:bg-muted md:text-foreground md:border md:border-input md:px-3 md:py-1.5 md:shadow-none md:hover:bg-accent md:hover:text-accent-foreground md:gap-2 md:inline-flex md:text-sm md:font-medium"
               onClick={openEdit}
             >
               <Pencil className="w-5 h-5 md:w-4 md:h-4" />
               <span className="hidden md:inline">Edit</span>
             </button>
             <button
-              className="w-10 h-10 rounded-full bg-destructive text-destructive-foreground flex items-center justify-center shadow-md hover:bg-destructive/90 transition-colors md:w-auto md:h-auto md:rounded-md md:bg-transparent md:text-destructive md:border md:border-input md:px-3 md:py-1.5 md:shadow-none md:hover:bg-accent md:gap-2 md:inline-flex md:text-sm md:font-medium"
+              className="w-10 h-10 rounded-full bg-destructive text-destructive-foreground flex items-center justify-center shadow-md hover:bg-destructive/90 transition-colors md:w-auto md:h-auto md:rounded-md md:bg-transparent md:text-destructive md:border md:border-input md:px-3 md:py-1.5 md:shadow-none md:hover:bg-destructive md:hover:text-destructive-foreground md:gap-2 md:inline-flex md:text-sm md:font-medium"
               onClick={async () => {
                 if (!window.confirm("Delete this contact and all associated data? This cannot be undone.")) return;
                 await supabase.from("clients").delete().eq("id", clientId!);
