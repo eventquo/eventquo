@@ -1,0 +1,1 @@
+CREATE POLICY "Anyone can count beta testers" ON public.beta_testers FOR SELECT USING (true);
