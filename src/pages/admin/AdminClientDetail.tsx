@@ -831,42 +831,6 @@ const AdminClientDetail = () => {
 
       <AddTripDialog open={showAddTrip} onOpenChange={setShowAddTrip} clientId={clientId!} onCreated={fetchData} />
 
-      {/* Edit Manual Card Dialog */}
-      <Dialog open={showManualCard} onOpenChange={setShowManualCard}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle className="font-serif">Contact Card for Vendor Bookings</DialogTitle>
-          </DialogHeader>
-          <form onSubmit={async (e) => {
-            e.preventDefault();
-            if (!clientId) return;
-            setSavingManualCard(true);
-            const { error } = await supabase.from("clients").update({
-              card_holder_name: manualCardForm.card_holder_name.trim() || null,
-              card_number_encrypted: manualCardForm.card_number.trim() || null,
-              card_expiry: manualCardForm.card_expiry.trim() || null,
-              card_cvv_encrypted: manualCardForm.card_cvv.trim() || null,
-            } as any).eq("id", clientId);
-            setSavingManualCard(false);
-            if (error) { toast.error("Failed to save card"); return; }
-            toast.success("Card saved");
-            setShowManualCard(false);
-            fetchData();
-          }} className="space-y-4">
-            <Input placeholder="Cardholder Name" value={manualCardForm.card_holder_name} onChange={(e) => setManualCardForm({ ...manualCardForm, card_holder_name: e.target.value })} />
-            <Input placeholder="Card Number" value={manualCardForm.card_number} onChange={(e) => setManualCardForm({ ...manualCardForm, card_number: e.target.value })} />
-            <div className="grid grid-cols-2 gap-3">
-              <Input placeholder="MM/YY" value={manualCardForm.card_expiry} onChange={(e) => setManualCardForm({ ...manualCardForm, card_expiry: e.target.value })} />
-              <Input placeholder="CVV" value={manualCardForm.card_cvv} onChange={(e) => setManualCardForm({ ...manualCardForm, card_cvv: e.target.value })} />
-            </div>
-            <p className="text-xs text-muted-foreground italic">⚠️ This data is stored on the contact for vendor booking purposes.</p>
-            <Button type="submit" disabled={savingManualCard} className="w-full">
-              {savingManualCard && <Loader2 className="w-4 h-4 animate-spin mr-2" />} Save Card
-            </Button>
-          </form>
-        </DialogContent>
-      </Dialog>
-
       {/* Edit Client Dialog */}
       <Dialog open={showEdit} onOpenChange={setShowEdit}>
         <DialogContent className="max-w-md">
