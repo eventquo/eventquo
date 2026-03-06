@@ -82,69 +82,65 @@ const BetaSignup = () => {
     }
   };
 
-  const SignupForm = () => (
-    <>
-      {soldOut ? (
-        <div className="bg-muted border border-border rounded-sm p-8 text-center">
-          <Users className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
-          <h3 className="text-xl font-serif font-medium text-foreground mb-2">Beta is Full!</h3>
-          <p className="text-muted-foreground font-sans text-sm">
-            All beta spots have been claimed. Sign up for our regular plans to get started.
-          </p>
-        </div>
-      ) : (
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label className="block text-sm font-sans font-medium text-foreground mb-1.5">
-              Full Name *
-            </label>
-            <input
-              type="text"
-              required
-              value={fullName}
-              onChange={(e) => setFullName(e.target.value)}
-              className="w-full px-4 py-3 border border-border rounded-sm bg-background text-foreground font-sans focus:outline-none focus:ring-2 focus:ring-accent/50"
-              placeholder="Jane Smith"
-            />
-          </div>
-          <div>
-            <label className="block text-sm font-sans font-medium text-foreground mb-1.5">
-              Email *
-            </label>
-            <input
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="w-full px-4 py-3 border border-border rounded-sm bg-background text-foreground font-sans focus:outline-none focus:ring-2 focus:ring-accent/50"
-              placeholder="jane@example.com"
-            />
-          </div>
-          <div>
-            <label className="block text-sm font-sans font-medium text-foreground mb-1.5">
-              Company / Business Name
-            </label>
-            <input
-              type="text"
-              value={companyName}
-              onChange={(e) => setCompanyName(e.target.value)}
-              className="w-full px-4 py-3 border border-border rounded-sm bg-background text-foreground font-sans focus:outline-none focus:ring-2 focus:ring-accent/50"
-              placeholder="Bloom Events Co."
-            />
-          </div>
-          <button
-            type="submit"
-            disabled={submitting}
-            className="w-full py-4 bg-accent text-accent-foreground font-sans font-bold text-sm tracking-widest uppercase rounded-sm hover:bg-[hsl(var(--gold-dark))] transition-colors disabled:opacity-50"
-          >
-            {submitting ? "Claiming…" : "🚀 Claim My Beta Spot"}
-          </button>
-          <p className="text-xs text-muted-foreground font-sans text-center">
-            You'll create your account on the next step. No credit card required.
-          </p>
-        </form>
-      )}
-    </>
+  const signupFormContent = soldOut ? (
+    <div className="bg-muted border border-border rounded-sm p-8 text-center">
+      <Users className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
+      <h3 className="text-xl font-serif font-medium text-foreground mb-2">Beta is Full!</h3>
+      <p className="text-muted-foreground font-sans text-sm">
+        All beta spots have been claimed. Sign up for our regular plans to get started.
+      </p>
+    </div>
+  ) : (
+    <form onSubmit={handleSubmit} className="space-y-4">
+      <div>
+        <label className="block text-sm font-sans font-medium text-foreground mb-1.5">
+          Full Name *
+        </label>
+        <input
+          type="text"
+          required
+          value={fullName}
+          onChange={(e) => setFullName(e.target.value)}
+          className="w-full px-4 py-3 border border-border rounded-sm bg-background text-foreground font-sans text-base focus:outline-none focus:ring-2 focus:ring-accent/50"
+          placeholder="Jane Smith"
+        />
+      </div>
+      <div>
+        <label className="block text-sm font-sans font-medium text-foreground mb-1.5">
+          Email *
+        </label>
+        <input
+          type="email"
+          required
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          className="w-full px-4 py-3 border border-border rounded-sm bg-background text-foreground font-sans text-base focus:outline-none focus:ring-2 focus:ring-accent/50"
+          placeholder="jane@example.com"
+        />
+      </div>
+      <div>
+        <label className="block text-sm font-sans font-medium text-foreground mb-1.5">
+          Company / Business Name
+        </label>
+        <input
+          type="text"
+          value={companyName}
+          onChange={(e) => setCompanyName(e.target.value)}
+          className="w-full px-4 py-3 border border-border rounded-sm bg-background text-foreground font-sans text-base focus:outline-none focus:ring-2 focus:ring-accent/50"
+          placeholder="Bloom Events Co."
+        />
+      </div>
+      <button
+        type="submit"
+        disabled={submitting}
+        className="w-full py-4 bg-accent text-accent-foreground font-sans font-bold text-sm tracking-widest uppercase rounded-sm hover:bg-[hsl(var(--gold-dark))] transition-colors disabled:opacity-50"
+      >
+        {submitting ? "Claiming…" : "🚀 Claim My Beta Spot"}
+      </button>
+      <p className="text-xs text-muted-foreground font-sans text-center">
+        You'll create your account on the next step. No credit card required.
+      </p>
+    </form>
   );
 
   return (
@@ -200,7 +196,7 @@ const BetaSignup = () => {
                     Secure Your Spot Now
                   </h2>
                 </div>
-                <SignupForm />
+                {signupFormContent}
               </motion.div>
             </div>
           </div>
@@ -462,7 +458,7 @@ const BetaSignup = () => {
                   </span>
                 </div>
               </div>
-              <SignupForm />
+              {signupFormContent}
             </div>
           </div>
         </section>
