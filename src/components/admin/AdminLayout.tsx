@@ -70,12 +70,24 @@ const AdminLayout = () => {
     fetchOrgLogo();
   }, [user]);
 
+  const [adminOrgId, setAdminOrgId] = useState<string | null>(null);
+
   useEffect(() => {
+    const fetchOrg = async () => {
+      const { data } = await supabase.rpc("get_user_org_id");
+      if (data) setAdminOrgId(data);
+    };
+    if (user) fetchOrg();
+  }, [user]);
+
+  useEffect(() => {
+    if (!adminOrgId) return;
     const checkUnreadClients = async () => {
       const { count } = await supabase
         .from("clients")
         .select("id", { count: "exact", head: true })
-        .eq("is_read", false);
+        .eq("is_read", false)
+        .eq("org_id", adminOrgId);
       setUnreadClientsCount(count ?? 0);
     };
     const checkUnreadMessages = async () => {
@@ -91,7 +103,8 @@ const AdminLayout = () => {
         .from("support_messages")
         .select("id", { count: "exact", head: true })
         .eq("read", false)
-        .eq("sender_role", "super_admin");
+        .eq("sender_role", "super_admin")
+        .eq("org_id", adminOrgId);
       setUnreadSupportCount(count ?? 0);
     };
     checkUnreadClients();
@@ -122,7 +135,7 @@ const AdminLayout = () => {
       supabase.removeChannel(messagesChannel);
       supabase.removeChannel(supportChannel);
     };
-  }, []);
+  }, [adminOrgId]);
 
   if (loading) return <div className="min-h-screen flex items-center justify-center text-muted-foreground">Loading…</div>;
   if (role !== "admin" && role !== "super_admin") return <Navigate to="/dashboard" replace />;

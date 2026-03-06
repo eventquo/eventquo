@@ -284,12 +284,22 @@ const ClientChat = () => {
 const AdminMessages = () => {
   const [unreadClients, setUnreadClients] = useState(0);
   const [unreadSupport, setUnreadSupport] = useState(0);
+  const [msgOrgId, setMsgOrgId] = useState<string | null>(null);
 
   useEffect(() => {
+    const fetchOrg = async () => {
+      const { data } = await supabase.rpc("get_user_org_id");
+      if (data) setMsgOrgId(data);
+    };
+    fetchOrg();
+  }, []);
+
+  useEffect(() => {
+    if (!msgOrgId) return;
     const fetchCounts = async () => {
       const [{ count: clientCount }, { count: supportCount }] = await Promise.all([
         supabase.from("chat_messages").select("*", { count: "exact", head: true }).eq("read", false).eq("sender_role", "client"),
-        supabase.from("support_messages").select("*", { count: "exact", head: true }).eq("read", false).eq("sender_role", "super_admin"),
+        supabase.from("support_messages").select("*", { count: "exact", head: true }).eq("read", false).eq("sender_role", "super_admin").eq("org_id", msgOrgId),
       ]);
       setUnreadClients(clientCount ?? 0);
       setUnreadSupport(supportCount ?? 0);
@@ -302,7 +312,7 @@ const AdminMessages = () => {
       .on("postgres_changes", { event: "*", schema: "public", table: "support_messages" }, () => fetchCounts())
       .subscribe();
     return () => { supabase.removeChannel(ch1); supabase.removeChannel(ch2); };
-  }, []);
+  }, [msgOrgId]);
 
   return (
     <UpgradeGate minTier="package_two" featureName="Messages & Chat">
