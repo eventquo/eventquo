@@ -25,13 +25,13 @@ export function useOnboarding() {
     try {
       // First get the user's org_id
       const { data: roleData } = await supabase
-        .from("user_roles" as any)
+        .from("user_roles")
         .select("org_id")
         .eq("user_id", user.id)
-        .eq("role", "admin")
+        .eq("role", "admin" as any)
         .maybeSingle();
 
-      const orgId = (roleData as any)?.org_id;
+      const orgId = roleData?.org_id;
       if (!orgId) {
         setLoading(false);
         return;
