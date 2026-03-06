@@ -73,7 +73,7 @@ export function useOnboarding() {
           label: "Upload Logo & Branding",
           description: "Customize your company logo and brand color in Settings",
           completed: hasLogo || hasBrandColor,
-          link: "/admin/settings",
+          link: "/admin/settings?section=company",
         },
         {
           key: "contact",

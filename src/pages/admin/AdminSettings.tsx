@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useSearchParams } from "react-router-dom";
 import PaymentTermsSettings from "@/components/admin/PaymentTermsSettings";
 import { UserCog, Key, FileText, Percent, Building2, Users, ScrollText, ChevronLeft, Tag, CreditCard } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -34,7 +35,24 @@ const sections: SettingsSection[] = [
 ];
 
 const AdminSettings = () => {
-  const [activeSection, setActiveSection] = useState<string | null>(null);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [activeSection, setActiveSection] = useState<string | null>(searchParams.get("section"));
+
+  useEffect(() => {
+    const section = searchParams.get("section");
+    if (section && sections.some((s) => s.id === section)) {
+      setActiveSection(section);
+    }
+  }, [searchParams]);
+
+  const handleSetSection = (id: string | null) => {
+    setActiveSection(id);
+    if (id) {
+      setSearchParams({ section: id }, { replace: true });
+    } else {
+      setSearchParams({}, { replace: true });
+    }
+  };
 
   const active = sections.find((s) => s.id === activeSection);
 
