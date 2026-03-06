@@ -21,17 +21,19 @@ const ImpersonationBanner = () => {
     }
 
     try {
-      const { access_token, refresh_token } = JSON.parse(stored);
+      const { access_token } = JSON.parse(stored);
       sessionStorage.removeItem("impersonating_as");
       sessionStorage.removeItem("superadmin_return_session");
 
+      // Try to restore with the short-lived access_token only
       const { error } = await supabase.auth.setSession({
         access_token,
-        refresh_token,
+        refresh_token: "", // not stored for security
       });
 
       if (error) {
-        console.error("Failed to restore session:", error);
+        // Token expired — prompt re-login
+        console.warn("Super admin token expired, redirecting to login.");
         await supabase.auth.signOut();
         window.location.href = "/auth";
         return;

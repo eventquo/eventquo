@@ -80,11 +80,11 @@ const SuperAdminPlannerDetail = () => {
       // Save current super admin session for return
       const { data: { session: currentSession } } = await supabase.auth.getSession();
       if (currentSession) {
+        // Only store the short-lived access_token; never persist the refresh_token
         sessionStorage.setItem(
           "superadmin_return_session",
           JSON.stringify({
             access_token: currentSession.access_token,
-            refresh_token: currentSession.refresh_token,
           })
         );
       }

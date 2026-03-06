@@ -132,9 +132,9 @@ ${inner}
 <form id="form" action="${submitUrl}" method="POST">
   <input type="hidden" name="form_id" value="${form.id}" />
   ${fieldInputs}
-  <button type="submit" style="width:100%;padding:12px;background:${brandColor};color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;transition:opacity 0.2s;" onmouseover="this.style.opacity='0.9'" onmouseout="this.style.opacity='1'">${form.submit_button_text}</button>
+  <button type="submit" style="width:100%;padding:12px;background:${brandColor};color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;transition:opacity 0.2s;" onmouseover="this.style.opacity='0.9'" onmouseout="this.style.opacity='1'">${escapeHtml(form.submit_button_text)}</button>
 </form>
-<div id="success"><div class="check">✓</div><h2>Submitted!</h2><p>${form.success_message}</p></div>
+<div id="success"><div class="check">✓</div><h2>Submitted!</h2><p>${escapeHtml(form.success_message)}</p></div>
 <script>
 document.getElementById('form').addEventListener('submit', async function(e) {
   e.preventDefault();
