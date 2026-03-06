@@ -17,7 +17,11 @@ import html2canvas from "html2canvas";
 
 type ReportType = "bug" | "feature";
 
-const BugReportButton = () => {
+interface BugReportButtonProps {
+  triggerRef?: React.MutableRefObject<(() => void) | null>;
+}
+
+const BugReportButton = ({ triggerRef }: BugReportButtonProps) => {
   const [open, setOpen] = useState(false);
   const [type, setType] = useState<ReportType>("bug");
   const [subject, setSubject] = useState("");
@@ -47,6 +51,11 @@ const BugReportButton = () => {
     setOpen(true);
     loadProfileInfo();
   };
+
+  // Expose handleOpen to parent via ref
+  if (triggerRef) {
+    triggerRef.current = handleOpen;
+  }
 
   const captureScreenshot = async () => {
     setCapturing(true);
@@ -116,7 +125,7 @@ const BugReportButton = () => {
 
   return (
     <>
-      {/* Floating button */}
+      {/* Floating button — desktop only */}
       <button
         onClick={handleOpen}
         className="fixed bottom-6 right-6 z-50 hidden lg:flex items-center gap-2 px-4 py-2.5 rounded-full bg-primary text-primary-foreground shadow-lg hover:bg-primary/90 transition-all text-sm font-sans font-medium group"
