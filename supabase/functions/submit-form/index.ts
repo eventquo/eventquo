@@ -75,11 +75,15 @@ Deno.serve(async (req) => {
     const fieldInputs = fields
       .map((f: any) => {
         const req = f.required ? "required" : "";
-        const label = `<label style="display:block;font-size:14px;font-weight:500;margin-bottom:4px;color:#333;">${f.label}${f.required ? ' <span style="color:#e53e3e;">*</span>' : ""}</label>`;
+        const safeLabel = escapeHtml(f.label);
+        const safePlaceholder = escapeHtml(f.placeholder || "");
+        const safeId = escapeHtml(f.id);
+        const safeType = escapeHtml(f.type || "text");
+        const label = `<label style="display:block;font-size:14px;font-weight:500;margin-bottom:4px;color:#333;">${safeLabel}${f.required ? ' <span style="color:#e53e3e;">*</span>' : ""}</label>`;
         if (f.type === "textarea") {
-          return `<div style="margin-bottom:16px;">${label}<textarea name="${f.id}" placeholder="${f.placeholder || ""}" ${req} style="width:100%;padding:10px 12px;border:1px solid #ddd;border-radius:8px;font-size:14px;font-family:inherit;min-height:80px;box-sizing:border-box;resize:vertical;"></textarea></div>`;
+          return `<div style="margin-bottom:16px;">${label}<textarea name="${safeId}" placeholder="${safePlaceholder}" ${req} style="width:100%;padding:10px 12px;border:1px solid #ddd;border-radius:8px;font-size:14px;font-family:inherit;min-height:80px;box-sizing:border-box;resize:vertical;"></textarea></div>`;
         }
-        return `<div style="margin-bottom:16px;">${label}<input type="${f.type}" name="${f.id}" placeholder="${f.placeholder || ""}" ${req} style="width:100%;padding:10px 12px;border:1px solid #ddd;border-radius:8px;font-size:14px;font-family:inherit;box-sizing:border-box;" /></div>`;
+        return `<div style="margin-bottom:16px;">${label}<input type="${safeType}" name="${safeId}" placeholder="${safePlaceholder}" ${req} style="width:100%;padding:10px 12px;border:1px solid #ddd;border-radius:8px;font-size:14px;font-family:inherit;box-sizing:border-box;" /></div>`;
       })
       .join("\n");
 
