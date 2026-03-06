@@ -220,7 +220,7 @@ const AdminStaff = () => {
             }
 
             return (
-              <div key={member.user_id} className="bg-card border border-border rounded-xl overflow-hidden">
+              <div key={member.user_id} className="bg-card border border-border rounded-xl overflow-hidden relative">
                 {/* Staff Header */}
                 <button
                   onClick={() => toggleExpand(member.user_id)}
