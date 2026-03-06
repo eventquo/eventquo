@@ -29,8 +29,9 @@ const Dashboard = () => {
     const runSetup = async () => {
       setSettingUp(true);
       try {
+        const meta = user.user_metadata || {};
         const { error } = await supabase.functions.invoke("setup-account", {
-          body: { org_name: undefined },
+          body: { org_name: meta.org_name || undefined, phone: meta.phone || undefined },
         });
         if (error && !error.message?.includes("already set up")) {
           console.error("Setup account failed:", error);
