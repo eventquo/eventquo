@@ -546,12 +546,12 @@ const BookingWizard = () => {
               </p>
               <div className="space-y-2 text-left max-w-sm mx-auto">
                 {agreementSigned && (
-                  <div className="flex items-center gap-2 text-sm text-green-600">
+                  <div className="flex items-center gap-2 text-sm" style={{ color: "hsl(var(--accent))" }}>
                     <Check className="w-4 h-4" /> Agreement signed
                   </div>
                 )}
                 {formSubmitted && (
-                  <div className="flex items-center gap-2 text-sm text-green-600">
+                  <div className="flex items-center gap-2 text-sm" style={{ color: "hsl(var(--accent))" }}>
                     <Check className="w-4 h-4" /> Intake form submitted
                   </div>
                 )}
