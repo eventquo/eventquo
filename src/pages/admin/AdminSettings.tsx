@@ -29,6 +29,7 @@ const sections: SettingsSection[] = [
   { id: "invoices", label: "Invoice Items", description: "Default line items for client invoices", icon: FileText, component: InvoiceLineItemsSettings, minTier: "package_two" },
   { id: "stripe", label: "Stripe Integration", description: "Connect and manage your Stripe account", icon: Key, component: AdminStripeIntegration, minTier: "package_two" },
   { id: "agreements", label: "Agreements", description: "Templates for client contracts & agreements", icon: ScrollText, component: AgreementTemplatesSettings },
+  { id: "payment_terms", label: "Payment Terms", description: "Define deposit & balance terms for booking links", icon: CreditCard, component: PaymentTermsSettings },
   { id: "tags", label: "Tags", description: "Create and manage tags for contacts & vendors", icon: Tag, component: TagSettings },
 ];
 
