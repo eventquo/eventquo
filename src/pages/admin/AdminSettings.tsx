@@ -1,4 +1,5 @@
 import { useState } from "react";
+import PaymentTermsSettings from "@/components/admin/PaymentTermsSettings";
 import { UserCog, Key, FileText, Percent, Building2, Users, ScrollText, ChevronLeft, Tag } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import AdminProfile from "./AdminProfile";
