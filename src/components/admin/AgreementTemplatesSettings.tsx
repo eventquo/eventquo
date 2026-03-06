@@ -157,27 +157,12 @@ const AgreementTemplatesSettings = () => {
               className="text-base"
             />
 
-            <div>
-              <label className="text-xs font-sans text-muted-foreground mb-1.5 block">Insert Tokens</label>
-              <div className="flex flex-wrap gap-1.5 mb-3">
-                {AVAILABLE_TOKENS.map((t) => (
-                  <button
-                    key={t.token}
-                    type="button"
-                    onClick={() => insertToken(t.token)}
-                    className="text-[11px] font-mono px-2 py-1 rounded-sm bg-muted border border-border text-muted-foreground hover:text-foreground hover:bg-muted/80 transition-colors"
-                    title={`Insert ${t.label}`}
-                  >
-                    {t.token}
-                  </button>
-                ))}
-              </div>
-            </div>
-
             <RichTextEditor
               content={form.body}
               onChange={(html) => setForm((prev) => ({ ...prev, body: html }))}
               placeholder="Start typing your agreement contract here…"
+              tokens={AVAILABLE_TOKENS}
+              onInsertToken={insertToken}
             />
 
             <div className="flex items-center gap-3 pt-2">
