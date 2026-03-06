@@ -105,7 +105,7 @@ const SuperAdminPlannerDetail = () => {
       if (sessionError) throw sessionError;
 
       // Mark that we're impersonating
-      localStorage.setItem("impersonating_as", data.email);
+      sessionStorage.setItem("impersonating_as", data.email);
 
       // Redirect to admin panel
       window.location.href = "/admin";
