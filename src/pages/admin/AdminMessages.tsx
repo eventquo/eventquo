@@ -1,11 +1,15 @@
 import { useEffect, useState, useRef, useCallback } from "react";
 import UpgradeGate from "@/components/admin/UpgradeGate";
 import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
 import { Send, Loader2, MessageSquareText, Trash2, ArrowLeft, LifeBuoy, Settings } from "lucide-react";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import SupportChat from "@/components/admin/SupportChat";
 import WidgetConfigurator from "@/components/admin/WidgetConfigurator";
+import { useTypingIndicator } from "@/hooks/useTypingIndicator";
+import TypingIndicator from "@/components/chat/TypingIndicator";
+import ReadReceipt from "@/components/chat/ReadReceipt";
 
 interface Client {
   id: string;
@@ -20,6 +24,7 @@ interface Message {
   sender_role: string;
   created_at: string;
   read: boolean;
+  read_at: string | null;
 }
 
 interface Conversation {
@@ -30,6 +35,7 @@ interface Conversation {
 }
 
 const ClientChat = () => {
+  const { user } = useAuth();
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [selectedClientId, setSelectedClientId] = useState<string | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
@@ -39,6 +45,12 @@ const ClientChat = () => {
   const [loadingMsgs, setLoadingMsgs] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
   const isMobile = useIsMobile();
+
+  const { typingUsers, sendTyping, stopTyping } = useTypingIndicator({
+    channelName: selectedClientId ? `client-chat-${selectedClientId}` : "",
+    userId: user?.id,
+    userName: "Planner",
+  });
 
   const fetchConversations = useCallback(async () => {
     const { data: msgs } = await supabase
@@ -79,7 +91,7 @@ const ClientChat = () => {
     fetchConversations();
     const channel = supabase
       .channel("admin-chat-all")
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_messages" }, () => fetchConversations())
+      .on("postgres_changes", { event: "*", schema: "public", table: "chat_messages" }, () => fetchConversations())
       .subscribe();
     return () => { supabase.removeChannel(channel); };
   }, [fetchConversations]);
@@ -89,15 +101,16 @@ const ClientChat = () => {
     setLoadingMsgs(true);
     const { data } = await supabase
       .from("chat_messages")
-      .select("id, content, sender_role, created_at, read")
+      .select("id, content, sender_role, created_at, read, read_at")
       .eq("client_id", clientId)
       .order("created_at", { ascending: true });
-    setMessages(data || []);
+    setMessages((data as Message[]) || []);
     setLoadingMsgs(false);
 
+    const now = new Date().toISOString();
     await supabase
       .from("chat_messages")
-      .update({ read: true })
+      .update({ read: true, read_at: now } as any)
       .eq("client_id", clientId)
       .eq("sender_role", "client")
       .eq("read", false);
@@ -127,10 +140,18 @@ const ClientChat = () => {
       .channel(`admin-chat-${selectedClientId}`)
       .on(
         "postgres_changes",
-        { event: "INSERT", schema: "public", table: "chat_messages", filter: `client_id=eq.${selectedClientId}` },
+        { event: "*", schema: "public", table: "chat_messages", filter: `client_id=eq.${selectedClientId}` },
         (payload) => {
-          setMessages((prev) => [...prev, payload.new as Message]);
-          supabase.from("chat_messages").update({ read: true }).eq("id", (payload.new as Message).id).then();
+          if (payload.eventType === "INSERT") {
+            setMessages((prev) => [...prev, payload.new as Message]);
+            const now = new Date().toISOString();
+            supabase.from("chat_messages").update({ read: true, read_at: now } as any).eq("id", (payload.new as Message).id).then();
+          } else if (payload.eventType === "UPDATE") {
+            // Update read status for our sent messages
+            setMessages((prev) =>
+              prev.map((m) => (m.id === (payload.new as Message).id ? { ...m, ...(payload.new as Message) } : m))
+            );
+          }
         }
       )
       .subscribe();
@@ -139,13 +160,14 @@ const ClientChat = () => {
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages]);
+  }, [messages, typingUsers]);
 
   const sendMessage = async () => {
     const text = input.trim();
     if (!text || !selectedClientId) return;
     setSending(true);
     setInput("");
+    stopTyping();
     await supabase.from("chat_messages").insert({
       client_id: selectedClientId,
       content: text,
@@ -156,6 +178,11 @@ const ClientChat = () => {
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+  };
+
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setInput(e.target.value);
+    if (e.target.value.trim()) sendTyping();
   };
 
   const selectedClient = conversations.find((c) => c.client.id === selectedClientId)?.client;
@@ -241,13 +268,19 @@ const ClientChat = () => {
                         msg.sender_role === "admin" ? "bg-primary text-primary-foreground" : "bg-muted text-foreground"
                       }`}>
                         {msg.content}
-                        <div className={`text-[10px] mt-1 ${msg.sender_role === "admin" ? "text-primary-foreground/60" : "text-muted-foreground"}`}>
-                          {new Date(msg.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                        <div className={`flex items-center gap-0.5 mt-1 ${msg.sender_role === "admin" ? "text-primary-foreground/60 justify-end" : "text-muted-foreground"}`}>
+                          <span className="text-[10px]">
+                            {new Date(msg.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                          </span>
+                          {msg.sender_role === "admin" && (
+                            <ReadReceipt sent read={msg.read} readAt={msg.read_at} />
+                          )}
                         </div>
                       </div>
                     </div>
                   ))
                 )}
+                <TypingIndicator typingUsers={typingUsers} />
                 <div ref={bottomRef} />
               </div>
               <div className="p-3 border-t border-border">
@@ -255,7 +288,7 @@ const ClientChat = () => {
                   <input
                     type="text"
                     value={input}
-                    onChange={(e) => setInput(e.target.value)}
+                    onChange={handleInputChange}
                     onKeyDown={handleKeyDown}
                     placeholder="Type a reply…"
                     className="flex-1 px-3 py-2 border border-border rounded-sm text-sm font-sans bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-accent"

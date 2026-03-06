@@ -2,6 +2,9 @@ import { useEffect, useState, useRef, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Send, Loader2, Headphones } from "lucide-react";
+import { useTypingIndicator } from "@/hooks/useTypingIndicator";
+import TypingIndicator from "@/components/chat/TypingIndicator";
+import ReadReceipt from "@/components/chat/ReadReceipt";
 
 interface SupportMessage {
   id: string;
@@ -9,6 +12,7 @@ interface SupportMessage {
   sender_role: string;
   created_at: string;
   read: boolean;
+  read_at: string | null;
 }
 
 const SupportChat = () => {
@@ -19,6 +23,12 @@ const SupportChat = () => {
   const [loading, setLoading] = useState(true);
   const [orgId, setOrgId] = useState<string | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
+
+  const { typingUsers, sendTyping, stopTyping } = useTypingIndicator({
+    channelName: orgId ? `support-${orgId}` : "",
+    userId: user?.id,
+    userName: "You",
+  });
 
   useEffect(() => {
     const getOrgId = async () => {
@@ -37,7 +47,7 @@ const SupportChat = () => {
     if (!orgId) return;
     const { data } = await supabase
       .from("support_messages")
-      .select("id, content, sender_role, created_at, read")
+      .select("id, content, sender_role, created_at, read, read_at")
       .eq("org_id", orgId)
       .order("created_at", { ascending: true });
     setMessages((data as SupportMessage[]) || []);
@@ -48,10 +58,10 @@ const SupportChat = () => {
     if (!orgId) return;
     fetchMessages();
 
-    // Mark messages from super_admin as read
+    const now = new Date().toISOString();
     supabase
       .from("support_messages")
-      .update({ read: true })
+      .update({ read: true, read_at: now } as any)
       .eq("org_id", orgId)
       .eq("sender_role", "super_admin")
       .eq("read", false)
@@ -61,11 +71,18 @@ const SupportChat = () => {
       .channel(`support-${orgId}`)
       .on(
         "postgres_changes",
-        { event: "INSERT", schema: "public", table: "support_messages", filter: `org_id=eq.${orgId}` },
+        { event: "*", schema: "public", table: "support_messages", filter: `org_id=eq.${orgId}` },
         (payload) => {
-          setMessages((prev) => [...prev, payload.new as SupportMessage]);
-          if ((payload.new as SupportMessage).sender_role === "super_admin") {
-            supabase.from("support_messages").update({ read: true }).eq("id", (payload.new as SupportMessage).id).then();
+          if (payload.eventType === "INSERT") {
+            setMessages((prev) => [...prev, payload.new as SupportMessage]);
+            if ((payload.new as SupportMessage).sender_role === "super_admin") {
+              const now2 = new Date().toISOString();
+              supabase.from("support_messages").update({ read: true, read_at: now2 } as any).eq("id", (payload.new as SupportMessage).id).then();
+            }
+          } else if (payload.eventType === "UPDATE") {
+            setMessages((prev) =>
+              prev.map((m) => (m.id === (payload.new as SupportMessage).id ? { ...m, ...(payload.new as SupportMessage) } : m))
+            );
           }
         }
       )
@@ -76,13 +93,14 @@ const SupportChat = () => {
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages]);
+  }, [messages, typingUsers]);
 
   const sendMessage = async () => {
     const text = input.trim();
     if (!text || !orgId || !user) return;
     setSending(true);
     setInput("");
+    stopTyping();
     await supabase.from("support_messages").insert({
       org_id: orgId,
       sender_id: user.id,
@@ -97,6 +115,11 @@ const SupportChat = () => {
       e.preventDefault();
       sendMessage();
     }
+  };
+
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setInput(e.target.value);
+    if (e.target.value.trim()) sendTyping();
   };
 
   return (
@@ -130,15 +153,21 @@ const SupportChat = () => {
                   : "bg-muted text-foreground"
               }`}>
                 {msg.content}
-                <div className={`text-[10px] mt-1 ${
-                  msg.sender_role === "admin" ? "text-primary-foreground/60" : "text-muted-foreground"
+                <div className={`flex items-center gap-0.5 mt-1 ${
+                  msg.sender_role === "admin" ? "text-primary-foreground/60 justify-end" : "text-muted-foreground"
                 }`}>
-                  {new Date(msg.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                  <span className="text-[10px]">
+                    {new Date(msg.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                  </span>
+                  {msg.sender_role === "admin" && (
+                    <ReadReceipt sent read={msg.read} readAt={msg.read_at} />
+                  )}
                 </div>
               </div>
             </div>
           ))
         )}
+        <TypingIndicator typingUsers={typingUsers} />
         <div ref={bottomRef} />
       </div>
 
@@ -147,7 +176,7 @@ const SupportChat = () => {
           <input
             type="text"
             value={input}
-            onChange={(e) => setInput(e.target.value)}
+            onChange={handleInputChange}
             onKeyDown={handleKeyDown}
             placeholder="Type a message…"
             className="flex-1 px-3 py-2 border border-border rounded-sm text-sm font-sans bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-accent"
