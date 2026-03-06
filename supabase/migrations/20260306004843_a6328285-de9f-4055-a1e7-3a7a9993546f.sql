@@ -1,0 +1,1 @@
+ALTER TABLE public.clients ADD COLUMN portal_invite_sent_at timestamp with time zone DEFAULT NULL;

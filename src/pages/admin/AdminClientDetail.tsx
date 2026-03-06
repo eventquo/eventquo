@@ -116,6 +116,7 @@ const AdminClientDetail = () => {
   const [showManualCardNumbers, setShowManualCardNumbers] = useState(false);
   const [manualCardForm, setManualCardForm] = useState({ card_holder_name: "", card_number: "", card_expiry: "", card_cvv: "" });
   const [savingManualCard, setSavingManualCard] = useState(false);
+  const [sendingInvite, setSendingInvite] = useState(false);
 
   const fetchData = async () => {
     if (!clientId) return;
@@ -686,6 +687,51 @@ const AdminClientDetail = () => {
               }}
             />
           </div>
+          {/* Send / Resend Invitation */}
+          {(client as any).has_portal_access && client.email && (
+            <div className="mt-4 pt-4 border-t border-border">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-xs text-muted-foreground">
+                    {(client as any).portal_invite_sent_at
+                      ? `Invitation sent ${new Date((client as any).portal_invite_sent_at).toLocaleDateString()}`
+                      : "No invitation sent yet"}
+                  </p>
+                </div>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={sendingInvite}
+                  onClick={async () => {
+                    setSendingInvite(true);
+                    try {
+                      const { data, error } = await supabase.functions.invoke("invite-contact", {
+                        body: { client_id: clientId, portal_only: true },
+                      });
+                      if (error) throw error;
+                      if (data?.error) throw new Error(data.error);
+                      toast.success(data?.already_registered
+                        ? "Portal access email sent"
+                        : "Invitation email sent");
+                      fetchData();
+                    } catch (err: any) {
+                      toast.error(err.message || "Failed to send invitation");
+                    } finally {
+                      setSendingInvite(false);
+                    }
+                  }}
+                  className="gap-2"
+                >
+                  {sendingInvite ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <Send className="w-3.5 h-3.5" />
+                  )}
+                  {(client as any).portal_invite_sent_at ? "Resend Invitation" : "Send Invitation"}
+                </Button>
+              </div>
+            </div>
+          )}
         </div>
         )}
 
