@@ -282,6 +282,28 @@ const ClientChat = () => {
 };
 
 const AdminMessages = () => {
+  const [unreadClients, setUnreadClients] = useState(0);
+  const [unreadSupport, setUnreadSupport] = useState(0);
+
+  useEffect(() => {
+    const fetchCounts = async () => {
+      const [{ count: clientCount }, { count: supportCount }] = await Promise.all([
+        supabase.from("chat_messages").select("*", { count: "exact", head: true }).eq("read", false).eq("sender_role", "client"),
+        supabase.from("support_messages").select("*", { count: "exact", head: true }).eq("read", false).eq("sender_role", "super_admin"),
+      ]);
+      setUnreadClients(clientCount ?? 0);
+      setUnreadSupport(supportCount ?? 0);
+    };
+    fetchCounts();
+    const ch1 = supabase.channel("admin-msg-unread-clients")
+      .on("postgres_changes", { event: "*", schema: "public", table: "chat_messages" }, () => fetchCounts())
+      .subscribe();
+    const ch2 = supabase.channel("admin-msg-unread-support")
+      .on("postgres_changes", { event: "*", schema: "public", table: "support_messages" }, () => fetchCounts())
+      .subscribe();
+    return () => { supabase.removeChannel(ch1); supabase.removeChannel(ch2); };
+  }, []);
+
   return (
     <UpgradeGate minTier="package_two" featureName="Messages & Chat">
     <div className="h-full flex flex-col p-3 sm:p-6 lg:p-8">
@@ -292,9 +314,19 @@ const AdminMessages = () => {
         <TabsList className="w-full justify-start bg-muted/50 border border-border rounded-sm mb-4 shrink-0">
           <TabsTrigger value="clients" className="flex items-center gap-2 text-sm font-sans">
             <MessageSquareText className="w-4 h-4" /> Client Chat
+            {unreadClients > 0 && (
+              <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-accent text-accent-foreground text-[10px] font-bold flex items-center justify-center">
+                {unreadClients > 99 ? "99+" : unreadClients}
+              </span>
+            )}
           </TabsTrigger>
           <TabsTrigger value="support" className="flex items-center gap-2 text-sm font-sans">
             <LifeBuoy className="w-4 h-4" /> Support
+            {unreadSupport > 0 && (
+              <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-destructive text-destructive-foreground text-[10px] font-bold flex items-center justify-center">
+                {unreadSupport > 99 ? "99+" : unreadSupport}
+              </span>
+            )}
           </TabsTrigger>
           <TabsTrigger value="widget" className="flex items-center gap-2 text-sm font-sans">
             <Settings className="w-4 h-4" /> Chat Widget
