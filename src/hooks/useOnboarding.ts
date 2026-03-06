@@ -168,19 +168,19 @@ export function useOnboarding() {
     setDismissed(true);
     // Get org_id from user_roles
     const { data: roleData } = await supabase
-      .from("user_roles" as any)
+      .from("user_roles")
       .select("org_id")
-      .eq("user_id", user?.id)
-      .eq("role", "admin")
+      .eq("user_id", user?.id ?? "")
+      .eq("role", "admin" as any)
       .maybeSingle();
 
-    const orgId = (roleData as any)?.org_id;
+    const orgId = roleData?.org_id;
     if (!orgId) return;
 
     await supabase
-      .from("onboarding_progress" as any)
+      .from("onboarding_progress")
       .upsert(
-        { org_id: orgId, dismissed_at: new Date().toISOString() } as any,
+        { org_id: orgId, dismissed_at: new Date().toISOString() },
         { onConflict: "org_id" }
       );
   }, [user]);
