@@ -1,13 +1,10 @@
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
-  ResponsiveDialog as Dialog,
-  ResponsiveDialogContent as DialogContent,
-  ResponsiveDialogHeader as DialogHeader,
-  ResponsiveDialogTitle as DialogTitle,
-} from "@/components/ui/responsive-dialog";
+  Sheet, SheetContent, SheetHeader, SheetTitle,
+} from "@/components/ui/sheet";
 import { Plus, Trash2, Loader2, Pencil, FileText } from "lucide-react";
 import { toast } from "sonner";
 import RichTextEditor from "./RichTextEditor";
@@ -142,30 +139,34 @@ const AgreementTemplatesSettings = () => {
         </div>
       )}
 
-      {/* Editor Dialog — full screen feel */}
-      <Dialog open={showEditor} onOpenChange={setShowEditor}>
-        <DialogContent className="sm:max-w-5xl max-h-[95vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle className="font-serif text-xl">{editingId ? "Edit Template" : "New Template"}</DialogTitle>
-          </DialogHeader>
-          <form onSubmit={handleSave} className="space-y-4 mt-2">
-            <Input
-              placeholder="Template name *"
-              required
-              value={form.name}
-              onChange={(e) => setForm({ ...form, name: e.target.value })}
-              className="text-base"
-            />
+      {/* Editor Sheet — slides in from right, full height */}
+      <Sheet open={showEditor} onOpenChange={setShowEditor}>
+        <SheetContent side="right" className="w-full sm:max-w-4xl p-0 flex flex-col">
+          <SheetHeader className="px-6 pt-6 pb-4 border-b border-border shrink-0">
+            <SheetTitle className="font-serif text-xl">{editingId ? "Edit Template" : "New Template"}</SheetTitle>
+          </SheetHeader>
+          <form onSubmit={handleSave} className="flex flex-col flex-1 min-h-0">
+            <div className="px-6 pt-4 shrink-0">
+              <Input
+                placeholder="Template name *"
+                required
+                value={form.name}
+                onChange={(e) => setForm({ ...form, name: e.target.value })}
+                className="text-base"
+              />
+            </div>
 
-            <RichTextEditor
-              content={form.body}
-              onChange={(html) => setForm((prev) => ({ ...prev, body: html }))}
-              placeholder="Start typing your agreement contract here…"
-              tokens={AVAILABLE_TOKENS}
-              onInsertToken={insertToken}
-            />
+            <div className="flex-1 min-h-0 overflow-y-auto px-6 py-4">
+              <RichTextEditor
+                content={form.body}
+                onChange={(html) => setForm((prev) => ({ ...prev, body: html }))}
+                placeholder="Start typing your agreement contract here…"
+                tokens={AVAILABLE_TOKENS}
+                onInsertToken={insertToken}
+              />
+            </div>
 
-            <div className="flex items-center gap-3 pt-2">
+            <div className="flex items-center gap-3 px-6 py-4 border-t border-border shrink-0 bg-muted/30">
               <Button type="submit" disabled={saving} className="flex-1">
                 {saving && <Loader2 className="w-4 h-4 animate-spin mr-2" />}
                 {editingId ? "Save Changes" : "Create Template"}
@@ -175,8 +176,8 @@ const AgreementTemplatesSettings = () => {
               </Button>
             </div>
           </form>
-        </DialogContent>
-      </Dialog>
+        </SheetContent>
+      </Sheet>
     </div>
   );
 };
