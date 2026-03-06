@@ -35,6 +35,7 @@ const BetaSignup = () => {
   const [companyName, setCompanyName] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [spotsLeft, setSpotsLeft] = useState<number | null>(null);
+  const [maxSpots, setMaxSpots] = useState<number>(25);
   const [soldOut, setSoldOut] = useState(false);
 
   useEffect(() => {
@@ -46,15 +47,18 @@ const BetaSignup = () => {
       const max = (settings as any)?.max_testers ?? 25;
       const count = (testers as any)?.count ?? 0;
       const remaining = max - count;
+      setMaxSpots(max);
       setSpotsLeft(remaining > 0 ? remaining : 0);
-      setSoldOut(remaining <= 0);
+      if (remaining <= 0) {
+        navigate("/beta-full");
+        return;
+      }
     };
     fetchSpots();
   }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (soldOut) return;
     setSubmitting(true);
 
     try {
@@ -65,8 +69,7 @@ const BetaSignup = () => {
       if (error) throw error;
       if (data?.error) {
         if (data.error.includes("full")) {
-          setSoldOut(true);
-          toast.error("All beta spots have been claimed!");
+          navigate("/beta-full");
         } else {
           toast.error(data.error);
         }
@@ -82,15 +85,7 @@ const BetaSignup = () => {
     }
   };
 
-  const signupFormContent = soldOut ? (
-    <div className="bg-muted border border-border rounded-sm p-8 text-center">
-      <Users className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
-      <h3 className="text-xl font-serif font-medium text-foreground mb-2">Beta is Full!</h3>
-      <p className="text-muted-foreground font-sans text-sm">
-        All beta spots have been claimed. Sign up for our regular plans to get started.
-      </p>
-    </div>
-  ) : (
+  const signupFormContent = (
     <form onSubmit={handleSubmit} className="space-y-4">
       <div>
         <label className="block text-sm font-sans font-medium text-foreground mb-1.5">
@@ -170,7 +165,7 @@ const BetaSignup = () => {
                   🚀 Limited Beta — {spotsLeft !== null ? `${spotsLeft} spots left` : "Loading…"}
                 </span>
                 <h1 className="text-3xl md:text-4xl lg:text-5xl font-serif font-medium text-primary-foreground leading-tight mb-6">
-                  WANTED: 25 Planners to Test EventQuo
+                  WANTED: {maxSpots} Planners to Test EventQuo
                   <span className="block text-accent mt-2">(Free Access for Life)</span>
                 </h1>
                 <p className="text-lg text-primary-foreground/80 font-sans leading-relaxed">
@@ -189,7 +184,7 @@ const BetaSignup = () => {
                   <div className="flex items-center justify-center gap-2 mb-2">
                     <Clock className="w-4 h-4 text-accent" />
                     <span className="text-sm font-sans font-bold text-accent uppercase tracking-wider">
-                      {soldOut ? "All Spots Claimed" : `${spotsLeft ?? "…"} of 25 Spots Remaining`}
+                      {`${spotsLeft ?? "…"} of ${maxSpots} Spots Remaining`}
                     </span>
                   </div>
                   <h2 className="text-xl font-serif font-medium text-foreground">
@@ -407,7 +402,7 @@ const BetaSignup = () => {
             <h2 className="text-2xl font-serif font-medium text-foreground text-center mb-10">How Beta Works</h2>
             <div className="space-y-6">
               {[
-                { step: "1", title: "Claim Your Spot", desc: "Fill out the form above. Only 25 spots available." },
+                { step: "1", title: "Claim Your Spot", desc: `Fill out the form above. Only ${maxSpots} spots available.` },
                 { step: "2", title: "Get Full Access", desc: "Enjoy Package Three (our top tier) for 6 months while you test and give feedback." },
                 { step: "3", title: "Submit Bugs & Feedback", desc: "Actively report bugs to maintain your Beta Founder status." },
                 { step: "4", title: "Keep Your Lifetime Perk", desc: "After 6 months, keep Package One free forever — or choose a higher tier at 50% off for life." },
@@ -446,7 +441,7 @@ const BetaSignup = () => {
                 Don't Miss Out — This Offer Won't Come Back
               </h2>
               <p className="text-primary-foreground/70 font-sans mb-6">
-                We only have 25 spots for Beta Founders. Once they're gone, this lifetime deal closes permanently.
+                We only have {maxSpots} spots for Beta Founders. Once they're gone, this lifetime deal closes permanently.
               </p>
             </motion.div>
             <div className="bg-card border border-border rounded-sm p-8 shadow-2xl">
@@ -454,7 +449,7 @@ const BetaSignup = () => {
                 <div className="flex items-center justify-center gap-2 mb-2">
                   <Clock className="w-4 h-4 text-accent" />
                   <span className="text-sm font-sans font-bold text-accent uppercase tracking-wider">
-                    {soldOut ? "All Spots Claimed" : `${spotsLeft ?? "…"} of 25 Spots Remaining`}
+                    {`${spotsLeft ?? "…"} of ${maxSpots} Spots Remaining`}
                   </span>
                 </div>
               </div>
