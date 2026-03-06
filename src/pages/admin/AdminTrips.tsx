@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import AddTripDialog from "@/components/admin/AddTripDialog";
 import FilterSidebar, { FilterFieldConfig, FilterValues } from "@/components/admin/FilterSidebar";
+import { EventStatusBadge, EVENT_STATUSES } from "@/components/admin/EventStatusBadge";
 
 interface TripClient {
   client_id: string;
@@ -25,24 +26,16 @@ interface EventRow {
   trip_clients?: TripClient[];
 }
 
-const STATUS_LABELS: Record<string, string> = {
-  draft: "Draft",
-  published: "Published",
-  editing: "Editing",
-  complete: "Complete",
-};
+const STATUS_LABELS: Record<string, string> = Object.fromEntries(
+  EVENT_STATUSES.map((s) => [s.value, s.label])
+);
 
 const FILTER_FIELDS: FilterFieldConfig[] = [
   {
     key: "status",
     label: "Status",
     type: "select",
-    options: [
-      { value: "draft", label: "Draft" },
-      { value: "published", label: "Published" },
-      { value: "editing", label: "Editing" },
-      { value: "complete", label: "Complete" },
-    ],
+    options: EVENT_STATUSES.map((s) => ({ value: s.value, label: s.label })),
   },
   { key: "name", label: "Event Name", type: "text", placeholder: "Search by name…" },
   { key: "destination", label: "Destination", type: "text", placeholder: "Search by destination…" },
@@ -211,9 +204,7 @@ const AdminTrips = () => {
                       </div>
                     </div>
                   </div>
-                  <span className="text-xs font-sans font-semibold tracking-widest uppercase px-3 py-1 bg-muted rounded-full text-muted-foreground shrink-0">
-                    {event.status.replace("_", " ")}
-                  </span>
+                  <EventStatusBadge status={event.status} />
                 </Link>
                 <button onClick={(e) => deleteEvent(event.id, e)} className="text-muted-foreground hover:text-destructive transition-colors px-3 shrink-0">
                   <Trash2 className="w-4 h-4" />

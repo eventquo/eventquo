@@ -66,15 +66,35 @@ const AddTripDialog = ({ open, onOpenChange, clientId, onCreated }: Props) => {
     setSaving(true);
 
     const primaryClientId = selectedClients[0].id;
+    const eventDate = form.start_date || null;
+
+    // Conflict detection: check for existing events on the same date with booking/booked status
+    if (eventDate) {
+      const { data: conflicts } = await supabase
+        .from("trips")
+        .select("id, name, status")
+        .eq("start_date", eventDate)
+        .in("status", ["booking", "booked"] as any[]);
+      if (conflicts && conflicts.length > 0) {
+        const names = conflicts.map((c: any) => c.name).join(", ");
+        const proceed = window.confirm(
+          `⚠️ Double Booking Warning\n\nAnother event on this date already has a Booking or Booked status:\n• ${names}\n\nDo you still want to create this event?`
+        );
+        if (!proceed) {
+          setSaving(false);
+          return;
+        }
+      }
+    }
 
     const { data: trip, error } = await supabase.from("trips").insert({
       client_id: primaryClientId,
       name: form.name.trim(),
       destination: form.destination.trim() || null,
-      start_date: form.start_date || null,
-      end_date: isMultiDay ? (form.end_date || null) : (form.start_date || null),
+      start_date: eventDate,
+      end_date: isMultiDay ? (form.end_date || null) : (eventDate),
       package_type: form.package_type || null,
-      status: "draft" as any,
+      status: "inquiry" as any,
     }).select("id").single();
 
     if (trip && !error) {

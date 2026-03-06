@@ -17,6 +17,7 @@ import TripAgreementsSection from "@/components/admin/TripAgreementsSection";
 import TripFormsSection from "@/components/admin/TripFormsSection";
 import { useCardPreferences } from "@/hooks/useCardPreferences";
 import CardVisibilityToggle from "@/components/admin/CardVisibilityToggle";
+import { EventStatusSelect } from "@/components/admin/EventStatusBadge";
 
 const EVENT_CARDS = [
   { key: "cover_photo", label: "Cover Photo" },
@@ -412,6 +413,24 @@ const AdminTripDetail = () => {
 
   const updateStatus = async (newStatus: string) => {
     const oldStatus = trip?.status;
+
+    // Conflict detection when moving to booking or booked
+    if ((newStatus === "booking" || newStatus === "booked") && trip?.start_date) {
+      const { data: conflicts } = await supabase
+        .from("trips")
+        .select("id, name, status")
+        .eq("start_date", trip.start_date)
+        .in("status", ["booking", "booked"] as any[])
+        .neq("id", tripId!);
+      if (conflicts && conflicts.length > 0) {
+        const names = conflicts.map((c: any) => c.name).join(", ");
+        const proceed = window.confirm(
+          `⚠️ Double Booking Warning\n\nAnother event on ${trip.start_date} already has a Booking or Booked status:\n• ${names}\n\nDo you still want to proceed?`
+        );
+        if (!proceed) return;
+      }
+    }
+
     await supabase.from("trips").update({ status: newStatus as any }).eq("id", tripId!);
     
 
@@ -641,15 +660,7 @@ const AdminTripDetail = () => {
             </div>
           </div>
           <div className="flex items-center gap-3">
-            <div className="flex items-center gap-2">
-              <span className={`text-xs font-sans font-medium px-2 py-1 rounded-md ${trip.status === "published" ? "bg-accent/10 text-accent" : "bg-muted text-muted-foreground"}`}>
-                {trip.status === "published" ? "Live" : "Draft"}
-              </span>
-              <Switch
-                checked={trip.status === "published"}
-                onCheckedChange={(checked) => updateStatus(checked ? "published" : "draft")}
-              />
-            </div>
+            <EventStatusSelect value={trip.status} onChange={(val) => updateStatus(val)} />
             <Button variant="outline" size="sm" onClick={openEditTrip} className="gap-2"><Pencil className="w-4 h-4" /> Edit</Button>
             <Button variant="outline" size="sm" onClick={async () => {
               if (!window.confirm("Delete this event and all associated data? This cannot be undone.")) return;
