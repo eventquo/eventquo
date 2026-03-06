@@ -64,7 +64,6 @@ export function useOnboarding() {
         supabase.from("onboarding_progress" as any).select("dismissed_at").eq("org_id", orgId).maybeSingle(),
       ]);
 
-      const org = orgResult.data;
       const clients = clientsResult.data;
       const trips = tripsResult.data;
       const vendors = vendorsResult.data;
@@ -73,13 +72,13 @@ export function useOnboarding() {
       const lineItems = lineItemsResult.data;
       const payments = paymentsResult.data;
       const bookingLinks = bookingLinksResult.data;
-      const onboardingRow = onboardingResult.data;
 
-      const orgRow = org?.[0];
+      const orgRow = orgResult.data;
       const hasLogo = !!(orgRow?.logo_url);
       const hasBrandColor = !!(orgRow?.brand_color && orgRow.brand_color !== "#c9a96e");
-      console.log("[Onboarding] org check:", { orgRow, hasLogo, hasBrandColor, orgError: orgResult.error?.message });
 
+      const onboardingData = onboardingResult.data as any;
+      setDismissed(!!(onboardingData?.dismissed_at));
       setDismissed(!!(onboardingRow as any)?.[0]?.dismissed_at);
 
       setSteps([
