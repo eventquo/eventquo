@@ -732,6 +732,18 @@ const AdminClientDetail = () => {
               </div>
             </div>
           )}
+          {/* View Portal as Client */}
+          {(client as any).has_portal_access && trips.length > 0 && (
+            <div className="mt-4 pt-4 border-t border-border">
+              <Link
+                to={`/admin/events/${trips[0].id}/preview`}
+                className="inline-flex items-center gap-2 text-sm font-sans text-accent hover:underline"
+              >
+                <Eye className="w-3.5 h-3.5" />
+                View Portal as this Contact
+              </Link>
+            </div>
+          )}
         </div>
         )}
 
