@@ -148,17 +148,10 @@ const Dashboard = () => {
                   <Link
                     key={event.id}
                     to={`/my-trips/${event.id}`}
-
-                return (
-                  <Wrapper
-                    key={event.id}
-                    {...(wrapperProps as any)}
-                    className={`bg-background border border-border rounded-sm p-6 block transition-colors relative ${
-                      isDraft ? "opacity-60 cursor-default" : "hover:border-accent"
-                    }`}
+                    className="bg-background border border-border rounded-sm p-6 block transition-colors relative hover:border-accent"
                   >
-                    <span className="absolute top-4 right-4 text-xs font-sans font-semibold tracking-widest uppercase px-3 py-1 bg-muted rounded-full text-muted-foreground">
-                      {isDraft ? "In Planning" : event.status.replace("_", " ")}
+                    <span className="absolute top-4 right-4 text-xs font-sans font-semibold tracking-widest uppercase px-3 py-1 bg-green-100 text-green-800 rounded-full">
+                      Booked
                     </span>
                     <h3 className="text-xl font-serif font-medium text-foreground mb-2 pr-24">{event.name}</h3>
                     {event.destination && (
@@ -173,7 +166,7 @@ const Dashboard = () => {
                         {event.end_date ? ` — ${new Date(event.end_date + "T00:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}` : ""}
                       </p>
                     )}
-                  </Wrapper>
+                  </Link>
                 );
               })}
             </div>
