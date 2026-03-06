@@ -31,7 +31,8 @@ const HeroSection = () => {
           transition={{ duration: 0.8, delay: 0.2 }}
         >
           The CRM Built for{" "}
-          <span className="text-accent italic">Event Planners</span>
+          <span className="text-accent italic">Event Planners</span> &{" "}
+          <span className="text-accent italic">Vendors</span>
         </motion.h1>
         <motion.p
           className="mt-6 text-gold-light/80 font-sans text-lg md:text-xl tracking-wide max-w-2xl mx-auto"
