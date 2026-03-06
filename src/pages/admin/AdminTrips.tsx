@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import AddTripDialog from "@/components/admin/AddTripDialog";
 import FilterSidebar, { FilterFieldConfig, FilterValues } from "@/components/admin/FilterSidebar";
+import { EventStatusBadge, EVENT_STATUSES } from "@/components/admin/EventStatusBadge";
 
 interface TripClient {
   client_id: string;
