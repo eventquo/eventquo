@@ -421,7 +421,11 @@ const BookingWizard = () => {
               {formTemplate.description && (
                 <p className="text-sm text-muted-foreground">{formTemplate.description}</p>
               )}
-              {!formSubmitted ? (
+              {formSubmitted ? (
+                <div className="flex items-center gap-2 text-sm font-medium pt-2" style={{ color: "hsl(var(--accent))" }}>
+                  <Check className="w-4 h-4" /> Form submitted successfully
+                </div>
+              ) : (
                 <div className="space-y-3">
                   {(Array.isArray(formTemplate.fields) ? formTemplate.fields : []).map((field: any, i: number) => (
                     <div key={i} className="space-y-1">
@@ -456,14 +460,7 @@ const BookingWizard = () => {
                       )}
                     </div>
                   ))}
-                  <Button onClick={handleSubmitForm} disabled={saving} className="gap-1.5">
-                    {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <ClipboardList className="w-4 h-4" />}
-                    {formTemplate.submit_button_text || "Submit"}
-                  </Button>
-                </div>
-              ) : (
-                <div className="flex items-center gap-2 text-green-600 text-sm font-medium pt-2">
-                  <Check className="w-4 h-4" /> Form submitted successfully
+                  <p className="text-xs text-muted-foreground italic">Your responses will be saved when you proceed to the next step.</p>
                 </div>
               )}
             </div>
