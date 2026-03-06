@@ -60,15 +60,17 @@ const CreateBookingLinkDialog = ({ open, onOpenChange, tripId, tripName, clientE
     setGeneratedLink(null);
 
     const fetchAll = async () => {
-      const [{ data: pt }, { data: at }, { data: f }] = await Promise.all([
+      const [{ data: pt }, { data: at }, { data: f }, { data: li }] = await Promise.all([
         supabase.from("payment_terms" as any).select("id, label, deposit_percent, balance_due_days, is_default").order("sort_order") as any,
         supabase.from("agreement_templates").select("id, name").order("name"),
         supabase.from("forms").select("id, name").eq("form_type", "internal").eq("is_active", true).order("name"),
+        supabase.from("invoice_line_items").select("id, label, price, has_quantity, unit_label").eq("is_active", true).order("sort_order"),
       ]);
       const terms = (pt as PaymentTerm[]) || [];
       setPaymentTerms(terms);
       setAgreementTemplates((at as AgreementTemplate[]) || []);
       setForms((f as FormTemplate[]) || []);
+      setLineItems((li as InvoiceLineItem[]) || []);
 
       // Pre-select defaults
       const defaultTerm = terms.find(t => t.is_default);
