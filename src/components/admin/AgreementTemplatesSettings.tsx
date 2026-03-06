@@ -1,16 +1,16 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import {
   ResponsiveDialog as Dialog,
   ResponsiveDialogContent as DialogContent,
   ResponsiveDialogHeader as DialogHeader,
   ResponsiveDialogTitle as DialogTitle,
 } from "@/components/ui/responsive-dialog";
-import { Plus, Trash2, Loader2, Pencil, Copy, FileText } from "lucide-react";
+import { Plus, Trash2, Loader2, Pencil, FileText } from "lucide-react";
 import { toast } from "sonner";
+import RichTextEditor from "./RichTextEditor";
 
 interface Template {
   id: string;
@@ -68,14 +68,14 @@ const AgreementTemplatesSettings = () => {
     if (editingId) {
       const { error } = await (supabase.from("agreement_templates" as any) as any).update({
         name: form.name.trim(),
-        body: form.body.trim(),
+        body: form.body,
       }).eq("id", editingId);
       if (error) { toast.error("Failed to update template"); setSaving(false); return; }
       toast.success("Template updated");
     } else {
       const { error } = await (supabase.from("agreement_templates" as any) as any).insert({
         name: form.name.trim(),
-        body: form.body.trim(),
+        body: form.body,
       });
       if (error) { toast.error("Failed to create template"); setSaving(false); return; }
       toast.success("Template created");
@@ -93,6 +93,7 @@ const AgreementTemplatesSettings = () => {
   };
 
   const insertToken = (token: string) => {
+    // Insert token as inline text at current cursor position by appending to body
     setForm((prev) => ({ ...prev, body: prev.body + token }));
   };
 
@@ -121,7 +122,9 @@ const AgreementTemplatesSettings = () => {
             <div key={t.id} className="bg-muted/30 border border-border rounded-sm p-4 flex items-start justify-between gap-3">
               <div className="min-w-0 flex-1">
                 <h4 className="font-sans font-medium text-foreground">{t.name}</h4>
-                <p className="text-xs text-muted-foreground mt-1 line-clamp-2">{t.body || "No content"}</p>
+                <p className="text-xs text-muted-foreground mt-1 line-clamp-2"
+                   dangerouslySetInnerHTML={{ __html: t.body || "No content" }}
+                />
                 <p className="text-[10px] text-muted-foreground mt-1">
                   Updated {new Date(t.updated_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
                 </p>
@@ -139,18 +142,24 @@ const AgreementTemplatesSettings = () => {
         </div>
       )}
 
-      {/* Editor Dialog */}
+      {/* Editor Dialog — full screen feel */}
       <Dialog open={showEditor} onOpenChange={setShowEditor}>
-        <DialogContent className="sm:max-w-3xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className="sm:max-w-5xl max-h-[95vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="font-serif text-xl">{editingId ? "Edit Template" : "New Template"}</DialogTitle>
           </DialogHeader>
           <form onSubmit={handleSave} className="space-y-4 mt-2">
-            <Input placeholder="Template name *" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+            <Input
+              placeholder="Template name *"
+              required
+              value={form.name}
+              onChange={(e) => setForm({ ...form, name: e.target.value })}
+              className="text-base"
+            />
 
             <div>
-              <label className="text-xs font-sans text-muted-foreground mb-1 block">Available Tokens</label>
-              <div className="flex flex-wrap gap-1.5 mb-2">
+              <label className="text-xs font-sans text-muted-foreground mb-1.5 block">Insert Tokens</label>
+              <div className="flex flex-wrap gap-1.5 mb-3">
                 {AVAILABLE_TOKENS.map((t) => (
                   <button
                     key={t.token}
@@ -165,21 +174,21 @@ const AgreementTemplatesSettings = () => {
               </div>
             </div>
 
-            <div>
-              <label className="text-xs font-sans text-muted-foreground mb-1 block">Contract Body</label>
-              <Textarea
-                placeholder="Type or paste your contract template here. Use tokens like {{client_first_name}} to auto-fill client details…"
-                value={form.body}
-                onChange={(e) => setForm({ ...form, body: e.target.value })}
-                rows={18}
-                className="font-sans text-sm leading-relaxed font-mono"
-              />
-            </div>
+            <RichTextEditor
+              content={form.body}
+              onChange={(html) => setForm((prev) => ({ ...prev, body: html }))}
+              placeholder="Start typing your agreement contract here…"
+            />
 
-            <Button type="submit" disabled={saving} className="w-full">
-              {saving && <Loader2 className="w-4 h-4 animate-spin mr-2" />}
-              {editingId ? "Save Changes" : "Create Template"}
-            </Button>
+            <div className="flex items-center gap-3 pt-2">
+              <Button type="submit" disabled={saving} className="flex-1">
+                {saving && <Loader2 className="w-4 h-4 animate-spin mr-2" />}
+                {editingId ? "Save Changes" : "Create Template"}
+              </Button>
+              <Button type="button" variant="outline" onClick={() => setShowEditor(false)}>
+                Cancel
+              </Button>
+            </div>
           </form>
         </DialogContent>
       </Dialog>
