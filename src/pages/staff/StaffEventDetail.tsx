@@ -41,7 +41,11 @@ interface Vendor {
   email: string | null;
 }
 
-const StaffEventDetail = () => {
+interface StaffEventDetailProps {
+  previewMode?: boolean;
+}
+
+const StaffEventDetail = ({ previewMode = false }: StaffEventDetailProps) => {
   const { tripId } = useParams();
   const [trip, setTrip] = useState<Trip | null>(null);
   const [blocks, setBlocks] = useState<Block[]>([]);
@@ -63,12 +67,17 @@ const StaffEventDetail = () => {
       setBlocks(blockData);
       setVendors((v as Vendor[]) || []);
 
-      // Get my assignments
-      const { data: assignments } = await (supabase
-        .from("staff_assignments" as any)
-        .select("block_id") as any);
-      const myBlockIds = new Set<string>((assignments || []).map((a: any) => a.block_id));
-      setAssignedBlockIds(myBlockIds);
+      // In preview mode, mark all blocks as "assigned" so admin sees the full staff view
+      if (previewMode) {
+        setAssignedBlockIds(new Set(blockData.map((bl: Block) => bl.id)));
+      } else {
+        // Get my assignments
+        const { data: assignments } = await (supabase
+          .from("staff_assignments" as any)
+          .select("block_id") as any);
+        const myBlockIds = new Set<string>((assignments || []).map((a: any) => a.block_id));
+        setAssignedBlockIds(myBlockIds);
+      }
 
       // Fetch block events
       if (blockData.length > 0) {
@@ -84,7 +93,7 @@ const StaffEventDetail = () => {
       setLoading(false);
     };
     fetchAll();
-  }, [tripId]);
+  }, [tripId, previewMode]);
 
   const getVendorName = (vendorId: string | null) => {
     if (!vendorId) return null;
@@ -99,15 +108,25 @@ const StaffEventDetail = () => {
 
   if (!trip) return <p className="text-muted-foreground">Event not found.</p>;
 
+  const backLink = previewMode ? `/admin/events/${tripId}` : "/staff";
+  const backLabel = previewMode ? "Back to Event" : "Back to My Events";
+
   return (
     <>
       <Helmet>
-        <title>{trip.name} | Staff | EventQuo</title>
+        <title>{trip.name} | {previewMode ? "Staff Preview" : "Staff"} | EventQuo</title>
         <meta name="robots" content="noindex" />
       </Helmet>
 
-      <Link to="/staff" className="text-sm text-muted-foreground hover:text-foreground flex items-center gap-1 mb-4">
-        <ArrowLeft className="w-4 h-4" /> Back to My Events
+      {previewMode && (
+        <div className="mb-4 px-4 py-2.5 bg-accent/10 border border-accent/20 rounded-md flex items-center gap-2">
+          <Badge variant="outline" className="text-xs border-accent text-accent">Staff Preview Mode</Badge>
+          <span className="text-sm text-muted-foreground">You are viewing this event as a staff member would see it.</span>
+        </div>
+      )}
+
+      <Link to={backLink} className="text-sm text-muted-foreground hover:text-foreground flex items-center gap-1 mb-4">
+        <ArrowLeft className="w-4 h-4" /> {backLabel}
       </Link>
 
       {/* Event Header */}
@@ -224,7 +243,6 @@ const StaffEventDetail = () => {
         </h2>
 
         {(() => {
-          // Get unique vendor IDs from block events
           const vendorIds = new Set<string>();
           Object.values(events).flat().forEach(ev => {
             if (ev.vendor_id) vendorIds.add(ev.vendor_id);

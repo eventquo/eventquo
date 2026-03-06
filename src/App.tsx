@@ -142,6 +142,7 @@ const App = () => (
                 <Route path="events" element={<AdminTrips />} />
                 <Route path="events/:tripId" element={<AdminTripDetail />} />
                 <Route path="events/:tripId/preview" element={<ClientTripDetail previewMode />} />
+                <Route path="events/:tripId/staff-preview" element={<StaffEventDetail previewMode />} />
                 <Route path="vendors" element={<AdminVendors />} />
                 <Route path="vendors/:vendorId" element={<AdminVendorDetail />} />
                 <Route path="forms" element={<AdminForms />} />
