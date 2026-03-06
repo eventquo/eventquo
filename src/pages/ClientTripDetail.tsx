@@ -1,10 +1,10 @@
 import { useEffect, useState, useMemo } from "react";
-import { useParams, Navigate, useSearchParams } from "react-router-dom";
+import { useParams, Navigate, useSearchParams, Link } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
-import { MapPin, Clock, ExternalLink, Download, Loader2, Bell, CalendarDays, ArrowDown, Check, CheckCircle2, FileText, Mail, Users, Phone, User, X, ClipboardList } from "lucide-react";
+import { MapPin, Clock, ExternalLink, Download, Loader2, Bell, CalendarDays, ArrowDown, Check, CheckCircle2, FileText, Mail, Users, Phone, User, X, ClipboardList, ArrowLeft, Eye } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -234,10 +234,10 @@ const AddOnsDialog = ({ trigger, tripId }: { trigger: React.ReactNode; tripId: s
   );
 };
 
-const ClientTripDetail = () => {
+const ClientTripDetail = ({ previewMode = false }: { previewMode?: boolean }) => {
   const { tripId } = useParams();
   const [searchParams] = useSearchParams();
-  const { user, loading } = useAuth();
+  const { user, loading, role } = useAuth();
   const [trip, setTrip] = useState<Trip | null>(null);
   const [tripUpdates, setTripUpdates] = useState<TripUpdate[]>([]);
   const [tripFiles, setTripFiles] = useState<TripFile[]>([]);
@@ -373,7 +373,7 @@ const ClientTripDetail = () => {
   };
 
   if (!trip) return <div className="min-h-screen flex items-center justify-center text-muted-foreground">Loading…</div>;
-  if (trip.status === "draft") return <Navigate to="/portal" replace />;
+  if (trip.status === "draft" && !previewMode) return <Navigate to="/portal" replace />;
 
   const formattedDates = trip.start_date
     ? `${new Date(trip.start_date + "T00:00:00").toLocaleDateString("en-US", { month: "long", day: "numeric" })}${trip.end_date ? ` — ${new Date(trip.end_date + "T00:00:00").toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}` : `, ${new Date(trip.start_date + "T00:00:00").getFullYear()}`}`
@@ -387,6 +387,20 @@ const ClientTripDetail = () => {
         <title>{trip.name} | EventQuo</title>
         <meta name="robots" content="noindex" />
       </Helmet>
+
+      {/* Admin Preview Banner */}
+      {previewMode && (
+        <div className="fixed top-0 left-0 right-0 z-50 bg-accent text-accent-foreground py-2.5 px-4 flex items-center justify-center gap-3 shadow-lg">
+          <Eye className="w-4 h-4" />
+          <span className="text-sm font-sans font-semibold">Client Preview Mode</span>
+          <Link
+            to={`/admin/events/${tripId}`}
+            className="ml-4 text-xs font-sans font-medium underline underline-offset-2 hover:no-underline flex items-center gap-1"
+          >
+            <ArrowLeft className="w-3 h-3" /> Back to Admin
+          </Link>
+        </div>
+      )}
 
       {/* Hero — more compact */}
       <section className="relative h-[50vh] min-h-[360px] flex items-end overflow-hidden -m-3 sm:-m-6 lg:-m-8 mb-0">
