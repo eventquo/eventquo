@@ -165,28 +165,6 @@ const BookingWizard = () => {
         const { data } = await supabase.from("forms").select("id, name, description, fields, submit_button_text").eq("id", link.form_id).single();
         if (data) setFormTemplate(data as FormData);
       }
-      if (tripResult.data) {
-        const t = tripResult.data as any;
-        setTrip(t);
-        // Fetch org
-        if (t.org_id) {
-          const { data: orgData } = await supabase.from("organizations").select("name, logo_url, brand_color").eq("id", t.org_id).single();
-          if (orgData) setOrg(orgData as OrgInfo);
-        }
-      }
-
-      if (link.payment_term_id) {
-        const ptResult = results[idx++];
-        if (ptResult.data) setPaymentTerm(ptResult.data as PaymentTerm);
-      }
-      if (link.agreement_template_id) {
-        const atResult = results[idx++];
-        if (atResult.data) setAgreementTemplate(atResult.data as AgreementTemplate);
-      }
-      if (link.form_id) {
-        const fResult = results[idx++];
-        if (fResult.data) setFormTemplate(fResult.data as FormData);
-      }
 
       // Mark started
       if (!link.started_at) {
