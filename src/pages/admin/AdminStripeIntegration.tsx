@@ -135,11 +135,36 @@ const AdminStripeIntegration = () => {
           </button>
         </div>
         <p className="text-xs text-muted-foreground">
-          Find your secret key in the{" "}
-          <a href="https://dashboard.stripe.com/apikeys" target="_blank" rel="noopener noreferrer" className="text-accent underline hover:no-underline">
-            Stripe Dashboard → API keys
-          </a>. We validate and encrypt your key before storing.
+          We recommend creating a <strong>Restricted API key</strong> for added security. We validate your key before storing.
         </p>
+
+        <details className="mt-3 text-xs text-muted-foreground border border-border rounded-sm">
+          <summary className="flex items-center gap-1.5 cursor-pointer px-3 py-2.5 font-sans font-medium text-foreground hover:bg-muted/50">
+            <Info className="w-3.5 h-3.5 text-accent" />
+            How to create your Stripe API key
+          </summary>
+          <div className="px-3 pb-3 pt-1 space-y-2">
+            <ol className="list-decimal list-inside space-y-1.5">
+              <li>Go to your <a href="https://dashboard.stripe.com/apikeys" target="_blank" rel="noopener noreferrer" className="text-accent underline hover:no-underline">Stripe Dashboard → API keys</a></li>
+              <li>Click <strong>"Create restricted key"</strong></li>
+              <li>Name it something like <strong>"EventQuo"</strong></li>
+              <li>Set the following permissions to <strong>Write</strong>:
+                <ul className="list-disc list-inside ml-4 mt-1 space-y-0.5">
+                  <li>Customers</li>
+                  <li>Checkout Sessions</li>
+                  <li>Payment Intents</li>
+                  <li>Payment Methods</li>
+                </ul>
+              </li>
+              <li>Set <strong>Balance</strong> to <strong>Read</strong> (used for validation)</li>
+              <li>Leave all other permissions as <strong>None</strong></li>
+              <li>Click <strong>"Create key"</strong> and paste it below</li>
+            </ol>
+            <p className="text-muted-foreground/80 italic mt-2">
+              Restricted keys are safer because they only grant access to the features EventQuo needs — nothing else.
+            </p>
+          </div>
+        </details>
         <Button
           onClick={handleSave}
           disabled={!stripeKey.trim() || saving}
