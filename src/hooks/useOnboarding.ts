@@ -1,0 +1,183 @@
+import { useEffect, useState, useCallback } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
+
+export interface OnboardingStep {
+  key: string;
+  label: string;
+  description: string;
+  completed: boolean;
+  link: string;
+}
+
+export function useOnboarding() {
+  const { user, role } = useAuth();
+  const [steps, setSteps] = useState<OnboardingStep[]>([]);
+  const [dismissed, setDismissed] = useState<boolean | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  const checkSteps = useCallback(async () => {
+    if (!user || (role !== "admin" && role !== "super_admin")) {
+      setLoading(false);
+      return;
+    }
+
+    try {
+      // Fetch all data in parallel
+      const [
+        { data: org },
+        { data: clients },
+        { data: trips },
+        { data: vendors },
+        { data: agreements },
+        { data: paymentTerms },
+        { data: lineItems },
+        { data: stripeKey },
+        { data: payments },
+        { data: bookingLinks },
+        { data: onboardingRow },
+      ] = await Promise.all([
+        supabase.from("organizations").select("logo_url, brand_color").limit(1),
+        supabase.from("clients").select("id").limit(1),
+        supabase.from("trips").select("id").limit(1),
+        supabase.from("vendors").select("id").limit(1),
+        supabase.from("agreement_templates").select("id").limit(1),
+        supabase.from("payment_terms").select("id").limit(1),
+        supabase.from("invoice_line_items").select("id").limit(1),
+        supabase.from("org_stripe_keys" as any).select("id, is_valid").limit(1),
+        supabase.from("payments").select("id").limit(1),
+        supabase.from("booking_links").select("id").limit(1),
+        supabase.from("onboarding_progress" as any).select("dismissed_at").limit(1),
+      ]);
+
+      const orgRow = org?.[0];
+      const hasLogo = !!(orgRow?.logo_url);
+      const hasBrandColor = !!(orgRow?.brand_color && orgRow.brand_color !== "#c9a96e"); // default doesn't count
+
+      setDismissed(!!(onboardingRow as any)?.[0]?.dismissed_at);
+
+      setSteps([
+        {
+          key: "branding",
+          label: "Upload Logo & Branding",
+          description: "Customize your company logo and brand color in Settings",
+          completed: hasLogo || hasBrandColor,
+          link: "/admin/settings",
+        },
+        {
+          key: "contact",
+          label: "Add First Contact",
+          description: "Create your first client or lead",
+          completed: (clients?.length ?? 0) > 0,
+          link: "/admin/clients",
+        },
+        {
+          key: "event",
+          label: "Create First Event",
+          description: "Build your first trip or event itinerary",
+          completed: (trips?.length ?? 0) > 0,
+          link: "/admin/events",
+        },
+        {
+          key: "vendor",
+          label: "Add First Vendor",
+          description: "Add a vendor to your directory",
+          completed: (vendors?.length ?? 0) > 0,
+          link: "/admin/vendors",
+        },
+        {
+          key: "agreement",
+          label: "Add Agreement Template",
+          description: "Create a reusable contract template",
+          completed: (agreements?.length ?? 0) > 0,
+          link: "/admin/settings",
+        },
+        {
+          key: "payment_terms",
+          label: "Add Payment Terms",
+          description: "Set up deposit percentages and due dates",
+          completed: (paymentTerms?.length ?? 0) > 0,
+          link: "/admin/settings",
+        },
+        {
+          key: "line_items",
+          label: "Add Invoice Items",
+          description: "Configure your pricing line items",
+          completed: (lineItems?.length ?? 0) > 0,
+          link: "/admin/settings",
+        },
+        {
+          key: "stripe",
+          label: "Connect Stripe",
+          description: "Add your Stripe API key to accept payments",
+          completed: !!((stripeKey as any)?.[0]?.is_valid),
+          link: "/admin/settings",
+        },
+        {
+          key: "invoice",
+          label: "Create a Test Invoice",
+          description: "Send your first invoice to a client",
+          completed: (payments?.length ?? 0) > 0,
+          link: "/admin/payments",
+        },
+        {
+          key: "booking_link",
+          label: "Create a Booking Link",
+          description: "Generate a shareable booking link for a trip",
+          completed: (bookingLinks?.length ?? 0) > 0,
+          link: "/admin/events",
+        },
+      ]);
+    } catch (err) {
+      console.error("Onboarding check error:", err);
+    } finally {
+      setLoading(false);
+    }
+  }, [user, role]);
+
+  useEffect(() => {
+    checkSteps();
+  }, [checkSteps]);
+
+  const dismiss = useCallback(async () => {
+    setDismissed(true);
+    // Upsert the row
+    const { data: existing } = await supabase
+      .from("onboarding_progress" as any)
+      .select("id")
+      .limit(1);
+
+    if ((existing as any)?.length > 0) {
+      await supabase
+        .from("onboarding_progress" as any)
+        .update({ dismissed_at: new Date().toISOString() } as any)
+        .eq("id", (existing as any)[0].id);
+    } else {
+      // Need org_id
+      const { data: orgData } = await supabase
+        .from("organizations")
+        .select("id")
+        .limit(1);
+      if (orgData?.[0]) {
+        await supabase
+          .from("onboarding_progress" as any)
+          .insert({ org_id: orgData[0].id, dismissed_at: new Date().toISOString() } as any);
+      }
+    }
+  }, []);
+
+  const completedCount = steps.filter((s) => s.completed).length;
+  const totalCount = steps.length;
+  const allCompleted = totalCount > 0 && completedCount === totalCount;
+
+  return {
+    steps,
+    loading,
+    dismissed,
+    dismiss,
+    completedCount,
+    totalCount,
+    allCompleted,
+    refresh: checkSteps,
+  };
+}
