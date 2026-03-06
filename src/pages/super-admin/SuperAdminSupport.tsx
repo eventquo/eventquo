@@ -185,15 +185,16 @@ const SupportTab = () => {
     setLoadingMsgs(true);
     const { data } = await supabase
       .from("support_messages")
-      .select("id, org_id, sender_id, sender_role, content, read, created_at")
+      .select("id, org_id, sender_id, sender_role, content, read, read_at, created_at")
       .eq("org_id", orgId)
       .order("created_at", { ascending: true });
     setMessages((data as SupportMessage[]) || []);
     setLoadingMsgs(false);
 
+    const now = new Date().toISOString();
     await supabase
       .from("support_messages")
-      .update({ read: true })
+      .update({ read: true, read_at: now } as any)
       .eq("org_id", orgId)
       .eq("sender_role", "admin")
       .eq("read", false);
