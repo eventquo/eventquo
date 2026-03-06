@@ -24,6 +24,7 @@ interface BookingLink {
   viewed_at: string | null;
   started_at: string | null;
   completed_at: string | null;
+  invoice_items: any[] | null;
 }
 
 interface TripInfo {
@@ -33,6 +34,7 @@ interface TripInfo {
   end_date: string | null;
   destination: string | null;
   cover_photo_url: string | null;
+  client_id: string;
 }
 
 interface OrgInfo {
