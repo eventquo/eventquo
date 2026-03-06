@@ -466,6 +466,48 @@ const BookingWizard = () => {
             </div>
           )}
 
+          {/* Step: Invoice */}
+          {currentStepKey === "invoice" && bookingLink?.invoice_items && (
+            <div className="space-y-4">
+              <h2 className="text-lg font-serif text-foreground">Invoice Summary</h2>
+              <div className="border border-border rounded-md overflow-hidden">
+                <table className="w-full text-sm">
+                  <thead className="bg-muted/50">
+                    <tr>
+                      <th className="text-left px-4 py-2 font-medium text-foreground">Item</th>
+                      <th className="text-right px-4 py-2 font-medium text-foreground">Qty</th>
+                      <th className="text-right px-4 py-2 font-medium text-foreground">Price</th>
+                      <th className="text-right px-4 py-2 font-medium text-foreground">Total</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {bookingLink.invoice_items.map((item: any, i: number) => (
+                      <tr key={i} className="border-t border-border">
+                        <td className="px-4 py-2 text-foreground">{item.label}</td>
+                        <td className="px-4 py-2 text-right text-muted-foreground">{item.quantity || 1}</td>
+                        <td className="px-4 py-2 text-right text-muted-foreground">${Number(item.price).toFixed(2)}</td>
+                        <td className="px-4 py-2 text-right font-medium text-foreground">${(Number(item.price) * (item.quantity || 1)).toFixed(2)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                  <tfoot className="border-t-2 border-border">
+                    <tr>
+                      <td colSpan={3} className="px-4 py-2 font-semibold text-foreground text-right">Total</td>
+                      <td className="px-4 py-2 text-right font-semibold text-foreground">
+                        ${bookingLink.invoice_items.reduce((sum: number, item: any) => sum + Number(item.price) * (item.quantity || 1), 0).toFixed(2)}
+                      </td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+              {paymentTerm && (
+                <div className="p-3 bg-muted/50 rounded-sm text-xs text-muted-foreground border border-border">
+                  <p>Deposit due now: <span className="font-semibold text-foreground">${(bookingLink.invoice_items.reduce((sum: number, item: any) => sum + Number(item.price) * (item.quantity || 1), 0) * paymentTerm.deposit_percent / 100).toFixed(2)}</span> ({paymentTerm.deposit_percent}%)</p>
+                </div>
+              )}
+            </div>
+          )}
+
           {/* Step: Payment */}
           {currentStepKey === "payment" && paymentTerm && (
             <div className="space-y-4">
