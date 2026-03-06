@@ -583,7 +583,12 @@ const AdminTripDetail = () => {
         <Link to="/admin/events" className="text-sm text-muted-foreground hover:text-foreground flex items-center gap-1">
           <ArrowLeft className="w-4 h-4" /> Back to Events
         </Link>
-        <CardVisibilityToggle cards={EVENT_CARDS} hiddenCards={hiddenCards} onToggle={toggleCard} />
+        <div className="flex items-center gap-2">
+          <Link to={`/admin/events/${tripId}/preview`} className="inline-flex items-center gap-2 h-9 px-3 rounded-md border border-input bg-background text-sm font-medium hover:bg-accent hover:text-accent-foreground transition-colors">
+            <Eye className="w-4 h-4" /> Preview as Client
+          </Link>
+          <CardVisibilityToggle cards={EVENT_CARDS} hiddenCards={hiddenCards} onToggle={toggleCard} />
+        </div>
       </div>
 
       {/* Cover Photo */}
@@ -645,9 +650,6 @@ const AdminTripDetail = () => {
                 onCheckedChange={(checked) => updateStatus(checked ? "published" : "draft")}
               />
             </div>
-            <Link to={`/admin/events/${trip.id}/preview`} className="inline-flex items-center gap-2 h-9 px-3 rounded-md border border-input bg-background text-sm font-medium hover:bg-accent hover:text-accent-foreground transition-colors">
-              <Eye className="w-4 h-4" /> Preview as Client
-            </Link>
             <Button variant="outline" size="sm" onClick={openEditTrip} className="gap-2"><Pencil className="w-4 h-4" /> Edit</Button>
             <Button variant="outline" size="sm" onClick={async () => {
               if (!window.confirm("Delete this event and all associated data? This cannot be undone.")) return;
