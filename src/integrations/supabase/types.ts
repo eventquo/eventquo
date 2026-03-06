@@ -281,13 +281,19 @@ export type Database = {
       }
       bug_reports: {
         Row: {
+          admin_description: string | null
           admin_notes: string | null
+          admin_title: string | null
           beta_tester_id: string | null
           created_at: string
           current_page: string | null
           description: string
+          estimated_fix_date: string | null
           id: string
+          is_known_issue: boolean
           org_name: string | null
+          parent_bug_id: string | null
+          report_count: number
           screen_size: string | null
           screenshot_url: string | null
           status: string
@@ -299,13 +305,19 @@ export type Database = {
           user_name: string | null
         }
         Insert: {
+          admin_description?: string | null
           admin_notes?: string | null
+          admin_title?: string | null
           beta_tester_id?: string | null
           created_at?: string
           current_page?: string | null
           description: string
+          estimated_fix_date?: string | null
           id?: string
+          is_known_issue?: boolean
           org_name?: string | null
+          parent_bug_id?: string | null
+          report_count?: number
           screen_size?: string | null
           screenshot_url?: string | null
           status?: string
@@ -317,13 +329,19 @@ export type Database = {
           user_name?: string | null
         }
         Update: {
+          admin_description?: string | null
           admin_notes?: string | null
+          admin_title?: string | null
           beta_tester_id?: string | null
           created_at?: string
           current_page?: string | null
           description?: string
+          estimated_fix_date?: string | null
           id?: string
+          is_known_issue?: boolean
           org_name?: string | null
+          parent_bug_id?: string | null
+          report_count?: number
           screen_size?: string | null
           screenshot_url?: string | null
           status?: string
@@ -340,6 +358,13 @@ export type Database = {
             columns: ["beta_tester_id"]
             isOneToOne: false
             referencedRelation: "beta_testers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bug_reports_parent_bug_id_fkey"
+            columns: ["parent_bug_id"]
+            isOneToOne: false
+            referencedRelation: "bug_reports"
             referencedColumns: ["id"]
           },
         ]
@@ -2148,6 +2173,10 @@ export type Database = {
       }
       increment_beta_bug_count: {
         Args: { tester_id: string }
+        Returns: undefined
+      }
+      increment_known_issue_count: {
+        Args: { issue_id: string }
         Returns: undefined
       }
       is_admin: { Args: never; Returns: boolean }
