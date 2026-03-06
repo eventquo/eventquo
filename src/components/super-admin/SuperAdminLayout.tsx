@@ -3,7 +3,8 @@ import { useAuth } from "@/hooks/useAuth";
 import {
   Users, BarChart3, CreditCard, LogOut, Menu, Zap, UserCheck, TrendingUp, Headphones, Megaphone, FlaskConical, ShieldCheck, Bug,
 } from "lucide-react";
-import { useState } from "react";
+import { useState, useEffect, useCallback } from "react";
+import { supabase } from "@/integrations/supabase/client";
 
 const navItems = [
   { to: "/super-admin", icon: BarChart3, label: "Overview", end: true, color: "bg-blue-500" },
@@ -17,10 +18,46 @@ const navItems = [
   { to: "/super-admin/team", icon: ShieldCheck, label: "Super Admins", color: "bg-indigo-500" },
 ];
 
+const useUnreadSupportCount = () => {
+  const [count, setCount] = useState(0);
+
+  const fetchCount = useCallback(async () => {
+    const [{ count: supportCount }, { count: chatCount }] = await Promise.all([
+      supabase
+        .from("support_messages")
+        .select("*", { count: "exact", head: true })
+        .eq("read", false)
+        .eq("sender_role", "admin"),
+      supabase
+        .from("chat_messages")
+        .select("*", { count: "exact", head: true })
+        .eq("read", false)
+        .eq("sender_role", "client"),
+    ]);
+    setCount((supportCount || 0) + (chatCount || 0));
+  }, []);
+
+  useEffect(() => {
+    fetchCount();
+    const ch1 = supabase
+      .channel("sa-unread-support")
+      .on("postgres_changes", { event: "*", schema: "public", table: "support_messages" }, () => fetchCount())
+      .subscribe();
+    const ch2 = supabase
+      .channel("sa-unread-chat")
+      .on("postgres_changes", { event: "*", schema: "public", table: "chat_messages" }, () => fetchCount())
+      .subscribe();
+    return () => { supabase.removeChannel(ch1); supabase.removeChannel(ch2); };
+  }, [fetchCount]);
+
+  return count;
+};
+
 const SuperAdminLayout = () => {
   const { role, loading, signOut } = useAuth();
   const location = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const unreadCount = useUnreadSupportCount();
 
   if (loading)
     return (
@@ -55,6 +92,7 @@ const SuperAdminLayout = () => {
             const active = item.end
               ? location.pathname === item.to
               : location.pathname.startsWith(item.to);
+            const badge = item.to === "/super-admin/support" && unreadCount > 0 ? unreadCount : null;
             return (
               <Link
                 key={item.to}
@@ -69,7 +107,12 @@ const SuperAdminLayout = () => {
                 <div className={`w-7 h-7 rounded-full ${item.color} flex items-center justify-center shrink-0`}>
                   <item.icon className="w-3.5 h-3.5 text-white" />
                 </div>
-                {item.label}
+                <span className="flex-1">{item.label}</span>
+                {badge && (
+                  <span className="ml-auto min-w-[20px] h-5 px-1.5 rounded-full bg-red-500 text-white text-[11px] font-semibold flex items-center justify-center">
+                    {badge > 99 ? "99+" : badge}
+                  </span>
+                )}
               </Link>
             );
           })}
