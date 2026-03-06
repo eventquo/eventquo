@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ResponsiveDialog as Dialog, ResponsiveDialogContent as DialogContent, ResponsiveDialogHeader as DialogHeader, ResponsiveDialogTitle as DialogTitle } from "@/components/ui/responsive-dialog";
-import { ArrowLeft, Plus, MapPin, Trash2, Pencil, Loader2, Bell, AlertTriangle, Paperclip, FileText, X, CreditCard, Percent, DollarSign, Download, Calendar, User, Mail, Phone, ShoppingBag, Check, ImagePlus, Eye } from "lucide-react";
+import { ArrowLeft, Plus, MapPin, Trash2, Pencil, Loader2, Bell, AlertTriangle, Paperclip, FileText, X, CreditCard, Percent, DollarSign, Download, Calendar, User, Mail, Phone, ShoppingBag, Check, ImagePlus, Eye, Link as LinkIcon } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
 import ItineraryBlocksSection from "@/components/admin/ItineraryBlocksSection";
@@ -18,6 +18,7 @@ import TripFormsSection from "@/components/admin/TripFormsSection";
 import { useCardPreferences } from "@/hooks/useCardPreferences";
 import CardVisibilityToggle from "@/components/admin/CardVisibilityToggle";
 import { EventStatusSelect } from "@/components/admin/EventStatusBadge";
+import CreateBookingLinkDialog from "@/components/admin/CreateBookingLinkDialog";
 
 const EVENT_CARDS = [
   { key: "cover_photo", label: "Cover Photo" },
@@ -96,7 +97,8 @@ const AdminTripDetail = () => {
   const [tripForm, setTripForm] = useState({ name: "", destination: "", start_date: "", end_date: "", package_type: "", notes: "", budget: "", client_id: "" });
   const [isMultiDay, setIsMultiDay] = useState(false);
   const [allClients, setAllClients] = useState<{ id: string; first_name: string; last_name: string }[]>([]);
-
+  const [showBookingLink, setShowBookingLink] = useState(false);
+  const [bookingLinks, setBookingLinks] = useState<any[]>([]);
 
 
   // Trip updates
@@ -173,6 +175,11 @@ const AdminTripDetail = () => {
     setTripUpdates((u as TripUpdate[]) || []);
     setTripFiles((tf as TripFile[]) || []);
 
+    // Fetch booking links
+    if (tripId) {
+      const { data: bl } = await (supabase.from("booking_links" as any).select("*").eq("trip_id", tripId).order("created_at", { ascending: false }) as any);
+      setBookingLinks(bl || []);
+    }
   };
 
 
@@ -661,6 +668,11 @@ const AdminTripDetail = () => {
           </div>
           <div className="flex items-center gap-3">
             <EventStatusSelect value={trip.status} onChange={(val) => updateStatus(val)} />
+            {trip.status === "inquiry" && (
+              <Button size="sm" onClick={() => setShowBookingLink(true)} className="gap-2 bg-accent text-accent-foreground hover:bg-accent/90">
+                <LinkIcon className="w-4 h-4" /> Create Booking Link
+              </Button>
+            )}
             <Button variant="outline" size="sm" onClick={openEditTrip} className="gap-2"><Pencil className="w-4 h-4" /> Edit</Button>
             <Button variant="outline" size="sm" onClick={async () => {
               if (!window.confirm("Delete this event and all associated data? This cannot be undone.")) return;
@@ -1097,6 +1109,53 @@ const AdminTripDetail = () => {
           </form>
         </DialogContent>
       </Dialog>
+
+      {/* Booking Link Dialog */}
+      <CreateBookingLinkDialog
+        open={showBookingLink}
+        onOpenChange={setShowBookingLink}
+        tripId={tripId!}
+        tripName={trip.name}
+        clientEmail={clientInfo?.email || null}
+        onCreated={fetchData}
+      />
+
+      {/* Booking Link History */}
+      {bookingLinks.length > 0 && (
+        <div className="bg-background border border-border rounded-sm p-6 mb-6">
+          <h3 className="text-sm font-serif font-semibold text-foreground mb-3 flex items-center gap-2">
+            <LinkIcon className="w-4 h-4 text-accent" /> Booking Link History
+          </h3>
+          <div className="space-y-2">
+            {bookingLinks.map((bl: any) => (
+              <div key={bl.id} className="flex items-center justify-between p-3 bg-muted/50 rounded-sm text-xs">
+                <div className="min-w-0 flex-1">
+                  <p className="font-mono text-muted-foreground truncate">{window.location.origin}/book/{bl.token}</p>
+                  <div className="flex items-center gap-3 mt-1">
+                    <span className="text-muted-foreground">Created {new Date(bl.created_at).toLocaleDateString()}</span>
+                    {bl.viewed_at && <span className="text-accent">Viewed {new Date(bl.viewed_at).toLocaleDateString()}</span>}
+                    {bl.completed_at && <span className="text-green-600">Completed {new Date(bl.completed_at).toLocaleDateString()}</span>}
+                    <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider ${bl.status === 'active' ? 'bg-green-100 text-green-800' : 'bg-muted text-muted-foreground'}`}>
+                      {bl.status}
+                    </span>
+                  </div>
+                </div>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => {
+                    navigator.clipboard.writeText(`${window.location.origin}/book/${bl.token}`);
+                    toast.success("Link copied");
+                  }}
+                  className="shrink-0 ml-2"
+                >
+                  Copy
+                </Button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
     </div>
   );

@@ -279,6 +279,95 @@ export type Database = {
           },
         ]
       }
+      booking_links: {
+        Row: {
+          agreement_template_id: string | null
+          appendix_body: string | null
+          appendix_enabled: boolean
+          appendix_title: string | null
+          completed_at: string | null
+          created_at: string
+          created_by: string
+          form_id: string | null
+          id: string
+          org_id: string | null
+          payment_term_id: string | null
+          started_at: string | null
+          status: string
+          token: string
+          trip_id: string
+          updated_at: string
+          viewed_at: string | null
+        }
+        Insert: {
+          agreement_template_id?: string | null
+          appendix_body?: string | null
+          appendix_enabled?: boolean
+          appendix_title?: string | null
+          completed_at?: string | null
+          created_at?: string
+          created_by: string
+          form_id?: string | null
+          id?: string
+          org_id?: string | null
+          payment_term_id?: string | null
+          started_at?: string | null
+          status?: string
+          token?: string
+          trip_id: string
+          updated_at?: string
+          viewed_at?: string | null
+        }
+        Update: {
+          agreement_template_id?: string | null
+          appendix_body?: string | null
+          appendix_enabled?: boolean
+          appendix_title?: string | null
+          completed_at?: string | null
+          created_at?: string
+          created_by?: string
+          form_id?: string | null
+          id?: string
+          org_id?: string | null
+          payment_term_id?: string | null
+          started_at?: string | null
+          status?: string
+          token?: string
+          trip_id?: string
+          updated_at?: string
+          viewed_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "booking_links_agreement_template_id_fkey"
+            columns: ["agreement_template_id"]
+            isOneToOne: false
+            referencedRelation: "agreement_templates"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "booking_links_form_id_fkey"
+            columns: ["form_id"]
+            isOneToOne: false
+            referencedRelation: "forms"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "booking_links_payment_term_id_fkey"
+            columns: ["payment_term_id"]
+            isOneToOne: false
+            referencedRelation: "payment_terms"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "booking_links_trip_id_fkey"
+            columns: ["trip_id"]
+            isOneToOne: false
+            referencedRelation: "trips"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       bug_reports: {
         Row: {
           admin_description: string | null
@@ -1168,6 +1257,53 @@ export type Database = {
           user_agent?: string | null
         }
         Relationships: []
+      }
+      payment_terms: {
+        Row: {
+          balance_due_days: number
+          created_at: string
+          deposit_percent: number
+          description: string | null
+          id: string
+          is_default: boolean
+          label: string
+          org_id: string
+          sort_order: number
+          updated_at: string
+        }
+        Insert: {
+          balance_due_days?: number
+          created_at?: string
+          deposit_percent?: number
+          description?: string | null
+          id?: string
+          is_default?: boolean
+          label: string
+          org_id: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          balance_due_days?: number
+          created_at?: string
+          deposit_percent?: number
+          description?: string | null
+          id?: string
+          is_default?: boolean
+          label?: string
+          org_id?: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payment_terms_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       payments: {
         Row: {
