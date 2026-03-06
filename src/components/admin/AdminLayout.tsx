@@ -2,12 +2,12 @@ import { Link, Outlet, useLocation, Navigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import logoWhite from "@/assets/logo-eventquo-white.png";
 import {
-  Users, CalendarCheck, Building2, CreditCard, LogOut, Menu, LayoutDashboard, MessageCircle, UserPlus, Settings, FileText, ChevronUp,
+  Users, CalendarCheck, Building2, CreditCard, LogOut, Menu, LayoutDashboard, MessageCircle, UserPlus, Settings, FileText, ChevronUp, Bug,
 } from "lucide-react";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import TrialBanner from "@/components/admin/TrialBanner";
@@ -34,6 +34,7 @@ const AdminLayout = () => {
   const [profileName, setProfileName] = useState<string | null>(null);
   const [profileEmail, setProfileEmail] = useState<string | null>(null);
   const [orgLogoUrl, setOrgLogoUrl] = useState<string | null>(null);
+  const bugReportTrigger = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     if (!user) return;
@@ -148,6 +149,17 @@ const AdminLayout = () => {
               </Link>
             );
           })}
+          {/* Feedback — visible in sidebar on mobile */}
+          <button
+            onClick={() => {
+              setSidebarOpen(false);
+              setTimeout(() => bugReportTrigger.current?.(), 300);
+            }}
+            className="flex items-center gap-3 px-4 py-2.5 rounded-sm text-sm font-sans text-primary-foreground/70 hover:bg-navy-light hover:text-primary-foreground transition-colors w-full lg:hidden"
+          >
+            <Bug className="w-4 h-4" />
+            Feedback
+          </button>
         </nav>
         <div className="p-3 border-t border-navy-light">
           <DropdownMenu>
@@ -203,7 +215,7 @@ const AdminLayout = () => {
         <main className="flex-1 overflow-auto p-3 sm:p-6 lg:p-8">
           <Outlet />
         </main>
-        <BugReportButton />
+        <BugReportButton triggerRef={bugReportTrigger} />
       </div>
     </div>
   );
