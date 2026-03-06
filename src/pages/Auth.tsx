@@ -133,6 +133,25 @@ const Auth = () => {
                         placeholder="Phone number"
                         className="w-full px-4 py-3 border border-border rounded-sm font-sans text-base md:text-sm focus:outline-none focus:ring-2 focus:ring-accent bg-background text-foreground"
                       />
+                      <label className="flex items-start gap-2.5 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={acceptedTerms}
+                          onChange={(e) => setAcceptedTerms(e.target.checked)}
+                          required
+                          className="mt-0.5 w-4 h-4 rounded border-border text-accent focus:ring-accent"
+                        />
+                        <span className="text-xs font-sans text-muted-foreground leading-relaxed">
+                          I agree to the{" "}
+                          <Link to="/conditions" target="_blank" className="text-accent underline hover:no-underline">
+                            Terms &amp; Conditions
+                          </Link>{" "}
+                          and{" "}
+                          <Link to="/privacy" target="_blank" className="text-accent underline hover:no-underline">
+                            Privacy Policy
+                          </Link>
+                        </span>
+                      </label>
                     </>
                   )}
                   <input
