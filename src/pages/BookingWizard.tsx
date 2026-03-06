@@ -114,6 +114,7 @@ const BookingWizard = () => {
   steps.push({ key: "overview", label: "Event Details", icon: CalendarDays });
   if (bookingLink?.agreement_template_id) steps.push({ key: "agreement", label: "Agreement", icon: ScrollText });
   if (bookingLink?.form_id) steps.push({ key: "form", label: "Intake Form", icon: ClipboardList });
+  if (bookingLink?.invoice_items && bookingLink.invoice_items.length > 0) steps.push({ key: "invoice", label: "Invoice", icon: CreditCard });
   if (bookingLink?.payment_term_id) steps.push({ key: "payment", label: "Payment", icon: CreditCard });
   steps.push({ key: "confirm", label: "Confirmation", icon: Check });
 
