@@ -25,13 +25,13 @@ export function useOnboarding() {
     try {
       // First get the user's org_id
       const { data: roleData } = await supabase
-        .from("user_roles" as any)
+        .from("user_roles")
         .select("org_id")
         .eq("user_id", user.id)
-        .eq("role", "admin")
+        .eq("role", "admin" as any)
         .maybeSingle();
 
-      const orgId = (roleData as any)?.org_id;
+      const orgId = roleData?.org_id;
       if (!orgId) {
         setLoading(false);
         return;
@@ -61,7 +61,7 @@ export function useOnboarding() {
         supabase.functions.invoke("manage-stripe-key", { body: { action: "check" } }).catch(() => ({ data: null })),
         supabase.from("payments").select("id").limit(1),
         supabase.from("booking_links").select("id").limit(1),
-        supabase.from("onboarding_progress" as any).select("dismissed_at").eq("org_id", orgId).maybeSingle(),
+        supabase.from("onboarding_progress").select("dismissed_at").eq("org_id", orgId).maybeSingle(),
       ]);
 
       const clients = clientsResult.data;
@@ -77,8 +77,7 @@ export function useOnboarding() {
       const hasLogo = !!(orgRow?.logo_url);
       const hasBrandColor = !!(orgRow?.brand_color && orgRow.brand_color !== "#c9a96e");
 
-      const onboardingData = onboardingResult.data as any;
-      setDismissed(!!(onboardingData?.dismissed_at));
+      setDismissed(!!(onboardingResult.data?.dismissed_at));
       
 
       setSteps([
@@ -168,19 +167,19 @@ export function useOnboarding() {
     setDismissed(true);
     // Get org_id from user_roles
     const { data: roleData } = await supabase
-      .from("user_roles" as any)
+      .from("user_roles")
       .select("org_id")
-      .eq("user_id", user?.id)
-      .eq("role", "admin")
+      .eq("user_id", user?.id ?? "")
+      .eq("role", "admin" as any)
       .maybeSingle();
 
-    const orgId = (roleData as any)?.org_id;
+    const orgId = roleData?.org_id;
     if (!orgId) return;
 
     await supabase
-      .from("onboarding_progress" as any)
+      .from("onboarding_progress")
       .upsert(
-        { org_id: orgId, dismissed_at: new Date().toISOString() } as any,
+        { org_id: orgId, dismissed_at: new Date().toISOString() },
         { onConflict: "org_id" }
       );
   }, [user]);
