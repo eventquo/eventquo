@@ -115,8 +115,8 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
 ${headerHtml}
 <div class="card">
 ${logoHtml}
-<h1>${form.name}</h1>
-${form.description ? `<p class="desc">${form.description}</p>` : '<div style="margin-bottom:20px;"></div>'}
+<h1>${escapeHtml(form.name)}</h1>
+${form.description ? `<p class="desc">${escapeHtml(form.description)}</p>` : '<div style="margin-bottom:20px;"></div>'}
 ${inner}
 </div>
 </div>
