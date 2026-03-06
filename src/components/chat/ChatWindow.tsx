@@ -28,12 +28,13 @@ const ChatWindow = ({ clientId, isGuest, clientName }: ChatWindowProps) => {
   const fetchMessages = useCallback(async () => {
     if (isGuest) {
       try {
+        const sessionToken = sessionStorage.getItem("guest_chat_session_token") || "";
         const res = await fetch(
           `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/guest-chat`,
           {
             method: "POST",
             headers: { "Content-Type": "application/json", apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY },
-            body: JSON.stringify({ action: "get_messages", client_id: clientId }),
+            body: JSON.stringify({ action: "get_messages", client_id: clientId, session_token: sessionToken }),
           }
         );
         const data = await res.json();
