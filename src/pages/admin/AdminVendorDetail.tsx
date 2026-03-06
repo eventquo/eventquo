@@ -155,7 +155,7 @@ const AdminVendorDetail = () => {
       {/* Vendor Header */}
       {isVisible("vendor_header") && (
       <div className="bg-background border border-border rounded-sm p-6 mb-6">
-        <div className="flex items-start justify-between">
+        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
           <div>
             <h1 className="text-2xl font-serif font-medium text-foreground mb-1">{vendor.name}</h1>
             {vendor.category && (
@@ -294,14 +294,14 @@ const AdminVendorDetail = () => {
       {/* Communications */}
       {isVisible("communications") && (
       <div className="bg-background border border-border rounded-sm p-6">
-        <div className="flex items-center justify-between mb-4">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
           <h2 className="text-sm font-sans font-semibold tracking-widest uppercase text-foreground flex items-center gap-2">
             <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-accent/10"><MessageSquare className="w-4 h-4 text-accent" /></span> Communications
             {comms.length > 0 && (
               <span className="bg-muted text-muted-foreground text-xs font-semibold px-2 py-0.5 rounded-full">{comms.length}</span>
             )}
           </h2>
-          <Button size="sm" onClick={() => setShowAddComm(true)} className="gap-2">
+          <Button size="sm" onClick={() => setShowAddComm(true)} className="gap-2 self-start sm:self-auto">
             <MessageSquare className="w-4 h-4" /> Log Communication
           </Button>
         </div>
