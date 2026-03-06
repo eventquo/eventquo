@@ -53,9 +53,10 @@ Deno.serve(async (req) => {
     const serviceClient = createClient(supabaseUrl, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "");
 
     // Auth check
-    const { data: roleData } = await serviceClient
-      .from("user_roles").select("role").eq("user_id", userId).maybeSingle();
-    const isAdmin = roleData?.role === "admin" || roleData?.role === "super_admin";
+    const { data: roleRows } = await serviceClient
+      .from("user_roles").select("role").eq("user_id", userId);
+    const roles = (roleRows || []).map((r: any) => r.role);
+    const isAdmin = roles.includes("admin") || roles.includes("super_admin");
 
     // Fetch trip
     const { data: trip } = await serviceClient
