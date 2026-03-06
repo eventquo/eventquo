@@ -339,8 +339,8 @@ const AdminClientDetail = () => {
       {/* Contact Information — full width */}
       {isVisible("contact_info") && (
       <div className="bg-background border border-border rounded-sm p-6 mb-6">
-        <div className="flex items-start justify-between">
-          <div>
+        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+          <div className="min-w-0">
             <h1 className="text-2xl font-serif font-medium text-foreground mb-1">
               {client.first_name} {client.last_name}
             </h1>
@@ -356,28 +356,28 @@ const AdminClientDetail = () => {
               <TagPicker entityType="contact" entityId={clientId!} />
             </div>
           </div>
-          <div className="flex items-center gap-3 ml-auto">
+          <div className="flex items-center gap-2.5 flex-wrap sm:flex-nowrap">
             {client.email && (
               <button
-                className="w-11 h-11 rounded-full bg-primary text-primary-foreground flex items-center justify-center shadow-lg hover:bg-primary/90 hover:scale-105 transition-all"
+                className="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-primary text-primary-foreground flex items-center justify-center shadow-lg hover:bg-primary/90 hover:scale-105 transition-all"
                 onClick={() => openCompose("email")}
                 title="Email"
               >
-                <Mail className="w-5 h-5" />
+                <Mail className="w-4 h-4 sm:w-5 sm:h-5" />
               </button>
             )}
             {client.phone && (
               <button
-                className="w-11 h-11 rounded-full bg-emerald-500 text-white flex items-center justify-center shadow-lg hover:bg-emerald-600 hover:scale-105 transition-all"
+                className="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-emerald-500 text-white flex items-center justify-center shadow-lg hover:bg-emerald-600 hover:scale-105 transition-all"
                 onClick={() => openCompose("sms")}
                 title="Text"
               >
-                <MessageSquare className="w-5 h-5" />
+                <MessageSquare className="w-4 h-4 sm:w-5 sm:h-5" />
               </button>
             )}
             {client.phone && (
               <button
-                className="w-11 h-11 rounded-full bg-violet-500 text-white flex items-center justify-center shadow-lg hover:bg-violet-600 hover:scale-105 transition-all"
+                className="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-violet-500 text-white flex items-center justify-center shadow-lg hover:bg-violet-600 hover:scale-105 transition-all"
                 onClick={() => {
                   window.open(`tel:${client.phone}`, "_blank");
                   if (window.confirm("Log this call to the contact's notes?")) {
@@ -393,18 +393,18 @@ const AdminClientDetail = () => {
                 }}
                 title="Call"
               >
-                <Phone className="w-5 h-5" />
+                <Phone className="w-4 h-4 sm:w-5 sm:h-5" />
               </button>
             )}
             <button
-              className="w-11 h-11 rounded-full bg-muted-foreground/20 text-foreground flex items-center justify-center shadow-lg hover:bg-muted-foreground/30 hover:scale-105 transition-all"
+              className="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-muted-foreground/20 text-foreground flex items-center justify-center shadow-lg hover:bg-muted-foreground/30 hover:scale-105 transition-all"
               onClick={openEdit}
               title="Edit"
             >
-              <Pencil className="w-5 h-5" />
+              <Pencil className="w-4 h-4 sm:w-5 sm:h-5" />
             </button>
             <button
-              className="w-11 h-11 rounded-full bg-destructive/15 text-destructive flex items-center justify-center shadow-lg hover:bg-destructive hover:text-destructive-foreground hover:scale-105 transition-all"
+              className="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-destructive/15 text-destructive flex items-center justify-center shadow-lg hover:bg-destructive hover:text-destructive-foreground hover:scale-105 transition-all"
               onClick={async () => {
                 if (!window.confirm("Delete this contact and all associated data? This cannot be undone.")) return;
                 await supabase.from("clients").delete().eq("id", clientId!);
@@ -413,7 +413,7 @@ const AdminClientDetail = () => {
               }}
               title="Delete"
             >
-              <Trash2 className="w-5 h-5" />
+              <Trash2 className="w-4 h-4 sm:w-5 sm:h-5" />
             </button>
           </div>
         </div>
