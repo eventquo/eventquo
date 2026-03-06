@@ -36,6 +36,7 @@ import AdminProfile from "./pages/admin/AdminProfile";
 import AdminBilling from "./pages/admin/AdminBilling";
 import AdminSettings from "./pages/admin/AdminSettings";
 import AdminStaff from "./pages/admin/AdminStaff";
+import AdminStaffPreview from "./pages/admin/AdminStaffPreview";
 import SuperAdminLayout from "./components/super-admin/SuperAdminLayout";
 import SuperAdminOverview from "./pages/super-admin/SuperAdminOverview";
 import SuperAdminPlanners from "./pages/super-admin/SuperAdminPlanners";
