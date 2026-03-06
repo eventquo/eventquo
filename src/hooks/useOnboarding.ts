@@ -108,7 +108,7 @@ export function useOnboarding() {
           label: "Add Payment Terms",
           description: "Set up deposit percentages and due dates",
           completed: (paymentTerms?.length ?? 0) > 0,
-          link: "/admin/settings",
+          link: "/admin/settings?section=payment_terms",
         },
         {
           key: "line_items",
