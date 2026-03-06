@@ -122,7 +122,7 @@ export function useOnboarding() {
           label: "Connect Stripe",
           description: "Add your Stripe API key to accept payments",
           completed: !!(stripeCheck?.data?.is_valid),
-          link: "/admin/settings",
+          link: "/admin/settings?section=stripe",
         },
         {
           key: "invoice",
