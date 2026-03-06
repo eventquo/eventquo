@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import {
-  Bug, Lightbulb, RefreshCw, Eye, Merge, ExternalLink,
+  Bug, Lightbulb, RefreshCw, Eye, Merge, ExternalLink, Plus,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -71,6 +71,12 @@ const SuperAdminBugReports = () => {
   const [showMergeDialog, setShowMergeDialog] = useState(false);
   const [mergeSearch, setMergeSearch] = useState("");
   const [mergeTarget, setMergeTarget] = useState<BugReport | null>(null);
+
+  // Create state
+  const [showCreateDialog, setShowCreateDialog] = useState(false);
+  const [createType, setCreateType] = useState<"bug" | "feature">("bug");
+  const [createSubject, setCreateSubject] = useState("");
+  const [createDescription, setCreateDescription] = useState("");
 
   const fetchReports = async () => {
     setLoading(true);
@@ -144,6 +150,27 @@ const SuperAdminBugReports = () => {
     fetchReports();
   };
 
+  const handleCreate = async () => {
+    if (!createSubject.trim()) { toast.error("Subject is required"); return; }
+    const { error } = await supabase
+      .from("bug_reports" as any)
+      .insert({
+        type: createType,
+        subject: createSubject.trim(),
+        description: createDescription.trim() || createSubject.trim(),
+        status: "new",
+        user_name: "Super Admin",
+        user_email: "system",
+      } as any);
+    if (error) { toast.error(error.message); return; }
+    toast.success("Report created");
+    setShowCreateDialog(false);
+    setCreateSubject("");
+    setCreateDescription("");
+    setCreateType("bug");
+    fetchReports();
+  };
+
   const handleMerge = async () => {
     if (!selected || !mergeTarget) return;
     // Link duplicate to master
@@ -189,14 +216,23 @@ const SuperAdminBugReports = () => {
             {reports.length} total · {newCount} new · {knownIssues.length} known issues
           </p>
         </div>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={fetchReports}
-          className="border-[hsl(220,15%,25%)] text-[hsl(220,10%,70%)] hover:bg-[hsl(220,15%,18%)]"
-        >
-          <RefreshCw className="w-4 h-4 mr-1" /> Refresh
-        </Button>
+        <div className="flex gap-2">
+          <Button
+            size="sm"
+            onClick={() => setShowCreateDialog(true)}
+            className="bg-[hsl(210,100%,55%)] hover:bg-[hsl(210,100%,45%)] text-white"
+          >
+            <Plus className="w-4 h-4 mr-1" /> Create Bug
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={fetchReports}
+            className="border-[hsl(220,15%,25%)] text-[hsl(220,10%,70%)] hover:bg-[hsl(220,15%,18%)]"
+          >
+            <RefreshCw className="w-4 h-4 mr-1" /> Refresh
+          </Button>
+        </div>
       </div>
 
       {/* Stats row */}
@@ -531,6 +567,55 @@ const SuperAdminBugReports = () => {
               className="bg-[hsl(210,100%,55%)] hover:bg-[hsl(210,100%,45%)] text-white w-full"
             >
               Merge & Close Duplicate
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+      {/* Create dialog */}
+      <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>
+        <DialogContent className="bg-[hsl(220,15%,15%)] border-[hsl(220,15%,25%)] text-white max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Plus className="w-5 h-5" /> Create Bug / Suggestion
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-2">
+            <div>
+              <Label className="text-xs text-[hsl(220,10%,50%)]">Type</Label>
+              <select
+                value={createType}
+                onChange={(e) => setCreateType(e.target.value as "bug" | "feature")}
+                className="mt-1 w-full px-3 py-2 rounded text-sm bg-[hsl(220,15%,18%)] border border-[hsl(220,15%,25%)] text-white"
+              >
+                <option value="bug">🐛 Bug Report</option>
+                <option value="feature">💡 Feature Request</option>
+              </select>
+            </div>
+            <div>
+              <Label className="text-xs text-[hsl(220,10%,50%)]">Subject</Label>
+              <Input
+                value={createSubject}
+                onChange={(e) => setCreateSubject(e.target.value)}
+                placeholder="Brief summary…"
+                className="mt-1 bg-[hsl(220,15%,18%)] border-[hsl(220,15%,25%)] text-white"
+              />
+            </div>
+            <div>
+              <Label className="text-xs text-[hsl(220,10%,50%)]">Description</Label>
+              <Textarea
+                value={createDescription}
+                onChange={(e) => setCreateDescription(e.target.value)}
+                placeholder="Details…"
+                rows={4}
+                className="mt-1 bg-[hsl(220,15%,18%)] border-[hsl(220,15%,25%)] text-white resize-none"
+              />
+            </div>
+            <Button
+              onClick={handleCreate}
+              disabled={!createSubject.trim()}
+              className="bg-[hsl(210,100%,55%)] hover:bg-[hsl(210,100%,45%)] text-white w-full"
+            >
+              Create
             </Button>
           </div>
         </DialogContent>
