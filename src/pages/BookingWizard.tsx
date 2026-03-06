@@ -145,7 +145,7 @@ const BookingWizard = () => {
       }
 
       // Fetch trip, org, related data in parallel
-      const tripRes = await supabase.from("trips").select("id, name, start_date, end_date, destination, cover_photo_url, org_id").eq("id", link.trip_id).single();
+      const tripRes = await supabase.from("trips").select("id, name, start_date, end_date, destination, cover_photo_url, org_id, client_id").eq("id", link.trip_id).single();
 
       if (tripRes.data) {
         const t = tripRes.data as any;
