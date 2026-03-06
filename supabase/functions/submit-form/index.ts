@@ -6,6 +6,19 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
 };
 
+function escapeHtml(s: string): string {
+  return s
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function isValidCssColor(s: string): boolean {
+  return /^#[0-9a-fA-F]{3,8}$/.test(s) || /^(rgb|hsl)a?\([^)]+\)$/.test(s);
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
@@ -50,10 +63,11 @@ Deno.serve(async (req) => {
       org = orgData;
     }
 
-    const brandColor = form.brand_color || org?.brand_color || "#c9a96e";
-    const headerImage = org?.header_image_url || "";
-    const logoUrl = org?.logo_url || "";
-    const orgName = org?.name || "";
+    const rawBrandColor = form.brand_color || org?.brand_color || "#c9a96e";
+    const brandColor = isValidCssColor(rawBrandColor) ? rawBrandColor : "#c9a96e";
+    const headerImage = org?.header_image_url && /^https?:\/\//.test(org.header_image_url) ? escapeHtml(org.header_image_url) : "";
+    const logoUrl = org?.logo_url && /^https?:\/\//.test(org.logo_url) ? escapeHtml(org.logo_url) : "";
+    const orgName = escapeHtml(org?.name || "");
 
     const fields = (form.fields as any[]) || [];
     const submitUrl = `${supabaseUrl}/functions/v1/submit-form`;
@@ -61,11 +75,15 @@ Deno.serve(async (req) => {
     const fieldInputs = fields
       .map((f: any) => {
         const req = f.required ? "required" : "";
-        const label = `<label style="display:block;font-size:14px;font-weight:500;margin-bottom:4px;color:#333;">${f.label}${f.required ? ' <span style="color:#e53e3e;">*</span>' : ""}</label>`;
+        const safeLabel = escapeHtml(f.label);
+        const safePlaceholder = escapeHtml(f.placeholder || "");
+        const safeId = escapeHtml(f.id);
+        const safeType = escapeHtml(f.type || "text");
+        const label = `<label style="display:block;font-size:14px;font-weight:500;margin-bottom:4px;color:#333;">${safeLabel}${f.required ? ' <span style="color:#e53e3e;">*</span>' : ""}</label>`;
         if (f.type === "textarea") {
-          return `<div style="margin-bottom:16px;">${label}<textarea name="${f.id}" placeholder="${f.placeholder || ""}" ${req} style="width:100%;padding:10px 12px;border:1px solid #ddd;border-radius:8px;font-size:14px;font-family:inherit;min-height:80px;box-sizing:border-box;resize:vertical;"></textarea></div>`;
+          return `<div style="margin-bottom:16px;">${label}<textarea name="${safeId}" placeholder="${safePlaceholder}" ${req} style="width:100%;padding:10px 12px;border:1px solid #ddd;border-radius:8px;font-size:14px;font-family:inherit;min-height:80px;box-sizing:border-box;resize:vertical;"></textarea></div>`;
         }
-        return `<div style="margin-bottom:16px;">${label}<input type="${f.type}" name="${f.id}" placeholder="${f.placeholder || ""}" ${req} style="width:100%;padding:10px 12px;border:1px solid #ddd;border-radius:8px;font-size:14px;font-family:inherit;box-sizing:border-box;" /></div>`;
+        return `<div style="margin-bottom:16px;">${label}<input type="${safeType}" name="${safeId}" placeholder="${safePlaceholder}" ${req} style="width:100%;padding:10px 12px;border:1px solid #ddd;border-radius:8px;font-size:14px;font-family:inherit;box-sizing:border-box;" /></div>`;
       })
       .join("\n");
 
@@ -79,7 +97,7 @@ Deno.serve(async (req) => {
 
     const standaloneWrapper = (inner: string) => `<!DOCTYPE html>
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${form.name}${orgName ? ` — ${orgName}` : ""}</title>
+<title>${escapeHtml(form.name)}${orgName ? ` — ${orgName}` : ""}</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;}
 body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f0ebe4;min-height:100vh;display:flex;align-items:flex-start;justify-content:center;padding:40px 16px;}
@@ -97,8 +115,8 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
 ${headerHtml}
 <div class="card">
 ${logoHtml}
-<h1>${form.name}</h1>
-${form.description ? `<p class="desc">${form.description}</p>` : '<div style="margin-bottom:20px;"></div>'}
+<h1>${escapeHtml(form.name)}</h1>
+${form.description ? `<p class="desc">${escapeHtml(form.description)}</p>` : '<div style="margin-bottom:20px;"></div>'}
 ${inner}
 </div>
 </div>
@@ -114,9 +132,9 @@ ${inner}
 <form id="form" action="${submitUrl}" method="POST">
   <input type="hidden" name="form_id" value="${form.id}" />
   ${fieldInputs}
-  <button type="submit" style="width:100%;padding:12px;background:${brandColor};color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;transition:opacity 0.2s;" onmouseover="this.style.opacity='0.9'" onmouseout="this.style.opacity='1'">${form.submit_button_text}</button>
+  <button type="submit" style="width:100%;padding:12px;background:${brandColor};color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;transition:opacity 0.2s;" onmouseover="this.style.opacity='0.9'" onmouseout="this.style.opacity='1'">${escapeHtml(form.submit_button_text)}</button>
 </form>
-<div id="success"><div class="check">✓</div><h2>Submitted!</h2><p>${form.success_message}</p></div>
+<div id="success"><div class="check">✓</div><h2>Submitted!</h2><p>${escapeHtml(form.success_message)}</p></div>
 <script>
 document.getElementById('form').addEventListener('submit', async function(e) {
   e.preventDefault();
