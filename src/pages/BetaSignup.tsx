@@ -35,8 +35,8 @@ const BetaSignup = () => {
   const [companyName, setCompanyName] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [spotsLeft, setSpotsLeft] = useState<number | null>(null);
-  const [maxSpots, setMaxSpots] = useState<number>(25);
   const [soldOut, setSoldOut] = useState(false);
+  const DISPLAY_MAX = 25; // Always show "out of 25" on the public site
 
   useEffect(() => {
     const fetchSpots = async () => {
@@ -44,12 +44,11 @@ const BetaSignup = () => {
         supabase.from("beta_settings" as any).select("max_testers").limit(1).single(),
         supabase.from("beta_testers" as any).select("id", { count: "exact", head: true }).eq("status", "active"),
       ]);
-      const max = (settings as any)?.max_testers ?? 25;
+      const actualMax = (settings as any)?.max_testers ?? 25;
       const count = (testers as any)?.count ?? 0;
-      const remaining = max - count;
-      setMaxSpots(max);
+      const remaining = DISPLAY_MAX - count;
       setSpotsLeft(remaining > 0 ? remaining : 0);
-      if (remaining <= 0) {
+      if (count >= actualMax) {
         navigate("/beta-full");
         return;
       }
@@ -165,7 +164,7 @@ const BetaSignup = () => {
                   🚀 Limited Beta — {spotsLeft !== null ? `${spotsLeft} spots left` : "Loading…"}
                 </span>
                 <h1 className="text-3xl md:text-4xl lg:text-5xl font-serif font-medium text-primary-foreground leading-tight mb-6">
-                  WANTED: {maxSpots} Planners to Test EventQuo
+                  WANTED: {DISPLAY_MAX} Planners to Test EventQuo
                   <span className="block text-accent mt-2">(Free Access for Life)</span>
                 </h1>
                 <p className="text-lg text-primary-foreground/80 font-sans leading-relaxed">
@@ -184,7 +183,7 @@ const BetaSignup = () => {
                   <div className="flex items-center justify-center gap-2 mb-2">
                     <Clock className="w-4 h-4 text-accent" />
                     <span className="text-sm font-sans font-bold text-accent uppercase tracking-wider">
-                      {`${spotsLeft ?? "…"} of ${maxSpots} Spots Remaining`}
+                      {`${spotsLeft ?? "…"} of ${DISPLAY_MAX} Spots Remaining`}
                     </span>
                   </div>
                   <h2 className="text-xl font-serif font-medium text-foreground">
@@ -402,7 +401,7 @@ const BetaSignup = () => {
             <h2 className="text-2xl font-serif font-medium text-foreground text-center mb-10">How Beta Works</h2>
             <div className="space-y-6">
               {[
-                { step: "1", title: "Claim Your Spot", desc: `Fill out the form above. Only ${maxSpots} spots available.` },
+                { step: "1", title: "Claim Your Spot", desc: `Fill out the form above. Only ${DISPLAY_MAX} spots available.` },
                 { step: "2", title: "Get Full Access", desc: "Enjoy Package Three (our top tier) for 6 months while you test and give feedback." },
                 { step: "3", title: "Submit Bugs & Feedback", desc: "Actively report bugs to maintain your Beta Founder status." },
                 { step: "4", title: "Keep Your Lifetime Perk", desc: "After 6 months, keep Package One free forever — or choose a higher tier at 50% off for life." },
@@ -441,7 +440,7 @@ const BetaSignup = () => {
                 Don't Miss Out — This Offer Won't Come Back
               </h2>
               <p className="text-primary-foreground/70 font-sans mb-6">
-                We only have {maxSpots} spots for Beta Founders. Once they're gone, this lifetime deal closes permanently.
+                We only have {DISPLAY_MAX} spots for Beta Founders. Once they're gone, this lifetime deal closes permanently.
               </p>
             </motion.div>
             <div className="bg-card border border-border rounded-sm p-8 shadow-2xl">
@@ -449,7 +448,7 @@ const BetaSignup = () => {
                 <div className="flex items-center justify-center gap-2 mb-2">
                   <Clock className="w-4 h-4 text-accent" />
                   <span className="text-sm font-sans font-bold text-accent uppercase tracking-wider">
-                    {`${spotsLeft ?? "…"} of ${maxSpots} Spots Remaining`}
+                    {`${spotsLeft ?? "…"} of ${DISPLAY_MAX} Spots Remaining`}
                   </span>
                 </div>
               </div>
