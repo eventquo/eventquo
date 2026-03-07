@@ -72,8 +72,14 @@ const ResponsiveDialogHeader = ({ children, className, ...props }: React.HTMLAtt
   const isMobile = useIsMobile();
   if (isMobile) return <DrawerHeader className={className} {...props}>{children}</DrawerHeader>;
   return (
-    <SheetHeader className={cn("pb-4 mb-4 border-b border-border space-y-0", className)} {...props}>
-      {children}
+    <SheetHeader className={cn("flex-row items-center justify-between pb-4 mb-2 border-b border-border space-y-0 gap-3", className)} {...props}>
+      <div className="flex items-center gap-2.5 min-w-0">
+        {children}
+      </div>
+      <SheetClose className="rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none shrink-0">
+        <X className="h-4 w-4" />
+        <span className="sr-only">Close</span>
+      </SheetClose>
     </SheetHeader>
   );
 };
