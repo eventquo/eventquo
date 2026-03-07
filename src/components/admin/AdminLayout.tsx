@@ -237,7 +237,7 @@ const AdminLayout = () => {
       )}
 
       {/* Main */}
-      <div className="flex-1 flex flex-col h-screen overflow-hidden">
+      <div className="flex-1 flex flex-col h-screen overflow-hidden min-w-0">
         <TrialBanner />
         <button
           onClick={() => setSidebarOpen(true)}

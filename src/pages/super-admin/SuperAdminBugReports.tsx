@@ -280,7 +280,7 @@ const SuperAdminBugReports = () => {
           placeholder="Search reports…"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="w-64 bg-[hsl(220,15%,15%)] border-[hsl(220,15%,25%)] text-white placeholder:text-[hsl(220,10%,40%)]"
+          className="w-full sm:w-64 bg-[hsl(220,15%,15%)] border-[hsl(220,15%,25%)] text-white placeholder:text-[hsl(220,10%,40%)]"
         />
         <select
           value={filterType}
