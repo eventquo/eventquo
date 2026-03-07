@@ -813,7 +813,8 @@ const SuperAdminLeads = () => {
       </div>
       <span className="text-xs text-[hsl(220,10%,40%)] shrink-0 hidden sm:block">{format(new Date(date), "MMM d, yyyy")}</span>
       <ChevronRight className="w-4 h-4 text-[hsl(220,10%,30%)] shrink-0" />
-    </button>
+      </button>
+    </div>
   );
 
   return (
