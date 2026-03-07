@@ -225,9 +225,13 @@ const EventCalendar = ({ events, eventTypes, blockedDates, selectedTypeFilter, o
         </span>
       </div>
 
-      {/* Calendar grid — fills remaining space */}
+      {/* Calendar grid */}
       <div className="flex gap-3 flex-1 min-h-0">
-        {months.map(m => renderMonth(m))}
+        {/* Mobile: only first month; Desktop: all 3 */}
+        <div className="sm:hidden w-full">{renderMonth(months[0])}</div>
+        <div className="hidden sm:contents">
+          {months.map(m => renderMonth(m))}
+        </div>
       </div>
     </div>
   );
