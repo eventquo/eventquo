@@ -207,6 +207,17 @@ const StaffEventDetail = ({ previewMode = false }: StaffEventDetailProps) => {
                     </div>
                   </div>
 
+                  {/* Staff Instructions Note */}
+                  {isAssigned && blockNotes[block.id] && (
+                    <div className="mx-4 mb-3 p-3 bg-accent/10 border border-accent/30 rounded-lg flex items-start gap-2">
+                      <StickyNote className="w-4 h-4 text-accent shrink-0 mt-0.5" />
+                      <div>
+                        <p className="text-[11px] font-semibold uppercase tracking-wider text-accent mb-1">Your Instructions</p>
+                        <p className="text-sm text-foreground whitespace-pre-wrap">{blockNotes[block.id]}</p>
+                      </div>
+                    </div>
+                  )}
+
                   {blockEvents.length > 0 && (
                     <div className="px-4 pb-3 pt-0">
                       <div className="ml-[52px] space-y-1">
