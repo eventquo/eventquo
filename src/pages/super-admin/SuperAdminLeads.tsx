@@ -69,7 +69,7 @@ const SuperAdminLeads = () => {
   const [deletingType, setDeletingType] = useState<"profile" | "client">("profile");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [saTags, setSaTags] = useState<{ id: string; name: string; color: string }[]>([]);
-
+  const [showImport, setShowImport] = useState(false);
   // Edit state
   const [editing, setEditing] = useState(false);
   const [editForm, setEditForm] = useState({ name: "", email: "", first_name: "", last_name: "", phone: "", notes: "" });
