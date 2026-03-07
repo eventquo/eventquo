@@ -113,7 +113,7 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
       const blockIds = blockData.map(bl => bl.id);
       const [{ data: ev }, { data: sa }] = await Promise.all([
         supabase.from("block_events" as any).select("*").in("block_id", blockIds).order("start_time") as any,
-        supabase.from("staff_assignments" as any).select("id, block_id, user_id").in("block_id", blockIds) as any,
+        supabase.from("staff_assignments" as any).select("id, block_id, user_id, note").in("block_id", blockIds) as any,
       ]);
       const evMap: Record<string, BlockEvent[]> = {};
       ((ev as BlockEvent[]) || []).forEach(e => {
