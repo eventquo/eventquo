@@ -428,9 +428,9 @@ const SuperAdminOverview = () => {
       </div>
 
       {/* Bottom row */}
-      <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Top Pages */}
-        <div className="bg-[hsl(220,15%,15%)] border border-[hsl(220,15%,20%)] rounded-lg p-5">
+        <div className="bg-[hsl(220,15%,15%)] border border-[hsl(220,15%,20%)] rounded-lg p-5 overflow-hidden">
           <h3 className="text-xs uppercase tracking-[0.15em] text-[hsl(220,10%,50%)] font-semibold mb-4 flex items-center gap-2">
             <Globe className="w-3.5 h-3.5" style={{ color: cyan }} /> Top Pages
           </h3>
@@ -463,18 +463,18 @@ const SuperAdminOverview = () => {
         </div>
 
         {/* Plan Distribution */}
-        <div className="bg-[hsl(220,15%,15%)] border border-[hsl(220,15%,20%)] rounded-lg p-5">
+        <div className="bg-[hsl(220,15%,15%)] border border-[hsl(220,15%,20%)] rounded-lg p-5 overflow-hidden">
           <h3 className="text-xs uppercase tracking-[0.15em] text-[hsl(220,10%,50%)] font-semibold mb-4 flex items-center gap-2">
             <FileText className="w-3.5 h-3.5" style={{ color: purple }} /> Plan Distribution
           </h3>
           {planDistribution.length === 0 ? (
             <p className="text-[hsl(220,10%,45%)] text-sm">No organizations yet.</p>
           ) : (
-            <div className="flex flex-col sm:flex-row items-center gap-4 sm:gap-6">
-              <div className="w-28 h-28 sm:w-32 sm:h-32 shrink-0">
+            <div className="flex flex-col items-center gap-4">
+              <div className="w-24 h-24 shrink-0">
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
-                    <Pie data={planDistribution} dataKey="value" cx="50%" cy="50%" innerRadius={30} outerRadius={55} paddingAngle={2}>
+                    <Pie data={planDistribution} dataKey="value" cx="50%" cy="50%" innerRadius={24} outerRadius={45} paddingAngle={2}>
                       {planDistribution.map((_, i) => (
                         <Cell key={i} fill={PIE_COLORS[i % PIE_COLORS.length]} />
                       ))}
@@ -482,7 +482,7 @@ const SuperAdminOverview = () => {
                   </PieChart>
                 </ResponsiveContainer>
               </div>
-              <div className="space-y-2 flex-1">
+              <div className="space-y-1.5 w-full">
                 {planDistribution.map((p, i) => (
                   <div key={p.name} className="flex items-center gap-2">
                     <div className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: PIE_COLORS[i % PIE_COLORS.length] }} />
@@ -496,7 +496,7 @@ const SuperAdminOverview = () => {
         </div>
 
         {/* Recent Signups */}
-        <div className="bg-[hsl(220,15%,15%)] border border-[hsl(220,15%,20%)] rounded-lg p-5">
+        <div className="bg-[hsl(220,15%,15%)] border border-[hsl(220,15%,20%)] rounded-lg p-5 overflow-hidden">
           <h3 className="text-xs uppercase tracking-[0.15em] text-[hsl(220,10%,50%)] font-semibold mb-4 flex items-center gap-2">
             <TrendingUp className="w-3.5 h-3.5" style={{ color: green }} /> Recent Signups
           </h3>
@@ -529,7 +529,7 @@ const SuperAdminOverview = () => {
         </div>
 
         {/* Top Referrers */}
-        <div className="bg-[hsl(220,15%,15%)] border border-[hsl(220,15%,20%)] rounded-lg p-5">
+        <div className="bg-[hsl(220,15%,15%)] border border-[hsl(220,15%,20%)] rounded-lg p-5 overflow-hidden">
           <h3 className="text-xs uppercase tracking-[0.15em] text-[hsl(220,10%,50%)] font-semibold mb-4 flex items-center gap-2">
             <ArrowUpRight className="w-3.5 h-3.5" style={{ color: amber }} /> Top Referrers
           </h3>
