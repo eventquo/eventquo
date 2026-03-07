@@ -163,12 +163,11 @@ const BulkEmailDialog = ({
           {/* Body */}
           <div className="space-y-1.5">
             <label className="text-xs font-medium text-muted-foreground">Message</label>
-            <Textarea
+            <RichTextEditor
+              content={body}
+              onChange={setBody}
               placeholder="Compose your email…"
-              value={body}
-              onChange={(e) => setBody(e.target.value)}
-              rows={8}
-              className="resize-none"
+              compact
             />
           </div>
 
