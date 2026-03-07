@@ -340,7 +340,7 @@ const AdminTrips = () => {
         </div>
       )}
 
-      <AddTripDialog open={showAddDialog} onOpenChange={setShowAddDialog} onCreated={fetchAll} />
+      <AddTripDialog open={showAddDialog} onOpenChange={(o) => { setShowAddDialog(o); if (!o) setNewEventDate(undefined); }} initialDate={newEventDate} onCreated={fetchAll} />
       <FilterSidebar
         open={showFilters}
         onOpenChange={setShowFilters}
