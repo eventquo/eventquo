@@ -613,9 +613,6 @@ const AdminTripDetail = () => {
           <Link to={`/admin/events/${tripId}/preview`} className="inline-flex items-center gap-2 h-9 px-3 rounded-md border border-input bg-background text-sm font-medium hover:bg-accent hover:text-accent-foreground transition-colors">
             <Eye className="w-4 h-4" /> Preview as Client
           </Link>
-          <Link to={`/admin/events/${tripId}/staff-preview`} className="inline-flex items-center gap-2 h-9 px-3 rounded-md border border-input bg-background text-sm font-medium hover:bg-accent hover:text-accent-foreground transition-colors">
-            <Eye className="w-4 h-4" /> Preview as Staff
-          </Link>
           <CardVisibilityToggle cards={EVENT_CARDS} hiddenCards={hiddenCards} onToggle={toggleCard} />
         </div>
       </div>

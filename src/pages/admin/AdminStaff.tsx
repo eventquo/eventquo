@@ -222,27 +222,29 @@ const AdminStaff = () => {
             return (
               <div key={member.user_id} className="bg-card border border-border rounded-xl overflow-hidden relative">
                 {/* Staff Header */}
-                <button
-                  onClick={() => toggleExpand(member.user_id)}
-                  className="w-full px-5 py-4 flex items-center gap-4 text-left hover:bg-muted/30 transition-colors"
-                >
-                  <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
-                    <UserPlus className="w-5 h-5 text-primary" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-semibold text-foreground truncate">
-                      {member.name || member.email}
-                    </p>
-                    {member.name && (
-                      <p className="text-xs text-muted-foreground truncate">{member.email}</p>
-                    )}
-                  </div>
-                  <Badge variant="secondary" className="text-[10px] shrink-0">
-                    {memberAssignments.length} assignment{memberAssignments.length !== 1 ? "s" : ""}
-                  </Badge>
-                  <Badge variant="outline" className="text-[10px] shrink-0">
-                    {tripGroups.size} event{tripGroups.size !== 1 ? "s" : ""}
-                  </Badge>
+                <div className="w-full px-5 py-4 flex items-center gap-4">
+                  <button
+                    onClick={() => toggleExpand(member.user_id)}
+                    className="flex items-center gap-4 flex-1 min-w-0 text-left hover:opacity-80 transition-opacity"
+                  >
+                    <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
+                      <UserPlus className="w-5 h-5 text-primary" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-semibold text-foreground truncate">
+                        {member.name || member.email}
+                      </p>
+                      {member.name && (
+                        <p className="text-xs text-muted-foreground truncate">{member.email}</p>
+                      )}
+                    </div>
+                    <Badge variant="secondary" className="text-[10px] shrink-0 hidden sm:inline-flex">
+                      {memberAssignments.length} assignment{memberAssignments.length !== 1 ? "s" : ""}
+                    </Badge>
+                    <Badge variant="outline" className="text-[10px] shrink-0 hidden sm:inline-flex">
+                      {tripGroups.size} event{tripGroups.size !== 1 ? "s" : ""}
+                    </Badge>
+                  </button>
                   <Link
                     to={`/admin/staff/preview?user=${member.user_id}&name=${encodeURIComponent(member.name || member.email)}`}
                     onClick={(e) => e.stopPropagation()}
@@ -251,7 +253,7 @@ const AdminStaff = () => {
                   >
                     <Eye className="w-3.5 h-3.5" /> Preview
                   </Link>
-                </button>
+                </div>
 
                 {/* Expanded view */}
                 {isExpanded && (
