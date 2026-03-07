@@ -67,6 +67,7 @@ interface StaffAssignment {
   id: string;
   block_id: string;
   user_id: string;
+  note: string | null;
 }
 
 const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendors = [] }: Props) => {
