@@ -33,6 +33,7 @@ const sections: SettingsSection[] = [
   { id: "agreements", label: "Agreements", description: "Templates for client contracts & agreements", icon: ScrollText, component: AgreementTemplatesSettings },
   { id: "payment_terms", label: "Payment Terms", description: "Define deposit & balance terms for booking links", icon: CreditCard, component: PaymentTermsSettings },
   { id: "tags", label: "Tags", description: "Create and manage tags for contacts & vendors", icon: Tag, component: TagSettings },
+  { id: "event_types", label: "Event Types", description: "Categories and colors for your events calendar", icon: Palette, component: EventTypeSettings },
 ];
 
 const AdminSettings = () => {
