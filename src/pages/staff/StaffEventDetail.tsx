@@ -240,43 +240,6 @@ const StaffEventDetail = ({ previewMode = false }: StaffEventDetailProps) => {
         )}
       </div>
 
-      {/* Vendor List */}
-      <div className="bg-background border border-border rounded-sm p-6">
-        <h2 className="text-sm font-sans font-semibold tracking-widest uppercase text-foreground flex items-center gap-2 mb-4">
-          <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-accent/10">
-            <Building2 className="w-4 h-4 text-accent" />
-          </span>
-          Vendors
-        </h2>
-
-        {(() => {
-          const vendorIds = new Set<string>();
-          Object.values(events).flat().forEach(ev => {
-            if (ev.vendor_id) vendorIds.add(ev.vendor_id);
-          });
-          const eventVendors = vendors.filter(v => vendorIds.has(v.id));
-
-          if (eventVendors.length === 0) {
-            return <p className="text-sm text-muted-foreground">No vendors assigned yet.</p>;
-          }
-
-          return (
-            <div className="space-y-2">
-              {eventVendors.map((vendor) => (
-                <div key={vendor.id} className="flex items-center gap-3 p-3 rounded-lg bg-muted/40">
-                  <div className="w-8 h-8 rounded-full bg-accent/10 flex items-center justify-center">
-                    <Building2 className="w-4 h-4 text-accent" />
-                  </div>
-                  <div>
-                    <p className="text-sm font-sans font-semibold text-foreground">{vendor.name}</p>
-                    {vendor.category && <p className="text-xs text-muted-foreground">{vendor.category}</p>}
-                  </div>
-                </div>
-              ))}
-            </div>
-          );
-        })()}
-      </div>
     </>
   );
 };
