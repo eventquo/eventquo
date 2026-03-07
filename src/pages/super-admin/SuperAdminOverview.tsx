@@ -474,7 +474,7 @@ const SuperAdminOverview = () => {
               <div className="w-24 h-24 shrink-0">
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
-                    <Pie data={planDistribution} dataKey="value" cx="50%" cy="50%" innerRadius={30} outerRadius={55} paddingAngle={2}>
+                    <Pie data={planDistribution} dataKey="value" cx="50%" cy="50%" innerRadius={24} outerRadius={45} paddingAngle={2}>
                       {planDistribution.map((_, i) => (
                         <Cell key={i} fill={PIE_COLORS[i % PIE_COLORS.length]} />
                       ))}
