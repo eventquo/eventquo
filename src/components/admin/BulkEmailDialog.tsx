@@ -61,16 +61,24 @@ const BulkEmailDialog = ({
 
   const emails = selectedEmails.filter(Boolean);
 
+  /** Strip HTML to plain text for mailto */
+  const htmlToPlain = (html: string) => {
+    const div = document.createElement("div");
+    div.innerHTML = html;
+    return div.textContent || div.innerText || "";
+  };
+
   const handleSend = async () => {
     if (!body.trim()) return;
     setSending(true);
 
-    // Open mailto with BCC
-    const mailto = `mailto:?bcc=${emails.map(e => encodeURIComponent(e)).join(",")}&subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    // mailto only supports plain text
+    const plainBody = htmlToPlain(body);
+    const mailto = `mailto:?bcc=${emails.map(e => encodeURIComponent(e)).join(",")}&subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(plainBody)}`;
     window.open(mailto, "_blank");
 
-    // Log as note on every selected contact
-    const noteContent = `${subject ? `Subject: ${subject}\n\n` : ""}${body}`;
+    // Log rich HTML as note on every selected contact
+    const noteContent = `${subject ? `Subject: ${subject}\n\n` : ""}${htmlToPlain(body)}`;
     const inserts = selectedIds.map(clientId => ({
       client_id: clientId,
       user_id: userId,
