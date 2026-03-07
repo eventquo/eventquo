@@ -22,7 +22,7 @@ interface Props {
   onCreated: () => void;
 }
 
-const AddTripDialog = ({ open, onOpenChange, clientId, onCreated }: Props) => {
+const AddTripDialog = ({ open, onOpenChange, clientId, initialDate, onCreated }: Props) => {
   const [form, setForm] = useState({ name: "", destination: "", start_date: "", end_date: "", package_type: "" });
   const [isMultiDay, setIsMultiDay] = useState(false);
   const [saving, setSaving] = useState(false);
