@@ -45,6 +45,13 @@ interface Trip {
   client_id: string;
   budget: number | null;
   cover_photo_url?: string | null;
+  event_type_id?: string | null;
+}
+
+interface EventTypeOption {
+  id: string;
+  name: string;
+  color: string;
 }
 
 
