@@ -386,9 +386,12 @@ const AdminTripDetail = () => {
   // --- Trip edit ---
   const openEditTrip = async () => {
     if (!trip) return;
-    // Fetch all clients for the selector
-    const { data: cl } = await supabase.from("clients").select("id, first_name, last_name").order("first_name");
+    const [{ data: cl }, { data: et }] = await Promise.all([
+      supabase.from("clients").select("id, first_name, last_name").order("first_name"),
+      supabase.from("event_types" as any).select("id, name, color").order("sort_order") as any,
+    ]);
     setAllClients((cl as any[]) || []);
+    setEventTypes((et as EventTypeOption[]) || []);
     setTripForm({
       name: trip.name,
       destination: trip.destination || "",
@@ -398,8 +401,8 @@ const AdminTripDetail = () => {
       notes: trip.notes || "",
       budget: trip.budget?.toString() || "",
       client_id: trip.client_id,
+      event_type_id: trip.event_type_id || "",
     });
-    // Determine if multi-day based on existing dates
     const isMulti = !!(trip.start_date && trip.end_date && trip.start_date !== trip.end_date);
     setIsMultiDay(isMulti);
     setShowEditTrip(true);
