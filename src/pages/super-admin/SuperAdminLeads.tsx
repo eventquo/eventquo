@@ -860,6 +860,15 @@ const SuperAdminLeads = () => {
         />
       </div>
 
+      <div className="flex items-center gap-3 mb-4">
+        <button
+          onClick={toggleSelectAll}
+          className="text-xs font-semibold uppercase tracking-wider text-[hsl(210,100%,55%)] hover:text-[hsl(210,100%,65%)] transition-colors"
+        >
+          {allSelected ? "Deselect All" : "Select All"}
+        </button>
+      </div>
+
       {loading ? (
         <p className="text-[hsl(220,10%,50%)]">Loading…</p>
       ) : (
