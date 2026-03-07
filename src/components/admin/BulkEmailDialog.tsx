@@ -115,9 +115,9 @@ const BulkEmailDialog = ({
           Compose a mass email to selected contacts
         </ResponsiveDialogDescription>
 
-        <div className="space-y-4 py-4">
+        <div className="flex flex-col flex-1 min-h-0 py-4 gap-4">
           {/* Recipient count */}
-          <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-muted/50 border border-border">
+          <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-muted/50 border border-border shrink-0">
             <Mail className="w-4 h-4 text-muted-foreground shrink-0" />
             <span className="text-sm text-muted-foreground">
               <span className="font-medium text-foreground">{emails.length}</span> recipients in BCC
@@ -125,7 +125,7 @@ const BulkEmailDialog = ({
           </div>
 
           {/* Subject */}
-          <div className="space-y-1.5">
+          <div className="space-y-1.5 shrink-0">
             <label className="text-xs font-medium text-muted-foreground">Subject</label>
             <Input
               placeholder="Email subject…"
@@ -136,7 +136,7 @@ const BulkEmailDialog = ({
 
           {/* Template selector */}
           {templates.length > 0 && (
-            <div>
+            <div className="shrink-0">
               <button
                 onClick={() => setShowTemplates(!showTemplates)}
                 className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1.5 transition-colors"
@@ -160,37 +160,39 @@ const BulkEmailDialog = ({
             </div>
           )}
 
-          {/* Body */}
-          <div className="space-y-1.5">
-            <label className="text-xs font-medium text-muted-foreground">Message</label>
-            <RichTextEditor
-              content={body}
-              onChange={setBody}
-              placeholder="Compose your email…"
-              compact
-            />
+          {/* Body — fills remaining space */}
+          <div className="flex flex-col flex-1 min-h-0 space-y-1.5">
+            <label className="text-xs font-medium text-muted-foreground shrink-0">Message</label>
+            <div className="flex-1 min-h-0 [&_.border]:h-full [&_.border]:flex [&_.border]:flex-col [&_.ProseMirror]:flex-1">
+              <RichTextEditor
+                content={body}
+                onChange={setBody}
+                placeholder="Compose your email…"
+                compact
+              />
+            </div>
           </div>
 
-          {/* Info note */}
-          <p className="text-[11px] text-muted-foreground flex items-center gap-1.5">
-            <FileText className="w-3 h-3 shrink-0" />
-            This message will be logged as a note on each selected contact's timeline.
-          </p>
-
-          {/* Actions */}
-          <div className="flex gap-3 justify-end pt-2">
-            <Button variant="outline" size="sm" onClick={() => onOpenChange(false)}>
-              Cancel
-            </Button>
-            <Button
-              size="sm"
-              onClick={handleSend}
-              disabled={sending || !body.trim() || emails.length === 0}
-              className="gap-1.5"
-            >
-              {sending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
-              Open in Email & Log Notes
-            </Button>
+          {/* Footer — always visible */}
+          <div className="shrink-0 space-y-3 pt-2 border-t border-border">
+            <p className="text-[11px] text-muted-foreground flex items-center gap-1.5">
+              <FileText className="w-3 h-3 shrink-0" />
+              This message will be logged as a note on each selected contact's timeline.
+            </p>
+            <div className="flex gap-3 justify-end">
+              <Button variant="outline" size="sm" onClick={() => onOpenChange(false)}>
+                Cancel
+              </Button>
+              <Button
+                size="sm"
+                onClick={handleSend}
+                disabled={sending || !body.trim() || emails.length === 0}
+                className="gap-1.5"
+              >
+                {sending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
+                Open in Email & Log Notes
+              </Button>
+            </div>
           </div>
         </div>
       </ResponsiveDialogContent>
