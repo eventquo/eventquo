@@ -107,6 +107,9 @@ const AdminClientDetail = () => {
   interface MsgTemplate { id: string; name: string; body: string; }
   const [msgTemplates, setMsgTemplates] = useState<MsgTemplate[]>([]);
   const [showTemplates, setShowTemplates] = useState(false);
+  const [saveTemplateName, setSaveTemplateName] = useState("");
+  const [savingTemplate, setSavingTemplate] = useState(false);
+  const [showSaveTemplate, setShowSaveTemplate] = useState(false);
 
   // Stripe card on file
   const [hasStripeKey, setHasStripeKey] = useState(false);
