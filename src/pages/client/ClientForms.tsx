@@ -161,7 +161,7 @@ const ClientForms = () => {
 
   const handlePrint = () => {
     if (!printRef.current || !formData) return;
-    const fields: FormField[] = formData.fields || [];
+    const fields = getFieldsFromRaw(formData.fields);
     const printWindow = window.open("", "_blank");
     if (!printWindow) return;
 
@@ -185,7 +185,6 @@ table{width:100%;border-collapse:collapse;font-size:14px;}
 
   const pending = forms.filter((f) => !f.submitted);
   const completed = forms.filter((f) => f.submitted);
-  const fields: FormField[] = formData?.fields || [];
 
   return (
     <div className="max-w-4xl">
