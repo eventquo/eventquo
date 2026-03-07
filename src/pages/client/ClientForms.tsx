@@ -302,13 +302,8 @@ table{width:100%;border-collapse:collapse;font-size:14px;}
                     : ""}
                 </ResponsiveDialogDescription>
               </ResponsiveDialogHeader>
-              <div ref={printRef} className="space-y-3 mt-2">
-                {fields.map((f) => (
-                  <div key={f.id} className="border border-border rounded-sm p-3">
-                    <p className="text-[10px] font-sans font-semibold tracking-widest uppercase text-muted-foreground mb-1">{f.label}</p>
-                    <p className="text-sm text-foreground whitespace-pre-wrap">{values[f.id] || <span className="text-muted-foreground italic">—</span>}</p>
-                  </div>
-                ))}
+              <div ref={printRef} className="mt-2">
+                <FormRenderer rawFields={formData.fields} values={values} onChange={setValues} readOnly />
               </div>
               <div className="flex gap-2 mt-4">
                 <Button variant="outline" size="sm" onClick={handlePrint} className="gap-1.5">
