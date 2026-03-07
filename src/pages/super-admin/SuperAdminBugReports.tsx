@@ -252,21 +252,21 @@ const SuperAdminBugReports = () => {
 
       {/* Top submitters */}
       {topSubmitters.length > 0 && (
-        <div className="bg-[hsl(220,15%,15%)] border border-[hsl(220,15%,22%)] rounded p-4">
+        <div className="bg-[hsl(220,15%,15%)] border border-[hsl(220,15%,22%)] rounded p-4 overflow-hidden">
           <h3 className="text-xs text-[hsl(220,10%,50%)] font-sans uppercase tracking-wider mb-3">Top Submitters</h3>
           <div className="space-y-2">
             {topSubmitters.map((s, i) => (
-              <div key={s.email} className="flex items-center justify-between text-sm">
-                <div className="flex items-center gap-2">
-                  <span className="w-6 h-6 rounded-full bg-[hsl(210,100%,55%,0.15)] flex items-center justify-center text-[hsl(210,100%,65%)] text-xs font-semibold">
+              <div key={s.email} className="flex items-center justify-between gap-2 text-sm min-w-0">
+                <div className="flex items-center gap-2 min-w-0 flex-1">
+                  <span className="w-6 h-6 rounded-full bg-[hsl(210,100%,55%,0.15)] flex items-center justify-center text-[hsl(210,100%,65%)] text-xs font-semibold shrink-0">
                     {i + 1}
                   </span>
-                  <span className="text-white">{s.name}</span>
-                  <span className="text-[hsl(220,10%,40%)] text-xs">{s.email}</span>
+                  <span className="text-white truncate">{s.name}</span>
+                  <span className="text-[hsl(220,10%,40%)] text-xs truncate hidden sm:inline">{s.email}</span>
                 </div>
-                <div className="flex items-center gap-3 text-xs">
+                <div className="flex items-center gap-2 text-xs shrink-0">
                   <span className="text-red-400">{s.bugs} bugs</span>
-                  <span className="text-blue-400">{s.features} features</span>
+                  <span className="text-blue-400">{s.features} feat</span>
                 </div>
               </div>
             ))}
