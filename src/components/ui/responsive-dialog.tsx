@@ -1,6 +1,7 @@
 import * as React from "react";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
+import { X } from "lucide-react";
 import {
   DialogClose,
   DialogDescription,
