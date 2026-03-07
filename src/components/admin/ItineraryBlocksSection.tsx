@@ -380,11 +380,24 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
                       {/* Staff assignments row */}
                       <div className="flex items-center gap-1.5 mt-1 flex-wrap">
                         {blockStaff.map((sa) => (
-                          <span key={sa.id} className="inline-flex items-center gap-1 text-[10px] font-medium text-primary bg-primary/10 px-1.5 py-0.5 rounded-full">
-                            <UserPlus className="w-2.5 h-2.5" />
-                            {getStaffName(sa.user_id)}
-                            <button onClick={() => unassignStaff(sa.id)} className="hover:text-destructive ml-0.5"><X className="w-2.5 h-2.5" /></button>
-                          </span>
+                          <div key={sa.id} className="flex items-center gap-1">
+                            <span className="inline-flex items-center gap-1 text-[10px] font-medium text-primary bg-primary/10 px-1.5 py-0.5 rounded-full">
+                              <UserPlus className="w-2.5 h-2.5" />
+                              {getStaffName(sa.user_id)}
+                              <button onClick={() => unassignStaff(sa.id)} className="hover:text-destructive ml-0.5"><X className="w-2.5 h-2.5" /></button>
+                            </span>
+                            <Popover>
+                              <PopoverTrigger asChild>
+                                <button className={`p-0.5 rounded transition-colors ${sa.note ? "text-accent" : "text-muted-foreground/40 hover:text-muted-foreground"}`} title={sa.note ? "Edit note" : "Add note"}>
+                                  <StickyNote className="w-3 h-3" />
+                                </button>
+                              </PopoverTrigger>
+                              <PopoverContent className="w-64 p-3" align="start">
+                                <p className="text-xs font-semibold text-foreground mb-2">Staff Instructions</p>
+                                <StaffNoteEditor assignmentId={sa.id} initialNote={sa.note || ""} onSave={updateStaffNote} />
+                              </PopoverContent>
+                            </Popover>
+                          </div>
                         ))}
                         {staffUsers.length > 0 && unassignedStaff.length > 0 && (
                           <Popover>
