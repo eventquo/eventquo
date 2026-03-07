@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useParams, useSearchParams, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Helmet } from "react-helmet-async";
-import { ArrowLeft, MapPin, Calendar, Clock, User, Building2, Loader2 } from "lucide-react";
+import { ArrowLeft, MapPin, Calendar, Clock, User, Loader2, StickyNote } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 
 interface Trip {
@@ -54,6 +54,7 @@ const StaffEventDetail = ({ previewMode = false }: StaffEventDetailProps) => {
   const [events, setEvents] = useState<Record<string, BlockEvent[]>>({});
   const [vendors, setVendors] = useState<Vendor[]>([]);
   const [assignedBlockIds, setAssignedBlockIds] = useState<Set<string>>(new Set());
+  const [blockNotes, setBlockNotes] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -70,20 +71,24 @@ const StaffEventDetail = ({ previewMode = false }: StaffEventDetailProps) => {
       setVendors((v as Vendor[]) || []);
 
       if (previewMode && previewUserId) {
-        // In preview mode, fetch assignments for the specific staff user
         const { data: assignments } = await (supabase
           .from("staff_assignments" as any)
-          .select("block_id")
+          .select("block_id, note")
           .eq("user_id", previewUserId) as any);
         const staffBlockIds = new Set<string>((assignments || []).map((a: any) => a.block_id));
         setAssignedBlockIds(staffBlockIds);
+        const notes: Record<string, string> = {};
+        (assignments || []).forEach((a: any) => { if (a.note) notes[a.block_id] = a.note; });
+        setBlockNotes(notes);
       } else if (!previewMode) {
-        // Get my assignments
         const { data: assignments } = await (supabase
           .from("staff_assignments" as any)
-          .select("block_id") as any);
+          .select("block_id, note") as any);
         const myBlockIds = new Set<string>((assignments || []).map((a: any) => a.block_id));
         setAssignedBlockIds(myBlockIds);
+        const notes: Record<string, string> = {};
+        (assignments || []).forEach((a: any) => { if (a.note) notes[a.block_id] = a.note; });
+        setBlockNotes(notes);
       }
 
       // Fetch block events
@@ -201,6 +206,17 @@ const StaffEventDetail = ({ previewMode = false }: StaffEventDetailProps) => {
                       )}
                     </div>
                   </div>
+
+                  {/* Staff Instructions Note */}
+                  {isAssigned && blockNotes[block.id] && (
+                    <div className="mx-4 mb-3 p-3 bg-accent/10 border border-accent/30 rounded-lg flex items-start gap-2">
+                      <StickyNote className="w-4 h-4 text-accent shrink-0 mt-0.5" />
+                      <div>
+                        <p className="text-[11px] font-semibold uppercase tracking-wider text-accent mb-1">Your Instructions</p>
+                        <p className="text-sm text-foreground whitespace-pre-wrap">{blockNotes[block.id]}</p>
+                      </div>
+                    </div>
+                  )}
 
                   {blockEvents.length > 0 && (
                     <div className="px-4 pb-3 pt-0">

@@ -1,0 +1,1 @@
+ALTER TABLE public.staff_assignments ADD COLUMN note text DEFAULT null;

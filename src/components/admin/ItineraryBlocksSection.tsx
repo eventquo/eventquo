@@ -5,7 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ResponsiveDialog as Dialog, ResponsiveDialogContent as DialogContent, ResponsiveDialogHeader as DialogHeader, ResponsiveDialogTitle as DialogTitle } from "@/components/ui/responsive-dialog";
-import { Plus, Clock, MapPin, Trash2, Pencil, ChevronDown, ChevronUp, User, UserPlus, X } from "lucide-react";
+import { Plus, Clock, MapPin, Trash2, Pencil, ChevronDown, ChevronUp, User, UserPlus, X, StickyNote } from "lucide-react";
+import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -66,7 +67,18 @@ interface StaffAssignment {
   id: string;
   block_id: string;
   user_id: string;
+  note: string | null;
 }
+
+const StaffNoteEditor = ({ assignmentId, initialNote, onSave }: { assignmentId: string; initialNote: string; onSave: (id: string, note: string) => void }) => {
+  const [note, setNote] = useState(initialNote);
+  return (
+    <div className="space-y-2">
+      <Textarea value={note} onChange={(e) => setNote(e.target.value)} placeholder="Add instructions for this staff member…" className="text-xs min-h-[60px]" />
+      <Button size="sm" className="w-full" onClick={() => onSave(assignmentId, note)}>Save Note</Button>
+    </div>
+  );
+};
 
 const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendors = [] }: Props) => {
   const { user } = useAuth();
@@ -111,7 +123,7 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
       const blockIds = blockData.map(bl => bl.id);
       const [{ data: ev }, { data: sa }] = await Promise.all([
         supabase.from("block_events" as any).select("*").in("block_id", blockIds).order("start_time") as any,
-        supabase.from("staff_assignments" as any).select("id, block_id, user_id").in("block_id", blockIds) as any,
+        supabase.from("staff_assignments" as any).select("id, block_id, user_id, note").in("block_id", blockIds) as any,
       ]);
       const evMap: Record<string, BlockEvent[]> = {};
       ((ev as BlockEvent[]) || []).forEach(e => {
@@ -293,6 +305,12 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
     fetchAll();
   };
 
+  const updateStaffNote = async (assignmentId: string, note: string) => {
+    await (supabase.from("staff_assignments" as any) as any).update({ note: note || null }).eq("id", assignmentId);
+    toast.success("Note saved");
+    fetchAll();
+  };
+
   const getBlockAssignments = (blockId: string) =>
     staffAssignments.filter(sa => sa.block_id === blockId);
 
@@ -372,11 +390,24 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
                       {/* Staff assignments row */}
                       <div className="flex items-center gap-1.5 mt-1 flex-wrap">
                         {blockStaff.map((sa) => (
-                          <span key={sa.id} className="inline-flex items-center gap-1 text-[10px] font-medium text-primary bg-primary/10 px-1.5 py-0.5 rounded-full">
-                            <UserPlus className="w-2.5 h-2.5" />
-                            {getStaffName(sa.user_id)}
-                            <button onClick={() => unassignStaff(sa.id)} className="hover:text-destructive ml-0.5"><X className="w-2.5 h-2.5" /></button>
-                          </span>
+                          <div key={sa.id} className="flex items-center gap-1">
+                            <span className="inline-flex items-center gap-1 text-[10px] font-medium text-primary bg-primary/10 px-1.5 py-0.5 rounded-full">
+                              <UserPlus className="w-2.5 h-2.5" />
+                              {getStaffName(sa.user_id)}
+                              <button onClick={() => unassignStaff(sa.id)} className="hover:text-destructive ml-0.5"><X className="w-2.5 h-2.5" /></button>
+                            </span>
+                            <Popover>
+                              <PopoverTrigger asChild>
+                                <button className={`p-0.5 rounded transition-colors ${sa.note ? "text-accent" : "text-muted-foreground/40 hover:text-muted-foreground"}`} title={sa.note ? "Edit note" : "Add note"}>
+                                  <StickyNote className="w-3 h-3" />
+                                </button>
+                              </PopoverTrigger>
+                              <PopoverContent className="w-64 p-3" align="start">
+                                <p className="text-xs font-semibold text-foreground mb-2">Staff Instructions</p>
+                                <StaffNoteEditor assignmentId={sa.id} initialNote={sa.note || ""} onSave={updateStaffNote} />
+                              </PopoverContent>
+                            </Popover>
+                          </div>
                         ))}
                         {staffUsers.length > 0 && unassignedStaff.length > 0 && (
                           <Popover>
