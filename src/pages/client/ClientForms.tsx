@@ -11,18 +11,8 @@ import {
   ResponsiveDialogDescription,
 } from "@/components/ui/responsive-dialog";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
-
-interface FormField {
-  id: string;
-  label: string;
-  type: string;
-  placeholder?: string;
-  required?: boolean;
-}
+import FormRenderer, { getFieldsFromRaw } from "@/components/FormRenderer";
 
 interface FormWithTrip {
   formId: string;
@@ -171,7 +161,7 @@ const ClientForms = () => {
 
   const handlePrint = () => {
     if (!printRef.current || !formData) return;
-    const fields: FormField[] = formData.fields || [];
+    const fields = getFieldsFromRaw(formData.fields);
     const printWindow = window.open("", "_blank");
     if (!printWindow) return;
 
@@ -195,7 +185,6 @@ table{width:100%;border-collapse:collapse;font-size:14px;}
 
   const pending = forms.filter((f) => !f.submitted);
   const completed = forms.filter((f) => f.submitted);
-  const fields: FormField[] = formData?.fields || [];
 
   return (
     <div className="max-w-4xl">
@@ -313,13 +302,8 @@ table{width:100%;border-collapse:collapse;font-size:14px;}
                     : ""}
                 </ResponsiveDialogDescription>
               </ResponsiveDialogHeader>
-              <div ref={printRef} className="space-y-3 mt-2">
-                {fields.map((f) => (
-                  <div key={f.id} className="border border-border rounded-sm p-3">
-                    <p className="text-[10px] font-sans font-semibold tracking-widest uppercase text-muted-foreground mb-1">{f.label}</p>
-                    <p className="text-sm text-foreground whitespace-pre-wrap">{values[f.id] || <span className="text-muted-foreground italic">—</span>}</p>
-                  </div>
-                ))}
+              <div ref={printRef} className="mt-2">
+                <FormRenderer rawFields={formData.fields} values={values} onChange={setValues} readOnly />
               </div>
               <div className="flex gap-2 mt-4">
                 <Button variant="outline" size="sm" onClick={handlePrint} className="gap-1.5">
@@ -341,31 +325,7 @@ table{width:100%;border-collapse:collapse;font-size:14px;}
                 )}
               </ResponsiveDialogHeader>
               <form onSubmit={handleSubmit} className="space-y-4 mt-2">
-                {fields.map((f) => (
-                  <div key={f.id} className="space-y-1.5">
-                    <Label htmlFor={f.id}>
-                      {f.label}{f.required && <span className="text-destructive"> *</span>}
-                    </Label>
-                    {f.type === "textarea" ? (
-                      <Textarea
-                        id={f.id}
-                        placeholder={f.placeholder || ""}
-                        required={f.required}
-                        value={values[f.id] || ""}
-                        onChange={(e) => setValues({ ...values, [f.id]: e.target.value })}
-                      />
-                    ) : (
-                      <Input
-                        id={f.id}
-                        type={f.type}
-                        placeholder={f.placeholder || ""}
-                        required={f.required}
-                        value={values[f.id] || ""}
-                        onChange={(e) => setValues({ ...values, [f.id]: e.target.value })}
-                      />
-                    )}
-                  </div>
-                ))}
+                <FormRenderer rawFields={formData.fields} values={values} onChange={setValues} brandColor={formData.brand_color} />
                 <Button
                   type="submit"
                   disabled={submitting}

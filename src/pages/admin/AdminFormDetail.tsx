@@ -3,25 +3,30 @@ import { useParams, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ArrowLeft, Plus, Trash2, GripVertical, Save, Loader2, Code, Copy, Check, Eye, Link2, Globe, FolderOpen, ChevronDown, ChevronUp, Printer, User } from "lucide-react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import {
+  ArrowLeft, Plus, Trash2, Save, Loader2, Code, Copy, Check, Eye, Link2,
+  Globe, FolderOpen, ChevronDown, ChevronUp, Printer, User, Settings,
+  GripVertical, Columns2, Columns3, Type, AlignLeft, Minus, EyeOff
+} from "lucide-react";
 import { format } from "date-fns";
 import { toast } from "sonner";
-
-interface FormField {
-  id: string;
-  label: string;
-  type: string;
-  required: boolean;
-  placeholder: string;
-}
+import {
+  FormSchema, FormRow, FormField, FormSettings,
+  isLegacySchema, migrateToV2, createRow, createField,
+  FIELD_TYPES, isStaticField, getInputFields, getAllFields, isFieldVisible,
+  FieldType, VisibilityRule, VisibilityCondition,
+} from "@/lib/form-types";
 
 interface FormData {
   id: string;
   name: string;
   description: string | null;
-  fields: FormField[];
+  fields: any; // raw from DB — could be legacy or v2
   submit_button_text: string;
   success_message: string;
   brand_color: string;
@@ -29,19 +34,10 @@ interface FormData {
   form_type: string;
 }
 
-const FIELD_TYPES = [
-  { value: "text", label: "Text" },
-  { value: "email", label: "Email" },
-  { value: "tel", label: "Phone" },
-  { value: "textarea", label: "Text Area" },
-  { value: "number", label: "Number" },
-  { value: "date", label: "Date" },
-  { value: "select", label: "Dropdown" },
-];
-
 const AdminFormDetail = () => {
   const { formId } = useParams();
   const [form, setForm] = useState<FormData | null>(null);
+  const [schema, setSchema] = useState<FormSchema | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [showEmbed, setShowEmbed] = useState(false);
@@ -49,6 +45,8 @@ const AdminFormDetail = () => {
   const [showPreview, setShowPreview] = useState(false);
   const [showLink, setShowLink] = useState(false);
   const [linkCopied, setLinkCopied] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
+  const [activeFieldId, setActiveFieldId] = useState<string | null>(null);
 
   const [submissionCount, setSubmissionCount] = useState(0);
   const [submissions, setSubmissions] = useState<any[]>([]);
@@ -63,27 +61,36 @@ const AdminFormDetail = () => {
         .order("created_at", { ascending: false }),
     ]);
     if (data) {
-      setForm({
+      const fd = {
         ...data,
-        fields: Array.isArray(data.fields) ? data.fields : [],
+        fields: data.fields,
         form_type: data.form_type || "external",
-      } as FormData);
+      } as FormData;
+      setForm(fd);
+
+      // Parse schema
+      if (isLegacySchema(fd.fields)) {
+        setSchema(migrateToV2(fd.fields));
+      } else if (fd.fields?.version === 2) {
+        setSchema(fd.fields as FormSchema);
+      } else {
+        setSchema(migrateToV2([]));
+      }
     }
-    const subsList = subs || [];
-    setSubmissions(subsList);
-    setSubmissionCount(subsList.length);
+    setSubmissions(subs || []);
+    setSubmissionCount((subs || []).length);
     setLoading(false);
   };
 
   useEffect(() => { fetchForm(); }, [formId]);
 
   const save = async () => {
-    if (!form) return;
+    if (!form || !schema) return;
     setSaving(true);
     await (supabase.from("forms" as any) as any).update({
       name: form.name,
       description: form.description,
-      fields: form.fields,
+      fields: schema,
       submit_button_text: form.submit_button_text,
       success_message: form.success_message,
       brand_color: form.brand_color,
@@ -94,72 +101,117 @@ const AdminFormDetail = () => {
     toast.success("Form saved");
   };
 
-  const addField = () => {
-    if (!form) return;
-    setForm({
-      ...form,
-      fields: [...form.fields, {
-        id: crypto.randomUUID(),
-        label: "New Field",
-        type: "text",
-        required: false,
-        placeholder: "",
-      }],
+  // ─── Row operations ───
+  const addRow = (columns: number) => {
+    if (!schema) return;
+    setSchema({ ...schema, rows: [...schema.rows, createRow(columns)] });
+  };
+
+  const removeRow = (rowId: string) => {
+    if (!schema) return;
+    setSchema({ ...schema, rows: schema.rows.filter((r) => r.id !== rowId) });
+  };
+
+  const moveRow = (index: number, dir: -1 | 1) => {
+    if (!schema) return;
+    const rows = [...schema.rows];
+    const target = index + dir;
+    if (target < 0 || target >= rows.length) return;
+    [rows[index], rows[target]] = [rows[target], rows[index]];
+    setSchema({ ...schema, rows });
+  };
+
+  const setRowColumns = (rowId: string, columns: number) => {
+    if (!schema) return;
+    setSchema({
+      ...schema,
+      rows: schema.rows.map((r) => {
+        if (r.id !== rowId) return r;
+        const fields = [...r.fields];
+        // Trim or pad fields to match columns
+        while (fields.length > columns) fields.pop();
+        while (fields.length < columns) fields.push(createField("text"));
+        return { ...r, columns, fields };
+      }),
     });
   };
 
-  const updateField = (id: string, updates: Partial<FormField>) => {
-    if (!form) return;
-    setForm({
-      ...form,
-      fields: form.fields.map(f => f.id === id ? { ...f, ...updates } : f),
+  // ─── Field operations ───
+  const updateField = (rowId: string, fieldIndex: number, updates: Partial<FormField>) => {
+    if (!schema) return;
+    setSchema({
+      ...schema,
+      rows: schema.rows.map((r) => {
+        if (r.id !== rowId) return r;
+        const fields = [...r.fields];
+        fields[fieldIndex] = { ...fields[fieldIndex], ...updates };
+        return { ...r, fields };
+      }),
     });
   };
 
-  const removeField = (id: string) => {
-    if (!form) return;
-    setForm({ ...form, fields: form.fields.filter(f => f.id !== id) });
+  const addFieldToRow = (rowId: string, type: FieldType = "text") => {
+    if (!schema) return;
+    setSchema({
+      ...schema,
+      rows: schema.rows.map((r) => {
+        if (r.id !== rowId || r.fields.length >= r.columns) return r;
+        return { ...r, fields: [...r.fields, createField(type)] };
+      }),
+    });
   };
 
-  const moveField = (index: number, direction: -1 | 1) => {
-    if (!form) return;
-    const newFields = [...form.fields];
-    const target = index + direction;
-    if (target < 0 || target >= newFields.length) return;
-    [newFields[index], newFields[target]] = [newFields[target], newFields[index]];
-    setForm({ ...form, fields: newFields });
+  const removeFieldFromRow = (rowId: string, fieldIndex: number) => {
+    if (!schema) return;
+    setSchema({
+      ...schema,
+      rows: schema.rows.map((r) => {
+        if (r.id !== rowId) return r;
+        const fields = r.fields.filter((_, i) => i !== fieldIndex);
+        return { ...r, fields };
+      }),
+    });
   };
 
+  const addStaticRow = (type: FieldType) => {
+    if (!schema) return;
+    const row: FormRow = {
+      id: crypto.randomUUID(),
+      columns: 1,
+      fields: [createField(type)],
+    };
+    setSchema({ ...schema, rows: [...schema.rows, row] });
+  };
+
+  // ─── Settings ───
+  const updateSettings = (updates: Partial<FormSettings>) => {
+    if (!schema) return;
+    setSchema({ ...schema, settings: { ...schema.settings, ...updates } });
+  };
+
+  // ─── Helpers ───
+  const allFields = schema ? getAllFields(schema) : [];
+  const inputFields = schema ? getInputFields(schema) : [];
   const isExternal = form?.form_type === "external";
   const formUrl = form ? `${window.location.origin}/forms/${form.id}` : "";
   const embedFormUrl = form ? `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/submit-form?form_id=${form.id}&embed=1` : "";
   const embedCode = form ? `<iframe src="${embedFormUrl}" style="width:100%;min-height:500px;border:none;" title="${form.name}"></iframe>` : "";
 
-  const copyEmbed = () => {
-    navigator.clipboard.writeText(embedCode);
-    setCopied(true);
-    toast.success("Embed code copied");
-    setTimeout(() => setCopied(false), 2000);
-  };
-
-  const copyLink = () => {
-    navigator.clipboard.writeText(formUrl);
-    setLinkCopied(true);
-    toast.success("Form link copied");
-    setTimeout(() => setLinkCopied(false), 2000);
-  };
+  const copyEmbed = () => { navigator.clipboard.writeText(embedCode); setCopied(true); toast.success("Embed code copied"); setTimeout(() => setCopied(false), 2000); };
+  const copyLink = () => { navigator.clipboard.writeText(formUrl); setLinkCopied(true); toast.success("Form link copied"); setTimeout(() => setLinkCopied(false), 2000); };
 
   if (loading) return <div className="flex justify-center py-12"><Loader2 className="w-5 h-5 animate-spin text-muted-foreground" /></div>;
-  if (!form) return <p className="text-muted-foreground">Form not found.</p>;
+  if (!form || !schema) return <p className="text-muted-foreground">Form not found.</p>;
 
   const inputClass = "w-full px-3 py-2 border border-border rounded-sm text-sm font-sans bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-accent";
 
   return (
-    <div className="max-w-3xl">
+    <div className="max-w-4xl">
       <Link to="/admin/forms" className="text-sm text-muted-foreground hover:text-foreground flex items-center gap-1 mb-4">
         <ArrowLeft className="w-4 h-4" /> Back to Forms
       </Link>
 
+      {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
         <div className="flex-1">
           <div className="flex items-center gap-2 mb-1">
@@ -167,21 +219,14 @@ const AdminFormDetail = () => {
               {isExternal ? "External" : "Internal"}
             </span>
           </div>
-          <input
-            value={form.name}
-            onChange={(e) => setForm({ ...form, name: e.target.value })}
-            className="text-2xl font-serif font-bold text-foreground bg-transparent border-none outline-none w-full"
-            placeholder="Form Name"
-          />
-          <input
-            value={form.description || ""}
-            onChange={(e) => setForm({ ...form, description: e.target.value || null })}
-            className="text-sm text-muted-foreground bg-transparent border-none outline-none w-full mt-1"
-            placeholder="Optional description..."
-          />
+          <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="text-2xl font-serif font-bold text-foreground bg-transparent border-none outline-none w-full" placeholder="Form Name" />
+          <input value={form.description || ""} onChange={(e) => setForm({ ...form, description: e.target.value || null })} className="text-sm text-muted-foreground bg-transparent border-none outline-none w-full mt-1" placeholder="Optional description..." />
         </div>
         <div className="flex items-center gap-2 shrink-0">
           <span className="text-xs text-muted-foreground">{submissionCount} submissions</span>
+          <Button variant="outline" size="sm" onClick={() => setShowSettings(!showSettings)} className="gap-2">
+            <Settings className="w-4 h-4" /> Settings
+          </Button>
           <Button variant="outline" size="sm" onClick={() => setShowPreview(!showPreview)} className="gap-2">
             <Eye className="w-4 h-4" /> Preview
           </Button>
@@ -201,21 +246,69 @@ const AdminFormDetail = () => {
         </div>
       </div>
 
+      {/* Form Settings Panel */}
+      {showSettings && (
+        <div className="bg-muted/50 border border-border rounded-xl p-5 mb-6 space-y-4">
+          <h3 className="text-sm font-semibold text-foreground flex items-center gap-2"><Settings className="w-4 h-4 text-accent" /> Form Settings</h3>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label className="block text-xs text-muted-foreground mb-1">Submit Button Text</label>
+              <input value={form.submit_button_text} onChange={(e) => setForm({ ...form, submit_button_text: e.target.value })} className={inputClass} />
+            </div>
+            <div>
+              <label className="block text-xs text-muted-foreground mb-1">Brand Color</label>
+              <div className="flex gap-2">
+                <input type="color" value={form.brand_color} onChange={(e) => setForm({ ...form, brand_color: e.target.value })} className="w-10 h-9 rounded border border-border cursor-pointer p-0.5" />
+                <input value={form.brand_color} onChange={(e) => setForm({ ...form, brand_color: e.target.value })} className={`${inputClass} font-mono`} />
+              </div>
+            </div>
+            <div>
+              <label className="block text-xs text-muted-foreground mb-1">Active</label>
+              <div className="flex items-center gap-2 mt-1">
+                <Switch checked={form.is_active} onCheckedChange={(v) => setForm({ ...form, is_active: v })} />
+                <span className="text-sm text-muted-foreground">{form.is_active ? "Live" : "Disabled"}</span>
+              </div>
+            </div>
+          </div>
+          <div>
+            <label className="block text-xs text-muted-foreground mb-1">Success Message</label>
+            <input value={form.success_message} onChange={(e) => setForm({ ...form, success_message: e.target.value })} className={inputClass} />
+          </div>
+          <div className="border-t border-border pt-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium text-foreground">Progress Bar</p>
+                <p className="text-xs text-muted-foreground">Show a progress indicator as users fill out the form</p>
+              </div>
+              <Switch checked={schema.settings.progressBar} onCheckedChange={(v) => updateSettings({ progressBar: v })} />
+            </div>
+            {schema.settings.progressBar && (
+              <div className="mt-3">
+                <label className="block text-xs text-muted-foreground mb-1">Progress Type</label>
+                <Select value={schema.settings.progressType} onValueChange={(v: "fields" | "pages") => updateSettings({ progressType: v })}>
+                  <SelectTrigger className="w-48 h-9 text-sm"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="fields">Fields Completed</SelectItem>
+                    <SelectItem value="pages">Multi-Page Steps</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* Shareable Link */}
       {showLink && isExternal && (
         <div className="bg-muted/50 border border-border rounded-xl p-4 mb-6">
           <div className="flex items-center justify-between mb-2">
             <h3 className="text-sm font-medium text-foreground">Shareable Link</h3>
-            <Button variant="outline" size="sm" onClick={copyLink} className="gap-2">
-              {linkCopied ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
-              {linkCopied ? "Copied" : "Copy"}
-            </Button>
+            <Button variant="outline" size="sm" onClick={copyLink} className="gap-2">{linkCopied ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}{linkCopied ? "Copied" : "Copy"}</Button>
           </div>
           <div className="flex items-center gap-2 bg-background border border-border rounded-lg p-3">
             <Link2 className="w-4 h-4 text-muted-foreground shrink-0" />
             <code className="text-xs text-muted-foreground font-mono break-all">{formUrl}</code>
           </div>
-          <p className="text-xs text-muted-foreground mt-2">Share this link directly — anyone can fill out the form.</p>
         </div>
       )}
 
@@ -224,145 +317,131 @@ const AdminFormDetail = () => {
         <div className="bg-muted/50 border border-border rounded-xl p-4 mb-6">
           <div className="flex items-center justify-between mb-2">
             <h3 className="text-sm font-medium text-foreground">Embed Code</h3>
-            <Button variant="outline" size="sm" onClick={copyEmbed} className="gap-2">
-              {copied ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
-              {copied ? "Copied" : "Copy"}
-            </Button>
+            <Button variant="outline" size="sm" onClick={copyEmbed} className="gap-2">{copied ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}{copied ? "Copied" : "Copy"}</Button>
           </div>
-          <pre className="text-xs text-muted-foreground bg-background border border-border rounded-lg p-3 overflow-x-auto font-mono">
-            {embedCode}
-          </pre>
-          <p className="text-xs text-muted-foreground mt-2">Paste this into any HTML page to embed your form.</p>
+          <pre className="text-xs text-muted-foreground bg-background border border-border rounded-lg p-3 overflow-x-auto font-mono">{embedCode}</pre>
         </div>
       )}
 
-      {/* Settings Row */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
-        <div>
-          <label className="block text-xs text-muted-foreground mb-1">Submit Button Text</label>
-          <input value={form.submit_button_text} onChange={(e) => setForm({ ...form, submit_button_text: e.target.value })} className={inputClass} />
-        </div>
-        <div>
-          <label className="block text-xs text-muted-foreground mb-1">Brand Color</label>
-          <div className="flex gap-2">
-            <input type="color" value={form.brand_color} onChange={(e) => setForm({ ...form, brand_color: e.target.value })} className="w-10 h-9 rounded border border-border cursor-pointer p-0.5" />
-            <input value={form.brand_color} onChange={(e) => setForm({ ...form, brand_color: e.target.value })} className={`${inputClass} font-mono`} />
-          </div>
-        </div>
-        <div>
-          <label className="block text-xs text-muted-foreground mb-1">Active</label>
-          <div className="flex items-center gap-2 mt-1">
-            <Switch checked={form.is_active} onCheckedChange={(v) => setForm({ ...form, is_active: v })} />
-            <span className="text-sm text-muted-foreground">{form.is_active ? "Live" : "Disabled"}</span>
-          </div>
-        </div>
-      </div>
-
-      <div>
-        <label className="block text-xs text-muted-foreground mb-1">Success Message</label>
-        <input value={form.success_message} onChange={(e) => setForm({ ...form, success_message: e.target.value })} className={inputClass} />
-      </div>
-
       {/* Info tip */}
-      <div className="mt-4 p-4 bg-muted/30 border border-border rounded-xl">
+      <div className="p-4 bg-muted/30 border border-border rounded-xl mb-6">
         {isExternal ? (
           <p className="text-xs text-muted-foreground flex items-center gap-2">
             <Globe className="w-3.5 h-3.5 text-blue-500 shrink-0" />
-            <span><strong>External Form</strong> — Submissions create new contacts as leads. Share via link or embed on your website.</span>
+            <span><strong>External Form</strong> — Submissions create new contacts as leads.</span>
           </p>
         ) : (
           <p className="text-xs text-muted-foreground flex items-center gap-2">
             <FolderOpen className="w-3.5 h-3.5 text-purple-500 shrink-0" />
-            <span><strong>Internal Form</strong> — Collects information from existing contacts. Attach to events from the event detail page.</span>
+            <span><strong>Internal Form</strong> — Collects information from existing contacts.</span>
           </p>
         )}
       </div>
 
-      {/* Fields */}
-      <div className="mt-8 mb-4 flex items-center justify-between">
-        <h2 className="text-sm font-sans font-semibold tracking-widest uppercase text-foreground">Fields</h2>
-        <Button variant="outline" size="sm" onClick={addField} className="gap-2">
-          <Plus className="w-4 h-4" /> Add Field
-        </Button>
+      {/* ─── Form Builder Canvas ─── */}
+      <div className="mb-4 flex items-center justify-between">
+        <h2 className="text-sm font-sans font-semibold tracking-widest uppercase text-foreground">Form Builder</h2>
+        <div className="flex items-center gap-2">
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button variant="outline" size="sm" className="gap-2"><Plus className="w-4 h-4" /> Add Row</Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-36 p-1" align="end">
+              <button onClick={() => addRow(1)} className="w-full text-left px-3 py-2 text-sm hover:bg-muted rounded-sm">1 Column</button>
+              <button onClick={() => addRow(2)} className="w-full text-left px-3 py-2 text-sm hover:bg-muted rounded-sm">2 Columns</button>
+              <button onClick={() => addRow(3)} className="w-full text-left px-3 py-2 text-sm hover:bg-muted rounded-sm">3 Columns</button>
+            </PopoverContent>
+          </Popover>
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button variant="outline" size="sm" className="gap-2"><Type className="w-4 h-4" /> Static</Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-36 p-1" align="end">
+              <button onClick={() => addStaticRow("heading")} className="w-full text-left px-3 py-2 text-sm hover:bg-muted rounded-sm flex items-center gap-2"><Type className="w-3 h-3" /> Heading</button>
+              <button onClick={() => addStaticRow("paragraph")} className="w-full text-left px-3 py-2 text-sm hover:bg-muted rounded-sm flex items-center gap-2"><AlignLeft className="w-3 h-3" /> Paragraph</button>
+              <button onClick={() => addStaticRow("divider")} className="w-full text-left px-3 py-2 text-sm hover:bg-muted rounded-sm flex items-center gap-2"><Minus className="w-3 h-3" /> Divider</button>
+            </PopoverContent>
+          </Popover>
+        </div>
       </div>
 
-      <div className="space-y-3">
-        {form.fields.map((field, index) => (
-          <div key={field.id} className="group bg-card border border-border rounded-xl p-4 hover:border-accent/30 transition-all">
-            <div className="flex items-start gap-3">
-              <div className="flex flex-col gap-1 shrink-0 mt-1">
-                <button onClick={() => moveField(index, -1)} disabled={index === 0} className="text-muted-foreground hover:text-foreground disabled:opacity-30 p-0.5">
-                  <GripVertical className="w-4 h-4" />
-                </button>
-              </div>
-              <div className="flex-1 grid grid-cols-1 sm:grid-cols-4 gap-3">
-                <div className="sm:col-span-2">
-                  <label className="block text-[10px] text-muted-foreground mb-1">Label</label>
-                  <input value={field.label} onChange={(e) => updateField(field.id, { label: e.target.value })} className={inputClass} />
-                </div>
-                <div>
-                  <label className="block text-[10px] text-muted-foreground mb-1">Type</label>
-                  <Select value={field.type} onValueChange={(v) => updateField(field.id, { type: v })}>
-                    <SelectTrigger className="h-9 text-sm">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {FIELD_TYPES.map(t => <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>)}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div>
-                  <label className="block text-[10px] text-muted-foreground mb-1">Placeholder</label>
-                  <input value={field.placeholder} onChange={(e) => updateField(field.id, { placeholder: e.target.value })} className={inputClass} />
-                </div>
-              </div>
-              <div className="flex items-center gap-2 shrink-0 mt-5">
-                <div className="flex items-center gap-1">
-                  <Switch checked={field.required} onCheckedChange={(v) => updateField(field.id, { required: v })} />
-                  <span className="text-[10px] text-muted-foreground">Req</span>
-                </div>
-                <button onClick={() => removeField(field.id)} className="text-muted-foreground hover:text-destructive transition-colors p-1 rounded-lg hover:bg-destructive/10">
-                  <Trash2 className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            </div>
-          </div>
-        ))}
-      </div>
+      {schema.rows.length === 0 ? (
+        <div className="border-2 border-dashed border-border rounded-xl p-12 text-center">
+          <p className="text-muted-foreground text-sm mb-2">No fields yet.</p>
+          <p className="text-muted-foreground text-xs">Click "Add Row" to start building your form.</p>
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {schema.rows.map((row, rowIndex) => {
+            const isStatic = row.fields.length === 1 && isStaticField(row.fields[0].type);
 
-      {/* Live Preview */}
-      {showPreview && (
-        <div className="mt-8 border border-border rounded-xl p-6 bg-background">
-          <h3 className="text-sm font-semibold text-foreground mb-4">Live Preview</h3>
-          <div className="max-w-md mx-auto space-y-4">
-            {form.fields.map((field) => (
-              <div key={field.id}>
-                <label className="block text-sm font-medium text-foreground mb-1">
-                  {field.label} {field.required && <span className="text-destructive">*</span>}
-                </label>
-                {field.type === "textarea" ? (
-                  <textarea placeholder={field.placeholder} className={`${inputClass} min-h-[80px]`} readOnly />
-                ) : (
-                  <input type={field.type} placeholder={field.placeholder} className={inputClass} readOnly />
-                )}
+            return (
+              <div key={row.id} className="group/row bg-card border border-border rounded-xl hover:border-accent/30 transition-all">
+                {/* Row Header */}
+                <div className="flex items-center justify-between px-4 py-2 border-b border-border/50">
+                  <div className="flex items-center gap-2">
+                    <div className="flex gap-0.5">
+                      <button onClick={() => moveRow(rowIndex, -1)} disabled={rowIndex === 0} className="text-muted-foreground hover:text-foreground disabled:opacity-20 p-0.5"><ChevronUp className="w-3.5 h-3.5" /></button>
+                      <button onClick={() => moveRow(rowIndex, 1)} disabled={rowIndex === schema.rows.length - 1} className="text-muted-foreground hover:text-foreground disabled:opacity-20 p-0.5"><ChevronDown className="w-3.5 h-3.5" /></button>
+                    </div>
+                    {isStatic ? (
+                      <span className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider">{row.fields[0].type}</span>
+                    ) : (
+                      <div className="flex items-center gap-1">
+                        <span className="text-[10px] text-muted-foreground">{row.columns} col{row.columns > 1 ? "s" : ""}</span>
+                        <div className="flex gap-0.5 ml-1">
+                          {[1, 2, 3].map((c) => (
+                            <button key={c} onClick={() => setRowColumns(row.id, c)} className={`w-5 h-5 rounded text-[9px] font-mono ${row.columns === c ? "bg-accent text-accent-foreground" : "bg-muted text-muted-foreground hover:bg-muted/80"}`}>{c}</button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                  <button onClick={() => removeRow(row.id)} className="text-muted-foreground hover:text-destructive transition-colors p-1 rounded-lg hover:bg-destructive/10 opacity-0 group-hover/row:opacity-100">
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+
+                {/* Row Content */}
+                <div className={`p-4 ${!isStatic ? `grid gap-4 grid-cols-${row.columns}` : ""}`} style={!isStatic ? { gridTemplateColumns: `repeat(${row.columns}, 1fr)` } : undefined}>
+                  {row.fields.map((field, fieldIndex) => (
+                    <FieldEditor
+                      key={field.id}
+                      field={field}
+                      allFields={allFields}
+                      onUpdate={(updates) => updateField(row.id, fieldIndex, updates)}
+                      onRemove={row.fields.length > 1 && !isStatic ? () => removeFieldFromRow(row.id, fieldIndex) : undefined}
+                      isActive={activeFieldId === field.id}
+                      onActivate={() => setActiveFieldId(activeFieldId === field.id ? null : field.id)}
+                    />
+                  ))}
+                  {!isStatic && row.fields.length < row.columns && (
+                    <Popover>
+                      <PopoverTrigger asChild>
+                        <button className="border-2 border-dashed border-border rounded-lg flex items-center justify-center py-6 hover:border-accent/50 hover:bg-accent/5 transition-colors text-muted-foreground hover:text-accent">
+                          <Plus className="w-4 h-4 mr-1" /> Add Field
+                        </button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-40 p-1" align="start">
+                        {FIELD_TYPES.filter((t) => t.group === "input").map((t) => (
+                          <button key={t.value} onClick={() => addFieldToRow(row.id, t.value)} className="w-full text-left px-3 py-2 text-sm hover:bg-muted rounded-sm">{t.label}</button>
+                        ))}
+                      </PopoverContent>
+                    </Popover>
+                  )}
+                </div>
               </div>
-            ))}
-            <button
-              type="button"
-              className="w-full py-2.5 rounded-lg text-sm font-semibold text-white"
-              style={{ backgroundColor: form.brand_color }}
-            >
-              {form.submit_button_text}
-            </button>
-          </div>
+            );
+          })}
         </div>
       )}
 
-      {/* Submissions */}
+      {/* ─── Live Preview ─── */}
+      {showPreview && <FormPreview schema={schema} brandColor={form.brand_color} submitText={form.submit_button_text} />}
+
+      {/* ─── Submissions ─── */}
       <div className="mt-8 mb-4 flex items-center justify-between">
-        <h2 className="text-sm font-sans font-semibold tracking-widest uppercase text-foreground">
-          Submissions ({submissionCount})
-        </h2>
+        <h2 className="text-sm font-sans font-semibold tracking-widest uppercase text-foreground">Submissions ({submissionCount})</h2>
       </div>
 
       {submissions.length === 0 ? (
@@ -375,22 +454,14 @@ const AdminFormDetail = () => {
             const subData = (sub.data || {}) as Record<string, string>;
             return (
               <div key={sub.id} className="border border-border rounded-xl overflow-hidden">
-                <button
-                  onClick={() => setExpandedSubmission(isExpanded ? null : sub.id)}
-                  className="w-full flex items-center justify-between p-4 hover:bg-muted/30 transition-colors text-left"
-                >
+                <button onClick={() => setExpandedSubmission(isExpanded ? null : sub.id)} className="w-full flex items-center justify-between p-4 hover:bg-muted/30 transition-colors text-left">
                   <div className="flex items-center gap-3 min-w-0">
                     <div className="w-8 h-8 rounded-full bg-accent/10 flex items-center justify-center shrink-0">
                       <User className="w-4 h-4 text-accent" />
                     </div>
                     <div className="min-w-0">
-                      <p className="text-sm font-sans font-medium text-foreground truncate">
-                        {client ? `${client.first_name} ${client.last_name}` : "Anonymous"}
-                      </p>
-                      <p className="text-[10px] text-muted-foreground">
-                        {format(new Date(sub.created_at), "MMM d, yyyy 'at' h:mm a")}
-                        {client?.email && ` · ${client.email}`}
-                      </p>
+                      <p className="text-sm font-sans font-medium text-foreground truncate">{client ? `${client.first_name} ${client.last_name}` : "Anonymous"}</p>
+                      <p className="text-[10px] text-muted-foreground">{format(new Date(sub.created_at), "MMM d, yyyy 'at' h:mm a")}{client?.email && ` · ${client.email}`}</p>
                     </div>
                   </div>
                   {isExpanded ? <ChevronUp className="w-4 h-4 text-muted-foreground shrink-0" /> : <ChevronDown className="w-4 h-4 text-muted-foreground shrink-0" />}
@@ -398,37 +469,22 @@ const AdminFormDetail = () => {
                 {isExpanded && (
                   <div className="border-t border-border p-4 bg-muted/20">
                     <div className="space-y-2 mb-4">
-                      {form.fields.map((field) => (
+                      {inputFields.map((field) => (
                         <div key={field.id} className="flex flex-col sm:flex-row sm:gap-4">
                           <span className="text-[10px] font-semibold tracking-widest uppercase text-muted-foreground sm:w-1/3 shrink-0">{field.label}</span>
                           <span className="text-sm text-foreground whitespace-pre-wrap">{subData[field.id] || "—"}</span>
                         </div>
                       ))}
                     </div>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="gap-1.5"
-                      onClick={() => {
-                        const printWindow = window.open("", "_blank");
-                        if (!printWindow) return;
-                        const rows = form.fields.map((f) =>
-                          `<tr><td style="padding:8px 12px;font-weight:600;border:1px solid #ddd;background:#f9f7f4;width:35%;">${f.label}</td><td style="padding:8px 12px;border:1px solid #ddd;">${subData[f.id] || "—"}</td></tr>`
-                        ).join("");
-                        const clientName = client ? `${client.first_name} ${client.last_name}` : "Anonymous";
-                        printWindow.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${form.name} — ${clientName}</title>
-<style>*{margin:0;padding:0;box-sizing:border-box;}body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;padding:40px;color:#333;}
-h1{font-size:22px;margin-bottom:4px;}p.sub{font-size:13px;color:#666;margin-bottom:20px;}
-table{width:100%;border-collapse:collapse;font-size:14px;}
-.footer{margin-top:24px;font-size:11px;color:#999;}</style></head>
-<body><h1>${form.name}</h1>
-<p class="sub">${clientName} · Submitted ${format(new Date(sub.created_at), "MMMM d, yyyy")}</p>
-<table>${rows}</table>
-<p class="footer">Printed from EventQuo Admin</p></body></html>`);
-                        printWindow.document.close();
-                        setTimeout(() => printWindow.print(), 300);
-                      }}
-                    >
+                    <Button variant="outline" size="sm" className="gap-1.5" onClick={() => {
+                      const printWindow = window.open("", "_blank");
+                      if (!printWindow) return;
+                      const rows = inputFields.map((f) => `<tr><td style="padding:8px 12px;font-weight:600;border:1px solid #ddd;background:#f9f7f4;width:35%;">${f.label}</td><td style="padding:8px 12px;border:1px solid #ddd;">${subData[f.id] || "—"}</td></tr>`).join("");
+                      const clientName = client ? `${client.first_name} ${client.last_name}` : "Anonymous";
+                      printWindow.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${form.name} — ${clientName}</title><style>*{margin:0;padding:0;box-sizing:border-box;}body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;padding:40px;color:#333;}h1{font-size:22px;margin-bottom:4px;}p.sub{font-size:13px;color:#666;margin-bottom:20px;}table{width:100%;border-collapse:collapse;font-size:14px;}.footer{margin-top:24px;font-size:11px;color:#999;}</style></head><body><h1>${form.name}</h1><p class="sub">${clientName} · Submitted ${format(new Date(sub.created_at), "MMMM d, yyyy")}</p><table>${rows}</table><p class="footer">Printed from EventQuo Admin</p></body></html>`);
+                      printWindow.document.close();
+                      setTimeout(() => printWindow.print(), 300);
+                    }}>
                       <Printer className="w-3.5 h-3.5" /> Print
                     </Button>
                   </div>
@@ -437,6 +493,250 @@ table{width:100%;border-collapse:collapse;font-size:14px;}
             );
           })}
         </div>
+      )}
+    </div>
+  );
+};
+
+// ─── Field Editor Component ───
+interface FieldEditorProps {
+  field: FormField;
+  allFields: FormField[];
+  onUpdate: (updates: Partial<FormField>) => void;
+  onRemove?: () => void;
+  isActive: boolean;
+  onActivate: () => void;
+}
+
+const FieldEditor = ({ field, allFields, onUpdate, onRemove, isActive, onActivate }: FieldEditorProps) => {
+  const isStatic = isStaticField(field.type);
+  const inputClass = "w-full px-3 py-2 border border-border rounded-sm text-sm font-sans bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-accent";
+  const hasVisibility = field.visibility && field.visibility.conditions.length > 0;
+
+  if (field.type === "divider") {
+    return (
+      <div className="flex items-center gap-3 py-2">
+        <hr className="flex-1 border-border" />
+        <span className="text-[10px] text-muted-foreground">Divider</span>
+        <hr className="flex-1 border-border" />
+      </div>
+    );
+  }
+
+  if (field.type === "heading") {
+    return (
+      <div>
+        <input value={field.label} onChange={(e) => onUpdate({ label: e.target.value })} className="text-lg font-serif font-semibold text-foreground bg-transparent border-none outline-none w-full" placeholder="Section Heading" />
+      </div>
+    );
+  }
+
+  if (field.type === "paragraph") {
+    return (
+      <div>
+        <textarea value={field.label} onChange={(e) => onUpdate({ label: e.target.value })} className="text-sm text-muted-foreground bg-transparent border-none outline-none w-full resize-none min-h-[40px]" placeholder="Add descriptive text…" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-2">
+      <div className="flex items-start gap-2">
+        <div className="flex-1 space-y-2">
+          <div className="flex items-center gap-2">
+            <input value={field.label} onChange={(e) => onUpdate({ label: e.target.value })} className={`${inputClass} font-medium`} placeholder="Field Label" />
+          </div>
+          <div className="flex items-center gap-2">
+            <Select value={field.type} onValueChange={(v: FieldType) => onUpdate({ type: v })}>
+              <SelectTrigger className="h-8 text-xs w-28"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {FIELD_TYPES.filter((t) => t.group === "input").map((t) => (
+                  <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <input value={field.placeholder} onChange={(e) => onUpdate({ placeholder: e.target.value })} className="flex-1 px-2 py-1 border border-border rounded-sm text-xs bg-background text-muted-foreground" placeholder="Placeholder text" />
+            <div className="flex items-center gap-1">
+              <Switch checked={field.required} onCheckedChange={(v) => onUpdate({ required: v })} />
+              <span className="text-[10px] text-muted-foreground">Req</span>
+            </div>
+          </div>
+          {field.type === "select" && (
+            <div>
+              <label className="text-[10px] text-muted-foreground">Options (one per line)</label>
+              <textarea value={(field.options || []).join("\n")} onChange={(e) => onUpdate({ options: e.target.value.split("\n") })} className="w-full px-2 py-1 border border-border rounded-sm text-xs bg-background text-foreground min-h-[48px] resize-y" placeholder={"Option 1\nOption 2\nOption 3"} />
+            </div>
+          )}
+        </div>
+        <div className="flex flex-col gap-1 shrink-0 mt-1">
+          <button onClick={onActivate} className={`p-1 rounded transition-colors ${hasVisibility ? "text-accent bg-accent/10" : "text-muted-foreground/40 hover:text-muted-foreground"}`} title="Visibility rules">
+            <EyeOff className="w-3.5 h-3.5" />
+          </button>
+          {onRemove && (
+            <button onClick={onRemove} className="text-muted-foreground hover:text-destructive transition-colors p-1 rounded hover:bg-destructive/10">
+              <Trash2 className="w-3.5 h-3.5" />
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Visibility Rules (expanded) */}
+      {isActive && (
+        <VisibilityEditor field={field} allFields={allFields} onUpdate={onUpdate} />
+      )}
+    </div>
+  );
+};
+
+// ─── Visibility Rules Editor ───
+const OPERATORS = [
+  { value: "equals", label: "Equals" },
+  { value: "not_equals", label: "Not Equals" },
+  { value: "is_empty", label: "Is Empty" },
+  { value: "is_not_empty", label: "Is Not Empty" },
+  { value: "contains", label: "Contains" },
+] as const;
+
+const VisibilityEditor = ({ field, allFields, onUpdate }: { field: FormField; allFields: FormField[]; onUpdate: (u: Partial<FormField>) => void }) => {
+  const rule: VisibilityRule = field.visibility || { logic: "and", action: "show", conditions: [] };
+  const otherFields = allFields.filter((f) => f.id !== field.id && !isStaticField(f.type));
+
+  const setRule = (updates: Partial<VisibilityRule>) => {
+    onUpdate({ visibility: { ...rule, ...updates } });
+  };
+
+  const addCondition = () => {
+    const firstField = otherFields[0];
+    if (!firstField) return;
+    setRule({ conditions: [...rule.conditions, { fieldId: firstField.id, operator: "equals", value: "" }] });
+  };
+
+  const updateCondition = (i: number, updates: Partial<VisibilityCondition>) => {
+    const conditions = [...rule.conditions];
+    conditions[i] = { ...conditions[i], ...updates };
+    setRule({ conditions });
+  };
+
+  const removeCondition = (i: number) => {
+    setRule({ conditions: rule.conditions.filter((_, idx) => idx !== i) });
+  };
+
+  const needsValue = (op: string) => op === "equals" || op === "not_equals" || op === "contains";
+
+  return (
+    <div className="border border-accent/20 bg-accent/5 rounded-lg p-3 space-y-3">
+      <div className="flex items-center gap-2">
+        <span className="text-xs font-semibold text-foreground">Visibility Rules</span>
+        <Select value={rule.action} onValueChange={(v: "show" | "hide") => setRule({ action: v })}>
+          <SelectTrigger className="h-7 text-xs w-20"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="show">Show</SelectItem>
+            <SelectItem value="hide">Hide</SelectItem>
+          </SelectContent>
+        </Select>
+        <span className="text-xs text-muted-foreground">this field when</span>
+        {rule.conditions.length > 1 && (
+          <Select value={rule.logic} onValueChange={(v: "and" | "or") => setRule({ logic: v })}>
+            <SelectTrigger className="h-7 text-xs w-16"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="and">ALL</SelectItem>
+              <SelectItem value="or">ANY</SelectItem>
+            </SelectContent>
+          </Select>
+        )}
+      </div>
+
+      {rule.conditions.map((cond, i) => (
+        <div key={i} className="flex items-center gap-2 flex-wrap">
+          <Select value={cond.fieldId} onValueChange={(v) => updateCondition(i, { fieldId: v })}>
+            <SelectTrigger className="h-7 text-xs w-36"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              {otherFields.map((f) => <SelectItem key={f.id} value={f.id}>{f.label}</SelectItem>)}
+            </SelectContent>
+          </Select>
+          <Select value={cond.operator} onValueChange={(v: any) => updateCondition(i, { operator: v })}>
+            <SelectTrigger className="h-7 text-xs w-28"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              {OPERATORS.map((op) => <SelectItem key={op.value} value={op.value}>{op.label}</SelectItem>)}
+            </SelectContent>
+          </Select>
+          {needsValue(cond.operator) && (
+            <input value={cond.value || ""} onChange={(e) => updateCondition(i, { value: e.target.value })} className="px-2 py-1 border border-border rounded-sm text-xs w-32 bg-background" placeholder="Value" />
+          )}
+          <button onClick={() => removeCondition(i)} className="text-muted-foreground hover:text-destructive p-0.5">
+            <Trash2 className="w-3 h-3" />
+          </button>
+        </div>
+      ))}
+
+      <Button variant="outline" size="sm" onClick={addCondition} disabled={otherFields.length === 0} className="gap-1 text-xs h-7">
+        <Plus className="w-3 h-3" /> Add Condition
+      </Button>
+    </div>
+  );
+};
+
+// ─── Form Preview ───
+const FormPreview = ({ schema, brandColor, submitText }: { schema: FormSchema; brandColor: string; submitText: string }) => {
+  const [values, setValues] = useState<Record<string, string>>({});
+  const allFields = getAllFields(schema);
+  const inputFields = getInputFields(schema);
+  const filledCount = inputFields.filter((f) => (values[f.id] || "").trim() !== "").length;
+  const progress = inputFields.length > 0 ? (filledCount / inputFields.length) * 100 : 0;
+
+  return (
+    <div className="mt-8 border border-border rounded-xl p-6 bg-background">
+      <h3 className="text-sm font-semibold text-foreground mb-4">Live Preview</h3>
+      <div className="max-w-lg mx-auto space-y-4">
+        {schema.settings.progressBar && schema.settings.progressType === "fields" && (
+          <div className="space-y-1">
+            <div className="flex justify-between text-[10px] text-muted-foreground">
+              <span>{filledCount} of {inputFields.length} fields</span>
+              <span>{Math.round(progress)}%</span>
+            </div>
+            <div className="h-2 bg-muted rounded-full overflow-hidden">
+              <div className="h-full rounded-full transition-all duration-300" style={{ width: `${progress}%`, backgroundColor: brandColor }} />
+            </div>
+          </div>
+        )}
+
+        {schema.rows.map((row) => {
+          const visibleFields = row.fields.filter((f) => isFieldVisible(f, values, allFields));
+          if (visibleFields.length === 0) return null;
+
+          return (
+            <div key={row.id} style={row.columns > 1 ? { display: "grid", gridTemplateColumns: `repeat(${row.columns}, 1fr)`, gap: 12 } : undefined}>
+              {visibleFields.map((field) => (
+                <PreviewField key={field.id} field={field} value={values[field.id] || ""} onChange={(v) => setValues({ ...values, [field.id]: v })} />
+              ))}
+            </div>
+          );
+        })}
+        <button type="button" className="w-full py-2.5 rounded-lg text-sm font-semibold text-white" style={{ backgroundColor: brandColor }}>{submitText}</button>
+      </div>
+    </div>
+  );
+};
+
+const PreviewField = ({ field, value, onChange }: { field: FormField; value: string; onChange: (v: string) => void }) => {
+  const inputClass = "w-full px-3 py-2 border border-border rounded-sm text-sm font-sans bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-accent";
+
+  if (field.type === "heading") return <h3 className="text-lg font-serif font-semibold text-foreground pt-2">{field.label}</h3>;
+  if (field.type === "paragraph") return <p className="text-sm text-muted-foreground">{field.label}</p>;
+  if (field.type === "divider") return <hr className="border-border" />;
+
+  return (
+    <div>
+      <label className="block text-sm font-medium text-foreground mb-1">{field.label} {field.required && <span className="text-destructive">*</span>}</label>
+      {field.type === "textarea" ? (
+        <textarea placeholder={field.placeholder} value={value} onChange={(e) => onChange(e.target.value)} className={`${inputClass} min-h-[80px]`} />
+      ) : field.type === "select" ? (
+        <select value={value} onChange={(e) => onChange(e.target.value)} className={inputClass}>
+          <option value="">Select…</option>
+          {(field.options || []).filter(Boolean).map((opt) => <option key={opt} value={opt}>{opt}</option>)}
+        </select>
+      ) : (
+        <input type={field.type} placeholder={field.placeholder} value={value} onChange={(e) => onChange(e.target.value)} className={inputClass} />
       )}
     </div>
   );
