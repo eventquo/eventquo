@@ -106,6 +106,11 @@ const EventCalendar = ({ events, eventTypes, blockedDates, selectedTypeFilter, o
             </div>
           ))}
           {days.map(day => {
+            const inMonth = isSameMonth(day, monthDate);
+            if (!inMonth) {
+              return <div key={format(day, "yyyy-MM-dd")} />;
+            }
+
             const key = format(day, "yyyy-MM-dd");
             const dayEvents = dateEventMap[key] || [];
             const blocked = isBlocked(day);
