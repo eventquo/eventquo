@@ -685,7 +685,7 @@ const AdminTripDetail = () => {
                 <LinkIcon className="w-4 h-4" /> Create Booking Link
               </Button>
             )}
-            {bookingLinks.length > 0 && (
+            {bookingLinks.length > 0 && trip.status !== "booked" && trip.status !== "complete" && (
               <Button size="sm" variant="outline" onClick={() => {
                 const link = `${window.location.origin}/book/${bookingLinks[0].token}`;
                 navigator.clipboard.writeText(link);

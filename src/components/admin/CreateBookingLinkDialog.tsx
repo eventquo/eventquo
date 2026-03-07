@@ -117,6 +117,10 @@ const CreateBookingLinkDialog = ({ open, onOpenChange, tripId, tripName, clientE
 
     const link = `${window.location.origin}/book/${(data as any).token}`;
     setGeneratedLink(link);
+
+    // Auto-update event status to "booking"
+    await supabase.from("trips").update({ status: "booking" }).eq("id", tripId);
+
     onCreated();
     toast.success("Booking link created!");
   };

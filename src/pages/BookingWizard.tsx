@@ -250,6 +250,9 @@ const BookingWizard = () => {
       status: "completed",
     } as any).eq("id", bookingLink.id);
 
+    // Auto-update event status to "booked"
+    await supabase.from("trips").update({ status: "booked" }).eq("id", bookingLink.trip_id);
+
     setSaving(false);
     setCompleted(true);
   };
