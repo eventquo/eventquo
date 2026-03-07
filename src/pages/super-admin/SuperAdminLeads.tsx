@@ -957,6 +957,8 @@ const SuperAdminLeads = () => {
         csvFilename="leads-export.csv"
         onTagsAdded={fetchLeads}
         dark
+        userId={user?.id || ""}
+        onEmailSent={fetchLeads}
       />
     </div>
   );

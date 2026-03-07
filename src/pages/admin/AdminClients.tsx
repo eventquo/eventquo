@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { formatPhone } from "@/lib/utils";
 import { Plus, Search, Trash2, Upload, Filter } from "lucide-react";
+import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -68,6 +69,7 @@ const STATIC_FILTER_FIELDS: FilterFieldConfig[] = [
 ];
 
 const AdminClients = () => {
+  const { user } = useAuth();
   const [clients, setClients] = useState<Client[]>([]);
   const [search, setSearch] = useState("");
   const [showAdd, setShowAdd] = useState(false);
@@ -328,6 +330,8 @@ const AdminClients = () => {
         csvData={csvData}
         csvFilename="contacts-export.csv"
         onTagsAdded={fetchClients}
+        userId={user?.id || ""}
+        onEmailSent={fetchClients}
       />
 
       <AddClientDialog open={showAdd} onOpenChange={setShowAdd} onCreated={fetchClients} />
