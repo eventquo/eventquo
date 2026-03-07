@@ -137,7 +137,7 @@ const AdminStaffPreview = () => {
           {events.map((event) => (
             <Link
               key={event.tripId}
-              to={`/admin/events/${event.tripId}/staff-preview`}
+              to={`/admin/events/${event.tripId}/staff-preview?user=${staffUserId}`}
               className="bg-background border border-border rounded-sm p-6 hover:border-accent/50 transition-colors block"
             >
               <div className="flex items-start justify-between mb-3">
