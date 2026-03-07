@@ -48,7 +48,9 @@ const EventCalendar = ({ events, eventTypes, blockedDates, selectedTypeFilter, o
   const months = Array.from({ length: 3 }, (_, i) => addMonths(currentDate, i));
 
   const nav = (dir: number) => {
-    setCurrentDate(prev => addMonths(prev, dir * 3));
+    // On mobile we step 1 month, on desktop 3
+    const isMobile = window.innerWidth < 640;
+    setCurrentDate(prev => addMonths(prev, dir * (isMobile ? 1 : 3)));
   };
 
   const dateEventMap = useMemo(() => {
