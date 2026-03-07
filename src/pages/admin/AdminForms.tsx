@@ -2,8 +2,11 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { Plus, FileText, ToggleLeft, ToggleRight, Trash2, Loader2, Globe, FolderOpen } from "lucide-react";
+import { Plus, FileText, ToggleLeft, ToggleRight, Trash2, Loader2, Globe, FolderOpen, Search } from "lucide-react";
+import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
+import { getInputFields } from "@/lib/form-types";
+import { parseSchema } from "@/components/FormRenderer";
 
 interface Form {
   id: string;
@@ -11,8 +14,9 @@ interface Form {
   description: string | null;
   is_active: boolean;
   created_at: string;
-  fields: any[];
+  fields: any;
   form_type: string;
+  submission_count?: number;
 }
 
 const AdminForms = () => {
@@ -20,13 +24,19 @@ const AdminForms = () => {
   const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
   const [createType, setCreateType] = useState<"external" | "internal" | null>(null);
+  const [search, setSearch] = useState("");
+  const [filterType, setFilterType] = useState<"all" | "external" | "internal">("all");
 
   const fetchForms = async () => {
     const { data } = await supabase
       .from("forms" as any)
-      .select("*")
+      .select("*, form_submissions(count)")
       .order("created_at", { ascending: false }) as any;
-    setForms((data as Form[]) || []);
+    const mapped = (data || []).map((f: any) => ({
+      ...f,
+      submission_count: f.form_submissions?.[0]?.count || 0,
+    }));
+    setForms(mapped);
     setLoading(false);
   };
 
@@ -58,22 +68,39 @@ const AdminForms = () => {
     fetchForms();
   };
 
-  const toggleActive = async (id: string, current: boolean) => {
+  const toggleActive = async (e: React.MouseEvent, id: string, current: boolean) => {
+    e.preventDefault();
+    e.stopPropagation();
     await (supabase.from("forms" as any) as any).update({ is_active: !current }).eq("id", id);
     fetchForms();
   };
 
-  const deleteForm = async (id: string) => {
+  const deleteForm = async (e: React.MouseEvent, id: string) => {
+    e.preventDefault();
+    e.stopPropagation();
     if (!window.confirm("Delete this form and all its submissions?")) return;
     await (supabase.from("forms" as any) as any).delete().eq("id", id);
     toast.success("Form deleted");
     fetchForms();
   };
 
+  const getFieldCount = (fields: any) => {
+    try { return getInputFields(parseSchema(fields)).length; } catch { return 0; }
+  };
+
+  const filtered = forms.filter((f) => {
+    if (filterType !== "all" && f.form_type !== filterType) return false;
+    if (search && !f.name.toLowerCase().includes(search.toLowerCase())) return false;
+    return true;
+  });
+
+  const externalCount = forms.filter((f) => f.form_type === "external").length;
+  const internalCount = forms.filter((f) => f.form_type === "internal").length;
+
   if (loading) return <div className="flex justify-center py-12"><Loader2 className="w-5 h-5 animate-spin text-muted-foreground" /></div>;
 
   return (
-    <div className="max-w-4xl">
+    <div className="w-full">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
         <div>
           <h1 className="text-2xl font-serif font-bold text-foreground">Forms</h1>
@@ -88,20 +115,14 @@ const AdminForms = () => {
             <>
               <div className="fixed inset-0 z-40" onClick={() => setCreateType(null)} />
               <div className="absolute right-0 top-full mt-2 z-50 bg-card border border-border rounded-xl shadow-lg p-2 min-w-[240px]">
-                <button
-                  onClick={() => createForm("external")}
-                  className="w-full flex items-start gap-3 p-3 rounded-lg hover:bg-muted/50 transition-colors text-left"
-                >
+                <button onClick={() => createForm("external")} className="w-full flex items-start gap-3 p-3 rounded-lg hover:bg-muted/50 transition-colors text-left">
                   <Globe className="w-4 h-4 text-accent mt-0.5 shrink-0" />
                   <div>
                     <p className="text-sm font-medium text-foreground">External Form</p>
                     <p className="text-[11px] text-muted-foreground">Creates new contacts from submissions. Embeddable on your website.</p>
                   </div>
                 </button>
-                <button
-                  onClick={() => createForm("internal")}
-                  className="w-full flex items-start gap-3 p-3 rounded-lg hover:bg-muted/50 transition-colors text-left"
-                >
+                <button onClick={() => createForm("internal")} className="w-full flex items-start gap-3 p-3 rounded-lg hover:bg-muted/50 transition-colors text-left">
                   <FolderOpen className="w-4 h-4 text-accent mt-0.5 shrink-0" />
                   <div>
                     <p className="text-sm font-medium text-foreground">Internal Form</p>
@@ -112,6 +133,28 @@ const AdminForms = () => {
             </>
           )}
         </div>
+      </div>
+
+      {/* Stats row */}
+      <div className="grid grid-cols-3 gap-4 mb-6">
+        <button onClick={() => setFilterType("all")} className={`rounded-xl border p-4 text-left transition-all ${filterType === "all" ? "border-accent bg-accent/5" : "border-border bg-card hover:border-accent/30"}`}>
+          <p className="text-2xl font-serif font-bold text-foreground">{forms.length}</p>
+          <p className="text-xs text-muted-foreground">Total Forms</p>
+        </button>
+        <button onClick={() => setFilterType("external")} className={`rounded-xl border p-4 text-left transition-all ${filterType === "external" ? "border-accent bg-accent/5" : "border-border bg-card hover:border-accent/30"}`}>
+          <p className="text-2xl font-serif font-bold text-foreground">{externalCount}</p>
+          <p className="text-xs text-muted-foreground">External</p>
+        </button>
+        <button onClick={() => setFilterType("internal")} className={`rounded-xl border p-4 text-left transition-all ${filterType === "internal" ? "border-accent bg-accent/5" : "border-border bg-card hover:border-accent/30"}`}>
+          <p className="text-2xl font-serif font-bold text-foreground">{internalCount}</p>
+          <p className="text-xs text-muted-foreground">Internal</p>
+        </button>
+      </div>
+
+      {/* Search */}
+      <div className="relative mb-4">
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+        <Input placeholder="Search forms…" value={search} onChange={(e) => setSearch(e.target.value)} className="pl-9" />
       </div>
 
       {forms.length === 0 ? (
@@ -126,35 +169,60 @@ const AdminForms = () => {
           </Button>
         </div>
       ) : (
-        <div className="space-y-3">
-          {forms.map((form) => (
-            <div key={form.id} className="group bg-card border border-border rounded-xl p-5 hover:border-accent/30 hover:shadow-md transition-all duration-300">
-              <div className="flex items-start justify-between gap-4">
-                <Link to={`/admin/forms/${form.id}`} className="flex-1 min-w-0">
-                  <h3 className="text-base font-medium text-foreground hover:text-accent transition-colors">{form.name}</h3>
-                  {form.description && <p className="text-sm text-muted-foreground mt-0.5 line-clamp-1">{form.description}</p>}
-                  <div className="flex items-center gap-3 mt-2">
-                    <span className={`text-[10px] font-medium px-2 py-0.5 rounded-md ${form.form_type === "external" ? "bg-blue-500/10 text-blue-600" : "bg-purple-500/10 text-purple-600"}`}>
-                      {form.form_type === "external" ? "External" : "Internal"}
-                    </span>
-                    <span className={`text-[10px] font-medium px-2 py-0.5 rounded-md ${form.is_active ? "bg-accent/10 text-accent" : "bg-muted text-muted-foreground"}`}>
-                      {form.is_active ? "Active" : "Inactive"}
-                    </span>
-                    <span className="text-[11px] text-muted-foreground">{form.fields?.length || 0} fields</span>
-                    <span className="text-[11px] text-muted-foreground">{new Date(form.created_at).toLocaleDateString()}</span>
-                  </div>
-                </Link>
-                <div className="flex items-center gap-1 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
-                  <button onClick={() => toggleActive(form.id, form.is_active)} className="text-muted-foreground hover:text-accent transition-colors p-1.5 rounded-lg hover:bg-accent/10">
-                    {form.is_active ? <ToggleRight className="w-4 h-4" /> : <ToggleLeft className="w-4 h-4" />}
-                  </button>
-                  <button onClick={() => deleteForm(form.id)} className="text-muted-foreground hover:text-destructive transition-colors p-1.5 rounded-lg hover:bg-destructive/10">
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
-            </div>
-          ))}
+        <div className="border border-border rounded-xl overflow-hidden bg-card">
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-border bg-muted/30">
+                  <th className="text-left py-3 px-4 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">Name</th>
+                  <th className="text-left py-3 px-4 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">Type</th>
+                  <th className="text-left py-3 px-4 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">Status</th>
+                  <th className="text-center py-3 px-4 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">Fields</th>
+                  <th className="text-center py-3 px-4 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">Submissions</th>
+                  <th className="text-left py-3 px-4 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">Created</th>
+                  <th className="py-3 px-4" />
+                </tr>
+              </thead>
+              <tbody>
+                {filtered.map((form) => (
+                  <tr key={form.id} className="border-b border-border last:border-0 hover:bg-muted/20 transition-colors group">
+                    <td className="py-3 px-4">
+                      <Link to={`/admin/forms/${form.id}`} className="font-medium text-foreground hover:text-accent transition-colors">
+                        {form.name}
+                      </Link>
+                      {form.description && <p className="text-[11px] text-muted-foreground line-clamp-1 mt-0.5">{form.description}</p>}
+                    </td>
+                    <td className="py-3 px-4">
+                      <span className={`text-[10px] font-medium px-2 py-0.5 rounded-md ${form.form_type === "external" ? "bg-blue-500/10 text-blue-600" : "bg-purple-500/10 text-purple-600"}`}>
+                        {form.form_type === "external" ? "External" : "Internal"}
+                      </span>
+                    </td>
+                    <td className="py-3 px-4">
+                      <span className={`text-[10px] font-medium px-2 py-0.5 rounded-md ${form.is_active ? "bg-accent/10 text-accent" : "bg-muted text-muted-foreground"}`}>
+                        {form.is_active ? "Active" : "Inactive"}
+                      </span>
+                    </td>
+                    <td className="py-3 px-4 text-center text-muted-foreground">{getFieldCount(form.fields)}</td>
+                    <td className="py-3 px-4 text-center text-muted-foreground">{form.submission_count || 0}</td>
+                    <td className="py-3 px-4 text-muted-foreground text-xs">{new Date(form.created_at).toLocaleDateString()}</td>
+                    <td className="py-3 px-4">
+                      <div className="flex items-center gap-1 justify-end opacity-0 group-hover:opacity-100 transition-opacity">
+                        <button onClick={(e) => toggleActive(e, form.id, form.is_active)} className="text-muted-foreground hover:text-accent transition-colors p-1.5 rounded-lg hover:bg-accent/10">
+                          {form.is_active ? <ToggleRight className="w-4 h-4" /> : <ToggleLeft className="w-4 h-4" />}
+                        </button>
+                        <button onClick={(e) => deleteForm(e, form.id)} className="text-muted-foreground hover:text-destructive transition-colors p-1.5 rounded-lg hover:bg-destructive/10">
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+                {filtered.length === 0 && (
+                  <tr><td colSpan={7} className="text-center py-8 text-muted-foreground text-sm">No forms match your filter.</td></tr>
+                )}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
     </div>
