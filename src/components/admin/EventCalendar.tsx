@@ -99,9 +99,9 @@ const EventCalendar = ({ events, eventTypes, blockedDates, selectedTypeFilter, o
         <h3 className="text-[10px] font-serif font-semibold text-foreground text-center mb-1 tracking-wide uppercase">
           {format(monthDate, "MMM yyyy")}
         </h3>
-        <div className="grid grid-cols-7">
+        <div className="grid grid-cols-7 gap-0">
           {WEEKDAYS.map(d => (
-            <div key={d} className="text-[8px] font-sans font-semibold text-muted-foreground text-center py-0.5 uppercase tracking-wider">
+            <div key={d} className="text-[7px] font-sans font-semibold text-muted-foreground text-center uppercase tracking-wider">
               {d}
             </div>
           ))}
