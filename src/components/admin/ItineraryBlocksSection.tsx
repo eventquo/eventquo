@@ -70,13 +70,20 @@ interface StaffAssignment {
   note: string | null;
 }
 
-const StaffNoteEditor = ({ assignmentId, initialNote, onSave }: { assignmentId: string; initialNote: string; onSave: (id: string, note: string) => void }) => {
+const StaffNoteEditor = ({ assignmentId, staffName, initialNote, open, onOpenChange, onSave }: { assignmentId: string; staffName: string; initialNote: string; open: boolean; onOpenChange: (o: boolean) => void; onSave: (id: string, note: string) => void }) => {
   const [note, setNote] = useState(initialNote);
   return (
-    <div className="space-y-2">
-      <Textarea value={note} onChange={(e) => setNote(e.target.value)} placeholder="Add instructions for this staff member…" className="text-xs min-h-[60px]" />
-      <Button size="sm" className="w-full" onClick={() => onSave(assignmentId, note)}>Save Note</Button>
-    </div>
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Staff Instructions — {staffName}</DialogTitle>
+        </DialogHeader>
+        <div className="space-y-3 pt-2">
+          <Textarea value={note} onChange={(e) => setNote(e.target.value)} placeholder="Add instructions for this staff member…" className="text-sm min-h-[120px]" />
+          <Button className="w-full" onClick={() => { onSave(assignmentId, note); onOpenChange(false); }}>Save Instructions</Button>
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 };
 
@@ -88,6 +95,7 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
   const [loading, setLoading] = useState(true);
   const [staffUsers, setStaffUsers] = useState<StaffUser[]>([]);
   const [staffAssignments, setStaffAssignments] = useState<StaffAssignment[]>([]);
+  const [noteDialogId, setNoteDialogId] = useState<string | null>(null);
 
   // Block form
   const [showBlockForm, setShowBlockForm] = useState(false);
@@ -396,17 +404,21 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
                               {getStaffName(sa.user_id)}
                               <button onClick={() => unassignStaff(sa.id)} className="hover:text-destructive ml-0.5"><X className="w-3 h-3" /></button>
                             </span>
-                            <Popover>
-                              <PopoverTrigger asChild>
-                                <button className={`p-1 rounded-md transition-colors ${sa.note ? "text-accent bg-accent/10" : "text-muted-foreground/50 hover:text-muted-foreground hover:bg-muted/50"}`} title={sa.note ? "Edit note" : "Add note"}>
-                                  <StickyNote className="w-4 h-4" />
-                                </button>
-                              </PopoverTrigger>
-                              <PopoverContent className="w-64 p-3" align="start">
-                                <p className="text-xs font-semibold text-foreground mb-2">Staff Instructions</p>
-                                <StaffNoteEditor assignmentId={sa.id} initialNote={sa.note || ""} onSave={updateStaffNote} />
-                              </PopoverContent>
-                            </Popover>
+                            <button
+                              onClick={() => setNoteDialogId(sa.id)}
+                              className={`p-1 rounded-md transition-colors ${sa.note ? "text-accent bg-accent/10" : "text-muted-foreground/50 hover:text-muted-foreground hover:bg-muted/50"}`}
+                              title={sa.note ? "Edit note" : "Add note"}
+                            >
+                              <StickyNote className="w-4 h-4" />
+                            </button>
+                            <StaffNoteEditor
+                              assignmentId={sa.id}
+                              staffName={getStaffName(sa.user_id)}
+                              initialNote={sa.note || ""}
+                              open={noteDialogId === sa.id}
+                              onOpenChange={(o) => { if (!o) setNoteDialogId(null); }}
+                              onSave={updateStaffNote}
+                            />
                           </div>
                         ))}
                         {staffUsers.length > 0 && unassignedStaff.length > 0 && (
