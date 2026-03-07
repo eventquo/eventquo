@@ -1,4 +1,5 @@
 import { useEffect, useState, useMemo } from "react";
+import { format } from "date-fns";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { MapPin, Calendar, Search, Trash2, Plus, Filter, Ban } from "lucide-react";
@@ -74,6 +75,7 @@ const AdminTrips = () => {
   const [typeFilter, setTypeFilter] = useState<string>("all");
   const [showBlockDialog, setShowBlockDialog] = useState(false);
   const [blockInitialDate, setBlockInitialDate] = useState<Date | undefined>();
+  const [newEventDate, setNewEventDate] = useState<string | undefined>();
 
   const fetchAll = async () => {
     setLoading(true);
@@ -224,6 +226,10 @@ const AdminTrips = () => {
           eventTypes={eventTypes}
           blockedDates={blockedDates}
           selectedTypeFilter={typeFilter === "all" ? null : typeFilter}
+          onDateClick={(date) => {
+            setNewEventDate(format(date, "yyyy-MM-dd"));
+            setShowAddDialog(true);
+          }}
           onBlockDate={handleBlockDate}
         />
       </div>
@@ -335,7 +341,7 @@ const AdminTrips = () => {
         </div>
       )}
 
-      <AddTripDialog open={showAddDialog} onOpenChange={setShowAddDialog} onCreated={fetchAll} />
+      <AddTripDialog open={showAddDialog} onOpenChange={(o) => { setShowAddDialog(o); if (!o) setNewEventDate(undefined); }} initialDate={newEventDate} onCreated={fetchAll} />
       <FilterSidebar
         open={showFilters}
         onOpenChange={setShowFilters}

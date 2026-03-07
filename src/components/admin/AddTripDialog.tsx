@@ -18,10 +18,11 @@ interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   clientId?: string;
+  initialDate?: string;
   onCreated: () => void;
 }
 
-const AddTripDialog = ({ open, onOpenChange, clientId, onCreated }: Props) => {
+const AddTripDialog = ({ open, onOpenChange, clientId, initialDate, onCreated }: Props) => {
   const [form, setForm] = useState({ name: "", destination: "", start_date: "", end_date: "", package_type: "" });
   const [isMultiDay, setIsMultiDay] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -51,6 +52,12 @@ const AddTripDialog = ({ open, onOpenChange, clientId, onCreated }: Props) => {
       }
     }
   }, [open, clientId, clients]);
+
+  useEffect(() => {
+    if (open && initialDate) {
+      setForm(prev => ({ ...prev, start_date: initialDate }));
+    }
+  }, [open, initialDate]);
 
   const resetForm = () => {
     setForm({ name: "", destination: "", start_date: "", end_date: "", package_type: "" });
