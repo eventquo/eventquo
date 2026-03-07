@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useParams, useSearchParams, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Helmet } from "react-helmet-async";
 import { ArrowLeft, MapPin, Calendar, Clock, User, Building2, Loader2 } from "lucide-react";
@@ -47,6 +47,8 @@ interface StaffEventDetailProps {
 
 const StaffEventDetail = ({ previewMode = false }: StaffEventDetailProps) => {
   const { tripId } = useParams();
+  const [searchParams] = useSearchParams();
+  const previewUserId = previewMode ? searchParams.get("user") : null;
   const [trip, setTrip] = useState<Trip | null>(null);
   const [blocks, setBlocks] = useState<Block[]>([]);
   const [events, setEvents] = useState<Record<string, BlockEvent[]>>({});
@@ -67,10 +69,15 @@ const StaffEventDetail = ({ previewMode = false }: StaffEventDetailProps) => {
       setBlocks(blockData);
       setVendors((v as Vendor[]) || []);
 
-      // In preview mode, mark all blocks as "assigned" so admin sees the full staff view
-      if (previewMode) {
-        setAssignedBlockIds(new Set(blockData.map((bl: Block) => bl.id)));
-      } else {
+      if (previewMode && previewUserId) {
+        // In preview mode, fetch assignments for the specific staff user
+        const { data: assignments } = await (supabase
+          .from("staff_assignments" as any)
+          .select("block_id")
+          .eq("user_id", previewUserId) as any);
+        const staffBlockIds = new Set<string>((assignments || []).map((a: any) => a.block_id));
+        setAssignedBlockIds(staffBlockIds);
+      } else if (!previewMode) {
         // Get my assignments
         const { data: assignments } = await (supabase
           .from("staff_assignments" as any)
