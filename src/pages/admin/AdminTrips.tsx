@@ -74,6 +74,7 @@ const AdminTrips = () => {
   const [typeFilter, setTypeFilter] = useState<string>("all");
   const [showBlockDialog, setShowBlockDialog] = useState(false);
   const [blockInitialDate, setBlockInitialDate] = useState<Date | undefined>();
+  const [newEventDate, setNewEventDate] = useState<string | undefined>();
 
   const fetchAll = async () => {
     setLoading(true);
