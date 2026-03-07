@@ -287,15 +287,17 @@ const AdminClientDetail = () => {
       setUploadingFile(false);
     }
 
+    const plainBody = htmlToPlain(composeBody);
+
     if (composeMode === "email" && client.email) {
-      const mailto = `mailto:${client.email}?subject=${encodeURIComponent(composeSubject)}&body=${encodeURIComponent(composeBody)}`;
+      const mailto = `mailto:${client.email}?subject=${encodeURIComponent(composeSubject)}&body=${encodeURIComponent(plainBody)}`;
       window.open(mailto, "_blank");
     } else if (composeMode === "sms" && client.phone) {
-      const smsBody = composeBody ? `?body=${encodeURIComponent(composeBody)}` : "";
+      const smsBody = plainBody ? `?body=${encodeURIComponent(plainBody)}` : "";
       window.open(`sms:${client.phone}${smsBody}`, "_blank");
     }
 
-    // Log as note
+    // Log as note (preserve HTML)
     const noteContent = composeMode === "email"
       ? `${composeSubject ? `Subject: ${composeSubject}\n\n` : ""}${composeBody}`
       : composeBody;
