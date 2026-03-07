@@ -134,8 +134,8 @@ const EventCalendar = ({ events, eventTypes, blockedDates, selectedTypeFilter, o
                 {/* Tight color ring around the number */}
                 {dayEvents.length > 0 && inMonth ? (
                   <span
-                    className="w-5 h-5 rounded-full border-[1.5px] flex items-center justify-center"
-                    style={{ borderColor: dayEvents[0].color }}
+                    className="w-5 h-5 rounded-full flex items-center justify-center text-white"
+                    style={{ backgroundColor: dayEvents[0].color }}
                   >
                     <span className="relative z-10 leading-none">{format(day, "d")}</span>
                   </span>
