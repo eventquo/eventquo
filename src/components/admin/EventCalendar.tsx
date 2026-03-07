@@ -43,14 +43,12 @@ const WEEKDAYS = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
 
 const EventCalendar = ({ events, eventTypes, blockedDates, selectedTypeFilter, onDateClick, onBlockDate }: EventCalendarProps) => {
   const [currentDate, setCurrentDate] = useState(new Date());
-  const [viewMode, setViewMode] = useState<"month" | "quarter">("quarter");
   const navigate = useNavigate();
 
-  const monthsToShow = viewMode === "quarter" ? 3 : 1;
-  const months = Array.from({ length: monthsToShow }, (_, i) => addMonths(currentDate, i));
+  const months = Array.from({ length: 3 }, (_, i) => addMonths(currentDate, i));
 
   const nav = (dir: number) => {
-    setCurrentDate(prev => addMonths(prev, dir * monthsToShow));
+    setCurrentDate(prev => addMonths(prev, dir * 3));
   };
 
   const dateEventMap = useMemo(() => {
@@ -98,12 +96,12 @@ const EventCalendar = ({ events, eventTypes, blockedDates, selectedTypeFilter, o
 
     return (
       <div key={monthDate.toISOString()} className="flex-1 min-w-0">
-        <h3 className="text-xs font-serif font-semibold text-foreground text-center mb-1.5 tracking-wide uppercase">
-          {format(monthDate, "MMMM yyyy")}
+        <h3 className="text-[10px] font-serif font-semibold text-foreground text-center mb-1 tracking-wide uppercase">
+          {format(monthDate, "MMM yyyy")}
         </h3>
         <div className="grid grid-cols-7">
           {WEEKDAYS.map(d => (
-            <div key={d} className="text-[9px] font-sans font-semibold text-muted-foreground text-center py-0.5 uppercase tracking-wider">
+            <div key={d} className="text-[8px] font-sans font-semibold text-muted-foreground text-center py-0.5 uppercase tracking-wider">
               {d}
             </div>
           ))}
@@ -125,68 +123,66 @@ const EventCalendar = ({ events, eventTypes, blockedDates, selectedTypeFilter, o
                   if (onBlockDate) onBlockDate(day);
                 }}
                 className={cn(
-                  "relative w-full aspect-square flex items-center justify-center text-[11px] rounded-full transition-all",
-                  inMonth ? "text-foreground" : "text-muted-foreground/30",
-                  today && "font-bold ring-1 ring-primary/40",
-                  blocked && inMonth && "bg-destructive/10",
+                  "relative w-full aspect-square flex items-center justify-center text-[10px] transition-all",
+                  inMonth ? "text-foreground" : "text-muted-foreground/25",
+                  today && "font-bold",
+                  blocked && inMonth && "bg-destructive/8",
                   dayEvents.length > 0 && inMonth && "cursor-pointer hover:scale-110",
-                  dayEvents.length === 0 && !blocked && "hover:bg-muted/50",
+                  dayEvents.length === 0 && !blocked && "hover:bg-muted/40",
                 )}
               >
-                {/* Colored ring for events */}
-                {dayEvents.length > 0 && inMonth && (
+                {/* Tight color ring around the number */}
+                {dayEvents.length > 0 && inMonth ? (
                   <span
-                    className="absolute inset-0.5 rounded-full border-2"
+                    className="w-5 h-5 rounded-full border-[1.5px] flex items-center justify-center"
                     style={{ borderColor: dayEvents[0].color }}
-                  />
+                  >
+                    <span className="relative z-10 leading-none">{format(day, "d")}</span>
+                  </span>
+                ) : (
+                  <span className={cn("leading-none", today && "w-5 h-5 rounded-full bg-primary/10 flex items-center justify-center")}>
+                    {format(day, "d")}
+                  </span>
                 )}
 
-                {/* Multiple event indicator */}
+                {/* Second event dot */}
                 {dayEvents.length > 1 && inMonth && (
                   <span
-                    className="absolute inset-[3px] rounded-full border-2 border-dashed opacity-50"
-                    style={{ borderColor: dayEvents.length > 1 ? dayEvents[1]?.color : dayEvents[0].color }}
+                    className="absolute bottom-0 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full"
+                    style={{ backgroundColor: dayEvents[1].color }}
                   />
                 )}
-
-                <span className="relative z-10">{format(day, "d")}</span>
 
                 {/* Blocked indicator */}
                 {blocked && inMonth && (
-                  <div className="absolute inset-0 flex items-center justify-center">
-                    <div className="w-5 h-[1.5px] bg-destructive/60 rotate-45 rounded-full" />
+                  <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                    <div className="w-4 h-[1px] bg-destructive/50 rotate-45" />
                   </div>
                 )}
               </button>
             );
 
-            // Wrap with HoverCard if there are events
             if (dayEvents.length > 0 && inMonth) {
               return (
                 <HoverCard key={key} openDelay={200} closeDelay={100}>
                   <HoverCardTrigger asChild>{dayContent}</HoverCardTrigger>
-                  <HoverCardContent className="w-56 p-3" side="top" align="center">
-                    <p className="text-[10px] font-sans font-semibold text-muted-foreground uppercase tracking-wider mb-1.5">
+                  <HoverCardContent className="w-52 p-2.5" side="top" align="center">
+                    <p className="text-[9px] font-sans font-semibold text-muted-foreground uppercase tracking-wider mb-1">
                       {format(day, "MMM d, yyyy")}
                     </p>
-                    <div className="space-y-2">
+                    <div className="space-y-1.5">
                       {dayEvents.slice(0, 4).map((de, i) => (
                         <button
                           key={i}
                           onClick={() => navigate(`/admin/events/${de.event.id}`)}
-                          className="w-full text-left flex items-start gap-2 hover:bg-muted/50 rounded p-1 -m-1 transition-colors"
+                          className="w-full text-left flex items-start gap-1.5 hover:bg-muted/50 rounded p-0.5 transition-colors"
                         >
-                          <span className="w-2 h-2 rounded-full mt-1 shrink-0" style={{ backgroundColor: de.color }} />
+                          <span className="w-1.5 h-1.5 rounded-full mt-1 shrink-0" style={{ backgroundColor: de.color }} />
                           <div className="min-w-0">
-                            <p className="text-xs font-sans font-medium text-foreground truncate">{de.event.name}</p>
-                            {de.typeName && (
-                              <p className="text-[10px] text-muted-foreground">{de.typeName}</p>
-                            )}
-                            {de.event.destination && (
-                              <p className="text-[10px] text-muted-foreground truncate">{de.event.destination}</p>
-                            )}
+                            <p className="text-[11px] font-sans font-medium text-foreground truncate">{de.event.name}</p>
+                            {de.typeName && <p className="text-[9px] text-muted-foreground">{de.typeName}</p>}
                             {de.event.clients && (
-                              <p className="text-[10px] text-accent truncate">
+                              <p className="text-[9px] text-accent truncate">
                                 {de.event.clients.first_name} {de.event.clients.last_name}
                               </p>
                             )}
@@ -194,7 +190,7 @@ const EventCalendar = ({ events, eventTypes, blockedDates, selectedTypeFilter, o
                         </button>
                       ))}
                       {dayEvents.length > 4 && (
-                        <p className="text-[10px] text-muted-foreground">+{dayEvents.length - 4} more</p>
+                        <p className="text-[9px] text-muted-foreground">+{dayEvents.length - 4} more</p>
                       )}
                     </div>
                   </HoverCardContent>
@@ -210,48 +206,27 @@ const EventCalendar = ({ events, eventTypes, blockedDates, selectedTypeFilter, o
   };
 
   return (
-    <div className="border border-border rounded-lg bg-card p-4 max-h-[50vh] overflow-auto">
+    <div className="border border-border rounded-lg bg-card p-3 h-[50vh] flex flex-col">
       {/* Controls */}
-      <div className="flex items-center justify-between mb-3">
+      <div className="flex items-center justify-between mb-2 shrink-0">
         <div className="flex items-center gap-1">
-          <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => nav(-1)}>
-            <ChevronLeft className="w-3.5 h-3.5" />
+          <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => nav(-1)}>
+            <ChevronLeft className="w-3 h-3" />
           </Button>
-          <Button variant="ghost" size="sm" onClick={() => setCurrentDate(new Date())} className="text-[10px] h-7 px-2 font-sans uppercase tracking-wider">
+          <Button variant="ghost" size="sm" onClick={() => setCurrentDate(new Date())} className="text-[9px] h-6 px-2 font-sans uppercase tracking-wider">
             Today
           </Button>
-          <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => nav(1)}>
-            <ChevronRight className="w-3.5 h-3.5" />
+          <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => nav(1)}>
+            <ChevronRight className="w-3 h-3" />
           </Button>
         </div>
-
-        <div className="flex items-center gap-0.5 bg-muted rounded-md p-0.5">
-          <button
-            onClick={() => setViewMode("month")}
-            className={cn(
-              "px-2.5 py-1 text-[10px] font-sans rounded transition-colors uppercase tracking-wider",
-              viewMode === "month" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
-            )}
-          >
-            Month
-          </button>
-          <button
-            onClick={() => setViewMode("quarter")}
-            className={cn(
-              "px-2.5 py-1 text-[10px] font-sans rounded transition-colors uppercase tracking-wider",
-              viewMode === "quarter" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
-            )}
-          >
-            Quarter
-          </button>
-        </div>
+        <span className="text-[10px] font-sans text-muted-foreground tracking-wide">
+          {format(months[0], "MMM")} — {format(months[2], "MMM yyyy")}
+        </span>
       </div>
 
-      {/* Calendar grid */}
-      <div className={cn(
-        "flex gap-4",
-        viewMode === "quarter" ? "flex-col sm:flex-row" : ""
-      )}>
+      {/* Calendar grid — fills remaining space */}
+      <div className="flex gap-4 flex-1 min-h-0">
         {months.map(m => renderMonth(m))}
       </div>
     </div>
