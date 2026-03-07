@@ -330,6 +330,8 @@ const AdminClients = () => {
         csvData={csvData}
         csvFilename="contacts-export.csv"
         onTagsAdded={fetchClients}
+        userId={user?.id || ""}
+        onEmailSent={fetchClients}
       />
 
       <AddClientDialog open={showAdd} onOpenChange={setShowAdd} onCreated={fetchClients} />
