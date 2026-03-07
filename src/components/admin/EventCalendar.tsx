@@ -114,7 +114,7 @@ const EventCalendar = ({ events, eventTypes, blockedDates, selectedTypeFilter, o
             const key = format(day, "yyyy-MM-dd");
             const dayEvents = dateEventMap[key] || [];
             const blocked = isBlocked(day);
-            const inMonth = isSameMonth(day, monthDate);
+            const today = isToday(day);
             const today = isToday(day);
 
             const dayContent = (
