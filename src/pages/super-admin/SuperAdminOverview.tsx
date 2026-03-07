@@ -470,8 +470,8 @@ const SuperAdminOverview = () => {
           {planDistribution.length === 0 ? (
             <p className="text-[hsl(220,10%,45%)] text-sm">No organizations yet.</p>
           ) : (
-            <div className="flex items-center gap-6">
-              <div className="w-32 h-32 shrink-0">
+            <div className="flex flex-col sm:flex-row items-center gap-4 sm:gap-6">
+              <div className="w-28 h-28 sm:w-32 sm:h-32 shrink-0">
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
                     <Pie data={planDistribution} dataKey="value" cx="50%" cy="50%" innerRadius={30} outerRadius={55} paddingAngle={2}>
