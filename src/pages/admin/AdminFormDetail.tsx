@@ -206,7 +206,7 @@ const AdminFormDetail = () => {
   const inputClass = "w-full px-3 py-2 border border-border rounded-sm text-sm font-sans bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-accent";
 
   return (
-    <div className="max-w-4xl">
+    <div className="w-full">
       <Link to="/admin/forms" className="text-sm text-muted-foreground hover:text-foreground flex items-center gap-1 mb-4">
         <ArrowLeft className="w-4 h-4" /> Back to Forms
       </Link>
