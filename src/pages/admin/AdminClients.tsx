@@ -2,7 +2,7 @@ import { useEffect, useState, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { formatPhone } from "@/lib/utils";
-import { Plus, Search, Trash2, Upload, Filter } from "lucide-react";
+import { Plus, Search, Trash2, Upload, Filter, Check } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -271,13 +271,18 @@ const AdminClients = () => {
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-border bg-muted">
-                <th className="w-10 px-3 py-3">
-                  <Checkbox
-                    checked={allSelected ? true : someSelected ? "indeterminate" : false}
-                    onCheckedChange={toggleSelectAll}
-                  />
+                <th className="w-10 px-3 py-3"></th>
+                <th className="text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground">
+                  <div className="flex items-center gap-2">
+                    Name
+                    <button
+                      onClick={toggleSelectAll}
+                      className="text-[10px] font-sans font-semibold tracking-wider uppercase text-accent hover:text-accent/80 transition-colors"
+                    >
+                      {allSelected ? "Deselect All" : "Select All"}
+                    </button>
+                  </div>
                 </th>
-                <th className="text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground">Name</th>
                 <th className="text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground hidden md:table-cell">Type</th>
                 <th className="text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground hidden md:table-cell">Email</th>
                 <th className="text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground hidden md:table-cell">Phone</th>
@@ -285,13 +290,22 @@ const AdminClients = () => {
               </tr>
             </thead>
             <tbody>
-              {filtered.map((c) => (
-                <tr key={c.id} className={`border-b border-border last:border-0 hover:bg-muted/50 transition-colors ${!c.is_read ? "bg-accent/5" : ""} ${selectedIds.has(c.id) ? "bg-primary/5" : ""}`}>
+              {filtered.map((c) => {
+                const isSelected = selectedIds.has(c.id);
+                const initials = `${c.first_name.charAt(0)}${c.last_name.charAt(0)}`.toUpperCase();
+                return (
+                <tr key={c.id} className={`border-b border-border last:border-0 hover:bg-muted/50 transition-colors ${!c.is_read ? "bg-accent/5" : ""} ${isSelected ? "bg-primary/5" : ""}`}>
                   <td className="px-3 py-3">
-                    <Checkbox
-                      checked={selectedIds.has(c.id)}
-                      onCheckedChange={() => toggleSelect(c.id)}
-                    />
+                    <button
+                      onClick={() => toggleSelect(c.id)}
+                      className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-semibold transition-all shrink-0 ${
+                        isSelected
+                          ? "bg-primary text-primary-foreground"
+                          : "bg-muted text-muted-foreground hover:bg-accent/20"
+                      }`}
+                    >
+                      {isSelected ? <Check className="w-4 h-4" /> : initials}
+                    </button>
                   </td>
                   <td className="px-4 py-3">
                     <Link to={`/admin/clients/${c.id}`} className="font-sans font-medium text-foreground hover:text-accent transition-colors flex items-center gap-2">
@@ -312,7 +326,8 @@ const AdminClients = () => {
                     </button>
                   </td>
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
         </div>
