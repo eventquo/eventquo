@@ -18,6 +18,7 @@ interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   clientId?: string;
+  initialDate?: string;
   onCreated: () => void;
 }
 
