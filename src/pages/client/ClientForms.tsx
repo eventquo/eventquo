@@ -11,18 +11,8 @@ import {
   ResponsiveDialogDescription,
 } from "@/components/ui/responsive-dialog";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
-
-interface FormField {
-  id: string;
-  label: string;
-  type: string;
-  placeholder?: string;
-  required?: boolean;
-}
+import FormRenderer, { getFieldsFromRaw } from "@/components/FormRenderer";
 
 interface FormWithTrip {
   formId: string;
