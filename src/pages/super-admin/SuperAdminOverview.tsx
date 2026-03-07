@@ -303,12 +303,12 @@ const SuperAdminOverview = () => {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold text-white mb-1">Platform Overview</h1>
           <p className="text-[hsl(220,10%,50%)] text-sm">EventQuo platform analytics & management</p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 flex-wrap">
           {myIp && !excludedIps.includes(myIp) && (
             <button
               onClick={handleExcludeMyIp}
