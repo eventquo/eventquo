@@ -115,7 +115,6 @@ const EventCalendar = ({ events, eventTypes, blockedDates, selectedTypeFilter, o
             const dayEvents = dateEventMap[key] || [];
             const blocked = isBlocked(day);
             const today = isToday(day);
-            const today = isToday(day);
 
             const dayContent = (
               <button
