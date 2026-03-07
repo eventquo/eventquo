@@ -5,16 +5,17 @@ import TextAlign from "@tiptap/extension-text-align";
 import { TextStyle } from "@tiptap/extension-text-style";
 import Color from "@tiptap/extension-color";
 import Placeholder from "@tiptap/extension-placeholder";
+import Link from "@tiptap/extension-link";
 import {
   Bold, Italic, Underline as UnderlineIcon, Strikethrough,
   AlignLeft, AlignCenter, AlignRight, AlignJustify,
   List, ListOrdered, Heading1, Heading2, Heading3,
-  Undo2, Redo2, Minus, Quote, ChevronDown,
+  Undo2, Redo2, Minus, Quote, ChevronDown, Link as LinkIcon,
 } from "lucide-react";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { useEffect } from "react";
+import { useEffect, useCallback } from "react";
 
 interface TokenOption {
   token: string;
@@ -27,6 +28,8 @@ interface RichTextEditorProps {
   placeholder?: string;
   tokens?: TokenOption[];
   onInsertToken?: (token: string) => void;
+  /** If true, renders a compact toolbar suitable for email composition */
+  compact?: boolean;
 }
 
 const ToolbarButton = ({
@@ -56,7 +59,7 @@ const ToolbarButton = ({
 
 const Divider = () => <div className="w-px h-6 bg-border mx-0.5" />;
 
-const RichTextEditor = ({ content, onChange, placeholder, tokens, onInsertToken }: RichTextEditorProps) => {
+const RichTextEditor = ({ content, onChange, placeholder, tokens, onInsertToken, compact }: RichTextEditorProps) => {
   const editor = useEditor({
     extensions: [
       StarterKit.configure({
@@ -69,6 +72,10 @@ const RichTextEditor = ({ content, onChange, placeholder, tokens, onInsertToken 
       Placeholder.configure({
         placeholder: placeholder || "Start typing your contract…",
       }),
+      Link.configure({
+        openOnClick: false,
+        HTMLAttributes: { class: "text-primary underline cursor-pointer" },
+      }),
     ],
     content,
     onUpdate: ({ editor }) => {
@@ -76,11 +83,24 @@ const RichTextEditor = ({ content, onChange, placeholder, tokens, onInsertToken 
     },
     editorProps: {
       attributes: {
-        class:
-          "prose prose-sm dark:prose-invert max-w-none focus:outline-none min-h-[500px] px-8 py-6 font-serif text-foreground leading-relaxed",
+        class: compact
+          ? "prose prose-sm dark:prose-invert max-w-none focus:outline-none min-h-[200px] px-4 py-3 font-sans text-foreground leading-relaxed"
+          : "prose prose-sm dark:prose-invert max-w-none focus:outline-none min-h-[500px] px-8 py-6 font-serif text-foreground leading-relaxed",
       },
     },
   });
+
+  const toggleLink = useCallback(() => {
+    if (!editor) return;
+    if (editor.isActive("link")) {
+      editor.chain().focus().unsetLink().run();
+      return;
+    }
+    const url = window.prompt("Enter URL:");
+    if (url) {
+      editor.chain().focus().extendMarkRange("link").setLink({ href: url }).run();
+    }
+  }, [editor]);
 
   // Sync external content changes (e.g. token insertion)
   useEffect(() => {
@@ -161,6 +181,13 @@ const RichTextEditor = ({ content, onChange, placeholder, tokens, onInsertToken 
           title="Strikethrough"
         >
           <Strikethrough className="w-4 h-4" />
+        </ToolbarButton>
+        <ToolbarButton
+          onClick={toggleLink}
+          active={editor.isActive("link")}
+          title="Insert Link"
+        >
+          <LinkIcon className="w-4 h-4" />
         </ToolbarButton>
 
         <Divider />
@@ -257,12 +284,18 @@ const RichTextEditor = ({ content, onChange, placeholder, tokens, onInsertToken 
         )}
       </div>
 
-      {/* Editor area — styled like a document page */}
-      <div className="bg-muted/20 p-4 md:p-8">
-        <div className="bg-background shadow-md mx-auto max-w-[800px] min-h-[600px] rounded-sm border border-border/50">
+      {/* Editor area */}
+      {compact ? (
+        <div className="border-t border-border">
           <EditorContent editor={editor} />
         </div>
-      </div>
+      ) : (
+        <div className="bg-muted/20 p-4 md:p-8">
+          <div className="bg-background shadow-md mx-auto max-w-[800px] min-h-[600px] rounded-sm border border-border/50">
+            <EditorContent editor={editor} />
+          </div>
+        </div>
+      )}
     </div>
   );
 };

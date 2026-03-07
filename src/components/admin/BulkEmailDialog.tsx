@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { Mail, Send, Loader2, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
+import RichTextEditor from "@/components/admin/RichTextEditor";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import {
@@ -61,16 +61,24 @@ const BulkEmailDialog = ({
 
   const emails = selectedEmails.filter(Boolean);
 
+  /** Strip HTML to plain text for mailto */
+  const htmlToPlain = (html: string) => {
+    const div = document.createElement("div");
+    div.innerHTML = html;
+    return div.textContent || div.innerText || "";
+  };
+
   const handleSend = async () => {
     if (!body.trim()) return;
     setSending(true);
 
-    // Open mailto with BCC
-    const mailto = `mailto:?bcc=${emails.map(e => encodeURIComponent(e)).join(",")}&subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    // mailto only supports plain text
+    const plainBody = htmlToPlain(body);
+    const mailto = `mailto:?bcc=${emails.map(e => encodeURIComponent(e)).join(",")}&subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(plainBody)}`;
     window.open(mailto, "_blank");
 
-    // Log as note on every selected contact
-    const noteContent = `${subject ? `Subject: ${subject}\n\n` : ""}${body}`;
+    // Log rich HTML as note on every selected contact
+    const noteContent = `${subject ? `Subject: ${subject}\n\n` : ""}${htmlToPlain(body)}`;
     const inserts = selectedIds.map(clientId => ({
       client_id: clientId,
       user_id: userId,
@@ -155,12 +163,11 @@ const BulkEmailDialog = ({
           {/* Body */}
           <div className="space-y-1.5">
             <label className="text-xs font-medium text-muted-foreground">Message</label>
-            <Textarea
+            <RichTextEditor
+              content={body}
+              onChange={setBody}
               placeholder="Compose your email…"
-              value={body}
-              onChange={(e) => setBody(e.target.value)}
-              rows={8}
-              className="resize-none"
+              compact
             />
           </div>
 
