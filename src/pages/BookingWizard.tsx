@@ -122,58 +122,26 @@ const BookingWizard = () => {
     if (!token) return;
     const load = async () => {
       setLoading(true);
-      // Fetch booking link by token
-      const { data: bl, error: blErr } = await supabase
-        .from("booking_links")
-        .select("*")
-        .eq("token", token)
-        .eq("status", "active")
-        .single();
+      try {
+        const { data, error: fnErr } = await supabase.functions.invoke("lookup-booking", {
+          body: { token },
+        });
 
-      if (blErr || !bl) {
-        setError("This booking link is invalid or has expired.");
-        setLoading(false);
-        return;
-      }
-
-      const link = bl as unknown as BookingLink;
-      setBookingLink(link);
-
-      // Mark viewed
-      if (!link.viewed_at) {
-        await supabase.from("booking_links").update({ viewed_at: new Date().toISOString() } as any).eq("id", link.id);
-      }
-
-      // Fetch trip, org, related data in parallel
-      const tripRes = await supabase.from("trips").select("id, name, start_date, end_date, destination, cover_photo_url, org_id, client_id").eq("id", link.trip_id).single();
-
-      if (tripRes.data) {
-        const t = tripRes.data as any;
-        setTrip(t);
-        if (t.org_id) {
-          const { data: orgData } = await supabase.from("organizations").select("name, logo_url, brand_color").eq("id", t.org_id).single();
-          if (orgData) setOrg(orgData as OrgInfo);
+        if (fnErr || !data || data.error) {
+          setError(data?.error || "This booking link is invalid or has expired.");
+          setLoading(false);
+          return;
         }
-      }
 
-      if (link.payment_term_id) {
-        const { data } = await supabase.from("payment_terms").select("id, label, deposit_percent, balance_due_days").eq("id", link.payment_term_id).single();
-        if (data) setPaymentTerm(data as PaymentTerm);
+        setBookingLink(data.bookingLink as BookingLink);
+        if (data.trip) setTrip(data.trip as TripInfo);
+        if (data.org) setOrg(data.org as OrgInfo);
+        if (data.paymentTerm) setPaymentTerm(data.paymentTerm as PaymentTerm);
+        if (data.agreementTemplate) setAgreementTemplate(data.agreementTemplate as AgreementTemplate);
+        if (data.formTemplate) setFormTemplate(data.formTemplate as FormData);
+      } catch {
+        setError("This booking link is invalid or has expired.");
       }
-      if (link.agreement_template_id) {
-        const { data } = await supabase.from("agreement_templates").select("id, name, body").eq("id", link.agreement_template_id).single();
-        if (data) setAgreementTemplate(data as AgreementTemplate);
-      }
-      if (link.form_id) {
-        const { data } = await supabase.from("forms").select("id, name, description, fields, submit_button_text").eq("id", link.form_id).single();
-        if (data) setFormTemplate(data as FormData);
-      }
-
-      // Mark started
-      if (!link.started_at) {
-        await supabase.from("booking_links").update({ started_at: new Date().toISOString() } as any).eq("id", link.id);
-      }
-
       setLoading(false);
     };
     load();
