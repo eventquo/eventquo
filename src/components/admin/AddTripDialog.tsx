@@ -53,6 +53,12 @@ const AddTripDialog = ({ open, onOpenChange, clientId, initialDate, onCreated }:
     }
   }, [open, clientId, clients]);
 
+  useEffect(() => {
+    if (open && initialDate) {
+      setForm(prev => ({ ...prev, start_date: initialDate }));
+    }
+  }, [open, initialDate]);
+
   const resetForm = () => {
     setForm({ name: "", destination: "", start_date: "", end_date: "", package_type: "" });
     setIsMultiDay(false);
