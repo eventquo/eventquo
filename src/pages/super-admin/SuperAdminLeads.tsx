@@ -943,6 +943,21 @@ const SuperAdminLeads = () => {
           </div>
         </div>
       )}
+
+      <BulkActionBar
+        selectedCount={selectedIds.size}
+        totalCount={allListItems.length}
+        onSelectAll={() => setSelectedIds(new Set(allListItems.map(i => i.id)))}
+        onClearSelection={() => setSelectedIds(new Set())}
+        selectedEmails={selectedEmails}
+        selectedIds={Array.from(selectedIds)}
+        tags={saTags.map(t => ({ id: t.id, name: t.name, color: t.color || "#6b7280" }))}
+        tagConfig={{ table: "sa_client_tags", fkColumn: "client_id" }}
+        csvData={csvData}
+        csvFilename="leads-export.csv"
+        onTagsAdded={fetchLeads}
+        dark
+      />
     </div>
   );
 };
