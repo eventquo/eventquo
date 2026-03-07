@@ -482,7 +482,7 @@ const SuperAdminOverview = () => {
                   </PieChart>
                 </ResponsiveContainer>
               </div>
-              <div className="space-y-2 flex-1">
+              <div className="space-y-1.5 w-full">
                 {planDistribution.map((p, i) => (
                   <div key={p.name} className="flex items-center gap-2">
                     <div className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: PIE_COLORS[i % PIE_COLORS.length] }} />
