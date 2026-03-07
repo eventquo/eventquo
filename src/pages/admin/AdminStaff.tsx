@@ -222,36 +222,38 @@ const AdminStaff = () => {
             return (
               <div key={member.user_id} className="bg-card border border-border rounded-xl overflow-hidden relative">
                 {/* Staff Header */}
-                <button
-                  onClick={() => toggleExpand(member.user_id)}
-                  className="w-full px-5 py-4 flex items-center gap-4 text-left hover:bg-muted/30 transition-colors"
-                >
-                  <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
-                    <UserPlus className="w-5 h-5 text-primary" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-semibold text-foreground truncate">
-                      {member.name || member.email}
-                    </p>
-                    {member.name && (
-                      <p className="text-xs text-muted-foreground truncate">{member.email}</p>
-                    )}
-                  </div>
-                  <Badge variant="secondary" className="text-[10px] shrink-0">
-                    {memberAssignments.length} assignment{memberAssignments.length !== 1 ? "s" : ""}
-                  </Badge>
-                  <Badge variant="outline" className="text-[10px] shrink-0">
-                    {tripGroups.size} event{tripGroups.size !== 1 ? "s" : ""}
-                  </Badge>
-                </button>
-                <Link
-                  to={`/admin/staff/preview?user=${member.user_id}&name=${encodeURIComponent(member.name || member.email)}`}
-                  onClick={(e) => e.stopPropagation()}
-                  className="absolute top-4 right-5 inline-flex items-center gap-1.5 h-8 px-3 rounded-md border border-input bg-background text-xs font-medium hover:bg-accent hover:text-accent-foreground transition-colors z-10"
-                  title="Preview as this staff member"
-                >
-                  <Eye className="w-3.5 h-3.5" /> Preview
-                </Link>
+                <div className="w-full px-5 py-4 flex items-center gap-4">
+                  <button
+                    onClick={() => toggleExpand(member.user_id)}
+                    className="flex items-center gap-4 flex-1 min-w-0 text-left hover:opacity-80 transition-opacity"
+                  >
+                    <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
+                      <UserPlus className="w-5 h-5 text-primary" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-semibold text-foreground truncate">
+                        {member.name || member.email}
+                      </p>
+                      {member.name && (
+                        <p className="text-xs text-muted-foreground truncate">{member.email}</p>
+                      )}
+                    </div>
+                    <Badge variant="secondary" className="text-[10px] shrink-0 hidden sm:inline-flex">
+                      {memberAssignments.length} assignment{memberAssignments.length !== 1 ? "s" : ""}
+                    </Badge>
+                    <Badge variant="outline" className="text-[10px] shrink-0 hidden sm:inline-flex">
+                      {tripGroups.size} event{tripGroups.size !== 1 ? "s" : ""}
+                    </Badge>
+                  </button>
+                  <Link
+                    to={`/admin/staff/preview?user=${member.user_id}&name=${encodeURIComponent(member.name || member.email)}`}
+                    onClick={(e) => e.stopPropagation()}
+                    className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md border border-input bg-background text-xs font-medium hover:bg-accent hover:text-accent-foreground transition-colors shrink-0"
+                    title="Preview as this staff member"
+                  >
+                    <Eye className="w-3.5 h-3.5" /> Preview
+                  </Link>
+                </div>
 
                 {/* Expanded view */}
                 {isExpanded && (
