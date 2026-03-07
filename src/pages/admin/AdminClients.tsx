@@ -69,6 +69,7 @@ const STATIC_FILTER_FIELDS: FilterFieldConfig[] = [
 ];
 
 const AdminClients = () => {
+  const { user } = useAuth();
   const [clients, setClients] = useState<Client[]>([]);
   const [search, setSearch] = useState("");
   const [showAdd, setShowAdd] = useState(false);
