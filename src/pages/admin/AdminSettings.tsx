@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
 import PaymentTermsSettings from "@/components/admin/PaymentTermsSettings";
-import { UserCog, Key, FileText, Percent, Building2, Users, ScrollText, ChevronLeft, Tag, CreditCard, Palette } from "lucide-react";
+import { UserCog, Key, FileText, Percent, Building2, Users, ScrollText, ChevronLeft, Tag, CreditCard, Palette, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import AdminProfile from "./AdminProfile";
 import AdminStripeIntegration from "./AdminStripeIntegration";
@@ -12,6 +12,7 @@ import TeamSettings from "@/components/admin/TeamSettings";
 import AgreementTemplatesSettings from "@/components/admin/AgreementTemplatesSettings";
 import TagSettings from "@/components/admin/TagSettings";
 import EventTypeSettings from "@/components/admin/EventTypeSettings";
+import EmailTemplatesSettings from "@/components/admin/EmailTemplatesSettings";
 import UpgradeGate from "@/components/admin/UpgradeGate";
 
 interface SettingsSection {
@@ -34,6 +35,7 @@ const sections: SettingsSection[] = [
   { id: "payment_terms", label: "Payment Terms", description: "Define deposit & balance terms for booking links", icon: CreditCard, component: PaymentTermsSettings },
   { id: "tags", label: "Tags", description: "Create and manage tags for contacts & vendors", icon: Tag, component: TagSettings },
   { id: "event_types", label: "Event Types", description: "Categories and colors for your events calendar", icon: Palette, component: EventTypeSettings },
+  { id: "email_templates", label: "Email Templates", description: "Reusable email templates with dynamic tokens", icon: Mail, component: EmailTemplatesSettings },
 ];
 
 const AdminSettings = () => {
@@ -86,7 +88,7 @@ const AdminSettings = () => {
   // Group sections by category
   const accountSections = sections.filter(s => ["company", "team", "profile"].includes(s.id));
   const billingSections = sections.filter(s => ["fees", "invoices", "stripe", "payment_terms"].includes(s.id));
-  const contentSections = sections.filter(s => ["agreements", "tags", "event_types"].includes(s.id));
+  const contentSections = sections.filter(s => ["agreements", "email_templates", "tags", "event_types"].includes(s.id));
 
   const renderGroup = (title: string, items: SettingsSection[]) => (
     <div>
@@ -113,7 +115,7 @@ const AdminSettings = () => {
   );
 
   return (
-    <div className="max-w-2xl">
+    <div className="max-w-2xl mx-auto">
       <h1 className="text-2xl font-serif font-bold text-foreground mb-1">Settings</h1>
       <p className="text-sm text-muted-foreground mb-6">Manage your account, billing, and integrations.</p>
 
