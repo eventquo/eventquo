@@ -428,7 +428,7 @@ const SuperAdminOverview = () => {
       </div>
 
       {/* Bottom row */}
-      <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Top Pages */}
         <div className="bg-[hsl(220,15%,15%)] border border-[hsl(220,15%,20%)] rounded-lg p-5">
           <h3 className="text-xs uppercase tracking-[0.15em] text-[hsl(220,10%,50%)] font-semibold mb-4 flex items-center gap-2">
