@@ -345,6 +345,26 @@ const SuperAdminLeads = () => {
   const inquiries = filteredProfiles.filter((l) => !l.hasOrg);
   const converted = filteredProfiles.filter((l) => l.hasOrg);
 
+  // All selectable items
+  const allListItems = [
+    ...filteredClients.map(c => ({ id: c.id, email: c.email, name: `${c.first_name} ${c.last_name}`, phone: c.phone })),
+    ...inquiries.map(l => ({ id: l.id, email: l.email, name: l.full_name || "", phone: null as string | null })),
+    ...converted.map(l => ({ id: l.id, email: l.email, name: l.full_name || "", phone: null as string | null })),
+  ];
+  const toggleSelect = (id: string) => {
+    setSelectedIds(prev => {
+      const next = new Set(prev);
+      next.has(id) ? next.delete(id) : next.add(id);
+      return next;
+    });
+  };
+  const selectedEmails = allListItems.filter(i => selectedIds.has(i.id) && i.email).map(i => i.email!);
+  const csvData = allListItems.filter(i => selectedIds.has(i.id)).map(i => ({
+    "Name": i.name,
+    "Email": i.email || "",
+    "Phone": i.phone || "",
+  }));
+
   // ───────── Detail View ─────────
   if (activeLead) {
     const isClient = activeLead.type === "client";
