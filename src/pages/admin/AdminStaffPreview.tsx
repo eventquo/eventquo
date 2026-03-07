@@ -57,10 +57,11 @@ const AdminStaffPreview = () => {
         .select("id, name, destination, start_date, end_date, status")
         .in("id", tripIds as string[]);
 
+      const assignedBlockIds = new Set(blockIds);
       const eventMap = new Map<string, AssignedEvent>();
       for (const trip of (trips || [])) {
         const tripBlocks = blocks
-          .filter((b: any) => b.trip_id === trip.id)
+          .filter((b: any) => b.trip_id === trip.id && assignedBlockIds.has(b.id))
           .map((b: any) => ({
             id: b.id,
             title: b.title,
