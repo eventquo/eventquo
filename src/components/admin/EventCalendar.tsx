@@ -129,7 +129,7 @@ const EventCalendar = ({ events, eventTypes, blockedDates, selectedTypeFilter, o
                   if (onBlockDate) onBlockDate(day);
                 }}
                 className={cn(
-                  "relative w-full flex items-center justify-center text-[9px] h-5 transition-all text-foreground",
+                  "relative w-full flex items-center justify-center text-[9px] h-5 sm:h-7 transition-all text-foreground",
                   today && "font-bold",
                   blocked && "bg-destructive/8",
                   dayEvents.length > 0 && "cursor-pointer hover:scale-110",
