@@ -59,7 +59,7 @@ const ToolbarButton = ({
 
 const Divider = () => <div className="w-px h-6 bg-border mx-0.5" />;
 
-const RichTextEditor = ({ content, onChange, placeholder, tokens, onInsertToken }: RichTextEditorProps) => {
+const RichTextEditor = ({ content, onChange, placeholder, tokens, onInsertToken, compact }: RichTextEditorProps) => {
   const editor = useEditor({
     extensions: [
       StarterKit.configure({
@@ -72,6 +72,10 @@ const RichTextEditor = ({ content, onChange, placeholder, tokens, onInsertToken 
       Placeholder.configure({
         placeholder: placeholder || "Start typing your contract…",
       }),
+      Link.configure({
+        openOnClick: false,
+        HTMLAttributes: { class: "text-primary underline cursor-pointer" },
+      }),
     ],
     content,
     onUpdate: ({ editor }) => {
@@ -79,11 +83,24 @@ const RichTextEditor = ({ content, onChange, placeholder, tokens, onInsertToken 
     },
     editorProps: {
       attributes: {
-        class:
-          "prose prose-sm dark:prose-invert max-w-none focus:outline-none min-h-[500px] px-8 py-6 font-serif text-foreground leading-relaxed",
+        class: compact
+          ? "prose prose-sm dark:prose-invert max-w-none focus:outline-none min-h-[200px] px-4 py-3 font-sans text-foreground leading-relaxed"
+          : "prose prose-sm dark:prose-invert max-w-none focus:outline-none min-h-[500px] px-8 py-6 font-serif text-foreground leading-relaxed",
       },
     },
   });
+
+  const toggleLink = useCallback(() => {
+    if (!editor) return;
+    if (editor.isActive("link")) {
+      editor.chain().focus().unsetLink().run();
+      return;
+    }
+    const url = window.prompt("Enter URL:");
+    if (url) {
+      editor.chain().focus().extendMarkRange("link").setLink({ href: url }).run();
+    }
+  }, [editor]);
 
   // Sync external content changes (e.g. token insertion)
   useEffect(() => {
