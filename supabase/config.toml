@@ -23,3 +23,6 @@ verify_jwt = false
 
 [functions.process-bcc-email]
 verify_jwt = false
+
+[functions.lookup-booking]
+verify_jwt = false
