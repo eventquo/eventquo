@@ -11,6 +11,7 @@ import CompanySettings from "@/components/admin/CompanySettings";
 import TeamSettings from "@/components/admin/TeamSettings";
 import AgreementTemplatesSettings from "@/components/admin/AgreementTemplatesSettings";
 import TagSettings from "@/components/admin/TagSettings";
+import EventTypeSettings from "@/components/admin/EventTypeSettings";
 import UpgradeGate from "@/components/admin/UpgradeGate";
 
 interface SettingsSection {
