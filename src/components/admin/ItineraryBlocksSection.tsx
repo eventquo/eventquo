@@ -70,13 +70,20 @@ interface StaffAssignment {
   note: string | null;
 }
 
-const StaffNoteEditor = ({ assignmentId, initialNote, onSave }: { assignmentId: string; initialNote: string; onSave: (id: string, note: string) => void }) => {
+const StaffNoteEditor = ({ assignmentId, staffName, initialNote, open, onOpenChange, onSave }: { assignmentId: string; staffName: string; initialNote: string; open: boolean; onOpenChange: (o: boolean) => void; onSave: (id: string, note: string) => void }) => {
   const [note, setNote] = useState(initialNote);
   return (
-    <div className="space-y-2">
-      <Textarea value={note} onChange={(e) => setNote(e.target.value)} placeholder="Add instructions for this staff member…" className="text-xs min-h-[60px]" />
-      <Button size="sm" className="w-full" onClick={() => onSave(assignmentId, note)}>Save Note</Button>
-    </div>
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Staff Instructions — {staffName}</DialogTitle>
+        </DialogHeader>
+        <div className="space-y-3 pt-2">
+          <Textarea value={note} onChange={(e) => setNote(e.target.value)} placeholder="Add instructions for this staff member…" className="text-sm min-h-[120px]" />
+          <Button className="w-full" onClick={() => { onSave(assignmentId, note); onOpenChange(false); }}>Save Instructions</Button>
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 };
 
