@@ -96,7 +96,7 @@ const EventCalendar = ({ events, eventTypes, blockedDates, selectedTypeFilter, o
 
     return (
       <div key={monthDate.toISOString()} className="flex-1 min-w-0">
-        <h3 className="text-[10px] font-serif font-semibold text-foreground text-center mb-1 tracking-wide uppercase">
+        <h3 className="text-[9px] font-serif font-semibold text-foreground text-center mb-0.5 tracking-wide uppercase">
           {format(monthDate, "MMM yyyy")}
         </h3>
         <div className="grid grid-cols-7 gap-0">
