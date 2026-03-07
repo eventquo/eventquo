@@ -71,20 +71,24 @@ const StaffEventDetail = ({ previewMode = false }: StaffEventDetailProps) => {
       setVendors((v as Vendor[]) || []);
 
       if (previewMode && previewUserId) {
-        // In preview mode, fetch assignments for the specific staff user
         const { data: assignments } = await (supabase
           .from("staff_assignments" as any)
-          .select("block_id")
+          .select("block_id, note")
           .eq("user_id", previewUserId) as any);
         const staffBlockIds = new Set<string>((assignments || []).map((a: any) => a.block_id));
         setAssignedBlockIds(staffBlockIds);
+        const notes: Record<string, string> = {};
+        (assignments || []).forEach((a: any) => { if (a.note) notes[a.block_id] = a.note; });
+        setBlockNotes(notes);
       } else if (!previewMode) {
-        // Get my assignments
         const { data: assignments } = await (supabase
           .from("staff_assignments" as any)
-          .select("block_id") as any);
+          .select("block_id, note") as any);
         const myBlockIds = new Set<string>((assignments || []).map((a: any) => a.block_id));
         setAssignedBlockIds(myBlockIds);
+        const notes: Record<string, string> = {};
+        (assignments || []).forEach((a: any) => { if (a.note) notes[a.block_id] = a.note; });
+        setBlockNotes(notes);
       }
 
       // Fetch block events
