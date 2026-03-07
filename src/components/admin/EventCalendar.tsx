@@ -48,7 +48,9 @@ const EventCalendar = ({ events, eventTypes, blockedDates, selectedTypeFilter, o
   const months = Array.from({ length: 3 }, (_, i) => addMonths(currentDate, i));
 
   const nav = (dir: number) => {
-    setCurrentDate(prev => addMonths(prev, dir * 3));
+    // On mobile we step 1 month, on desktop 3
+    const isMobile = window.innerWidth < 640;
+    setCurrentDate(prev => addMonths(prev, dir * (isMobile ? 1 : 3)));
   };
 
   const dateEventMap = useMemo(() => {
@@ -225,9 +227,13 @@ const EventCalendar = ({ events, eventTypes, blockedDates, selectedTypeFilter, o
         </span>
       </div>
 
-      {/* Calendar grid — fills remaining space */}
+      {/* Calendar grid */}
       <div className="flex gap-3 flex-1 min-h-0">
-        {months.map(m => renderMonth(m))}
+        {/* Mobile: only first month; Desktop: all 3 */}
+        <div className="sm:hidden w-full">{renderMonth(months[0])}</div>
+        <div className="hidden sm:contents">
+          {months.map(m => renderMonth(m))}
+        </div>
       </div>
     </div>
   );
