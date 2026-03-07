@@ -406,9 +406,9 @@ const CompanySettings = () => {
         {/* Email BCC Logging */}
         {orgSlug && (
         <div className="border-t border-border pt-6">
-          <label className="block text-sm font-sans font-medium text-foreground mb-1 flex items-center gap-2">
+          <p className="text-sm font-sans font-medium text-foreground mb-1 flex items-center gap-2">
             <Mail className="w-4 h-4" /> Email BCC Logging
-          </label>
+          </p>
           <p className="text-xs text-muted-foreground mb-3">
             BCC this address when sending emails to clients. The email thread will be automatically matched to the contact and logged as a note in their history.
           </p>
