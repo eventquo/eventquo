@@ -1,8 +1,9 @@
 import { useState, useEffect } from "react";
-import { Mail, Send, Loader2, FileText } from "lucide-react";
+import { Mail, Send, Loader2, FileText, Save, Braces } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import RichTextEditor from "@/components/admin/RichTextEditor";
+import { EMAIL_TOKENS } from "@/components/admin/EmailTemplatesSettings";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import {
@@ -12,6 +13,11 @@ import {
   ResponsiveDialogTitle,
   ResponsiveDialogDescription,
 } from "@/components/ui/responsive-dialog";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 
 interface MsgTemplate {
   id: string;
@@ -22,13 +28,9 @@ interface MsgTemplate {
 interface BulkEmailDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** Selected contact emails */
   selectedEmails: string[];
-  /** Selected contact IDs (for logging notes) */
   selectedIds: string[];
-  /** Current user ID for note attribution */
   userId: string;
-  /** Callback after notes are logged */
   onComplete?: () => void;
 }
 
@@ -45,13 +47,17 @@ const BulkEmailDialog = ({
   const [sending, setSending] = useState(false);
   const [templates, setTemplates] = useState<MsgTemplate[]>([]);
   const [showTemplates, setShowTemplates] = useState(false);
+  const [saveTemplateName, setSaveTemplateName] = useState("");
+  const [savingTemplate, setSavingTemplate] = useState(false);
+  const [showSaveTemplate, setShowSaveTemplate] = useState(false);
 
   useEffect(() => {
     if (open) {
       setSubject("");
       setBody("");
       setShowTemplates(false);
-      // Fetch templates
+      setShowSaveTemplate(false);
+      setSaveTemplateName("");
       (async () => {
         const { data } = await (supabase.from("message_templates" as any).select("id, name, body").order("name") as any);
         setTemplates((data as MsgTemplate[]) || []);
@@ -61,23 +67,24 @@ const BulkEmailDialog = ({
 
   const emails = selectedEmails.filter(Boolean);
 
-  /** Strip HTML to plain text for mailto */
   const htmlToPlain = (html: string) => {
     const div = document.createElement("div");
     div.innerHTML = html;
     return div.textContent || div.innerText || "";
   };
 
+  const insertToken = (token: string) => {
+    setBody((prev) => prev + token);
+  };
+
   const handleSend = async () => {
     if (!body.trim()) return;
     setSending(true);
 
-    // mailto only supports plain text
     const plainBody = htmlToPlain(body);
     const mailto = `mailto:?bcc=${emails.map(e => encodeURIComponent(e)).join(",")}&subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(plainBody)}`;
     window.open(mailto, "_blank");
 
-    // Log rich HTML as note on every selected contact
     const noteContent = `${subject ? `Subject: ${subject}\n\n` : ""}${htmlToPlain(body)}`;
     const inserts = selectedIds.map(clientId => ({
       client_id: clientId,
@@ -87,7 +94,6 @@ const BulkEmailDialog = ({
       subject: subject.trim() || null,
     }));
 
-    // Insert in batches of 50
     for (let i = 0; i < inserts.length; i += 50) {
       const batch = inserts.slice(i, i + 50);
       await supabase.from("client_comments").insert(batch as any);
@@ -102,6 +108,27 @@ const BulkEmailDialog = ({
   const applyTemplate = (tpl: MsgTemplate) => {
     setBody(tpl.body);
     setShowTemplates(false);
+  };
+
+  const handleSaveAsTemplate = async () => {
+    if (!saveTemplateName.trim() || !body.trim()) return;
+    setSavingTemplate(true);
+    const { error } = await (supabase.from("message_templates" as any) as any).insert({
+      name: saveTemplateName.trim(),
+      body: body,
+      channel: "email",
+    });
+    setSavingTemplate(false);
+    if (error) {
+      toast.error("Failed to save template");
+      return;
+    }
+    toast.success("Saved as template");
+    setShowSaveTemplate(false);
+    setSaveTemplateName("");
+    // Refresh templates list
+    const { data } = await (supabase.from("message_templates" as any).select("id, name, body").order("name") as any);
+    setTemplates((data as MsgTemplate[]) || []);
   };
 
   return (
@@ -134,29 +161,90 @@ const BulkEmailDialog = ({
             />
           </div>
 
-          {/* Template selector */}
-          {templates.length > 0 && (
-            <div className="shrink-0">
-              <button
-                onClick={() => setShowTemplates(!showTemplates)}
-                className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1.5 transition-colors"
-              >
-                <FileText className="w-3 h-3" />
-                {showTemplates ? "Hide templates" : "Use a template"}
-              </button>
-              {showTemplates && (
-                <div className="mt-2 max-h-32 overflow-y-auto space-y-0.5 border border-border rounded-lg p-1.5">
-                  {templates.map(tpl => (
+          {/* Template & Token toolbar */}
+          <div className="shrink-0 flex items-center gap-3 flex-wrap">
+            {/* Templates */}
+            <Popover open={showTemplates} onOpenChange={setShowTemplates}>
+              <PopoverTrigger asChild>
+                <button className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1.5 transition-colors">
+                  <FileText className="w-3 h-3" />
+                  {templates.length > 0 ? "Use template" : "No templates"}
+                </button>
+              </PopoverTrigger>
+              {templates.length > 0 && (
+                <PopoverContent className="w-56 p-1.5" align="start" side="bottom">
+                  <div className="max-h-48 overflow-y-auto space-y-0.5">
+                    {templates.map(tpl => (
+                      <button
+                        key={tpl.id}
+                        onClick={() => applyTemplate(tpl)}
+                        className="w-full text-left px-2.5 py-1.5 text-xs hover:bg-muted rounded-md transition-colors truncate text-foreground"
+                      >
+                        {tpl.name}
+                      </button>
+                    ))}
+                  </div>
+                </PopoverContent>
+              )}
+            </Popover>
+
+            {/* Token inserter */}
+            <Popover>
+              <PopoverTrigger asChild>
+                <button className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1.5 transition-colors">
+                  <Braces className="w-3 h-3" />
+                  Insert token
+                </button>
+              </PopoverTrigger>
+              <PopoverContent className="w-52 p-1.5" align="start" side="bottom">
+                <div className="max-h-48 overflow-y-auto space-y-0.5">
+                  {EMAIL_TOKENS.map(t => (
                     <button
-                      key={tpl.id}
-                      onClick={() => applyTemplate(tpl)}
-                      className="w-full text-left px-2.5 py-1.5 text-xs hover:bg-muted rounded-md transition-colors truncate text-foreground"
+                      key={t.token}
+                      onClick={() => insertToken(t.token)}
+                      className="w-full text-left px-2.5 py-1.5 text-xs hover:bg-muted rounded-md transition-colors text-foreground flex items-center justify-between gap-2"
                     >
-                      {tpl.name}
+                      <span>{t.label}</span>
+                      <span className="text-muted-foreground font-mono text-[10px]">{t.token}</span>
                     </button>
                   ))}
                 </div>
-              )}
+              </PopoverContent>
+            </Popover>
+
+            <span className="text-border">|</span>
+
+            {/* Save as template */}
+            <button
+              onClick={() => setShowSaveTemplate(!showSaveTemplate)}
+              disabled={!body.trim()}
+              className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1.5 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              <Save className="w-3 h-3" />
+              Save as template
+            </button>
+          </div>
+
+          {/* Save template inline form */}
+          {showSaveTemplate && (
+            <div className="shrink-0 flex items-center gap-2">
+              <Input
+                placeholder="Template name…"
+                value={saveTemplateName}
+                onChange={(e) => setSaveTemplateName(e.target.value)}
+                className="h-8 text-xs flex-1"
+                autoFocus
+              />
+              <Button
+                size="sm"
+                variant="outline"
+                className="h-8 text-xs gap-1"
+                disabled={!saveTemplateName.trim() || savingTemplate}
+                onClick={handleSaveAsTemplate}
+              >
+                {savingTemplate ? <Loader2 className="w-3 h-3 animate-spin" /> : <Save className="w-3 h-3" />}
+                Save
+              </Button>
             </div>
           )}
 
