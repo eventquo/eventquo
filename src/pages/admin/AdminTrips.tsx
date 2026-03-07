@@ -221,18 +221,27 @@ const AdminTrips = () => {
       </div>
 
       {/* Calendar */}
-      <div className="mb-6">
-        <EventCalendar
-          events={events.map(e => ({ ...e, event_type_id: e.event_type_id || null, destination: e.destination, clients: e.clients }))}
-          eventTypes={eventTypes}
-          blockedDates={blockedDates}
-          selectedTypeFilter={typeFilter === "all" ? null : typeFilter}
-          onDateClick={(date) => {
-            setNewEventDate(format(date, "yyyy-MM-dd"));
-            setShowAddDialog(true);
-          }}
-          onBlockDate={handleBlockDate}
-        />
+      <div className="mb-4">
+        <button
+          onClick={() => setShowCalendar(prev => !prev)}
+          className="flex items-center gap-1.5 text-xs font-sans text-muted-foreground hover:text-foreground transition-colors mb-2"
+        >
+          {showCalendar ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+          {showCalendar ? "Hide calendar" : "Show calendar"}
+        </button>
+        {showCalendar && (
+          <EventCalendar
+            events={events.map(e => ({ ...e, event_type_id: e.event_type_id || null, destination: e.destination, clients: e.clients }))}
+            eventTypes={eventTypes}
+            blockedDates={blockedDates}
+            selectedTypeFilter={typeFilter === "all" ? null : typeFilter}
+            onDateClick={(date) => {
+              setNewEventDate(format(date, "yyyy-MM-dd"));
+              setShowAddDialog(true);
+            }}
+            onBlockDate={handleBlockDate}
+          />
+        )}
       </div>
 
       {/* Blocked dates list */}
