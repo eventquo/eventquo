@@ -48,6 +48,7 @@ const AdminFormDetail = () => {
   const [linkCopied, setLinkCopied] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [activeFieldId, setActiveFieldId] = useState<string | null>(null);
+  const [dragRowIndex, setDragRowIndex] = useState<number | null>(null);
 
   const [submissionCount, setSubmissionCount] = useState(0);
   const [submissions, setSubmissions] = useState<any[]>([]);
@@ -119,6 +120,14 @@ const AdminFormDetail = () => {
     const target = index + dir;
     if (target < 0 || target >= rows.length) return;
     [rows[index], rows[target]] = [rows[target], rows[index]];
+    setSchema({ ...schema, rows });
+  };
+
+  const reorderRow = (from: number, to: number) => {
+    if (!schema) return;
+    const rows = [...schema.rows];
+    const [moved] = rows.splice(from, 1);
+    rows.splice(to, 0, moved);
     setSchema({ ...schema, rows });
   };
 
@@ -377,13 +386,20 @@ const AdminFormDetail = () => {
             const isStatic = row.fields.length === 1 && isStaticField(row.fields[0].type);
 
             return (
-              <div key={row.id} className="group/row bg-card border border-border rounded-xl hover:border-accent/30 transition-all">
+              <div
+                key={row.id}
+                draggable
+                onDragStart={(e) => { e.dataTransfer.effectAllowed = "move"; setDragRowIndex(rowIndex); (e.currentTarget as HTMLElement).style.opacity = "0.5"; }}
+                onDragEnd={(e) => { setDragRowIndex(null); (e.currentTarget as HTMLElement).style.opacity = "1"; }}
+                onDragOver={(e) => { e.preventDefault(); e.dataTransfer.dropEffect = "move"; }}
+                onDrop={(e) => { e.preventDefault(); if (dragRowIndex !== null && dragRowIndex !== rowIndex) { reorderRow(dragRowIndex, rowIndex); } setDragRowIndex(null); }}
+                className="group/row bg-card border border-border rounded-xl hover:border-accent/30 transition-all"
+              >
                 {/* Row Header */}
                 <div className="flex items-center justify-between px-4 py-2 border-b border-border/50">
                   <div className="flex items-center gap-2">
-                    <div className="flex gap-0.5">
-                      <button onClick={() => moveRow(rowIndex, -1)} disabled={rowIndex === 0} className="text-muted-foreground hover:text-foreground disabled:opacity-20 p-0.5"><ChevronUp className="w-3.5 h-3.5" /></button>
-                      <button onClick={() => moveRow(rowIndex, 1)} disabled={rowIndex === schema.rows.length - 1} className="text-muted-foreground hover:text-foreground disabled:opacity-20 p-0.5"><ChevronDown className="w-3.5 h-3.5" /></button>
+                    <div className="cursor-grab active:cursor-grabbing text-muted-foreground hover:text-foreground p-0.5">
+                      <GripVertical className="w-4 h-4" />
                     </div>
                     {isStatic ? (
                       <span className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider">{row.fields[0].type}</span>
