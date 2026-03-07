@@ -1,9 +1,7 @@
 import * as React from "react";
 import { useIsMobile } from "@/hooks/use-mobile";
 import {
-  Dialog,
   DialogClose,
-  DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
@@ -20,6 +18,16 @@ import {
   DrawerTitle,
   DrawerTrigger,
 } from "@/components/ui/drawer";
+import {
+  Sheet,
+  SheetClose,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet";
 
 interface ResponsiveDialogProps {
   open?: boolean;
@@ -32,16 +40,16 @@ const ResponsiveDialog = ({ open, onOpenChange, children }: ResponsiveDialogProp
   if (isMobile) {
     return <Drawer open={open} onOpenChange={onOpenChange}>{children}</Drawer>;
   }
-  return <Dialog open={open} onOpenChange={onOpenChange}>{children}</Dialog>;
+  return <Sheet open={open} onOpenChange={onOpenChange}>{children}</Sheet>;
 };
 
 const ResponsiveDialogTrigger = ({ children, ...props }: React.ComponentPropsWithoutRef<typeof DialogTrigger>) => {
   const isMobile = useIsMobile();
   if (isMobile) return <DrawerTrigger {...props}>{children}</DrawerTrigger>;
-  return <DialogTrigger {...props}>{children}</DialogTrigger>;
+  return <SheetTrigger {...props}>{children}</SheetTrigger>;
 };
 
-const ResponsiveDialogContent = ({ children, className, ...props }: React.ComponentPropsWithoutRef<typeof DialogContent>) => {
+const ResponsiveDialogContent = ({ children, className, ...props }: React.ComponentPropsWithoutRef<typeof SheetContent> & { className?: string }) => {
   const isMobile = useIsMobile();
   if (isMobile) {
     return (
@@ -52,37 +60,41 @@ const ResponsiveDialogContent = ({ children, className, ...props }: React.Compon
       </DrawerContent>
     );
   }
-  return <DialogContent className={className} {...props}>{children}</DialogContent>;
+  return (
+    <SheetContent side="right" className={`sm:max-w-lg overflow-y-auto ${className || ""}`} {...props}>
+      {children}
+    </SheetContent>
+  );
 };
 
 const ResponsiveDialogHeader = ({ children, ...props }: React.HTMLAttributes<HTMLDivElement>) => {
   const isMobile = useIsMobile();
   if (isMobile) return <DrawerHeader {...props}>{children}</DrawerHeader>;
-  return <DialogHeader {...props}>{children}</DialogHeader>;
+  return <SheetHeader {...props}>{children}</SheetHeader>;
 };
 
 const ResponsiveDialogFooter = ({ children, ...props }: React.HTMLAttributes<HTMLDivElement>) => {
   const isMobile = useIsMobile();
   if (isMobile) return <DrawerFooter {...props}>{children}</DrawerFooter>;
-  return <DialogFooter {...props}>{children}</DialogFooter>;
+  return <SheetFooter {...props}>{children}</SheetFooter>;
 };
 
 const ResponsiveDialogTitle = ({ children, ...props }: React.ComponentPropsWithoutRef<typeof DialogTitle>) => {
   const isMobile = useIsMobile();
   if (isMobile) return <DrawerTitle {...props}>{children}</DrawerTitle>;
-  return <DialogTitle {...props}>{children}</DialogTitle>;
+  return <SheetTitle {...props}>{children}</SheetTitle>;
 };
 
 const ResponsiveDialogDescription = ({ children, ...props }: React.ComponentPropsWithoutRef<typeof DialogDescription>) => {
   const isMobile = useIsMobile();
   if (isMobile) return <DrawerDescription {...props}>{children}</DrawerDescription>;
-  return <DialogDescription {...props}>{children}</DialogDescription>;
+  return <SheetDescription {...props}>{children}</SheetDescription>;
 };
 
 const ResponsiveDialogClose = ({ children, ...props }: React.ComponentPropsWithoutRef<typeof DialogClose>) => {
   const isMobile = useIsMobile();
   if (isMobile) return <DrawerClose {...props}>{children}</DrawerClose>;
-  return <DialogClose {...props}>{children}</DialogClose>;
+  return <SheetClose {...props}>{children}</SheetClose>;
 };
 
 export {
