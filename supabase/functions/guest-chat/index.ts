@@ -181,11 +181,15 @@ Deno.serve(async (req) => {
       if (error) throw error;
 
       // Store session token
-      await supabase.from("chat_messages").insert({
+      const { error: tokenError } = await supabase.from("chat_messages").insert({
         client_id: client.id,
         content: `__session_token__:${sessionToken}`,
         sender_role: "system",
       });
+      if (tokenError) {
+        console.error("[GUEST-CHAT] Failed to store session token:", tokenError);
+        throw tokenError;
+      }
 
       const infoLines = custom_data ? Object.entries(custom_data).map(([k, v]) => `${k}: ${v}`).join("\n") : "";
       const introMsg = `📋 New Contact:\nName: ${first_name} ${last_name}\nEmail: ${email}${phone ? `\nPhone: ${phone}` : ""}${infoLines ? `\n${infoLines}` : ""}`;
