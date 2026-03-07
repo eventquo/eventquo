@@ -45,6 +45,13 @@ interface Trip {
   client_id: string;
   budget: number | null;
   cover_photo_url?: string | null;
+  event_type_id?: string | null;
+}
+
+interface EventTypeOption {
+  id: string;
+  name: string;
+  color: string;
 }
 
 
@@ -94,7 +101,8 @@ const AdminTripDetail = () => {
   
   const [vendors, setVendors] = useState<Vendor[]>([]);
   const [showEditTrip, setShowEditTrip] = useState(false);
-  const [tripForm, setTripForm] = useState({ name: "", destination: "", start_date: "", end_date: "", package_type: "", notes: "", budget: "", client_id: "" });
+  const [tripForm, setTripForm] = useState({ name: "", destination: "", start_date: "", end_date: "", package_type: "", notes: "", budget: "", client_id: "", event_type_id: "" });
+  const [eventTypes, setEventTypes] = useState<EventTypeOption[]>([]);
   const [isMultiDay, setIsMultiDay] = useState(false);
   const [allClients, setAllClients] = useState<{ id: string; first_name: string; last_name: string }[]>([]);
   const [showBookingLink, setShowBookingLink] = useState(false);
@@ -378,9 +386,12 @@ const AdminTripDetail = () => {
   // --- Trip edit ---
   const openEditTrip = async () => {
     if (!trip) return;
-    // Fetch all clients for the selector
-    const { data: cl } = await supabase.from("clients").select("id, first_name, last_name").order("first_name");
+    const [{ data: cl }, { data: et }] = await Promise.all([
+      supabase.from("clients").select("id, first_name, last_name").order("first_name"),
+      supabase.from("event_types" as any).select("id, name, color").order("sort_order") as any,
+    ]);
     setAllClients((cl as any[]) || []);
+    setEventTypes((et as EventTypeOption[]) || []);
     setTripForm({
       name: trip.name,
       destination: trip.destination || "",
@@ -390,8 +401,8 @@ const AdminTripDetail = () => {
       notes: trip.notes || "",
       budget: trip.budget?.toString() || "",
       client_id: trip.client_id,
+      event_type_id: trip.event_type_id || "",
     });
-    // Determine if multi-day based on existing dates
     const isMulti = !!(trip.start_date && trip.end_date && trip.start_date !== trip.end_date);
     setIsMultiDay(isMulti);
     setShowEditTrip(true);
@@ -410,7 +421,8 @@ const AdminTripDetail = () => {
       notes: tripForm.notes.trim() || null,
       budget: tripForm.budget ? parseFloat(tripForm.budget) : null,
       client_id: tripForm.client_id,
-    }).eq("id", tripId);
+      event_type_id: tripForm.event_type_id || null,
+    } as any).eq("id", tripId);
     setSaving(false);
     if (error) { toast.error("Failed to update event"); return; }
     toast.success("Event updated");
@@ -1107,6 +1119,21 @@ const AdminTripDetail = () => {
                 </div>
               )}
             </div>
+            {eventTypes.length > 0 && (
+              <div>
+                <label className="text-xs font-sans text-muted-foreground mb-1 block">Event Type</label>
+                <select
+                  value={tripForm.event_type_id}
+                  onChange={(e) => setTripForm({ ...tripForm, event_type_id: e.target.value })}
+                  className="w-full px-3 py-2 border border-input rounded-md text-sm bg-background"
+                >
+                  <option value="">No type</option>
+                  {eventTypes.map((et) => (
+                    <option key={et.id} value={et.id}>{et.name}</option>
+                  ))}
+                </select>
+              </div>
+            )}
             <Textarea placeholder="Notes" value={tripForm.notes} onChange={(e) => setTripForm({ ...tripForm, notes: e.target.value })} rows={3} />
             <div>
               <label className="text-xs font-sans text-muted-foreground mb-1 block">Budget (CAD) — for reference only</label>

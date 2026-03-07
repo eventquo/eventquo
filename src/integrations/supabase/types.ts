@@ -279,6 +279,44 @@ export type Database = {
           },
         ]
       }
+      blocked_dates: {
+        Row: {
+          created_at: string
+          created_by: string
+          end_date: string
+          id: string
+          label: string | null
+          org_id: string
+          start_date: string
+        }
+        Insert: {
+          created_at?: string
+          created_by: string
+          end_date: string
+          id?: string
+          label?: string | null
+          org_id: string
+          start_date: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          end_date?: string
+          id?: string
+          label?: string | null
+          org_id?: string
+          start_date?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "blocked_dates_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       booking_links: {
         Row: {
           agreement_template_id: string | null
@@ -643,6 +681,44 @@ export type Database = {
             columns: ["tag_id"]
             isOneToOne: false
             referencedRelation: "tags"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      event_types: {
+        Row: {
+          color: string
+          created_at: string
+          id: string
+          name: string
+          org_id: string
+          sort_order: number
+          updated_at: string
+        }
+        Insert: {
+          color?: string
+          created_at?: string
+          id?: string
+          name: string
+          org_id: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          color?: string
+          created_at?: string
+          id?: string
+          name?: string
+          org_id?: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "event_types_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
             referencedColumns: ["id"]
           },
         ]
@@ -1947,6 +2023,7 @@ export type Database = {
           created_at: string
           destination: string | null
           end_date: string | null
+          event_type_id: string | null
           id: string
           mgmt_fee_enabled: boolean
           name: string
@@ -1964,6 +2041,7 @@ export type Database = {
           created_at?: string
           destination?: string | null
           end_date?: string | null
+          event_type_id?: string | null
           id?: string
           mgmt_fee_enabled?: boolean
           name: string
@@ -1981,6 +2059,7 @@ export type Database = {
           created_at?: string
           destination?: string | null
           end_date?: string | null
+          event_type_id?: string | null
           id?: string
           mgmt_fee_enabled?: boolean
           name?: string
@@ -1997,6 +2076,13 @@ export type Database = {
             columns: ["client_id"]
             isOneToOne: false
             referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "trips_event_type_id_fkey"
+            columns: ["event_type_id"]
+            isOneToOne: false
+            referencedRelation: "event_types"
             referencedColumns: ["id"]
           },
           {

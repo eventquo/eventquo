@@ -1,12 +1,15 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
-import { MapPin, Calendar, Search, Trash2, Plus, Filter } from "lucide-react";
+import { MapPin, Calendar, Search, Trash2, Plus, Filter, Ban } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import AddTripDialog from "@/components/admin/AddTripDialog";
 import FilterSidebar, { FilterFieldConfig, FilterValues } from "@/components/admin/FilterSidebar";
 import { EventStatusBadge, EVENT_STATUSES } from "@/components/admin/EventStatusBadge";
+import EventCalendar from "@/components/admin/EventCalendar";
+import BlockDateDialog from "@/components/admin/BlockDateDialog";
 
 interface TripClient {
   client_id: string;
@@ -22,8 +25,22 @@ interface EventRow {
   status: string;
   budget: number | null;
   package_type: string | null;
+  event_type_id: string | null;
   clients: { first_name: string; last_name: string } | null;
   trip_clients?: TripClient[];
+}
+
+interface EventType {
+  id: string;
+  name: string;
+  color: string;
+}
+
+interface BlockedDate {
+  id: string;
+  start_date: string;
+  end_date: string;
+  label: string | null;
 }
 
 const STATUS_LABELS: Record<string, string> = Object.fromEntries(
@@ -47,30 +64,41 @@ const FILTER_FIELDS: FilterFieldConfig[] = [
 
 const AdminTrips = () => {
   const [events, setEvents] = useState<EventRow[]>([]);
+  const [eventTypes, setEventTypes] = useState<EventType[]>([]);
+  const [blockedDates, setBlockedDates] = useState<BlockedDate[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [showAddDialog, setShowAddDialog] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
   const [filters, setFilters] = useState<FilterValues>({});
+  const [typeFilter, setTypeFilter] = useState<string>("all");
+  const [showBlockDialog, setShowBlockDialog] = useState(false);
+  const [blockInitialDate, setBlockInitialDate] = useState<Date | undefined>();
 
-  const fetchEvents = async () => {
+  const fetchAll = async () => {
     setLoading(true);
-    const { data } = await supabase
-      .from("trips")
-      .select("id, name, destination, start_date, end_date, status, budget, package_type, clients(first_name, last_name), trip_clients(client_id, clients(first_name, last_name))")
-      .order("start_date", { ascending: false });
-    setEvents((data as any[]) || []);
+    const [eventsRes, typesRes, blockedRes] = await Promise.all([
+      supabase
+        .from("trips")
+        .select("id, name, destination, start_date, end_date, status, budget, package_type, event_type_id, clients(first_name, last_name), trip_clients(client_id, clients(first_name, last_name))")
+        .order("start_date", { ascending: false }),
+      supabase.from("event_types" as any).select("*").order("sort_order") as any,
+      supabase.from("blocked_dates" as any).select("*").order("start_date") as any,
+    ]);
+    setEvents((eventsRes.data as any[]) || []);
+    setEventTypes((typesRes.data as EventType[]) || []);
+    setBlockedDates((blockedRes.data as BlockedDate[]) || []);
     setLoading(false);
   };
 
-  useEffect(() => { fetchEvents(); }, []);
+  useEffect(() => { fetchAll(); }, []);
 
   const deleteEvent = async (id: string, e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
     if (!window.confirm("Delete this event and all associated data?")) return;
     await supabase.from("trips").delete().eq("id", id);
-    fetchEvents();
+    fetchAll();
   };
 
   const getContactNames = (event: EventRow): string[] => {
@@ -87,34 +115,57 @@ const AdminTrips = () => {
 
   const activeFilterCount = Object.values(filters).filter(v => v !== "" && v !== undefined && v !== null && !(Array.isArray(v) && v.length === 0) && !(typeof v === "object" && !Array.isArray(v) && !v.from && !v.to && !v.min && !v.max)).length;
 
-  const filtered = events.filter((t) => {
-    // Quick search
-    const q = search.toLowerCase();
-    if (q) {
-      const contactNames = getContactNames(t).join(" ").toLowerCase();
-      const matchesSearch =
-        t.name.toLowerCase().includes(q) ||
-        (t.destination?.toLowerCase().includes(q) ?? false) ||
-        contactNames.includes(q);
-      if (!matchesSearch) return false;
-    }
+  const filtered = useMemo(() => {
+    const now = new Date().toISOString().slice(0, 10);
 
-    // Sidebar filters
-    if (filters.status && t.status !== filters.status) return false;
-    if (filters.name && !t.name.toLowerCase().includes(filters.name.toLowerCase())) return false;
-    if (filters.destination && !(t.destination?.toLowerCase().includes(filters.destination.toLowerCase()))) return false;
-    if (filters.contact_name) {
-      const names = getContactNames(t).join(" ").toLowerCase();
-      if (!names.includes(filters.contact_name.toLowerCase())) return false;
-    }
-    if (filters.date_range?.from && t.start_date && t.start_date < filters.date_range.from) return false;
-    if (filters.date_range?.to && t.start_date && t.start_date > filters.date_range.to) return false;
-    if (filters.budget?.min && (t.budget === null || t.budget < Number(filters.budget.min))) return false;
-    if (filters.budget?.max && (t.budget === null || t.budget > Number(filters.budget.max))) return false;
-    if (filters.package_type && !(t.package_type?.toLowerCase().includes(filters.package_type.toLowerCase()))) return false;
+    return events
+      .filter((t) => {
+        const q = search.toLowerCase();
+        if (q) {
+          const contactNames = getContactNames(t).join(" ").toLowerCase();
+          const matchesSearch =
+            t.name.toLowerCase().includes(q) ||
+            (t.destination?.toLowerCase().includes(q) ?? false) ||
+            contactNames.includes(q);
+          if (!matchesSearch) return false;
+        }
 
-    return true;
-  });
+        if (filters.status && t.status !== filters.status) return false;
+        if (filters.name && !t.name.toLowerCase().includes(filters.name.toLowerCase())) return false;
+        if (filters.destination && !(t.destination?.toLowerCase().includes(filters.destination.toLowerCase()))) return false;
+        if (filters.contact_name) {
+          const names = getContactNames(t).join(" ").toLowerCase();
+          if (!names.includes(filters.contact_name.toLowerCase())) return false;
+        }
+        if (filters.date_range?.from && t.start_date && t.start_date < filters.date_range.from) return false;
+        if (filters.date_range?.to && t.start_date && t.start_date > filters.date_range.to) return false;
+        if (filters.budget?.min && (t.budget === null || t.budget < Number(filters.budget.min))) return false;
+        if (filters.budget?.max && (t.budget === null || t.budget > Number(filters.budget.max))) return false;
+        if (filters.package_type && !(t.package_type?.toLowerCase().includes(filters.package_type.toLowerCase()))) return false;
+
+        if (typeFilter !== "all" && t.event_type_id !== typeFilter) return false;
+
+        return true;
+      })
+      .sort((a, b) => {
+        // Sort by nearest to today
+        const aDate = a.start_date || "9999-12-31";
+        const bDate = b.start_date || "9999-12-31";
+        const aDiff = Math.abs(new Date(aDate).getTime() - Date.now());
+        const bDiff = Math.abs(new Date(bDate).getTime() - Date.now());
+        return aDiff - bDiff;
+      });
+  }, [events, search, filters, typeFilter]);
+
+  const handleBlockDate = (date: Date) => {
+    setBlockInitialDate(date);
+    setShowBlockDialog(true);
+  };
+
+  const deleteBlockedDate = async (id: string) => {
+    await (supabase.from("blocked_dates" as any).delete().eq("id", id) as any);
+    fetchAll();
+  };
 
   if (loading) return <p className="text-muted-foreground text-sm">Loading…</p>;
 
@@ -123,6 +174,9 @@ const AdminTrips = () => {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
         <h1 className="text-2xl font-serif font-medium text-foreground">All Events</h1>
         <div className="flex gap-2">
+          <Button onClick={() => handleBlockDate(new Date())} size="sm" variant="outline" className="gap-2">
+            <Ban className="w-4 h-4" /> Block Dates
+          </Button>
           <Button onClick={() => setShowFilters(true)} size="sm" variant="outline" className="gap-2 relative">
             <Filter className="w-4 h-4" /> Filters
             {activeFilterCount > 0 && (
@@ -137,12 +191,55 @@ const AdminTrips = () => {
         </div>
       </div>
 
+      {/* Event Type Filter + Search */}
       <div className="flex flex-col sm:flex-row gap-3 mb-4">
         <div className="relative max-w-sm flex-1">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <Input placeholder="Quick search…" value={search} onChange={(e) => setSearch(e.target.value)} className="pl-10" />
         </div>
+        {eventTypes.length > 0 && (
+          <Select value={typeFilter} onValueChange={setTypeFilter}>
+            <SelectTrigger className="w-full sm:w-48">
+              <SelectValue placeholder="All Types" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Types</SelectItem>
+              {eventTypes.map((t) => (
+                <SelectItem key={t.id} value={t.id}>
+                  <span className="flex items-center gap-2">
+                    <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: t.color }} />
+                    {t.name}
+                  </span>
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
       </div>
+
+      {/* Calendar */}
+      <div className="mb-6">
+        <EventCalendar
+          events={events.map(e => ({ ...e, event_type_id: e.event_type_id || null }))}
+          eventTypes={eventTypes}
+          blockedDates={blockedDates}
+          selectedTypeFilter={typeFilter === "all" ? null : typeFilter}
+          onBlockDate={handleBlockDate}
+        />
+      </div>
+
+      {/* Blocked dates list */}
+      {blockedDates.length > 0 && (
+        <div className="mb-4 flex items-center gap-2 flex-wrap">
+          <span className="text-xs text-muted-foreground font-sans">Blocked:</span>
+          {blockedDates.map((bd) => (
+            <span key={bd.id} className="inline-flex items-center gap-1.5 px-2 py-0.5 text-[10px] font-sans font-semibold bg-destructive/10 text-destructive border border-destructive/20 rounded-full">
+              {bd.label || "Blocked"}: {bd.start_date}{bd.end_date !== bd.start_date ? ` — ${bd.end_date}` : ""}
+              <button onClick={() => deleteBlockedDate(bd.id)} className="hover:text-destructive/80 ml-0.5">×</button>
+            </span>
+          ))}
+        </div>
+      )}
 
       {activeFilterCount > 0 && (
         <div className="flex items-center gap-2 mb-3 flex-wrap">
@@ -173,16 +270,34 @@ const AdminTrips = () => {
         </div>
       )}
 
+      {/* Event type legend */}
+      {eventTypes.length > 0 && (
+        <div className="flex items-center gap-3 mb-4 flex-wrap">
+          {eventTypes.map((t) => (
+            <span key={t.id} className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: t.color }} />
+              {t.name}
+            </span>
+          ))}
+        </div>
+      )}
+
+      {/* Events List */}
+      <h2 className="text-lg font-serif font-medium text-foreground mb-3">Upcoming & Recent Events</h2>
       {filtered.length === 0 ? (
         <p className="text-muted-foreground text-sm">No events found.</p>
       ) : (
         <div className="grid gap-3">
           {filtered.map((event) => {
             const contacts = getContactNames(event);
+            const eventType = eventTypes.find(t => t.id === event.event_type_id);
             return (
               <div key={event.id} className="bg-background border border-border rounded-sm hover:border-accent transition-colors flex items-center">
                 <Link to={`/admin/events/${event.id}`} className="flex-1 flex items-center justify-between p-4 min-w-0">
                   <div className="flex items-center gap-6 min-w-0">
+                    {eventType && (
+                      <span className="w-1 self-stretch rounded-full shrink-0" style={{ backgroundColor: eventType.color }} />
+                    )}
                     <div className="min-w-0">
                       <h3 className="font-sans font-medium text-foreground">{event.name}</h3>
                       {contacts.length > 0 && (
@@ -191,6 +306,11 @@ const AdminTrips = () => {
                         </p>
                       )}
                       <div className="flex items-center gap-4 mt-1 flex-wrap">
+                        {eventType && (
+                          <span className="text-[10px] font-sans font-semibold px-2 py-0.5 rounded-full border" style={{ color: eventType.color, borderColor: eventType.color + "40", backgroundColor: eventType.color + "15" }}>
+                            {eventType.name}
+                          </span>
+                        )}
                         {event.destination && (
                           <p className="text-sm text-muted-foreground flex items-center gap-1">
                             <MapPin className="w-3 h-3" /> {event.destination}
@@ -215,7 +335,7 @@ const AdminTrips = () => {
         </div>
       )}
 
-      <AddTripDialog open={showAddDialog} onOpenChange={setShowAddDialog} onCreated={fetchEvents} />
+      <AddTripDialog open={showAddDialog} onOpenChange={setShowAddDialog} onCreated={fetchAll} />
       <FilterSidebar
         open={showFilters}
         onOpenChange={setShowFilters}
@@ -223,6 +343,12 @@ const AdminTrips = () => {
         fields={FILTER_FIELDS}
         filters={filters}
         onFiltersChange={setFilters}
+      />
+      <BlockDateDialog
+        open={showBlockDialog}
+        onOpenChange={setShowBlockDialog}
+        initialDate={blockInitialDate}
+        onCreated={fetchAll}
       />
     </div>
   );
