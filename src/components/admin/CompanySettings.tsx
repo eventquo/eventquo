@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
-import { Loader2, Save, Upload, X, Building2 } from "lucide-react";
+import { Loader2, Save, Upload, X, Building2, Copy, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import LogoCropDialog from "./LogoCropDialog";
@@ -400,8 +400,40 @@ const CompanySettings = () => {
                 Need help? Contact our support team for assistance with domain setup.
               </p>
             </div>
-          </details>
+        </details>
         </div>
+
+        {/* Email BCC Logging */}
+        {orgSlug && (
+        <div className="border-t border-border pt-6">
+          <p className="text-sm font-sans font-medium text-foreground mb-1 flex items-center gap-2">
+            <Mail className="w-4 h-4" /> Email BCC Logging
+          </p>
+          <p className="text-xs text-muted-foreground mb-3">
+            BCC this address when sending emails to clients. The email thread will be automatically matched to the contact and logged as a note in their history.
+          </p>
+          <div className="flex items-center gap-2">
+            <code className="flex-1 text-sm font-mono bg-muted/40 border border-border rounded-lg px-3 py-2 text-foreground select-all">
+              log-{orgSlug}@bcc.eventquo.com
+            </code>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                navigator.clipboard.writeText(`log-${orgSlug}@bcc.eventquo.com`);
+                toast.success("BCC address copied to clipboard");
+              }}
+              className="gap-1.5"
+            >
+              <Copy className="w-3.5 h-3.5" /> Copy
+            </Button>
+          </div>
+          <p className="text-xs text-muted-foreground mt-2">
+            Contacts are matched by their email address. If a matching contact is found, the email thread is saved as a note.
+          </p>
+        </div>
+        )}
 
         {/* Contact Info */}
         <div>
