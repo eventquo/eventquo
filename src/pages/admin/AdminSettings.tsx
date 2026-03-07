@@ -115,7 +115,7 @@ const AdminSettings = () => {
   );
 
   return (
-    <div className="max-w-2xl">
+    <div className="max-w-2xl mx-auto">
       <h1 className="text-2xl font-serif font-bold text-foreground mb-1">Settings</h1>
       <p className="text-sm text-muted-foreground mb-6">Manage your account, billing, and integrations.</p>
 
