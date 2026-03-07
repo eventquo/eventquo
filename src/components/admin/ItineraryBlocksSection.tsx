@@ -404,17 +404,21 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
                               {getStaffName(sa.user_id)}
                               <button onClick={() => unassignStaff(sa.id)} className="hover:text-destructive ml-0.5"><X className="w-3 h-3" /></button>
                             </span>
-                            <Popover>
-                              <PopoverTrigger asChild>
-                                <button className={`p-1 rounded-md transition-colors ${sa.note ? "text-accent bg-accent/10" : "text-muted-foreground/50 hover:text-muted-foreground hover:bg-muted/50"}`} title={sa.note ? "Edit note" : "Add note"}>
-                                  <StickyNote className="w-4 h-4" />
-                                </button>
-                              </PopoverTrigger>
-                              <PopoverContent className="w-64 p-3" align="start">
-                                <p className="text-xs font-semibold text-foreground mb-2">Staff Instructions</p>
-                                <StaffNoteEditor assignmentId={sa.id} initialNote={sa.note || ""} onSave={updateStaffNote} />
-                              </PopoverContent>
-                            </Popover>
+                            <button
+                              onClick={() => setNoteDialogId(sa.id)}
+                              className={`p-1 rounded-md transition-colors ${sa.note ? "text-accent bg-accent/10" : "text-muted-foreground/50 hover:text-muted-foreground hover:bg-muted/50"}`}
+                              title={sa.note ? "Edit note" : "Add note"}
+                            >
+                              <StickyNote className="w-4 h-4" />
+                            </button>
+                            <StaffNoteEditor
+                              assignmentId={sa.id}
+                              staffName={getStaffName(sa.user_id)}
+                              initialNote={sa.note || ""}
+                              open={noteDialogId === sa.id}
+                              onOpenChange={(o) => { if (!o) setNoteDialogId(null); }}
+                              onSave={updateStaffNote}
+                            />
                           </div>
                         ))}
                         {staffUsers.length > 0 && unassignedStaff.length > 0 && (
