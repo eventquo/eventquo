@@ -1,7 +1,9 @@
 import { useState, useMemo } from "react";
-import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, isSameDay, addMonths, subMonths, startOfWeek, endOfWeek, isWithinInterval, parseISO, isToday } from "date-fns";
+import { useNavigate } from "react-router-dom";
+import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, addMonths, startOfWeek, endOfWeek, isWithinInterval, parseISO, isToday } from "date-fns";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card";
 import { cn } from "@/lib/utils";
 
 interface EventData {
@@ -11,6 +13,8 @@ interface EventData {
   end_date: string | null;
   status: string;
   event_type_id: string | null;
+  destination?: string | null;
+  clients?: { first_name: string; last_name: string } | null;
 }
 
 interface EventTypeData {
@@ -35,22 +39,22 @@ interface EventCalendarProps {
   onBlockDate?: (date: Date) => void;
 }
 
-const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const WEEKDAYS = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
 
 const EventCalendar = ({ events, eventTypes, blockedDates, selectedTypeFilter, onDateClick, onBlockDate }: EventCalendarProps) => {
   const [currentDate, setCurrentDate] = useState(new Date());
-  const [viewMode, setViewMode] = useState<"month" | "quarter">("month");
+  const [viewMode, setViewMode] = useState<"month" | "quarter">("quarter");
+  const navigate = useNavigate();
 
   const monthsToShow = viewMode === "quarter" ? 3 : 1;
   const months = Array.from({ length: monthsToShow }, (_, i) => addMonths(currentDate, i));
 
-  const navigate = (dir: number) => {
+  const nav = (dir: number) => {
     setCurrentDate(prev => addMonths(prev, dir * monthsToShow));
   };
 
-  // Build a map of date -> events for quick lookup
   const dateEventMap = useMemo(() => {
-    const map: Record<string, { event: EventData; color: string }[]> = {};
+    const map: Record<string, { event: EventData; color: string; typeName: string }[]> = {};
     const filtered = selectedTypeFilter
       ? events.filter(e => e.event_type_id === selectedTypeFilter)
       : events;
@@ -60,33 +64,29 @@ const EventCalendar = ({ events, eventTypes, blockedDates, selectedTypeFilter, o
       const start = parseISO(event.start_date);
       const end = event.end_date ? parseISO(event.end_date) : start;
       const days = eachDayOfInterval({ start, end });
-      const typeColor = eventTypes.find(t => t.id === event.event_type_id)?.color || "#c9a96e";
+      const et = eventTypes.find(t => t.id === event.event_type_id);
+      const typeColor = et?.color || "#c9a96e";
+      const typeName = et?.name || "";
 
       days.forEach(day => {
         const key = format(day, "yyyy-MM-dd");
         if (!map[key]) map[key] = [];
-        map[key].push({ event, color: typeColor });
+        map[key].push({ event, color: typeColor, typeName });
       });
     });
     return map;
   }, [events, eventTypes, selectedTypeFilter]);
 
-  // Build blocked date set
-  const isBlocked = (date: Date) => {
-    return blockedDates.some(bd => {
-      const start = parseISO(bd.start_date);
-      const end = parseISO(bd.end_date);
-      return isWithinInterval(date, { start, end });
-    });
-  };
+  const isBlocked = (date: Date) =>
+    blockedDates.some(bd => isWithinInterval(date, { start: parseISO(bd.start_date), end: parseISO(bd.end_date) }));
 
-  const getBlockedLabel = (date: Date) => {
-    const bd = blockedDates.find(bd => {
-      const start = parseISO(bd.start_date);
-      const end = parseISO(bd.end_date);
-      return isWithinInterval(date, { start, end });
-    });
-    return bd?.label || "Blocked";
+  const getBlockedLabel = (date: Date) =>
+    blockedDates.find(bd => isWithinInterval(date, { start: parseISO(bd.start_date), end: parseISO(bd.end_date) }))?.label || "Blocked";
+
+  const handleDayClick = (dayEvents: { event: EventData; color: string }[]) => {
+    if (dayEvents.length === 1) {
+      navigate(`/admin/events/${dayEvents[0].event.id}`);
+    }
   };
 
   const renderMonth = (monthDate: Date) => {
@@ -98,12 +98,12 @@ const EventCalendar = ({ events, eventTypes, blockedDates, selectedTypeFilter, o
 
     return (
       <div key={monthDate.toISOString()} className="flex-1 min-w-0">
-        <h3 className="text-sm font-serif font-medium text-foreground text-center mb-2">
+        <h3 className="text-xs font-serif font-semibold text-foreground text-center mb-1.5 tracking-wide uppercase">
           {format(monthDate, "MMMM yyyy")}
         </h3>
-        <div className="grid grid-cols-7 gap-px">
+        <div className="grid grid-cols-7">
           {WEEKDAYS.map(d => (
-            <div key={d} className="text-[10px] font-sans font-medium text-muted-foreground text-center py-1">
+            <div key={d} className="text-[9px] font-sans font-semibold text-muted-foreground text-center py-0.5 uppercase tracking-wider">
               {d}
             </div>
           ))}
@@ -114,61 +114,95 @@ const EventCalendar = ({ events, eventTypes, blockedDates, selectedTypeFilter, o
             const inMonth = isSameMonth(day, monthDate);
             const today = isToday(day);
 
-            return (
+            const dayContent = (
               <button
-                key={key}
                 onClick={() => {
-                  if (onDateClick) onDateClick(day);
+                  if (dayEvents.length > 0) handleDayClick(dayEvents);
+                  else if (onDateClick) onDateClick(day);
                 }}
                 onContextMenu={(e) => {
                   e.preventDefault();
                   if (onBlockDate) onBlockDate(day);
                 }}
                 className={cn(
-                  "relative aspect-square flex flex-col items-center justify-center text-xs rounded-md transition-colors",
-                  inMonth ? "text-foreground" : "text-muted-foreground/40",
-                  today && "font-bold",
+                  "relative w-full aspect-square flex items-center justify-center text-[11px] rounded-full transition-all",
+                  inMonth ? "text-foreground" : "text-muted-foreground/30",
+                  today && "font-bold ring-1 ring-primary/40",
                   blocked && inMonth && "bg-destructive/10",
-                  !blocked && dayEvents.length === 0 && "hover:bg-accent/10",
+                  dayEvents.length > 0 && inMonth && "cursor-pointer hover:scale-110",
+                  dayEvents.length === 0 && !blocked && "hover:bg-muted/50",
                 )}
-                title={blocked ? getBlockedLabel(day) : dayEvents.map(e => e.event.name).join(", ") || undefined}
               >
-                {/* Color dots for events */}
+                {/* Colored ring for events */}
                 {dayEvents.length > 0 && inMonth && (
-                  <div className="absolute inset-0 flex items-center justify-center">
-                    <div
-                      className="w-7 h-7 rounded-full opacity-20"
-                      style={{ backgroundColor: dayEvents[0].color }}
-                    />
-                  </div>
+                  <span
+                    className="absolute inset-0.5 rounded-full border-2"
+                    style={{ borderColor: dayEvents[0].color }}
+                  />
+                )}
+
+                {/* Multiple event indicator */}
+                {dayEvents.length > 1 && inMonth && (
+                  <span
+                    className="absolute inset-[3px] rounded-full border-2 border-dashed opacity-50"
+                    style={{ borderColor: dayEvents.length > 1 ? dayEvents[1]?.color : dayEvents[0].color }}
+                  />
                 )}
 
                 <span className="relative z-10">{format(day, "d")}</span>
 
-                {/* Event dots */}
-                {dayEvents.length > 0 && inMonth && (
-                  <div className="absolute bottom-0.5 flex gap-0.5">
-                    {dayEvents.slice(0, 3).map((de, i) => (
-                      <span
-                        key={i}
-                        className="w-1 h-1 rounded-full"
-                        style={{ backgroundColor: de.color }}
-                      />
-                    ))}
-                    {dayEvents.length > 3 && (
-                      <span className="text-[6px] text-muted-foreground leading-none">+</span>
-                    )}
-                  </div>
-                )}
-
                 {/* Blocked indicator */}
                 {blocked && inMonth && (
                   <div className="absolute inset-0 flex items-center justify-center">
-                    <div className="w-6 h-[1.5px] bg-destructive/50 rotate-45 rounded-full" />
+                    <div className="w-5 h-[1.5px] bg-destructive/60 rotate-45 rounded-full" />
                   </div>
                 )}
               </button>
             );
+
+            // Wrap with HoverCard if there are events
+            if (dayEvents.length > 0 && inMonth) {
+              return (
+                <HoverCard key={key} openDelay={200} closeDelay={100}>
+                  <HoverCardTrigger asChild>{dayContent}</HoverCardTrigger>
+                  <HoverCardContent className="w-56 p-3" side="top" align="center">
+                    <p className="text-[10px] font-sans font-semibold text-muted-foreground uppercase tracking-wider mb-1.5">
+                      {format(day, "MMM d, yyyy")}
+                    </p>
+                    <div className="space-y-2">
+                      {dayEvents.slice(0, 4).map((de, i) => (
+                        <button
+                          key={i}
+                          onClick={() => navigate(`/admin/events/${de.event.id}`)}
+                          className="w-full text-left flex items-start gap-2 hover:bg-muted/50 rounded p-1 -m-1 transition-colors"
+                        >
+                          <span className="w-2 h-2 rounded-full mt-1 shrink-0" style={{ backgroundColor: de.color }} />
+                          <div className="min-w-0">
+                            <p className="text-xs font-sans font-medium text-foreground truncate">{de.event.name}</p>
+                            {de.typeName && (
+                              <p className="text-[10px] text-muted-foreground">{de.typeName}</p>
+                            )}
+                            {de.event.destination && (
+                              <p className="text-[10px] text-muted-foreground truncate">{de.event.destination}</p>
+                            )}
+                            {de.event.clients && (
+                              <p className="text-[10px] text-accent truncate">
+                                {de.event.clients.first_name} {de.event.clients.last_name}
+                              </p>
+                            )}
+                          </div>
+                        </button>
+                      ))}
+                      {dayEvents.length > 4 && (
+                        <p className="text-[10px] text-muted-foreground">+{dayEvents.length - 4} more</p>
+                      )}
+                    </div>
+                  </HoverCardContent>
+                </HoverCard>
+              );
+            }
+
+            return <div key={key}>{dayContent}</div>;
           })}
         </div>
       </div>
@@ -176,26 +210,26 @@ const EventCalendar = ({ events, eventTypes, blockedDates, selectedTypeFilter, o
   };
 
   return (
-    <div className="border border-border rounded-lg bg-card p-4">
+    <div className="border border-border rounded-lg bg-card p-4 max-h-[50vh] overflow-auto">
       {/* Controls */}
-      <div className="flex items-center justify-between mb-4">
-        <div className="flex items-center gap-2">
-          <Button variant="ghost" size="sm" onClick={() => navigate(-1)}>
-            <ChevronLeft className="w-4 h-4" />
+      <div className="flex items-center justify-between mb-3">
+        <div className="flex items-center gap-1">
+          <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => nav(-1)}>
+            <ChevronLeft className="w-3.5 h-3.5" />
           </Button>
-          <Button variant="ghost" size="sm" onClick={() => setCurrentDate(new Date())} className="text-xs">
+          <Button variant="ghost" size="sm" onClick={() => setCurrentDate(new Date())} className="text-[10px] h-7 px-2 font-sans uppercase tracking-wider">
             Today
           </Button>
-          <Button variant="ghost" size="sm" onClick={() => navigate(1)}>
-            <ChevronRight className="w-4 h-4" />
+          <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => nav(1)}>
+            <ChevronRight className="w-3.5 h-3.5" />
           </Button>
         </div>
 
-        <div className="flex items-center gap-1 bg-muted rounded-md p-0.5">
+        <div className="flex items-center gap-0.5 bg-muted rounded-md p-0.5">
           <button
             onClick={() => setViewMode("month")}
             className={cn(
-              "px-3 py-1 text-xs font-sans rounded transition-colors",
+              "px-2.5 py-1 text-[10px] font-sans rounded transition-colors uppercase tracking-wider",
               viewMode === "month" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
             )}
           >
@@ -204,7 +238,7 @@ const EventCalendar = ({ events, eventTypes, blockedDates, selectedTypeFilter, o
           <button
             onClick={() => setViewMode("quarter")}
             className={cn(
-              "px-3 py-1 text-xs font-sans rounded transition-colors",
+              "px-2.5 py-1 text-[10px] font-sans rounded transition-colors uppercase tracking-wider",
               viewMode === "quarter" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
             )}
           >
@@ -215,7 +249,7 @@ const EventCalendar = ({ events, eventTypes, blockedDates, selectedTypeFilter, o
 
       {/* Calendar grid */}
       <div className={cn(
-        "flex gap-6",
+        "flex gap-4",
         viewMode === "quarter" ? "flex-col sm:flex-row" : ""
       )}>
         {months.map(m => renderMonth(m))}
