@@ -48,6 +48,7 @@ const AdminFormDetail = () => {
   const [linkCopied, setLinkCopied] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [activeFieldId, setActiveFieldId] = useState<string | null>(null);
+  const [dragRowIndex, setDragRowIndex] = useState<number | null>(null);
 
   const [submissionCount, setSubmissionCount] = useState(0);
   const [submissions, setSubmissions] = useState<any[]>([]);
