@@ -206,7 +206,7 @@ const EventCalendar = ({ events, eventTypes, blockedDates, selectedTypeFilter, o
   };
 
   return (
-    <div className="border border-border rounded-lg bg-card p-3 h-[50vh] flex flex-col">
+    <div className="border border-border rounded-lg bg-card p-2 max-h-[50vh] flex flex-col">
       {/* Controls */}
       <div className="flex items-center justify-between mb-2 shrink-0">
         <div className="flex items-center gap-1">
