@@ -695,8 +695,7 @@ const FormPreview = ({ schema, brandColor, submitText }: { schema: FormSchema; b
   const progress = inputFields.length > 0 ? (filledCount / inputFields.length) * 100 : 0;
 
   return (
-    <div className="mt-8 border border-border rounded-xl p-6 bg-background">
-      <h3 className="text-sm font-semibold text-foreground mb-4">Live Preview</h3>
+    <div className="space-y-4">
       <div className="max-w-lg mx-auto space-y-4">
         {schema.settings.progressBar && schema.settings.progressType === "fields" && (
           <div className="space-y-1">
