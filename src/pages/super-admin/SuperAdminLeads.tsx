@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Search, Pencil, Trash2, Check, X, ArrowLeft, Mail, Phone, MessageSquare, Plus, Send, Loader2, FileText, User, Clock, ChevronRight, StickyNote, Paperclip } from "lucide-react";
-import { Checkbox } from "@/components/ui/checkbox";
+
 import BulkActionBar from "@/components/admin/BulkActionBar";
 import { format } from "date-fns";
 import { toast } from "sonner";
@@ -778,6 +778,15 @@ const SuperAdminLeads = () => {
   }
 
   // ───────── List View ─────────
+  const allSelected = allListItems.length > 0 && allListItems.every(i => selectedIds.has(i.id));
+  const toggleSelectAll = () => {
+    if (allSelected) {
+      setSelectedIds(new Set());
+    } else {
+      setSelectedIds(new Set(allListItems.map(i => i.id)));
+    }
+  };
+
   const renderLeadRow = (
     id: string,
     name: string,
@@ -786,22 +795,25 @@ const SuperAdminLeads = () => {
     badge: { label: string; color: string },
     onClick: () => void,
     extra?: string | null
-  ) => (
+  ) => {
+    const isSelected = selectedIds.has(id);
+    const initials = (name || "?").split(" ").map(w => w.charAt(0)).join("").slice(0, 2).toUpperCase();
+    return (
     <div
       key={id}
       className="flex items-center gap-4 w-full px-4 py-3.5 text-left hover:bg-[hsl(220,15%,17%)] transition-colors border-b border-[hsl(220,15%,18%)] last:border-0"
     >
-      <div onClick={(e) => e.stopPropagation()}>
-        <Checkbox
-          checked={selectedIds.has(id)}
-          onCheckedChange={() => toggleSelect(id)}
-          className="border-[hsl(220,15%,30%)] data-[state=checked]:bg-[hsl(210,100%,55%)] data-[state=checked]:border-[hsl(210,100%,55%)]"
-        />
-      </div>
+      <button
+        onClick={(e) => { e.stopPropagation(); toggleSelect(id); }}
+        className={`w-9 h-9 rounded-full flex items-center justify-center text-xs font-semibold transition-all shrink-0 ${
+          isSelected
+            ? "bg-[hsl(210,100%,55%)] text-white"
+            : "bg-[hsl(220,15%,25%)] text-[hsl(220,10%,55%)] hover:bg-[hsl(220,15%,30%)]"
+        }`}
+      >
+        {isSelected ? <Check className="w-4 h-4" /> : initials}
+      </button>
       <button onClick={onClick} className="flex items-center gap-4 flex-1 min-w-0">
-        <div className="w-9 h-9 rounded-full bg-[hsl(220,15%,25%)] text-[hsl(220,10%,55%)] flex items-center justify-center shrink-0 text-sm font-semibold">
-          {(name || "?").charAt(0).toUpperCase()}
-        </div>
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2">
             <p className="text-sm font-medium text-white truncate">{name || "—"}</p>
@@ -815,7 +827,8 @@ const SuperAdminLeads = () => {
       <ChevronRight className="w-4 h-4 text-[hsl(220,10%,30%)] shrink-0" />
       </button>
     </div>
-  );
+    );
+  };
 
   return (
     <div>
@@ -845,6 +858,15 @@ const SuperAdminLeads = () => {
           onChange={(e) => setSearch(e.target.value)}
           className="w-full pl-10 pr-4 py-2.5 bg-[hsl(220,15%,15%)] border border-[hsl(220,15%,20%)] rounded-lg text-sm text-white placeholder:text-[hsl(220,10%,40%)] focus:outline-none focus:border-[hsl(210,100%,55%)]"
         />
+      </div>
+
+      <div className="flex items-center gap-3 mb-4">
+        <button
+          onClick={toggleSelectAll}
+          className="text-xs font-semibold uppercase tracking-wider text-[hsl(210,100%,55%)] hover:text-[hsl(210,100%,65%)] transition-colors"
+        >
+          {allSelected ? "Deselect All" : "Select All"}
+        </button>
       </div>
 
       {loading ? (
