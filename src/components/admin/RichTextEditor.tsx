@@ -28,6 +28,8 @@ interface RichTextEditorProps {
   placeholder?: string;
   tokens?: TokenOption[];
   onInsertToken?: (token: string) => void;
+  /** If true, renders a compact toolbar suitable for email composition */
+  compact?: boolean;
 }
 
 const ToolbarButton = ({
