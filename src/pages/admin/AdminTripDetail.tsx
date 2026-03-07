@@ -1119,6 +1119,21 @@ const AdminTripDetail = () => {
                 </div>
               )}
             </div>
+            {eventTypes.length > 0 && (
+              <div>
+                <label className="text-xs font-sans text-muted-foreground mb-1 block">Event Type</label>
+                <select
+                  value={tripForm.event_type_id}
+                  onChange={(e) => setTripForm({ ...tripForm, event_type_id: e.target.value })}
+                  className="w-full px-3 py-2 border border-input rounded-md text-sm bg-background"
+                >
+                  <option value="">No type</option>
+                  {eventTypes.map((et) => (
+                    <option key={et.id} value={et.id}>{et.name}</option>
+                  ))}
+                </select>
+              </div>
+            )}
             <Textarea placeholder="Notes" value={tripForm.notes} onChange={(e) => setTripForm({ ...tripForm, notes: e.target.value })} rows={3} />
             <div>
               <label className="text-xs font-sans text-muted-foreground mb-1 block">Budget (CAD) — for reference only</label>
