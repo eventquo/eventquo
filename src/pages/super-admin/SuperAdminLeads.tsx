@@ -787,17 +787,24 @@ const SuperAdminLeads = () => {
     onClick: () => void,
     extra?: string | null
   ) => (
-    <button
+    <div
       key={id}
-      onClick={onClick}
       className="flex items-center gap-4 w-full px-4 py-3.5 text-left hover:bg-[hsl(220,15%,17%)] transition-colors border-b border-[hsl(220,15%,18%)] last:border-0"
     >
-      <div className="w-9 h-9 rounded-full bg-[hsl(220,15%,25%)] text-[hsl(220,10%,55%)] flex items-center justify-center shrink-0 text-sm font-semibold">
-        {(name || "?").charAt(0).toUpperCase()}
+      <div onClick={(e) => e.stopPropagation()}>
+        <Checkbox
+          checked={selectedIds.has(id)}
+          onCheckedChange={() => toggleSelect(id)}
+          className="border-[hsl(220,15%,30%)] data-[state=checked]:bg-[hsl(210,100%,55%)] data-[state=checked]:border-[hsl(210,100%,55%)]"
+        />
       </div>
-      <div className="flex-1 min-w-0">
-        <div className="flex items-center gap-2">
-          <p className="text-sm font-medium text-white truncate">{name || "—"}</p>
+      <button onClick={onClick} className="flex items-center gap-4 flex-1 min-w-0">
+        <div className="w-9 h-9 rounded-full bg-[hsl(220,15%,25%)] text-[hsl(220,10%,55%)] flex items-center justify-center shrink-0 text-sm font-semibold">
+          {(name || "?").charAt(0).toUpperCase()}
+        </div>
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-2">
+            <p className="text-sm font-medium text-white truncate">{name || "—"}</p>
           <span className={`text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full ${badge.color}`}>
             {badge.label}
           </span>
