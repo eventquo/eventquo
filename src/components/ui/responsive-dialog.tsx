@@ -67,10 +67,14 @@ const ResponsiveDialogContent = ({ children, className, ...props }: React.Compon
   );
 };
 
-const ResponsiveDialogHeader = ({ children, ...props }: React.HTMLAttributes<HTMLDivElement>) => {
+const ResponsiveDialogHeader = ({ children, className, ...props }: React.HTMLAttributes<HTMLDivElement>) => {
   const isMobile = useIsMobile();
-  if (isMobile) return <DrawerHeader {...props}>{children}</DrawerHeader>;
-  return <SheetHeader {...props}>{children}</SheetHeader>;
+  if (isMobile) return <DrawerHeader className={className} {...props}>{children}</DrawerHeader>;
+  return (
+    <SheetHeader className={cn("pb-4 mb-4 border-b border-border space-y-0", className)} {...props}>
+      {children}
+    </SheetHeader>
+  );
 };
 
 const ResponsiveDialogFooter = ({ children, ...props }: React.HTMLAttributes<HTMLDivElement>) => {
