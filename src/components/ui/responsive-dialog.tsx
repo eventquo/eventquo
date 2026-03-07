@@ -63,7 +63,7 @@ const ResponsiveDialogContent = ({ children, className, ...props }: React.Compon
     );
   }
   return (
-    <SheetContent side="right" className={`sm:max-w-lg overflow-y-auto ${className || ""}`} {...props}>
+    <SheetContent side="right" className={cn("sm:max-w-lg overflow-y-auto [&>button.absolute]:hidden", className)} {...props}>
       {children}
     </SheetContent>
   );
