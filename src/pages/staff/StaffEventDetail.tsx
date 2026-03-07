@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useParams, useSearchParams, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Helmet } from "react-helmet-async";
-import { ArrowLeft, MapPin, Calendar, Clock, User, Building2, Loader2 } from "lucide-react";
+import { ArrowLeft, MapPin, Calendar, Clock, User, Loader2, StickyNote } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 
 interface Trip {
