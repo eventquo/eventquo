@@ -433,6 +433,7 @@ const CompanySettings = () => {
             Contacts are matched by their email address. If a matching contact is found, the email thread is saved as a note.
           </p>
         </div>
+        )}
 
         {/* Contact Info */}
         <div>
