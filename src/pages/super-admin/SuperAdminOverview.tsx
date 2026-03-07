@@ -303,12 +303,12 @@ const SuperAdminOverview = () => {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold text-white mb-1">Platform Overview</h1>
           <p className="text-[hsl(220,10%,50%)] text-sm">EventQuo platform analytics & management</p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 flex-wrap">
           {myIp && !excludedIps.includes(myIp) && (
             <button
               onClick={handleExcludeMyIp}
@@ -428,7 +428,7 @@ const SuperAdminOverview = () => {
       </div>
 
       {/* Bottom row */}
-      <div className="grid lg:grid-cols-4 gap-4">
+      <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Top Pages */}
         <div className="bg-[hsl(220,15%,15%)] border border-[hsl(220,15%,20%)] rounded-lg p-5">
           <h3 className="text-xs uppercase tracking-[0.15em] text-[hsl(220,10%,50%)] font-semibold mb-4 flex items-center gap-2">
@@ -470,8 +470,8 @@ const SuperAdminOverview = () => {
           {planDistribution.length === 0 ? (
             <p className="text-[hsl(220,10%,45%)] text-sm">No organizations yet.</p>
           ) : (
-            <div className="flex items-center gap-6">
-              <div className="w-32 h-32 shrink-0">
+            <div className="flex flex-col sm:flex-row items-center gap-4 sm:gap-6">
+              <div className="w-28 h-28 sm:w-32 sm:h-32 shrink-0">
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
                     <Pie data={planDistribution} dataKey="value" cx="50%" cy="50%" innerRadius={30} outerRadius={55} paddingAngle={2}>
