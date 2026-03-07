@@ -66,6 +66,8 @@ const SuperAdminLeads = () => {
   const [activeLead, setActiveLead] = useState<ActiveLead | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [deletingType, setDeletingType] = useState<"profile" | "client">("profile");
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [saTags, setSaTags] = useState<{ id: string; name: string; color: string }[]>([]);
 
   // Edit state
   const [editing, setEditing] = useState(false);
