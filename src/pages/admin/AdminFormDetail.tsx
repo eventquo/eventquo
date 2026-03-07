@@ -436,8 +436,17 @@ const AdminFormDetail = () => {
         </div>
       )}
 
-      {/* ─── Live Preview ─── */}
-      {showPreview && <FormPreview schema={schema} brandColor={form.brand_color} submitText={form.submit_button_text} />}
+      {/* ─── Live Preview Dialog ─── */}
+      <ResponsiveDialog open={showPreview} onOpenChange={setShowPreview}>
+        <ResponsiveDialogContent className="sm:max-w-xl">
+          <ResponsiveDialogHeader>
+            <ResponsiveDialogTitle>Form Preview</ResponsiveDialogTitle>
+          </ResponsiveDialogHeader>
+          <div className="max-h-[70vh] overflow-y-auto px-1">
+            <FormPreview schema={schema} brandColor={form.brand_color} submitText={form.submit_button_text} />
+          </div>
+        </ResponsiveDialogContent>
+      </ResponsiveDialog>
 
       {/* ─── Submissions ─── */}
       <div className="mt-8 mb-4 flex items-center justify-between">
