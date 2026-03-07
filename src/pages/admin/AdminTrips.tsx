@@ -2,7 +2,7 @@ import { useEffect, useState, useMemo } from "react";
 import { format } from "date-fns";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
-import { MapPin, Calendar, Search, Trash2, Plus, Filter, Ban } from "lucide-react";
+import { MapPin, Calendar, Search, Trash2, Plus, Filter, Ban, ChevronUp, ChevronDown } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -76,6 +76,7 @@ const AdminTrips = () => {
   const [showBlockDialog, setShowBlockDialog] = useState(false);
   const [blockInitialDate, setBlockInitialDate] = useState<Date | undefined>();
   const [newEventDate, setNewEventDate] = useState<string | undefined>();
+  const [showCalendar, setShowCalendar] = useState(true);
 
   const fetchAll = async () => {
     setLoading(true);
@@ -220,18 +221,27 @@ const AdminTrips = () => {
       </div>
 
       {/* Calendar */}
-      <div className="mb-6">
-        <EventCalendar
-          events={events.map(e => ({ ...e, event_type_id: e.event_type_id || null, destination: e.destination, clients: e.clients }))}
-          eventTypes={eventTypes}
-          blockedDates={blockedDates}
-          selectedTypeFilter={typeFilter === "all" ? null : typeFilter}
-          onDateClick={(date) => {
-            setNewEventDate(format(date, "yyyy-MM-dd"));
-            setShowAddDialog(true);
-          }}
-          onBlockDate={handleBlockDate}
-        />
+      <div className="mb-4">
+        <button
+          onClick={() => setShowCalendar(prev => !prev)}
+          className="flex items-center gap-1.5 text-xs font-sans text-muted-foreground hover:text-foreground transition-colors mb-2"
+        >
+          {showCalendar ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+          {showCalendar ? "Hide calendar" : "Show calendar"}
+        </button>
+        {showCalendar && (
+          <EventCalendar
+            events={events.map(e => ({ ...e, event_type_id: e.event_type_id || null, destination: e.destination, clients: e.clients }))}
+            eventTypes={eventTypes}
+            blockedDates={blockedDates}
+            selectedTypeFilter={typeFilter === "all" ? null : typeFilter}
+            onDateClick={(date) => {
+              setNewEventDate(format(date, "yyyy-MM-dd"));
+              setShowAddDialog(true);
+            }}
+            onBlockDate={handleBlockDate}
+          />
+        )}
       </div>
 
       {/* Blocked dates list */}

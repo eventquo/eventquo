@@ -96,12 +96,12 @@ const EventCalendar = ({ events, eventTypes, blockedDates, selectedTypeFilter, o
 
     return (
       <div key={monthDate.toISOString()} className="flex-1 min-w-0">
-        <h3 className="text-[10px] font-serif font-semibold text-foreground text-center mb-1 tracking-wide uppercase">
+        <h3 className="text-[9px] font-serif font-semibold text-foreground text-center mb-0.5 tracking-wide uppercase">
           {format(monthDate, "MMM yyyy")}
         </h3>
-        <div className="grid grid-cols-7">
+        <div className="grid grid-cols-7 gap-0">
           {WEEKDAYS.map(d => (
-            <div key={d} className="text-[8px] font-sans font-semibold text-muted-foreground text-center py-0.5 uppercase tracking-wider">
+            <div key={d} className="text-[7px] font-sans font-semibold text-muted-foreground text-center uppercase tracking-wider">
               {d}
             </div>
           ))}
@@ -127,7 +127,7 @@ const EventCalendar = ({ events, eventTypes, blockedDates, selectedTypeFilter, o
                   if (onBlockDate) onBlockDate(day);
                 }}
                 className={cn(
-                  "relative w-full aspect-square flex items-center justify-center text-[10px] transition-all text-foreground",
+                  "relative w-full flex items-center justify-center text-[9px] h-5 transition-all text-foreground",
                   today && "font-bold",
                   blocked && "bg-destructive/8",
                   dayEvents.length > 0 && "cursor-pointer hover:scale-110",
@@ -206,7 +206,7 @@ const EventCalendar = ({ events, eventTypes, blockedDates, selectedTypeFilter, o
   };
 
   return (
-    <div className="border border-border rounded-lg bg-card p-3 h-[50vh] flex flex-col">
+    <div className="border border-border rounded-lg bg-card p-2 max-h-[50vh] flex flex-col">
       {/* Controls */}
       <div className="flex items-center justify-between mb-2 shrink-0">
         <div className="flex items-center gap-1">
@@ -226,7 +226,7 @@ const EventCalendar = ({ events, eventTypes, blockedDates, selectedTypeFilter, o
       </div>
 
       {/* Calendar grid — fills remaining space */}
-      <div className="flex gap-4 flex-1 min-h-0">
+      <div className="flex gap-3 flex-1 min-h-0">
         {months.map(m => renderMonth(m))}
       </div>
     </div>
