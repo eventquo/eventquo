@@ -991,6 +991,21 @@ const SuperAdminLeads = () => {
         userId={user?.id || ""}
         onEmailSent={fetchLeads}
       />
+
+      <CsvImportDialog
+        open={showImport}
+        onOpenChange={setShowImport}
+        onImported={fetchLeads}
+        table="clients"
+        title="Import Leads from CSV"
+        fieldMappings={[
+          { dbColumn: "first_name", label: "First Name", required: true },
+          { dbColumn: "last_name", label: "Last Name", required: true },
+          { dbColumn: "email", label: "Email" },
+          { dbColumn: "phone", label: "Phone" },
+          { dbColumn: "notes", label: "Notes" },
+        ]}
+      />
     </div>
   );
 };
