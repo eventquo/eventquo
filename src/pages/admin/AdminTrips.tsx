@@ -76,6 +76,7 @@ const AdminTrips = () => {
   const [showBlockDialog, setShowBlockDialog] = useState(false);
   const [blockInitialDate, setBlockInitialDate] = useState<Date | undefined>();
   const [newEventDate, setNewEventDate] = useState<string | undefined>();
+  const [showCalendar, setShowCalendar] = useState(true);
 
   const fetchAll = async () => {
     setLoading(true);
