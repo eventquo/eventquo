@@ -220,7 +220,7 @@ const AdminTrips = () => {
       {/* Calendar */}
       <div className="mb-6">
         <EventCalendar
-          events={events.map(e => ({ ...e, event_type_id: e.event_type_id || null }))}
+          events={events.map(e => ({ ...e, event_type_id: e.event_type_id || null, destination: e.destination, clients: e.clients }))}
           eventTypes={eventTypes}
           blockedDates={blockedDates}
           selectedTypeFilter={typeFilter === "all" ? null : typeFilter}
