@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { Search, Pencil, Trash2, Check, X, ArrowLeft, Mail, Phone, MessageSquare, Plus, Send, Loader2, FileText, User, Clock, ChevronRight, StickyNote, Paperclip } from "lucide-react";
+import { Search, Pencil, Trash2, Check, X, ArrowLeft, Mail, Phone, MessageSquare, Plus, Send, Loader2, FileText, User, Clock, ChevronRight, StickyNote, Paperclip, Upload } from "lucide-react";
+import CsvImportDialog from "@/components/admin/CsvImportDialog";
 
 import BulkActionBar from "@/components/admin/BulkActionBar";
 import { format } from "date-fns";
