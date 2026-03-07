@@ -421,7 +421,8 @@ const AdminTripDetail = () => {
       notes: tripForm.notes.trim() || null,
       budget: tripForm.budget ? parseFloat(tripForm.budget) : null,
       client_id: tripForm.client_id,
-    }).eq("id", tripId);
+      event_type_id: tripForm.event_type_id || null,
+    } as any).eq("id", tripId);
     setSaving(false);
     if (error) { toast.error("Failed to update event"); return; }
     toast.success("Event updated");
