@@ -295,6 +295,12 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
     fetchAll();
   };
 
+  const updateStaffNote = async (assignmentId: string, note: string) => {
+    await (supabase.from("staff_assignments" as any) as any).update({ note: note || null }).eq("id", assignmentId);
+    toast.success("Note saved");
+    fetchAll();
+  };
+
   const getBlockAssignments = (blockId: string) =>
     staffAssignments.filter(sa => sa.block_id === blockId);
 
