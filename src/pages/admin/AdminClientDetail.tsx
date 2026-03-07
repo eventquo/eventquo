@@ -350,28 +350,28 @@ const AdminClientDetail = () => {
               <TagPicker entityType="contact" entityId={clientId!} />
             </div>
           </div>
-          <div className="flex items-center gap-2.5 flex-wrap sm:flex-nowrap">
+          <div className="flex items-center gap-1.5 flex-wrap sm:flex-nowrap">
             {client.email && (
               <button
-                className="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-primary text-primary-foreground flex items-center justify-center shadow-lg hover:bg-primary/90 hover:scale-105 transition-all"
+                className="w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
                 onClick={() => openCompose("email")}
                 title="Email"
               >
-                <Mail className="w-4 h-4 sm:w-5 sm:h-5" />
+                <Mail className="w-[18px] h-[18px] sm:w-5 sm:h-5" />
               </button>
             )}
             {client.phone && (
               <button
-                className="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-emerald-500 text-white flex items-center justify-center shadow-lg hover:bg-emerald-600 hover:scale-105 transition-all"
+                className="w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
                 onClick={() => openCompose("sms")}
                 title="Text"
               >
-                <MessageSquare className="w-4 h-4 sm:w-5 sm:h-5" />
+                <MessageSquare className="w-[18px] h-[18px] sm:w-5 sm:h-5" />
               </button>
             )}
             {client.phone && (
               <button
-                className="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-violet-500 text-white flex items-center justify-center shadow-lg hover:bg-violet-600 hover:scale-105 transition-all"
+                className="w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
                 onClick={() => {
                   window.open(`tel:${client.phone}`, "_blank");
                   if (window.confirm("Log this call to the contact's notes?")) {
@@ -387,18 +387,18 @@ const AdminClientDetail = () => {
                 }}
                 title="Call"
               >
-                <Phone className="w-4 h-4 sm:w-5 sm:h-5" />
+                <Phone className="w-[18px] h-[18px] sm:w-5 sm:h-5" />
               </button>
             )}
             <button
-              className="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-muted-foreground/20 text-foreground flex items-center justify-center shadow-lg hover:bg-muted-foreground/30 hover:scale-105 transition-all"
+              className="w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
               onClick={openEdit}
               title="Edit"
             >
-              <Pencil className="w-4 h-4 sm:w-5 sm:h-5" />
+              <Pencil className="w-[18px] h-[18px] sm:w-5 sm:h-5" />
             </button>
             <button
-              className="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-destructive/15 text-destructive flex items-center justify-center shadow-lg hover:bg-destructive hover:text-destructive-foreground hover:scale-105 transition-all"
+              className="w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center text-muted-foreground hover:bg-destructive/10 hover:text-destructive transition-colors"
               onClick={async () => {
                 if (!window.confirm("Delete this contact and all associated data? This cannot be undone.")) return;
                 await supabase.from("clients").delete().eq("id", clientId!);
@@ -407,7 +407,7 @@ const AdminClientDetail = () => {
               }}
               title="Delete"
             >
-              <Trash2 className="w-4 h-4 sm:w-5 sm:h-5" />
+              <Trash2 className="w-[18px] h-[18px] sm:w-5 sm:h-5" />
             </button>
           </div>
         </div>
