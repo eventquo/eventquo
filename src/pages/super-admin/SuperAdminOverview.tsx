@@ -496,7 +496,7 @@ const SuperAdminOverview = () => {
         </div>
 
         {/* Recent Signups */}
-        <div className="bg-[hsl(220,15%,15%)] border border-[hsl(220,15%,20%)] rounded-lg p-5">
+        <div className="bg-[hsl(220,15%,15%)] border border-[hsl(220,15%,20%)] rounded-lg p-5 overflow-hidden">
           <h3 className="text-xs uppercase tracking-[0.15em] text-[hsl(220,10%,50%)] font-semibold mb-4 flex items-center gap-2">
             <TrendingUp className="w-3.5 h-3.5" style={{ color: green }} /> Recent Signups
           </h3>
