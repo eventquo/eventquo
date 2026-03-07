@@ -174,6 +174,21 @@ const AdminClients = () => {
         </div>
       </div>
 
+      {/* Stat cards */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
+        {[
+          { label: "Total Contacts", value: clients.length },
+          { label: "Leads", value: clients.filter(c => c.client_type === "lead").length },
+          { label: "Booked", value: clients.filter(c => c.client_type === "booked").length },
+          { label: "Portal Access", value: clients.filter(c => c.has_portal_access).length },
+        ].map((stat) => (
+          <div key={stat.label} className="rounded-xl border border-border bg-card p-4">
+            <p className="text-2xl font-serif font-bold text-foreground">{stat.value}</p>
+            <p className="text-xs text-muted-foreground">{stat.label}</p>
+          </div>
+        ))}
+      </div>
+
       <div className="flex flex-col sm:flex-row gap-3 mb-4">
         <div className="relative max-w-sm flex-1">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
