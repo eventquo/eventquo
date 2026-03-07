@@ -83,30 +83,45 @@ const AdminSettings = () => {
     );
   }
 
-  return (
-    <div className="max-w-4xl">
-      <h1 className="text-2xl font-serif font-bold text-foreground mb-1">Settings</h1>
-      <p className="text-sm text-muted-foreground mb-6">Manage your account, billing, and integrations.</p>
+  // Group sections by category
+  const accountSections = sections.filter(s => ["company", "team", "profile"].includes(s.id));
+  const billingSections = sections.filter(s => ["fees", "invoices", "stripe", "payment_terms"].includes(s.id));
+  const contentSections = sections.filter(s => ["agreements", "tags", "event_types"].includes(s.id));
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        {sections.map((section) => (
+  const renderGroup = (title: string, items: SettingsSection[]) => (
+    <div>
+      <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2">{title}</h2>
+      <div className="rounded-lg border border-border bg-card divide-y divide-border">
+        {items.map((section) => (
           <button
             key={section.id}
             onClick={() => handleSetSection(section.id)}
-            className="flex items-start gap-4 p-4 rounded-lg border border-border bg-card text-left transition-colors hover:bg-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="flex items-center gap-3.5 w-full px-4 py-3.5 text-left transition-colors hover:bg-accent/50 first:rounded-t-lg last:rounded-b-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
-              <section.icon className="h-5 w-5" />
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
+              <section.icon className="h-[18px] w-[18px]" />
             </div>
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
               <p className="text-sm font-medium text-foreground">{section.label}</p>
-              <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">{section.description}</p>
+              <p className="text-xs text-muted-foreground leading-relaxed">{section.description}</p>
             </div>
+            <ChevronLeft className="h-4 w-4 text-muted-foreground/50 rotate-180 shrink-0" />
           </button>
         ))}
       </div>
     </div>
   );
-};
 
-export default AdminSettings;
+  return (
+    <div className="max-w-2xl">
+      <h1 className="text-2xl font-serif font-bold text-foreground mb-1">Settings</h1>
+      <p className="text-sm text-muted-foreground mb-6">Manage your account, billing, and integrations.</p>
+
+      <div className="space-y-6">
+        {renderGroup("Account", accountSections)}
+        {renderGroup("Billing & Payments", billingSections)}
+        {renderGroup("Content & Customization", contentSections)}
+      </div>
+    </div>
+  );
+};
