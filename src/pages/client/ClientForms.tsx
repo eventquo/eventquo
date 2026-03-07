@@ -325,31 +325,7 @@ table{width:100%;border-collapse:collapse;font-size:14px;}
                 )}
               </ResponsiveDialogHeader>
               <form onSubmit={handleSubmit} className="space-y-4 mt-2">
-                {fields.map((f) => (
-                  <div key={f.id} className="space-y-1.5">
-                    <Label htmlFor={f.id}>
-                      {f.label}{f.required && <span className="text-destructive"> *</span>}
-                    </Label>
-                    {f.type === "textarea" ? (
-                      <Textarea
-                        id={f.id}
-                        placeholder={f.placeholder || ""}
-                        required={f.required}
-                        value={values[f.id] || ""}
-                        onChange={(e) => setValues({ ...values, [f.id]: e.target.value })}
-                      />
-                    ) : (
-                      <Input
-                        id={f.id}
-                        type={f.type}
-                        placeholder={f.placeholder || ""}
-                        required={f.required}
-                        value={values[f.id] || ""}
-                        onChange={(e) => setValues({ ...values, [f.id]: e.target.value })}
-                      />
-                    )}
-                  </div>
-                ))}
+                <FormRenderer rawFields={formData.fields} values={values} onChange={setValues} brandColor={formData.brand_color} />
                 <Button
                   type="submit"
                   disabled={submitting}
