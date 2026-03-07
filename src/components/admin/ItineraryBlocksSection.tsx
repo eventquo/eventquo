@@ -388,18 +388,18 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
                         </p>
                       )}
                       {/* Staff assignments row */}
-                      <div className="flex items-center gap-1.5 mt-1 flex-wrap">
+                      <div className="flex items-center gap-2 mt-2 flex-wrap">
                         {blockStaff.map((sa) => (
-                          <div key={sa.id} className="flex items-center gap-1">
-                            <span className="inline-flex items-center gap-1 text-[10px] font-medium text-primary bg-primary/10 px-1.5 py-0.5 rounded-full">
-                              <UserPlus className="w-2.5 h-2.5" />
+                          <div key={sa.id} className="flex items-center gap-1.5">
+                            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-primary bg-primary/10 px-2.5 py-1 rounded-full">
+                              <UserPlus className="w-3.5 h-3.5" />
                               {getStaffName(sa.user_id)}
-                              <button onClick={() => unassignStaff(sa.id)} className="hover:text-destructive ml-0.5"><X className="w-2.5 h-2.5" /></button>
+                              <button onClick={() => unassignStaff(sa.id)} className="hover:text-destructive ml-0.5"><X className="w-3 h-3" /></button>
                             </span>
                             <Popover>
                               <PopoverTrigger asChild>
-                                <button className={`p-0.5 rounded transition-colors ${sa.note ? "text-accent" : "text-muted-foreground/40 hover:text-muted-foreground"}`} title={sa.note ? "Edit note" : "Add note"}>
-                                  <StickyNote className="w-3 h-3" />
+                                <button className={`p-1 rounded-md transition-colors ${sa.note ? "text-accent bg-accent/10" : "text-muted-foreground/50 hover:text-muted-foreground hover:bg-muted/50"}`} title={sa.note ? "Edit note" : "Add note"}>
+                                  <StickyNote className="w-4 h-4" />
                                 </button>
                               </PopoverTrigger>
                               <PopoverContent className="w-64 p-3" align="start">
@@ -412,8 +412,8 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
                         {staffUsers.length > 0 && unassignedStaff.length > 0 && (
                           <Popover>
                             <PopoverTrigger asChild>
-                              <button className="inline-flex items-center gap-1 text-[10px] text-muted-foreground hover:text-accent transition-colors px-1.5 py-0.5 rounded-full hover:bg-accent/5">
-                                <UserPlus className="w-2.5 h-2.5" /> Assign Staff
+                              <button className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-accent transition-colors px-2.5 py-1 rounded-full hover:bg-accent/10 border border-dashed border-muted-foreground/30 hover:border-accent/50">
+                                <UserPlus className="w-3.5 h-3.5" /> Assign Staff
                               </button>
                             </PopoverTrigger>
                             <PopoverContent className="w-48 p-1" align="start">
