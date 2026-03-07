@@ -95,6 +95,7 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
   const [loading, setLoading] = useState(true);
   const [staffUsers, setStaffUsers] = useState<StaffUser[]>([]);
   const [staffAssignments, setStaffAssignments] = useState<StaffAssignment[]>([]);
+  const [noteDialogId, setNoteDialogId] = useState<string | null>(null);
 
   // Block form
   const [showBlockForm, setShowBlockForm] = useState(false);
