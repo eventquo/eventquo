@@ -127,16 +127,14 @@ const EventCalendar = ({ events, eventTypes, blockedDates, selectedTypeFilter, o
                   if (onBlockDate) onBlockDate(day);
                 }}
                 className={cn(
-                  "relative w-full aspect-square flex items-center justify-center text-[10px] transition-all",
-                  inMonth ? "text-foreground" : "text-muted-foreground/25",
+                  "relative w-full aspect-square flex items-center justify-center text-[10px] transition-all text-foreground",
                   today && "font-bold",
-                  blocked && inMonth && "bg-destructive/8",
-                  dayEvents.length > 0 && inMonth && "cursor-pointer hover:scale-110",
+                  blocked && "bg-destructive/8",
+                  dayEvents.length > 0 && "cursor-pointer hover:scale-110",
                   dayEvents.length === 0 && !blocked && "hover:bg-muted/40",
                 )}
               >
-                {/* Tight color ring around the number */}
-                {dayEvents.length > 0 && inMonth ? (
+                {dayEvents.length > 0 ? (
                   <span
                     className="w-5 h-5 rounded-full flex items-center justify-center text-white"
                     style={{ backgroundColor: dayEvents[0].color }}
@@ -149,16 +147,14 @@ const EventCalendar = ({ events, eventTypes, blockedDates, selectedTypeFilter, o
                   </span>
                 )}
 
-                {/* Second event dot */}
-                {dayEvents.length > 1 && inMonth && (
+                {dayEvents.length > 1 && (
                   <span
                     className="absolute bottom-0 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full"
                     style={{ backgroundColor: dayEvents[1].color }}
                   />
                 )}
 
-                {/* Blocked indicator */}
-                {blocked && inMonth && (
+                {blocked && (
                   <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
                     <div className="w-4 h-[1px] bg-destructive/50 rotate-45" />
                   </div>
@@ -166,7 +162,7 @@ const EventCalendar = ({ events, eventTypes, blockedDates, selectedTypeFilter, o
               </button>
             );
 
-            if (dayEvents.length > 0 && inMonth) {
+            if (dayEvents.length > 0) {
               return (
                 <HoverCard key={key} openDelay={200} closeDelay={100}>
                   <HoverCardTrigger asChild>{dayContent}</HoverCardTrigger>
