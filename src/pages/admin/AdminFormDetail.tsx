@@ -123,6 +123,14 @@ const AdminFormDetail = () => {
     setSchema({ ...schema, rows });
   };
 
+  const reorderRow = (from: number, to: number) => {
+    if (!schema) return;
+    const rows = [...schema.rows];
+    const [moved] = rows.splice(from, 1);
+    rows.splice(to, 0, moved);
+    setSchema({ ...schema, rows });
+  };
+
   const setRowColumns = (rowId: string, columns: number) => {
     if (!schema) return;
     setSchema({
