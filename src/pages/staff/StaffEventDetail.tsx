@@ -54,6 +54,7 @@ const StaffEventDetail = ({ previewMode = false }: StaffEventDetailProps) => {
   const [events, setEvents] = useState<Record<string, BlockEvent[]>>({});
   const [vendors, setVendors] = useState<Vendor[]>([]);
   const [assignedBlockIds, setAssignedBlockIds] = useState<Set<string>>(new Set());
+  const [blockNotes, setBlockNotes] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
