@@ -1683,18 +1683,21 @@ export type Database = {
           block_id: string
           created_at: string
           id: string
+          note: string | null
           user_id: string
         }
         Insert: {
           block_id: string
           created_at?: string
           id?: string
+          note?: string | null
           user_id: string
         }
         Update: {
           block_id?: string
           created_at?: string
           id?: string
+          note?: string | null
           user_id?: string
         }
         Relationships: [
