@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { ResponsiveDialog, ResponsiveDialogContent, ResponsiveDialogHeader, ResponsiveDialogTitle } from "@/components/ui/responsive-dialog";
 import { useParams, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -436,8 +437,17 @@ const AdminFormDetail = () => {
         </div>
       )}
 
-      {/* ─── Live Preview ─── */}
-      {showPreview && <FormPreview schema={schema} brandColor={form.brand_color} submitText={form.submit_button_text} />}
+      {/* ─── Live Preview Dialog ─── */}
+      <ResponsiveDialog open={showPreview} onOpenChange={setShowPreview}>
+        <ResponsiveDialogContent className="sm:max-w-xl">
+          <ResponsiveDialogHeader>
+            <ResponsiveDialogTitle>Form Preview</ResponsiveDialogTitle>
+          </ResponsiveDialogHeader>
+          <div className="max-h-[70vh] overflow-y-auto px-1">
+            <FormPreview schema={schema} brandColor={form.brand_color} submitText={form.submit_button_text} />
+          </div>
+        </ResponsiveDialogContent>
+      </ResponsiveDialog>
 
       {/* ─── Submissions ─── */}
       <div className="mt-8 mb-4 flex items-center justify-between">
@@ -685,8 +695,7 @@ const FormPreview = ({ schema, brandColor, submitText }: { schema: FormSchema; b
   const progress = inputFields.length > 0 ? (filledCount / inputFields.length) * 100 : 0;
 
   return (
-    <div className="mt-8 border border-border rounded-xl p-6 bg-background">
-      <h3 className="text-sm font-semibold text-foreground mb-4">Live Preview</h3>
+    <div className="space-y-4">
       <div className="max-w-lg mx-auto space-y-4">
         {schema.settings.progressBar && schema.settings.progressType === "fields" && (
           <div className="space-y-1">
