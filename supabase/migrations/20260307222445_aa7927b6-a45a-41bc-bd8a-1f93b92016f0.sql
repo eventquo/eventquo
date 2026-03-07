@@ -1,0 +1,1 @@
+DROP POLICY "Public read booking links by token" ON public.booking_links;

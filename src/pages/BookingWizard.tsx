@@ -213,13 +213,9 @@ const BookingWizard = () => {
     if (!bookingLink) return;
     setSaving(true);
 
-    await supabase.from("booking_links").update({
-      completed_at: new Date().toISOString(),
-      status: "completed",
-    } as any).eq("id", bookingLink.id);
-
-    // Auto-update event status to "booked"
-    await supabase.from("trips").update({ status: "booked" }).eq("id", bookingLink.trip_id);
+    await supabase.functions.invoke("lookup-booking", {
+      body: { action: "complete", booking_id: bookingLink.id },
+    });
 
     setSaving(false);
     setCompleted(true);
