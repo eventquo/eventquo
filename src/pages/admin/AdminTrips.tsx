@@ -225,6 +225,10 @@ const AdminTrips = () => {
           eventTypes={eventTypes}
           blockedDates={blockedDates}
           selectedTypeFilter={typeFilter === "all" ? null : typeFilter}
+          onDateClick={(date) => {
+            setNewEventDate(format(date, "yyyy-MM-dd"));
+            setShowAddDialog(true);
+          }}
           onBlockDate={handleBlockDate}
         />
       </div>
