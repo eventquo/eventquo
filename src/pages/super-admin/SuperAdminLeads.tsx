@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { Search, Pencil, Trash2, Check, X, ArrowLeft, Mail, Phone, MessageSquare, Plus, Send, Loader2, FileText, User, Clock, ChevronRight, StickyNote, Paperclip } from "lucide-react";
+import { Search, Pencil, Trash2, Check, X, ArrowLeft, Mail, Phone, MessageSquare, Plus, Send, Loader2, FileText, User, Clock, ChevronRight, StickyNote, Paperclip, Upload } from "lucide-react";
+import CsvImportDialog from "@/components/admin/CsvImportDialog";
 
 import BulkActionBar from "@/components/admin/BulkActionBar";
 import { format } from "date-fns";
@@ -68,7 +69,7 @@ const SuperAdminLeads = () => {
   const [deletingType, setDeletingType] = useState<"profile" | "client">("profile");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [saTags, setSaTags] = useState<{ id: string; name: string; color: string }[]>([]);
-
+  const [showImport, setShowImport] = useState(false);
   // Edit state
   const [editing, setEditing] = useState(false);
   const [editForm, setEditForm] = useState({ name: "", email: "", first_name: "", last_name: "", phone: "", notes: "" });
@@ -846,7 +847,15 @@ const SuperAdminLeads = () => {
         </div>
       )}
 
-      <h1 className="text-2xl font-semibold text-white mb-1">Leads & Inquiries</h1>
+      <div className="flex items-center justify-between mb-1">
+        <h1 className="text-2xl font-semibold text-white">Leads & Inquiries</h1>
+        <button
+          onClick={() => setShowImport(true)}
+          className="flex items-center gap-2 px-3 py-1.5 text-sm bg-[hsl(220,15%,20%)] hover:bg-[hsl(220,15%,25%)] text-[hsl(220,10%,60%)] hover:text-white border border-[hsl(220,15%,25%)] rounded-lg transition-colors"
+        >
+          <Upload className="w-4 h-4" /> Import CSV
+        </button>
+      </div>
       <p className="text-[hsl(220,10%,50%)] text-sm mb-6">Contact form submissions and platform sign-ups</p>
 
       <div className="relative mb-6 max-w-md">
@@ -981,6 +990,21 @@ const SuperAdminLeads = () => {
         dark
         userId={user?.id || ""}
         onEmailSent={fetchLeads}
+      />
+
+      <CsvImportDialog
+        open={showImport}
+        onOpenChange={setShowImport}
+        onImported={fetchLeads}
+        table="clients"
+        title="Import Leads from CSV"
+        fieldMappings={[
+          { dbColumn: "first_name", label: "First Name", required: true },
+          { dbColumn: "last_name", label: "Last Name", required: true },
+          { dbColumn: "email", label: "Email" },
+          { dbColumn: "phone", label: "Phone" },
+          { dbColumn: "notes", label: "Notes" },
+        ]}
       />
     </div>
   );
