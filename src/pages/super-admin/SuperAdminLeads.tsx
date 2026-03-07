@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Search, Pencil, Trash2, Check, X, ArrowLeft, Mail, Phone, MessageSquare, Plus, Send, Loader2, FileText, User, Clock, ChevronRight, StickyNote, Paperclip } from "lucide-react";
+import { Checkbox } from "@/components/ui/checkbox";
+import BulkActionBar from "@/components/admin/BulkActionBar";
 import { format } from "date-fns";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -64,6 +66,8 @@ const SuperAdminLeads = () => {
   const [activeLead, setActiveLead] = useState<ActiveLead | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [deletingType, setDeletingType] = useState<"profile" | "client">("profile");
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [saTags, setSaTags] = useState<{ id: string; name: string; color: string }[]>([]);
 
   // Edit state
   const [editing, setEditing] = useState(false);
@@ -111,6 +115,11 @@ const SuperAdminLeads = () => {
       }))
     );
     setClientLeads(clientsRes.data || []);
+
+    // Fetch SA tags
+    const { data: tagsData } = await (supabase.from("sa_tags" as any).select("id, name, color").order("name") as any);
+    setSaTags((tagsData as any[]) || []);
+
     setLoading(false);
   };
 
@@ -335,6 +344,26 @@ const SuperAdminLeads = () => {
 
   const inquiries = filteredProfiles.filter((l) => !l.hasOrg);
   const converted = filteredProfiles.filter((l) => l.hasOrg);
+
+  // All selectable items
+  const allListItems = [
+    ...filteredClients.map(c => ({ id: c.id, email: c.email, name: `${c.first_name} ${c.last_name}`, phone: c.phone })),
+    ...inquiries.map(l => ({ id: l.id, email: l.email, name: l.full_name || "", phone: null as string | null })),
+    ...converted.map(l => ({ id: l.id, email: l.email, name: l.full_name || "", phone: null as string | null })),
+  ];
+  const toggleSelect = (id: string) => {
+    setSelectedIds(prev => {
+      const next = new Set(prev);
+      next.has(id) ? next.delete(id) : next.add(id);
+      return next;
+    });
+  };
+  const selectedEmails = allListItems.filter(i => selectedIds.has(i.id) && i.email).map(i => i.email!);
+  const csvData = allListItems.filter(i => selectedIds.has(i.id)).map(i => ({
+    "Name": i.name,
+    "Email": i.email || "",
+    "Phone": i.phone || "",
+  }));
 
   // ───────── Detail View ─────────
   if (activeLead) {
@@ -758,17 +787,24 @@ const SuperAdminLeads = () => {
     onClick: () => void,
     extra?: string | null
   ) => (
-    <button
+    <div
       key={id}
-      onClick={onClick}
       className="flex items-center gap-4 w-full px-4 py-3.5 text-left hover:bg-[hsl(220,15%,17%)] transition-colors border-b border-[hsl(220,15%,18%)] last:border-0"
     >
-      <div className="w-9 h-9 rounded-full bg-[hsl(220,15%,25%)] text-[hsl(220,10%,55%)] flex items-center justify-center shrink-0 text-sm font-semibold">
-        {(name || "?").charAt(0).toUpperCase()}
+      <div onClick={(e) => e.stopPropagation()}>
+        <Checkbox
+          checked={selectedIds.has(id)}
+          onCheckedChange={() => toggleSelect(id)}
+          className="border-[hsl(220,15%,30%)] data-[state=checked]:bg-[hsl(210,100%,55%)] data-[state=checked]:border-[hsl(210,100%,55%)]"
+        />
       </div>
-      <div className="flex-1 min-w-0">
-        <div className="flex items-center gap-2">
-          <p className="text-sm font-medium text-white truncate">{name || "—"}</p>
+      <button onClick={onClick} className="flex items-center gap-4 flex-1 min-w-0">
+        <div className="w-9 h-9 rounded-full bg-[hsl(220,15%,25%)] text-[hsl(220,10%,55%)] flex items-center justify-center shrink-0 text-sm font-semibold">
+          {(name || "?").charAt(0).toUpperCase()}
+        </div>
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-2">
+            <p className="text-sm font-medium text-white truncate">{name || "—"}</p>
           <span className={`text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full ${badge.color}`}>
             {badge.label}
           </span>
@@ -777,7 +813,8 @@ const SuperAdminLeads = () => {
       </div>
       <span className="text-xs text-[hsl(220,10%,40%)] shrink-0 hidden sm:block">{format(new Date(date), "MMM d, yyyy")}</span>
       <ChevronRight className="w-4 h-4 text-[hsl(220,10%,30%)] shrink-0" />
-    </button>
+      </button>
+    </div>
   );
 
   return (
@@ -906,6 +943,21 @@ const SuperAdminLeads = () => {
           </div>
         </div>
       )}
+
+      <BulkActionBar
+        selectedCount={selectedIds.size}
+        totalCount={allListItems.length}
+        onSelectAll={() => setSelectedIds(new Set(allListItems.map(i => i.id)))}
+        onClearSelection={() => setSelectedIds(new Set())}
+        selectedEmails={selectedEmails}
+        selectedIds={Array.from(selectedIds)}
+        tags={saTags.map(t => ({ id: t.id, name: t.name, color: t.color || "#6b7280" }))}
+        tagConfig={{ table: "sa_client_tags", fkColumn: "client_id" }}
+        csvData={csvData}
+        csvFilename="leads-export.csv"
+        onTagsAdded={fetchLeads}
+        dark
+      />
     </div>
   );
 };

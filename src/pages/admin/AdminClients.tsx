@@ -5,9 +5,11 @@ import { formatPhone } from "@/lib/utils";
 import { Plus, Search, Trash2, Upload, Filter } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Checkbox } from "@/components/ui/checkbox";
 import AddClientDialog from "@/components/admin/AddClientDialog";
 import CsvImportDialog from "@/components/admin/CsvImportDialog";
 import FilterSidebar, { FilterFieldConfig, FilterValues } from "@/components/admin/FilterSidebar";
+import BulkActionBar from "@/components/admin/BulkActionBar";
 
 interface Client {
   id: string;
@@ -73,8 +75,9 @@ const AdminClients = () => {
   const [showFilters, setShowFilters] = useState(false);
   const [filters, setFilters] = useState<FilterValues>({});
   const [loading, setLoading] = useState(true);
-  const [allTags, setAllTags] = useState<{ id: string; name: string }[]>([]);
+  const [allTags, setAllTags] = useState<{ id: string; name: string; color: string }[]>([]);
   const [contactTagMap, setContactTagMap] = useState<Record<string, string[]>>({});
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 
   const fetchClients = async () => {
     setLoading(true);
@@ -83,12 +86,11 @@ const AdminClients = () => {
         .from("clients")
         .select("id, first_name, last_name, email, phone, created_at, client_type, is_read, has_portal_access, notes")
         .order("created_at", { ascending: false }),
-      supabase.from("tags" as any).select("id, name").order("name") as any,
+      supabase.from("tags" as any).select("id, name, color").order("name") as any,
       supabase.from("contact_tags" as any).select("client_id, tag_id") as any,
     ]);
     setClients((data as Client[]) || []);
     setAllTags((tags as any[]) || []);
-    // Build map: client_id -> [tag_id, ...]
     const map: Record<string, string[]> = {};
     for (const row of (ct || []) as any[]) {
       if (!map[row.client_id]) map[row.client_id] = [];
@@ -119,7 +121,6 @@ const AdminClients = () => {
   const activeFilterCount = Object.values(filters).filter(v => v !== "" && v !== undefined && v !== null && !(Array.isArray(v) && v.length === 0)).length;
 
   const filtered = clients.filter((c) => {
-    // Quick search
     const q = search.toLowerCase();
     if (q) {
       const matchesSearch =
@@ -129,8 +130,6 @@ const AdminClients = () => {
         (c.phone?.includes(q) ?? false);
       if (!matchesSearch) return false;
     }
-
-    // Sidebar filters
     if (filters.client_type && c.client_type !== filters.client_type) return false;
     if (filters.name && !((`${c.first_name} ${c.last_name}`).toLowerCase().includes(filters.name.toLowerCase()))) return false;
     if (filters.email && !(c.email?.toLowerCase().includes(filters.email.toLowerCase()))) return false;
@@ -141,16 +140,43 @@ const AdminClients = () => {
     if (filters.is_read === "read" && !c.is_read) return false;
     if (filters.created_at?.from && c.created_at < filters.created_at.from) return false;
     if (filters.created_at?.to && c.created_at > filters.created_at.to + "T23:59:59") return false;
-
-    // Tag filter
     const selectedTags: string[] = Array.isArray(filters.tags) ? filters.tags : [];
     if (selectedTags.length > 0) {
       const clientTags = contactTagMap[c.id] || [];
       if (!selectedTags.some(t => clientTags.includes(t))) return false;
     }
-
     return true;
   });
+
+  // Selection helpers
+  const toggleSelect = (id: string) => {
+    setSelectedIds(prev => {
+      const next = new Set(prev);
+      next.has(id) ? next.delete(id) : next.add(id);
+      return next;
+    });
+  };
+  const allSelected = filtered.length > 0 && filtered.every(c => selectedIds.has(c.id));
+  const someSelected = filtered.some(c => selectedIds.has(c.id));
+  const toggleSelectAll = () => {
+    if (allSelected) {
+      setSelectedIds(new Set());
+    } else {
+      setSelectedIds(new Set(filtered.map(c => c.id)));
+    }
+  };
+
+  const selectedContacts = filtered.filter(c => selectedIds.has(c.id));
+  const selectedEmails = selectedContacts.map(c => c.email).filter(Boolean) as string[];
+  const csvData = selectedContacts.map(c => ({
+    "First Name": c.first_name,
+    "Last Name": c.last_name,
+    "Email": c.email || "",
+    "Phone": c.phone || "",
+    "Type": TYPE_LABELS[c.client_type] || c.client_type,
+    "Portal Access": c.has_portal_access ? "Yes" : "No",
+    "Notes": c.notes || "",
+  }));
 
   return (
     <div>
@@ -174,7 +200,6 @@ const AdminClients = () => {
         </div>
       </div>
 
-      {/* Stat cards */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
         {[
           { label: "Total Contacts", value: clients.length },
@@ -244,6 +269,12 @@ const AdminClients = () => {
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-border bg-muted">
+                <th className="w-10 px-3 py-3">
+                  <Checkbox
+                    checked={allSelected ? true : someSelected ? "indeterminate" : false}
+                    onCheckedChange={toggleSelectAll}
+                  />
+                </th>
                 <th className="text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground">Name</th>
                 <th className="text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground hidden md:table-cell">Type</th>
                 <th className="text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground hidden md:table-cell">Email</th>
@@ -253,7 +284,13 @@ const AdminClients = () => {
             </thead>
             <tbody>
               {filtered.map((c) => (
-                <tr key={c.id} className={`border-b border-border last:border-0 hover:bg-muted/50 transition-colors ${!c.is_read ? "bg-accent/5" : ""}`}>
+                <tr key={c.id} className={`border-b border-border last:border-0 hover:bg-muted/50 transition-colors ${!c.is_read ? "bg-accent/5" : ""} ${selectedIds.has(c.id) ? "bg-primary/5" : ""}`}>
+                  <td className="px-3 py-3">
+                    <Checkbox
+                      checked={selectedIds.has(c.id)}
+                      onCheckedChange={() => toggleSelect(c.id)}
+                    />
+                  </td>
                   <td className="px-4 py-3">
                     <Link to={`/admin/clients/${c.id}`} className="font-sans font-medium text-foreground hover:text-accent transition-colors flex items-center gap-2">
                       {!c.is_read && <span className="w-2 h-2 rounded-full bg-accent shrink-0" />}
@@ -278,6 +315,20 @@ const AdminClients = () => {
           </table>
         </div>
       )}
+
+      <BulkActionBar
+        selectedCount={selectedIds.size}
+        totalCount={filtered.length}
+        onSelectAll={() => setSelectedIds(new Set(filtered.map(c => c.id)))}
+        onClearSelection={() => setSelectedIds(new Set())}
+        selectedEmails={selectedEmails}
+        selectedIds={Array.from(selectedIds)}
+        tags={allTags.map(t => ({ id: t.id, name: t.name, color: (t as any).color || "#6b7280" }))}
+        tagConfig={{ table: "contact_tags", fkColumn: "client_id" }}
+        csvData={csvData}
+        csvFilename="contacts-export.csv"
+        onTagsAdded={fetchClients}
+      />
 
       <AddClientDialog open={showAdd} onOpenChange={setShowAdd} onCreated={fetchClients} />
       <CsvImportDialog

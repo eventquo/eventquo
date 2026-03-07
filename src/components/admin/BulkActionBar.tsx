@@ -1,0 +1,192 @@
+import { useState } from "react";
+import { Mail, Tag, Download, X, CheckSquare } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Input } from "@/components/ui/input";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
+
+interface TagOption {
+  id: string;
+  name: string;
+  color: string;
+}
+
+interface BulkActionBarProps {
+  selectedCount: number;
+  totalCount: number;
+  onSelectAll: () => void;
+  onClearSelection: () => void;
+  /** emails of all selected contacts */
+  selectedEmails: string[];
+  /** ids of all selected contacts for tagging */
+  selectedIds: string[];
+  /** Available tags to assign */
+  tags: TagOption[];
+  /** junction table and fk column for tag assignment */
+  tagConfig: { table: string; fkColumn: string };
+  /** CSV data rows */
+  csvData: Record<string, string>[];
+  csvFilename?: string;
+  /** Callback after tags are added */
+  onTagsAdded?: () => void;
+  /** Dark theme for super admin */
+  dark?: boolean;
+}
+
+const BulkActionBar = ({
+  selectedCount,
+  totalCount,
+  onSelectAll,
+  onClearSelection,
+  selectedEmails,
+  selectedIds,
+  tags,
+  tagConfig,
+  csvData,
+  csvFilename = "contacts-export.csv",
+  onTagsAdded,
+  dark = false,
+}: BulkActionBarProps) => {
+  const [tagSearch, setTagSearch] = useState("");
+  const [tagOpen, setTagOpen] = useState(false);
+  const [applying, setApplying] = useState(false);
+
+  if (selectedCount === 0) return null;
+
+  const handleMassEmail = () => {
+    const emails = selectedEmails.filter(Boolean);
+    if (emails.length === 0) {
+      toast.error("No email addresses found for selected contacts");
+      return;
+    }
+    const mailto = `mailto:?bcc=${emails.map(e => encodeURIComponent(e)).join(",")}`;
+    window.open(mailto, "_blank");
+    toast.success(`Email client opened with ${emails.length} contacts in BCC`);
+  };
+
+  const handleAddTag = async (tagId: string) => {
+    setApplying(true);
+    const rows = selectedIds.map(id => ({
+      [tagConfig.fkColumn]: id,
+      tag_id: tagId,
+    }));
+    const { error } = await (supabase.from(tagConfig.table as any) as any).upsert(rows, {
+      onConflict: `${tagConfig.fkColumn},tag_id`,
+      ignoreDuplicates: true,
+    });
+    setApplying(false);
+    if (error) {
+      // Fallback: insert one by one, ignoring duplicates
+      let added = 0;
+      for (const row of rows) {
+        const { error: e } = await (supabase.from(tagConfig.table as any) as any).insert(row);
+        if (!e) added++;
+      }
+      toast.success(`Tag applied to ${added} contacts`);
+    } else {
+      toast.success(`Tag applied to ${selectedIds.length} contacts`);
+    }
+    setTagOpen(false);
+    onTagsAdded?.();
+  };
+
+  const handleExportCsv = () => {
+    if (csvData.length === 0) return;
+    const headers = Object.keys(csvData[0]);
+    const csvContent = [
+      headers.join(","),
+      ...csvData.map(row =>
+        headers.map(h => {
+          const val = row[h] || "";
+          return val.includes(",") || val.includes('"') || val.includes("\n")
+            ? `"${val.replace(/"/g, '""')}"`
+            : val;
+        }).join(",")
+      ),
+    ].join("\n");
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = csvFilename;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast.success(`Exported ${csvData.length} contacts`);
+  };
+
+  const filteredTags = tags.filter(t =>
+    t.name.toLowerCase().includes(tagSearch.toLowerCase())
+  );
+
+  const bg = dark
+    ? "bg-[hsl(220,15%,13%)] border-[hsl(220,15%,22%)]"
+    : "bg-card border-border";
+  const text = dark ? "text-white" : "text-foreground";
+  const mutedText = dark ? "text-[hsl(220,10%,55%)]" : "text-muted-foreground";
+
+  return (
+    <div className={`sticky bottom-4 z-30 mx-auto max-w-2xl rounded-xl border ${bg} shadow-lg px-4 py-3 flex items-center gap-3 flex-wrap`}>
+      <div className="flex items-center gap-2 mr-auto">
+        <CheckSquare className={`w-4 h-4 ${dark ? "text-[hsl(210,100%,55%)]" : "text-primary"}`} />
+        <span className={`text-sm font-medium ${text}`}>
+          {selectedCount} selected
+        </span>
+        {selectedCount < totalCount && (
+          <button onClick={onSelectAll} className={`text-xs underline ${mutedText} hover:${text} transition-colors`}>
+            Select all {totalCount}
+          </button>
+        )}
+      </div>
+
+      <div className="flex items-center gap-2 flex-wrap">
+        <Button size="sm" variant="outline" className="gap-1.5 text-xs" onClick={handleMassEmail}>
+          <Mail className="w-3.5 h-3.5" /> Email All
+        </Button>
+
+        <Popover open={tagOpen} onOpenChange={setTagOpen}>
+          <PopoverTrigger asChild>
+            <Button size="sm" variant="outline" className="gap-1.5 text-xs">
+              <Tag className="w-3.5 h-3.5" /> Add Tag
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent className="w-56 p-2" align="center" side="top">
+            <Input
+              placeholder="Search tags…"
+              value={tagSearch}
+              onChange={(e) => setTagSearch(e.target.value)}
+              className="h-8 text-xs mb-2"
+            />
+            {filteredTags.length === 0 ? (
+              <p className="text-xs text-muted-foreground text-center py-2">No tags found</p>
+            ) : (
+              <div className="max-h-48 overflow-y-auto space-y-0.5">
+                {filteredTags.map(tag => (
+                  <button
+                    key={tag.id}
+                    onClick={() => handleAddTag(tag.id)}
+                    disabled={applying}
+                    className="w-full flex items-center gap-2 px-2 py-1.5 rounded-md text-xs transition-colors text-left hover:bg-muted text-foreground disabled:opacity-50"
+                  >
+                    <span className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: tag.color }} />
+                    <span className="truncate flex-1">{tag.name}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </PopoverContent>
+        </Popover>
+
+        <Button size="sm" variant="outline" className="gap-1.5 text-xs" onClick={handleExportCsv}>
+          <Download className="w-3.5 h-3.5" /> Export CSV
+        </Button>
+
+        <button onClick={onClearSelection} className={`p-1.5 rounded-md ${mutedText} hover:${text} transition-colors`}>
+          <X className="w-4 h-4" />
+        </button>
+      </div>
+    </div>
+  );
+};
+
+export default BulkActionBar;
