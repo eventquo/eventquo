@@ -115,6 +115,11 @@ const SuperAdminLeads = () => {
       }))
     );
     setClientLeads(clientsRes.data || []);
+
+    // Fetch SA tags
+    const { data: tagsData } = await (supabase.from("sa_tags" as any).select("id, name, color").order("name") as any);
+    setSaTags((tagsData as any[]) || []);
+
     setLoading(false);
   };
 
