@@ -70,6 +70,16 @@ interface StaffAssignment {
   note: string | null;
 }
 
+const StaffNoteEditor = ({ assignmentId, initialNote, onSave }: { assignmentId: string; initialNote: string; onSave: (id: string, note: string) => void }) => {
+  const [note, setNote] = useState(initialNote);
+  return (
+    <div className="space-y-2">
+      <Textarea value={note} onChange={(e) => setNote(e.target.value)} placeholder="Add instructions for this staff member…" className="text-xs min-h-[60px]" />
+      <Button size="sm" className="w-full" onClick={() => onSave(assignmentId, note)}>Save Note</Button>
+    </div>
+  );
+};
+
 const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendors = [] }: Props) => {
   const { user } = useAuth();
   const [blocks, setBlocks] = useState<ItineraryBlock[]>([]);
