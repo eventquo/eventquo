@@ -182,6 +182,13 @@ const RichTextEditor = ({ content, onChange, placeholder, tokens, onInsertToken,
         >
           <Strikethrough className="w-4 h-4" />
         </ToolbarButton>
+        <ToolbarButton
+          onClick={toggleLink}
+          active={editor.isActive("link")}
+          title="Insert Link"
+        >
+          <LinkIcon className="w-4 h-4" />
+        </ToolbarButton>
 
         <Divider />
 
