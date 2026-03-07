@@ -144,11 +144,15 @@ Deno.serve(async (req) => {
         // Better: use a separate lightweight approach - store token->client_id mapping in chat_messages as a system message
         // Best approach: store the session token directly on the client record in a safe field
         // We'll use a system message approach for token validation
-        await supabase.from("chat_messages").insert({
+        const { error: tokenError } = await supabase.from("chat_messages").insert({
           client_id: existing.id,
           content: `__session_token__:${sessionToken}`,
           sender_role: "system",
         });
+        if (tokenError) {
+          console.error("[GUEST-CHAT] Failed to store session token for existing client:", tokenError);
+          throw tokenError;
+        }
 
         if (custom_data && Object.keys(custom_data).length > 0) {
           const infoLines = Object.entries(custom_data).map(([k, v]) => `${k}: ${v}`).join("\n");
