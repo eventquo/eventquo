@@ -323,6 +323,33 @@ const AdminClientDetail = () => {
     setShowTemplates(false);
   };
 
+  const htmlToPlain = (html: string) => {
+    const div = document.createElement("div");
+    div.innerHTML = html;
+    return div.textContent || div.innerText || "";
+  };
+
+  const insertToken = (token: string) => {
+    setComposeBody((prev) => prev + token);
+  };
+
+  const handleSaveAsTemplate = async () => {
+    if (!saveTemplateName.trim() || !composeBody.trim()) return;
+    setSavingTemplate(true);
+    const { error } = await (supabase.from("message_templates" as any) as any).insert({
+      name: saveTemplateName.trim(),
+      body: composeBody,
+      channel: composeMode === "email" ? "email" : "sms",
+    });
+    setSavingTemplate(false);
+    if (error) { toast.error("Failed to save template"); return; }
+    toast.success("Saved as template");
+    setShowSaveTemplate(false);
+    setSaveTemplateName("");
+    const { data } = await (supabase.from("message_templates" as any).select("id, name, body").order("name") as any);
+    setMsgTemplates((data as MsgTemplate[]) || []);
+  };
+
   const typeLabel = CLIENT_TYPES.find(t => t.value === client?.client_type)?.label || client?.client_type;
 
   if (!client) return <p className="text-muted-foreground">Loading…</p>;
