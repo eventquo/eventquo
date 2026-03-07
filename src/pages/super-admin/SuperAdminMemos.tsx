@@ -93,7 +93,7 @@ const SuperAdminMemos = () => {
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
         <div>
           <h1 className="text-2xl font-semibold text-white">System Memos</h1>
           <p className="text-[hsl(220,10%,50%)] text-sm">
@@ -102,7 +102,7 @@ const SuperAdminMemos = () => {
         </div>
         <button
           onClick={() => setCreating(!creating)}
-          className="flex items-center gap-2 px-4 py-2.5 bg-[hsl(210,100%,55%)] hover:bg-[hsl(210,100%,45%)] text-white text-sm font-medium rounded-lg transition-colors"
+          className="flex items-center gap-2 px-4 py-2.5 bg-[hsl(210,100%,55%)] hover:bg-[hsl(210,100%,45%)] text-white text-sm font-medium rounded-lg transition-colors shrink-0"
         >
           <Plus className="w-4 h-4" /> New Memo
         </button>

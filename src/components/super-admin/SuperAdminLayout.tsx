@@ -144,14 +144,14 @@ const SuperAdminLayout = () => {
       )}
 
       {/* Main */}
-      <div className="flex-1 flex flex-col h-screen overflow-hidden">
+      <div className="flex-1 flex flex-col h-screen overflow-hidden min-w-0">
         <button
           onClick={() => setSidebarOpen(true)}
           className="fixed bottom-6 right-6 z-30 lg:hidden w-12 h-12 rounded-full bg-[hsl(210,100%,55%)] text-white shadow-lg flex items-center justify-center"
         >
           <Menu className="w-5 h-5" />
         </button>
-        <main className="flex-1 overflow-auto p-4 sm:p-6 lg:p-8">
+        <main className="flex-1 overflow-auto p-3 sm:p-6 lg:p-8">
           <Outlet />
         </main>
       </div>

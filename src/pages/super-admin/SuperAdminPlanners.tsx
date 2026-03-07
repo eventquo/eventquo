@@ -191,8 +191,8 @@ const SuperAdminPlanners = () => {
           <p className="text-[hsl(220,10%,50%)]">No planners found.</p>
         </div>
       ) : (
-        <div className="bg-[hsl(220,15%,15%)] border border-[hsl(220,15%,20%)] rounded-lg overflow-hidden">
-          <table className="w-full text-sm">
+        <div className="bg-[hsl(220,15%,15%)] border border-[hsl(220,15%,20%)] rounded-lg overflow-x-auto">
+           <table className="w-full text-sm min-w-[800px]">
             <thead>
               <tr className="border-b border-[hsl(220,15%,20%)]">
                 <th className="text-left px-4 py-3 text-[hsl(220,10%,50%)] font-semibold text-xs uppercase tracking-wider">Organization</th>
