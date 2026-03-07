@@ -243,15 +243,15 @@ const AdminStaff = () => {
                   <Badge variant="outline" className="text-[10px] shrink-0">
                     {tripGroups.size} event{tripGroups.size !== 1 ? "s" : ""}
                   </Badge>
+                  <Link
+                    to={`/admin/staff/preview?user=${member.user_id}&name=${encodeURIComponent(member.name || member.email)}`}
+                    onClick={(e) => e.stopPropagation()}
+                    className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md border border-input bg-background text-xs font-medium hover:bg-accent hover:text-accent-foreground transition-colors shrink-0"
+                    title="Preview as this staff member"
+                  >
+                    <Eye className="w-3.5 h-3.5" /> Preview
+                  </Link>
                 </button>
-                <Link
-                  to={`/admin/staff/preview?user=${member.user_id}&name=${encodeURIComponent(member.name || member.email)}`}
-                  onClick={(e) => e.stopPropagation()}
-                  className="absolute top-4 right-5 inline-flex items-center gap-1.5 h-8 px-3 rounded-md border border-input bg-background text-xs font-medium hover:bg-accent hover:text-accent-foreground transition-colors z-10"
-                  title="Preview as this staff member"
-                >
-                  <Eye className="w-3.5 h-3.5" /> Preview
-                </Link>
 
                 {/* Expanded view */}
                 {isExpanded && (
