@@ -284,12 +284,18 @@ const RichTextEditor = ({ content, onChange, placeholder, tokens, onInsertToken,
         )}
       </div>
 
-      {/* Editor area — styled like a document page */}
-      <div className="bg-muted/20 p-4 md:p-8">
-        <div className="bg-background shadow-md mx-auto max-w-[800px] min-h-[600px] rounded-sm border border-border/50">
+      {/* Editor area */}
+      {compact ? (
+        <div className="border-t border-border">
           <EditorContent editor={editor} />
         </div>
-      </div>
+      ) : (
+        <div className="bg-muted/20 p-4 md:p-8">
+          <div className="bg-background shadow-md mx-auto max-w-[800px] min-h-[600px] rounded-sm border border-border/50">
+            <EditorContent editor={editor} />
+          </div>
+        </div>
+      )}
     </div>
   );
 };
