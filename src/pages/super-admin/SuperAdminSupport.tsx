@@ -49,6 +49,7 @@ interface ChatMessage {
   sender_role: string;
   created_at: string;
   read: boolean;
+  read_at: string | null;
 }
 
 interface ChatConversation {
