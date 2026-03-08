@@ -1011,12 +1011,20 @@ const SuperAdminLeads = () => {
 
       <div className="flex items-center justify-between mb-1">
         <h1 className="text-2xl font-semibold text-white">Leads & Inquiries</h1>
-        <button
-          onClick={() => setShowImport(true)}
-          className="hidden sm:flex items-center gap-2 px-3 py-1.5 text-sm bg-[hsl(220,15%,20%)] hover:bg-[hsl(220,15%,25%)] text-[hsl(220,10%,60%)] hover:text-white border border-[hsl(220,15%,25%)] rounded-lg transition-colors"
-        >
-          <Upload className="w-4 h-4" /> Import CSV
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => setShowCreateLead(true)}
+            className="flex items-center gap-2 px-3 py-1.5 text-sm bg-[hsl(210,100%,55%)] hover:bg-[hsl(210,100%,50%)] text-white rounded-lg transition-colors"
+          >
+            <Plus className="w-4 h-4" /> Create Lead
+          </button>
+          <button
+            onClick={() => setShowImport(true)}
+            className="hidden sm:flex items-center gap-2 px-3 py-1.5 text-sm bg-[hsl(220,15%,20%)] hover:bg-[hsl(220,15%,25%)] text-[hsl(220,10%,60%)] hover:text-white border border-[hsl(220,15%,25%)] rounded-lg transition-colors"
+          >
+            <Upload className="w-4 h-4" /> Import CSV
+          </button>
+        </div>
       </div>
       <p className="text-[hsl(220,10%,50%)] text-sm mb-6">Contact form submissions and platform sign-ups</p>
 
