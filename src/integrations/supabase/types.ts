@@ -589,6 +589,7 @@ export type Database = {
           card_brand: string | null
           card_last4: string | null
           client_type: Database["public"]["Enums"]["client_type"]
+          company_name: string | null
           created_at: string
           email: string | null
           first_name: string
@@ -596,6 +597,7 @@ export type Database = {
           id: string
           is_read: boolean
           last_name: string
+          location: string | null
           notes: string | null
           org_id: string | null
           phone: string | null
@@ -603,11 +605,13 @@ export type Database = {
           stripe_customer_id: string | null
           updated_at: string
           user_id: string | null
+          website: string | null
         }
         Insert: {
           card_brand?: string | null
           card_last4?: string | null
           client_type?: Database["public"]["Enums"]["client_type"]
+          company_name?: string | null
           created_at?: string
           email?: string | null
           first_name: string
@@ -615,6 +619,7 @@ export type Database = {
           id?: string
           is_read?: boolean
           last_name: string
+          location?: string | null
           notes?: string | null
           org_id?: string | null
           phone?: string | null
@@ -622,11 +627,13 @@ export type Database = {
           stripe_customer_id?: string | null
           updated_at?: string
           user_id?: string | null
+          website?: string | null
         }
         Update: {
           card_brand?: string | null
           card_last4?: string | null
           client_type?: Database["public"]["Enums"]["client_type"]
+          company_name?: string | null
           created_at?: string
           email?: string | null
           first_name?: string
@@ -634,6 +641,7 @@ export type Database = {
           id?: string
           is_read?: boolean
           last_name?: string
+          location?: string | null
           notes?: string | null
           org_id?: string | null
           phone?: string | null
@@ -641,6 +649,7 @@ export type Database = {
           stripe_customer_id?: string | null
           updated_at?: string
           user_id?: string | null
+          website?: string | null
         }
         Relationships: [
           {
@@ -1476,6 +1485,7 @@ export type Database = {
       profiles: {
         Row: {
           address: string | null
+          company_name: string | null
           company_slogan: string | null
           created_at: string
           email: string | null
@@ -1483,12 +1493,14 @@ export type Database = {
           full_name: string | null
           id: string
           last_name: string | null
+          location: string | null
           phone: string | null
           updated_at: string
           website: string | null
         }
         Insert: {
           address?: string | null
+          company_name?: string | null
           company_slogan?: string | null
           created_at?: string
           email?: string | null
@@ -1496,12 +1508,14 @@ export type Database = {
           full_name?: string | null
           id: string
           last_name?: string | null
+          location?: string | null
           phone?: string | null
           updated_at?: string
           website?: string | null
         }
         Update: {
           address?: string | null
+          company_name?: string | null
           company_slogan?: string | null
           created_at?: string
           email?: string | null
@@ -1509,6 +1523,7 @@ export type Database = {
           full_name?: string | null
           id?: string
           last_name?: string | null
+          location?: string | null
           phone?: string | null
           updated_at?: string
           website?: string | null
