@@ -277,7 +277,7 @@ const SuperAdminLeads = () => {
     fetchLeads();
   };
 
-
+  const addNote = async () => {
     if (!noteForm.content.trim() || !activeLead || activeLead.type !== "client" || !user) return;
     setPostingNote(true);
     const { error } = await supabase.from("client_comments").insert({
