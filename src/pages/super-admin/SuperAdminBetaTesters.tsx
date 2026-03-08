@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import {
-  Users, Bug, Settings, Trash2, RefreshCw, CheckCircle2, XCircle, Clock,
+  Users, Bug, Settings, Trash2, RefreshCw, CheckCircle2, XCircle, Clock, Check, Mail, Download,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
 } from "@/components/ui/dialog";
+import { useAuth } from "@/hooks/useAuth";
 
 interface BetaTester {
   id: string;
@@ -28,6 +29,7 @@ interface BetaTester {
 }
 
 const SuperAdminBetaTesters = () => {
+  const { user } = useAuth();
   const [testers, setTesters] = useState<BetaTester[]>([]);
   const [maxTesters, setMaxTesters] = useState(25);
   const [betaDuration, setBetaDuration] = useState(6);
@@ -38,6 +40,7 @@ const SuperAdminBetaTesters = () => {
   const [editDuration, setEditDuration] = useState("6");
   const [selectedTester, setSelectedTester] = useState<BetaTester | null>(null);
   const [addBugsCount, setAddBugsCount] = useState("1");
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 
   const fetchAll = async () => {
     setLoading(true);
@@ -119,6 +122,47 @@ const SuperAdminBetaTesters = () => {
     );
   };
 
+  const toggleSelect = (id: string) => {
+    setSelectedIds(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      return next;
+    });
+  };
+
+  const selectAll = () => setSelectedIds(new Set(testers.map(t => t.id)));
+  const clearSelection = () => setSelectedIds(new Set());
+
+  const selectedEmails = testers.filter(t => selectedIds.has(t.id) && t.email).map(t => t.email);
+
+  const handleExportCsv = () => {
+    const selected = testers.filter(t => selectedIds.has(t.id));
+    if (selected.length === 0) return;
+    const headers = ["full_name", "email", "company_name", "status", "bug_count", "beta_starts_at", "beta_ends_at"];
+    const csvContent = [
+      headers.join(","),
+      ...selected.map(t => headers.map(h => {
+        const val = String((t as any)[h] ?? "");
+        return val.includes(",") || val.includes('"') ? `"${val.replace(/"/g, '""')}"` : val;
+      }).join(","))
+    ].join("\n");
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "beta-testers-export.csv";
+    a.click();
+    URL.revokeObjectURL(url);
+    toast.success(`Exported ${selected.length} testers`);
+  };
+
+  const handleBulkEmail = () => {
+    if (selectedEmails.length === 0) { toast.error("No emails in selection"); return; }
+    const mailto = `mailto:?bcc=${selectedEmails.join(",")}`;
+    window.open(mailto, "_blank");
+    toast.success(`Opened email for ${selectedEmails.length} testers`);
+  };
+
   if (loading) {
     return <div className="text-[hsl(220,10%,60%)]">Loading beta testers…</div>;
   }
@@ -181,38 +225,59 @@ const SuperAdminBetaTesters = () => {
         </div>
       </div>
 
+      {/* Testers list header */}
+      {testers.length > 0 && (
+        <div className="flex items-center justify-between">
+          <button
+            onClick={selectedIds.size === testers.length ? clearSelection : selectAll}
+            className="text-xs text-[hsl(210,100%,55%)] hover:text-[hsl(210,100%,65%)] transition-colors font-medium"
+          >
+            {selectedIds.size === testers.length ? "Deselect All" : "Select All"}
+          </button>
+        </div>
+      )}
+
       {/* Testers list */}
       <div className="space-y-2">
-        {testers.map((t) => (
-          <div
-            key={t.id}
-            onClick={() => setSelectedTester(t)}
-            className="bg-[hsl(220,15%,15%)] border border-[hsl(220,15%,22%)] rounded p-4 cursor-pointer hover:border-[hsl(210,100%,55%,0.3)] transition-colors"
-          >
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-full bg-[hsl(210,100%,55%,0.15)] flex items-center justify-center text-[hsl(210,100%,65%)] font-semibold text-sm">
-                  {t.full_name.charAt(0)}
-                </div>
-                <div>
-                  <p className="text-sm font-medium text-white">{t.full_name}</p>
-                  <p className="text-xs text-[hsl(220,10%,50%)]">{t.email}</p>
-                </div>
-              </div>
-              <div className="flex items-center gap-3">
-                <div className="text-right hidden sm:block">
-                  <div className="flex items-center gap-1 text-xs text-[hsl(220,10%,50%)]">
-                    <Bug className="w-3 h-3" /> {t.bug_count} bugs
+        {testers.map((t) => {
+          const isSelected = selectedIds.has(t.id);
+          return (
+            <div
+              key={t.id}
+              className={`bg-[hsl(220,15%,15%)] border rounded p-4 cursor-pointer hover:border-[hsl(210,100%,55%,0.3)] transition-colors ${isSelected ? "border-[hsl(210,100%,55%,0.5)]" : "border-[hsl(220,15%,22%)]"}`}
+            >
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <button
+                    onClick={(e) => { e.stopPropagation(); toggleSelect(t.id); }}
+                    className={`w-9 h-9 rounded-full flex items-center justify-center font-semibold text-sm transition-colors shrink-0 ${
+                      isSelected
+                        ? "bg-[hsl(210,100%,55%)] text-white"
+                        : "bg-[hsl(210,100%,55%,0.15)] text-[hsl(210,100%,65%)]"
+                    }`}
+                  >
+                    {isSelected ? <Check className="w-4 h-4" /> : t.full_name.charAt(0)}
+                  </button>
+                  <div onClick={() => setSelectedTester(t)}>
+                    <p className="text-sm font-medium text-white">{t.full_name}</p>
+                    <p className="text-xs text-[hsl(220,10%,50%)]">{t.email}</p>
                   </div>
-                  <p className="text-[10px] text-[hsl(220,10%,40%)]">
-                    Ends {new Date(t.beta_ends_at).toLocaleDateString()}
-                  </p>
                 </div>
-                {statusBadge(t.status)}
+                <div className="flex items-center gap-3" onClick={() => setSelectedTester(t)}>
+                  <div className="text-right hidden sm:block">
+                    <div className="flex items-center gap-1 text-xs text-[hsl(220,10%,50%)]">
+                      <Bug className="w-3 h-3" /> {t.bug_count} bugs
+                    </div>
+                    <p className="text-[10px] text-[hsl(220,10%,40%)]">
+                      Ends {new Date(t.beta_ends_at).toLocaleDateString()}
+                    </p>
+                  </div>
+                  {statusBadge(t.status)}
+                </div>
               </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
 
         {testers.length === 0 && (
           <div className="text-center py-12 text-[hsl(220,10%,50%)]">
@@ -221,6 +286,34 @@ const SuperAdminBetaTesters = () => {
           </div>
         )}
       </div>
+
+      {/* Bulk Action Bar */}
+      {selectedIds.size > 0 && (
+        <div className="sticky bottom-4 z-30 mx-auto max-w-2xl rounded-xl border bg-[hsl(220,15%,13%)] border-[hsl(220,15%,22%)] shadow-lg px-4 py-3 flex items-center gap-3 flex-wrap">
+          <div className="flex items-center gap-2 mr-auto">
+            <CheckCircle2 className="w-4 h-4 text-[hsl(210,100%,55%)]" />
+            <span className="text-sm font-medium text-white">
+              {selectedIds.size} selected
+            </span>
+            {selectedIds.size < testers.length && (
+              <button onClick={selectAll} className="text-xs underline text-[hsl(220,10%,55%)] hover:text-white transition-colors">
+                Select all {testers.length}
+              </button>
+            )}
+          </div>
+          <div className="flex items-center gap-2 flex-wrap">
+            <Button size="sm" variant="outline" className="gap-1.5 text-xs" onClick={handleBulkEmail}>
+              <Mail className="w-3.5 h-3.5" /> Email All
+            </Button>
+            <Button size="sm" variant="outline" className="gap-1.5 text-xs" onClick={handleExportCsv}>
+              <Download className="w-3.5 h-3.5" /> Export CSV
+            </Button>
+            <button onClick={clearSelection} className="p-1.5 rounded-md text-[hsl(220,10%,55%)] hover:text-white transition-colors">
+              <XCircle className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Settings dialog */}
       <Dialog open={settingsOpen} onOpenChange={setSettingsOpen}>
