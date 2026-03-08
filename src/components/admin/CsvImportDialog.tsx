@@ -68,14 +68,19 @@ interface TagOption {
 }
 
 const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMappings, tagConfig }: CsvImportDialogProps) => {
-  const [step, setStep] = useState<"upload" | "map" | "importing" | "done">("upload");
+  const [step, setStep] = useState<"upload" | "map" | "duplicates" | "importing" | "done">("upload");
   const [csvHeaders, setCsvHeaders] = useState<string[]>([]);
   const [csvRows, setCsvRows] = useState<string[][]>([]);
   const [mappings, setMappings] = useState<Record<string, string>>({});
   const [staticValues, setStaticValues] = useState<Record<string, string>>({});
   const [useStatic, setUseStatic] = useState<Record<string, boolean>>({});
   const [requiredFields, setRequiredFields] = useState<Record<string, boolean>>({});
-  const [results, setResults] = useState({ success: 0, failed: 0 });
+  const [results, setResults] = useState({ success: 0, failed: 0, updated: 0 });
+  // Duplicate detection state
+  const [duplicateEmails, setDuplicateEmails] = useState<string[]>([]);
+  const [duplicateAction, setDuplicateAction] = useState<"skip" | "update">("skip");
+  const [preparedRows, setPreparedRows] = useState<Record<string, any>[]>([]);
+  const [existingByEmail, setExistingByEmail] = useState<Record<string, string>>({});
   const fileRef = useRef<HTMLInputElement>(null);
   const isPickingFile = useRef(false);
 
