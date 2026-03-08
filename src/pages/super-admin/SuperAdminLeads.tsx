@@ -82,7 +82,7 @@ const SuperAdminLeads = () => {
   const [showImport, setShowImport] = useState(false);
   // Edit state
   const [editing, setEditing] = useState(false);
-  const [editForm, setEditForm] = useState({ name: "", email: "", first_name: "", last_name: "", phone: "", notes: "" });
+  const [editForm, setEditForm] = useState({ name: "", email: "", first_name: "", last_name: "", phone: "", notes: "", company_name: "", website: "", location: "" });
   const [saving, setSaving] = useState(false);
 
   // Notes state (for client leads)
