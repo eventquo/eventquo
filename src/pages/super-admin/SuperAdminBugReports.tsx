@@ -145,6 +145,7 @@ const SuperAdminBugReports = () => {
     setSelected(r);
     setEditNotes(r.admin_notes || "");
     setEditStatus(r.status);
+    setEditPriority(r.priority || "medium");
     setEditIsKnownIssue(r.is_known_issue);
     setEditAdminTitle(r.admin_title || "");
     setEditAdminDescription(r.admin_description || "");
