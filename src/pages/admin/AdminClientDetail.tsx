@@ -224,14 +224,15 @@ const AdminClientDetail = () => {
     e.preventDefault();
     if (!clientId) return;
     setSaving(true);
-    const { error } = await supabase.from("clients").update({
+    const { error } = await (supabase.from("clients").update({
       first_name: editForm.first_name.trim(),
       last_name: editForm.last_name.trim(),
       email: editForm.email.trim() || null,
       phone: editForm.phone.trim() || null,
       notes: editForm.notes.trim() || null,
       client_type: editForm.client_type as any,
-    }).eq("id", clientId);
+      source: editForm.source.trim() || null,
+    } as any).eq("id", clientId) as any);
     setSaving(false);
     if (error) {
       toast.error("Failed to update contact");
