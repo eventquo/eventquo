@@ -1,10 +1,10 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Helmet } from "react-helmet-async";
 import { motion } from "framer-motion";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Navigate, Link } from "react-router-dom";
-import { Mail, Loader2 } from "lucide-react";
+import { Mail, Loader2, Lock } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 
@@ -12,14 +12,57 @@ const Auth = () => {
   const { user, loading } = useAuth();
   const [mode, setMode] = useState<"login" | "signup">("login");
   const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [orgName, setOrgName] = useState("");
   const [phone, setPhone] = useState("");
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [sent, setSent] = useState(false);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [isSuperAdmin, setIsSuperAdmin] = useState(false);
+  const [checkingEmail, setCheckingEmail] = useState(false);
 
   if (!loading && user) return <Navigate to="/dashboard" replace />;
+
+  // Check if email is super_admin when email changes (debounced)
+  useEffect(() => {
+    if (mode !== "login") {
+      setIsSuperAdmin(false);
+      return;
+    }
+    const trimmed = email.trim().toLowerCase();
+    if (!trimmed || !trimmed.includes("@")) {
+      setIsSuperAdmin(false);
+      return;
+    }
+    const timer = setTimeout(async () => {
+      setCheckingEmail(true);
+      try {
+        const { data } = await supabase.functions.invoke("check-admin-email", {
+          body: { email: trimmed },
+        });
+        setIsSuperAdmin(data?.is_super_admin === true);
+      } catch {
+        setIsSuperAdmin(false);
+      }
+      setCheckingEmail(false);
+    }, 500);
+    return () => clearTimeout(timer);
+  }, [email, mode]);
+
+  const handlePasswordLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError("");
+    setSubmitting(true);
+    const { error } = await supabase.auth.signInWithPassword({
+      email: email.trim(),
+      password,
+    });
+    setSubmitting(false);
+    if (error) {
+      setError(error.message);
+    }
+  };
 
   const handleMagicLink = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -41,8 +84,6 @@ const Auth = () => {
     e.preventDefault();
     setError("");
     setSubmitting(true);
-
-    // Use magic link for signup too — setup-account runs on first login
     const { error } = await supabase.auth.signInWithOtp({
       email: email.trim(),
       options: {
@@ -60,6 +101,8 @@ const Auth = () => {
       setSent(true);
     }
   };
+
+  const handleLoginSubmit = isSuperAdmin ? handlePasswordLogin : handleMagicLink;
 
   return (
     <>
@@ -111,11 +154,13 @@ const Auth = () => {
                 </h1>
                 <p className="text-muted-foreground font-sans text-sm text-center mb-6">
                   {mode === "login"
-                    ? "Enter your email and we'll send you a link to sign in."
+                    ? isSuperAdmin
+                      ? "Enter your password to sign in."
+                      : "Enter your email and we'll send you a link to sign in."
                     : "14 days free. No credit card required."}
                 </p>
 
-                <form onSubmit={mode === "login" ? handleMagicLink : handleSignup} className="space-y-4">
+                <form onSubmit={mode === "login" ? handleLoginSubmit : handleSignup} className="space-y-4">
                   {mode === "signup" && (
                     <>
                       <input
@@ -162,21 +207,39 @@ const Auth = () => {
                     required
                     className="w-full px-4 py-3 border border-border rounded-sm font-sans text-base md:text-sm focus:outline-none focus:ring-2 focus:ring-accent bg-background text-foreground"
                   />
+                  {mode === "login" && isSuperAdmin && (
+                    <div className="relative">
+                      <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                      <input
+                        type="password"
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        placeholder="Password"
+                        required
+                        className="w-full pl-10 pr-4 py-3 border border-border rounded-sm font-sans text-base md:text-sm focus:outline-none focus:ring-2 focus:ring-accent bg-background text-foreground"
+                      />
+                    </div>
+                  )}
                   {error && <p className="text-destructive text-sm font-sans">{error}</p>}
                   <button
                     type="submit"
-                    disabled={submitting || (mode === "signup" && !acceptedTerms)}
+                    disabled={submitting || (mode === "signup" && !acceptedTerms) || checkingEmail}
                     className="w-full py-3 bg-primary text-primary-foreground font-sans font-semibold text-xs tracking-widest uppercase rounded-sm hover:bg-navy-light transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
                   >
-                    {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
-                    {mode === "login" ? "Send Sign-In Link" : "Start Free Trial"}
-                    <Mail className="w-4 h-4" />
+                    {(submitting || checkingEmail) && <Loader2 className="w-4 h-4 animate-spin" />}
+                    {mode === "login"
+                      ? isSuperAdmin
+                        ? "Sign In"
+                        : "Send Sign-In Link"
+                      : "Start Free Trial"}
+                    {mode === "login" && !isSuperAdmin && <Mail className="w-4 h-4" />}
+                    {mode === "login" && isSuperAdmin && <Lock className="w-4 h-4" />}
                   </button>
                 </form>
 
                 <div className="mt-6 text-center">
                   <button
-                    onClick={() => { setMode(mode === "signup" ? "login" : "signup"); setError(""); }}
+                    onClick={() => { setMode(mode === "signup" ? "login" : "signup"); setError(""); setIsSuperAdmin(false); }}
                     className="text-sm font-sans text-accent hover:underline block w-full"
                   >
                     {mode === "signup"
