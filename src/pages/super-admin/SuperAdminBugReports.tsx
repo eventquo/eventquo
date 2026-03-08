@@ -52,6 +52,21 @@ const STATUS_COLORS: Record<string, string> = {
   dismissed: "bg-gray-500/20 text-gray-400",
 };
 
+const PRIORITY_OPTIONS = ["critical", "high", "medium", "low"];
+const PRIORITY_COLORS: Record<string, string> = {
+  critical: "bg-red-600/20 text-red-300 border border-red-500/30",
+  high: "bg-orange-500/20 text-orange-300",
+  medium: "bg-yellow-500/20 text-yellow-300",
+  low: "bg-gray-500/20 text-gray-400",
+};
+const PRIORITY_LABELS: Record<string, string> = {
+  critical: "🔴 Critical",
+  high: "🟠 High",
+  medium: "🟡 Medium",
+  low: "⚪ Low",
+};
+const HIDDEN_STATUSES = new Set(["Resolved", "resolved", "dismissed"]);
+
 const SuperAdminBugReports = () => {
   const [reports, setReports] = useState<BugReport[]>([]);
   const [loading, setLoading] = useState(true);
