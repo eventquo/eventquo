@@ -24,6 +24,9 @@ interface Lead {
   email: string | null;
   created_at: string;
   hasOrg: boolean;
+  company_name?: string | null;
+  website?: string | null;
+  location?: string | null;
 }
 
 interface ClientLead {
@@ -34,6 +37,9 @@ interface ClientLead {
   phone: string | null;
   notes: string | null;
   created_at: string;
+  company_name?: string | null;
+  website?: string | null;
+  location?: string | null;
 }
 
 type ActiveLead =
