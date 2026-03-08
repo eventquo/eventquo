@@ -363,6 +363,15 @@ const AdminClients = () => {
           { dbColumn: "phone", label: "Phone" },
           { dbColumn: "notes", label: "Notes" },
         ]}
+        tagConfig={{
+          tagTable: "tags",
+          junctionTable: "contact_tags",
+          fkColumn: "client_id",
+          createExtras: async () => {
+            const { data } = await supabase.rpc("get_user_org_id");
+            return { org_id: data as string, color: "#6b7280" };
+          },
+        }}
       />
       <FilterSidebar
         open={showFilters}
