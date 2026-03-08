@@ -213,6 +213,13 @@ const AdminLayout = () => {
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent side="top" align="start" className="w-56">
+              {role === "super_admin" && (
+                <DropdownMenuItem asChild>
+                  <Link to="/super-admin" onClick={() => setSidebarOpen(false)}>
+                    <Shield className="w-4 h-4 mr-2" /> Super Admin Panel
+                  </Link>
+                </DropdownMenuItem>
+              )}
               <DropdownMenuItem asChild>
                 <Link to="/admin/settings" onClick={() => setSidebarOpen(false)}>
                   <Settings className="w-4 h-4 mr-2" /> Settings
