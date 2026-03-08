@@ -75,6 +75,7 @@ const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMa
   const [useStatic, setUseStatic] = useState<Record<string, boolean>>({});
   const [results, setResults] = useState({ success: 0, failed: 0 });
   const fileRef = useRef<HTMLInputElement>(null);
+  const isPickingFile = useRef(false);
 
   // Tag state
   const [allTags, setAllTags] = useState<TagOption[]>([]);
