@@ -1,0 +1,250 @@
+import { useState, useEffect } from "react";
+import { Columns3, Group, BookmarkPlus, Bookmark, Trash2, ChevronDown } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
+
+export interface ColumnDef {
+  key: string;
+  label: string;
+  defaultVisible?: boolean;
+}
+
+export interface GroupByOption {
+  key: string;
+  label: string;
+}
+
+export interface SavedView {
+  id: string;
+  name: string;
+  config: {
+    visibleColumns: string[];
+    groupBy: string | null;
+  };
+}
+
+interface TableViewSettingsProps {
+  columns: ColumnDef[];
+  visibleColumns: string[];
+  onVisibleColumnsChange: (cols: string[]) => void;
+  groupByOptions?: GroupByOption[];
+  groupBy: string | null;
+  onGroupByChange: (key: string | null) => void;
+  section: string;
+  dark?: boolean;
+}
+
+const TableViewSettings = ({
+  columns,
+  visibleColumns,
+  onVisibleColumnsChange,
+  groupByOptions = [],
+  groupBy,
+  onGroupByChange,
+  section,
+  dark = false,
+}: TableViewSettingsProps) => {
+  const [savedViews, setSavedViews] = useState<SavedView[]>([]);
+  const [saveName, setSaveName] = useState("");
+  const [showSave, setShowSave] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  const bg = dark ? "bg-[hsl(220,15%,15%)] border-[hsl(220,15%,22%)]" : "";
+  const text = dark ? "text-white" : "text-foreground";
+  const mutedText = dark ? "text-[hsl(220,10%,55%)]" : "text-muted-foreground";
+
+  useEffect(() => {
+    const fetchViews = async () => {
+      const { data } = await (supabase.from("saved_filters" as any) as any)
+        .select("id, name, filters")
+        .eq("section", `${section}_view`)
+        .order("created_at", { ascending: true });
+      if (data) {
+        setSavedViews(data.map((d: any) => ({
+          id: d.id,
+          name: d.name,
+          config: d.filters || { visibleColumns: [], groupBy: null },
+        })));
+      }
+    };
+    fetchViews();
+  }, [section]);
+
+  const toggleColumn = (key: string) => {
+    if (visibleColumns.includes(key)) {
+      if (visibleColumns.length <= 1) return; // keep at least 1
+      onVisibleColumnsChange(visibleColumns.filter(c => c !== key));
+    } else {
+      onVisibleColumnsChange([...visibleColumns, key]);
+    }
+  };
+
+  const handleSaveView = async () => {
+    if (!saveName.trim()) return;
+    setSaving(true);
+    const { data: userData } = await supabase.auth.getUser();
+    const userId = userData.user?.id;
+    let orgId: string | null = null;
+    const { data: roleData } = await supabase.from("user_roles").select("org_id").eq("user_id", userId!).limit(1);
+    if (roleData && roleData.length > 0) orgId = roleData[0].org_id;
+
+    const { error } = await (supabase.from("saved_filters" as any) as any).insert({
+      name: saveName.trim(),
+      section: `${section}_view`,
+      filters: { visibleColumns, groupBy },
+      org_id: orgId,
+      created_by: userId,
+    });
+    setSaving(false);
+    if (error) { toast.error("Failed to save view"); return; }
+    toast.success("View saved");
+    setSaveName("");
+    setShowSave(false);
+    // Refresh
+    const { data } = await (supabase.from("saved_filters" as any) as any)
+      .select("id, name, filters")
+      .eq("section", `${section}_view`)
+      .order("created_at", { ascending: true });
+    if (data) {
+      setSavedViews(data.map((d: any) => ({
+        id: d.id, name: d.name, config: d.filters || { visibleColumns: [], groupBy: null },
+      })));
+    }
+  };
+
+  const loadView = (view: SavedView) => {
+    if (view.config.visibleColumns?.length > 0) {
+      onVisibleColumnsChange(view.config.visibleColumns);
+    }
+    onGroupByChange(view.config.groupBy || null);
+    toast.success(`Loaded view: ${view.name}`);
+  };
+
+  const deleteView = async (id: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    await (supabase.from("saved_filters" as any) as any).delete().eq("id", id);
+    setSavedViews(prev => prev.filter(v => v.id !== id));
+    toast.success("View deleted");
+  };
+
+  return (
+    <div className="flex items-center gap-2 flex-wrap">
+      {/* Column Visibility */}
+      <Popover>
+        <PopoverTrigger asChild>
+          <Button size="sm" variant="outline" className="gap-1.5 text-xs">
+            <Columns3 className="w-3.5 h-3.5" /> Columns
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent className={`w-52 p-3 ${bg}`} align="start">
+          <p className={`text-xs font-semibold uppercase tracking-wider ${mutedText} mb-2`}>Show / Hide Columns</p>
+          <div className="space-y-1.5">
+            {columns.map(col => (
+              <label key={col.key} className={`flex items-center gap-2 text-sm ${text} cursor-pointer hover:opacity-80`}>
+                <Checkbox
+                  checked={visibleColumns.includes(col.key)}
+                  onCheckedChange={() => toggleColumn(col.key)}
+                  className="w-4 h-4"
+                />
+                {col.label}
+              </label>
+            ))}
+          </div>
+        </PopoverContent>
+      </Popover>
+
+      {/* Group By */}
+      {groupByOptions.length > 0 && (
+        <Popover>
+          <PopoverTrigger asChild>
+            <Button size="sm" variant="outline" className="gap-1.5 text-xs">
+              <Group className="w-3.5 h-3.5" /> {groupBy ? `Grouped: ${groupByOptions.find(g => g.key === groupBy)?.label}` : "Group By"}
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent className={`w-48 p-3 ${bg}`} align="start">
+            <p className={`text-xs font-semibold uppercase tracking-wider ${mutedText} mb-2`}>Group By</p>
+            <div className="space-y-1">
+              <button
+                onClick={() => onGroupByChange(null)}
+                className={`w-full text-left px-2 py-1.5 rounded text-sm transition-colors ${!groupBy ? "bg-accent/10 text-accent" : `${text} hover:bg-muted/50`}`}
+              >
+                None
+              </button>
+              {groupByOptions.map(opt => (
+                <button
+                  key={opt.key}
+                  onClick={() => onGroupByChange(opt.key)}
+                  className={`w-full text-left px-2 py-1.5 rounded text-sm transition-colors ${groupBy === opt.key ? "bg-accent/10 text-accent" : `${text} hover:bg-muted/50`}`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </PopoverContent>
+        </Popover>
+      )}
+
+      {/* Saved Views */}
+      <Popover>
+        <PopoverTrigger asChild>
+          <Button size="sm" variant="outline" className="gap-1.5 text-xs">
+            <Bookmark className="w-3.5 h-3.5" /> Views {savedViews.length > 0 && `(${savedViews.length})`}
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent className={`w-56 p-3 ${bg}`} align="start">
+          <p className={`text-xs font-semibold uppercase tracking-wider ${mutedText} mb-2`}>Saved Views</p>
+          {savedViews.length === 0 && !showSave && (
+            <p className={`text-xs ${mutedText} mb-2`}>No saved views yet.</p>
+          )}
+          {savedViews.length > 0 && (
+            <div className="space-y-1 mb-2 max-h-40 overflow-y-auto">
+              {savedViews.map(view => (
+                <div key={view.id} className="flex items-center gap-1 group">
+                  <button
+                    onClick={() => loadView(view)}
+                    className={`flex-1 text-left px-2 py-1.5 rounded text-sm ${text} hover:bg-muted/50 transition-colors truncate`}
+                  >
+                    {view.name}
+                  </button>
+                  <button
+                    onClick={(e) => deleteView(view.id, e)}
+                    className="opacity-0 group-hover:opacity-100 p-1 text-muted-foreground hover:text-destructive transition-all"
+                  >
+                    <Trash2 className="w-3 h-3" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+          {showSave ? (
+            <div className="flex gap-1.5">
+              <Input
+                placeholder="View name…"
+                value={saveName}
+                onChange={e => setSaveName(e.target.value)}
+                className="h-8 text-xs"
+                onKeyDown={e => e.key === "Enter" && handleSaveView()}
+              />
+              <Button size="sm" onClick={handleSaveView} disabled={saving || !saveName.trim()} className="h-8 px-2">
+                Save
+              </Button>
+            </div>
+          ) : (
+            <button
+              onClick={() => setShowSave(true)}
+              className="flex items-center gap-1.5 text-xs text-accent hover:text-accent/80 transition-colors"
+            >
+              <BookmarkPlus className="w-3.5 h-3.5" /> Save Current View
+            </button>
+          )}
+        </PopoverContent>
+      </Popover>
+    </div>
+  );
+};
+
+export default TableViewSettings;
