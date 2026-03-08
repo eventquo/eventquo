@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import {
-  Bug, Lightbulb, RefreshCw, Eye, Merge, ExternalLink, Plus,
+  Bug, Lightbulb, RefreshCw, Eye, Merge, ExternalLink, Plus, Trash2, SmilePlus,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -314,9 +314,13 @@ const SuperAdminBugReports = () => {
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-start gap-3 min-w-0">
                 <div className={`mt-0.5 w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${
-                  r.type === "bug" ? "bg-red-500/15 text-red-400" : "bg-blue-500/15 text-blue-400"
+                  r.status === "Resolved" || r.status === "resolved"
+                    ? "bg-emerald-500/15 text-emerald-400"
+                    : r.type === "bug" ? "bg-red-500/15 text-red-400" : "bg-blue-500/15 text-blue-400"
                 }`}>
-                  {r.type === "bug" ? <Bug className="w-4 h-4" /> : <Lightbulb className="w-4 h-4" />}
+                  {r.status === "Resolved" || r.status === "resolved"
+                    ? <SmilePlus className="w-4 h-4" />
+                    : r.type === "bug" ? <Bug className="w-4 h-4" /> : <Lightbulb className="w-4 h-4" />}
                 </div>
                 <div className="min-w-0">
                   <p className="text-sm font-medium text-white truncate">{r.subject}</p>
@@ -371,7 +375,10 @@ const SuperAdminBugReports = () => {
             <>
               <DialogHeader>
                 <DialogTitle className="flex items-center gap-2 text-lg">
-                  {selected.type === "bug" ? <Bug className="w-5 h-5 text-red-400" /> : <Lightbulb className="w-5 h-5 text-blue-400" />}
+                  {(selected.status === "Resolved" || selected.status === "resolved")
+                    ? <SmilePlus className="w-5 h-5 text-emerald-400" />
+                    : selected.type === "bug" ? <Bug className="w-5 h-5 text-red-400" /> : <Lightbulb className="w-5 h-5 text-blue-400" />}
+                  {selected.subject}
                   {selected.subject}
                 </DialogTitle>
               </DialogHeader>
@@ -514,12 +521,31 @@ const SuperAdminBugReports = () => {
                       className="bg-[hsl(220,15%,18%)] border-[hsl(220,15%,25%)] text-white resize-none"
                     />
                   </div>
-                  <Button
-                    onClick={saveReport}
-                    className="bg-[hsl(210,100%,55%)] hover:bg-[hsl(210,100%,45%)] text-white w-full"
-                  >
-                    Save Changes
-                  </Button>
+                  <div className="flex gap-2">
+                    <Button
+                      onClick={saveReport}
+                      className="bg-[hsl(210,100%,55%)] hover:bg-[hsl(210,100%,45%)] text-white flex-1"
+                    >
+                      Save Changes
+                    </Button>
+                    <Button
+                      variant="outline"
+                      onClick={async () => {
+                        if (!window.confirm("Permanently delete this report?")) return;
+                        const { error } = await supabase
+                          .from("bug_reports" as any)
+                          .delete()
+                          .eq("id", selected!.id);
+                        if (error) { toast.error(error.message); return; }
+                        toast.success("Report deleted");
+                        setSelected(null);
+                        fetchReports();
+                      }}
+                      className="border-red-500/30 text-red-400 hover:bg-red-500/10 hover:text-red-300"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </Button>
+                  </div>
                 </div>
               </div>
             </>
