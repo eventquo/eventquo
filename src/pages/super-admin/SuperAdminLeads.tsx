@@ -468,6 +468,7 @@ const SuperAdminLeads = () => {
     const companyName = activeLead.data.company_name;
     const websiteUrl = isClient ? (activeLead.data as ClientLead).website : (activeLead.data as Lead).website;
     const locationStr = activeLead.data.location;
+    const sourceStr = activeLead.data.source;
 
     return (
       <div>
