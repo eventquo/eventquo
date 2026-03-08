@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Mail, Tag, Download, X, CheckSquare } from "lucide-react";
+import { Mail, Tag, Download, X, CheckSquare, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Input } from "@/components/ui/input";
