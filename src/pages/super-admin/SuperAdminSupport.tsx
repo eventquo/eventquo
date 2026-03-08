@@ -24,6 +24,7 @@ interface SupportMessage {
   sender_role: string;
   content: string;
   read: boolean;
+  read_at: string | null;
   created_at: string;
 }
 
