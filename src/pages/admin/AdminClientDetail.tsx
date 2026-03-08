@@ -382,6 +382,7 @@ const AdminClientDetail = () => {
             <div className="text-sm text-muted-foreground font-sans space-y-0.5">
               {client.email && <p>{client.email}</p>}
               {client.phone && <p>{formatPhone(client.phone)}</p>}
+              {(client as any).source && <p className="mt-1">Source: {(client as any).source}</p>}
               {client.notes && <p className="mt-2 italic">{client.notes}</p>}
             </div>
             <div className="mt-3">
