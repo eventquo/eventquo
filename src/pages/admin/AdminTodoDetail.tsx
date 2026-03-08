@@ -217,7 +217,7 @@ const AdminTodoDetail = () => {
   const StatusIcon = statusInfo.icon;
 
   return (
-    <div className="max-w-4xl mx-auto">
+    <div>
       {/* Header */}
       <div className="flex items-center gap-3 mb-6">
         <Button variant="ghost" size="sm" onClick={() => navigate("/admin/todos")} className="gap-1.5">
