@@ -194,16 +194,16 @@ const SuperAdminLeads = () => {
     if (!activeLead) return;
     setSaving(true);
     if (activeLead.type === "profile") {
-      const { error } = await supabase
+      const { error } = await (supabase
         .from("profiles")
-        .update({ full_name: editForm.name.trim() || null, email: editForm.email.trim() || null })
-        .eq("id", activeLead.data.id);
+        .update({ full_name: editForm.name.trim() || null, email: editForm.email.trim() || null, company_name: editForm.company_name.trim() || null, website: editForm.website.trim() || null, location: editForm.location.trim() || null } as any)
+        .eq("id", activeLead.data.id) as any);
       if (error) { toast.error("Failed to update"); setSaving(false); return; }
       toast.success("Lead updated");
-      const updated = { ...activeLead.data, full_name: editForm.name.trim() || null, email: editForm.email.trim() || null };
+      const updated = { ...activeLead.data, full_name: editForm.name.trim() || null, email: editForm.email.trim() || null, company_name: editForm.company_name.trim() || null, website: editForm.website.trim() || null, location: editForm.location.trim() || null };
       setActiveLead({ type: "profile", data: updated });
     } else {
-      const { error } = await supabase
+      const { error } = await (supabase
         .from("clients")
         .update({
           first_name: editForm.first_name.trim(),
@@ -211,8 +211,11 @@ const SuperAdminLeads = () => {
           email: editForm.email.trim() || null,
           phone: editForm.phone.trim() || null,
           notes: editForm.notes.trim() || null,
-        })
-        .eq("id", activeLead.data.id);
+          company_name: editForm.company_name.trim() || null,
+          website: editForm.website.trim() || null,
+          location: editForm.location.trim() || null,
+        } as any)
+        .eq("id", activeLead.data.id) as any);
       if (error) { toast.error("Failed to update"); setSaving(false); return; }
       toast.success("Lead updated");
       const updated = {
@@ -222,6 +225,9 @@ const SuperAdminLeads = () => {
         email: editForm.email.trim() || null,
         phone: editForm.phone.trim() || null,
         notes: editForm.notes.trim() || null,
+        company_name: editForm.company_name.trim() || null,
+        website: editForm.website.trim() || null,
+        location: editForm.location.trim() || null,
       };
       setActiveLead({ type: "client", data: updated });
     }
