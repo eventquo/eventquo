@@ -72,7 +72,8 @@ const SuperAdminBugReports = () => {
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState<BugReport | null>(null);
   const [filterType, setFilterType] = useState<"all" | "bug" | "feature">("all");
-  const [filterStatus, setFilterStatus] = useState<string>("all");
+  const [filterStatus, setFilterStatus] = useState<string>("active");
+  const [filterPriority, setFilterPriority] = useState<string>("all");
   const [search, setSearch] = useState("");
 
   // Edit state
