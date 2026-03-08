@@ -72,18 +72,23 @@ const AdminTodos = () => {
   });
 
   const fetchData = async () => {
-    const [{ data: todoData }, { data: clientData }, { data: profileData }] = await Promise.all([
+    const [{ data: todoData }, { data: clientData }, { data: orgRoles }] = await Promise.all([
       supabase.from("todos" as any).select("*").order("created_at", { ascending: false }),
       supabase.from("clients").select("id, first_name, last_name").order("first_name"),
-      supabase.from("profiles").select("id, full_name, first_name, last_name"),
+      supabase.from("user_roles").select("user_id").in("role", ["admin", "staff"] as any[]),
     ]);
     setTodos((todoData as any[]) || []);
     setClients((clientData as ClientOption[]) || []);
-    const staff = (profileData || []).map((p: any) => ({
-      user_id: p.id,
-      name: p.full_name || [p.first_name, p.last_name].filter(Boolean).join(" ") || "Unknown",
-    }));
-    setStaffMembers(staff);
+    // Fetch profiles only for org members
+    const orgUserIds = [...new Set((orgRoles || []).map((r: any) => r.user_id))];
+    if (orgUserIds.length > 0) {
+      const { data: profileData } = await supabase.from("profiles").select("id, full_name, first_name, last_name").in("id", orgUserIds);
+      const staff = (profileData || []).map((p: any) => ({
+        user_id: p.id,
+        name: p.full_name || [p.first_name, p.last_name].filter(Boolean).join(" ") || "Unknown",
+      }));
+      setStaffMembers(staff);
+    }
     setLoading(false);
   };
 
