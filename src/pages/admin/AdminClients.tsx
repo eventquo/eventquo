@@ -5,6 +5,7 @@ import { formatPhone } from "@/lib/utils";
 import { Plus, Search, Trash2, Upload, Filter, Check } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
+import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import AddClientDialog from "@/components/admin/AddClientDialog";
