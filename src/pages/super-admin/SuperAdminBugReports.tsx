@@ -384,6 +384,11 @@ const SuperAdminBugReports = () => {
                 </div>
               </div>
               <div className="flex items-center gap-2 shrink-0">
+                {r.priority && r.priority !== "medium" && (
+                  <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${PRIORITY_COLORS[r.priority] || ""}`}>
+                    {r.priority}
+                  </span>
+                )}
                 {r.screenshot_url && <Eye className="w-3.5 h-3.5 text-[hsl(220,10%,40%)]" />}
                 <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${STATUS_COLORS[r.status] || STATUS_COLORS.new}`}>
                   {r.status}
