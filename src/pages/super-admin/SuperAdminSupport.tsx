@@ -520,9 +520,10 @@ const WebsiteChatTab = () => {
     setMessages(data || []);
     setLoadingMsgs(false);
 
+    const now = new Date().toISOString();
     await supabase
       .from("chat_messages")
-      .update({ read: true })
+      .update({ read: true, read_at: now } as any)
       .eq("client_id", clientId)
       .eq("sender_role", "client")
       .eq("read", false);
