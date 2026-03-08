@@ -2,7 +2,7 @@ import { Link, Outlet, useLocation, Navigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import logoWhite from "@/assets/logo-eventquo-white.png";
 import {
-  Users, CalendarCheck, Building2, CreditCard, LogOut, Menu, LayoutDashboard, MessageCircle, UserPlus, Settings, FileText, ChevronUp, Bug,
+  Users, CalendarCheck, Building2, CreditCard, LogOut, Menu, LayoutDashboard, MessageCircle, UserPlus, Settings, FileText, ChevronUp, Bug, Shield,
 } from "lucide-react";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
@@ -213,6 +213,13 @@ const AdminLayout = () => {
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent side="top" align="start" className="w-56">
+              {role === "super_admin" && (
+                <DropdownMenuItem asChild>
+                  <Link to="/super-admin" onClick={() => setSidebarOpen(false)}>
+                    <Shield className="w-4 h-4 mr-2" /> Super Admin Panel
+                  </Link>
+                </DropdownMenuItem>
+              )}
               <DropdownMenuItem asChild>
                 <Link to="/admin/settings" onClick={() => setSidebarOpen(false)}>
                   <Settings className="w-4 h-4 mr-2" /> Settings
