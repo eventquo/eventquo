@@ -235,7 +235,7 @@ const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMa
   const exactMatch = allTags.some((t) => t.name.toLowerCase() === tagSearch.trim().toLowerCase());
 
   return (
-    <Dialog open={open} onOpenChange={(v) => { if (!v) reset(); onOpenChange(v); }}>
+    <Dialog open={open} onOpenChange={(v) => { if (!v && isPickingFile.current) return; if (!v) reset(); onOpenChange(v); }}>
       <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="font-serif">{title}</DialogTitle>
