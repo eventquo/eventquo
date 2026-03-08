@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { formatPhone } from "@/lib/utils";
 import { Plus, Search, Trash2, Upload, Filter, Check } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
+import { usePlanLimits } from "@/hooks/usePlanLimits";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
@@ -77,6 +78,7 @@ const STATIC_FILTER_FIELDS: FilterFieldConfig[] = [
 
 const AdminClients = () => {
   const { user } = useAuth();
+  const { canAddContact, contactCount, contactLimit, isUnlimited } = usePlanLimits();
   const [clients, setClients] = useState<Client[]>([]);
   const [search, setSearch] = useState("");
   const [showAdd, setShowAdd] = useState(false);
@@ -230,11 +232,11 @@ const AdminClients = () => {
               </span>
             )}
           </Button>
-          <Button onClick={() => setShowImport(true)} size="sm" variant="outline" className="hidden sm:inline-flex gap-2">
+          <Button onClick={() => setShowImport(true)} size="sm" variant="outline" className="hidden sm:inline-flex gap-2" disabled={!canAddContact}>
             <Upload className="w-4 h-4" /> Import CSV
           </Button>
-          <Button onClick={() => setShowAdd(true)} size="sm" className="gap-2">
-            <Plus className="w-4 h-4" /> Add Contact
+          <Button onClick={() => setShowAdd(true)} size="sm" className="gap-2" disabled={!canAddContact}>
+            <Plus className="w-4 h-4" /> {!canAddContact ? `Limit Reached (${contactCount}/${contactLimit})` : "Add Contact"}
           </Button>
         </div>
       </div>

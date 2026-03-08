@@ -3,6 +3,7 @@ import { format } from "date-fns";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { MapPin, Calendar, Search, Trash2, Plus, Filter, Ban, ChevronUp, ChevronDown } from "lucide-react";
+import { usePlanLimits } from "@/hooks/usePlanLimits";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -64,6 +65,7 @@ const FILTER_FIELDS: FilterFieldConfig[] = [
 ];
 
 const AdminTrips = () => {
+  const { canAddEvent, eventCount, eventLimit } = usePlanLimits();
   const [events, setEvents] = useState<EventRow[]>([]);
   const [eventTypes, setEventTypes] = useState<EventType[]>([]);
   const [blockedDates, setBlockedDates] = useState<BlockedDate[]>([]);
@@ -188,8 +190,8 @@ const AdminTrips = () => {
               </span>
             )}
           </Button>
-          <Button onClick={() => setShowAddDialog(true)} size="sm">
-            <Plus className="w-4 h-4 mr-1.5" /> New Event
+          <Button onClick={() => setShowAddDialog(true)} size="sm" disabled={!canAddEvent}>
+            <Plus className="w-4 h-4 mr-1.5" /> {!canAddEvent ? `Limit Reached (${eventCount}/${eventLimit})` : "New Event"}
           </Button>
         </div>
       </div>

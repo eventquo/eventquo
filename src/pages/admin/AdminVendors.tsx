@@ -4,7 +4,8 @@ import { formatPhone } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Link } from "react-router-dom";
-import { Plus, Search, Trash2, Star, Upload, MapPin, HandHeart, Filter } from "lucide-react";
+import { Plus, Search, Trash2, Star, Upload, MapPin, HandHeart, Filter, AlertTriangle } from "lucide-react";
+import { usePlanLimits } from "@/hooks/usePlanLimits";
 import { ResponsiveDialog as Dialog, ResponsiveDialogContent as DialogContent, ResponsiveDialogHeader as DialogHeader, ResponsiveDialogTitle as DialogTitle } from "@/components/ui/responsive-dialog";
 import { toast } from "sonner";
 import CsvImportDialog from "@/components/admin/CsvImportDialog";
@@ -29,6 +30,7 @@ interface Vendor {
 }
 
 const AdminVendors = () => {
+  const { canAddContact, contactCount, contactLimit, isUnlimited } = usePlanLimits();
   const [vendors, setVendors] = useState<Vendor[]>([]);
   const [search, setSearch] = useState("");
   const [showAdd, setShowAdd] = useState(false);
@@ -179,11 +181,11 @@ const AdminVendors = () => {
               </span>
             )}
           </Button>
-          <Button onClick={() => setShowImport(true)} size="sm" variant="outline" className="hidden sm:inline-flex gap-2">
+          <Button onClick={() => setShowImport(true)} size="sm" variant="outline" className="hidden sm:inline-flex gap-2" disabled={!canAddContact}>
             <Upload className="w-4 h-4" /> Import CSV
           </Button>
-          <Button onClick={() => { resetForm(); setShowAdd(true); }} size="sm" className="gap-2">
-            <Plus className="w-4 h-4" /> Add Vendor
+          <Button onClick={() => { resetForm(); setShowAdd(true); }} size="sm" className="gap-2" disabled={!canAddContact}>
+            <Plus className="w-4 h-4" /> {!canAddContact ? `Limit Reached` : "Add Vendor"}
           </Button>
         </div>
       </div>
