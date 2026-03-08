@@ -1109,6 +1109,15 @@ const SuperAdminLeads = () => {
           { dbColumn: "phone", label: "Phone" },
           { dbColumn: "notes", label: "Notes" },
         ]}
+        tagConfig={{
+          tagTable: "sa_tags",
+          junctionTable: "sa_lead_tags",
+          fkColumn: "profile_id",
+          createExtras: async () => {
+            const { data } = await supabase.auth.getUser();
+            return { created_by: data.user?.id };
+          },
+        }}
       />
     </div>
   );
