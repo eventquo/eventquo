@@ -1184,6 +1184,7 @@ const SuperAdminLeads = () => {
           { dbColumn: "last_name", label: "Last Name", required: true },
           { dbColumn: "email", label: "Email" },
           { dbColumn: "phone", label: "Phone" },
+          { dbColumn: "source", label: "Source" },
           { dbColumn: "notes", label: "Notes" },
         ]}
         tagConfig={{
