@@ -331,11 +331,12 @@ const SuperAdminLeads = () => {
     }
 
     // Open native client
+    const plainBody = htmlToPlain(composeBody);
     if (composeMode === "email" && email) {
-      const mailto = `mailto:${email}?subject=${encodeURIComponent(composeSubject)}&body=${encodeURIComponent(composeBody)}`;
+      const mailto = `mailto:${email}?subject=${encodeURIComponent(composeSubject)}&body=${encodeURIComponent(plainBody)}`;
       window.open(mailto, "_blank");
     } else if (composeMode === "sms" && phone) {
-      const smsBody = composeBody ? `?body=${encodeURIComponent(composeBody)}` : "";
+      const smsBody = plainBody ? `?body=${encodeURIComponent(plainBody)}` : "";
       window.open(`sms:${phone}${smsBody}`, "_blank");
     }
 
