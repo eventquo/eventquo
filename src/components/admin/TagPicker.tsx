@@ -111,10 +111,18 @@ const TagPicker = ({ entityType, entityId, compact = false }: Props) => {
             onChange={(e) => setSearch(e.target.value)}
             className="h-8 text-xs mb-2"
           />
-          {filteredTags.length === 0 ? (
+          {filteredTags.length === 0 && !search.trim() ? (
             <p className="text-xs text-muted-foreground text-center py-2">
-              {allTags.length === 0 ? "No tags created yet. Go to Settings → Tags." : "No matching tags."}
+              No tags created yet. Type a name to create one.
             </p>
+          ) : filteredTags.length === 0 && search.trim() ? (
+            <div className="text-center py-2">
+              <p className="text-xs text-muted-foreground mb-2">No matching tags.</p>
+              <Button size="sm" variant="outline" className="h-7 text-xs gap-1" onClick={createAndAssignTag} disabled={creating}>
+                {creating ? <Loader2 className="w-3 h-3 animate-spin" /> : <Plus className="w-3 h-3" />}
+                Create "{search.trim()}"
+              </Button>
+            </div>
           ) : (
             <div className="max-h-48 overflow-y-auto space-y-0.5">
               {filteredTags.map((tag) => {
