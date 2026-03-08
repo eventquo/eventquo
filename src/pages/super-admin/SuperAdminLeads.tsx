@@ -173,7 +173,7 @@ const SuperAdminLeads = () => {
   const startEdit = () => {
     if (!activeLead) return;
     if (activeLead.type === "profile") {
-      setEditForm({ name: activeLead.data.full_name || "", email: activeLead.data.email || "", first_name: "", last_name: "", phone: "", notes: "" });
+      setEditForm({ name: activeLead.data.full_name || "", email: activeLead.data.email || "", first_name: "", last_name: "", phone: "", notes: "", company_name: activeLead.data.company_name || "", website: activeLead.data.website || "", location: activeLead.data.location || "" });
     } else {
       setEditForm({
         name: "",
@@ -182,6 +182,9 @@ const SuperAdminLeads = () => {
         email: activeLead.data.email || "",
         phone: activeLead.data.phone || "",
         notes: activeLead.data.notes || "",
+        company_name: activeLead.data.company_name || "",
+        website: activeLead.data.website || "",
+        location: activeLead.data.location || "",
       });
     }
     setEditing(true);
