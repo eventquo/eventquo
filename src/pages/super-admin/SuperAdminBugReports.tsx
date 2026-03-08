@@ -37,6 +37,7 @@ interface BugReport {
   estimated_fix_date: string | null;
   report_count: number;
   parent_bug_id: string | null;
+  priority: string;
 }
 
 const STATUS_OPTIONS = ["new", "reviewing", "planned", "Working On", "Pending", "Resolved", "dismissed"];
