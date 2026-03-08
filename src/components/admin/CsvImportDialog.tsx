@@ -75,6 +75,7 @@ const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMa
   const [useStatic, setUseStatic] = useState<Record<string, boolean>>({});
   const [results, setResults] = useState({ success: 0, failed: 0 });
   const fileRef = useRef<HTMLInputElement>(null);
+  const isPickingFile = useRef(false);
 
   // Tag state
   const [allTags, setAllTags] = useState<TagOption[]>([]);
@@ -107,6 +108,7 @@ const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMa
   };
 
   const handleFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+    isPickingFile.current = false;
     const file = e.target.files?.[0];
     if (!file) return;
     const reader = new FileReader();
@@ -234,7 +236,7 @@ const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMa
   const exactMatch = allTags.some((t) => t.name.toLowerCase() === tagSearch.trim().toLowerCase());
 
   return (
-    <Dialog open={open} onOpenChange={(v) => { if (!v) reset(); onOpenChange(v); }}>
+    <Dialog open={open} onOpenChange={(v) => { if (!v && isPickingFile.current) return; if (!v) reset(); onOpenChange(v); }}>
       <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="font-serif">{title}</DialogTitle>
@@ -246,7 +248,7 @@ const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMa
               Upload a CSV file with headers matching your data fields. The first row should contain column names.
             </p>
             <div
-              onClick={() => fileRef.current?.click()}
+              onClick={() => { isPickingFile.current = true; fileRef.current?.click(); }}
               className="border-2 border-dashed border-border rounded-sm p-8 flex flex-col items-center gap-3 cursor-pointer hover:border-accent/50 transition-colors"
             >
               <Upload className="w-8 h-8 text-muted-foreground" />
