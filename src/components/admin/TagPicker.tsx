@@ -24,6 +24,7 @@ const TagPicker = ({ entityType, entityId, compact = false }: Props) => {
   const [assignedTagIds, setAssignedTagIds] = useState<Set<string>>(new Set());
   const [search, setSearch] = useState("");
   const [open, setOpen] = useState(false);
+  const [creating, setCreating] = useState(false);
 
   const junctionTable = entityType === "contact" ? "contact_tags" : "vendor_tags";
   const fkColumn = entityType === "contact" ? "client_id" : "vendor_id";
