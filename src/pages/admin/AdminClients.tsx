@@ -359,6 +359,7 @@ const AdminClients = () => {
         onTagsAdded={fetchClients}
         userId={user?.id || ""}
         onEmailSent={fetchClients}
+        onDeleteSelected={bulkDelete}
       />
 
       <AddClientDialog open={showAdd} onOpenChange={setShowAdd} onCreated={fetchClients} />
