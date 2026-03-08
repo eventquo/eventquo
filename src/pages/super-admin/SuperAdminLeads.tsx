@@ -364,10 +364,6 @@ const SuperAdminLeads = () => {
     toast.success(`${composeMode === "email" ? "Email" : "SMS"} opened & logged as note`);
   };
 
-  const applyTemplate = (tpl: MsgTemplate) => {
-    setComposeBody(tpl.body);
-    setShowTemplates(false);
-  };
 
   const filteredProfiles = leads.filter((l) => {
     const q = search.toLowerCase();
