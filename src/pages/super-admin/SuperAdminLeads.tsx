@@ -537,6 +537,7 @@ const SuperAdminLeads = () => {
                       {companyName && <p className="text-[hsl(220,10%,60%)]">🏢 {companyName}</p>}
                       {websiteUrl && <p className="text-[hsl(220,10%,60%)]">🌐 {websiteUrl}</p>}
                       {locationStr && <p className="text-[hsl(220,10%,60%)]">📍 {locationStr}</p>}
+                      {sourceStr && <p className="text-[hsl(220,10%,60%)]">📣 Source: {sourceStr}</p>}
                       {leadNotes && <p className="text-[hsl(220,10%,50%)] italic mt-2">{leadNotes}</p>}
                     </div>
                     <p className="text-xs text-[hsl(220,10%,40%)] mt-2 flex items-center gap-1.5">
