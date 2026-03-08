@@ -192,14 +192,23 @@ serve(async (req) => {
 
     logStep("Subscription found", { productId, status: subscription.status, onTrial });
 
-    // Update org with Stripe info
+    // Update org with Stripe info — map product_id back to a plan name
+    const productToPlan: Record<string, string> = {
+      "prod_U3cupfSyvDqli7": "package_one",
+      "prod_U4mW9KuNx3wz5F": "package_one",
+      "prod_U3cvtoUeTbiuGc": "package_two",
+      "prod_U4mXjmXkBZANoB": "package_two",
+      "prod_U3cxpmqZQKycRf": "package_three",
+      "prod_U4mXSdBSLjEmXh": "package_three",
+    };
+    const resolvedPlan = onTrial ? "trial" : (productToPlan[productId] || "active");
     if (roleData?.org_id) {
       await supabaseAdmin
         .from("organizations")
         .update({
           stripe_customer_id: customerId,
           stripe_subscription_id: subscription.id,
-          plan: onTrial ? "trial" : "active",
+          plan: resolvedPlan,
         })
         .eq("id", roleData.org_id);
     }
