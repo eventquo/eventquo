@@ -29,6 +29,7 @@ const sections: SettingsSection[] = [
   { id: "company", label: "Company", description: "Business name, logo, branding & contact info", icon: Building2, component: CompanySettings, minTier: "package_three" },
   { id: "team", label: "Team", description: "Invite and manage team members", icon: Users, component: TeamSettings },
   { id: "profile", label: "Profile", description: "Your personal account details", icon: UserCog, component: AdminProfile },
+  { id: "billing", label: "Billing", description: "Subscription plan, invoices & payment method", icon: Receipt, component: AdminBilling },
   { id: "fees", label: "Fees", description: "Tax rate and management fee percentages", icon: Percent, component: FeeSettings, minTier: "package_two" },
   { id: "invoices", label: "Invoice Items", description: "Default line items for client invoices", icon: FileText, component: InvoiceLineItemsSettings, minTier: "package_two" },
   { id: "stripe", label: "Stripe Integration", description: "Connect and manage your Stripe account", icon: Key, component: AdminStripeIntegration, minTier: "package_two" },
