@@ -273,6 +273,7 @@ const SuperAdminLeads = () => {
       company_name: createForm.company_name.trim() || null,
       website: createForm.website.trim() || null,
       location: createForm.location.trim() || null,
+      source: createForm.source.trim() || null,
       notes: createForm.notes.trim() || null,
       client_type: "lead",
     } as any) as any);
