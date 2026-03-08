@@ -29,6 +29,7 @@ interface BetaTester {
 }
 
 const SuperAdminBetaTesters = () => {
+  const { user } = useAuth();
   const [testers, setTesters] = useState<BetaTester[]>([]);
   const [maxTesters, setMaxTesters] = useState(25);
   const [betaDuration, setBetaDuration] = useState(6);
@@ -39,6 +40,7 @@ const SuperAdminBetaTesters = () => {
   const [editDuration, setEditDuration] = useState("6");
   const [selectedTester, setSelectedTester] = useState<BetaTester | null>(null);
   const [addBugsCount, setAddBugsCount] = useState("1");
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 
   const fetchAll = async () => {
     setLoading(true);
