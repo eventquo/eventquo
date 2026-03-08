@@ -286,11 +286,11 @@ const FilterSidebar = ({ open, onOpenChange, section, fields, filters, onFilters
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="right" className="w-[340px] sm:w-[380px] p-0 flex flex-col">
+      <SheetContent side="right" className="w-[340px] sm:w-[380px] p-0 flex flex-col [&>button:last-of-type]:hidden">
         <SheetHeader className="px-4 pt-4 pb-3 border-b border-border shrink-0">
-          <div className="flex items-center justify-between">
-            <SheetTitle className="font-serif text-base flex items-center gap-2">
-              <Filter className="w-4 h-4" />
+          <div className="flex items-center justify-between gap-2">
+            <SheetTitle className="font-serif text-base flex items-center gap-2 min-w-0">
+              <Filter className="w-4 h-4 shrink-0" />
               Filters
               {activeCount > 0 && (
                 <span className="text-[10px] font-sans font-semibold bg-accent text-accent-foreground px-2 py-0.5 rounded-full">
@@ -298,9 +298,16 @@ const FilterSidebar = ({ open, onOpenChange, section, fields, filters, onFilters
                 </span>
               )}
             </SheetTitle>
-            <Button variant="ghost" size="sm" onClick={handleClearAll} className="text-xs gap-1 h-7">
-              <RotateCcw className="w-3 h-3" /> Clear
-            </Button>
+            <div className="flex items-center gap-1 shrink-0">
+              {activeCount > 0 && (
+                <Button variant="ghost" size="sm" onClick={handleClearAll} className="text-xs gap-1 h-7">
+                  <RotateCcw className="w-3 h-3" /> Clear
+                </Button>
+              )}
+              <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => onOpenChange(false)}>
+                <X className="w-4 h-4" />
+              </Button>
+            </div>
           </div>
         </SheetHeader>
 
