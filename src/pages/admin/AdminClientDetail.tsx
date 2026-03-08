@@ -25,6 +25,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 const CLIENT_CARDS = [
   { key: "contact_info", label: "Contact Info" },
   { key: "notes", label: "Notes" },
+  { key: "tasks", label: "Tasks" },
   { key: "portal_access", label: "Portal Access" },
   { key: "stripe_card", label: "Stripe Card on File" },
   { key: "payments", label: "Payments" },
