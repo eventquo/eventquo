@@ -49,6 +49,7 @@ const BulkActionBar = ({
   dark = false,
   userId,
   onEmailSent,
+  onDeleteSelected,
 }: BulkActionBarProps) => {
   const [tagSearch, setTagSearch] = useState("");
   const [tagOpen, setTagOpen] = useState(false);
