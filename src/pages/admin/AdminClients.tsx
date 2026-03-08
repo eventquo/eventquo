@@ -184,7 +184,6 @@ const AdminClients = () => {
       }
       // If never emailed, always show (they need attention)
     }
-    }
     return true;
   });
 
