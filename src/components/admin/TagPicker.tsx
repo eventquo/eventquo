@@ -56,10 +56,27 @@ const TagPicker = ({ entityType, entityId, compact = false }: Props) => {
     setAssignedTagIds(prev => { const n = new Set(prev); n.delete(tagId); return n; });
   };
 
+  const createAndAssignTag = async () => {
+    if (!search.trim()) return;
+    setCreating(true);
+    const { data: orgData } = await supabase.rpc("get_user_org_id");
+    const orgId = orgData as string | null;
+    if (!orgId) { toast.error("Could not determine organization"); setCreating(false); return; }
+    const { data: newTag, error } = await (supabase.from("tags" as any).insert({ name: search.trim(), org_id: orgId, color: "#6b7280" } as any).select("id, name, group_name, color").single() as any);
+    if (error || !newTag) { toast.error("Failed to create tag"); setCreating(false); return; }
+    // Assign it immediately
+    await (supabase.from(junctionTable as any) as any).insert({ [fkColumn]: entityId, tag_id: newTag.id });
+    setSearch("");
+    setCreating(false);
+    toast.success(`Tag "${newTag.name}" created & applied`);
+    fetchData();
+  };
+
   const assignedTags = allTags.filter(t => assignedTagIds.has(t.id));
   const filteredTags = allTags.filter(t =>
     t.name.toLowerCase().includes(search.toLowerCase())
   );
+  const exactMatch = allTags.some(t => t.name.toLowerCase() === search.trim().toLowerCase());
 
   return (
     <div className="flex items-center gap-1.5 flex-wrap">
