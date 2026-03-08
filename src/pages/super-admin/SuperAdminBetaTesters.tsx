@@ -225,38 +225,59 @@ const SuperAdminBetaTesters = () => {
         </div>
       </div>
 
+      {/* Testers list header */}
+      {testers.length > 0 && (
+        <div className="flex items-center justify-between">
+          <button
+            onClick={selectedIds.size === testers.length ? clearSelection : selectAll}
+            className="text-xs text-[hsl(210,100%,55%)] hover:text-[hsl(210,100%,65%)] transition-colors font-medium"
+          >
+            {selectedIds.size === testers.length ? "Deselect All" : "Select All"}
+          </button>
+        </div>
+      )}
+
       {/* Testers list */}
       <div className="space-y-2">
-        {testers.map((t) => (
-          <div
-            key={t.id}
-            onClick={() => setSelectedTester(t)}
-            className="bg-[hsl(220,15%,15%)] border border-[hsl(220,15%,22%)] rounded p-4 cursor-pointer hover:border-[hsl(210,100%,55%,0.3)] transition-colors"
-          >
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-full bg-[hsl(210,100%,55%,0.15)] flex items-center justify-center text-[hsl(210,100%,65%)] font-semibold text-sm">
-                  {t.full_name.charAt(0)}
-                </div>
-                <div>
-                  <p className="text-sm font-medium text-white">{t.full_name}</p>
-                  <p className="text-xs text-[hsl(220,10%,50%)]">{t.email}</p>
-                </div>
-              </div>
-              <div className="flex items-center gap-3">
-                <div className="text-right hidden sm:block">
-                  <div className="flex items-center gap-1 text-xs text-[hsl(220,10%,50%)]">
-                    <Bug className="w-3 h-3" /> {t.bug_count} bugs
+        {testers.map((t) => {
+          const isSelected = selectedIds.has(t.id);
+          return (
+            <div
+              key={t.id}
+              className={`bg-[hsl(220,15%,15%)] border rounded p-4 cursor-pointer hover:border-[hsl(210,100%,55%,0.3)] transition-colors ${isSelected ? "border-[hsl(210,100%,55%,0.5)]" : "border-[hsl(220,15%,22%)]"}`}
+            >
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <button
+                    onClick={(e) => { e.stopPropagation(); toggleSelect(t.id); }}
+                    className={`w-9 h-9 rounded-full flex items-center justify-center font-semibold text-sm transition-colors shrink-0 ${
+                      isSelected
+                        ? "bg-[hsl(210,100%,55%)] text-white"
+                        : "bg-[hsl(210,100%,55%,0.15)] text-[hsl(210,100%,65%)]"
+                    }`}
+                  >
+                    {isSelected ? <Check className="w-4 h-4" /> : t.full_name.charAt(0)}
+                  </button>
+                  <div onClick={() => setSelectedTester(t)}>
+                    <p className="text-sm font-medium text-white">{t.full_name}</p>
+                    <p className="text-xs text-[hsl(220,10%,50%)]">{t.email}</p>
                   </div>
-                  <p className="text-[10px] text-[hsl(220,10%,40%)]">
-                    Ends {new Date(t.beta_ends_at).toLocaleDateString()}
-                  </p>
                 </div>
-                {statusBadge(t.status)}
+                <div className="flex items-center gap-3" onClick={() => setSelectedTester(t)}>
+                  <div className="text-right hidden sm:block">
+                    <div className="flex items-center gap-1 text-xs text-[hsl(220,10%,50%)]">
+                      <Bug className="w-3 h-3" /> {t.bug_count} bugs
+                    </div>
+                    <p className="text-[10px] text-[hsl(220,10%,40%)]">
+                      Ends {new Date(t.beta_ends_at).toLocaleDateString()}
+                    </p>
+                  </div>
+                  {statusBadge(t.status)}
+                </div>
               </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
 
         {testers.length === 0 && (
           <div className="text-center py-12 text-[hsl(220,10%,50%)]">
@@ -265,6 +286,34 @@ const SuperAdminBetaTesters = () => {
           </div>
         )}
       </div>
+
+      {/* Bulk Action Bar */}
+      {selectedIds.size > 0 && (
+        <div className="sticky bottom-4 z-30 mx-auto max-w-2xl rounded-xl border bg-[hsl(220,15%,13%)] border-[hsl(220,15%,22%)] shadow-lg px-4 py-3 flex items-center gap-3 flex-wrap">
+          <div className="flex items-center gap-2 mr-auto">
+            <CheckCircle2 className="w-4 h-4 text-[hsl(210,100%,55%)]" />
+            <span className="text-sm font-medium text-white">
+              {selectedIds.size} selected
+            </span>
+            {selectedIds.size < testers.length && (
+              <button onClick={selectAll} className="text-xs underline text-[hsl(220,10%,55%)] hover:text-white transition-colors">
+                Select all {testers.length}
+              </button>
+            )}
+          </div>
+          <div className="flex items-center gap-2 flex-wrap">
+            <Button size="sm" variant="outline" className="gap-1.5 text-xs" onClick={handleBulkEmail}>
+              <Mail className="w-3.5 h-3.5" /> Email All
+            </Button>
+            <Button size="sm" variant="outline" className="gap-1.5 text-xs" onClick={handleExportCsv}>
+              <Download className="w-3.5 h-3.5" /> Export CSV
+            </Button>
+            <button onClick={clearSelection} className="p-1.5 rounded-md text-[hsl(220,10%,55%)] hover:text-white transition-colors">
+              <XCircle className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Settings dialog */}
       <Dialog open={settingsOpen} onOpenChange={setSettingsOpen}>
