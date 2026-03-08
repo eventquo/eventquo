@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import RichTextEditor from "@/components/admin/RichTextEditor";
 import { EMAIL_TOKENS } from "@/components/admin/EmailTemplatesSettings";
 import { supabase } from "@/integrations/supabase/client";
+import EmailTagApply, { applyTagToContacts } from "@/components/admin/EmailTagApply";
 import { toast } from "sonner";
 import {
   ResponsiveDialog,
@@ -48,6 +49,7 @@ const BulkEmailDialog = ({
   const [templates, setTemplates] = useState<MsgTemplate[]>([]);
   const [showTemplates, setShowTemplates] = useState(false);
   const [saveTemplateName, setSaveTemplateName] = useState("");
+  const [applyTagId, setApplyTagId] = useState<string | null>(null);
   const [savingTemplate, setSavingTemplate] = useState(false);
   const [showSaveTemplate, setShowSaveTemplate] = useState(false);
 
@@ -58,6 +60,7 @@ const BulkEmailDialog = ({
       setShowTemplates(false);
       setShowSaveTemplate(false);
       setSaveTemplateName("");
+      setApplyTagId(null);
       (async () => {
         const { data } = await (supabase.from("message_templates" as any).select("id, name, body").order("name") as any);
         setTemplates((data as MsgTemplate[]) || []);
@@ -99,9 +102,14 @@ const BulkEmailDialog = ({
       await supabase.from("client_comments").insert(batch as any);
     }
 
+    // Apply tag if selected
+    if (applyTagId && selectedIds.length > 0) {
+      await applyTagToContacts(applyTagId, selectedIds);
+    }
+
     setSending(false);
     onOpenChange(false);
-    toast.success(`Email opened & logged as note on ${selectedIds.length} contacts`);
+    toast.success(`Email opened & logged as note on ${selectedIds.length} contacts${applyTagId ? " + tag applied" : ""}`);
     onComplete?.();
   };
 
@@ -223,6 +231,10 @@ const BulkEmailDialog = ({
               <Save className="w-3 h-3" />
               Save as template
             </button>
+
+            <span className="text-border">|</span>
+
+            <EmailTagApply selectedTagId={applyTagId} onTagChange={setApplyTagId} />
           </div>
 
           {/* Save template inline form */}

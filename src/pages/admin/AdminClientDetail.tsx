@@ -21,6 +21,7 @@ import ContactTodos from "@/components/admin/ContactTodos";
 import RichTextEditor from "@/components/admin/RichTextEditor";
 import { EMAIL_TOKENS } from "@/components/admin/EmailTemplatesSettings";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import EmailTagApply, { applyTagToContacts } from "@/components/admin/EmailTagApply";
 
 const CLIENT_CARDS = [
   { key: "contact_info", label: "Contact Info" },
@@ -113,6 +114,7 @@ const AdminClientDetail = () => {
   const [saveTemplateName, setSaveTemplateName] = useState("");
   const [savingTemplate, setSavingTemplate] = useState(false);
   const [showSaveTemplate, setShowSaveTemplate] = useState(false);
+  const [composeTagId, setComposeTagId] = useState<string | null>(null);
 
   // Stripe card on file
   const [hasStripeKey, setHasStripeKey] = useState(false);
@@ -251,6 +253,7 @@ const AdminClientDetail = () => {
     setComposeBody("");
     setComposeFile(null);
     setShowTemplates(false);
+    setComposeTagId(null);
     // Fetch message templates
     const { data } = await (supabase.from("message_templates" as any).select("id, name, body").order("name") as any);
     setMsgTemplates((data as MsgTemplate[]) || []);
@@ -321,9 +324,14 @@ const AdminClientDetail = () => {
       fetchData();
     }
 
+    // Apply tag if selected
+    if (composeTagId && clientId) {
+      await applyTagToContacts(composeTagId, [clientId]);
+    }
+
     setComposeSending(false);
     setComposeMode(null);
-    toast.success(`${composeMode === "email" ? "Email" : "SMS"} opened & logged as note`);
+    toast.success(`${composeMode === "email" ? "Email" : "SMS"} opened & logged as note${composeTagId ? " + tag applied" : ""}`);
   };
 
   const applyTemplate = (tpl: MsgTemplate) => {
@@ -549,6 +557,10 @@ const AdminClientDetail = () => {
                   <Save className="w-3 h-3" />
                   Save as template
                 </button>
+
+                <span className="text-border">|</span>
+
+                <EmailTagApply selectedTagId={composeTagId} onTagChange={setComposeTagId} />
               </div>
 
               {/* Save template inline form */}
