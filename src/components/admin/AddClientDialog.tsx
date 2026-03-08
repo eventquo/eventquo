@@ -84,6 +84,7 @@ const AddClientDialog = ({ open, onOpenChange, onCreated }: Props) => {
                 ))}
               </SelectContent>
             </Select>
+            <Input placeholder="Source (e.g. Referral, Google, Instagram)" value={form.source} onChange={(e) => setForm({ ...form, source: e.target.value })} />
             {!isUnlimited && (
               <p className="text-xs text-muted-foreground">
                 {contactCount}/{contactLimit} contacts used

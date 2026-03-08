@@ -975,6 +975,7 @@ const AdminClientDetail = () => {
                 ))}
               </SelectContent>
             </Select>
+            <Input placeholder="Source (e.g. Referral, Google, Instagram)" value={editForm.source} onChange={(e) => setEditForm({ ...editForm, source: e.target.value })} />
             <Textarea placeholder="Notes" value={editForm.notes} onChange={(e) => setEditForm({ ...editForm, notes: e.target.value })} rows={3} />
             <Button type="submit" disabled={saving} className="w-full">
               {saving && <Loader2 className="w-4 h-4 animate-spin mr-2" />} Save Changes
