@@ -518,12 +518,31 @@ const SuperAdminBugReports = () => {
                       className="bg-[hsl(220,15%,18%)] border-[hsl(220,15%,25%)] text-white resize-none"
                     />
                   </div>
-                  <Button
-                    onClick={saveReport}
-                    className="bg-[hsl(210,100%,55%)] hover:bg-[hsl(210,100%,45%)] text-white w-full"
-                  >
-                    Save Changes
-                  </Button>
+                  <div className="flex gap-2">
+                    <Button
+                      onClick={saveReport}
+                      className="bg-[hsl(210,100%,55%)] hover:bg-[hsl(210,100%,45%)] text-white flex-1"
+                    >
+                      Save Changes
+                    </Button>
+                    <Button
+                      variant="outline"
+                      onClick={async () => {
+                        if (!window.confirm("Permanently delete this report?")) return;
+                        const { error } = await supabase
+                          .from("bug_reports" as any)
+                          .delete()
+                          .eq("id", selected!.id);
+                        if (error) { toast.error(error.message); return; }
+                        toast.success("Report deleted");
+                        setSelected(null);
+                        fetchReports();
+                      }}
+                      className="border-red-500/30 text-red-400 hover:bg-red-500/10 hover:text-red-300"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </Button>
+                  </div>
                 </div>
               </div>
             </>
