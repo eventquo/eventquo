@@ -215,6 +215,7 @@ const AdminClientDetail = () => {
       phone: client.phone || "",
       notes: client.notes || "",
       client_type: client.client_type || "lead",
+      source: (client as any).source || "",
     });
     setShowEdit(true);
   };
