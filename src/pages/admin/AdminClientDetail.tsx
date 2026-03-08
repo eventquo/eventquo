@@ -17,6 +17,7 @@ import ClientPayments from "@/components/admin/ClientPayments";
 import TagPicker from "@/components/admin/TagPicker";
 import { useCardPreferences } from "@/hooks/useCardPreferences";
 import CardVisibilityToggle from "@/components/admin/CardVisibilityToggle";
+import ContactTodos from "@/components/admin/ContactTodos";
 import RichTextEditor from "@/components/admin/RichTextEditor";
 import { EMAIL_TOKENS } from "@/components/admin/EmailTemplatesSettings";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
