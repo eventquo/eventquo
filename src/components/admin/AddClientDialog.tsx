@@ -22,7 +22,7 @@ interface Props {
 }
 
 const AddClientDialog = ({ open, onOpenChange, onCreated }: Props) => {
-  const [form, setForm] = useState({ first_name: "", last_name: "", email: "", phone: "", client_type: "lead" });
+  const [form, setForm] = useState({ first_name: "", last_name: "", email: "", phone: "", client_type: "lead", source: "" });
   const [saving, setSaving] = useState(false);
   const { canAddContact, contactCount, contactLimit, isUnlimited, loading: limitsLoading } = usePlanLimits();
 
