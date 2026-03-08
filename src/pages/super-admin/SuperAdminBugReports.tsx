@@ -375,7 +375,10 @@ const SuperAdminBugReports = () => {
             <>
               <DialogHeader>
                 <DialogTitle className="flex items-center gap-2 text-lg">
-                  {selected.type === "bug" ? <Bug className="w-5 h-5 text-red-400" /> : <Lightbulb className="w-5 h-5 text-blue-400" />}
+                  {(selected.status === "Resolved" || selected.status === "resolved")
+                    ? <SmilePlus className="w-5 h-5 text-emerald-400" />
+                    : selected.type === "bug" ? <Bug className="w-5 h-5 text-red-400" /> : <Lightbulb className="w-5 h-5 text-blue-400" />}
+                  {selected.subject}
                   {selected.subject}
                 </DialogTitle>
               </DialogHeader>
