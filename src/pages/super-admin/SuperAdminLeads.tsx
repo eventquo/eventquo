@@ -96,7 +96,7 @@ const SuperAdminLeads = () => {
 
   // Create lead state
   const [showCreateLead, setShowCreateLead] = useState(false);
-  const [createForm, setCreateForm] = useState({ first_name: "", last_name: "", email: "", phone: "", company_name: "", website: "", location: "", notes: "" });
+  const [createForm, setCreateForm] = useState({ first_name: "", last_name: "", email: "", phone: "", company_name: "", website: "", location: "", notes: "", source: "" });
   const [creating, setCreating] = useState(false);
 
   // Compose dialog state
