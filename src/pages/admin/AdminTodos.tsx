@@ -320,10 +320,10 @@ const AdminTodos = () => {
 
             <div>
               <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1 block">Assigned To</label>
-              <Select value={form.assigned_to} onValueChange={v => setForm({ ...form, assigned_to: v })}>
+              <Select value={form.assigned_to || "__none__"} onValueChange={v => setForm({ ...form, assigned_to: v === "__none__" ? "" : v })}>
                 <SelectTrigger><SelectValue placeholder="Unassigned" /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">Unassigned</SelectItem>
+                  <SelectItem value="__none__">Unassigned</SelectItem>
                   {staffMembers.map(s => <SelectItem key={s.user_id} value={s.user_id}>{s.name}</SelectItem>)}
                 </SelectContent>
               </Select>
