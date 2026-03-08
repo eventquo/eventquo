@@ -120,6 +120,18 @@ const AdminClients = () => {
     fetchClients();
   };
 
+  const bulkDelete = async () => {
+    const count = selectedIds.size;
+    if (!window.confirm(`Delete ${count} selected contact${count > 1 ? "s" : ""} and all associated data?`)) return;
+    const ids = Array.from(selectedIds);
+    for (let i = 0; i < ids.length; i += 50) {
+      await supabase.from("clients").delete().in("id", ids.slice(i, i + 50));
+    }
+    setSelectedIds(new Set());
+    toast.success(`Deleted ${count} contacts`);
+    fetchClients();
+  };
+
   const activeFilterCount = Object.values(filters).filter(v => v !== "" && v !== undefined && v !== null && !(Array.isArray(v) && v.length === 0)).length;
 
   const filtered = clients.filter((c) => {
