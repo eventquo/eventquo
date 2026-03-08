@@ -118,9 +118,9 @@ const SuperAdminLeads = () => {
 
   const fetchLeads = async () => {
     const [profilesRes, rolesRes, clientsRes] = await Promise.all([
-      supabase.from("profiles").select("id, full_name, email, created_at, company_name, website, location" as any).order("created_at", { ascending: false }),
+      supabase.from("profiles").select("id, full_name, email, created_at, company_name, website, location, source" as any).order("created_at", { ascending: false }),
       supabase.from("user_roles").select("user_id").eq("role", "admin"),
-      supabase.from("clients").select("id, first_name, last_name, email, phone, notes, created_at, company_name, website, location" as any).eq("client_type", "lead").order("created_at", { ascending: false }),
+      supabase.from("clients").select("id, first_name, last_name, email, phone, notes, created_at, company_name, website, location, source" as any).eq("client_type", "lead").order("created_at", { ascending: false }),
     ]);
 
     const adminUserIds = new Set((rolesRes.data || []).map((r) => r.user_id));
@@ -136,6 +136,7 @@ const SuperAdminLeads = () => {
         company_name: p.company_name || null,
         website: p.website || null,
         location: p.location || null,
+        source: p.source || null,
       }))
     );
     setClientLeads((clientsRes.data || []).map((c: any) => ({
@@ -143,6 +144,7 @@ const SuperAdminLeads = () => {
       company_name: c.company_name || null,
       website: c.website || null,
       location: c.location || null,
+      source: c.source || null,
     })));
 
     // Fetch SA tags
