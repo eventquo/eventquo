@@ -57,6 +57,7 @@ const STATUSES = [
 
 const AdminTodos = () => {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const [todos, setTodos] = useState<Todo[]>([]);
   const [clients, setClients] = useState<ClientOption[]>([]);
   const [staffMembers, setStaffMembers] = useState<StaffOption[]>([]);
