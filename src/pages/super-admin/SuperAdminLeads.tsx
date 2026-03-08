@@ -27,6 +27,7 @@ interface Lead {
   company_name?: string | null;
   website?: string | null;
   location?: string | null;
+  source?: string | null;
 }
 
 interface ClientLead {
@@ -40,6 +41,7 @@ interface ClientLead {
   company_name?: string | null;
   website?: string | null;
   location?: string | null;
+  source?: string | null;
 }
 
 type ActiveLead =
