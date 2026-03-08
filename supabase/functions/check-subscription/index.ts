@@ -54,6 +54,8 @@ serve(async (req) => {
       .maybeSingle();
 
     // Check if org has a manually-granted or non-trial plan
+    // Only short-circuit for explicitly named plans (not "trial" or "active" which need Stripe check)
+    const MANUAL_PLANS = ["package_one", "starter", "package_two", "professional", "package_three", "business", "beta_tester", "complimentary"];
     if (roleData?.org_id) {
       const { data: orgCheck } = await supabaseAdmin
         .from("organizations")
@@ -61,9 +63,9 @@ serve(async (req) => {
         .eq("id", roleData.org_id)
         .single();
 
-      // Any active org with a non-trial plan is considered subscribed
-      if (orgCheck && orgCheck.is_active && orgCheck.plan !== "trial") {
-        logStep("Non-trial plan detected", { plan: orgCheck.plan });
+      // Only short-circuit for explicitly named manual plans
+      if (orgCheck && orgCheck.is_active && MANUAL_PLANS.includes(orgCheck.plan)) {
+        logStep("Manual plan detected", { plan: orgCheck.plan });
         // Map known package plan names to product IDs for tier detection
         const planProductMap: Record<string, string> = {
           starter: "prod_U3cupfSyvDqli7",
@@ -190,14 +192,23 @@ serve(async (req) => {
 
     logStep("Subscription found", { productId, status: subscription.status, onTrial });
 
-    // Update org with Stripe info
+    // Update org with Stripe info — map product_id back to a plan name
+    const productToPlan: Record<string, string> = {
+      "prod_U3cupfSyvDqli7": "package_one",
+      "prod_U4mW9KuNx3wz5F": "package_one",
+      "prod_U3cvtoUeTbiuGc": "package_two",
+      "prod_U4mXjmXkBZANoB": "package_two",
+      "prod_U3cxpmqZQKycRf": "package_three",
+      "prod_U4mXSdBSLjEmXh": "package_three",
+    };
+    const resolvedPlan = onTrial ? "trial" : (productToPlan[productId] || "active");
     if (roleData?.org_id) {
       await supabaseAdmin
         .from("organizations")
         .update({
           stripe_customer_id: customerId,
           stripe_subscription_id: subscription.id,
-          plan: onTrial ? "trial" : "active",
+          plan: resolvedPlan,
         })
         .eq("id", roleData.org_id);
     }
