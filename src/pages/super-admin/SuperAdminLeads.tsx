@@ -24,6 +24,9 @@ interface Lead {
   email: string | null;
   created_at: string;
   hasOrg: boolean;
+  company_name?: string | null;
+  website?: string | null;
+  location?: string | null;
 }
 
 interface ClientLead {
@@ -34,6 +37,9 @@ interface ClientLead {
   phone: string | null;
   notes: string | null;
   created_at: string;
+  company_name?: string | null;
+  website?: string | null;
+  location?: string | null;
 }
 
 type ActiveLead =
@@ -76,7 +82,7 @@ const SuperAdminLeads = () => {
   const [showImport, setShowImport] = useState(false);
   // Edit state
   const [editing, setEditing] = useState(false);
-  const [editForm, setEditForm] = useState({ name: "", email: "", first_name: "", last_name: "", phone: "", notes: "" });
+  const [editForm, setEditForm] = useState({ name: "", email: "", first_name: "", last_name: "", phone: "", notes: "", company_name: "", website: "", location: "" });
   const [saving, setSaving] = useState(false);
 
   // Notes state (for client leads)
@@ -85,6 +91,11 @@ const SuperAdminLeads = () => {
   const [noteForm, setNoteForm] = useState({ content: "", comm_type: "other", subject: "" });
   const [postingNote, setPostingNote] = useState(false);
   const [noteSearch, setNoteSearch] = useState("");
+
+  // Create lead state
+  const [showCreateLead, setShowCreateLead] = useState(false);
+  const [createForm, setCreateForm] = useState({ first_name: "", last_name: "", email: "", phone: "", company_name: "", website: "", location: "", notes: "" });
+  const [creating, setCreating] = useState(false);
 
   // Compose dialog state
   const [composeMode, setComposeMode] = useState<"email" | "sms" | null>(null);
@@ -105,24 +116,32 @@ const SuperAdminLeads = () => {
 
   const fetchLeads = async () => {
     const [profilesRes, rolesRes, clientsRes] = await Promise.all([
-      supabase.from("profiles").select("id, full_name, email, created_at").order("created_at", { ascending: false }),
+      supabase.from("profiles").select("id, full_name, email, created_at, company_name, website, location" as any).order("created_at", { ascending: false }),
       supabase.from("user_roles").select("user_id").eq("role", "admin"),
-      supabase.from("clients").select("id, first_name, last_name, email, phone, notes, created_at").eq("client_type", "lead").order("created_at", { ascending: false }),
+      supabase.from("clients").select("id, first_name, last_name, email, phone, notes, created_at, company_name, website, location" as any).eq("client_type", "lead").order("created_at", { ascending: false }),
     ]);
 
     const adminUserIds = new Set((rolesRes.data || []).map((r) => r.user_id));
     const allProfiles = profilesRes.data || [];
 
     setLeads(
-      allProfiles.map((p) => ({
+      allProfiles.map((p: any) => ({
         id: p.id,
         full_name: p.full_name,
         email: p.email,
         created_at: p.created_at,
         hasOrg: adminUserIds.has(p.id),
+        company_name: p.company_name || null,
+        website: p.website || null,
+        location: p.location || null,
       }))
     );
-    setClientLeads(clientsRes.data || []);
+    setClientLeads((clientsRes.data || []).map((c: any) => ({
+      ...c,
+      company_name: c.company_name || null,
+      website: c.website || null,
+      location: c.location || null,
+    })));
 
     // Fetch SA tags
     const { data: tagsData } = await (supabase.from("sa_tags" as any).select("id, name, color").order("name") as any);
@@ -159,7 +178,7 @@ const SuperAdminLeads = () => {
   const startEdit = () => {
     if (!activeLead) return;
     if (activeLead.type === "profile") {
-      setEditForm({ name: activeLead.data.full_name || "", email: activeLead.data.email || "", first_name: "", last_name: "", phone: "", notes: "" });
+      setEditForm({ name: activeLead.data.full_name || "", email: activeLead.data.email || "", first_name: "", last_name: "", phone: "", notes: "", company_name: activeLead.data.company_name || "", website: activeLead.data.website || "", location: activeLead.data.location || "" });
     } else {
       setEditForm({
         name: "",
@@ -168,6 +187,9 @@ const SuperAdminLeads = () => {
         email: activeLead.data.email || "",
         phone: activeLead.data.phone || "",
         notes: activeLead.data.notes || "",
+        company_name: activeLead.data.company_name || "",
+        website: activeLead.data.website || "",
+        location: activeLead.data.location || "",
       });
     }
     setEditing(true);
@@ -177,16 +199,16 @@ const SuperAdminLeads = () => {
     if (!activeLead) return;
     setSaving(true);
     if (activeLead.type === "profile") {
-      const { error } = await supabase
+      const { error } = await (supabase
         .from("profiles")
-        .update({ full_name: editForm.name.trim() || null, email: editForm.email.trim() || null })
-        .eq("id", activeLead.data.id);
+        .update({ full_name: editForm.name.trim() || null, email: editForm.email.trim() || null, company_name: editForm.company_name.trim() || null, website: editForm.website.trim() || null, location: editForm.location.trim() || null } as any)
+        .eq("id", activeLead.data.id) as any);
       if (error) { toast.error("Failed to update"); setSaving(false); return; }
       toast.success("Lead updated");
-      const updated = { ...activeLead.data, full_name: editForm.name.trim() || null, email: editForm.email.trim() || null };
+      const updated = { ...activeLead.data, full_name: editForm.name.trim() || null, email: editForm.email.trim() || null, company_name: editForm.company_name.trim() || null, website: editForm.website.trim() || null, location: editForm.location.trim() || null };
       setActiveLead({ type: "profile", data: updated });
     } else {
-      const { error } = await supabase
+      const { error } = await (supabase
         .from("clients")
         .update({
           first_name: editForm.first_name.trim(),
@@ -194,8 +216,11 @@ const SuperAdminLeads = () => {
           email: editForm.email.trim() || null,
           phone: editForm.phone.trim() || null,
           notes: editForm.notes.trim() || null,
-        })
-        .eq("id", activeLead.data.id);
+          company_name: editForm.company_name.trim() || null,
+          website: editForm.website.trim() || null,
+          location: editForm.location.trim() || null,
+        } as any)
+        .eq("id", activeLead.data.id) as any);
       if (error) { toast.error("Failed to update"); setSaving(false); return; }
       toast.success("Lead updated");
       const updated = {
@@ -205,6 +230,9 @@ const SuperAdminLeads = () => {
         email: editForm.email.trim() || null,
         phone: editForm.phone.trim() || null,
         notes: editForm.notes.trim() || null,
+        company_name: editForm.company_name.trim() || null,
+        website: editForm.website.trim() || null,
+        location: editForm.location.trim() || null,
       };
       setActiveLead({ type: "client", data: updated });
     }
@@ -225,6 +253,27 @@ const SuperAdminLeads = () => {
     }
     setDeletingId(null);
     setActiveLead(null);
+    fetchLeads();
+  };
+  const createLead = async () => {
+    if (!createForm.first_name.trim() || !createForm.last_name.trim()) { toast.error("First and last name are required"); return; }
+    setCreating(true);
+    const { error } = await (supabase.from("clients").insert({
+      first_name: createForm.first_name.trim(),
+      last_name: createForm.last_name.trim(),
+      email: createForm.email.trim() || null,
+      phone: createForm.phone.trim() || null,
+      company_name: createForm.company_name.trim() || null,
+      website: createForm.website.trim() || null,
+      location: createForm.location.trim() || null,
+      notes: createForm.notes.trim() || null,
+      client_type: "lead",
+    } as any) as any);
+    setCreating(false);
+    if (error) { toast.error("Failed to create lead"); return; }
+    toast.success("Lead created");
+    setShowCreateLead(false);
+    setCreateForm({ first_name: "", last_name: "", email: "", phone: "", company_name: "", website: "", location: "", notes: "" });
     fetchLeads();
   };
 
@@ -409,6 +458,9 @@ const SuperAdminLeads = () => {
     const phone = isClient ? activeLead.data.phone : null;
     const leadNotes = isClient ? activeLead.data.notes : null;
     const createdAt = activeLead.data.created_at;
+    const companyName = activeLead.data.company_name;
+    const websiteUrl = isClient ? (activeLead.data as ClientLead).website : (activeLead.data as Lead).website;
+    const locationStr = activeLead.data.location;
 
     return (
       <div>
@@ -452,6 +504,9 @@ const SuperAdminLeads = () => {
                       <input value={editForm.name} onChange={(e) => setEditForm({ ...editForm, name: e.target.value })} placeholder="Full name" className="bg-[hsl(220,15%,12%)] border border-[hsl(220,15%,25%)] rounded-lg px-3 py-2 text-white text-sm w-full focus:outline-none focus:border-[hsl(210,100%,55%)]" />
                     )}
                     <input value={editForm.email} onChange={(e) => setEditForm({ ...editForm, email: e.target.value })} placeholder="Email" className="bg-[hsl(220,15%,12%)] border border-[hsl(220,15%,25%)] rounded-lg px-3 py-2 text-[hsl(220,10%,60%)] text-sm w-full focus:outline-none focus:border-[hsl(210,100%,55%)]" />
+                    <input value={editForm.company_name} onChange={(e) => setEditForm({ ...editForm, company_name: e.target.value })} placeholder="Company" className="bg-[hsl(220,15%,12%)] border border-[hsl(220,15%,25%)] rounded-lg px-3 py-2 text-[hsl(220,10%,60%)] text-sm w-full focus:outline-none focus:border-[hsl(210,100%,55%)]" />
+                    <input value={editForm.website} onChange={(e) => setEditForm({ ...editForm, website: e.target.value })} placeholder="Website" className="bg-[hsl(220,15%,12%)] border border-[hsl(220,15%,25%)] rounded-lg px-3 py-2 text-[hsl(220,10%,60%)] text-sm w-full focus:outline-none focus:border-[hsl(210,100%,55%)]" />
+                    <input value={editForm.location} onChange={(e) => setEditForm({ ...editForm, location: e.target.value })} placeholder="Location" className="bg-[hsl(220,15%,12%)] border border-[hsl(220,15%,25%)] rounded-lg px-3 py-2 text-[hsl(220,10%,60%)] text-sm w-full focus:outline-none focus:border-[hsl(210,100%,55%)]" />
                     {isClient && (
                       <>
                         <input value={editForm.phone} onChange={(e) => setEditForm({ ...editForm, phone: e.target.value })} placeholder="Phone" className="bg-[hsl(220,15%,12%)] border border-[hsl(220,15%,25%)] rounded-lg px-3 py-2 text-[hsl(220,10%,60%)] text-sm w-full focus:outline-none focus:border-[hsl(210,100%,55%)]" />
@@ -471,6 +526,9 @@ const SuperAdminLeads = () => {
                     <div className="space-y-1 text-sm">
                       {email && <p className="text-[hsl(220,10%,60%)]">{email}</p>}
                       {phone && <p className="text-[hsl(220,10%,60%)]">{phone}</p>}
+                      {companyName && <p className="text-[hsl(220,10%,60%)]">🏢 {companyName}</p>}
+                      {websiteUrl && <p className="text-[hsl(220,10%,60%)]">🌐 {websiteUrl}</p>}
+                      {locationStr && <p className="text-[hsl(220,10%,60%)]">📍 {locationStr}</p>}
                       {leadNotes && <p className="text-[hsl(220,10%,50%)] italic mt-2">{leadNotes}</p>}
                     </div>
                     <p className="text-xs text-[hsl(220,10%,40%)] mt-2 flex items-center gap-1.5">
@@ -953,12 +1011,20 @@ const SuperAdminLeads = () => {
 
       <div className="flex items-center justify-between mb-1">
         <h1 className="text-2xl font-semibold text-white">Leads & Inquiries</h1>
-        <button
-          onClick={() => setShowImport(true)}
-          className="hidden sm:flex items-center gap-2 px-3 py-1.5 text-sm bg-[hsl(220,15%,20%)] hover:bg-[hsl(220,15%,25%)] text-[hsl(220,10%,60%)] hover:text-white border border-[hsl(220,15%,25%)] rounded-lg transition-colors"
-        >
-          <Upload className="w-4 h-4" /> Import CSV
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => setShowCreateLead(true)}
+            className="flex items-center gap-2 px-3 py-1.5 text-sm bg-[hsl(210,100%,55%)] hover:bg-[hsl(210,100%,50%)] text-white rounded-lg transition-colors"
+          >
+            <Plus className="w-4 h-4" /> Create Lead
+          </button>
+          <button
+            onClick={() => setShowImport(true)}
+            className="hidden sm:flex items-center gap-2 px-3 py-1.5 text-sm bg-[hsl(220,15%,20%)] hover:bg-[hsl(220,15%,25%)] text-[hsl(220,10%,60%)] hover:text-white border border-[hsl(220,15%,25%)] rounded-lg transition-colors"
+          >
+            <Upload className="w-4 h-4" /> Import CSV
+          </button>
+        </div>
       </div>
       <p className="text-[hsl(220,10%,50%)] text-sm mb-6">Contact form submissions and platform sign-ups</p>
 
@@ -1119,6 +1185,35 @@ const SuperAdminLeads = () => {
           },
         }}
       />
+
+      {/* Create Lead Dialog */}
+      <Dialog open={showCreateLead} onOpenChange={setShowCreateLead}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-lg font-semibold flex items-center gap-2">
+              <Plus className="w-5 h-5" /> Create Lead
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3 py-4">
+            <div className="flex gap-2">
+              <Input placeholder="First name *" value={createForm.first_name} onChange={(e) => setCreateForm({ ...createForm, first_name: e.target.value })} />
+              <Input placeholder="Last name *" value={createForm.last_name} onChange={(e) => setCreateForm({ ...createForm, last_name: e.target.value })} />
+            </div>
+            <Input placeholder="Email" type="email" value={createForm.email} onChange={(e) => setCreateForm({ ...createForm, email: e.target.value })} />
+            <Input placeholder="Phone" value={createForm.phone} onChange={(e) => setCreateForm({ ...createForm, phone: e.target.value })} />
+            <Input placeholder="Company" value={createForm.company_name} onChange={(e) => setCreateForm({ ...createForm, company_name: e.target.value })} />
+            <Input placeholder="Website" value={createForm.website} onChange={(e) => setCreateForm({ ...createForm, website: e.target.value })} />
+            <Input placeholder="Location" value={createForm.location} onChange={(e) => setCreateForm({ ...createForm, location: e.target.value })} />
+            <Textarea placeholder="Notes" value={createForm.notes} onChange={(e) => setCreateForm({ ...createForm, notes: e.target.value })} rows={3} />
+            <div className="flex gap-3 justify-end pt-2">
+              <Button variant="outline" size="sm" onClick={() => setShowCreateLead(false)}>Cancel</Button>
+              <Button size="sm" onClick={createLead} disabled={creating || !createForm.first_name.trim() || !createForm.last_name.trim()} className="gap-1.5">
+                {creating ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />} Create
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
