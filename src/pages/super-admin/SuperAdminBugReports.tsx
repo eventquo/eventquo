@@ -318,9 +318,20 @@ const SuperAdminBugReports = () => {
           onChange={(e) => setFilterStatus(e.target.value)}
           className="px-3 py-2 rounded text-sm bg-[hsl(220,15%,15%)] border border-[hsl(220,15%,25%)] text-[hsl(220,10%,70%)]"
         >
+          <option value="active">Active (not resolved/dismissed)</option>
           <option value="all">All Statuses</option>
           {STATUS_OPTIONS.map((s) => (
             <option key={s} value={s}>{s.charAt(0).toUpperCase() + s.slice(1)}</option>
+          ))}
+        </select>
+        <select
+          value={filterPriority}
+          onChange={(e) => setFilterPriority(e.target.value)}
+          className="px-3 py-2 rounded text-sm bg-[hsl(220,15%,15%)] border border-[hsl(220,15%,25%)] text-[hsl(220,10%,70%)]"
+        >
+          <option value="all">All Priorities</option>
+          {PRIORITY_OPTIONS.map((p) => (
+            <option key={p} value={p}>{PRIORITY_LABELS[p]}</option>
           ))}
         </select>
       </div>
