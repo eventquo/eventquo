@@ -257,6 +257,35 @@ const SuperAdminLeads = () => {
     setComposeBody("");
     setComposeFile(null);
     setShowTemplates(false);
+    setShowSaveTemplate(false);
+    setSaveTemplateName("");
+    const { data } = await (supabase.from("message_templates" as any).select("id, name, body").order("name") as any);
+    setMsgTemplates((data as MsgTemplate[]) || []);
+  };
+
+  const htmlToPlain = (html: string) => {
+    const div = document.createElement("div");
+    div.innerHTML = html;
+    return div.textContent || div.innerText || "";
+  };
+
+  const applyTemplate = (tpl: MsgTemplate) => {
+    setComposeBody(tpl.body);
+    setShowTemplates(false);
+  };
+
+  const insertToken = (token: string) => {
+    setComposeBody((prev) => prev + token);
+  };
+
+  const handleSaveAsTemplate = async () => {
+    if (!saveTemplateName.trim() || !composeBody.trim()) return;
+    setSavingTemplate(true);
+    await (supabase.from("message_templates" as any).insert({ name: saveTemplateName.trim(), body: composeBody, channel: "email" } as any) as any);
+    toast.success("Template saved");
+    setSavingTemplate(false);
+    setShowSaveTemplate(false);
+    setSaveTemplateName("");
     const { data } = await (supabase.from("message_templates" as any).select("id, name, body").order("name") as any);
     setMsgTemplates((data as MsgTemplate[]) || []);
   };
