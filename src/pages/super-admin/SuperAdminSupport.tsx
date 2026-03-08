@@ -680,10 +680,15 @@ const WebsiteChatTab = () => {
                           : "bg-[hsl(220,15%,18%)] text-[hsl(220,10%,85%)]"
                       }`}>
                         <div className="whitespace-pre-wrap">{msg.content}</div>
-                        <div className={`text-[10px] mt-1 ${
-                          msg.sender_role === "admin" ? "text-white/60" : "text-[hsl(220,10%,50%)]"
+                        <div className={`flex items-center gap-0.5 mt-1 ${
+                          msg.sender_role === "admin" ? "text-white/60 justify-end" : "text-[hsl(220,10%,50%)]"
                         }`}>
-                          {new Date(msg.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                          <span className="text-[10px]">
+                            {new Date(msg.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                          </span>
+                          {msg.sender_role === "admin" && (
+                            <ReadReceipt sent read={msg.read} readAt={msg.read_at} variant="dark" />
+                          )}
                         </div>
                       </div>
                     </div>
