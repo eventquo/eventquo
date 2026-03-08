@@ -5,11 +5,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
-import { Label } from "@/components/ui/label";
-import { Separator } from "@/components/ui/separator";
-import { ArrowLeft, Plus, Trash2, GripVertical, Mail, Phone, MessageSquare, CheckSquare, Loader2 } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { ArrowLeft, Plus, Trash2, GripVertical, Mail, Phone, MessageSquare, CheckSquare, Loader2, Tag, X, ChevronDown, ZapOff } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
@@ -38,6 +36,12 @@ interface FlowStep {
   is_batch: boolean;
 }
 
+interface TagRow {
+  id: string;
+  name: string;
+  color: string;
+}
+
 const ACTION_ICONS = {
   email: Mail,
   sms: MessageSquare,
@@ -52,22 +56,33 @@ const ACTION_LABELS = {
   todo: "To Do",
 };
 
+const ACTION_COLORS = {
+  email: "bg-blue-500/10 text-blue-600",
+  sms: "bg-purple-500/10 text-purple-600",
+  phone: "bg-green-500/10 text-green-600",
+  todo: "bg-orange-500/10 text-orange-600",
+};
+
 const AdminFlowDetail = () => {
   const { flowId } = useParams();
   const navigate = useNavigate();
   const [flow, setFlow] = useState<Flow | null>(null);
   const [steps, setSteps] = useState<FlowStep[]>([]);
+  const [tags, setTags] = useState<TagRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [expandedStep, setExpandedStep] = useState<string | null>(null);
 
   const fetchData = async () => {
     if (!flowId) return;
-    const [{ data: flowData }, { data: stepsData }] = await Promise.all([
+    const [{ data: flowData }, { data: stepsData }, { data: tagsData }] = await Promise.all([
       (supabase.from("flows") as any).select("*").eq("id", flowId).single(),
       (supabase.from("flow_steps") as any).select("*").eq("flow_id", flowId).order("sort_order"),
+      (supabase.from("tags") as any).select("id, name, color").order("name"),
     ]);
     if (flowData) setFlow(flowData as Flow);
     if (stepsData) setSteps(stepsData as FlowStep[]);
+    if (tagsData) setTags((tagsData as TagRow[]) || []);
     setLoading(false);
   };
 
@@ -103,7 +118,9 @@ const AdminFlowDetail = () => {
       is_batch: true,
     }).select().single();
     if (error) { toast.error("Failed to add step"); return; }
-    setSteps([...steps, data as FlowStep]);
+    const newStep = data as FlowStep;
+    setSteps([...steps, newStep]);
+    setExpandedStep(newStep.id);
   };
 
   const handleDeleteStep = async (stepId: string) => {
@@ -118,195 +135,329 @@ const AdminFlowDetail = () => {
     setSteps(steps.map(s => s.id === stepId ? { ...s, ...updates } : s));
   };
 
-  if (loading) return <p className="text-muted-foreground text-sm p-8">Loading…</p>;
+  // Conditions helpers
+  const triggerTagId: string = flow?.conditions?.trigger_tag_id || "";
+  const stopTagIds: string[] = flow?.conditions?.stop_tag_ids || [];
+
+  const setTriggerTag = (tagId: string) => {
+    if (!flow) return;
+    setFlow({ ...flow, conditions: { ...(flow.conditions || {}), trigger_tag_id: tagId } });
+  };
+
+  const toggleStopTag = (tagId: string) => {
+    if (!flow) return;
+    const current: string[] = flow.conditions?.stop_tag_ids || [];
+    const updated = current.includes(tagId) ? current.filter((id: string) => id !== tagId) : [...current, tagId];
+    setFlow({ ...flow, conditions: { ...(flow.conditions || {}), stop_tag_ids: updated } });
+  };
+
+  if (loading) return (
+    <div className="flex items-center justify-center h-64">
+      <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
+    </div>
+  );
   if (!flow) return null;
 
+  const triggerTagName = tags.find(t => t.id === triggerTagId)?.name;
+
   return (
-    <div>
+    <div className="max-w-3xl space-y-6">
       {/* Header */}
-      <div className="flex items-center gap-3 mb-6">
-        <Button variant="ghost" size="sm" onClick={() => navigate("/admin/flows")} className="gap-1.5">
-          <ArrowLeft className="w-4 h-4" /> Back
+      <div className="flex items-center gap-3">
+        <Button variant="ghost" size="sm" onClick={() => navigate("/admin/flows")} className="gap-1.5 text-muted-foreground hover:text-foreground -ml-2">
+          <ArrowLeft className="w-4 h-4" /> Flows
         </Button>
       </div>
 
-      {/* Flow Details */}
-      <Card className="mb-6">
-        <CardHeader className="border-b border-border">
-          <div className="flex items-center justify-between">
-            <h2 className="text-lg font-semibold">Flow Settings</h2>
-            <div className="flex items-center gap-3">
-              <Label htmlFor="flow-status" className="text-sm">Live</Label>
-              <Switch
-                id="flow-status"
-                checked={flow.status === "live"}
-                onCheckedChange={(checked) => setFlow({ ...flow, status: checked ? "live" : "draft" })}
-              />
-            </div>
-          </div>
-        </CardHeader>
-        <CardContent className="pt-6 space-y-4">
-          <div>
-            <Label htmlFor="flow-name">Flow Name</Label>
-            <Input
-              id="flow-name"
+      {/* Flow Identity Card */}
+      <div className="rounded-xl border bg-card p-6 space-y-5">
+        <div className="flex items-start justify-between gap-4">
+          <div className="flex-1 space-y-1">
+            <input
               value={flow.name}
               onChange={(e) => setFlow({ ...flow, name: e.target.value })}
-              placeholder="e.g., New Lead Follow-up"
+              placeholder="Flow name…"
+              className="w-full text-xl font-semibold bg-transparent border-none outline-none focus:ring-0 placeholder:text-muted-foreground/40"
             />
-          </div>
-          <div>
-            <Label htmlFor="flow-desc">Description</Label>
-            <Textarea
-              id="flow-desc"
+            <input
               value={flow.description || ""}
               onChange={(e) => setFlow({ ...flow, description: e.target.value })}
-              placeholder="What does this flow do?"
-              rows={2}
+              placeholder="Add a description…"
+              className="w-full text-sm text-muted-foreground bg-transparent border-none outline-none focus:ring-0 placeholder:text-muted-foreground/30"
             />
           </div>
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <Label htmlFor="trigger-entity">Trigger: Entity Type</Label>
-              <Select
-                value={flow.trigger_entity}
-                onValueChange={(v) => setFlow({ ...flow, trigger_entity: v })}
-              >
-                <SelectTrigger id="trigger-entity">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="contact">Contacts</SelectItem>
-                  <SelectItem value="vendor">Vendors</SelectItem>
-                  <SelectItem value="event">Events</SelectItem>
-                  <SelectItem value="staff">Staff</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div>
-              <Label htmlFor="trigger-event">Trigger: Event</Label>
-              <Select
-                value={flow.trigger_event}
-                onValueChange={(v) => setFlow({ ...flow, trigger_event: v })}
-              >
-                <SelectTrigger id="trigger-event">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="created">Created</SelectItem>
-                  <SelectItem value="tag_added">Tag Added</SelectItem>
-                  <SelectItem value="event_date">Event Date</SelectItem>
-                  <SelectItem value="type_changed">Type Changed</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <span className={cn("text-xs font-medium", flow.status === "live" ? "text-emerald-600" : "text-muted-foreground")}>
+              {flow.status === "live" ? "Live" : "Draft"}
+            </span>
+            <Switch
+              checked={flow.status === "live"}
+              onCheckedChange={(checked) => setFlow({ ...flow, status: checked ? "live" : "draft" })}
+            />
           </div>
-          <Button onClick={handleSaveFlow} disabled={saving}>
-            {saving && <Loader2 className="w-4 h-4 animate-spin mr-2" />}
-            Save Flow Settings
-          </Button>
-        </CardContent>
-      </Card>
+        </div>
+
+        {/* Trigger Row */}
+        <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-border">
+          <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Trigger</span>
+          <Select value={flow.trigger_entity} onValueChange={(v) => setFlow({ ...flow, trigger_entity: v })}>
+            <SelectTrigger className="h-8 w-auto text-sm border-dashed gap-1.5">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="contact">Contacts</SelectItem>
+              <SelectItem value="vendor">Vendors</SelectItem>
+              <SelectItem value="event">Events</SelectItem>
+              <SelectItem value="staff">Staff</SelectItem>
+            </SelectContent>
+          </Select>
+          <span className="text-muted-foreground text-xs">when</span>
+          <Select value={flow.trigger_event} onValueChange={(v) => setFlow({ ...flow, trigger_event: v })}>
+            <SelectTrigger className="h-8 w-auto text-sm border-dashed gap-1.5">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="created">is created</SelectItem>
+              <SelectItem value="tag_added">has a tag added</SelectItem>
+              <SelectItem value="event_date">reaches event date</SelectItem>
+              <SelectItem value="type_changed">type is changed</SelectItem>
+            </SelectContent>
+          </Select>
+          {flow.trigger_event === "tag_added" && (
+            <>
+              <span className="text-muted-foreground text-xs">—</span>
+              <Select value={triggerTagId} onValueChange={setTriggerTag}>
+                <SelectTrigger className={cn("h-8 w-auto text-sm gap-1.5", triggerTagId ? "border-solid" : "border-dashed border-destructive/60")}>
+                  <Tag className="w-3 h-3" />
+                  <SelectValue placeholder="Select tag…" />
+                </SelectTrigger>
+                <SelectContent>
+                  {tags.map(tag => (
+                    <SelectItem key={tag.id} value={tag.id}>
+                      <div className="flex items-center gap-2">
+                        <div className="w-2 h-2 rounded-full" style={{ background: tag.color }} />
+                        {tag.name}
+                      </div>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </>
+          )}
+        </div>
+
+        <Button onClick={handleSaveFlow} disabled={saving} size="sm" className="w-full sm:w-auto">
+          {saving && <Loader2 className="w-3.5 h-3.5 animate-spin mr-1.5" />}
+          Save Settings
+        </Button>
+      </div>
+
+      {/* Stop Flow Card */}
+      <div className="rounded-xl border bg-card p-5 space-y-3">
+        <div className="flex items-center gap-2">
+          <div className="w-7 h-7 rounded-lg bg-destructive/10 flex items-center justify-center">
+            <ZapOff className="w-3.5 h-3.5 text-destructive" />
+          </div>
+          <div>
+            <p className="text-sm font-medium">Stop Flow Conditions</p>
+            <p className="text-xs text-muted-foreground">Exit a contact from this flow if any of these tags are added</p>
+          </div>
+        </div>
+        <div className="flex flex-wrap gap-2 min-h-[36px] p-3 rounded-lg border border-dashed bg-muted/30 items-center">
+          {stopTagIds.length === 0 && (
+            <span className="text-xs text-muted-foreground">No stop conditions — click tags below to add</span>
+          )}
+          {stopTagIds.map(id => {
+            const tag = tags.find(t => t.id === id);
+            if (!tag) return null;
+            return (
+              <Badge key={id} variant="secondary" className="gap-1.5 pr-1 text-xs">
+                <div className="w-2 h-2 rounded-full" style={{ background: tag.color }} />
+                {tag.name}
+                <button onClick={() => toggleStopTag(id)} className="hover:text-destructive transition-colors ml-0.5">
+                  <X className="w-3 h-3" />
+                </button>
+              </Badge>
+            );
+          })}
+        </div>
+        <div className="flex flex-wrap gap-1.5">
+          {tags.filter(t => !stopTagIds.includes(t.id)).map(tag => (
+            <button
+              key={tag.id}
+              onClick={() => toggleStopTag(tag.id)}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs border border-border bg-background hover:border-destructive/60 hover:bg-destructive/5 transition-all"
+            >
+              <div className="w-1.5 h-1.5 rounded-full" style={{ background: tag.color }} />
+              {tag.name}
+              <Plus className="w-3 h-3 text-muted-foreground" />
+            </button>
+          ))}
+        </div>
+      </div>
 
       {/* Steps */}
-      <div>
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-lg font-semibold">Flow Steps</h2>
-          <Button onClick={handleAddStep} variant="outline" size="sm" className="gap-2">
-            <Plus className="w-4 h-4" /> Add Step
+      <div className="space-y-3">
+        <div className="flex items-center justify-between">
+          <div>
+            <p className="font-semibold">Steps</p>
+            <p className="text-xs text-muted-foreground">{steps.length} step{steps.length !== 1 ? "s" : ""} in this flow</p>
+          </div>
+          <Button onClick={handleAddStep} variant="outline" size="sm" className="gap-1.5">
+            <Plus className="w-3.5 h-3.5" /> Add Step
           </Button>
         </div>
 
         {steps.length === 0 ? (
-          <div className="bg-background border border-border rounded-sm p-12 text-center">
-            <p className="text-muted-foreground text-sm mb-4">No steps yet. Add your first step to get started.</p>
-            <Button onClick={handleAddStep} variant="outline" className="gap-2">
-              <Plus className="w-4 h-4" /> Add Step
+          <div className="rounded-xl border-2 border-dashed p-12 text-center space-y-3">
+            <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center mx-auto">
+              <Plus className="w-5 h-5 text-muted-foreground" />
+            </div>
+            <p className="text-sm text-muted-foreground">No steps yet. Add your first step to get started.</p>
+            <Button onClick={handleAddStep} variant="outline" size="sm" className="gap-1.5">
+              <Plus className="w-3.5 h-3.5" /> Add Step
             </Button>
           </div>
         ) : (
-          <div className="space-y-3">
+          <div className="space-y-2">
+            {/* Timeline connector */}
             {steps.map((step, index) => {
               const ActionIcon = ACTION_ICONS[step.action_type as keyof typeof ACTION_ICONS];
+              const actionColor = ACTION_COLORS[step.action_type as keyof typeof ACTION_COLORS];
+              const isExpanded = expandedStep === step.id;
+
               return (
-                <Card key={step.id}>
-                  <CardContent className="p-4">
-                    <div className="flex items-start gap-3">
-                      <div className="flex items-center gap-2 shrink-0">
-                        <GripVertical className="w-4 h-4 text-muted-foreground cursor-move" />
-                        <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-sm font-semibold text-primary">
-                          {index + 1}
+                <div key={step.id} className="relative flex gap-3">
+                  {/* Timeline */}
+                  <div className="flex flex-col items-center">
+                    <div className={cn("w-8 h-8 rounded-full flex items-center justify-center shrink-0 mt-4", actionColor)}>
+                      <ActionIcon className="w-3.5 h-3.5" />
+                    </div>
+                    {index < steps.length - 1 && (
+                      <div className="w-px flex-1 bg-border mt-1 min-h-[8px]" />
+                    )}
+                  </div>
+
+                  {/* Card */}
+                  <div className={cn("flex-1 rounded-xl border bg-card overflow-hidden transition-all", isExpanded ? "shadow-sm" : "")}>
+                    {/* Collapsed header */}
+                    <button
+                      className="w-full flex items-center gap-3 p-4 text-left hover:bg-muted/30 transition-colors"
+                      onClick={() => setExpandedStep(isExpanded ? null : step.id)}
+                    >
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span className="font-medium text-sm truncate">{step.name || "Untitled Step"}</span>
+                          <Badge variant="outline" className="text-xs shrink-0">
+                            {ACTION_LABELS[step.action_type as keyof typeof ACTION_LABELS]}
+                          </Badge>
                         </div>
+                        <p className="text-xs text-muted-foreground mt-0.5">
+                          Send after {step.delay_days} day{step.delay_days !== 1 ? "s" : ""} at {step.delay_time?.slice(0, 5) || "09:00"}
+                        </p>
                       </div>
-                      <div className="flex-1 space-y-3">
-                        <div className="grid grid-cols-3 gap-3">
-                          <Input
-                            value={step.name}
-                            onChange={(e) => handleUpdateStep(step.id, { name: e.target.value })}
-                            placeholder="Step name"
-                          />
-                          <Select
-                            value={step.action_type}
-                            onValueChange={(v) => handleUpdateStep(step.id, { action_type: v })}
-                          >
-                            <SelectTrigger>
-                              <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                              {Object.entries(ACTION_LABELS).map(([value, label]) => (
-                                <SelectItem key={value} value={value}>
-                                  {label}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                          <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2 shrink-0">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-7 w-7 p-0 text-muted-foreground hover:text-destructive"
+                          onClick={(e) => { e.stopPropagation(); handleDeleteStep(step.id); }}
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </Button>
+                        <ChevronDown className={cn("w-4 h-4 text-muted-foreground transition-transform", isExpanded && "rotate-180")} />
+                      </div>
+                    </button>
+
+                    {/* Expanded content */}
+                    {isExpanded && (
+                      <div className="px-4 pb-4 pt-0 space-y-3 border-t border-border bg-muted/10">
+                        <div className="grid grid-cols-2 gap-3 pt-3">
+                          <div className="space-y-1.5">
+                            <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Step Name</label>
+                            <Input
+                              value={step.name}
+                              onChange={(e) => handleUpdateStep(step.id, { name: e.target.value })}
+                              placeholder="Step name"
+                              className="h-9 text-sm"
+                            />
+                          </div>
+                          <div className="space-y-1.5">
+                            <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Action Type</label>
+                            <Select value={step.action_type} onValueChange={(v) => handleUpdateStep(step.id, { action_type: v })}>
+                              <SelectTrigger className="h-9 text-sm">
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {Object.entries(ACTION_LABELS).map(([value, label]) => (
+                                  <SelectItem key={value} value={value}>{label}</SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-3">
+                          <div className="space-y-1.5">
+                            <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Delay (days)</label>
                             <Input
                               type="number"
                               value={step.delay_days}
                               onChange={(e) => handleUpdateStep(step.id, { delay_days: parseInt(e.target.value) || 0 })}
-                              placeholder="0"
-                              className="w-20"
+                              className="h-9 w-24 text-sm"
                             />
-                            <span className="text-sm text-muted-foreground">days</span>
+                          </div>
+                          <div className="space-y-1.5">
+                            <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Send At</label>
                             <Input
                               type="time"
                               value={step.delay_time}
                               onChange={(e) => handleUpdateStep(step.id, { delay_time: e.target.value })}
-                              className="w-28"
+                              className="h-9 w-32 text-sm"
                             />
                           </div>
                         </div>
+
                         {(step.action_type === "email" || step.action_type === "sms") && (
-                          <>
-                            <Input
-                              value={step.subject || ""}
-                              onChange={(e) => handleUpdateStep(step.id, { subject: e.target.value })}
-                              placeholder="Subject line..."
-                            />
+                          <div className="space-y-2">
+                            <div className="space-y-1.5">
+                              <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Subject</label>
+                              <Input
+                                value={step.subject || ""}
+                                onChange={(e) => handleUpdateStep(step.id, { subject: e.target.value })}
+                                placeholder="Subject line…"
+                                className="h-9 text-sm"
+                              />
+                            </div>
+                            <div className="space-y-1.5">
+                              <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Message</label>
+                              <Textarea
+                                value={step.body || ""}
+                                onChange={(e) => handleUpdateStep(step.id, { body: e.target.value })}
+                                placeholder="Message body… Use {{first_name}}, {{last_name}}, {{email}}, etc."
+                                rows={4}
+                                className="text-sm resize-none"
+                              />
+                            </div>
+                          </div>
+                        )}
+
+                        {(step.action_type === "phone" || step.action_type === "todo") && (
+                          <div className="space-y-1.5">
+                            <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Notes / Instructions</label>
                             <Textarea
                               value={step.body || ""}
                               onChange={(e) => handleUpdateStep(step.id, { body: e.target.value })}
-                              placeholder="Message body... Use {{first_name}}, {{last_name}}, {{email}}, etc."
-                              rows={4}
+                              placeholder="Instructions or notes…"
+                              rows={3}
+                              className="text-sm resize-none"
                             />
-                          </>
-                        )}
-                        {(step.action_type === "phone" || step.action_type === "todo") && (
-                          <Textarea
-                            value={step.body || ""}
-                            onChange={(e) => handleUpdateStep(step.id, { body: e.target.value })}
-                            placeholder="Instructions or notes..."
-                            rows={3}
-                          />
+                          </div>
                         )}
                       </div>
-                      <Button variant="ghost" size="sm" onClick={() => handleDeleteStep(step.id)}>
-                        <Trash2 className="w-4 h-4 text-destructive" />
-                      </Button>
-                    </div>
-                  </CardContent>
-                </Card>
+                    )}
+                  </div>
+                </div>
               );
             })}
           </div>
