@@ -321,15 +321,21 @@ const SupportTab = () => {
                           : "bg-[hsl(220,15%,18%)] text-[hsl(220,10%,85%)]"
                       }`}>
                         {msg.content}
-                        <div className={`text-[10px] mt-1 ${
-                          msg.sender_role === "super_admin" ? "text-white/60" : "text-[hsl(220,10%,50%)]"
+                        <div className={`flex items-center gap-0.5 mt-1 ${
+                          msg.sender_role === "super_admin" ? "text-white/60 justify-end" : "text-[hsl(220,10%,50%)]"
                         }`}>
-                          {new Date(msg.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                          <span className="text-[10px]">
+                            {new Date(msg.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                          </span>
+                          {msg.sender_role === "super_admin" && (
+                            <ReadReceipt sent read={msg.read} readAt={msg.read_at} variant="dark" />
+                          )}
                         </div>
                       </div>
                     </div>
                   ))
                 )}
+                <TypingIndicator typingUsers={typingUsers} />
                 <div ref={bottomRef} />
               </div>
               <div className="p-3 border-t border-[hsl(220,15%,20%)]">
