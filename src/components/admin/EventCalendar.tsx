@@ -98,12 +98,12 @@ const EventCalendar = ({ events, eventTypes, blockedDates, selectedTypeFilter, o
 
     return (
       <div key={monthDate.toISOString()} className="flex-1 min-w-0">
-        <h3 className="text-[9px] font-serif font-semibold text-foreground text-center mb-0.5 tracking-wide uppercase">
+        <h3 className="text-xs font-serif font-bold text-foreground text-center mb-1.5 tracking-widest uppercase">
           {format(monthDate, "MMM yyyy")}
         </h3>
         <div className="grid grid-cols-7 gap-0">
           {WEEKDAYS.map(d => (
-            <div key={d} className="text-[7px] font-sans font-semibold text-muted-foreground text-center uppercase tracking-wider">
+            <div key={d} className="text-[8px] font-sans font-semibold text-muted-foreground text-center uppercase tracking-wider py-0.5">
               {d}
             </div>
           ))}
