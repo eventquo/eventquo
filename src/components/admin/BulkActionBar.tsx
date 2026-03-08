@@ -177,6 +177,12 @@ const BulkActionBar = ({
             <Download className="w-3.5 h-3.5" /> Export CSV
           </Button>
 
+          {onMarkAsRead && (
+            <Button size="sm" variant="outline" className="gap-1.5 text-xs" onClick={onMarkAsRead}>
+              <Eye className="w-3.5 h-3.5" /> Mark Read
+            </Button>
+          )}
+
           {onDeleteSelected && (
             <Button size="sm" variant="outline" className="gap-1.5 text-xs text-destructive hover:text-destructive hover:bg-destructive/10" onClick={onDeleteSelected}>
               <Trash2 className="w-3.5 h-3.5" /> Delete
