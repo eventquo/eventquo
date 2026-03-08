@@ -98,12 +98,12 @@ const EventCalendar = ({ events, eventTypes, blockedDates, selectedTypeFilter, o
 
     return (
       <div key={monthDate.toISOString()} className="flex-1 min-w-0">
-        <h3 className="text-[9px] font-serif font-semibold text-foreground text-center mb-0.5 tracking-wide uppercase">
+        <h3 className="text-xs font-serif font-bold text-foreground text-center mb-1.5 tracking-widest uppercase">
           {format(monthDate, "MMM yyyy")}
         </h3>
         <div className="grid grid-cols-7 gap-0">
           {WEEKDAYS.map(d => (
-            <div key={d} className="text-[7px] font-sans font-semibold text-muted-foreground text-center uppercase tracking-wider">
+            <div key={d} className="text-[8px] font-sans font-semibold text-muted-foreground text-center uppercase tracking-wider py-0.5">
               {d}
             </div>
           ))}
@@ -129,7 +129,7 @@ const EventCalendar = ({ events, eventTypes, blockedDates, selectedTypeFilter, o
                   if (onBlockDate) onBlockDate(day);
                 }}
                 className={cn(
-                  "relative w-full flex items-center justify-center text-[9px] h-5 sm:h-7 transition-all text-foreground",
+                  "relative w-full flex items-center justify-center text-[10px] h-6 sm:h-8 transition-all text-foreground",
                   today && "font-bold",
                   blocked && "bg-destructive/8",
                   dayEvents.length > 0 && "cursor-pointer hover:scale-110",
@@ -208,7 +208,7 @@ const EventCalendar = ({ events, eventTypes, blockedDates, selectedTypeFilter, o
   };
 
   return (
-    <div className="border border-border rounded-lg bg-card p-2 max-h-[50vh] flex flex-col">
+    <div className="border border-border rounded-lg bg-card p-3 sm:p-4 flex flex-col">
       {/* Controls */}
       <div className="flex items-center justify-between mb-2 shrink-0">
         <div className="flex items-center gap-1">
@@ -228,11 +228,15 @@ const EventCalendar = ({ events, eventTypes, blockedDates, selectedTypeFilter, o
       </div>
 
       {/* Calendar grid */}
-      <div className="flex gap-3 flex-1 min-h-0">
+      <div className="flex gap-0 flex-1 min-h-0">
         {/* Mobile: only first month; Desktop: all 3 */}
         <div className="sm:hidden w-full">{renderMonth(months[0])}</div>
         <div className="hidden sm:contents">
-          {months.map(m => renderMonth(m))}
+          {months.map((m, i) => (
+            <div key={m.toISOString()} className={cn("flex-1 min-w-0 flex", i < months.length - 1 && "border-r border-border pr-4 mr-4")}>
+              <div className="flex-1">{renderMonth(m)}</div>
+            </div>
+          ))}
         </div>
       </div>
     </div>
