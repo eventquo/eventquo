@@ -331,10 +331,10 @@ const AdminTodos = () => {
 
             <div>
               <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1 block">Connected Contact</label>
-              <Select value={form.client_id} onValueChange={v => setForm({ ...form, client_id: v })}>
+              <Select value={form.client_id || "__none__"} onValueChange={v => setForm({ ...form, client_id: v === "__none__" ? "" : v })}>
                 <SelectTrigger><SelectValue placeholder="None" /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">None</SelectItem>
+                  <SelectItem value="__none__">None</SelectItem>
                   {clients.map(c => <SelectItem key={c.id} value={c.id}>{c.first_name} {c.last_name}</SelectItem>)}
                 </SelectContent>
               </Select>
