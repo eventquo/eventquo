@@ -232,11 +232,11 @@ const AdminClients = () => {
               </span>
             )}
           </Button>
-          <Button onClick={() => setShowImport(true)} size="sm" variant="outline" className="hidden sm:inline-flex gap-2">
+          <Button onClick={() => setShowImport(true)} size="sm" variant="outline" className="hidden sm:inline-flex gap-2" disabled={!canAddContact}>
             <Upload className="w-4 h-4" /> Import CSV
           </Button>
-          <Button onClick={() => setShowAdd(true)} size="sm" className="gap-2">
-            <Plus className="w-4 h-4" /> Add Contact
+          <Button onClick={() => setShowAdd(true)} size="sm" className="gap-2" disabled={!canAddContact}>
+            <Plus className="w-4 h-4" /> {!canAddContact ? `Limit Reached (${contactCount}/${contactLimit})` : "Add Contact"}
           </Button>
         </div>
       </div>
