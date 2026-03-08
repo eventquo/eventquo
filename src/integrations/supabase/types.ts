@@ -762,6 +762,206 @@ export type Database = {
         }
         Relationships: []
       }
+      flow_enrollments: {
+        Row: {
+          created_at: string | null
+          entity_id: string
+          entity_type: Database["public"]["Enums"]["flow_trigger_entity"]
+          exit_reason: string | null
+          flow_id: string
+          id: string
+          status: Database["public"]["Enums"]["flow_enrollment_status"]
+          trigger_date: string | null
+          triggered_at: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          entity_id: string
+          entity_type: Database["public"]["Enums"]["flow_trigger_entity"]
+          exit_reason?: string | null
+          flow_id: string
+          id?: string
+          status?: Database["public"]["Enums"]["flow_enrollment_status"]
+          trigger_date?: string | null
+          triggered_at?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          entity_id?: string
+          entity_type?: Database["public"]["Enums"]["flow_trigger_entity"]
+          exit_reason?: string | null
+          flow_id?: string
+          id?: string
+          status?: Database["public"]["Enums"]["flow_enrollment_status"]
+          trigger_date?: string | null
+          triggered_at?: string | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "flow_enrollments_flow_id_fkey"
+            columns: ["flow_id"]
+            isOneToOne: false
+            referencedRelation: "flows"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      flow_step_runs: {
+        Row: {
+          completed_at: string | null
+          created_at: string | null
+          created_todo_id: string | null
+          enrollment_id: string
+          id: string
+          scheduled_at: string
+          status: Database["public"]["Enums"]["flow_step_run_status"]
+          step_id: string
+        }
+        Insert: {
+          completed_at?: string | null
+          created_at?: string | null
+          created_todo_id?: string | null
+          enrollment_id: string
+          id?: string
+          scheduled_at: string
+          status?: Database["public"]["Enums"]["flow_step_run_status"]
+          step_id: string
+        }
+        Update: {
+          completed_at?: string | null
+          created_at?: string | null
+          created_todo_id?: string | null
+          enrollment_id?: string
+          id?: string
+          scheduled_at?: string
+          status?: Database["public"]["Enums"]["flow_step_run_status"]
+          step_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "flow_step_runs_created_todo_id_fkey"
+            columns: ["created_todo_id"]
+            isOneToOne: false
+            referencedRelation: "todos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "flow_step_runs_enrollment_id_fkey"
+            columns: ["enrollment_id"]
+            isOneToOne: false
+            referencedRelation: "flow_enrollments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "flow_step_runs_step_id_fkey"
+            columns: ["step_id"]
+            isOneToOne: false
+            referencedRelation: "flow_steps"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      flow_steps: {
+        Row: {
+          action_type: Database["public"]["Enums"]["flow_action_type"]
+          body: string | null
+          created_at: string | null
+          delay_days: number
+          delay_time: string | null
+          flow_id: string
+          id: string
+          is_batch: boolean
+          name: string
+          sort_order: number
+          status: Database["public"]["Enums"]["flow_status"]
+          subject: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          action_type: Database["public"]["Enums"]["flow_action_type"]
+          body?: string | null
+          created_at?: string | null
+          delay_days?: number
+          delay_time?: string | null
+          flow_id: string
+          id?: string
+          is_batch?: boolean
+          name: string
+          sort_order?: number
+          status?: Database["public"]["Enums"]["flow_status"]
+          subject?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          action_type?: Database["public"]["Enums"]["flow_action_type"]
+          body?: string | null
+          created_at?: string | null
+          delay_days?: number
+          delay_time?: string | null
+          flow_id?: string
+          id?: string
+          is_batch?: boolean
+          name?: string
+          sort_order?: number
+          status?: Database["public"]["Enums"]["flow_status"]
+          subject?: string | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "flow_steps_flow_id_fkey"
+            columns: ["flow_id"]
+            isOneToOne: false
+            referencedRelation: "flows"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      flows: {
+        Row: {
+          conditions: Json | null
+          contact_count: number | null
+          created_at: string | null
+          description: string | null
+          id: string
+          name: string
+          org_id: string
+          status: Database["public"]["Enums"]["flow_status"]
+          trigger_entity: Database["public"]["Enums"]["flow_trigger_entity"]
+          trigger_event: Database["public"]["Enums"]["flow_trigger_event"]
+          updated_at: string | null
+        }
+        Insert: {
+          conditions?: Json | null
+          contact_count?: number | null
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          name: string
+          org_id: string
+          status?: Database["public"]["Enums"]["flow_status"]
+          trigger_entity: Database["public"]["Enums"]["flow_trigger_entity"]
+          trigger_event: Database["public"]["Enums"]["flow_trigger_event"]
+          updated_at?: string | null
+        }
+        Update: {
+          conditions?: Json | null
+          contact_count?: number | null
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          name?: string
+          org_id?: string
+          status?: Database["public"]["Enums"]["flow_status"]
+          trigger_entity?: Database["public"]["Enums"]["flow_trigger_entity"]
+          trigger_event?: Database["public"]["Enums"]["flow_trigger_event"]
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       form_submissions: {
         Row: {
           client_id: string | null
@@ -2559,6 +2759,16 @@ export type Database = {
       app_role: "admin" | "client" | "super_admin" | "vendor" | "staff"
       client_type: "lead" | "booked" | "current" | "past"
       comm_type: "email" | "call" | "text" | "other"
+      flow_action_type: "email" | "sms" | "phone" | "todo"
+      flow_enrollment_status: "active" | "completed" | "cancelled"
+      flow_status: "draft" | "live"
+      flow_step_run_status: "scheduled" | "completed" | "skipped"
+      flow_trigger_entity: "contact" | "vendor" | "event" | "staff"
+      flow_trigger_event:
+        | "created"
+        | "tag_added"
+        | "event_date"
+        | "type_changed"
       item_note_type: "important" | "update" | "general"
       itinerary_category:
         | "dining"
@@ -2709,6 +2919,17 @@ export const Constants = {
       app_role: ["admin", "client", "super_admin", "vendor", "staff"],
       client_type: ["lead", "booked", "current", "past"],
       comm_type: ["email", "call", "text", "other"],
+      flow_action_type: ["email", "sms", "phone", "todo"],
+      flow_enrollment_status: ["active", "completed", "cancelled"],
+      flow_status: ["draft", "live"],
+      flow_step_run_status: ["scheduled", "completed", "skipped"],
+      flow_trigger_entity: ["contact", "vendor", "event", "staff"],
+      flow_trigger_event: [
+        "created",
+        "tag_added",
+        "event_date",
+        "type_changed",
+      ],
       item_note_type: ["important", "update", "general"],
       itinerary_category: [
         "dining",
