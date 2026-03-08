@@ -115,18 +115,14 @@ const AdminSettings = () => {
   );
 
   return (
-    <div className="max-w-4xl mx-auto">
+    <div>
       <h1 className="text-2xl font-serif font-bold text-foreground mb-1">Settings</h1>
       <p className="text-sm text-muted-foreground mb-6">Manage your account, billing, and integrations.</p>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div className="space-y-6">
-          {renderGroup("Account", accountSections)}
-          {renderGroup("Billing & Payments", billingSections)}
-        </div>
-        <div className="space-y-6">
-          {renderGroup("Content & Customization", contentSections)}
-        </div>
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {renderGroup("Account", accountSections)}
+        {renderGroup("Billing & Payments", billingSections)}
+        {renderGroup("Content & Customization", contentSections)}
       </div>
     </div>
   );
