@@ -222,6 +222,7 @@ const SuperAdminLeads = () => {
           company_name: editForm.company_name.trim() || null,
           website: editForm.website.trim() || null,
           location: editForm.location.trim() || null,
+          source: editForm.source.trim() || null,
         } as any)
         .eq("id", activeLead.data.id) as any);
       if (error) { toast.error("Failed to update"); setSaving(false); return; }
@@ -236,6 +237,7 @@ const SuperAdminLeads = () => {
         company_name: editForm.company_name.trim() || null,
         website: editForm.website.trim() || null,
         location: editForm.location.trim() || null,
+        source: editForm.source.trim() || null,
       };
       setActiveLead({ type: "client", data: updated });
     }
