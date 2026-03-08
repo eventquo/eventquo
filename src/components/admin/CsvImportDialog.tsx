@@ -1,16 +1,10 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect, useCallback } from "react";
 import { ResponsiveDialog as Dialog, ResponsiveDialogContent as DialogContent, ResponsiveDialogHeader as DialogHeader, ResponsiveDialogTitle as DialogTitle } from "@/components/ui/responsive-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Upload, FileText, AlertCircle, CheckCircle2 } from "lucide-react";
+import { Upload, FileText, AlertCircle, CheckCircle2, X, Plus, Loader2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-
-interface FieldMapping {
-  csvHeader: string;
-  dbColumn: string;
-  required?: boolean;
-}
 
 interface CsvImportDialogProps {
   open: boolean;
@@ -19,6 +13,21 @@ interface CsvImportDialogProps {
   table: "clients" | "vendors";
   title: string;
   fieldMappings: { dbColumn: string; label: string; required?: boolean }[];
+  /** Optional tag config — when provided, shows a tag picker in the mapping step */
+  tagConfig?: {
+    /** Table that holds all tags, e.g. "tags" or "sa_tags" */
+    tagTable: string;
+    /** Junction table, e.g. "contact_tags" or "sa_lead_tags" */
+    junctionTable: string;
+    /** FK column in the junction table pointing to the imported entity, e.g. "client_id" */
+    fkColumn: string;
+    /** Extra select columns beyond id/name/color, e.g. "group_name" */
+    extraColumns?: string;
+    /** For org-scoped tags: function to get org_id filter value */
+    getOrgId?: () => Promise<string | null>;
+    /** For creating new tags: extra fields to include */
+    createExtras?: () => Promise<Record<string, any>>;
+  };
 }
 
 function parseCsvLine(line: string): string[] {
@@ -51,7 +60,13 @@ function parseCsvLine(line: string): string[] {
   return result;
 }
 
-const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMappings }: CsvImportDialogProps) => {
+interface TagOption {
+  id: string;
+  name: string;
+  color: string;
+}
+
+const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMappings, tagConfig }: CsvImportDialogProps) => {
   const [step, setStep] = useState<"upload" | "map" | "importing" | "done">("upload");
   const [csvHeaders, setCsvHeaders] = useState<string[]>([]);
   const [csvRows, setCsvRows] = useState<string[][]>([]);
@@ -61,6 +76,24 @@ const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMa
   const [results, setResults] = useState({ success: 0, failed: 0 });
   const fileRef = useRef<HTMLInputElement>(null);
 
+  // Tag state
+  const [allTags, setAllTags] = useState<TagOption[]>([]);
+  const [selectedTagIds, setSelectedTagIds] = useState<Set<string>>(new Set());
+  const [tagSearch, setTagSearch] = useState("");
+  const [creatingTag, setCreatingTag] = useState(false);
+
+  const fetchTags = useCallback(async () => {
+    if (!tagConfig) return;
+    const cols = `id, name, color${tagConfig.extraColumns ? `, ${tagConfig.extraColumns}` : ""}`;
+    let query = (supabase.from(tagConfig.tagTable as any) as any).select(cols).order("name");
+    const { data } = await query;
+    setAllTags((data as TagOption[]) || []);
+  }, [tagConfig]);
+
+  useEffect(() => {
+    if (open && tagConfig) fetchTags();
+  }, [open, fetchTags]);
+
   const reset = () => {
     setStep("upload");
     setCsvHeaders([]);
@@ -69,6 +102,8 @@ const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMa
     setStaticValues({});
     setUseStatic({});
     setResults({ success: 0, failed: 0 });
+    setSelectedTagIds(new Set());
+    setTagSearch("");
   };
 
   const handleFile = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -87,17 +122,12 @@ const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMa
       setCsvHeaders(headers);
       setCsvRows(rows);
 
-      // Auto-map by fuzzy matching
       const autoMap: Record<string, string> = {};
       fieldMappings.forEach((fm) => {
         const match = headers.find(
-          (h) =>
-            h.toLowerCase().replace(/[_\s]/g, "") ===
-            fm.label.toLowerCase().replace(/[_\s]/g, "")
+          (h) => h.toLowerCase().replace(/[_\s]/g, "") === fm.label.toLowerCase().replace(/[_\s]/g, "")
         ) || headers.find(
-          (h) =>
-            h.toLowerCase().replace(/[_\s]/g, "") ===
-            fm.dbColumn.toLowerCase().replace(/[_\s]/g, "")
+          (h) => h.toLowerCase().replace(/[_\s]/g, "") === fm.dbColumn.toLowerCase().replace(/[_\s]/g, "")
         );
         if (match) autoMap[fm.dbColumn] = match;
       });
@@ -105,6 +135,27 @@ const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMa
       setStep("map");
     };
     reader.readAsText(file);
+  };
+
+  const createTag = async () => {
+    if (!tagConfig || !tagSearch.trim()) return;
+    setCreatingTag(true);
+    const extras = tagConfig.createExtras ? await tagConfig.createExtras() : {};
+    const { data, error } = await (supabase.from(tagConfig.tagTable as any) as any)
+      .insert({ name: tagSearch.trim(), color: "#6b7280", ...extras })
+      .select("id, name, color")
+      .single();
+    if (error || !data) {
+      toast.error("Failed to create tag");
+      setCreatingTag(false);
+      return;
+    }
+    const newTag = data as TagOption;
+    setAllTags((prev) => [...prev, newTag].sort((a, b) => a.name.localeCompare(b.name)));
+    setSelectedTagIds((prev) => new Set(prev).add(newTag.id));
+    setTagSearch("");
+    setCreatingTag(false);
+    toast.success(`Tag "${newTag.name}" created`);
   };
 
   const handleImport = async () => {
@@ -144,26 +195,43 @@ const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMa
       return record;
     });
 
-    // Filter out rows missing required fields
-    const validRows = rows.filter((r) => {
-      return requiredFields.every((rf) => r[rf.dbColumn]);
-    });
+    const validRows = rows.filter((r) => requiredFields.every((rf) => r[rf.dbColumn]));
     failed += rows.length - validRows.length;
+
+    const insertedIds: string[] = [];
 
     // Batch insert in chunks of 50
     for (let i = 0; i < validRows.length; i += 50) {
       const chunk = validRows.slice(i, i + 50);
-      const { error } = await supabase.from(table).insert(chunk as any);
+      const { data, error } = await (supabase.from(table) as any).insert(chunk as any).select("id");
       if (error) {
         failed += chunk.length;
       } else {
-        success += chunk.length;
+        success += (data as any[]).length;
+        insertedIds.push(...(data as any[]).map((r: any) => r.id));
+      }
+    }
+
+    // Apply selected tags to all imported records
+    if (tagConfig && selectedTagIds.size > 0 && insertedIds.length > 0) {
+      const tagRows = insertedIds.flatMap((entityId) =>
+        Array.from(selectedTagIds).map((tagId) => ({
+          [tagConfig.fkColumn]: entityId,
+          tag_id: tagId,
+        }))
+      );
+      // Insert in chunks of 200
+      for (let i = 0; i < tagRows.length; i += 200) {
+        await (supabase.from(tagConfig.junctionTable as any) as any).insert(tagRows.slice(i, i + 200));
       }
     }
 
     setResults({ success, failed });
     setStep("done");
   };
+
+  const filteredTags = allTags.filter((t) => t.name.toLowerCase().includes(tagSearch.toLowerCase()));
+  const exactMatch = allTags.some((t) => t.name.toLowerCase() === tagSearch.trim().toLowerCase());
 
   return (
     <Dialog open={open} onOpenChange={(v) => { if (!v) reset(); onOpenChange(v); }}>
@@ -232,6 +300,79 @@ const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMa
                 </div>
               ))}
             </div>
+
+            {/* Tag assignment section */}
+            {tagConfig && (
+              <div className="border-t border-border pt-4 space-y-2">
+                <label className="text-sm font-sans font-medium text-foreground">Apply Tags to All Imported Records</label>
+                <p className="text-xs text-muted-foreground">Select tags to automatically assign to every imported row.</p>
+                
+                {/* Selected tags */}
+                {selectedTagIds.size > 0 && (
+                  <div className="flex flex-wrap gap-1.5">
+                    {allTags.filter((t) => selectedTagIds.has(t.id)).map((tag) => (
+                      <span
+                        key={tag.id}
+                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium border border-border bg-card"
+                      >
+                        <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: tag.color }} />
+                        {tag.name}
+                        <button
+                          onClick={() => setSelectedTagIds((prev) => { const n = new Set(prev); n.delete(tag.id); return n; })}
+                          className="text-muted-foreground hover:text-destructive transition-colors ml-0.5"
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                )}
+
+                {/* Tag search & picker */}
+                <Input
+                  placeholder="Search or create tags…"
+                  value={tagSearch}
+                  onChange={(e) => setTagSearch(e.target.value)}
+                  className="h-8 text-xs"
+                />
+                <div className="max-h-32 overflow-y-auto space-y-0.5 border border-border rounded-sm p-1">
+                  {filteredTags.length === 0 && !tagSearch.trim() && (
+                    <p className="text-xs text-muted-foreground text-center py-2">No tags yet. Type a name to create one.</p>
+                  )}
+                  {filteredTags.map((tag) => {
+                    const isSelected = selectedTagIds.has(tag.id);
+                    return (
+                      <button
+                        key={tag.id}
+                        onClick={() =>
+                          setSelectedTagIds((prev) => {
+                            const n = new Set(prev);
+                            if (isSelected) n.delete(tag.id); else n.add(tag.id);
+                            return n;
+                          })
+                        }
+                        className={`w-full flex items-center gap-2 px-2 py-1.5 rounded text-xs transition-colors text-left ${isSelected ? "bg-accent/10 text-accent" : "hover:bg-muted text-foreground"}`}
+                      >
+                        <span className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: tag.color }} />
+                        <span className="truncate flex-1">{tag.name}</span>
+                        {isSelected && <span className="text-accent text-[10px]">✓</span>}
+                      </button>
+                    );
+                  })}
+                  {tagSearch.trim() && !exactMatch && tagConfig.createExtras && (
+                    <button
+                      onClick={createTag}
+                      disabled={creatingTag}
+                      className="w-full flex items-center gap-2 px-2 py-1.5 rounded text-xs transition-colors text-left hover:bg-muted text-primary border-t border-border mt-1 pt-1.5"
+                    >
+                      {creatingTag ? <Loader2 className="w-3 h-3 animate-spin" /> : <Plus className="w-3 h-3" />}
+                      <span>Create "{tagSearch.trim()}"</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+
             <div className="flex gap-2 justify-end">
               <Button variant="outline" size="sm" onClick={() => { reset(); }}>Cancel</Button>
               <Button size="sm" onClick={handleImport}>Import {csvRows.length} Rows</Button>
