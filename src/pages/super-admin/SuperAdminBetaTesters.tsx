@@ -338,15 +338,14 @@ const SuperAdminBetaTesters = () => {
     if (!selectedTester || !user) return;
     setComposeSending(true);
 
-    const plainBody = htmlToPlain(composeBody);
     if (composeMode === "email" && selectedTester.email) {
-      const mailto = `mailto:${selectedTester.email}?subject=${encodeURIComponent(composeSubject)}&body=${encodeURIComponent(plainBody)}`;
-      window.open(mailto, "_blank");
+      const { copyAndOpenMailto } = await import("@/lib/clipboard-email");
+      await copyAndOpenMailto({ to: selectedTester.email, subject: composeSubject, htmlBody: composeBody });
+      toast.success("Formatted email copied — paste into your email body");
     }
 
     setComposeSending(false);
     setComposeMode(null);
-    toast.success("Email client opened");
   };
 
   // ── Filter ──

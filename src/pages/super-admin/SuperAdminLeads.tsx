@@ -388,11 +388,12 @@ const SuperAdminLeads = () => {
     }
 
     // Open native client
-    const plainBody = htmlToPlain(composeBody);
     if (composeMode === "email" && email) {
-      const mailto = `mailto:${email}?subject=${encodeURIComponent(composeSubject)}&body=${encodeURIComponent(plainBody)}`;
-      window.open(mailto, "_blank");
+      const { copyAndOpenMailto } = await import("@/lib/clipboard-email");
+      await copyAndOpenMailto({ to: email, subject: composeSubject, htmlBody: composeBody });
+      toast.success("Formatted email copied — paste into your email body");
     } else if (composeMode === "sms" && phone) {
+      const plainBody = htmlToPlain(composeBody);
       const smsBody = plainBody ? `?body=${encodeURIComponent(plainBody)}` : "";
       window.open(`sms:${phone}${smsBody}`, "_blank");
     }

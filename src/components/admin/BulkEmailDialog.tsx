@@ -81,9 +81,9 @@ const BulkEmailDialog = ({
     if (!body.trim()) return;
     setSending(true);
 
-    const plainBody = htmlToPlain(body);
-    const mailto = `mailto:?bcc=${emails.map(e => encodeURIComponent(e)).join(",")}&subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(plainBody)}`;
-    window.open(mailto, "_blank");
+    const { copyAndOpenMailto } = await import("@/lib/clipboard-email");
+    await copyAndOpenMailto({ bcc: emails, subject, htmlBody: body });
+    toast.success("Formatted email copied — paste into your email body");
 
     const noteContent = `${subject ? `Subject: ${subject}\n\n` : ""}${htmlToPlain(body)}`;
     const inserts = selectedIds.map(clientId => ({

@@ -293,8 +293,9 @@ const AdminClientDetail = () => {
     const plainBody = htmlToPlain(composeBody);
 
     if (composeMode === "email" && client.email) {
-      const mailto = `mailto:${client.email}?subject=${encodeURIComponent(composeSubject)}&body=${encodeURIComponent(plainBody)}`;
-      window.open(mailto, "_blank");
+      const { copyAndOpenMailto } = await import("@/lib/clipboard-email");
+      await copyAndOpenMailto({ to: client.email, subject: composeSubject, htmlBody: composeBody });
+      toast.success("Formatted email copied — paste into your email body");
     } else if (composeMode === "sms" && client.phone) {
       const smsBody = plainBody ? `?body=${encodeURIComponent(plainBody)}` : "";
       window.open(`sms:${client.phone}${smsBody}`, "_blank");
