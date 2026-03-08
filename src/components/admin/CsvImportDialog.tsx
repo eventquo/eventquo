@@ -472,6 +472,49 @@ const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMa
           </div>
         )}
 
+        {step === "duplicates" && (
+          <div className="space-y-4">
+            <div className="flex items-center gap-2 text-sm text-amber-600">
+              <AlertCircle className="w-4 h-4" />
+              <span className="font-medium">{duplicateEmails.length} duplicate email{duplicateEmails.length > 1 ? "s" : ""} found</span>
+            </div>
+            <div className="max-h-32 overflow-y-auto border border-border rounded-sm p-2 space-y-1">
+              {duplicateEmails.map((email) => (
+                <p key={email} className="text-xs text-muted-foreground font-mono truncate">{email}</p>
+              ))}
+            </div>
+            <p className="text-sm text-muted-foreground">What would you like to do with these duplicates?</p>
+            <div className="space-y-2">
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="radio"
+                  name="dup-action"
+                  checked={duplicateAction === "skip"}
+                  onChange={() => setDuplicateAction("skip")}
+                  className="accent-primary"
+                />
+                <span className="text-sm text-foreground">Skip duplicates — only import new contacts</span>
+              </label>
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="radio"
+                  name="dup-action"
+                  checked={duplicateAction === "update"}
+                  onChange={() => setDuplicateAction("update")}
+                  className="accent-primary"
+                />
+                <span className="text-sm text-foreground">Update duplicates — overwrite existing records with CSV data</span>
+              </label>
+            </div>
+            <div className="flex gap-2 justify-end">
+              <Button variant="outline" size="sm" onClick={() => setStep("map")}>Back</Button>
+              <Button size="sm" onClick={() => proceedImport(preparedRows, existingByEmail, duplicateAction)}>
+                Continue Import
+              </Button>
+            </div>
+          </div>
+        )}
+
         {step === "importing" && (
           <div className="flex flex-col items-center py-8 gap-3">
             <div className="w-6 h-6 border-2 border-accent border-t-transparent rounded-full animate-spin" />
@@ -485,8 +528,9 @@ const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMa
               <CheckCircle2 className="w-10 h-10 text-green-500" />
               <p className="text-sm font-sans font-medium text-foreground">Import Complete</p>
             </div>
-            <div className="flex justify-center gap-6 text-sm">
-              <span className="text-green-600 font-medium">{results.success} imported</span>
+            <div className="flex justify-center gap-6 text-sm flex-wrap">
+              {results.success > 0 && <span className="text-green-600 font-medium">{results.success} imported</span>}
+              {results.updated > 0 && <span className="text-blue-600 font-medium">{results.updated} updated</span>}
               {results.failed > 0 && (
                 <span className="text-destructive font-medium flex items-center gap-1">
                   <AlertCircle className="w-3.5 h-3.5" /> {results.failed} failed
