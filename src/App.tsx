@@ -38,6 +38,7 @@ import AdminSettings from "./pages/admin/AdminSettings";
 import AdminStaff from "./pages/admin/AdminStaff";
 import AdminStaffPreview from "./pages/admin/AdminStaffPreview";
 import AdminTodos from "./pages/admin/AdminTodos";
+import AdminTodoDetail from "./pages/admin/AdminTodoDetail";
 import SuperAdminLayout from "./components/super-admin/SuperAdminLayout";
 import SuperAdminOverview from "./pages/super-admin/SuperAdminOverview";
 import SuperAdminPlanners from "./pages/super-admin/SuperAdminPlanners";
