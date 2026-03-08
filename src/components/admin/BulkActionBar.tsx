@@ -32,6 +32,8 @@ interface BulkActionBarProps {
   onEmailSent?: () => void;
   /** Callback to delete all selected records */
   onDeleteSelected?: () => void;
+  /** Callback to mark all selected records as read */
+  onMarkAsRead?: () => void;
 }
 
 const BulkActionBar = ({
