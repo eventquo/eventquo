@@ -120,15 +120,23 @@ const SuperAdminLeads = () => {
     const allProfiles = profilesRes.data || [];
 
     setLeads(
-      allProfiles.map((p) => ({
+      allProfiles.map((p: any) => ({
         id: p.id,
         full_name: p.full_name,
         email: p.email,
         created_at: p.created_at,
         hasOrg: adminUserIds.has(p.id),
+        company_name: p.company_name || null,
+        website: p.website || null,
+        location: p.location || null,
       }))
     );
-    setClientLeads(clientsRes.data || []);
+    setClientLeads((clientsRes.data || []).map((c: any) => ({
+      ...c,
+      company_name: c.company_name || null,
+      website: c.website || null,
+      location: c.location || null,
+    })));
 
     // Fetch SA tags
     const { data: tagsData } = await (supabase.from("sa_tags" as any).select("id, name, color").order("name") as any);
