@@ -45,6 +45,7 @@ interface Client {
   phone: string | null;
   notes: string | null;
   client_type: string;
+  source?: string | null;
 }
 
 interface Trip {
