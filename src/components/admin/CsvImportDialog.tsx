@@ -248,7 +248,7 @@ const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMa
               Upload a CSV file with headers matching your data fields. The first row should contain column names.
             </p>
             <div
-              onClick={() => fileRef.current?.click()}
+              onClick={() => { isPickingFile.current = true; fileRef.current?.click(); }}
               className="border-2 border-dashed border-border rounded-sm p-8 flex flex-col items-center gap-3 cursor-pointer hover:border-accent/50 transition-colors"
             >
               <Upload className="w-8 h-8 text-muted-foreground" />
