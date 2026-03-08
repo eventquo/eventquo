@@ -72,14 +72,17 @@ const AdminTodos = () => {
   });
 
   const fetchData = async () => {
+    // Get org_id first
+    const { data: orgId } = await supabase.rpc("get_user_org_id");
     const [{ data: todoData }, { data: clientData }, { data: orgRoles }] = await Promise.all([
       supabase.from("todos" as any).select("*").order("created_at", { ascending: false }),
       supabase.from("clients").select("id, first_name, last_name").order("first_name"),
-      supabase.from("user_roles").select("user_id").in("role", ["admin", "staff"] as any[]),
+      orgId
+        ? supabase.from("user_roles").select("user_id").eq("org_id", orgId).in("role", ["admin", "staff"] as any[])
+        : Promise.resolve({ data: [] }),
     ]);
     setTodos((todoData as any[]) || []);
     setClients((clientData as ClientOption[]) || []);
-    // Fetch profiles only for org members
     const orgUserIds = [...new Set((orgRoles || []).map((r: any) => r.user_id))];
     if (orgUserIds.length > 0) {
       const { data: profileData } = await supabase.from("profiles").select("id, full_name, first_name, last_name").in("id", orgUserIds);
