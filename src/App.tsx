@@ -37,6 +37,7 @@ import AdminBilling from "./pages/admin/AdminBilling";
 import AdminSettings from "./pages/admin/AdminSettings";
 import AdminStaff from "./pages/admin/AdminStaff";
 import AdminStaffPreview from "./pages/admin/AdminStaffPreview";
+import AdminTodos from "./pages/admin/AdminTodos";
 import SuperAdminLayout from "./components/super-admin/SuperAdminLayout";
 import SuperAdminOverview from "./pages/super-admin/SuperAdminOverview";
 import SuperAdminPlanners from "./pages/super-admin/SuperAdminPlanners";
@@ -155,6 +156,7 @@ const App = () => (
                 <Route path="settings" element={<AdminSettings />} />
                 <Route path="staff" element={<AdminStaff />} />
                 <Route path="staff/preview" element={<AdminStaffPreview />} />
+                <Route path="todos" element={<AdminTodos />} />
               </Route>
 
               {/* Super Admin Platform */}

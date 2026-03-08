@@ -8,6 +8,7 @@ import OnboardingChecklist from "@/components/admin/OnboardingChecklist";
 import SystemMemoBanner from "@/components/admin/SystemMemoBanner";
 import { useCardPreferences } from "@/hooks/useCardPreferences";
 import CardVisibilityToggle from "@/components/admin/CardVisibilityToggle";
+import TodosWidget from "@/components/admin/TodosWidget";
 
 const DASHBOARD_CARDS = [
   { key: "stat_cards", label: "Stat Cards" },
@@ -17,6 +18,7 @@ const DASHBOARD_CARDS = [
   { key: "upcoming_events", label: "Upcoming Events" },
   { key: "recent_contacts", label: "Recent Contacts" },
   { key: "quick_links", label: "Quick Links" },
+  { key: "tasks", label: "Tasks" },
 ];
 
 interface MonthlyEarning { month: string; amount: number; }
@@ -164,6 +166,12 @@ const AdminDashboard = () => {
           </ResponsiveContainer>
         </div>
       </div>
+      )}
+
+      {isVisible("tasks") && (
+        <div className="mb-8">
+          <TodosWidget />
+        </div>
       )}
 
       <div className="grid lg:grid-cols-3 gap-4 mb-8">

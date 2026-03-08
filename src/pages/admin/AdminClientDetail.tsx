@@ -17,6 +17,7 @@ import ClientPayments from "@/components/admin/ClientPayments";
 import TagPicker from "@/components/admin/TagPicker";
 import { useCardPreferences } from "@/hooks/useCardPreferences";
 import CardVisibilityToggle from "@/components/admin/CardVisibilityToggle";
+import ContactTodos from "@/components/admin/ContactTodos";
 import RichTextEditor from "@/components/admin/RichTextEditor";
 import { EMAIL_TOKENS } from "@/components/admin/EmailTemplatesSettings";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -24,6 +25,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 const CLIENT_CARDS = [
   { key: "contact_info", label: "Contact Info" },
   { key: "notes", label: "Notes" },
+  { key: "tasks", label: "Tasks" },
   { key: "portal_access", label: "Portal Access" },
   { key: "stripe_card", label: "Stripe Card on File" },
   { key: "payments", label: "Payments" },
@@ -770,6 +772,13 @@ const AdminClientDetail = () => {
           );
         })()}
       </div>
+      )}
+
+      {/* Tasks Section */}
+      {isVisible("tasks") && clientId && (
+        <div className="bg-background border border-border rounded-sm p-6 mb-6">
+          <ContactTodos clientId={clientId} onTaskCompleted={fetchData} />
+        </div>
       )}
 
       {/* 2-column grid for remaining sections */}
