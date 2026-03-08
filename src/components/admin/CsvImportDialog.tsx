@@ -110,9 +110,13 @@ const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMa
     setStaticValues({});
     setUseStatic({});
     setRequiredFields({});
-    setResults({ success: 0, failed: 0 });
+    setResults({ success: 0, failed: 0, updated: 0 });
     setSelectedTagIds(new Set());
     setTagSearch("");
+    setDuplicateEmails([]);
+    setDuplicateAction("skip");
+    setPreparedRows([]);
+    setExistingByEmail({});
   };
 
   const handleFile = (e: React.ChangeEvent<HTMLInputElement>) => {
