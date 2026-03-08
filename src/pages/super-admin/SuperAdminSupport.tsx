@@ -552,7 +552,8 @@ const WebsiteChatTab = () => {
         (payload) => {
           setMessages((prev) => [...prev, payload.new as ChatMessage]);
           if ((payload.new as ChatMessage).sender_role === "client") {
-            supabase.from("chat_messages").update({ read: true }).eq("id", (payload.new as ChatMessage).id).then();
+            const now2 = new Date().toISOString();
+            supabase.from("chat_messages").update({ read: true, read_at: now2 } as any).eq("id", (payload.new as ChatMessage).id).then();
           }
         }
       )
