@@ -67,6 +67,12 @@ const STATIC_FILTER_FIELDS: FilterFieldConfig[] = [
     label: "Created Date",
     type: "date-range",
   },
+  {
+    key: "days_since_emailed",
+    label: "Days Since Emailed",
+    type: "text",
+    placeholder: "Show contacts not emailed in X days…",
+  },
 ];
 
 const AdminClients = () => {
