@@ -458,6 +458,9 @@ const SuperAdminLeads = () => {
     const phone = isClient ? activeLead.data.phone : null;
     const leadNotes = isClient ? activeLead.data.notes : null;
     const createdAt = activeLead.data.created_at;
+    const companyName = activeLead.data.company_name;
+    const websiteUrl = isClient ? (activeLead.data as ClientLead).website : (activeLead.data as Lead).website;
+    const locationStr = activeLead.data.location;
 
     return (
       <div>
