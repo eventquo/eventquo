@@ -73,7 +73,7 @@ const ResponsiveDialogHeader = ({ children, className, ...props }: React.HTMLAtt
   const isMobile = useIsMobile();
   if (isMobile) return <DrawerHeader className={className} {...props}>{children}</DrawerHeader>;
   return (
-    <SheetHeader className={cn("flex-row items-center justify-between pb-4 mb-2 border-b border-border space-y-0 gap-3", className)} {...props}>
+    <SheetHeader className={cn("flex-row items-center justify-between pb-4 mb-2 border-b border-border space-y-0 gap-3 -mx-6 px-6", className)} {...props}>
       <div className="flex items-center gap-2.5 min-w-0">
         {children}
       </div>
