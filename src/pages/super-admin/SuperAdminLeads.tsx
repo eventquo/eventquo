@@ -204,11 +204,11 @@ const SuperAdminLeads = () => {
     if (activeLead.type === "profile") {
       const { error } = await (supabase
         .from("profiles")
-        .update({ full_name: editForm.name.trim() || null, email: editForm.email.trim() || null, company_name: editForm.company_name.trim() || null, website: editForm.website.trim() || null, location: editForm.location.trim() || null } as any)
+        .update({ full_name: editForm.name.trim() || null, email: editForm.email.trim() || null, company_name: editForm.company_name.trim() || null, website: editForm.website.trim() || null, location: editForm.location.trim() || null, source: editForm.source.trim() || null } as any)
         .eq("id", activeLead.data.id) as any);
       if (error) { toast.error("Failed to update"); setSaving(false); return; }
       toast.success("Lead updated");
-      const updated = { ...activeLead.data, full_name: editForm.name.trim() || null, email: editForm.email.trim() || null, company_name: editForm.company_name.trim() || null, website: editForm.website.trim() || null, location: editForm.location.trim() || null };
+      const updated = { ...activeLead.data, full_name: editForm.name.trim() || null, email: editForm.email.trim() || null, company_name: editForm.company_name.trim() || null, website: editForm.website.trim() || null, location: editForm.location.trim() || null, source: editForm.source.trim() || null };
       setActiveLead({ type: "profile", data: updated });
     } else {
       const { error } = await (supabase
