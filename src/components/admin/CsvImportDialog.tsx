@@ -108,6 +108,7 @@ const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMa
   };
 
   const handleFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+    isPickingFile.current = false;
     const file = e.target.files?.[0];
     if (!file) return;
     const reader = new FileReader();
