@@ -320,17 +320,16 @@ const AdminClients = () => {
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-border bg-muted">
-                <th className="w-10 px-3 py-3"></th>
+                <th className="w-10 px-3 py-3 text-center">
+                  <button
+                    onClick={toggleSelectAll}
+                    className="text-[10px] font-sans font-semibold tracking-wider uppercase text-accent hover:text-accent/80 transition-colors whitespace-nowrap"
+                  >
+                    {allSelected ? "Deselect" : "Select All"}
+                  </button>
+                </th>
                 <th className="text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground">
-                  <div className="flex items-center gap-2">
-                    Name
-                    <button
-                      onClick={toggleSelectAll}
-                      className="text-[10px] font-sans font-semibold tracking-wider uppercase text-accent hover:text-accent/80 transition-colors"
-                    >
-                      {allSelected ? "Deselect All" : "Select All"}
-                    </button>
-                  </div>
+                  Name
                 </th>
                 <th className="text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground hidden md:table-cell">Type</th>
                 <th className="text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground hidden md:table-cell">Email</th>
