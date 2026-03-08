@@ -168,14 +168,14 @@ const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMa
   };
 
   const handleImport = async () => {
-    const requiredFields = fieldMappings.filter((f) => f.required);
-    for (const rf of requiredFields) {
+    const requiredFieldsList = fieldMappings.filter((f) => requiredFields[f.dbColumn]);
+    for (const rf of requiredFieldsList) {
       if (!mappings[rf.dbColumn] && !useStatic[rf.dbColumn]) {
-        toast.error(`"${rf.label}" is required — please map it to a column or type a value`);
+        toast.error(`"${rf.label}" is marked as required — please map it to a column or type a value`);
         return;
       }
       if (useStatic[rf.dbColumn] && !staticValues[rf.dbColumn]?.trim()) {
-        toast.error(`"${rf.label}" is required — please enter a value`);
+        toast.error(`"${rf.label}" is marked as required — please enter a value`);
         return;
       }
     }
