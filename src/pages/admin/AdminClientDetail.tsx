@@ -324,9 +324,14 @@ const AdminClientDetail = () => {
       fetchData();
     }
 
+    // Apply tag if selected
+    if (composeTagId && clientId) {
+      await applyTagToContacts(composeTagId, [clientId]);
+    }
+
     setComposeSending(false);
     setComposeMode(null);
-    toast.success(`${composeMode === "email" ? "Email" : "SMS"} opened & logged as note`);
+    toast.success(`${composeMode === "email" ? "Email" : "SMS"} opened & logged as note${composeTagId ? " + tag applied" : ""}`);
   };
 
   const applyTemplate = (tpl: MsgTemplate) => {
