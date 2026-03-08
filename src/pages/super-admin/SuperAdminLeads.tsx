@@ -276,7 +276,7 @@ const SuperAdminLeads = () => {
     if (error) { toast.error("Failed to create lead"); return; }
     toast.success("Lead created");
     setShowCreateLead(false);
-    setCreateForm({ first_name: "", last_name: "", email: "", phone: "", company_name: "", website: "", location: "", notes: "" });
+    setCreateForm({ first_name: "", last_name: "", email: "", phone: "", company_name: "", website: "", location: "", notes: "", source: "" });
     fetchLeads();
   };
 
