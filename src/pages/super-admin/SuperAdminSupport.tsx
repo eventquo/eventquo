@@ -514,7 +514,7 @@ const WebsiteChatTab = () => {
     setLoadingMsgs(true);
     const { data } = await supabase
       .from("chat_messages")
-      .select("id, content, sender_role, created_at, read")
+      .select("id, content, sender_role, created_at, read, read_at")
       .eq("client_id", clientId)
       .order("created_at", { ascending: true });
     setMessages(data || []);
