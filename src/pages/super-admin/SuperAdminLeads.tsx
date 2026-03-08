@@ -99,6 +99,9 @@ const SuperAdminLeads = () => {
   interface MsgTemplate { id: string; name: string; body: string; }
   const [msgTemplates, setMsgTemplates] = useState<MsgTemplate[]>([]);
   const [showTemplates, setShowTemplates] = useState(false);
+  const [showSaveTemplate, setShowSaveTemplate] = useState(false);
+  const [saveTemplateName, setSaveTemplateName] = useState("");
+  const [savingTemplate, setSavingTemplate] = useState(false);
 
   const fetchLeads = async () => {
     const [profilesRes, rolesRes, clientsRes] = await Promise.all([
