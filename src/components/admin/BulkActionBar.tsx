@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Mail, Tag, Download, X, CheckSquare, Trash2 } from "lucide-react";
+import { Mail, Tag, Download, X, CheckSquare, Trash2, Eye } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Input } from "@/components/ui/input";
@@ -32,6 +32,8 @@ interface BulkActionBarProps {
   onEmailSent?: () => void;
   /** Callback to delete all selected records */
   onDeleteSelected?: () => void;
+  /** Callback to mark all selected records as read */
+  onMarkAsRead?: () => void;
 }
 
 const BulkActionBar = ({
@@ -50,6 +52,7 @@ const BulkActionBar = ({
   userId,
   onEmailSent,
   onDeleteSelected,
+  onMarkAsRead,
 }: BulkActionBarProps) => {
   const [tagSearch, setTagSearch] = useState("");
   const [tagOpen, setTagOpen] = useState(false);
@@ -173,6 +176,12 @@ const BulkActionBar = ({
           <Button size="sm" variant="outline" className="gap-1.5 text-xs" onClick={handleExportCsv}>
             <Download className="w-3.5 h-3.5" /> Export CSV
           </Button>
+
+          {onMarkAsRead && (
+            <Button size="sm" variant="outline" className="gap-1.5 text-xs" onClick={onMarkAsRead}>
+              <Eye className="w-3.5 h-3.5" /> Mark Read
+            </Button>
+          )}
 
           {onDeleteSelected && (
             <Button size="sm" variant="outline" className="gap-1.5 text-xs text-destructive hover:text-destructive hover:bg-destructive/10" onClick={onDeleteSelected}>

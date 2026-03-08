@@ -149,6 +149,16 @@ const AdminClients = () => {
     fetchClients();
   };
 
+  const bulkMarkAsRead = async () => {
+    const ids = Array.from(selectedIds);
+    for (let i = 0; i < ids.length; i += 50) {
+      await supabase.from("clients").update({ is_read: true }).in("id", ids.slice(i, i + 50));
+    }
+    setSelectedIds(new Set());
+    toast.success(`Marked ${ids.length} contacts as read`);
+    fetchClients();
+  };
+
   const activeFilterCount = Object.values(filters).filter(v => v !== "" && v !== undefined && v !== null && !(Array.isArray(v) && v.length === 0)).length;
 
   const filtered = clients.filter((c) => {
@@ -387,6 +397,7 @@ const AdminClients = () => {
         userId={user?.id || ""}
         onEmailSent={fetchClients}
         onDeleteSelected={bulkDelete}
+        onMarkAsRead={bulkMarkAsRead}
       />
 
       <AddClientDialog open={showAdd} onOpenChange={setShowAdd} onCreated={fetchClients} />
