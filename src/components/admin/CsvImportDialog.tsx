@@ -214,13 +214,64 @@ const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMa
     });
 
     const validRows = rows.filter((r) => requiredFieldsList.every((rf) => r[rf.dbColumn]));
-    failed += rows.length - validRows.length;
+    setPreparedRows(validRows);
+
+    // Check for duplicates by email
+    const emailsInCsv = validRows.map((r) => (r.email as string)?.toLowerCase()).filter(Boolean);
+    if (emailsInCsv.length > 0) {
+      // Fetch existing emails from the table
+      const { data: existing } = await (supabase.from(table) as any)
+        .select("id, email")
+        .in("email", emailsInCsv);
+      const existingMap: Record<string, string> = {};
+      ((existing as any[]) || []).forEach((e: any) => {
+        if (e.email) existingMap[e.email.toLowerCase()] = e.id;
+      });
+      const dupes = emailsInCsv.filter((e) => existingMap[e]);
+      const uniqueDupes = [...new Set(dupes)];
+      if (uniqueDupes.length > 0) {
+        setExistingByEmail(existingMap);
+        setDuplicateEmails(uniqueDupes);
+        setStep("duplicates");
+        return;
+      }
+    }
+
+    // No duplicates — proceed directly
+    await proceedImport(validRows, {});
+  };
+
+  const proceedImport = async (
+    validRows: Record<string, any>[],
+    existingMap: Record<string, string>,
+    action: "skip" | "update" = "skip"
+  ) => {
+    setStep("importing");
+    let success = 0;
+    let failed = 0;
+    let updated = 0;
+
+    const newRows: Record<string, any>[] = [];
+    const updateRows: { id: string; data: Record<string, any> }[] = [];
+
+    for (const row of validRows) {
+      const email = (row.email as string)?.toLowerCase();
+      const existingId = email ? existingMap[email] : undefined;
+      if (existingId) {
+        if (action === "update") {
+          updateRows.push({ id: existingId, data: row });
+        }
+        // skip: do nothing
+      } else {
+        newRows.push(row);
+      }
+    }
 
     const insertedIds: string[] = [];
 
-    // Batch insert in chunks of 50
-    for (let i = 0; i < validRows.length; i += 50) {
-      const chunk = validRows.slice(i, i + 50);
+    // Batch insert new rows in chunks of 50
+    for (let i = 0; i < newRows.length; i += 50) {
+      const chunk = newRows.slice(i, i + 50);
       const { data, error } = await (supabase.from(table) as any).insert(chunk as any).select("id");
       if (error) {
         failed += chunk.length;
@@ -230,7 +281,18 @@ const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMa
       }
     }
 
-    // Apply selected tags to all imported records
+    // Update duplicates
+    for (const upd of updateRows) {
+      const { error } = await (supabase.from(table) as any).update(upd.data).eq("id", upd.id);
+      if (error) {
+        failed++;
+      } else {
+        updated++;
+        insertedIds.push(upd.id); // so tags get applied
+      }
+    }
+
+    // Apply selected tags to all imported/updated records
     if (tagConfig && selectedTagIds.size > 0 && insertedIds.length > 0) {
       const tagRows = insertedIds.flatMap((entityId) =>
         Array.from(selectedTagIds).map((tagId) => ({
@@ -238,7 +300,6 @@ const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMa
           tag_id: tagId,
         }))
       );
-      // Insert in chunks of 200
       for (let i = 0; i < tagRows.length; i += 200) {
         const { error: tagError } = await (supabase.from(tagConfig.junctionTable as any) as any).insert(tagRows.slice(i, i + 200));
         if (tagError) {
@@ -248,7 +309,7 @@ const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMa
       }
     }
 
-    setResults({ success, failed });
+    setResults({ success, failed, updated });
     setStep("done");
   };
 
