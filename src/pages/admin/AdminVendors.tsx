@@ -179,7 +179,7 @@ const AdminVendors = () => {
               </span>
             )}
           </Button>
-          <Button onClick={() => setShowImport(true)} size="sm" variant="outline" className="gap-2">
+          <Button onClick={() => setShowImport(true)} size="sm" variant="outline" className="hidden sm:inline-flex gap-2">
             <Upload className="w-4 h-4" /> Import CSV
           </Button>
           <Button onClick={() => { resetForm(); setShowAdd(true); }} size="sm" className="gap-2">
