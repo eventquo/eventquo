@@ -255,8 +255,29 @@ const SuperAdminLeads = () => {
     setActiveLead(null);
     fetchLeads();
   };
+  const createLead = async () => {
+    if (!createForm.first_name.trim() || !createForm.last_name.trim()) { toast.error("First and last name are required"); return; }
+    setCreating(true);
+    const { error } = await (supabase.from("clients").insert({
+      first_name: createForm.first_name.trim(),
+      last_name: createForm.last_name.trim(),
+      email: createForm.email.trim() || null,
+      phone: createForm.phone.trim() || null,
+      company_name: createForm.company_name.trim() || null,
+      website: createForm.website.trim() || null,
+      location: createForm.location.trim() || null,
+      notes: createForm.notes.trim() || null,
+      client_type: "lead",
+    } as any) as any);
+    setCreating(false);
+    if (error) { toast.error("Failed to create lead"); return; }
+    toast.success("Lead created");
+    setShowCreateLead(false);
+    setCreateForm({ first_name: "", last_name: "", email: "", phone: "", company_name: "", website: "", location: "", notes: "" });
+    fetchLeads();
+  };
 
-  const addNote = async () => {
+
     if (!noteForm.content.trim() || !activeLead || activeLead.type !== "client" || !user) return;
     setPostingNote(true);
     const { error } = await supabase.from("client_comments").insert({
