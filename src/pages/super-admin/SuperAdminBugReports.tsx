@@ -112,7 +112,9 @@ const SuperAdminBugReports = () => {
   const filtered = useMemo(() => {
     return reports.filter((r) => {
       if (filterType !== "all" && r.type !== filterType) return false;
-      if (filterStatus !== "all" && r.status !== filterStatus) return false;
+      if (filterStatus === "active" && HIDDEN_STATUSES.has(r.status)) return false;
+      else if (filterStatus !== "all" && filterStatus !== "active" && r.status !== filterStatus) return false;
+      if (filterPriority !== "all" && r.priority !== filterPriority) return false;
       if (search) {
         const q = search.toLowerCase();
         return (
@@ -124,7 +126,7 @@ const SuperAdminBugReports = () => {
       }
       return true;
     });
-  }, [reports, filterType, filterStatus, search]);
+  }, [reports, filterType, filterStatus, filterPriority, search]);
 
   const topSubmitters = useMemo(() => {
     const counts: Record<string, { name: string; email: string; bugs: number; features: number }> = {};
