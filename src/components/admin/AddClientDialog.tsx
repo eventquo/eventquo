@@ -22,7 +22,7 @@ interface Props {
 }
 
 const AddClientDialog = ({ open, onOpenChange, onCreated }: Props) => {
-  const [form, setForm] = useState({ first_name: "", last_name: "", email: "", phone: "", client_type: "lead" });
+  const [form, setForm] = useState({ first_name: "", last_name: "", email: "", phone: "", client_type: "lead", source: "" });
   const [saving, setSaving] = useState(false);
   const { canAddContact, contactCount, contactLimit, isUnlimited, loading: limitsLoading } = usePlanLimits();
 
@@ -30,15 +30,16 @@ const AddClientDialog = ({ open, onOpenChange, onCreated }: Props) => {
     e.preventDefault();
     if (!canAddContact) return;
     setSaving(true);
-    await supabase.from("clients").insert({
+    await (supabase.from("clients").insert({
       first_name: form.first_name.trim(),
       last_name: form.last_name.trim(),
       email: form.email.trim() || null,
       phone: form.phone.trim() || null,
       client_type: form.client_type as any,
-    });
+      source: form.source.trim() || null,
+    } as any) as any);
     setSaving(false);
-    setForm({ first_name: "", last_name: "", email: "", phone: "", client_type: "lead" });
+    setForm({ first_name: "", last_name: "", email: "", phone: "", client_type: "lead", source: "" });
     onOpenChange(false);
     onCreated();
   };
@@ -83,6 +84,7 @@ const AddClientDialog = ({ open, onOpenChange, onCreated }: Props) => {
                 ))}
               </SelectContent>
             </Select>
+            <Input placeholder="Source (e.g. Referral, Google, Instagram)" value={form.source} onChange={(e) => setForm({ ...form, source: e.target.value })} />
             {!isUnlimited && (
               <p className="text-xs text-muted-foreground">
                 {contactCount}/{contactLimit} contacts used

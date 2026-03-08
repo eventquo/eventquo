@@ -602,6 +602,7 @@ export type Database = {
           org_id: string | null
           phone: string | null
           portal_invite_sent_at: string | null
+          source: string | null
           stripe_customer_id: string | null
           updated_at: string
           user_id: string | null
@@ -624,6 +625,7 @@ export type Database = {
           org_id?: string | null
           phone?: string | null
           portal_invite_sent_at?: string | null
+          source?: string | null
           stripe_customer_id?: string | null
           updated_at?: string
           user_id?: string | null
@@ -646,6 +648,7 @@ export type Database = {
           org_id?: string | null
           phone?: string | null
           portal_invite_sent_at?: string | null
+          source?: string | null
           stripe_customer_id?: string | null
           updated_at?: string
           user_id?: string | null
@@ -1495,6 +1498,7 @@ export type Database = {
           last_name: string | null
           location: string | null
           phone: string | null
+          source: string | null
           updated_at: string
           website: string | null
         }
@@ -1510,6 +1514,7 @@ export type Database = {
           last_name?: string | null
           location?: string | null
           phone?: string | null
+          source?: string | null
           updated_at?: string
           website?: string | null
         }
@@ -1525,6 +1530,7 @@ export type Database = {
           last_name?: string | null
           location?: string | null
           phone?: string | null
+          source?: string | null
           updated_at?: string
           website?: string | null
         }

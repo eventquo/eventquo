@@ -45,6 +45,7 @@ interface Client {
   phone: string | null;
   notes: string | null;
   client_type: string;
+  source?: string | null;
 }
 
 interface Trip {
@@ -84,7 +85,7 @@ const AdminClientDetail = () => {
   const [showAddTrip, setShowAddTrip] = useState(false);
   const [showCompleted, setShowCompleted] = useState(false);
   const [showEdit, setShowEdit] = useState(false);
-  const [editForm, setEditForm] = useState({ first_name: "", last_name: "", email: "", phone: "", notes: "", client_type: "lead" });
+  const [editForm, setEditForm] = useState({ first_name: "", last_name: "", email: "", phone: "", notes: "", client_type: "lead", source: "" });
   const [saving, setSaving] = useState(false);
   const { hiddenCards, toggleCard, isVisible } = useCardPreferences("client_detail", CLIENT_CARDS);
   const [notes, setNotes] = useState<ClientNote[]>([]);
@@ -214,6 +215,7 @@ const AdminClientDetail = () => {
       phone: client.phone || "",
       notes: client.notes || "",
       client_type: client.client_type || "lead",
+      source: (client as any).source || "",
     });
     setShowEdit(true);
   };
@@ -222,14 +224,15 @@ const AdminClientDetail = () => {
     e.preventDefault();
     if (!clientId) return;
     setSaving(true);
-    const { error } = await supabase.from("clients").update({
+    const { error } = await (supabase.from("clients").update({
       first_name: editForm.first_name.trim(),
       last_name: editForm.last_name.trim(),
       email: editForm.email.trim() || null,
       phone: editForm.phone.trim() || null,
       notes: editForm.notes.trim() || null,
       client_type: editForm.client_type as any,
-    }).eq("id", clientId);
+      source: editForm.source.trim() || null,
+    } as any).eq("id", clientId) as any);
     setSaving(false);
     if (error) {
       toast.error("Failed to update contact");
@@ -379,6 +382,7 @@ const AdminClientDetail = () => {
             <div className="text-sm text-muted-foreground font-sans space-y-0.5">
               {client.email && <p>{client.email}</p>}
               {client.phone && <p>{formatPhone(client.phone)}</p>}
+              {(client as any).source && <p className="mt-1">Source: {(client as any).source}</p>}
               {client.notes && <p className="mt-2 italic">{client.notes}</p>}
             </div>
             <div className="mt-3">
@@ -971,6 +975,7 @@ const AdminClientDetail = () => {
                 ))}
               </SelectContent>
             </Select>
+            <Input placeholder="Source (e.g. Referral, Google, Instagram)" value={editForm.source} onChange={(e) => setEditForm({ ...editForm, source: e.target.value })} />
             <Textarea placeholder="Notes" value={editForm.notes} onChange={(e) => setEditForm({ ...editForm, notes: e.target.value })} rows={3} />
             <Button type="submit" disabled={saving} className="w-full">
               {saving && <Loader2 className="w-4 h-4 animate-spin mr-2" />} Save Changes

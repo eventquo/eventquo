@@ -27,6 +27,7 @@ interface Lead {
   company_name?: string | null;
   website?: string | null;
   location?: string | null;
+  source?: string | null;
 }
 
 interface ClientLead {
@@ -40,6 +41,7 @@ interface ClientLead {
   company_name?: string | null;
   website?: string | null;
   location?: string | null;
+  source?: string | null;
 }
 
 type ActiveLead =
@@ -82,7 +84,7 @@ const SuperAdminLeads = () => {
   const [showImport, setShowImport] = useState(false);
   // Edit state
   const [editing, setEditing] = useState(false);
-  const [editForm, setEditForm] = useState({ name: "", email: "", first_name: "", last_name: "", phone: "", notes: "", company_name: "", website: "", location: "" });
+  const [editForm, setEditForm] = useState({ name: "", email: "", first_name: "", last_name: "", phone: "", notes: "", company_name: "", website: "", location: "", source: "" });
   const [saving, setSaving] = useState(false);
 
   // Notes state (for client leads)
@@ -94,7 +96,7 @@ const SuperAdminLeads = () => {
 
   // Create lead state
   const [showCreateLead, setShowCreateLead] = useState(false);
-  const [createForm, setCreateForm] = useState({ first_name: "", last_name: "", email: "", phone: "", company_name: "", website: "", location: "", notes: "" });
+  const [createForm, setCreateForm] = useState({ first_name: "", last_name: "", email: "", phone: "", company_name: "", website: "", location: "", notes: "", source: "" });
   const [creating, setCreating] = useState(false);
 
   // Compose dialog state
@@ -116,9 +118,9 @@ const SuperAdminLeads = () => {
 
   const fetchLeads = async () => {
     const [profilesRes, rolesRes, clientsRes] = await Promise.all([
-      supabase.from("profiles").select("id, full_name, email, created_at, company_name, website, location" as any).order("created_at", { ascending: false }),
+      supabase.from("profiles").select("id, full_name, email, created_at, company_name, website, location, source" as any).order("created_at", { ascending: false }),
       supabase.from("user_roles").select("user_id").eq("role", "admin"),
-      supabase.from("clients").select("id, first_name, last_name, email, phone, notes, created_at, company_name, website, location" as any).eq("client_type", "lead").order("created_at", { ascending: false }),
+      supabase.from("clients").select("id, first_name, last_name, email, phone, notes, created_at, company_name, website, location, source" as any).eq("client_type", "lead").order("created_at", { ascending: false }),
     ]);
 
     const adminUserIds = new Set((rolesRes.data || []).map((r) => r.user_id));
@@ -134,6 +136,7 @@ const SuperAdminLeads = () => {
         company_name: p.company_name || null,
         website: p.website || null,
         location: p.location || null,
+        source: p.source || null,
       }))
     );
     setClientLeads((clientsRes.data || []).map((c: any) => ({
@@ -141,6 +144,7 @@ const SuperAdminLeads = () => {
       company_name: c.company_name || null,
       website: c.website || null,
       location: c.location || null,
+      source: c.source || null,
     })));
 
     // Fetch SA tags
@@ -178,7 +182,7 @@ const SuperAdminLeads = () => {
   const startEdit = () => {
     if (!activeLead) return;
     if (activeLead.type === "profile") {
-      setEditForm({ name: activeLead.data.full_name || "", email: activeLead.data.email || "", first_name: "", last_name: "", phone: "", notes: "", company_name: activeLead.data.company_name || "", website: activeLead.data.website || "", location: activeLead.data.location || "" });
+      setEditForm({ name: activeLead.data.full_name || "", email: activeLead.data.email || "", first_name: "", last_name: "", phone: "", notes: "", company_name: activeLead.data.company_name || "", website: activeLead.data.website || "", location: activeLead.data.location || "", source: activeLead.data.source || "" });
     } else {
       setEditForm({
         name: "",
@@ -190,6 +194,7 @@ const SuperAdminLeads = () => {
         company_name: activeLead.data.company_name || "",
         website: activeLead.data.website || "",
         location: activeLead.data.location || "",
+        source: activeLead.data.source || "",
       });
     }
     setEditing(true);
@@ -201,11 +206,11 @@ const SuperAdminLeads = () => {
     if (activeLead.type === "profile") {
       const { error } = await (supabase
         .from("profiles")
-        .update({ full_name: editForm.name.trim() || null, email: editForm.email.trim() || null, company_name: editForm.company_name.trim() || null, website: editForm.website.trim() || null, location: editForm.location.trim() || null } as any)
+        .update({ full_name: editForm.name.trim() || null, email: editForm.email.trim() || null, company_name: editForm.company_name.trim() || null, website: editForm.website.trim() || null, location: editForm.location.trim() || null, source: editForm.source.trim() || null } as any)
         .eq("id", activeLead.data.id) as any);
       if (error) { toast.error("Failed to update"); setSaving(false); return; }
       toast.success("Lead updated");
-      const updated = { ...activeLead.data, full_name: editForm.name.trim() || null, email: editForm.email.trim() || null, company_name: editForm.company_name.trim() || null, website: editForm.website.trim() || null, location: editForm.location.trim() || null };
+      const updated = { ...activeLead.data, full_name: editForm.name.trim() || null, email: editForm.email.trim() || null, company_name: editForm.company_name.trim() || null, website: editForm.website.trim() || null, location: editForm.location.trim() || null, source: editForm.source.trim() || null };
       setActiveLead({ type: "profile", data: updated });
     } else {
       const { error } = await (supabase
@@ -219,6 +224,7 @@ const SuperAdminLeads = () => {
           company_name: editForm.company_name.trim() || null,
           website: editForm.website.trim() || null,
           location: editForm.location.trim() || null,
+          source: editForm.source.trim() || null,
         } as any)
         .eq("id", activeLead.data.id) as any);
       if (error) { toast.error("Failed to update"); setSaving(false); return; }
@@ -233,6 +239,7 @@ const SuperAdminLeads = () => {
         company_name: editForm.company_name.trim() || null,
         website: editForm.website.trim() || null,
         location: editForm.location.trim() || null,
+        source: editForm.source.trim() || null,
       };
       setActiveLead({ type: "client", data: updated });
     }
@@ -266,6 +273,7 @@ const SuperAdminLeads = () => {
       company_name: createForm.company_name.trim() || null,
       website: createForm.website.trim() || null,
       location: createForm.location.trim() || null,
+      source: createForm.source.trim() || null,
       notes: createForm.notes.trim() || null,
       client_type: "lead",
     } as any) as any);
@@ -273,7 +281,7 @@ const SuperAdminLeads = () => {
     if (error) { toast.error("Failed to create lead"); return; }
     toast.success("Lead created");
     setShowCreateLead(false);
-    setCreateForm({ first_name: "", last_name: "", email: "", phone: "", company_name: "", website: "", location: "", notes: "" });
+    setCreateForm({ first_name: "", last_name: "", email: "", phone: "", company_name: "", website: "", location: "", notes: "", source: "" });
     fetchLeads();
   };
 
@@ -461,6 +469,7 @@ const SuperAdminLeads = () => {
     const companyName = activeLead.data.company_name;
     const websiteUrl = isClient ? (activeLead.data as ClientLead).website : (activeLead.data as Lead).website;
     const locationStr = activeLead.data.location;
+    const sourceStr = activeLead.data.source;
 
     return (
       <div>
@@ -507,6 +516,7 @@ const SuperAdminLeads = () => {
                     <input value={editForm.company_name} onChange={(e) => setEditForm({ ...editForm, company_name: e.target.value })} placeholder="Company" className="bg-[hsl(220,15%,12%)] border border-[hsl(220,15%,25%)] rounded-lg px-3 py-2 text-[hsl(220,10%,60%)] text-sm w-full focus:outline-none focus:border-[hsl(210,100%,55%)]" />
                     <input value={editForm.website} onChange={(e) => setEditForm({ ...editForm, website: e.target.value })} placeholder="Website" className="bg-[hsl(220,15%,12%)] border border-[hsl(220,15%,25%)] rounded-lg px-3 py-2 text-[hsl(220,10%,60%)] text-sm w-full focus:outline-none focus:border-[hsl(210,100%,55%)]" />
                     <input value={editForm.location} onChange={(e) => setEditForm({ ...editForm, location: e.target.value })} placeholder="Location" className="bg-[hsl(220,15%,12%)] border border-[hsl(220,15%,25%)] rounded-lg px-3 py-2 text-[hsl(220,10%,60%)] text-sm w-full focus:outline-none focus:border-[hsl(210,100%,55%)]" />
+                    <input value={editForm.source} onChange={(e) => setEditForm({ ...editForm, source: e.target.value })} placeholder="Source (e.g. Referral, Google, Instagram)" className="bg-[hsl(220,15%,12%)] border border-[hsl(220,15%,25%)] rounded-lg px-3 py-2 text-[hsl(220,10%,60%)] text-sm w-full focus:outline-none focus:border-[hsl(210,100%,55%)]" />
                     {isClient && (
                       <>
                         <input value={editForm.phone} onChange={(e) => setEditForm({ ...editForm, phone: e.target.value })} placeholder="Phone" className="bg-[hsl(220,15%,12%)] border border-[hsl(220,15%,25%)] rounded-lg px-3 py-2 text-[hsl(220,10%,60%)] text-sm w-full focus:outline-none focus:border-[hsl(210,100%,55%)]" />
@@ -529,6 +539,7 @@ const SuperAdminLeads = () => {
                       {companyName && <p className="text-[hsl(220,10%,60%)]">🏢 {companyName}</p>}
                       {websiteUrl && <p className="text-[hsl(220,10%,60%)]">🌐 {websiteUrl}</p>}
                       {locationStr && <p className="text-[hsl(220,10%,60%)]">📍 {locationStr}</p>}
+                      {sourceStr && <p className="text-[hsl(220,10%,60%)]">📣 Source: {sourceStr}</p>}
                       {leadNotes && <p className="text-[hsl(220,10%,50%)] italic mt-2">{leadNotes}</p>}
                     </div>
                     <p className="text-xs text-[hsl(220,10%,40%)] mt-2 flex items-center gap-1.5">
@@ -1173,6 +1184,7 @@ const SuperAdminLeads = () => {
           { dbColumn: "last_name", label: "Last Name", required: true },
           { dbColumn: "email", label: "Email" },
           { dbColumn: "phone", label: "Phone" },
+          { dbColumn: "source", label: "Source" },
           { dbColumn: "notes", label: "Notes" },
         ]}
         tagConfig={{
@@ -1204,6 +1216,7 @@ const SuperAdminLeads = () => {
             <Input placeholder="Company" value={createForm.company_name} onChange={(e) => setCreateForm({ ...createForm, company_name: e.target.value })} />
             <Input placeholder="Website" value={createForm.website} onChange={(e) => setCreateForm({ ...createForm, website: e.target.value })} />
             <Input placeholder="Location" value={createForm.location} onChange={(e) => setCreateForm({ ...createForm, location: e.target.value })} />
+            <Input placeholder="Source (e.g. Referral, Google, Instagram)" value={createForm.source} onChange={(e) => setCreateForm({ ...createForm, source: e.target.value })} />
             <Textarea placeholder="Notes" value={createForm.notes} onChange={(e) => setCreateForm({ ...createForm, notes: e.target.value })} rows={3} />
             <div className="flex gap-3 justify-end pt-2">
               <Button variant="outline" size="sm" onClick={() => setShowCreateLead(false)}>Cancel</Button>
