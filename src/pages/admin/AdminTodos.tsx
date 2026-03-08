@@ -3,15 +3,11 @@ import { Link, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ResponsiveDialog as Dialog, ResponsiveDialogContent as DialogContent, ResponsiveDialogHeader as DialogHeader, ResponsiveDialogTitle as DialogTitle } from "@/components/ui/responsive-dialog";
-import { Calendar } from "@/components/ui/calendar";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Plus, Loader2, CalendarIcon, CheckCircle2, Circle, Clock, XCircle, AlertTriangle, Filter } from "lucide-react";
+import { Card, CardContent } from "@/components/ui/card";
+import { Plus, CheckCircle2, Circle, Clock, XCircle, AlertTriangle, Filter, ListTodo, CalendarCheck, CalendarClock, Inbox } from "lucide-react";
 import { toast } from "sonner";
-import { format } from "date-fns";
+import { format, isToday, isTomorrow, isThisWeek, isPast, startOfDay } from "date-fns";
 import { cn } from "@/lib/utils";
 
 interface Todo {
@@ -43,7 +39,7 @@ interface StaffOption {
 
 const PRIORITIES = [
   { value: "low", label: "Low", color: "text-muted-foreground" },
-  { value: "medium", label: "Medium", color: "text-accent" },
+  { value: "medium", label: "Medium", color: "text-primary" },
   { value: "high", label: "High", color: "text-orange-500" },
   { value: "urgent", label: "Urgent", color: "text-destructive" },
 ];
@@ -62,18 +58,9 @@ const AdminTodos = () => {
   const [clients, setClients] = useState<ClientOption[]>([]);
   const [staffMembers, setStaffMembers] = useState<StaffOption[]>([]);
   const [loading, setLoading] = useState(true);
-  const [showAdd, setShowAdd] = useState(false);
-  const [editTodo, setEditTodo] = useState<Todo | null>(null);
-  const [saving, setSaving] = useState(false);
   const [filterStatus, setFilterStatus] = useState<string>("active");
 
-  const [form, setForm] = useState({
-    title: "", description: "", priority: "medium", status: "open",
-    due_date: null as Date | null, assigned_to: "", client_id: "", completion_notes: "",
-  });
-
   const fetchData = async () => {
-    // Get org_id first
     const { data: orgId } = await supabase.rpc("get_user_org_id");
     const [{ data: todoData }, { data: clientData }, { data: orgRoles }] = await Promise.all([
       supabase.from("todos" as any).select("*").order("created_at", { ascending: false }),
@@ -98,73 +85,25 @@ const AdminTodos = () => {
 
   useEffect(() => { fetchData(); }, []);
 
-  const resetForm = () => setForm({
-    title: "", description: "", priority: "medium", status: "open",
-    due_date: null, assigned_to: "", client_id: "", completion_notes: "",
-  });
-
-  const openEdit = (todo: Todo) => {
-    setEditTodo(todo);
-    setForm({
-      title: todo.title,
-      description: todo.description || "",
-      priority: todo.priority,
-      status: todo.status,
-      due_date: todo.due_date ? new Date(todo.due_date + "T00:00:00") : null,
-      assigned_to: todo.assigned_to || "",
-      client_id: todo.client_id || "",
-      completion_notes: todo.completion_notes || "",
-    });
-    setShowAdd(true);
-  };
-
-  const handleSave = async () => {
-    if (!form.title.trim()) { toast.error("Title is required"); return; }
-    setSaving(true);
-
+  const handleToggleComplete = async (e: React.MouseEvent, todo: Todo) => {
+    e.stopPropagation();
+    const newStatus = todo.status === "done" ? "open" : "done";
     const payload: any = {
-      title: form.title.trim(),
-      description: form.description.trim() || null,
-      priority: form.priority,
-      status: form.status,
-      due_date: form.due_date ? format(form.due_date, "yyyy-MM-dd") : null,
-      assigned_to: form.assigned_to || null,
-      client_id: form.client_id || null,
-      completion_notes: form.completion_notes.trim() || null,
-      completed_at: form.status === "done" ? new Date().toISOString() : null,
+      status: newStatus,
+      completed_at: newStatus === "done" ? new Date().toISOString() : null,
     };
-
-    if (editTodo) {
-      const { error } = await (supabase.from("todos" as any) as any).update(payload).eq("id", editTodo.id);
-      if (error) { toast.error("Failed to update"); setSaving(false); return; }
-
-      // If marked as done and has a linked contact, log a note
-      if (form.status === "done" && editTodo.status !== "done" && form.client_id && user) {
-        await supabase.from("client_comments").insert({
-          client_id: form.client_id,
-          user_id: user.id,
-          comm_type: "other" as any,
-          subject: `Task Completed: ${form.title}`,
-          content: form.completion_notes.trim() || `Task "${form.title}" was completed.`,
-        } as any);
-      }
-      toast.success("Task updated");
-    } else {
-      payload.created_by = user?.id;
-      payload.org_id = null; // Will be set by trigger
-      // Get org_id
-      const { data: roleData } = await supabase.from("user_roles").select("org_id").eq("user_id", user!.id).eq("role", "admin" as any).limit(1);
-      if (roleData && roleData.length > 0) payload.org_id = roleData[0].org_id;
-      
-      const { error } = await (supabase.from("todos" as any) as any).insert(payload);
-      if (error) { toast.error("Failed to create task"); setSaving(false); return; }
-      toast.success("Task created");
+    const { error } = await (supabase.from("todos" as any) as any).update(payload).eq("id", todo.id);
+    if (error) { toast.error("Failed to update"); return; }
+    
+    if (newStatus === "done" && todo.client_id && user) {
+      await supabase.from("client_comments").insert({
+        client_id: todo.client_id,
+        user_id: user.id,
+        comm_type: "other" as any,
+        subject: `Task Completed: ${todo.title}`,
+        content: `Task "${todo.title}" was completed.`,
+      } as any);
     }
-
-    setSaving(false);
-    setShowAdd(false);
-    setEditTodo(null);
-    resetForm();
     fetchData();
   };
 
@@ -188,12 +127,57 @@ const AdminTodos = () => {
   const priorityColor = (p: string) => PRIORITIES.find(pr => pr.value === p)?.color || "";
   const statusInfo = (s: string) => STATUSES.find(st => st.value === s) || STATUSES[0];
 
+  // Stats
+  const activeTodos = todos.filter(t => t.status === "open" || t.status === "in_progress");
+  const overdueTodos = activeTodos.filter(t => t.due_date && isPast(new Date(t.due_date + "T23:59:59")));
+  const dueTodayTodos = activeTodos.filter(t => t.due_date && isToday(new Date(t.due_date + "T00:00:00")));
+  const completedTodos = todos.filter(t => t.status === "done");
+
+  // Grouping
+  const groupTodos = (list: Todo[]) => {
+    const overdue: Todo[] = [];
+    const today: Todo[] = [];
+    const tomorrow: Todo[] = [];
+    const thisWeek: Todo[] = [];
+    const later: Todo[] = [];
+    const noDue: Todo[] = [];
+
+    for (const t of list) {
+      if (!t.due_date) { noDue.push(t); continue; }
+      const d = new Date(t.due_date + "T00:00:00");
+      const isActive = t.status !== "done" && t.status !== "cancelled";
+      if (isActive && isPast(new Date(t.due_date + "T23:59:59")) && !isToday(d)) { overdue.push(t); }
+      else if (isToday(d)) { today.push(t); }
+      else if (isTomorrow(d)) { tomorrow.push(t); }
+      else if (isThisWeek(d, { weekStartsOn: 1 })) { thisWeek.push(t); }
+      else { later.push(t); }
+    }
+
+    return [
+      { label: "Overdue", items: overdue, color: "text-destructive" },
+      { label: "Due Today", items: today, color: "text-foreground" },
+      { label: "Tomorrow", items: tomorrow, color: "text-foreground" },
+      { label: "This Week", items: thisWeek, color: "text-foreground" },
+      { label: "Later", items: later, color: "text-muted-foreground" },
+      { label: "No Due Date", items: noDue, color: "text-muted-foreground" },
+    ].filter(g => g.items.length > 0);
+  };
+
+  const groups = groupTodos(filtered);
+
+  const statCards = [
+    { label: "Active", value: activeTodos.length, icon: ListTodo, onClick: () => setFilterStatus("active") },
+    { label: "Due Today", value: dueTodayTodos.length, icon: CalendarCheck, onClick: () => setFilterStatus("active") },
+    { label: "Overdue", value: overdueTodos.length, icon: AlertTriangle, onClick: () => setFilterStatus("active"), accent: overdueTodos.length > 0 },
+    { label: "Completed", value: completedTodos.length, icon: CheckCircle2, onClick: () => setFilterStatus("done") },
+  ];
+
   if (loading) return <p className="text-muted-foreground text-sm">Loading…</p>;
 
   return (
     <div>
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
-        <h1 className="text-2xl font-serif font-medium text-foreground">Tasks</h1>
+        <h1 className="text-2xl font-serif font-medium text-foreground">To Do</h1>
         <div className="flex items-center gap-2">
           <Select value={filterStatus} onValueChange={setFilterStatus}>
             <SelectTrigger className="w-36 h-9 text-xs">
@@ -227,154 +211,116 @@ const AdminTodos = () => {
         </div>
       </div>
 
+      {/* Stat Cards */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
+        {statCards.map(card => (
+          <Card
+            key={card.label}
+            className="cursor-pointer hover:border-primary/40 transition-colors"
+            onClick={card.onClick}
+          >
+            <CardContent className="p-4 flex items-center gap-3">
+              <div className={cn("p-2 rounded-lg bg-muted", card.accent && "bg-destructive/10")}>
+                <card.icon className={cn("w-5 h-5 text-muted-foreground", card.accent && "text-destructive")} />
+              </div>
+              <div>
+                <p className={cn("text-2xl font-semibold tabular-nums", card.accent && "text-destructive")}>{card.value}</p>
+                <p className="text-xs text-muted-foreground">{card.label}</p>
+              </div>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+
+      {/* Grouped Task List */}
       {filtered.length === 0 ? (
         <div className="bg-background border border-border rounded-sm p-12 text-center">
-          <CheckCircle2 className="w-10 h-10 text-muted-foreground mx-auto mb-3" />
+          <Inbox className="w-10 h-10 text-muted-foreground mx-auto mb-3" />
           <p className="text-muted-foreground text-sm">No tasks found.</p>
         </div>
       ) : (
-        <div className="space-y-2">
-          {filtered.map(todo => {
-            const si = statusInfo(todo.status);
-            const StatusIcon = si.icon;
-            const isOverdue = todo.due_date && todo.status !== "done" && todo.status !== "cancelled" && new Date(todo.due_date + "T23:59:59") < new Date();
-            return (
-              <button
-                key={todo.id}
-                onClick={() => navigate(`/admin/todos/${todo.id}`)}
-                className="w-full text-left bg-background border border-border rounded-sm p-4 hover:border-accent transition-colors group"
-              >
-                <div className="flex items-start gap-3">
-                  <StatusIcon className={cn("w-5 h-5 mt-0.5 shrink-0", todo.status === "done" ? "text-green-500" : todo.status === "cancelled" ? "text-muted-foreground" : "text-accent")} />
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className={cn("text-sm font-medium", todo.status === "done" || todo.status === "cancelled" ? "line-through text-muted-foreground" : "text-foreground")}>
-                        {todo.title}
-                      </span>
-                      <span className={cn("text-[10px] font-semibold tracking-widest uppercase", priorityColor(todo.priority))}>
-                        {todo.priority}
-                      </span>
-                      {isOverdue && (
-                        <span className="text-[10px] font-semibold tracking-widest uppercase text-destructive flex items-center gap-0.5">
-                          <AlertTriangle className="w-3 h-3" /> Overdue
+        <div className="space-y-6">
+          {groups.map(group => (
+            <div key={group.label}>
+              <h2 className={cn("text-xs font-semibold uppercase tracking-widest mb-2", group.color)}>
+                {group.label} <span className="text-muted-foreground font-normal">({group.items.length})</span>
+              </h2>
+              <div className="space-y-1">
+                {group.items.map(todo => {
+                  const si = statusInfo(todo.status);
+                  const isOverdue = todo.due_date && todo.status !== "done" && todo.status !== "cancelled" && isPast(new Date(todo.due_date + "T23:59:59")) && !isToday(new Date(todo.due_date + "T00:00:00"));
+                  const isDone = todo.status === "done";
+                  const isCancelled = todo.status === "cancelled";
+
+                  return (
+                    <button
+                      key={todo.id}
+                      onClick={() => navigate(`/admin/todos/${todo.id}`)}
+                      className="w-full text-left bg-background border border-border rounded-md p-3 hover:border-primary/30 transition-colors group flex items-center gap-3"
+                    >
+                      {/* Big circle checkbox */}
+                      <div
+                        role="checkbox"
+                        aria-checked={isDone}
+                        onClick={(e) => handleToggleComplete(e, todo)}
+                        className={cn(
+                          "w-7 h-7 rounded-full border-2 shrink-0 flex items-center justify-center transition-all cursor-pointer",
+                          isDone
+                            ? "bg-primary border-primary text-primary-foreground"
+                            : "border-border hover:border-primary/60 text-transparent hover:text-primary/40"
+                        )}
+                      >
+                        <CheckCircle2 className="w-4 h-4" />
+                      </div>
+
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className={cn("text-sm font-medium", (isDone || isCancelled) ? "line-through text-muted-foreground" : "text-foreground")}>
+                            {todo.title}
+                          </span>
+                          <span className={cn("text-[10px] font-semibold tracking-widest uppercase", priorityColor(todo.priority))}>
+                            {todo.priority}
+                          </span>
+                          {isOverdue && (
+                            <span className="text-[10px] font-semibold tracking-widest uppercase text-destructive flex items-center gap-0.5">
+                              <AlertTriangle className="w-3 h-3" /> Overdue
+                            </span>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-3 mt-0.5 text-xs text-muted-foreground flex-wrap">
+                          {todo.due_date && (
+                            <span className={isOverdue ? "text-destructive" : ""}>
+                              {format(new Date(todo.due_date + "T00:00:00"), "MMM d")}
+                            </span>
+                          )}
+                          {getAssigneeName(todo.assigned_to) && (
+                            <span>→ {getAssigneeName(todo.assigned_to)}</span>
+                          )}
+                          {getClientName(todo.client_id) && (
+                            <Link
+                              to={`/admin/clients/${todo.client_id}`}
+                              onClick={e => e.stopPropagation()}
+                              className="text-primary hover:underline"
+                            >
+                              {getClientName(todo.client_id)}
+                            </Link>
+                          )}
+                        </div>
+                      </div>
+
+                      {todo.status === "in_progress" && (
+                        <span className="text-[10px] font-semibold tracking-widest uppercase px-2 py-0.5 rounded-full bg-primary/10 text-primary shrink-0">
+                          In Progress
                         </span>
                       )}
-                    </div>
-                    <div className="flex items-center gap-3 mt-1 text-xs text-muted-foreground flex-wrap">
-                      {todo.due_date && (
-                        <span className={isOverdue ? "text-destructive" : ""}>
-                          Due {format(new Date(todo.due_date + "T00:00:00"), "MMM d, yyyy")}
-                        </span>
-                      )}
-                      {getAssigneeName(todo.assigned_to) && (
-                        <span>→ {getAssigneeName(todo.assigned_to)}</span>
-                      )}
-                      {getClientName(todo.client_id) && (
-                        <Link
-                          to={`/admin/clients/${todo.client_id}`}
-                          onClick={e => e.stopPropagation()}
-                          className="text-accent hover:underline"
-                        >
-                          {getClientName(todo.client_id)}
-                        </Link>
-                      )}
-                    </div>
-                    {todo.description && (
-                      <p className="text-xs text-muted-foreground mt-1 line-clamp-1">{todo.description}</p>
-                    )}
-                  </div>
-                  <span className="text-[10px] font-semibold tracking-widest uppercase px-2 py-0.5 rounded-full bg-muted text-muted-foreground shrink-0">
-                    {si.label}
-                  </span>
-                </div>
-              </button>
-            );
-          })}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
         </div>
       )}
-
-      {/* Add / Edit Dialog */}
-      <Dialog open={showAdd} onOpenChange={(open) => { if (!open) { setShowAdd(false); setEditTodo(null); resetForm(); } }}>
-        <DialogContent className="max-w-lg">
-          <DialogHeader>
-            <DialogTitle className="font-serif">{editTodo ? "Edit Task" : "New Task"}</DialogTitle>
-          </DialogHeader>
-          <div className="space-y-4">
-            <Input placeholder="Task title *" value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} />
-            <Textarea placeholder="Description" value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} rows={3} />
-            
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1 block">Priority</label>
-                <Select value={form.priority} onValueChange={v => setForm({ ...form, priority: v })}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    {PRIORITIES.map(p => <SelectItem key={p.value} value={p.value}>{p.label}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div>
-                <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1 block">Status</label>
-                <Select value={form.status} onValueChange={v => setForm({ ...form, status: v })}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    {STATUSES.map(s => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-
-            <div>
-              <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1 block">Due Date</label>
-              <Popover>
-                <PopoverTrigger asChild>
-                  <Button variant="outline" className={cn("w-full justify-start text-left font-normal", !form.due_date && "text-muted-foreground")}>
-                    <CalendarIcon className="w-4 h-4 mr-2" />
-                    {form.due_date ? format(form.due_date, "PPP") : "Pick a date"}
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent className="w-auto p-0" align="start">
-                  <Calendar mode="single" selected={form.due_date || undefined} onSelect={(d) => setForm({ ...form, due_date: d || null })} initialFocus className="p-3 pointer-events-auto" />
-                </PopoverContent>
-              </Popover>
-            </div>
-
-            <div>
-              <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1 block">Assigned To</label>
-              <Select value={form.assigned_to || "__none__"} onValueChange={v => setForm({ ...form, assigned_to: v === "__none__" ? "" : v })}>
-                <SelectTrigger><SelectValue placeholder="Unassigned" /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="__none__">Unassigned</SelectItem>
-                  {staffMembers.map(s => <SelectItem key={s.user_id} value={s.user_id}>{s.name}</SelectItem>)}
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div>
-              <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1 block">Connected Contact</label>
-              <Select value={form.client_id || "__none__"} onValueChange={v => setForm({ ...form, client_id: v === "__none__" ? "" : v })}>
-                <SelectTrigger><SelectValue placeholder="None" /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="__none__">None</SelectItem>
-                  {clients.map(c => <SelectItem key={c.id} value={c.id}>{c.first_name} {c.last_name}</SelectItem>)}
-                </SelectContent>
-              </Select>
-            </div>
-
-            {(form.status === "done" || editTodo?.status === "done") && (
-              <div>
-                <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1 block">Completion Notes</label>
-                <Textarea placeholder="Notes about completion…" value={form.completion_notes} onChange={e => setForm({ ...form, completion_notes: e.target.value })} rows={2} />
-              </div>
-            )}
-
-            <Button onClick={handleSave} disabled={saving} className="w-full">
-              {saving && <Loader2 className="w-4 h-4 animate-spin mr-2" />}
-              {editTodo ? "Save Changes" : "Create Task"}
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 };
