@@ -83,6 +83,7 @@ const SuperAdminBugReports = () => {
   const [editAdminTitle, setEditAdminTitle] = useState("");
   const [editAdminDescription, setEditAdminDescription] = useState("");
   const [editEstimatedFix, setEditEstimatedFix] = useState("");
+  const [editPriority, setEditPriority] = useState("medium");
 
   // Merge state
   const [showMergeDialog, setShowMergeDialog] = useState(false);
