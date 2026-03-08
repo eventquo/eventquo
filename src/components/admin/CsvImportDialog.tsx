@@ -3,6 +3,7 @@ import { ResponsiveDialog as Dialog, ResponsiveDialogContent as DialogContent, R
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Upload, FileText, AlertCircle, CheckCircle2, X, Plus, Loader2 } from "lucide-react";
+import { Checkbox } from "@/components/ui/checkbox";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 
@@ -73,6 +74,7 @@ const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMa
   const [mappings, setMappings] = useState<Record<string, string>>({});
   const [staticValues, setStaticValues] = useState<Record<string, string>>({});
   const [useStatic, setUseStatic] = useState<Record<string, boolean>>({});
+  const [requiredFields, setRequiredFields] = useState<Record<string, boolean>>({});
   const [results, setResults] = useState({ success: 0, failed: 0 });
   const fileRef = useRef<HTMLInputElement>(null);
   const isPickingFile = useRef(false);
@@ -102,6 +104,7 @@ const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMa
     setMappings({});
     setStaticValues({});
     setUseStatic({});
+    setRequiredFields({});
     setResults({ success: 0, failed: 0 });
     setSelectedTagIds(new Set());
     setTagSearch("");
@@ -134,6 +137,10 @@ const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMa
         if (match) autoMap[fm.dbColumn] = match;
       });
       setMappings(autoMap);
+      // Initialize required checkboxes from fieldMappings defaults
+      const initRequired: Record<string, boolean> = {};
+      fieldMappings.forEach((fm) => { initRequired[fm.dbColumn] = !!fm.required; });
+      setRequiredFields(initRequired);
       setStep("map");
     };
     reader.readAsText(file);
@@ -161,14 +168,14 @@ const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMa
   };
 
   const handleImport = async () => {
-    const requiredFields = fieldMappings.filter((f) => f.required);
-    for (const rf of requiredFields) {
+    const requiredFieldsList = fieldMappings.filter((f) => requiredFields[f.dbColumn]);
+    for (const rf of requiredFieldsList) {
       if (!mappings[rf.dbColumn] && !useStatic[rf.dbColumn]) {
-        toast.error(`"${rf.label}" is required — please map it to a column or type a value`);
+        toast.error(`"${rf.label}" is marked as required — please map it to a column or type a value`);
         return;
       }
       if (useStatic[rf.dbColumn] && !staticValues[rf.dbColumn]?.trim()) {
-        toast.error(`"${rf.label}" is required — please enter a value`);
+        toast.error(`"${rf.label}" is marked as required — please enter a value`);
         return;
       }
     }
@@ -197,7 +204,7 @@ const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMa
       return record;
     });
 
-    const validRows = rows.filter((r) => requiredFields.every((rf) => r[rf.dbColumn]));
+    const validRows = rows.filter((r) => requiredFieldsList.every((rf) => r[rf.dbColumn]));
     failed += rows.length - validRows.length;
 
     const insertedIds: string[] = [];
@@ -273,9 +280,18 @@ const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMa
               {fieldMappings.map((fm) => (
                 <div key={fm.dbColumn} className="space-y-1.5">
                   <div className="flex items-center justify-between">
-                    <label className="text-sm font-sans text-foreground">
-                      {fm.label}{fm.required && <span className="text-destructive ml-0.5">*</span>}
-                    </label>
+                    <div className="flex items-center gap-2">
+                      <Checkbox
+                        id={`req-${fm.dbColumn}`}
+                        checked={!!requiredFields[fm.dbColumn]}
+                        onCheckedChange={(checked) =>
+                          setRequiredFields((prev) => ({ ...prev, [fm.dbColumn]: !!checked }))
+                        }
+                      />
+                      <label htmlFor={`req-${fm.dbColumn}`} className="text-sm font-sans text-foreground cursor-pointer">
+                        {fm.label}{requiredFields[fm.dbColumn] && <span className="text-destructive ml-0.5">*</span>}
+                      </label>
+                    </div>
                     <button
                       type="button"
                       onClick={() => setUseStatic({ ...useStatic, [fm.dbColumn]: !useStatic[fm.dbColumn] })}
