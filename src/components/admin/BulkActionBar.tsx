@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Mail, Tag, Download, X, CheckSquare } from "lucide-react";
+import { Mail, Tag, Download, X, CheckSquare, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Input } from "@/components/ui/input";
@@ -30,6 +30,8 @@ interface BulkActionBarProps {
   userId: string;
   /** Callback after email notes logged */
   onEmailSent?: () => void;
+  /** Callback to delete all selected records */
+  onDeleteSelected?: () => void;
 }
 
 const BulkActionBar = ({
@@ -47,6 +49,7 @@ const BulkActionBar = ({
   dark = false,
   userId,
   onEmailSent,
+  onDeleteSelected,
 }: BulkActionBarProps) => {
   const [tagSearch, setTagSearch] = useState("");
   const [tagOpen, setTagOpen] = useState(false);
@@ -170,6 +173,12 @@ const BulkActionBar = ({
           <Button size="sm" variant="outline" className="gap-1.5 text-xs" onClick={handleExportCsv}>
             <Download className="w-3.5 h-3.5" /> Export CSV
           </Button>
+
+          {onDeleteSelected && (
+            <Button size="sm" variant="outline" className="gap-1.5 text-xs text-destructive hover:text-destructive hover:bg-destructive/10" onClick={onDeleteSelected}>
+              <Trash2 className="w-3.5 h-3.5" /> Delete
+            </Button>
+          )}
 
           <button onClick={onClearSelection} className={`p-1.5 rounded-md ${mutedText} hover:${text} transition-colors`}>
             <X className="w-4 h-4" />

@@ -5,6 +5,7 @@ import { formatPhone } from "@/lib/utils";
 import { Plus, Search, Trash2, Upload, Filter, Check } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
+import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import AddClientDialog from "@/components/admin/AddClientDialog";
@@ -117,6 +118,18 @@ const AdminClients = () => {
   const deleteClient = async (id: string) => {
     if (!window.confirm("Delete this contact and all associated data?")) return;
     await supabase.from("clients").delete().eq("id", id);
+    fetchClients();
+  };
+
+  const bulkDelete = async () => {
+    const count = selectedIds.size;
+    if (!window.confirm(`Delete ${count} selected contact${count > 1 ? "s" : ""} and all associated data?`)) return;
+    const ids = Array.from(selectedIds);
+    for (let i = 0; i < ids.length; i += 50) {
+      await supabase.from("clients").delete().in("id", ids.slice(i, i + 50));
+    }
+    setSelectedIds(new Set());
+    toast.success(`Deleted ${count} contacts`);
     fetchClients();
   };
 
@@ -347,6 +360,7 @@ const AdminClients = () => {
         onTagsAdded={fetchClients}
         userId={user?.id || ""}
         onEmailSent={fetchClients}
+        onDeleteSelected={bulkDelete}
       />
 
       <AddClientDialog open={showAdd} onOpenChange={setShowAdd} onCreated={fetchClients} />
