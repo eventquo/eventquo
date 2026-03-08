@@ -23,6 +23,7 @@ const allNavItems = [
   { to: "/admin/forms", icon: FileText, label: "Forms" },
   { to: "/admin/payments", icon: CreditCard, label: "Payments" },
   { to: "/admin/messages", icon: MessageCircle, label: "Messages", notifyKey: "messages" as const },
+  { to: "/admin/todos", icon: CheckSquare, label: "Tasks" },
 ];
 
 const AdminLayout = () => {
