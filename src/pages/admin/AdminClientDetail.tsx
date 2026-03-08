@@ -114,6 +114,7 @@ const AdminClientDetail = () => {
   const [saveTemplateName, setSaveTemplateName] = useState("");
   const [savingTemplate, setSavingTemplate] = useState(false);
   const [showSaveTemplate, setShowSaveTemplate] = useState(false);
+  const [composeTagId, setComposeTagId] = useState<string | null>(null);
 
   // Stripe card on file
   const [hasStripeKey, setHasStripeKey] = useState(false);
