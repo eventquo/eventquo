@@ -224,7 +224,11 @@ const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMa
       );
       // Insert in chunks of 200
       for (let i = 0; i < tagRows.length; i += 200) {
-        await (supabase.from(tagConfig.junctionTable as any) as any).insert(tagRows.slice(i, i + 200));
+        const { error: tagError } = await (supabase.from(tagConfig.junctionTable as any) as any).insert(tagRows.slice(i, i + 200));
+        if (tagError) {
+          console.error("Tag insert error:", tagError);
+          toast.error("Some tags could not be applied");
+        }
       }
     }
 
