@@ -18,6 +18,7 @@ const DASHBOARD_CARDS = [
   { key: "upcoming_events", label: "Upcoming Events" },
   { key: "recent_contacts", label: "Recent Contacts" },
   { key: "quick_links", label: "Quick Links" },
+  { key: "tasks", label: "Tasks" },
 ];
 
 interface MonthlyEarning { month: string; amount: number; }
