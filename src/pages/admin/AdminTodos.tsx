@@ -229,7 +229,7 @@ const AdminTodos = () => {
             return (
               <button
                 key={todo.id}
-                onClick={() => openEdit(todo)}
+                onClick={() => navigate(`/admin/todos/${todo.id}`)}
                 className="w-full text-left bg-background border border-border rounded-sm p-4 hover:border-accent transition-colors group"
               >
                 <div className="flex items-start gap-3">
