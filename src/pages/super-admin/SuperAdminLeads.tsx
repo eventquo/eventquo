@@ -92,6 +92,11 @@ const SuperAdminLeads = () => {
   const [postingNote, setPostingNote] = useState(false);
   const [noteSearch, setNoteSearch] = useState("");
 
+  // Create lead state
+  const [showCreateLead, setShowCreateLead] = useState(false);
+  const [createForm, setCreateForm] = useState({ first_name: "", last_name: "", email: "", phone: "", company_name: "", website: "", location: "", notes: "" });
+  const [creating, setCreating] = useState(false);
+
   // Compose dialog state
   const [composeMode, setComposeMode] = useState<"email" | "sms" | null>(null);
   const [composeSubject, setComposeSubject] = useState("");
