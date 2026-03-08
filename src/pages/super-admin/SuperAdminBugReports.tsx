@@ -314,9 +314,13 @@ const SuperAdminBugReports = () => {
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-start gap-3 min-w-0">
                 <div className={`mt-0.5 w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${
-                  r.type === "bug" ? "bg-red-500/15 text-red-400" : "bg-blue-500/15 text-blue-400"
+                  r.status === "Resolved" || r.status === "resolved"
+                    ? "bg-emerald-500/15 text-emerald-400"
+                    : r.type === "bug" ? "bg-red-500/15 text-red-400" : "bg-blue-500/15 text-blue-400"
                 }`}>
-                  {r.type === "bug" ? <Bug className="w-4 h-4" /> : <Lightbulb className="w-4 h-4" />}
+                  {r.status === "Resolved" || r.status === "resolved"
+                    ? <SmilePlus className="w-4 h-4" />
+                    : r.type === "bug" ? <Bug className="w-4 h-4" /> : <Lightbulb className="w-4 h-4" />}
                 </div>
                 <div className="min-w-0">
                   <p className="text-sm font-medium text-white truncate">{r.subject}</p>
