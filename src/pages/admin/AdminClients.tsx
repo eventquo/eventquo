@@ -174,6 +174,17 @@ const AdminClients = () => {
       const clientTags = contactTagMap[c.id] || [];
       if (!selectedTags.some(t => clientTags.includes(t))) return false;
     }
+    // Days since emailed filter
+    const daysFilter = parseInt(filters.days_since_emailed, 10);
+    if (!isNaN(daysFilter) && daysFilter > 0) {
+      const lastEmail = lastEmailMap[c.id];
+      if (lastEmail) {
+        const daysSince = Math.floor((Date.now() - new Date(lastEmail).getTime()) / (1000 * 60 * 60 * 24));
+        if (daysSince < daysFilter) return false;
+      }
+      // If never emailed, always show (they need attention)
+    }
+    }
     return true;
   });
 
