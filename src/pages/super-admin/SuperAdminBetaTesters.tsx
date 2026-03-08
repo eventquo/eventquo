@@ -122,6 +122,47 @@ const SuperAdminBetaTesters = () => {
     );
   };
 
+  const toggleSelect = (id: string) => {
+    setSelectedIds(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      return next;
+    });
+  };
+
+  const selectAll = () => setSelectedIds(new Set(testers.map(t => t.id)));
+  const clearSelection = () => setSelectedIds(new Set());
+
+  const selectedEmails = testers.filter(t => selectedIds.has(t.id) && t.email).map(t => t.email);
+
+  const handleExportCsv = () => {
+    const selected = testers.filter(t => selectedIds.has(t.id));
+    if (selected.length === 0) return;
+    const headers = ["full_name", "email", "company_name", "status", "bug_count", "beta_starts_at", "beta_ends_at"];
+    const csvContent = [
+      headers.join(","),
+      ...selected.map(t => headers.map(h => {
+        const val = String((t as any)[h] ?? "");
+        return val.includes(",") || val.includes('"') ? `"${val.replace(/"/g, '""')}"` : val;
+      }).join(","))
+    ].join("\n");
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "beta-testers-export.csv";
+    a.click();
+    URL.revokeObjectURL(url);
+    toast.success(`Exported ${selected.length} testers`);
+  };
+
+  const handleBulkEmail = () => {
+    if (selectedEmails.length === 0) { toast.error("No emails in selection"); return; }
+    const mailto = `mailto:?bcc=${selectedEmails.join(",")}`;
+    window.open(mailto, "_blank");
+    toast.success(`Opened email for ${selectedEmails.length} testers`);
+  };
+
   if (loading) {
     return <div className="text-[hsl(220,10%,60%)]">Loading beta testers…</div>;
   }
