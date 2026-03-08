@@ -158,6 +158,7 @@ const SuperAdminBugReports = () => {
       .from("bug_reports" as any)
       .update({
         status: editStatus,
+        priority: editPriority,
         admin_notes: editNotes,
         is_known_issue: editIsKnownIssue,
         admin_title: editAdminTitle || null,
