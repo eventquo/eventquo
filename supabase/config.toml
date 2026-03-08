@@ -26,3 +26,6 @@ verify_jwt = false
 
 [functions.lookup-booking]
 verify_jwt = false
+
+[functions.check-admin-email]
+verify_jwt = false

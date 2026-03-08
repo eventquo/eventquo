@@ -48,6 +48,8 @@ const Auth = () => {
     return () => clearTimeout(timer);
   }, [email, mode]);
 
+  if (!loading && user) return <Navigate to="/dashboard" replace />;
+
   const handlePasswordLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
