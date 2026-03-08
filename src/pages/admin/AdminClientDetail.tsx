@@ -774,6 +774,13 @@ const AdminClientDetail = () => {
       </div>
       )}
 
+      {/* Tasks Section */}
+      {isVisible("tasks") && clientId && (
+        <div className="bg-background border border-border rounded-sm p-6 mb-6">
+          <ContactTodos clientId={clientId} onTaskCompleted={fetchData} />
+        </div>
+      )}
+
       {/* 2-column grid for remaining sections */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
         {/* Portal Access Toggle */}
