@@ -49,6 +49,7 @@ const BulkEmailDialog = ({
   const [templates, setTemplates] = useState<MsgTemplate[]>([]);
   const [showTemplates, setShowTemplates] = useState(false);
   const [saveTemplateName, setSaveTemplateName] = useState("");
+  const [applyTagId, setApplyTagId] = useState<string | null>(null);
   const [savingTemplate, setSavingTemplate] = useState(false);
   const [showSaveTemplate, setShowSaveTemplate] = useState(false);
 
