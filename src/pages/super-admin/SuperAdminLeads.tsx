@@ -1185,6 +1185,35 @@ const SuperAdminLeads = () => {
           },
         }}
       />
+
+      {/* Create Lead Dialog */}
+      <Dialog open={showCreateLead} onOpenChange={setShowCreateLead}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-lg font-semibold flex items-center gap-2">
+              <Plus className="w-5 h-5" /> Create Lead
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3 py-4">
+            <div className="flex gap-2">
+              <Input placeholder="First name *" value={createForm.first_name} onChange={(e) => setCreateForm({ ...createForm, first_name: e.target.value })} />
+              <Input placeholder="Last name *" value={createForm.last_name} onChange={(e) => setCreateForm({ ...createForm, last_name: e.target.value })} />
+            </div>
+            <Input placeholder="Email" type="email" value={createForm.email} onChange={(e) => setCreateForm({ ...createForm, email: e.target.value })} />
+            <Input placeholder="Phone" value={createForm.phone} onChange={(e) => setCreateForm({ ...createForm, phone: e.target.value })} />
+            <Input placeholder="Company" value={createForm.company_name} onChange={(e) => setCreateForm({ ...createForm, company_name: e.target.value })} />
+            <Input placeholder="Website" value={createForm.website} onChange={(e) => setCreateForm({ ...createForm, website: e.target.value })} />
+            <Input placeholder="Location" value={createForm.location} onChange={(e) => setCreateForm({ ...createForm, location: e.target.value })} />
+            <Textarea placeholder="Notes" value={createForm.notes} onChange={(e) => setCreateForm({ ...createForm, notes: e.target.value })} rows={3} />
+            <div className="flex gap-3 justify-end pt-2">
+              <Button variant="outline" size="sm" onClick={() => setShowCreateLead(false)}>Cancel</Button>
+              <Button size="sm" onClick={createLead} disabled={creating || !createForm.first_name.trim() || !createForm.last_name.trim()} className="gap-1.5">
+                {creating ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />} Create
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
