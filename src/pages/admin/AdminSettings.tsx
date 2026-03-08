@@ -1,9 +1,10 @@
 import { useState, useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
 import PaymentTermsSettings from "@/components/admin/PaymentTermsSettings";
-import { UserCog, Key, FileText, Percent, Building2, Users, ScrollText, ChevronLeft, Tag, CreditCard, Palette, Mail } from "lucide-react";
+import { UserCog, Key, FileText, Percent, Building2, Users, ScrollText, ChevronLeft, Tag, CreditCard, Palette, Mail, Receipt } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import AdminProfile from "./AdminProfile";
+import AdminBilling from "./AdminBilling";
 import AdminStripeIntegration from "./AdminStripeIntegration";
 import InvoiceLineItemsSettings from "@/components/admin/InvoiceLineItemsSettings";
 import FeeSettings from "@/components/admin/FeeSettings";
@@ -28,6 +29,7 @@ const sections: SettingsSection[] = [
   { id: "company", label: "Company", description: "Business name, logo, branding & contact info", icon: Building2, component: CompanySettings, minTier: "package_three" },
   { id: "team", label: "Team", description: "Invite and manage team members", icon: Users, component: TeamSettings },
   { id: "profile", label: "Profile", description: "Your personal account details", icon: UserCog, component: AdminProfile },
+  { id: "billing", label: "Billing", description: "Subscription plan, invoices & payment method", icon: Receipt, component: AdminBilling },
   { id: "fees", label: "Fees", description: "Tax rate and management fee percentages", icon: Percent, component: FeeSettings, minTier: "package_two" },
   { id: "invoices", label: "Invoice Items", description: "Default line items for client invoices", icon: FileText, component: InvoiceLineItemsSettings, minTier: "package_two" },
   { id: "stripe", label: "Stripe Integration", description: "Connect and manage your Stripe account", icon: Key, component: AdminStripeIntegration, minTier: "package_two" },
@@ -86,7 +88,7 @@ const AdminSettings = () => {
   }
 
   // Group sections by category
-  const accountSections = sections.filter(s => ["company", "team", "profile"].includes(s.id));
+  const accountSections = sections.filter(s => ["company", "team", "profile", "billing"].includes(s.id));
   const billingSections = sections.filter(s => ["fees", "invoices", "stripe", "payment_terms"].includes(s.id));
   const contentSections = sections.filter(s => ["agreements", "email_templates", "tags", "event_types"].includes(s.id));
 
