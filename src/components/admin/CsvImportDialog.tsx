@@ -237,7 +237,7 @@ const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMa
 
   return (
     <Dialog open={open} onOpenChange={(v) => { if (!v && isPickingFile.current) return; if (!v) reset(); onOpenChange(v); }}>
-      <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle className="font-serif">{title}</DialogTitle>
         </DialogHeader>
