@@ -13,6 +13,7 @@ import AddClientDialog from "@/components/admin/AddClientDialog";
 import CsvImportDialog from "@/components/admin/CsvImportDialog";
 import FilterSidebar, { FilterFieldConfig, FilterValues } from "@/components/admin/FilterSidebar";
 import BulkActionBar from "@/components/admin/BulkActionBar";
+import TableViewSettings, { ColumnDef, GroupByOption } from "@/components/admin/TableViewSettings";
 
 interface Client {
   id: string;
@@ -25,6 +26,10 @@ interface Client {
   is_read: boolean;
   has_portal_access: boolean;
   notes: string | null;
+  company_name: string | null;
+  website: string | null;
+  location: string | null;
+  source: string | null;
 }
 
 const TYPE_LABELS: Record<string, string> = {
@@ -33,6 +38,27 @@ const TYPE_LABELS: Record<string, string> = {
   current: "Current Contact",
   past: "Past Contact",
 };
+
+const ALL_COLUMNS: ColumnDef[] = [
+  { key: "name", label: "Name", defaultVisible: true },
+  { key: "type", label: "Type", defaultVisible: true },
+  { key: "email", label: "Email", defaultVisible: true },
+  { key: "phone", label: "Phone", defaultVisible: true },
+  { key: "company", label: "Company" },
+  { key: "location", label: "Location" },
+  { key: "source", label: "Source" },
+  { key: "portal", label: "Portal Access" },
+  { key: "created", label: "Created Date" },
+];
+
+const GROUP_BY_OPTIONS: GroupByOption[] = [
+  { key: "client_type", label: "Type" },
+  { key: "location", label: "Location" },
+  { key: "source", label: "Source" },
+  { key: "has_portal_access", label: "Portal Access" },
+];
+
+const DEFAULT_VISIBLE = ALL_COLUMNS.filter(c => c.defaultVisible).map(c => c.key);
 
 const STATIC_FILTER_FIELDS: FilterFieldConfig[] = [
   {
@@ -49,11 +75,7 @@ const STATIC_FILTER_FIELDS: FilterFieldConfig[] = [
   { key: "name", label: "Name", type: "text", placeholder: "Search by name…" },
   { key: "email", label: "Email", type: "text", placeholder: "Search by email…" },
   { key: "phone", label: "Phone", type: "text", placeholder: "Search by phone…" },
-  {
-    key: "has_portal_access",
-    label: "Portal Access",
-    type: "boolean",
-  },
+  { key: "has_portal_access", label: "Portal Access", type: "boolean" },
   {
     key: "is_read",
     label: "Read Status",
@@ -63,17 +85,8 @@ const STATIC_FILTER_FIELDS: FilterFieldConfig[] = [
       { value: "read", label: "Read" },
     ],
   },
-  {
-    key: "created_at",
-    label: "Created Date",
-    type: "date-range",
-  },
-  {
-    key: "days_since_emailed",
-    label: "Days Since Emailed",
-    type: "text",
-    placeholder: "Show contacts not emailed in X days…",
-  },
+  { key: "created_at", label: "Created Date", type: "date-range" },
+  { key: "days_since_emailed", label: "Days Since Emailed", type: "text", placeholder: "Show contacts not emailed in X days…" },
 ];
 
 const AdminClients = () => {
@@ -91,12 +104,16 @@ const AdminClients = () => {
   const [lastEmailMap, setLastEmailMap] = useState<Record<string, string>>({});
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 
+  // View settings
+  const [visibleColumns, setVisibleColumns] = useState<string[]>(DEFAULT_VISIBLE);
+  const [groupBy, setGroupBy] = useState<string | null>(null);
+
   const fetchClients = async () => {
     setLoading(true);
     const [{ data }, { data: tags }, { data: ct }, { data: comms }] = await Promise.all([
       supabase
         .from("clients")
-        .select("id, first_name, last_name, email, phone, created_at, client_type, is_read, has_portal_access, notes")
+        .select("id, first_name, last_name, email, phone, created_at, client_type, is_read, has_portal_access, notes, company_name, website, location, source")
         .order("created_at", { ascending: false }),
       supabase.from("tags" as any).select("id, name, color").order("name") as any,
       supabase.from("contact_tags" as any).select("client_id, tag_id") as any,
@@ -110,7 +127,6 @@ const AdminClients = () => {
       map[row.client_id].push(row.tag_id);
     }
     setContactTagMap(map);
-    // Build last-email-date map (first occurrence per client since sorted desc)
     const emailMap: Record<string, string> = {};
     for (const row of (comms || []) as any[]) {
       if (!emailMap[row.client_id]) emailMap[row.client_id] = row.created_at;
@@ -168,7 +184,9 @@ const AdminClients = () => {
         c.first_name.toLowerCase().includes(q) ||
         c.last_name.toLowerCase().includes(q) ||
         (c.email?.toLowerCase().includes(q) ?? false) ||
-        (c.phone?.includes(q) ?? false);
+        (c.phone?.includes(q) ?? false) ||
+        (c.company_name?.toLowerCase().includes(q) ?? false) ||
+        (c.location?.toLowerCase().includes(q) ?? false);
       if (!matchesSearch) return false;
     }
     if (filters.client_type && c.client_type !== filters.client_type) return false;
@@ -186,7 +204,6 @@ const AdminClients = () => {
       const clientTags = contactTagMap[c.id] || [];
       if (!selectedTags.some(t => clientTags.includes(t))) return false;
     }
-    // Days since emailed filter
     const daysFilter = parseInt(filters.days_since_emailed, 10);
     if (!isNaN(daysFilter) && daysFilter > 0) {
       const lastEmail = lastEmailMap[c.id];
@@ -194,10 +211,31 @@ const AdminClients = () => {
         const daysSince = Math.floor((Date.now() - new Date(lastEmail).getTime()) / (1000 * 60 * 60 * 24));
         if (daysSince < daysFilter) return false;
       }
-      // If never emailed, always show (they need attention)
     }
     return true;
   });
+
+  // Grouping logic
+  const getGroupValue = (c: Client, key: string): string => {
+    switch (key) {
+      case "client_type": return TYPE_LABELS[c.client_type] || c.client_type;
+      case "location": return c.location || "No Location";
+      case "source": return c.source || "No Source";
+      case "has_portal_access": return c.has_portal_access ? "Portal Access" : "No Portal Access";
+      default: return "Other";
+    }
+  };
+
+  const groupedData = useMemo(() => {
+    if (!groupBy) return null;
+    const groups: Record<string, Client[]> = {};
+    for (const c of filtered) {
+      const key = getGroupValue(c, groupBy);
+      if (!groups[key]) groups[key] = [];
+      groups[key].push(c);
+    }
+    return Object.entries(groups).sort((a, b) => a[0].localeCompare(b[0]));
+  }, [filtered, groupBy]);
 
   // Selection helpers
   const toggleSelect = (id: string) => {
@@ -208,26 +246,101 @@ const AdminClients = () => {
     });
   };
   const allSelected = filtered.length > 0 && filtered.every(c => selectedIds.has(c.id));
-  const someSelected = filtered.some(c => selectedIds.has(c.id));
   const toggleSelectAll = () => {
-    if (allSelected) {
-      setSelectedIds(new Set());
-    } else {
-      setSelectedIds(new Set(filtered.map(c => c.id)));
-    }
+    if (allSelected) setSelectedIds(new Set());
+    else setSelectedIds(new Set(filtered.map(c => c.id)));
   };
 
   const selectedContacts = filtered.filter(c => selectedIds.has(c.id));
   const selectedEmails = selectedContacts.map(c => c.email).filter(Boolean) as string[];
   const csvData = selectedContacts.map(c => ({
-    "First Name": c.first_name,
-    "Last Name": c.last_name,
-    "Email": c.email || "",
-    "Phone": c.phone || "",
+    "First Name": c.first_name, "Last Name": c.last_name,
+    "Email": c.email || "", "Phone": c.phone || "",
     "Type": TYPE_LABELS[c.client_type] || c.client_type,
-    "Portal Access": c.has_portal_access ? "Yes" : "No",
+    "Company": c.company_name || "", "Location": c.location || "",
+    "Source": c.source || "", "Portal Access": c.has_portal_access ? "Yes" : "No",
     "Notes": c.notes || "",
   }));
+
+  const isCol = (key: string) => visibleColumns.includes(key);
+
+  const renderRow = (c: Client) => {
+    const isSelected = selectedIds.has(c.id);
+    const initials = `${c.first_name.charAt(0)}${c.last_name.charAt(0)}`.toUpperCase();
+    return (
+      <tr key={c.id} className={`border-b border-border last:border-0 hover:bg-muted/50 transition-colors ${!c.is_read ? "bg-accent/5" : ""} ${isSelected ? "bg-primary/5" : ""}`}>
+        <td className="px-3 py-3">
+          <button
+            onClick={() => toggleSelect(c.id)}
+            className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-semibold transition-all shrink-0 ${
+              isSelected ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:bg-accent/20"
+            }`}
+          >
+            {isSelected ? <Check className="w-4 h-4" /> : initials}
+          </button>
+        </td>
+        {isCol("name") && (
+          <td className="px-4 py-3">
+            <Link to={`/admin/clients/${c.id}`} className="font-sans font-medium text-foreground hover:text-accent transition-colors flex items-center gap-2">
+              {!c.is_read && <span className="w-2 h-2 rounded-full bg-accent shrink-0" />}
+              {c.first_name} {c.last_name}
+            </Link>
+          </td>
+        )}
+        {isCol("type") && (
+          <td className="px-4 py-3 text-muted-foreground hidden md:table-cell">
+            <span className="text-xs font-sans font-semibold tracking-widest uppercase px-2 py-0.5 bg-muted rounded-full">
+              {TYPE_LABELS[c.client_type] || c.client_type}
+            </span>
+          </td>
+        )}
+        {isCol("email") && <td className="px-4 py-3 text-muted-foreground hidden md:table-cell">{c.email || "—"}</td>}
+        {isCol("phone") && <td className="px-4 py-3 text-muted-foreground hidden md:table-cell">{formatPhone(c.phone)}</td>}
+        {isCol("company") && <td className="px-4 py-3 text-muted-foreground hidden md:table-cell">{c.company_name || "—"}</td>}
+        {isCol("location") && <td className="px-4 py-3 text-muted-foreground hidden md:table-cell">{c.location || "—"}</td>}
+        {isCol("source") && <td className="px-4 py-3 text-muted-foreground hidden md:table-cell">{c.source || "—"}</td>}
+        {isCol("portal") && (
+          <td className="px-4 py-3 text-muted-foreground hidden md:table-cell">
+            <span className={`text-xs font-semibold ${c.has_portal_access ? "text-green-600" : "text-muted-foreground"}`}>
+              {c.has_portal_access ? "Yes" : "No"}
+            </span>
+          </td>
+        )}
+        {isCol("created") && (
+          <td className="px-4 py-3 text-muted-foreground hidden md:table-cell text-xs">
+            {new Date(c.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
+          </td>
+        )}
+        <td className="px-2 py-3">
+          <button onClick={() => deleteClient(c.id)} className="text-muted-foreground hover:text-destructive transition-colors">
+            <Trash2 className="w-4 h-4" />
+          </button>
+        </td>
+      </tr>
+    );
+  };
+
+  const renderTableHeader = () => (
+    <thead>
+      <tr className="border-b border-border bg-muted">
+        <th className="w-10 px-3 py-3 text-center">
+          <button onClick={toggleSelectAll} className="text-[10px] font-sans font-semibold tracking-wider uppercase text-accent hover:text-accent/80 transition-colors whitespace-nowrap">
+            {allSelected ? "Deselect" : "Select All"}
+          </button>
+        </th>
+        {isCol("name") && <th className="text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground">Name</th>}
+        {isCol("type") && <th className="text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground hidden md:table-cell">Type</th>}
+        {isCol("email") && <th className="text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground hidden md:table-cell">Email</th>}
+        {isCol("phone") && <th className="text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground hidden md:table-cell">Phone</th>}
+        {isCol("company") && <th className="text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground hidden md:table-cell">Company</th>}
+        {isCol("location") && <th className="text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground hidden md:table-cell">Location</th>}
+        {isCol("source") && <th className="text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground hidden md:table-cell">Source</th>}
+        {isCol("portal") && <th className="text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground hidden md:table-cell">Portal</th>}
+        {isCol("created") && <th className="text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground hidden md:table-cell">Created</th>}
+        <th className="w-10"></th>
+      </tr>
+    </thead>
+  );
 
   return (
     <div>
@@ -268,13 +381,17 @@ const AdminClients = () => {
       <div className="flex flex-col sm:flex-row gap-3 mb-4">
         <div className="relative max-w-sm flex-1">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-          <Input
-            placeholder="Quick search…"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="pl-10"
-          />
+          <Input placeholder="Quick search…" value={search} onChange={(e) => setSearch(e.target.value)} className="pl-10" />
         </div>
+        <TableViewSettings
+          columns={ALL_COLUMNS}
+          visibleColumns={visibleColumns}
+          onVisibleColumnsChange={setVisibleColumns}
+          groupByOptions={GROUP_BY_OPTIONS}
+          groupBy={groupBy}
+          onGroupByChange={setGroupBy}
+          section="contacts"
+        />
       </div>
 
       {activeFilterCount > 0 && (
@@ -285,29 +402,11 @@ const AdminClients = () => {
               Type: {TYPE_LABELS[filters.client_type] || filters.client_type}
             </span>
           )}
-          {filters.name && (
-            <span className="px-2 py-0.5 text-[10px] font-sans font-semibold bg-accent/10 text-accent border border-accent/20 rounded-full">
-              Name: {filters.name}
-            </span>
-          )}
-          {filters.email && (
-            <span className="px-2 py-0.5 text-[10px] font-sans font-semibold bg-accent/10 text-accent border border-accent/20 rounded-full">
-              Email: {filters.email}
-            </span>
-          )}
-          {filters.has_portal_access && (
-            <span className="px-2 py-0.5 text-[10px] font-sans font-semibold bg-accent/10 text-accent border border-accent/20 rounded-full">
-              Portal: {filters.has_portal_access === "true" ? "Yes" : "No"}
-            </span>
-          )}
-          {filters.is_read && (
-            <span className="px-2 py-0.5 text-[10px] font-sans font-semibold bg-accent/10 text-accent border border-accent/20 rounded-full">
-              {filters.is_read === "unread" ? "Unread" : "Read"}
-            </span>
-          )}
-          <button onClick={() => setFilters({})} className="text-xs text-muted-foreground hover:text-foreground transition-colors underline">
-            Clear all
-          </button>
+          {filters.name && <span className="px-2 py-0.5 text-[10px] font-sans font-semibold bg-accent/10 text-accent border border-accent/20 rounded-full">Name: {filters.name}</span>}
+          {filters.email && <span className="px-2 py-0.5 text-[10px] font-sans font-semibold bg-accent/10 text-accent border border-accent/20 rounded-full">Email: {filters.email}</span>}
+          {filters.has_portal_access && <span className="px-2 py-0.5 text-[10px] font-sans font-semibold bg-accent/10 text-accent border border-accent/20 rounded-full">Portal: {filters.has_portal_access === "true" ? "Yes" : "No"}</span>}
+          {filters.is_read && <span className="px-2 py-0.5 text-[10px] font-sans font-semibold bg-accent/10 text-accent border border-accent/20 rounded-full">{filters.is_read === "unread" ? "Unread" : "Read"}</span>}
+          <button onClick={() => setFilters({})} className="text-xs text-muted-foreground hover:text-foreground transition-colors underline">Clear all</button>
         </div>
       )}
 
@@ -315,68 +414,30 @@ const AdminClients = () => {
         <p className="text-muted-foreground text-sm">Loading…</p>
       ) : filtered.length === 0 ? (
         <p className="text-muted-foreground text-sm">No contacts found.</p>
+      ) : groupedData ? (
+        // Grouped view
+        <div className="space-y-6">
+          {groupedData.map(([groupLabel, groupClients]) => (
+            <div key={groupLabel}>
+              <div className="flex items-center gap-2 mb-2">
+                <span className="text-xs font-sans font-semibold tracking-widest uppercase text-accent">{groupLabel}</span>
+                <span className="text-xs text-muted-foreground">({groupClients.length})</span>
+              </div>
+              <div className="bg-background border border-border rounded-sm overflow-hidden">
+                <table className="w-full text-sm">
+                  {renderTableHeader()}
+                  <tbody>{groupClients.map(renderRow)}</tbody>
+                </table>
+              </div>
+            </div>
+          ))}
+        </div>
       ) : (
+        // Flat view
         <div className="bg-background border border-border rounded-sm overflow-hidden">
           <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-border bg-muted">
-                <th className="w-10 px-3 py-3 text-center">
-                  <button
-                    onClick={toggleSelectAll}
-                    className="text-[10px] font-sans font-semibold tracking-wider uppercase text-accent hover:text-accent/80 transition-colors whitespace-nowrap"
-                  >
-                    {allSelected ? "Deselect" : "Select All"}
-                  </button>
-                </th>
-                <th className="text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground">
-                  Name
-                </th>
-                <th className="text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground hidden md:table-cell">Type</th>
-                <th className="text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground hidden md:table-cell">Email</th>
-                <th className="text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground hidden md:table-cell">Phone</th>
-                <th className="w-10"></th>
-              </tr>
-            </thead>
-            <tbody>
-              {filtered.map((c) => {
-                const isSelected = selectedIds.has(c.id);
-                const initials = `${c.first_name.charAt(0)}${c.last_name.charAt(0)}`.toUpperCase();
-                return (
-                <tr key={c.id} className={`border-b border-border last:border-0 hover:bg-muted/50 transition-colors ${!c.is_read ? "bg-accent/5" : ""} ${isSelected ? "bg-primary/5" : ""}`}>
-                  <td className="px-3 py-3">
-                    <button
-                      onClick={() => toggleSelect(c.id)}
-                      className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-semibold transition-all shrink-0 ${
-                        isSelected
-                          ? "bg-primary text-primary-foreground"
-                          : "bg-muted text-muted-foreground hover:bg-accent/20"
-                      }`}
-                    >
-                      {isSelected ? <Check className="w-4 h-4" /> : initials}
-                    </button>
-                  </td>
-                  <td className="px-4 py-3">
-                    <Link to={`/admin/clients/${c.id}`} className="font-sans font-medium text-foreground hover:text-accent transition-colors flex items-center gap-2">
-                      {!c.is_read && <span className="w-2 h-2 rounded-full bg-accent shrink-0" />}
-                      {c.first_name} {c.last_name}
-                    </Link>
-                  </td>
-                  <td className="px-4 py-3 text-muted-foreground hidden md:table-cell">
-                    <span className="text-xs font-sans font-semibold tracking-widest uppercase px-2 py-0.5 bg-muted rounded-full">
-                      {TYPE_LABELS[c.client_type] || c.client_type}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3 text-muted-foreground hidden md:table-cell">{c.email || "—"}</td>
-                  <td className="px-4 py-3 text-muted-foreground hidden md:table-cell">{formatPhone(c.phone)}</td>
-                  <td className="px-2 py-3">
-                    <button onClick={() => deleteClient(c.id)} className="text-muted-foreground hover:text-destructive transition-colors">
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </td>
-                </tr>
-                );
-              })}
-            </tbody>
+            {renderTableHeader()}
+            <tbody>{filtered.map(renderRow)}</tbody>
           </table>
         </div>
       )}
