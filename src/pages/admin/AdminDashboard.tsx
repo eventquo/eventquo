@@ -8,6 +8,7 @@ import OnboardingChecklist from "@/components/admin/OnboardingChecklist";
 import SystemMemoBanner from "@/components/admin/SystemMemoBanner";
 import { useCardPreferences } from "@/hooks/useCardPreferences";
 import CardVisibilityToggle from "@/components/admin/CardVisibilityToggle";
+import TodosWidget from "@/components/admin/TodosWidget";
 
 const DASHBOARD_CARDS = [
   { key: "stat_cards", label: "Stat Cards" },
