@@ -63,7 +63,7 @@ const TodosWidget = () => {
             return (
               <Link
                 key={todo.id}
-                to="/admin/todos"
+                to={`/admin/todos/${todo.id}`}
                 className="flex items-center gap-3 p-2 rounded-sm hover:bg-muted/50 transition-colors group"
               >
                 <StatusIcon className={cn("w-4 h-4 shrink-0", todo.status === "in_progress" ? "text-accent" : "text-muted-foreground")} />

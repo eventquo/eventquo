@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
@@ -57,6 +57,7 @@ const STATUSES = [
 
 const AdminTodos = () => {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const [todos, setTodos] = useState<Todo[]>([]);
   const [clients, setClients] = useState<ClientOption[]>([]);
   const [staffMembers, setStaffMembers] = useState<StaffOption[]>([]);
@@ -208,7 +209,19 @@ const AdminTodos = () => {
               <SelectItem value="all">All</SelectItem>
             </SelectContent>
           </Select>
-          <Button onClick={() => { resetForm(); setEditTodo(null); setShowAdd(true); }} className="gap-2">
+          <Button onClick={async () => {
+            const { data: roleData } = await supabase.from("user_roles").select("org_id").eq("user_id", user!.id).eq("role", "admin" as any).limit(1);
+            const orgId = roleData && roleData.length > 0 ? roleData[0].org_id : null;
+            const { data, error } = await (supabase.from("todos" as any) as any).insert({
+              title: "Untitled Task",
+              priority: "medium",
+              status: "open",
+              created_by: user?.id,
+              org_id: orgId,
+            }).select("id").single();
+            if (data?.id) navigate(`/admin/todos/${data.id}`);
+            else toast.error("Failed to create task");
+          }} className="gap-2">
             <Plus className="w-4 h-4" /> New Task
           </Button>
         </div>
@@ -228,7 +241,7 @@ const AdminTodos = () => {
             return (
               <button
                 key={todo.id}
-                onClick={() => openEdit(todo)}
+                onClick={() => navigate(`/admin/todos/${todo.id}`)}
                 className="w-full text-left bg-background border border-border rounded-sm p-4 hover:border-accent transition-colors group"
               >
                 <div className="flex items-start gap-3">
