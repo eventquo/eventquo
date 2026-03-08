@@ -67,6 +67,12 @@ const STATIC_FILTER_FIELDS: FilterFieldConfig[] = [
     label: "Created Date",
     type: "date-range",
   },
+  {
+    key: "days_since_emailed",
+    label: "Days Since Emailed",
+    type: "text",
+    placeholder: "Show contacts not emailed in X days…",
+  },
 ];
 
 const AdminClients = () => {
@@ -80,17 +86,19 @@ const AdminClients = () => {
   const [loading, setLoading] = useState(true);
   const [allTags, setAllTags] = useState<{ id: string; name: string; color: string }[]>([]);
   const [contactTagMap, setContactTagMap] = useState<Record<string, string[]>>({});
+  const [lastEmailMap, setLastEmailMap] = useState<Record<string, string>>({});
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 
   const fetchClients = async () => {
     setLoading(true);
-    const [{ data }, { data: tags }, { data: ct }] = await Promise.all([
+    const [{ data }, { data: tags }, { data: ct }, { data: comms }] = await Promise.all([
       supabase
         .from("clients")
         .select("id, first_name, last_name, email, phone, created_at, client_type, is_read, has_portal_access, notes")
         .order("created_at", { ascending: false }),
       supabase.from("tags" as any).select("id, name, color").order("name") as any,
       supabase.from("contact_tags" as any).select("client_id, tag_id") as any,
+      supabase.from("client_comments").select("client_id, created_at").eq("comm_type", "email").order("created_at", { ascending: false }),
     ]);
     setClients((data as Client[]) || []);
     setAllTags((tags as any[]) || []);
@@ -100,6 +108,12 @@ const AdminClients = () => {
       map[row.client_id].push(row.tag_id);
     }
     setContactTagMap(map);
+    // Build last-email-date map (first occurrence per client since sorted desc)
+    const emailMap: Record<string, string> = {};
+    for (const row of (comms || []) as any[]) {
+      if (!emailMap[row.client_id]) emailMap[row.client_id] = row.created_at;
+    }
+    setLastEmailMap(emailMap);
     setLoading(false);
   };
 
@@ -159,6 +173,16 @@ const AdminClients = () => {
     if (selectedTags.length > 0) {
       const clientTags = contactTagMap[c.id] || [];
       if (!selectedTags.some(t => clientTags.includes(t))) return false;
+    }
+    // Days since emailed filter
+    const daysFilter = parseInt(filters.days_since_emailed, 10);
+    if (!isNaN(daysFilter) && daysFilter > 0) {
+      const lastEmail = lastEmailMap[c.id];
+      if (lastEmail) {
+        const daysSince = Math.floor((Date.now() - new Date(lastEmail).getTime()) / (1000 * 60 * 60 * 24));
+        if (daysSince < daysFilter) return false;
+      }
+      // If never emailed, always show (they need attention)
     }
     return true;
   });
