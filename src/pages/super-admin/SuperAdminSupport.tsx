@@ -214,7 +214,8 @@ const SupportTab = () => {
         (payload) => {
           setMessages((prev) => [...prev, payload.new as SupportMessage]);
           if ((payload.new as SupportMessage).sender_role === "admin") {
-            supabase.from("support_messages").update({ read: true }).eq("id", (payload.new as SupportMessage).id).then();
+            const now2 = new Date().toISOString();
+            supabase.from("support_messages").update({ read: true, read_at: now2 } as any).eq("id", (payload.new as SupportMessage).id).then();
           }
         }
       )
