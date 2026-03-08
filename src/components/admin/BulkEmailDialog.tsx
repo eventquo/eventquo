@@ -102,9 +102,14 @@ const BulkEmailDialog = ({
       await supabase.from("client_comments").insert(batch as any);
     }
 
+    // Apply tag if selected
+    if (applyTagId && selectedIds.length > 0) {
+      await applyTagToContacts(applyTagId, selectedIds);
+    }
+
     setSending(false);
     onOpenChange(false);
-    toast.success(`Email opened & logged as note on ${selectedIds.length} contacts`);
+    toast.success(`Email opened & logged as note on ${selectedIds.length} contacts${applyTagId ? " + tag applied" : ""}`);
     onComplete?.();
   };
 
