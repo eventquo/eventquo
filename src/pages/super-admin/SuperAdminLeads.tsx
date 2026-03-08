@@ -955,7 +955,7 @@ const SuperAdminLeads = () => {
         <h1 className="text-2xl font-semibold text-white">Leads & Inquiries</h1>
         <button
           onClick={() => setShowImport(true)}
-          className="flex items-center gap-2 px-3 py-1.5 text-sm bg-[hsl(220,15%,20%)] hover:bg-[hsl(220,15%,25%)] text-[hsl(220,10%,60%)] hover:text-white border border-[hsl(220,15%,25%)] rounded-lg transition-colors"
+          className="hidden sm:flex items-center gap-2 px-3 py-1.5 text-sm bg-[hsl(220,15%,20%)] hover:bg-[hsl(220,15%,25%)] text-[hsl(220,10%,60%)] hover:text-white border border-[hsl(220,15%,25%)] rounded-lg transition-colors"
         >
           <Upload className="w-4 h-4" /> Import CSV
         </button>
