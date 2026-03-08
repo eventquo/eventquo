@@ -1846,6 +1846,72 @@ export type Database = {
           },
         ]
       }
+      todos: {
+        Row: {
+          assigned_to: string | null
+          client_id: string | null
+          completed_at: string | null
+          completion_notes: string | null
+          created_at: string
+          created_by: string
+          description: string | null
+          due_date: string | null
+          id: string
+          org_id: string
+          priority: Database["public"]["Enums"]["todo_priority"]
+          status: Database["public"]["Enums"]["todo_status"]
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          assigned_to?: string | null
+          client_id?: string | null
+          completed_at?: string | null
+          completion_notes?: string | null
+          created_at?: string
+          created_by: string
+          description?: string | null
+          due_date?: string | null
+          id?: string
+          org_id: string
+          priority?: Database["public"]["Enums"]["todo_priority"]
+          status?: Database["public"]["Enums"]["todo_status"]
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          assigned_to?: string | null
+          client_id?: string | null
+          completed_at?: string | null
+          completion_notes?: string | null
+          created_at?: string
+          created_by?: string
+          description?: string | null
+          due_date?: string | null
+          id?: string
+          org_id?: string
+          priority?: Database["public"]["Enums"]["todo_priority"]
+          status?: Database["public"]["Enums"]["todo_status"]
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "todos_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "todos_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       trip_clients: {
         Row: {
           client_id: string
@@ -2469,6 +2535,8 @@ export type Database = {
         | "accommodation"
         | "other"
       payment_status: "pending" | "paid" | "refunded" | "failed"
+      todo_priority: "low" | "medium" | "high" | "urgent"
+      todo_status: "open" | "in_progress" | "done" | "cancelled"
       trip_status:
         | "draft"
         | "published"
@@ -2618,6 +2686,8 @@ export const Constants = {
         "other",
       ],
       payment_status: ["pending", "paid", "refunded", "failed"],
+      todo_priority: ["low", "medium", "high", "urgent"],
+      todo_status: ["open", "in_progress", "done", "cancelled"],
       trip_status: [
         "draft",
         "published",
