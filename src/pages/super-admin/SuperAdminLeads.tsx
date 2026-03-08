@@ -1215,6 +1215,7 @@ const SuperAdminLeads = () => {
             <Input placeholder="Company" value={createForm.company_name} onChange={(e) => setCreateForm({ ...createForm, company_name: e.target.value })} />
             <Input placeholder="Website" value={createForm.website} onChange={(e) => setCreateForm({ ...createForm, website: e.target.value })} />
             <Input placeholder="Location" value={createForm.location} onChange={(e) => setCreateForm({ ...createForm, location: e.target.value })} />
+            <Input placeholder="Source (e.g. Referral, Google, Instagram)" value={createForm.source} onChange={(e) => setCreateForm({ ...createForm, source: e.target.value })} />
             <Textarea placeholder="Notes" value={createForm.notes} onChange={(e) => setCreateForm({ ...createForm, notes: e.target.value })} rows={3} />
             <div className="flex gap-3 justify-end pt-2">
               <Button variant="outline" size="sm" onClick={() => setShowCreateLead(false)}>Cancel</Button>
