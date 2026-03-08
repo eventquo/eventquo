@@ -24,6 +24,7 @@ interface SupportMessage {
   sender_role: string;
   content: string;
   read: boolean;
+  read_at: string | null;
   created_at: string;
 }
 
@@ -48,6 +49,7 @@ interface ChatMessage {
   sender_role: string;
   created_at: string;
   read: boolean;
+  read_at: string | null;
 }
 
 interface ChatConversation {
@@ -212,7 +214,8 @@ const SupportTab = () => {
         (payload) => {
           setMessages((prev) => [...prev, payload.new as SupportMessage]);
           if ((payload.new as SupportMessage).sender_role === "admin") {
-            supabase.from("support_messages").update({ read: true }).eq("id", (payload.new as SupportMessage).id).then();
+            const now2 = new Date().toISOString();
+            supabase.from("support_messages").update({ read: true, read_at: now2 } as any).eq("id", (payload.new as SupportMessage).id).then();
           }
         }
       )
@@ -319,15 +322,21 @@ const SupportTab = () => {
                           : "bg-[hsl(220,15%,18%)] text-[hsl(220,10%,85%)]"
                       }`}>
                         {msg.content}
-                        <div className={`text-[10px] mt-1 ${
-                          msg.sender_role === "super_admin" ? "text-white/60" : "text-[hsl(220,10%,50%)]"
+                        <div className={`flex items-center gap-0.5 mt-1 ${
+                          msg.sender_role === "super_admin" ? "text-white/60 justify-end" : "text-[hsl(220,10%,50%)]"
                         }`}>
-                          {new Date(msg.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                          <span className="text-[10px]">
+                            {new Date(msg.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                          </span>
+                          {msg.sender_role === "super_admin" && (
+                            <ReadReceipt sent read={msg.read} readAt={msg.read_at} variant="dark" />
+                          )}
                         </div>
                       </div>
                     </div>
                   ))
                 )}
+                <TypingIndicator typingUsers={typingUsers} />
                 <div ref={bottomRef} />
               </div>
               <div className="p-3 border-t border-[hsl(220,15%,20%)]">
@@ -506,15 +515,16 @@ const WebsiteChatTab = () => {
     setLoadingMsgs(true);
     const { data } = await supabase
       .from("chat_messages")
-      .select("id, content, sender_role, created_at, read")
+      .select("id, content, sender_role, created_at, read, read_at")
       .eq("client_id", clientId)
       .order("created_at", { ascending: true });
     setMessages(data || []);
     setLoadingMsgs(false);
 
+    const now = new Date().toISOString();
     await supabase
       .from("chat_messages")
-      .update({ read: true })
+      .update({ read: true, read_at: now } as any)
       .eq("client_id", clientId)
       .eq("sender_role", "client")
       .eq("read", false);
@@ -543,7 +553,8 @@ const WebsiteChatTab = () => {
         (payload) => {
           setMessages((prev) => [...prev, payload.new as ChatMessage]);
           if ((payload.new as ChatMessage).sender_role === "client") {
-            supabase.from("chat_messages").update({ read: true }).eq("id", (payload.new as ChatMessage).id).then();
+            const now2 = new Date().toISOString();
+            supabase.from("chat_messages").update({ read: true, read_at: now2 } as any).eq("id", (payload.new as ChatMessage).id).then();
           }
         }
       )
@@ -670,10 +681,15 @@ const WebsiteChatTab = () => {
                           : "bg-[hsl(220,15%,18%)] text-[hsl(220,10%,85%)]"
                       }`}>
                         <div className="whitespace-pre-wrap">{msg.content}</div>
-                        <div className={`text-[10px] mt-1 ${
-                          msg.sender_role === "admin" ? "text-white/60" : "text-[hsl(220,10%,50%)]"
+                        <div className={`flex items-center gap-0.5 mt-1 ${
+                          msg.sender_role === "admin" ? "text-white/60 justify-end" : "text-[hsl(220,10%,50%)]"
                         }`}>
-                          {new Date(msg.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                          <span className="text-[10px]">
+                            {new Date(msg.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                          </span>
+                          {msg.sender_role === "admin" && (
+                            <ReadReceipt sent read={msg.read} readAt={msg.read_at} variant="dark" />
+                          )}
                         </div>
                       </div>
                     </div>
