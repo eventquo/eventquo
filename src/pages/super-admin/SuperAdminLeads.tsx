@@ -540,118 +540,189 @@ const SuperAdminLeads = () => {
 
         {/* Compose Email/SMS Dialog */}
         {composeMode && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60">
-            <div className="bg-[hsl(220,15%,13%)] border border-[hsl(220,15%,22%)] rounded-xl p-6 max-w-lg w-full mx-4">
-              <div className="flex items-center gap-3 mb-4">
-                <div className={`w-8 h-8 rounded-full ${composeMode === "email" ? "bg-blue-500" : "bg-emerald-500"} flex items-center justify-center`}>
-                  {composeMode === "email" ? <Mail className="w-4 h-4 text-white" /> : <MessageSquare className="w-4 h-4 text-white" />}
-                </div>
-                <div>
-                  <h3 className="text-white font-semibold text-lg">
-                    {composeMode === "email" ? "Compose Email" : "Compose Text Message"}
-                  </h3>
-                  <p className="text-[hsl(220,10%,45%)] text-xs">
-                    This will open your default {composeMode === "email" ? "email client" : "messaging app"} and save a copy as a note.
-                  </p>
-                </div>
-              </div>
-
-              <div className="space-y-3">
-                <div className="text-xs text-[hsl(220,10%,45%)]">
-                  To: <span className="text-[hsl(220,10%,65%)]">
-                    {composeMode === "email" ? email : phone}
+          <Dialog open={!!composeMode} onOpenChange={(open) => !open && setComposeMode(null)}>
+            <DialogContent className="sm:max-w-2xl">
+              <DialogHeader>
+                <DialogTitle className="text-lg font-semibold flex items-center gap-2">
+                  {composeMode === "email" ? <Mail className="w-5 h-5" /> : <MessageSquare className="w-5 h-5" />}
+                  {composeMode === "email" ? "Compose Email" : "Compose Text Message"}
+                </DialogTitle>
+              </DialogHeader>
+              <div className="flex flex-col flex-1 min-h-0 py-4 gap-4">
+                {/* Recipient */}
+                <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-muted/50 border border-border shrink-0">
+                  <Mail className="w-4 h-4 text-muted-foreground shrink-0" />
+                  <span className="text-sm text-muted-foreground">
+                    To: <span className="font-medium text-foreground">
+                      {composeMode === "email" ? email : phone}
+                    </span>
                   </span>
                 </div>
 
-                {/* Template picker */}
-                {msgTemplates.length > 0 && (
-                  <div>
-                    <button
-                      type="button"
-                      onClick={() => setShowTemplates(!showTemplates)}
-                      className="text-xs text-[hsl(210,100%,55%)] hover:text-[hsl(210,100%,65%)] flex items-center gap-1.5 font-medium transition-colors"
-                    >
-                      <FileText className="w-3 h-3" /> Use a Template
-                    </button>
-                    {showTemplates && (
-                      <div className="mt-2 border border-[hsl(220,15%,22%)] rounded-lg max-h-40 overflow-y-auto bg-[hsl(220,15%,10%)]">
-                        {msgTemplates.map((tpl) => (
-                          <button
-                            key={tpl.id}
-                            type="button"
-                            onClick={() => applyTemplate(tpl)}
-                            className="w-full text-left px-3 py-2 text-sm hover:bg-[hsl(220,15%,18%)] transition-colors border-b border-[hsl(220,15%,18%)] last:border-0"
-                          >
-                            <span className="font-medium text-white">{tpl.name}</span>
-                            <span className="block text-xs text-[hsl(220,10%,45%)] line-clamp-1 mt-0.5">{tpl.body}</span>
-                          </button>
-                        ))}
-                      </div>
-                    )}
+                {/* Subject (email only) */}
+                {composeMode === "email" && (
+                  <div className="space-y-1.5 shrink-0">
+                    <label className="text-xs font-medium text-muted-foreground">Subject</label>
+                    <Input
+                      placeholder="Email subject…"
+                      value={composeSubject}
+                      onChange={(e) => setComposeSubject(e.target.value)}
+                    />
                   </div>
                 )}
 
-                {composeMode === "email" && (
-                  <input
-                    placeholder="Subject"
-                    value={composeSubject}
-                    onChange={(e) => setComposeSubject(e.target.value)}
-                    className="w-full bg-[hsl(220,15%,15%)] border border-[hsl(220,15%,25%)] rounded-lg px-3 py-2 text-sm text-white placeholder:text-[hsl(220,10%,40%)] focus:outline-none focus:border-[hsl(210,100%,55%)]"
-                  />
+                {/* Template & Token toolbar */}
+                <div className="shrink-0 flex items-center gap-3 flex-wrap">
+                  <Popover open={showTemplates} onOpenChange={setShowTemplates}>
+                    <PopoverTrigger asChild>
+                      <button className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1.5 transition-colors">
+                        <FileText className="w-3 h-3" />
+                        {msgTemplates.length > 0 ? "Use template" : "No templates"}
+                      </button>
+                    </PopoverTrigger>
+                    {msgTemplates.length > 0 && (
+                      <PopoverContent className="w-56 p-1.5" align="start" side="bottom">
+                        <div className="max-h-48 overflow-y-auto space-y-0.5">
+                          {msgTemplates.map(tpl => (
+                            <button
+                              key={tpl.id}
+                              onClick={() => applyTemplate(tpl)}
+                              className="w-full text-left px-2.5 py-1.5 text-xs hover:bg-muted rounded-md transition-colors truncate text-foreground"
+                            >
+                              {tpl.name}
+                            </button>
+                          ))}
+                        </div>
+                      </PopoverContent>
+                    )}
+                  </Popover>
+
+                  {composeMode === "email" && (
+                    <Popover>
+                      <PopoverTrigger asChild>
+                        <button className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1.5 transition-colors">
+                          <Braces className="w-3 h-3" />
+                          Insert token
+                        </button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-52 p-1.5" align="start" side="bottom">
+                        <div className="max-h-48 overflow-y-auto space-y-0.5">
+                          {EMAIL_TOKENS.map(t => (
+                            <button
+                              key={t.token}
+                              onClick={() => insertToken(t.token)}
+                              className="w-full text-left px-2.5 py-1.5 text-xs hover:bg-muted rounded-md transition-colors text-foreground flex items-center justify-between gap-2"
+                            >
+                              <span>{t.label}</span>
+                              <span className="text-muted-foreground font-mono text-[10px]">{t.token}</span>
+                            </button>
+                          ))}
+                        </div>
+                      </PopoverContent>
+                    </Popover>
+                  )}
+
+                  <span className="text-border">|</span>
+
+                  <button
+                    onClick={() => setShowSaveTemplate(!showSaveTemplate)}
+                    disabled={!composeBody.trim()}
+                    className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1.5 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                  >
+                    <Save className="w-3 h-3" />
+                    Save as template
+                  </button>
+                </div>
+
+                {/* Save template inline form */}
+                {showSaveTemplate && (
+                  <div className="shrink-0 flex items-center gap-2">
+                    <Input
+                      placeholder="Template name…"
+                      value={saveTemplateName}
+                      onChange={(e) => setSaveTemplateName(e.target.value)}
+                      className="h-8 text-xs flex-1"
+                      autoFocus
+                    />
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="h-8 text-xs gap-1"
+                      disabled={!saveTemplateName.trim() || savingTemplate}
+                      onClick={handleSaveAsTemplate}
+                    >
+                      {savingTemplate ? <Loader2 className="w-3 h-3 animate-spin" /> : <Save className="w-3 h-3" />}
+                      Save
+                    </Button>
+                  </div>
                 )}
 
-                <textarea
-                  placeholder={composeMode === "email" ? "Write your email message…" : "Write your text message…"}
-                  value={composeBody}
-                  onChange={(e) => setComposeBody(e.target.value)}
-                  rows={composeMode === "email" ? 8 : 4}
-                  className="w-full bg-[hsl(220,15%,15%)] border border-[hsl(220,15%,25%)] rounded-lg px-3 py-2 text-sm text-white placeholder:text-[hsl(220,10%,40%)] focus:outline-none focus:border-[hsl(210,100%,55%)] resize-none"
-                />
+                {/* Body — rich text for email, textarea for SMS */}
+                <div className="flex flex-col flex-1 min-h-0 space-y-1.5">
+                  <label className="text-xs font-medium text-muted-foreground shrink-0">Message</label>
+                  {composeMode === "email" ? (
+                    <div className="flex-1 min-h-0 [&_.border]:h-full [&_.border]:flex [&_.border]:flex-col [&_.ProseMirror]:flex-1">
+                      <RichTextEditor
+                        content={composeBody}
+                        onChange={setComposeBody}
+                        placeholder="Compose your email…"
+                        compact
+                      />
+                    </div>
+                  ) : (
+                    <Textarea
+                      placeholder="Write your text message…"
+                      value={composeBody}
+                      onChange={(e) => setComposeBody(e.target.value)}
+                      rows={4}
+                    />
+                  )}
+                </div>
 
                 {/* File attachment */}
-                <div>
+                <div className="shrink-0">
                   {composeFile ? (
-                    <div className="flex items-center gap-2 bg-[hsl(220,15%,18%)] border border-[hsl(220,15%,25%)] rounded-lg px-3 py-2">
-                      <Paperclip className="w-3.5 h-3.5 text-[hsl(220,10%,50%)] shrink-0" />
-                      <span className="text-sm text-white truncate flex-1">{composeFile.name}</span>
-                      <span className="text-[10px] text-[hsl(220,10%,45%)] shrink-0">{(composeFile.size / 1024).toFixed(0)} KB</span>
-                      <button onClick={() => setComposeFile(null)} className="text-[hsl(220,10%,50%)] hover:text-red-400 shrink-0">
+                    <div className="flex items-center gap-2 bg-muted/50 border border-border rounded-md px-3 py-2">
+                      <Paperclip className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+                      <span className="text-sm text-foreground truncate flex-1">{composeFile.name}</span>
+                      <span className="text-[10px] text-muted-foreground shrink-0">{(composeFile.size / 1024).toFixed(0)} KB</span>
+                      <button onClick={() => setComposeFile(null)} className="text-muted-foreground hover:text-destructive shrink-0">
                         <X className="w-3.5 h-3.5" />
                       </button>
                     </div>
                   ) : (
-                    <label className="text-xs text-[hsl(220,10%,50%)] hover:text-white flex items-center gap-1.5 cursor-pointer transition-colors">
+                    <label className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1.5 cursor-pointer transition-colors">
                       <Paperclip className="w-3 h-3" /> Attach a file
                       <input type="file" className="hidden" onChange={handleFileSelect} />
                     </label>
                   )}
                 </div>
 
-                <p className="text-[10px] text-[hsl(220,10%,38%)] flex items-center gap-1.5">
-                  <StickyNote className="w-3 h-3" />
-                  A copy of this message{composeFile ? " and attachment" : ""} will be saved as a note for your records.
-                  {composeFile && composeMode === "email" && " You'll need to manually attach the file in your email client."}
-                </p>
+                {/* Footer */}
+                <div className="shrink-0 space-y-3 pt-2 border-t border-border">
+                  <div className="flex items-start gap-2.5 rounded-lg border border-border bg-muted/60 px-3 py-2.5">
+                    <Mail className="w-4 h-4 text-primary shrink-0 mt-0.5" />
+                    <div className="text-xs text-muted-foreground leading-relaxed">
+                      <span className="font-medium text-foreground">Heads up:</span> This will open your default {composeMode === "email" ? "email client" : "messaging app"} with the message pre-filled. A copy will also be saved as a note.
+                      {composeFile && composeMode === "email" && " You'll need to manually attach the file in your email client."}
+                    </div>
+                  </div>
+                  <div className="flex gap-3 justify-end">
+                    <Button variant="outline" size="sm" onClick={() => setComposeMode(null)}>Cancel</Button>
+                    <Button
+                      size="sm"
+                      onClick={handleComposeSendClick}
+                      disabled={composeSending || (!composeBody.trim() && !composeFile)}
+                      className="gap-1.5"
+                    >
+                      {composeSending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
+                      Open in {composeMode === "email" ? "Email" : "Messages"} & Log Note
+                    </Button>
+                  </div>
+                </div>
               </div>
-
-              <div className="flex gap-3 justify-end mt-4">
-                <button
-                  onClick={() => setComposeMode(null)}
-                  className="px-4 py-2 text-sm text-[hsl(220,10%,60%)] hover:text-white transition-colors"
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={handleComposeSendClick}
-                  disabled={composeSending || (!composeBody.trim() && !composeFile)}
-                  className="flex items-center gap-2 px-4 py-2 text-sm bg-[hsl(210,100%,55%)] hover:bg-[hsl(210,100%,50%)] text-white rounded-lg transition-colors disabled:opacity-50"
-                >
-                  {composeSending ? <Loader2 className="w-3 h-3 animate-spin" /> : <Send className="w-3 h-3" />}
-                  Open in {composeMode === "email" ? "Email Client" : "Messages"} & Log Note
-                </button>
-              </div>
-            </div>
-          </div>
+            </DialogContent>
+          </Dialog>
         )}
 
         {/* Attachment Warning Dialog */}
