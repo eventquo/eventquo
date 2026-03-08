@@ -168,6 +168,12 @@ const AdminDashboard = () => {
       </div>
       )}
 
+      {isVisible("tasks") && (
+        <div className="mb-8">
+          <TodosWidget />
+        </div>
+      )}
+
       <div className="grid lg:grid-cols-3 gap-4 mb-8">
         {isVisible("contact_pipeline") && (
         <div className="bg-background border border-border rounded-sm p-5">
