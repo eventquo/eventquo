@@ -231,6 +231,10 @@ const BulkEmailDialog = ({
               <Save className="w-3 h-3" />
               Save as template
             </button>
+
+            <span className="text-border">|</span>
+
+            <EmailTagApply selectedTagId={applyTagId} onTagChange={setApplyTagId} />
           </div>
 
           {/* Save template inline form */}

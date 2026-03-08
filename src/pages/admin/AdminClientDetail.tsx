@@ -557,6 +557,10 @@ const AdminClientDetail = () => {
                   <Save className="w-3 h-3" />
                   Save as template
                 </button>
+
+                <span className="text-border">|</span>
+
+                <EmailTagApply selectedTagId={composeTagId} onTagChange={setComposeTagId} />
               </div>
 
               {/* Save template inline form */}
