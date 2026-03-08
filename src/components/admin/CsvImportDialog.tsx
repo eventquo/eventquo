@@ -204,7 +204,7 @@ const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMa
       return record;
     });
 
-    const validRows = rows.filter((r) => requiredFields.every((rf) => r[rf.dbColumn]));
+    const validRows = rows.filter((r) => requiredFieldsList.every((rf) => r[rf.dbColumn]));
     failed += rows.length - validRows.length;
 
     const insertedIds: string[] = [];
