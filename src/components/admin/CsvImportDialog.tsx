@@ -137,6 +137,10 @@ const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMa
         if (match) autoMap[fm.dbColumn] = match;
       });
       setMappings(autoMap);
+      // Initialize required checkboxes from fieldMappings defaults
+      const initRequired: Record<string, boolean> = {};
+      fieldMappings.forEach((fm) => { initRequired[fm.dbColumn] = !!fm.required; });
+      setRequiredFields(initRequired);
       setStep("map");
     };
     reader.readAsText(file);
