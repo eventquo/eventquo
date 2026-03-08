@@ -30,6 +30,8 @@ interface BulkActionBarProps {
   userId: string;
   /** Callback after email notes logged */
   onEmailSent?: () => void;
+  /** Callback to delete all selected records */
+  onDeleteSelected?: () => void;
 }
 
 const BulkActionBar = ({
