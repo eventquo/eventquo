@@ -1,0 +1,1 @@
+ALTER TABLE public.bug_reports ADD COLUMN priority text NOT NULL DEFAULT 'medium';

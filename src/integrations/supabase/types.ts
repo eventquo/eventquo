@@ -423,6 +423,7 @@ export type Database = {
           is_known_issue: boolean
           org_name: string | null
           parent_bug_id: string | null
+          priority: string
           report_count: number
           screen_size: string | null
           screenshot_url: string | null
@@ -447,6 +448,7 @@ export type Database = {
           is_known_issue?: boolean
           org_name?: string | null
           parent_bug_id?: string | null
+          priority?: string
           report_count?: number
           screen_size?: string | null
           screenshot_url?: string | null
@@ -471,6 +473,7 @@ export type Database = {
           is_known_issue?: boolean
           org_name?: string | null
           parent_bug_id?: string | null
+          priority?: string
           report_count?: number
           screen_size?: string | null
           screenshot_url?: string | null

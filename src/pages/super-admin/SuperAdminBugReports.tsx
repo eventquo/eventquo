@@ -37,6 +37,7 @@ interface BugReport {
   estimated_fix_date: string | null;
   report_count: number;
   parent_bug_id: string | null;
+  priority: string;
 }
 
 const STATUS_OPTIONS = ["new", "reviewing", "planned", "Working On", "Pending", "Resolved", "dismissed"];
@@ -51,12 +52,28 @@ const STATUS_COLORS: Record<string, string> = {
   dismissed: "bg-gray-500/20 text-gray-400",
 };
 
+const PRIORITY_OPTIONS = ["critical", "high", "medium", "low"];
+const PRIORITY_COLORS: Record<string, string> = {
+  critical: "bg-red-600/20 text-red-300 border border-red-500/30",
+  high: "bg-orange-500/20 text-orange-300",
+  medium: "bg-yellow-500/20 text-yellow-300",
+  low: "bg-gray-500/20 text-gray-400",
+};
+const PRIORITY_LABELS: Record<string, string> = {
+  critical: "🔴 Critical",
+  high: "🟠 High",
+  medium: "🟡 Medium",
+  low: "⚪ Low",
+};
+const HIDDEN_STATUSES = new Set(["Resolved", "resolved", "dismissed"]);
+
 const SuperAdminBugReports = () => {
   const [reports, setReports] = useState<BugReport[]>([]);
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState<BugReport | null>(null);
   const [filterType, setFilterType] = useState<"all" | "bug" | "feature">("all");
-  const [filterStatus, setFilterStatus] = useState<string>("all");
+  const [filterStatus, setFilterStatus] = useState<string>("active");
+  const [filterPriority, setFilterPriority] = useState<string>("all");
   const [search, setSearch] = useState("");
 
   // Edit state
@@ -66,6 +83,7 @@ const SuperAdminBugReports = () => {
   const [editAdminTitle, setEditAdminTitle] = useState("");
   const [editAdminDescription, setEditAdminDescription] = useState("");
   const [editEstimatedFix, setEditEstimatedFix] = useState("");
+  const [editPriority, setEditPriority] = useState("medium");
 
   // Merge state
   const [showMergeDialog, setShowMergeDialog] = useState(false);
@@ -94,7 +112,9 @@ const SuperAdminBugReports = () => {
   const filtered = useMemo(() => {
     return reports.filter((r) => {
       if (filterType !== "all" && r.type !== filterType) return false;
-      if (filterStatus !== "all" && r.status !== filterStatus) return false;
+      if (filterStatus === "active" && HIDDEN_STATUSES.has(r.status)) return false;
+      else if (filterStatus !== "all" && filterStatus !== "active" && r.status !== filterStatus) return false;
+      if (filterPriority !== "all" && r.priority !== filterPriority) return false;
       if (search) {
         const q = search.toLowerCase();
         return (
@@ -106,7 +126,7 @@ const SuperAdminBugReports = () => {
       }
       return true;
     });
-  }, [reports, filterType, filterStatus, search]);
+  }, [reports, filterType, filterStatus, filterPriority, search]);
 
   const topSubmitters = useMemo(() => {
     const counts: Record<string, { name: string; email: string; bugs: number; features: number }> = {};
@@ -125,6 +145,7 @@ const SuperAdminBugReports = () => {
     setSelected(r);
     setEditNotes(r.admin_notes || "");
     setEditStatus(r.status);
+    setEditPriority(r.priority || "medium");
     setEditIsKnownIssue(r.is_known_issue);
     setEditAdminTitle(r.admin_title || "");
     setEditAdminDescription(r.admin_description || "");
@@ -137,6 +158,7 @@ const SuperAdminBugReports = () => {
       .from("bug_reports" as any)
       .update({
         status: editStatus,
+        priority: editPriority,
         admin_notes: editNotes,
         is_known_issue: editIsKnownIssue,
         admin_title: editAdminTitle || null,
@@ -296,9 +318,20 @@ const SuperAdminBugReports = () => {
           onChange={(e) => setFilterStatus(e.target.value)}
           className="px-3 py-2 rounded text-sm bg-[hsl(220,15%,15%)] border border-[hsl(220,15%,25%)] text-[hsl(220,10%,70%)]"
         >
+          <option value="active">Active (not resolved/dismissed)</option>
           <option value="all">All Statuses</option>
           {STATUS_OPTIONS.map((s) => (
             <option key={s} value={s}>{s.charAt(0).toUpperCase() + s.slice(1)}</option>
+          ))}
+        </select>
+        <select
+          value={filterPriority}
+          onChange={(e) => setFilterPriority(e.target.value)}
+          className="px-3 py-2 rounded text-sm bg-[hsl(220,15%,15%)] border border-[hsl(220,15%,25%)] text-[hsl(220,10%,70%)]"
+        >
+          <option value="all">All Priorities</option>
+          {PRIORITY_OPTIONS.map((p) => (
+            <option key={p} value={p}>{PRIORITY_LABELS[p]}</option>
           ))}
         </select>
       </div>
@@ -351,6 +384,11 @@ const SuperAdminBugReports = () => {
                 </div>
               </div>
               <div className="flex items-center gap-2 shrink-0">
+                {r.priority && r.priority !== "medium" && (
+                  <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${PRIORITY_COLORS[r.priority] || ""}`}>
+                    {r.priority}
+                  </span>
+                )}
                 {r.screenshot_url && <Eye className="w-3.5 h-3.5 text-[hsl(220,10%,40%)]" />}
                 <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${STATUS_COLORS[r.status] || STATUS_COLORS.new}`}>
                   {r.status}
@@ -497,19 +535,33 @@ const SuperAdminBugReports = () => {
                   </div>
                 )}
 
-                {/* Status & Notes */}
+                {/* Status, Priority & Notes */}
                 <div className="border-t border-[hsl(220,15%,22%)] pt-4 space-y-3">
-                  <div>
-                    <p className="text-xs text-[hsl(220,10%,50%)] uppercase tracking-wider mb-1">Status</p>
-                    <select
-                      value={editStatus}
-                      onChange={(e) => setEditStatus(e.target.value)}
-                      className="px-3 py-2 rounded text-sm bg-[hsl(220,15%,18%)] border border-[hsl(220,15%,25%)] text-white w-full"
-                    >
-                      {STATUS_OPTIONS.map((s) => (
-                        <option key={s} value={s}>{s}</option>
-                      ))}
-                    </select>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <p className="text-xs text-[hsl(220,10%,50%)] uppercase tracking-wider mb-1">Status</p>
+                      <select
+                        value={editStatus}
+                        onChange={(e) => setEditStatus(e.target.value)}
+                        className="px-3 py-2 rounded text-sm bg-[hsl(220,15%,18%)] border border-[hsl(220,15%,25%)] text-white w-full"
+                      >
+                        {STATUS_OPTIONS.map((s) => (
+                          <option key={s} value={s}>{s}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <p className="text-xs text-[hsl(220,10%,50%)] uppercase tracking-wider mb-1">Priority</p>
+                      <select
+                        value={editPriority}
+                        onChange={(e) => setEditPriority(e.target.value)}
+                        className="px-3 py-2 rounded text-sm bg-[hsl(220,15%,18%)] border border-[hsl(220,15%,25%)] text-white w-full"
+                      >
+                        {PRIORITY_OPTIONS.map((p) => (
+                          <option key={p} value={p}>{PRIORITY_LABELS[p]}</option>
+                        ))}
+                      </select>
+                    </div>
                   </div>
                   <div>
                     <p className="text-xs text-[hsl(220,10%,50%)] uppercase tracking-wider mb-1">Admin Notes</p>
