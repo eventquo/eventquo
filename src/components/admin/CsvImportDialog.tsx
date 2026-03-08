@@ -68,14 +68,19 @@ interface TagOption {
 }
 
 const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMappings, tagConfig }: CsvImportDialogProps) => {
-  const [step, setStep] = useState<"upload" | "map" | "importing" | "done">("upload");
+  const [step, setStep] = useState<"upload" | "map" | "duplicates" | "importing" | "done">("upload");
   const [csvHeaders, setCsvHeaders] = useState<string[]>([]);
   const [csvRows, setCsvRows] = useState<string[][]>([]);
   const [mappings, setMappings] = useState<Record<string, string>>({});
   const [staticValues, setStaticValues] = useState<Record<string, string>>({});
   const [useStatic, setUseStatic] = useState<Record<string, boolean>>({});
   const [requiredFields, setRequiredFields] = useState<Record<string, boolean>>({});
-  const [results, setResults] = useState({ success: 0, failed: 0 });
+  const [results, setResults] = useState({ success: 0, failed: 0, updated: 0 });
+  // Duplicate detection state
+  const [duplicateEmails, setDuplicateEmails] = useState<string[]>([]);
+  const [duplicateAction, setDuplicateAction] = useState<"skip" | "update">("skip");
+  const [preparedRows, setPreparedRows] = useState<Record<string, any>[]>([]);
+  const [existingByEmail, setExistingByEmail] = useState<Record<string, string>>({});
   const fileRef = useRef<HTMLInputElement>(null);
   const isPickingFile = useRef(false);
 
@@ -105,9 +110,13 @@ const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMa
     setStaticValues({});
     setUseStatic({});
     setRequiredFields({});
-    setResults({ success: 0, failed: 0 });
+    setResults({ success: 0, failed: 0, updated: 0 });
     setSelectedTagIds(new Set());
     setTagSearch("");
+    setDuplicateEmails([]);
+    setDuplicateAction("skip");
+    setPreparedRows([]);
+    setExistingByEmail({});
   };
 
   const handleFile = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -205,13 +214,64 @@ const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMa
     });
 
     const validRows = rows.filter((r) => requiredFieldsList.every((rf) => r[rf.dbColumn]));
-    failed += rows.length - validRows.length;
+    setPreparedRows(validRows);
+
+    // Check for duplicates by email
+    const emailsInCsv = validRows.map((r) => (r.email as string)?.toLowerCase()).filter(Boolean);
+    if (emailsInCsv.length > 0) {
+      // Fetch existing emails from the table
+      const { data: existing } = await (supabase.from(table) as any)
+        .select("id, email")
+        .in("email", emailsInCsv);
+      const existingMap: Record<string, string> = {};
+      ((existing as any[]) || []).forEach((e: any) => {
+        if (e.email) existingMap[e.email.toLowerCase()] = e.id;
+      });
+      const dupes = emailsInCsv.filter((e) => existingMap[e]);
+      const uniqueDupes = [...new Set(dupes)];
+      if (uniqueDupes.length > 0) {
+        setExistingByEmail(existingMap);
+        setDuplicateEmails(uniqueDupes);
+        setStep("duplicates");
+        return;
+      }
+    }
+
+    // No duplicates — proceed directly
+    await proceedImport(validRows, {});
+  };
+
+  const proceedImport = async (
+    validRows: Record<string, any>[],
+    existingMap: Record<string, string>,
+    action: "skip" | "update" = "skip"
+  ) => {
+    setStep("importing");
+    let success = 0;
+    let failed = 0;
+    let updated = 0;
+
+    const newRows: Record<string, any>[] = [];
+    const updateRows: { id: string; data: Record<string, any> }[] = [];
+
+    for (const row of validRows) {
+      const email = (row.email as string)?.toLowerCase();
+      const existingId = email ? existingMap[email] : undefined;
+      if (existingId) {
+        if (action === "update") {
+          updateRows.push({ id: existingId, data: row });
+        }
+        // skip: do nothing
+      } else {
+        newRows.push(row);
+      }
+    }
 
     const insertedIds: string[] = [];
 
-    // Batch insert in chunks of 50
-    for (let i = 0; i < validRows.length; i += 50) {
-      const chunk = validRows.slice(i, i + 50);
+    // Batch insert new rows in chunks of 50
+    for (let i = 0; i < newRows.length; i += 50) {
+      const chunk = newRows.slice(i, i + 50);
       const { data, error } = await (supabase.from(table) as any).insert(chunk as any).select("id");
       if (error) {
         failed += chunk.length;
@@ -221,7 +281,18 @@ const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMa
       }
     }
 
-    // Apply selected tags to all imported records
+    // Update duplicates
+    for (const upd of updateRows) {
+      const { error } = await (supabase.from(table) as any).update(upd.data).eq("id", upd.id);
+      if (error) {
+        failed++;
+      } else {
+        updated++;
+        insertedIds.push(upd.id); // so tags get applied
+      }
+    }
+
+    // Apply selected tags to all imported/updated records
     if (tagConfig && selectedTagIds.size > 0 && insertedIds.length > 0) {
       const tagRows = insertedIds.flatMap((entityId) =>
         Array.from(selectedTagIds).map((tagId) => ({
@@ -229,7 +300,6 @@ const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMa
           tag_id: tagId,
         }))
       );
-      // Insert in chunks of 200
       for (let i = 0; i < tagRows.length; i += 200) {
         const { error: tagError } = await (supabase.from(tagConfig.junctionTable as any) as any).insert(tagRows.slice(i, i + 200));
         if (tagError) {
@@ -239,7 +309,7 @@ const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMa
       }
     }
 
-    setResults({ success, failed });
+    setResults({ success, failed, updated });
     setStep("done");
   };
 
@@ -402,6 +472,49 @@ const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMa
           </div>
         )}
 
+        {step === "duplicates" && (
+          <div className="space-y-4">
+            <div className="flex items-center gap-2 text-sm text-amber-600">
+              <AlertCircle className="w-4 h-4" />
+              <span className="font-medium">{duplicateEmails.length} duplicate email{duplicateEmails.length > 1 ? "s" : ""} found</span>
+            </div>
+            <div className="max-h-32 overflow-y-auto border border-border rounded-sm p-2 space-y-1">
+              {duplicateEmails.map((email) => (
+                <p key={email} className="text-xs text-muted-foreground font-mono truncate">{email}</p>
+              ))}
+            </div>
+            <p className="text-sm text-muted-foreground">What would you like to do with these duplicates?</p>
+            <div className="space-y-2">
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="radio"
+                  name="dup-action"
+                  checked={duplicateAction === "skip"}
+                  onChange={() => setDuplicateAction("skip")}
+                  className="accent-primary"
+                />
+                <span className="text-sm text-foreground">Skip duplicates — only import new contacts</span>
+              </label>
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="radio"
+                  name="dup-action"
+                  checked={duplicateAction === "update"}
+                  onChange={() => setDuplicateAction("update")}
+                  className="accent-primary"
+                />
+                <span className="text-sm text-foreground">Update duplicates — overwrite existing records with CSV data</span>
+              </label>
+            </div>
+            <div className="flex gap-2 justify-end">
+              <Button variant="outline" size="sm" onClick={() => setStep("map")}>Back</Button>
+              <Button size="sm" onClick={() => proceedImport(preparedRows, existingByEmail, duplicateAction)}>
+                Continue Import
+              </Button>
+            </div>
+          </div>
+        )}
+
         {step === "importing" && (
           <div className="flex flex-col items-center py-8 gap-3">
             <div className="w-6 h-6 border-2 border-accent border-t-transparent rounded-full animate-spin" />
@@ -415,8 +528,9 @@ const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMa
               <CheckCircle2 className="w-10 h-10 text-green-500" />
               <p className="text-sm font-sans font-medium text-foreground">Import Complete</p>
             </div>
-            <div className="flex justify-center gap-6 text-sm">
-              <span className="text-green-600 font-medium">{results.success} imported</span>
+            <div className="flex justify-center gap-6 text-sm flex-wrap">
+              {results.success > 0 && <span className="text-green-600 font-medium">{results.success} imported</span>}
+              {results.updated > 0 && <span className="text-blue-600 font-medium">{results.updated} updated</span>}
               {results.failed > 0 && (
                 <span className="text-destructive font-medium flex items-center gap-1">
                   <AlertCircle className="w-3.5 h-3.5" /> {results.failed} failed
