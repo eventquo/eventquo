@@ -22,8 +22,6 @@ const Auth = () => {
   const [isSuperAdmin, setIsSuperAdmin] = useState(false);
   const [checkingEmail, setCheckingEmail] = useState(false);
 
-  if (!loading && user) return <Navigate to="/dashboard" replace />;
-
   // Check if email is super_admin when email changes (debounced)
   useEffect(() => {
     if (mode !== "login") {
