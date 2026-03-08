@@ -142,6 +142,16 @@ const TagPicker = ({ entityType, entityId, compact = false }: Props) => {
                   </button>
                 );
               })}
+              {search.trim() && !exactMatch && (
+                <button
+                  onClick={createAndAssignTag}
+                  disabled={creating}
+                  className="w-full flex items-center gap-2 px-2 py-1.5 rounded-md text-xs transition-colors text-left hover:bg-muted text-primary border-t border-border mt-1 pt-1.5"
+                >
+                  {creating ? <Loader2 className="w-3 h-3 animate-spin" /> : <Plus className="w-3 h-3" />}
+                  <span>Create "{search.trim()}"</span>
+                </button>
+              )}
             </div>
           )}
         </PopoverContent>
