@@ -87,7 +87,7 @@ const Auth = () => {
     const { error } = await supabase.auth.signInWithOtp({
       email: email.trim(),
       options: {
-        emailRedirectTo: window.location.origin + "/dashboard",
+        emailRedirectTo: window.location.origin + "/signup-confirm?type=trial&confirmed=true",
         data: {
           org_name: orgName.trim() || undefined,
           phone: phone.trim() || undefined,
@@ -98,7 +98,7 @@ const Auth = () => {
     if (error) {
       setError(error.message);
     } else {
-      setSent(true);
+      navigate("/signup-confirm?type=trial");
     }
   };
 
