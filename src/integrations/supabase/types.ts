@@ -2153,6 +2153,7 @@ export type Database = {
           action_subject: string | null
           action_type: string | null
           assigned_to: string | null
+          batch_count: number
           client_id: string | null
           completed_at: string | null
           completion_notes: string | null
@@ -2163,6 +2164,7 @@ export type Database = {
           flow_step_id: string | null
           id: string
           org_id: string
+          parent_todo_id: string | null
           priority: Database["public"]["Enums"]["todo_priority"]
           source: string | null
           status: Database["public"]["Enums"]["todo_status"]
@@ -2176,6 +2178,7 @@ export type Database = {
           action_subject?: string | null
           action_type?: string | null
           assigned_to?: string | null
+          batch_count?: number
           client_id?: string | null
           completed_at?: string | null
           completion_notes?: string | null
@@ -2186,6 +2189,7 @@ export type Database = {
           flow_step_id?: string | null
           id?: string
           org_id: string
+          parent_todo_id?: string | null
           priority?: Database["public"]["Enums"]["todo_priority"]
           source?: string | null
           status?: Database["public"]["Enums"]["todo_status"]
@@ -2199,6 +2203,7 @@ export type Database = {
           action_subject?: string | null
           action_type?: string | null
           assigned_to?: string | null
+          batch_count?: number
           client_id?: string | null
           completed_at?: string | null
           completion_notes?: string | null
@@ -2209,6 +2214,7 @@ export type Database = {
           flow_step_id?: string | null
           id?: string
           org_id?: string
+          parent_todo_id?: string | null
           priority?: Database["public"]["Enums"]["todo_priority"]
           source?: string | null
           status?: Database["public"]["Enums"]["todo_status"]
@@ -2236,6 +2242,13 @@ export type Database = {
             columns: ["org_id"]
             isOneToOne: false
             referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "todos_parent_todo_id_fkey"
+            columns: ["parent_todo_id"]
+            isOneToOne: false
+            referencedRelation: "todos"
             referencedColumns: ["id"]
           },
           {
