@@ -366,6 +366,67 @@ const AdminTodoDetail = () => {
               )}
             </div>
 
+            {/* Action buttons for flow-generated tasks */}
+            {todo.action_type && todo.action_type !== "todo" && status !== "done" && (
+              <div className="pt-3 border-t border-border space-y-2">
+                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Quick Action</p>
+                {todo.action_type === "email" && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="gap-2"
+                    onClick={async () => {
+                      await copyAndOpenMailto({
+                        to: todo.action_recipient || undefined,
+                        subject: todo.action_subject || "",
+                        htmlBody: todo.action_body || "",
+                      });
+                      toast.success("Email content copied — paste into your email client");
+                    }}
+                  >
+                    <Mail className="w-4 h-4" />
+                    Compose Email
+                  </Button>
+                )}
+                {todo.action_type === "sms" && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="gap-2"
+                    onClick={async () => {
+                      try {
+                        await navigator.clipboard.writeText(todo.action_body || "");
+                        toast.success("SMS text copied to clipboard");
+                      } catch { toast.error("Failed to copy"); }
+                      if (todo.action_recipient) {
+                        window.open(`sms:${todo.action_recipient}`, "_blank");
+                      }
+                    }}
+                  >
+                    <MessageCircle className="w-4 h-4" />
+                    Copy & Open SMS
+                  </Button>
+                )}
+                {todo.action_type === "phone" && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="gap-2"
+                    onClick={() => {
+                      if (todo.action_recipient) {
+                        window.open(`tel:${todo.action_recipient}`, "_blank");
+                      } else {
+                        toast.error("No phone number on file");
+                      }
+                    }}
+                  >
+                    <Phone className="w-4 h-4" />
+                    Call {todo.action_recipient || "Contact"}
+                  </Button>
+                )}
+              </div>
+            )}
+
             {/* Completion notes (when done) */}
             {(status === "done") && (
               <div className="pt-3 border-t border-border space-y-1.5">
