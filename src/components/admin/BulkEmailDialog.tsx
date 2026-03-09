@@ -277,8 +277,13 @@ const BulkEmailDialog = ({
           <div className="shrink-0 space-y-3 pt-2 border-t border-border">
             <div className="flex items-start gap-2.5 rounded-lg border border-border bg-muted/60 px-3 py-2.5">
               <Mail className="w-4 h-4 text-primary shrink-0 mt-0.5" />
-              <div className="text-xs text-muted-foreground leading-relaxed">
-                <span className="font-medium text-foreground">Heads up:</span> This will open your default email client with the message pre-filled. A copy will also be saved as a note on each selected contact's timeline.
+              <div className="text-xs text-muted-foreground leading-relaxed space-y-1.5">
+                <p>
+                  <span className="font-medium text-foreground">Batch mode:</span> All {emails.length} recipients will be in BCC. Faster, but tokens like {`{{first_name}}`} won't personalize—they'll appear as-is.
+                </p>
+                <p>
+                  <span className="font-medium text-foreground">Want tokens to work?</span> Send emails individually using the single-contact email action instead. Each email will be personalized.
+                </p>
               </div>
             </div>
             <div className="flex gap-3 justify-end">
