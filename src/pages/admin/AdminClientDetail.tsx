@@ -125,6 +125,16 @@ const AdminClientDetail = () => {
 
   const [sendingInvite, setSendingInvite] = useState(false);
 
+  // Flow enrollments
+  interface FlowEnrollment {
+    id: string;
+    flow_id: string;
+    status: string;
+    triggered_at: string | null;
+    flow_name: string;
+  }
+  const [flowEnrollments, setFlowEnrollments] = useState<FlowEnrollment[]>([]);
+  const [removingEnrollment, setRemovingEnrollment] = useState<string | null>(null);
   const fetchData = async () => {
     if (!clientId) return;
     const { data: c } = await supabase.from("clients").select("*").eq("id", clientId).maybeSingle();
