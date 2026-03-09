@@ -126,6 +126,7 @@ const AdminFlows = () => {
   );
 
   return (
+    <UpgradeGate minTier="package_two" featureName="Task Flows">
     <div>
       {/* Header */}
       <AdminPageHeader title="Task Flows" subtitle="Automate follow-ups and reminders">
