@@ -123,6 +123,10 @@ const AdminFormDetail = () => {
       background_color: form.background_color,
       border_radius: form.border_radius,
       button_style: form.button_style,
+      input_border_radius: form.input_border_radius,
+      button_color: form.button_color,
+      form_padding: form.form_padding,
+      label_style: form.label_style,
     }).eq("id", form.id);
     setSaving(false);
     toast.success("Form saved");
