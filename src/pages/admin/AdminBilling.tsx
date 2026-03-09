@@ -144,6 +144,7 @@ const AdminBilling = () => {
 
   return (
     <div>
+      <AdminPageHeader title="Billing" backTo="/admin/settings" backLabel="Settings" />
       {/* Downgrade warning modal */}
       {downgradeTarget && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">

@@ -98,7 +98,7 @@ const AdminProfile = () => {
 
   return (
     <div className="max-w-xl">
-      <h2 className="text-lg font-serif font-medium text-foreground mb-6">My Profile</h2>
+      <AdminPageHeader title="My Profile" backTo="/admin/settings" backLabel="Settings" />
       <form onSubmit={handleSave} className="space-y-4">
         <div className="grid grid-cols-2 gap-4">
           <div>

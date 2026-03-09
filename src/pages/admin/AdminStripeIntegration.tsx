@@ -66,7 +66,9 @@ const AdminStripeIntegration = () => {
   };
 
   return (
-    <div className="bg-background border border-border rounded-sm p-6">
+    <div>
+      <AdminPageHeader title="Stripe Integration" backTo="/admin/settings" backLabel="Settings" />
+      <div className="bg-background border border-border rounded-sm p-6">
       <div className="flex items-center gap-3 mb-4">
         <div className="w-10 h-10 rounded-sm bg-accent/10 flex items-center justify-center">
           <Key className="w-5 h-5 text-accent" />
