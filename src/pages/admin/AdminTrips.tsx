@@ -79,7 +79,9 @@ const AdminTrips = () => {
   const [showBlockDialog, setShowBlockDialog] = useState(false);
   const [blockInitialDate, setBlockInitialDate] = useState<Date | undefined>();
   const [newEventDate, setNewEventDate] = useState<string | undefined>();
-  const [showCalendar, setShowCalendar] = useState(true);
+  const [showCalendar, setShowCalendar] = useState(() => {
+    try { return localStorage.getItem("eq-events-calendar") !== "false"; } catch { return true; }
+  });
 
   const fetchAll = async () => {
     setLoading(true);
@@ -223,7 +225,7 @@ const AdminTrips = () => {
       {/* Calendar */}
       <div className="mb-4">
         <button
-          onClick={() => setShowCalendar(prev => !prev)}
+          onClick={() => setShowCalendar(prev => { const next = !prev; try { localStorage.setItem("eq-events-calendar", String(next)); } catch {} return next; })}
           className="flex items-center gap-1.5 text-xs font-sans text-muted-foreground hover:text-foreground transition-colors mb-2"
         >
           {showCalendar ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
