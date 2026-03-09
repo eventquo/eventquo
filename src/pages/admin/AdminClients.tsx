@@ -2,7 +2,7 @@ import { useEffect, useState, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { formatPhone } from "@/lib/utils";
-import { Plus, Search, Trash2, Upload, Filter, Check } from "lucide-react";
+import { Plus, Search, Trash2, Upload, Filter, Check, ArrowUp, ArrowDown } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { usePlanLimits } from "@/hooks/usePlanLimits";
 import { Button } from "@/components/ui/button";
@@ -13,7 +13,8 @@ import AddClientDialog from "@/components/admin/AddClientDialog";
 import CsvImportDialog from "@/components/admin/CsvImportDialog";
 import FilterSidebar, { FilterFieldConfig, FilterValues } from "@/components/admin/FilterSidebar";
 import BulkActionBar from "@/components/admin/BulkActionBar";
-import TableViewSettings, { ColumnDef, GroupByOption, applyDefaultView } from "@/components/admin/TableViewSettings";
+import TableViewSettings, { ColumnDef, GroupByOption, SortConfig, applyDefaultView } from "@/components/admin/TableViewSettings";
+import { cn } from "@/lib/utils";
 
 interface Client {
   id: string;
@@ -40,15 +41,15 @@ const TYPE_LABELS: Record<string, string> = {
 };
 
 const ALL_COLUMNS: ColumnDef[] = [
-  { key: "name", label: "Name", defaultVisible: true },
-  { key: "type", label: "Type", defaultVisible: true },
-  { key: "email", label: "Email", defaultVisible: true },
-  { key: "phone", label: "Phone", defaultVisible: true },
-  { key: "company", label: "Company" },
-  { key: "location", label: "Location" },
-  { key: "source", label: "Source" },
-  { key: "portal", label: "Portal Access" },
-  { key: "created", label: "Created Date" },
+  { key: "name", label: "Name", defaultVisible: true, sortable: true },
+  { key: "type", label: "Type", defaultVisible: true, sortable: true },
+  { key: "email", label: "Email", defaultVisible: true, sortable: true },
+  { key: "phone", label: "Phone", defaultVisible: true, sortable: false },
+  { key: "company", label: "Company", sortable: true },
+  { key: "location", label: "Location", sortable: true },
+  { key: "source", label: "Source", sortable: true },
+  { key: "portal", label: "Portal Access", sortable: true },
+  { key: "created", label: "Created Date", sortable: true },
 ];
 
 const GROUP_BY_OPTIONS: GroupByOption[] = [
@@ -107,6 +108,7 @@ const AdminClients = () => {
   // View settings
   const [visibleColumns, setVisibleColumns] = useState<string[]>(DEFAULT_VISIBLE);
   const [groupBy, setGroupBy] = useState<string | null>(null);
+  const [sort, setSort] = useState<SortConfig | null>(null);
 
   const fetchClients = async () => {
     setLoading(true);
@@ -149,7 +151,7 @@ const AdminClients = () => {
 
   // Auto-apply default saved view on first load
   useEffect(() => {
-    applyDefaultView("contacts", setVisibleColumns, setGroupBy);
+    applyDefaultView("contacts", setVisibleColumns, setGroupBy, setSort);
   }, []);
 
   const deleteClient = async (id: string) => {
@@ -182,43 +184,94 @@ const AdminClients = () => {
 
   const activeFilterCount = Object.values(filters).filter(v => v !== "" && v !== undefined && v !== null && !(Array.isArray(v) && v.length === 0)).length;
 
-  const filtered = clients.filter((c) => {
-    const q = search.toLowerCase();
-    if (q) {
-      const matchesSearch =
-        c.first_name.toLowerCase().includes(q) ||
-        c.last_name.toLowerCase().includes(q) ||
-        (c.email?.toLowerCase().includes(q) ?? false) ||
-        (c.phone?.includes(q) ?? false) ||
-        (c.company_name?.toLowerCase().includes(q) ?? false) ||
-        (c.location?.toLowerCase().includes(q) ?? false);
-      if (!matchesSearch) return false;
-    }
-    if (filters.client_type && c.client_type !== filters.client_type) return false;
-    if (filters.name && !((`${c.first_name} ${c.last_name}`).toLowerCase().includes(filters.name.toLowerCase()))) return false;
-    if (filters.email && !(c.email?.toLowerCase().includes(filters.email.toLowerCase()))) return false;
-    if (filters.phone && !(c.phone?.includes(filters.phone))) return false;
-    if (filters.has_portal_access === "true" && !c.has_portal_access) return false;
-    if (filters.has_portal_access === "false" && c.has_portal_access) return false;
-    if (filters.is_read === "unread" && c.is_read) return false;
-    if (filters.is_read === "read" && !c.is_read) return false;
-    if (filters.created_at?.from && c.created_at < filters.created_at.from) return false;
-    if (filters.created_at?.to && c.created_at > filters.created_at.to + "T23:59:59") return false;
-    const selectedTags: string[] = Array.isArray(filters.tags) ? filters.tags : [];
-    if (selectedTags.length > 0) {
-      const clientTags = contactTagMap[c.id] || [];
-      if (!selectedTags.some(t => clientTags.includes(t))) return false;
-    }
-    const daysFilter = parseInt(filters.days_since_emailed, 10);
-    if (!isNaN(daysFilter) && daysFilter > 0) {
-      const lastEmail = lastEmailMap[c.id];
-      if (lastEmail) {
-        const daysSince = Math.floor((Date.now() - new Date(lastEmail).getTime()) / (1000 * 60 * 60 * 24));
-        if (daysSince < daysFilter) return false;
+  const filtered = useMemo(() => {
+    let result = clients.filter((c) => {
+      const q = search.toLowerCase();
+      if (q) {
+        const matchesSearch =
+          c.first_name.toLowerCase().includes(q) ||
+          c.last_name.toLowerCase().includes(q) ||
+          (c.email?.toLowerCase().includes(q) ?? false) ||
+          (c.phone?.includes(q) ?? false) ||
+          (c.company_name?.toLowerCase().includes(q) ?? false) ||
+          (c.location?.toLowerCase().includes(q) ?? false);
+        if (!matchesSearch) return false;
       }
+      if (filters.client_type && c.client_type !== filters.client_type) return false;
+      if (filters.name && !((`${c.first_name} ${c.last_name}`).toLowerCase().includes(filters.name.toLowerCase()))) return false;
+      if (filters.email && !(c.email?.toLowerCase().includes(filters.email.toLowerCase()))) return false;
+      if (filters.phone && !(c.phone?.includes(filters.phone))) return false;
+      if (filters.has_portal_access === "true" && !c.has_portal_access) return false;
+      if (filters.has_portal_access === "false" && c.has_portal_access) return false;
+      if (filters.is_read === "unread" && c.is_read) return false;
+      if (filters.is_read === "read" && !c.is_read) return false;
+      if (filters.created_at?.from && c.created_at < filters.created_at.from) return false;
+      if (filters.created_at?.to && c.created_at > filters.created_at.to + "T23:59:59") return false;
+      const selectedTags: string[] = Array.isArray(filters.tags) ? filters.tags : [];
+      if (selectedTags.length > 0) {
+        const clientTags = contactTagMap[c.id] || [];
+        if (!selectedTags.some(t => clientTags.includes(t))) return false;
+      }
+      const daysFilter = parseInt(filters.days_since_emailed, 10);
+      if (!isNaN(daysFilter) && daysFilter > 0) {
+        const lastEmail = lastEmailMap[c.id];
+        if (lastEmail) {
+          const daysSince = Math.floor((Date.now() - new Date(lastEmail).getTime()) / (1000 * 60 * 60 * 24));
+          if (daysSince < daysFilter) return false;
+        }
+      }
+      return true;
+    });
+
+    // Apply sorting
+    if (sort) {
+      result = [...result].sort((a, b) => {
+        let aVal: any;
+        let bVal: any;
+        switch (sort.key) {
+          case "name":
+            aVal = `${a.first_name} ${a.last_name}`.toLowerCase();
+            bVal = `${b.first_name} ${b.last_name}`.toLowerCase();
+            break;
+          case "type":
+            aVal = a.client_type;
+            bVal = b.client_type;
+            break;
+          case "email":
+            aVal = a.email?.toLowerCase() || "";
+            bVal = b.email?.toLowerCase() || "";
+            break;
+          case "company":
+            aVal = a.company_name?.toLowerCase() || "";
+            bVal = b.company_name?.toLowerCase() || "";
+            break;
+          case "location":
+            aVal = a.location?.toLowerCase() || "";
+            bVal = b.location?.toLowerCase() || "";
+            break;
+          case "source":
+            aVal = a.source?.toLowerCase() || "";
+            bVal = b.source?.toLowerCase() || "";
+            break;
+          case "portal":
+            aVal = a.has_portal_access ? 1 : 0;
+            bVal = b.has_portal_access ? 1 : 0;
+            break;
+          case "created":
+            aVal = a.created_at;
+            bVal = b.created_at;
+            break;
+          default:
+            return 0;
+        }
+        if (aVal < bVal) return sort.direction === "asc" ? -1 : 1;
+        if (aVal > bVal) return sort.direction === "asc" ? 1 : -1;
+        return 0;
+      });
     }
-    return true;
-  });
+
+    return result;
+  }, [clients, search, filters, contactTagMap, lastEmailMap, sort]);
 
   // Grouping logic
   const getGroupValue = (c: Client, key: string): string => {
@@ -268,6 +321,32 @@ const AdminClients = () => {
   }));
 
   const isCol = (key: string) => visibleColumns.includes(key);
+
+  // Clickable header sort handler
+  const handleHeaderSort = (key: string) => {
+    const col = ALL_COLUMNS.find(c => c.key === key);
+    if (!col?.sortable) return;
+    if (sort?.key === key) {
+      if (sort.direction === "asc") {
+        setSort({ key, direction: "desc" });
+      } else {
+        setSort(null);
+      }
+    } else {
+      setSort({ key, direction: "asc" });
+    }
+  };
+
+  const renderSortIcon = (key: string) => {
+    const col = ALL_COLUMNS.find(c => c.key === key);
+    if (!col?.sortable) return null;
+    if (sort?.key === key) {
+      return sort.direction === "asc" 
+        ? <ArrowUp className="w-3 h-3 text-primary" />
+        : <ArrowDown className="w-3 h-3 text-primary" />;
+    }
+    return null;
+  };
 
   const renderRow = (c: Client) => {
     const isSelected = selectedIds.has(c.id);
@@ -333,15 +412,71 @@ const AdminClients = () => {
             {allSelected ? "Deselect" : "Select All"}
           </button>
         </th>
-        {isCol("name") && <th className="text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground">Name</th>}
-        {isCol("type") && <th className="text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground hidden md:table-cell">Type</th>}
-        {isCol("email") && <th className="text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground hidden md:table-cell">Email</th>}
+        {isCol("name") && (
+          <th 
+            className={cn("text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground", ALL_COLUMNS.find(c=>c.key==="name")?.sortable && "cursor-pointer hover:text-foreground select-none")}
+            onClick={() => handleHeaderSort("name")}
+          >
+            <span className="flex items-center gap-1.5">Name {renderSortIcon("name")}</span>
+          </th>
+        )}
+        {isCol("type") && (
+          <th 
+            className={cn("text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground hidden md:table-cell", ALL_COLUMNS.find(c=>c.key==="type")?.sortable && "cursor-pointer hover:text-foreground select-none")}
+            onClick={() => handleHeaderSort("type")}
+          >
+            <span className="flex items-center gap-1.5">Type {renderSortIcon("type")}</span>
+          </th>
+        )}
+        {isCol("email") && (
+          <th 
+            className={cn("text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground hidden md:table-cell", ALL_COLUMNS.find(c=>c.key==="email")?.sortable && "cursor-pointer hover:text-foreground select-none")}
+            onClick={() => handleHeaderSort("email")}
+          >
+            <span className="flex items-center gap-1.5">Email {renderSortIcon("email")}</span>
+          </th>
+        )}
         {isCol("phone") && <th className="text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground hidden md:table-cell">Phone</th>}
-        {isCol("company") && <th className="text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground hidden md:table-cell">Company</th>}
-        {isCol("location") && <th className="text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground hidden md:table-cell">Location</th>}
-        {isCol("source") && <th className="text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground hidden md:table-cell">Source</th>}
-        {isCol("portal") && <th className="text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground hidden md:table-cell">Portal</th>}
-        {isCol("created") && <th className="text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground hidden md:table-cell">Created</th>}
+        {isCol("company") && (
+          <th 
+            className={cn("text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground hidden md:table-cell", ALL_COLUMNS.find(c=>c.key==="company")?.sortable && "cursor-pointer hover:text-foreground select-none")}
+            onClick={() => handleHeaderSort("company")}
+          >
+            <span className="flex items-center gap-1.5">Company {renderSortIcon("company")}</span>
+          </th>
+        )}
+        {isCol("location") && (
+          <th 
+            className={cn("text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground hidden md:table-cell", ALL_COLUMNS.find(c=>c.key==="location")?.sortable && "cursor-pointer hover:text-foreground select-none")}
+            onClick={() => handleHeaderSort("location")}
+          >
+            <span className="flex items-center gap-1.5">Location {renderSortIcon("location")}</span>
+          </th>
+        )}
+        {isCol("source") && (
+          <th 
+            className={cn("text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground hidden md:table-cell", ALL_COLUMNS.find(c=>c.key==="source")?.sortable && "cursor-pointer hover:text-foreground select-none")}
+            onClick={() => handleHeaderSort("source")}
+          >
+            <span className="flex items-center gap-1.5">Source {renderSortIcon("source")}</span>
+          </th>
+        )}
+        {isCol("portal") && (
+          <th 
+            className={cn("text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground hidden md:table-cell", ALL_COLUMNS.find(c=>c.key==="portal")?.sortable && "cursor-pointer hover:text-foreground select-none")}
+            onClick={() => handleHeaderSort("portal")}
+          >
+            <span className="flex items-center gap-1.5">Portal {renderSortIcon("portal")}</span>
+          </th>
+        )}
+        {isCol("created") && (
+          <th 
+            className={cn("text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground hidden md:table-cell", ALL_COLUMNS.find(c=>c.key==="created")?.sortable && "cursor-pointer hover:text-foreground select-none")}
+            onClick={() => handleHeaderSort("created")}
+          >
+            <span className="flex items-center gap-1.5">Created {renderSortIcon("created")}</span>
+          </th>
+        )}
         <th className="w-10"></th>
       </tr>
     </thead>
@@ -395,6 +530,8 @@ const AdminClients = () => {
           groupByOptions={GROUP_BY_OPTIONS}
           groupBy={groupBy}
           onGroupByChange={setGroupBy}
+          sort={sort}
+          onSortChange={setSort}
           section="contacts"
         />
       </div>
