@@ -210,23 +210,21 @@ const AdminTodos = () => {
       </AdminPageHeader>
 
       {/* Stat Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
         {statCards.map(card => (
-          <Card
+          <button
             key={card.label}
-            className="cursor-pointer hover:border-primary/40 transition-colors"
             onClick={card.onClick}
+            className="rounded-xl border bg-card p-5 text-left transition-all hover:shadow-md group"
           >
-            <CardContent className="p-4 flex items-center gap-3">
-              <div className={cn("p-2 rounded-lg bg-muted", card.accent && "bg-destructive/10")}>
-                <card.icon className={cn("w-5 h-5 text-muted-foreground", card.accent && "text-destructive")} />
+            <div className="flex items-center justify-between mb-3">
+              <div className={cn("w-10 h-10 rounded-xl flex items-center justify-center", card.accent ? "bg-destructive" : "bg-primary")}>
+                <card.icon className="w-5 h-5 text-primary-foreground" />
               </div>
-              <div>
-                <p className={cn("text-2xl font-semibold tabular-nums", card.accent && "text-destructive")}>{card.value}</p>
-                <p className="text-xs text-muted-foreground">{card.label}</p>
-              </div>
-            </CardContent>
-          </Card>
+            </div>
+            <p className={cn("text-2xl font-semibold tabular-nums", card.accent && "text-destructive")}>{card.value}</p>
+            <p className="text-xs tracking-widest uppercase text-muted-foreground mt-1">{card.label}</p>
+          </button>
         ))}
       </div>
 

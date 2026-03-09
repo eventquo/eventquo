@@ -1,7 +1,7 @@
 import { useEffect, useState, useMemo } from "react";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import { supabase } from "@/integrations/supabase/client";
-import { formatPhone } from "@/lib/utils";
+import { formatPhone, cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Link } from "react-router-dom";
@@ -207,9 +207,9 @@ const AdminVendors = () => {
       {/* Stat cards */}
       <div className="grid grid-cols-3 gap-4 mb-6">
         {[
-          { label: "Total Vendors", value: vendors.length, icon: Users, gradient: "from-blue-500 to-blue-600", filterKey: null, filterVal: null },
-          { label: "Services", value: vendors.filter(v => v.vendor_type === "service").length, icon: HandHeart, gradient: "from-emerald-500 to-teal-600", filterKey: "vendor_type", filterVal: "service" },
-          { label: "Locations", value: vendors.filter(v => v.vendor_type === "location").length, icon: Building2, gradient: "from-orange-500 to-rose-500", filterKey: "vendor_type", filterVal: "location" },
+          { label: "Total Vendors", value: vendors.length, icon: Users, filterKey: null, filterVal: null },
+          { label: "Services", value: vendors.filter(v => v.vendor_type === "service").length, icon: HandHeart, filterKey: "vendor_type", filterVal: "service" },
+          { label: "Locations", value: vendors.filter(v => v.vendor_type === "location").length, icon: Building2, filterKey: "vendor_type", filterVal: "location" },
         ].map((stat) => {
           const isActive = stat.filterKey
             ? filters[stat.filterKey] === stat.filterVal
@@ -230,11 +230,18 @@ const AdminVendors = () => {
                   setFilters({});
                 }
               }}
-              className={`rounded-xl bg-gradient-to-br ${stat.gradient} p-4 relative overflow-hidden shadow-lg text-left transition-all hover:scale-[1.02] hover:shadow-xl ${isActive ? "ring-2 ring-white/60 ring-offset-2 ring-offset-background" : ""}`}
+              className={cn(
+                "rounded-xl border bg-card p-5 text-left transition-all hover:shadow-md group",
+                isActive && "border-primary/40 bg-primary/5"
+              )}
             >
-              <stat.icon className="absolute top-3 right-3 w-8 h-8 text-white/20" strokeWidth={1.5} />
-              <p className="text-3xl font-bold text-white">{stat.value}</p>
-              <p className="text-xs text-white/80 font-medium mt-0.5">{stat.label}</p>
+              <div className="flex items-center justify-between mb-3">
+                <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center">
+                  <stat.icon className="w-5 h-5 text-primary-foreground" />
+                </div>
+              </div>
+              <p className="text-2xl font-semibold text-foreground">{stat.value}</p>
+              <p className="text-xs tracking-widest uppercase text-muted-foreground mt-1">{stat.label}</p>
             </button>
           );
         })}

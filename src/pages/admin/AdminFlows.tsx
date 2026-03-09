@@ -119,20 +119,18 @@ const AdminFlows = () => {
                 setActiveFilter(isActive ? null : stat.filterKey);
               }}
               className={cn(
-                "rounded-xl border border-border bg-card p-4 transition-all",
-                isClickable && "cursor-pointer hover:border-primary/40 hover:shadow-sm",
-                isActive && "border-primary/60 bg-primary/5 shadow-sm"
+                "rounded-xl border bg-card p-5 transition-all",
+                isClickable && "cursor-pointer hover:shadow-md",
+                isActive && "border-primary/40 bg-primary/5"
               )}
             >
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <p className="text-2xl font-serif font-bold text-foreground">{stat.value}</p>
-                  <p className="text-xs text-muted-foreground mt-0.5">{stat.label}</p>
-                </div>
-                <div className={cn("p-2 rounded-lg bg-muted shrink-0")}>
-                  <Icon className="w-4 h-4 text-muted-foreground" />
+              <div className="flex items-center justify-between mb-3">
+                <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center">
+                  <Icon className="w-5 h-5 text-primary-foreground" />
                 </div>
               </div>
+              <p className="text-2xl font-semibold text-foreground">{stat.value}</p>
+              <p className="text-xs tracking-widest uppercase text-muted-foreground mt-1">{stat.label}</p>
             </div>
           );
         })}
