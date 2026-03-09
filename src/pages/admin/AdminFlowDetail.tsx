@@ -397,9 +397,9 @@ const AdminFlowDetail = () => {
         </div>
       )}
 
-      <div className={cn("flex gap-6 items-start", isLive && "pointer-events-none select-none")}>
-        {/* Main Content — visually muted when live */}
-        <div className={cn("flex-1 min-w-0 space-y-6", isLive && "opacity-60")}>
+      <div className="flex gap-6 items-start">
+        {/* Main Content — locked when live */}
+        <div className={cn("flex-1 min-w-0 space-y-6", isLive && "opacity-60 pointer-events-none select-none")}>
 
           {/* Flow Identity Card */}
           <div className="rounded-xl border bg-card p-6 space-y-5">
