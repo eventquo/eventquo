@@ -286,7 +286,7 @@ const FilterSidebar = ({ open, onOpenChange, section, fields, filters, onFilters
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="right" className="w-[340px] sm:w-[380px] p-0 flex flex-col [&>button:last-of-type]:hidden">
+      <SheetContent side="top" className="max-h-[85vh] p-0 flex flex-col [&>button:last-of-type]:hidden rounded-b-xl">
         <SheetHeader className="px-4 pt-4 pb-3 border-b border-border shrink-0">
           <div className="flex items-center justify-between gap-2">
             <SheetTitle className="font-serif text-base flex items-center gap-2 min-w-0">
