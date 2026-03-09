@@ -28,7 +28,6 @@ interface RichTextEditorProps {
   placeholder?: string;
   tokens?: TokenOption[];
   onInsertToken?: (token: string) => void;
-  /** If true, renders a compact toolbar suitable for email composition */
   compact?: boolean;
 }
 
@@ -47,9 +46,9 @@ const ToolbarButton = ({
     type="button"
     onClick={onClick}
     title={title}
-    className={`p-1.5 rounded-sm transition-colors ${
+    className={`p-1.5 rounded transition-colors ${
       active
-        ? "bg-accent/20 text-accent"
+        ? "bg-primary/10 text-primary"
         : "text-muted-foreground hover:text-foreground hover:bg-muted"
     }`}
   >
@@ -57,7 +56,7 @@ const ToolbarButton = ({
   </button>
 );
 
-const Divider = () => <div className="w-px h-6 bg-border mx-0.5" />;
+const Divider = () => <div className="w-px h-5 bg-border mx-1" />;
 
 const RichTextEditor = ({ content, onChange, placeholder, tokens, onInsertToken, compact }: RichTextEditorProps) => {
   const editor = useEditor({
@@ -84,8 +83,8 @@ const RichTextEditor = ({ content, onChange, placeholder, tokens, onInsertToken,
     editorProps: {
       attributes: {
         class: compact
-          ? "prose prose-sm dark:prose-invert max-w-none focus:outline-none min-h-[200px] px-4 py-3 font-sans text-foreground leading-relaxed"
-          : "prose prose-sm dark:prose-invert max-w-none focus:outline-none min-h-[500px] px-8 py-6 font-serif text-foreground leading-relaxed",
+          ? "focus:outline-none min-h-[200px] px-4 py-3 font-sans text-sm leading-relaxed"
+          : "focus:outline-none min-h-[500px] px-8 py-6 font-serif leading-relaxed",
       },
     },
   });
@@ -102,7 +101,6 @@ const RichTextEditor = ({ content, onChange, placeholder, tokens, onInsertToken,
     }
   }, [editor]);
 
-  // Sync external content changes (e.g. token insertion)
   useEffect(() => {
     if (editor && content !== editor.getHTML()) {
       editor.commands.setContent(content, { emitUpdate: false });
@@ -112,20 +110,20 @@ const RichTextEditor = ({ content, onChange, placeholder, tokens, onInsertToken,
   if (!editor) return null;
 
   return (
-    <div className="border border-border rounded-sm overflow-hidden bg-background shadow-sm">
-      {/* Toolbar */}
-      <div className="flex flex-wrap items-center gap-0.5 px-2 py-1.5 border-b border-border bg-muted/40">
+    <div className="border border-border rounded-lg overflow-hidden bg-background">
+      {/* Toolbar — sticky so it stays visible when scrolling */}
+      <div className="sticky top-0 z-10 flex flex-wrap items-center gap-0.5 px-3 py-2 border-b border-border bg-muted/50 backdrop-blur-sm">
         <ToolbarButton
           onClick={() => editor.chain().focus().undo().run()}
           title="Undo"
         >
-          <Undo2 className="w-4 h-4" />
+          <Undo2 className="w-3.5 h-3.5" />
         </ToolbarButton>
         <ToolbarButton
           onClick={() => editor.chain().focus().redo().run()}
           title="Redo"
         >
-          <Redo2 className="w-4 h-4" />
+          <Redo2 className="w-3.5 h-3.5" />
         </ToolbarButton>
 
         <Divider />
@@ -135,21 +133,21 @@ const RichTextEditor = ({ content, onChange, placeholder, tokens, onInsertToken,
           active={editor.isActive("heading", { level: 1 })}
           title="Heading 1"
         >
-          <Heading1 className="w-4 h-4" />
+          <Heading1 className="w-3.5 h-3.5" />
         </ToolbarButton>
         <ToolbarButton
           onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()}
           active={editor.isActive("heading", { level: 2 })}
           title="Heading 2"
         >
-          <Heading2 className="w-4 h-4" />
+          <Heading2 className="w-3.5 h-3.5" />
         </ToolbarButton>
         <ToolbarButton
           onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()}
           active={editor.isActive("heading", { level: 3 })}
           title="Heading 3"
         >
-          <Heading3 className="w-4 h-4" />
+          <Heading3 className="w-3.5 h-3.5" />
         </ToolbarButton>
 
         <Divider />
@@ -159,35 +157,35 @@ const RichTextEditor = ({ content, onChange, placeholder, tokens, onInsertToken,
           active={editor.isActive("bold")}
           title="Bold"
         >
-          <Bold className="w-4 h-4" />
+          <Bold className="w-3.5 h-3.5" />
         </ToolbarButton>
         <ToolbarButton
           onClick={() => editor.chain().focus().toggleItalic().run()}
           active={editor.isActive("italic")}
           title="Italic"
         >
-          <Italic className="w-4 h-4" />
+          <Italic className="w-3.5 h-3.5" />
         </ToolbarButton>
         <ToolbarButton
           onClick={() => editor.chain().focus().toggleUnderline().run()}
           active={editor.isActive("underline")}
           title="Underline"
         >
-          <UnderlineIcon className="w-4 h-4" />
+          <UnderlineIcon className="w-3.5 h-3.5" />
         </ToolbarButton>
         <ToolbarButton
           onClick={() => editor.chain().focus().toggleStrike().run()}
           active={editor.isActive("strike")}
           title="Strikethrough"
         >
-          <Strikethrough className="w-4 h-4" />
+          <Strikethrough className="w-3.5 h-3.5" />
         </ToolbarButton>
         <ToolbarButton
           onClick={toggleLink}
           active={editor.isActive("link")}
           title="Insert Link"
         >
-          <LinkIcon className="w-4 h-4" />
+          <LinkIcon className="w-3.5 h-3.5" />
         </ToolbarButton>
 
         <Divider />
@@ -197,28 +195,28 @@ const RichTextEditor = ({ content, onChange, placeholder, tokens, onInsertToken,
           active={editor.isActive({ textAlign: "left" })}
           title="Align Left"
         >
-          <AlignLeft className="w-4 h-4" />
+          <AlignLeft className="w-3.5 h-3.5" />
         </ToolbarButton>
         <ToolbarButton
           onClick={() => editor.chain().focus().setTextAlign("center").run()}
           active={editor.isActive({ textAlign: "center" })}
           title="Align Center"
         >
-          <AlignCenter className="w-4 h-4" />
+          <AlignCenter className="w-3.5 h-3.5" />
         </ToolbarButton>
         <ToolbarButton
           onClick={() => editor.chain().focus().setTextAlign("right").run()}
           active={editor.isActive({ textAlign: "right" })}
           title="Align Right"
         >
-          <AlignRight className="w-4 h-4" />
+          <AlignRight className="w-3.5 h-3.5" />
         </ToolbarButton>
         <ToolbarButton
           onClick={() => editor.chain().focus().setTextAlign("justify").run()}
           active={editor.isActive({ textAlign: "justify" })}
           title="Justify"
         >
-          <AlignJustify className="w-4 h-4" />
+          <AlignJustify className="w-3.5 h-3.5" />
         </ToolbarButton>
 
         <Divider />
@@ -228,14 +226,14 @@ const RichTextEditor = ({ content, onChange, placeholder, tokens, onInsertToken,
           active={editor.isActive("bulletList")}
           title="Bullet List"
         >
-          <List className="w-4 h-4" />
+          <List className="w-3.5 h-3.5" />
         </ToolbarButton>
         <ToolbarButton
           onClick={() => editor.chain().focus().toggleOrderedList().run()}
           active={editor.isActive("orderedList")}
           title="Numbered List"
         >
-          <ListOrdered className="w-4 h-4" />
+          <ListOrdered className="w-3.5 h-3.5" />
         </ToolbarButton>
 
         <Divider />
@@ -245,16 +243,15 @@ const RichTextEditor = ({ content, onChange, placeholder, tokens, onInsertToken,
           active={editor.isActive("blockquote")}
           title="Quote"
         >
-          <Quote className="w-4 h-4" />
+          <Quote className="w-3.5 h-3.5" />
         </ToolbarButton>
         <ToolbarButton
           onClick={() => editor.chain().focus().setHorizontalRule().run()}
           title="Horizontal Rule"
         >
-          <Minus className="w-4 h-4" />
+          <Minus className="w-3.5 h-3.5" />
         </ToolbarButton>
 
-        {/* Spacer + Token dropdown */}
         {tokens && tokens.length > 0 && onInsertToken && (
           <>
             <div className="flex-1" />
@@ -262,7 +259,7 @@ const RichTextEditor = ({ content, onChange, placeholder, tokens, onInsertToken,
               <DropdownMenuTrigger asChild>
                 <button
                   type="button"
-                  className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-sm border border-border bg-background text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+                  className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-md border border-border bg-background text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
                 >
                   Insert Token <ChevronDown className="w-3 h-3" />
                 </button>
@@ -285,17 +282,42 @@ const RichTextEditor = ({ content, onChange, placeholder, tokens, onInsertToken,
       </div>
 
       {/* Editor area */}
-      {compact ? (
-        <div className="border-t border-border">
+      <div className={compact ? "" : "bg-muted/20 p-4 md:p-8"}>
+        <div className={compact ? "" : "bg-background shadow-md mx-auto max-w-[800px] min-h-[600px] rounded-lg border border-border/50"}>
           <EditorContent editor={editor} />
         </div>
-      ) : (
-        <div className="bg-muted/20 p-4 md:p-8">
-          <div className="bg-background shadow-md mx-auto max-w-[800px] min-h-[600px] rounded-sm border border-border/50">
-            <EditorContent editor={editor} />
-          </div>
-        </div>
-      )}
+      </div>
+
+      {/* Tiptap prose color overrides */}
+      <style>{`
+        .tiptap.ProseMirror {
+          color: hsl(var(--foreground));
+        }
+        .tiptap.ProseMirror p.is-editor-empty:first-child::before {
+          color: hsl(var(--muted-foreground));
+          content: attr(data-placeholder);
+          float: left;
+          height: 0;
+          pointer-events: none;
+        }
+        .tiptap.ProseMirror h1,
+        .tiptap.ProseMirror h2,
+        .tiptap.ProseMirror h3 {
+          color: hsl(var(--foreground));
+        }
+        .tiptap.ProseMirror blockquote {
+          border-left: 3px solid hsl(var(--border));
+          padding-left: 1rem;
+          color: hsl(var(--muted-foreground));
+        }
+        .tiptap.ProseMirror ul,
+        .tiptap.ProseMirror ol {
+          padding-left: 1.5rem;
+        }
+        .tiptap.ProseMirror hr {
+          border-color: hsl(var(--border));
+        }
+      `}</style>
     </div>
   );
 };
