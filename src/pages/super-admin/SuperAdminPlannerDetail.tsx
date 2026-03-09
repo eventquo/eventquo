@@ -332,15 +332,56 @@ const SuperAdminPlannerDetail = () => {
                 </Button>
               )}
               {owner?.phone && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => window.open(`tel:${owner.phone}`, "_blank")}
-                  className="gap-1.5 border-[hsl(220,15%,22%)] text-[hsl(220,10%,65%)] hover:text-white hover:bg-[hsl(220,15%,18%)]"
-                >
-                  <Phone className="w-3.5 h-3.5" /> Call
-                </Button>
+                <>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      const smsUrl = `sms:${owner.phone}`;
+                      window.open(smsUrl, "_blank");
+                    }}
+                    className="gap-1.5 border-[hsl(220,15%,22%)] text-[hsl(220,10%,65%)] hover:text-white hover:bg-[hsl(220,15%,18%)]"
+                  >
+                    <MessageSquare className="w-3.5 h-3.5" /> Text
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      window.open(`tel:${owner.phone}`, "_blank");
+                      if (user && orgId && window.confirm("Log this call to notes?")) {
+                        (supabase.from("org_notes" as any) as any).insert({
+                          org_id: orgId,
+                          user_id: user.id,
+                          content: `Called ${owner.phone}`,
+                          comm_type: "call",
+                          subject: null,
+                        }).then(() => fetchData());
+                      }
+                    }}
+                    className="gap-1.5 border-[hsl(220,15%,22%)] text-[hsl(220,10%,65%)] hover:text-white hover:bg-[hsl(220,15%,18%)]"
+                  >
+                    <Phone className="w-3.5 h-3.5" /> Call
+                  </Button>
+                </>
               )}
+              <div className="flex-1" />
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={openEdit}
+                className="gap-1.5 text-[hsl(220,10%,55%)] hover:text-white hover:bg-[hsl(220,15%,18%)]"
+              >
+                <Pencil className="w-3.5 h-3.5" /> Edit
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setShowDelete(true)}
+                className="gap-1.5 text-[hsl(220,10%,45%)] hover:text-red-400 hover:bg-red-500/10"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+              </Button>
             </div>
           </div>
 
