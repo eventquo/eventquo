@@ -77,6 +77,7 @@ const TagPicker = ({ entityType, entityId, compact = false }: Props) => {
     setCreating(false);
     toast.success(`Tag "${newTag.name}" created & applied`);
     fetchData();
+    if (entityType === "contact") triggerFlows();
   };
 
   const assignedTags = allTags.filter(t => assignedTagIds.has(t.id));
