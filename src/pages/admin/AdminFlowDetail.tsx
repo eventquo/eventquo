@@ -142,8 +142,8 @@ const AdminFlowDetail = () => {
     setSaving(false);
   };
 
-  // Estimate eligible count for backfill dialog
-  const estimateEligible = async (currentFlow: Flow) => {
+  // Estimate eligible count for backfill dialog — returns the count
+  const estimateEligible = async (currentFlow: Flow): Promise<number> => {
     let count = 0;
     if (currentFlow.trigger_entity === "contact") {
       if (currentFlow.trigger_event === "created" || currentFlow.trigger_event === "type_changed") {
@@ -162,6 +162,7 @@ const AdminFlowDetail = () => {
       }
     }
     setEligibleCount(count);
+    return count;
   };
 
   // Handle flow status toggle — show backfill prompt when going live
@@ -169,9 +170,17 @@ const AdminFlowDetail = () => {
     if (!flow) return;
     const newStatus = checked ? "live" : "draft";
     if (newStatus === "live" && flow.status === "draft") {
-      await estimateEligible(flow);
-      setPendingStatus(newStatus);
-      setShowBackfillDialog(true);
+      const count = await estimateEligible(flow);
+      if (count > 0) {
+        setPendingStatus(newStatus);
+        setShowBackfillDialog(true);
+      } else {
+        // No matching records — skip popup, go live immediately
+        const updatedFlow = { ...flow, status: newStatus };
+        setFlow(updatedFlow);
+        await (supabase.from("flows") as any).update({ status: newStatus }).eq("id", flow.id);
+        toast.success("Flow is now live. New contacts will be enrolled going forward.");
+      }
     } else {
       // Going from live → draft: just save immediately
       const updatedFlow = { ...flow, status: newStatus };
