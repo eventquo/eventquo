@@ -344,6 +344,11 @@ const AdminBilling = () => {
                     <CheckCircle2 className="w-4 h-4 text-accent shrink-0" /> {f}
                   </li>
                 ))}
+                {tier.excluded?.map((f) => (
+                  <li key={f} className="flex items-center gap-2 text-sm font-sans text-muted-foreground/50">
+                    <XCircle className="w-4 h-4 text-muted-foreground/30 shrink-0" /> <span className="line-through">{f}</span>
+                  </li>
+                ))}
               </ul>
               {isCurrentPlan ? (
                 <button
