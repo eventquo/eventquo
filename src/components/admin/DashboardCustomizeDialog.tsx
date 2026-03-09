@@ -135,12 +135,12 @@ const DashboardCustomizeDialog = ({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg max-h-[85vh] overflow-y-auto">
+      <DialogContent className="sm:max-w-lg h-[100dvh] sm:h-screen flex flex-col overflow-hidden">
         <DialogHeader>
           <DialogTitle className="font-semibold text-xl">Customize Dashboard</DialogTitle>
         </DialogHeader>
 
-        <div className="space-y-2 mt-2">
+        <div className="flex-1 overflow-y-auto space-y-2 pr-1">
           {layout.map((card, index) => {
             const label = card.widget?.label || BUILTIN_LABELS[card.key] || card.key;
             const isCustom = card.key.startsWith("custom_");
@@ -196,9 +196,107 @@ const DashboardCustomizeDialog = ({
               </div>
             );
           })}
+
+          {/* Add Widget Form */}
+          {showAddWidget && (
+            <div className="mt-4 pt-4 border-t space-y-3">
+              <p className="text-sm font-semibold text-foreground">New Custom Widget</p>
+
+              <div className="flex gap-2">
+                <button
+                  onClick={() => setWidgetType("manual")}
+                  className={`flex-1 px-3 py-2 text-sm font-medium rounded-lg transition-colors ${
+                    widgetType === "manual" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"
+                  }`}
+                >
+                  Manual Count
+                </button>
+                <button
+                  onClick={() => setWidgetType("saved_filter")}
+                  className={`flex-1 px-3 py-2 text-sm font-medium rounded-lg transition-colors ${
+                    widgetType === "saved_filter" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"
+                  }`}
+                >
+                  Saved Filter
+                </button>
+              </div>
+
+              <Input
+                placeholder="Widget label (e.g. Hot Leads)"
+                value={widgetLabel}
+                onChange={(e) => setWidgetLabel(e.target.value)}
+              />
+
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="text-xs text-muted-foreground mb-1 block">Icon</label>
+                  <Select value={widgetIcon} onValueChange={setWidgetIcon}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="users">Contacts</SelectItem>
+                      <SelectItem value="events">Events</SelectItem>
+                      <SelectItem value="vendors">Vendors</SelectItem>
+                      <SelectItem value="payments">Payments</SelectItem>
+                      <SelectItem value="default">Generic</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                {widgetType === "manual" ? (
+                  <div>
+                    <label className="text-xs text-muted-foreground mb-1 block">Table</label>
+                    <Select value={widgetTable} onValueChange={(v) => { setWidgetTable(v); setWidgetStatus("all"); }}>
+                      <SelectTrigger><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="clients">Contacts</SelectItem>
+                        <SelectItem value="trips">Events</SelectItem>
+                        <SelectItem value="vendors">Vendors</SelectItem>
+                        <SelectItem value="payments">Payments</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                ) : (
+                  <div>
+                    <label className="text-xs text-muted-foreground mb-1 block">Saved Filter</label>
+                    <Select value={widgetFilterId} onValueChange={setWidgetFilterId}>
+                      <SelectTrigger><SelectValue placeholder="Select..." /></SelectTrigger>
+                      <SelectContent>
+                        {savedFilters.map(f => (
+                          <SelectItem key={f.id} value={f.id}>{f.name} ({f.section})</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                )}
+              </div>
+
+              {widgetType === "manual" && statusOptions[widgetTable] && statusOptions[widgetTable].length > 1 && (
+                <div>
+                  <label className="text-xs text-muted-foreground mb-1 block">Status Filter</label>
+                  <Select value={widgetStatus} onValueChange={setWidgetStatus}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      {statusOptions[widgetTable].map(opt => (
+                        <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
+
+              <div className="flex gap-2">
+                <Button variant="outline" size="sm" onClick={() => setShowAddWidget(false)} className="flex-1">
+                  Cancel
+                </Button>
+                <Button size="sm" onClick={handleAddWidget} disabled={!widgetLabel.trim()} className="flex-1">
+                  Add Widget
+                </Button>
+              </div>
+            </div>
+          )}
         </div>
 
-        <div className="flex items-center justify-between mt-4 pt-4 border-t">
+        <div className="flex items-center justify-between pt-4 border-t shrink-0">
           <Button variant="outline" size="sm" onClick={onResetLayout} className="gap-2">
             <RotateCcw className="w-4 h-4" /> Reset
           </Button>
@@ -206,104 +304,6 @@ const DashboardCustomizeDialog = ({
             <Plus className="w-4 h-4" /> Add Widget
           </Button>
         </div>
-
-        {/* Add Widget Form */}
-        {showAddWidget && (
-          <div className="mt-4 pt-4 border-t space-y-3">
-            <p className="text-sm font-semibold text-foreground">New Custom Widget</p>
-
-            <div className="flex gap-2">
-              <button
-                onClick={() => setWidgetType("manual")}
-                className={`flex-1 px-3 py-2 text-sm font-medium rounded-lg transition-colors ${
-                  widgetType === "manual" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"
-                }`}
-              >
-                Manual Count
-              </button>
-              <button
-                onClick={() => setWidgetType("saved_filter")}
-                className={`flex-1 px-3 py-2 text-sm font-medium rounded-lg transition-colors ${
-                  widgetType === "saved_filter" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"
-                }`}
-              >
-                Saved Filter
-              </button>
-            </div>
-
-            <Input
-              placeholder="Widget label (e.g. Hot Leads)"
-              value={widgetLabel}
-              onChange={(e) => setWidgetLabel(e.target.value)}
-            />
-
-            <div className="grid grid-cols-2 gap-2">
-              <div>
-                <label className="text-xs text-muted-foreground mb-1 block">Icon</label>
-                <Select value={widgetIcon} onValueChange={setWidgetIcon}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="users">Contacts</SelectItem>
-                    <SelectItem value="events">Events</SelectItem>
-                    <SelectItem value="vendors">Vendors</SelectItem>
-                    <SelectItem value="payments">Payments</SelectItem>
-                    <SelectItem value="default">Generic</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
-              {widgetType === "manual" ? (
-                <div>
-                  <label className="text-xs text-muted-foreground mb-1 block">Table</label>
-                  <Select value={widgetTable} onValueChange={(v) => { setWidgetTable(v); setWidgetStatus("all"); }}>
-                    <SelectTrigger><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="clients">Contacts</SelectItem>
-                      <SelectItem value="trips">Events</SelectItem>
-                      <SelectItem value="vendors">Vendors</SelectItem>
-                      <SelectItem value="payments">Payments</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              ) : (
-                <div>
-                  <label className="text-xs text-muted-foreground mb-1 block">Saved Filter</label>
-                  <Select value={widgetFilterId} onValueChange={setWidgetFilterId}>
-                    <SelectTrigger><SelectValue placeholder="Select..." /></SelectTrigger>
-                    <SelectContent>
-                      {savedFilters.map(f => (
-                        <SelectItem key={f.id} value={f.id}>{f.name} ({f.section})</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-              )}
-            </div>
-
-            {widgetType === "manual" && statusOptions[widgetTable] && statusOptions[widgetTable].length > 1 && (
-              <div>
-                <label className="text-xs text-muted-foreground mb-1 block">Status Filter</label>
-                <Select value={widgetStatus} onValueChange={setWidgetStatus}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    {statusOptions[widgetTable].map(opt => (
-                      <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            )}
-
-            <div className="flex gap-2">
-              <Button variant="outline" size="sm" onClick={() => setShowAddWidget(false)} className="flex-1">
-                Cancel
-              </Button>
-              <Button size="sm" onClick={handleAddWidget} disabled={!widgetLabel.trim()} className="flex-1">
-                Add Widget
-              </Button>
-            </div>
-          </div>
-        )}
       </DialogContent>
     </Dialog>
   );
