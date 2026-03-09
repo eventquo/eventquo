@@ -177,7 +177,7 @@ const AdminClients = () => {
 
   // Auto-apply default saved view on first load
   useEffect(() => {
-    applyDefaultView("contacts", setVisibleColumns, setGroupBy, setSort);
+    applyDefaultView("contacts", setVisibleColumns, setGroupBy, setSort, setColumnWidths, setActiveViewId);
   }, []);
 
   const deleteClient = async (id: string) => {
