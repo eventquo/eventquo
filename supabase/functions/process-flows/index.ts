@@ -442,6 +442,35 @@ async function runScheduledSteps(supabase: any, results: any, flowIdFilter: stri
         continue;
       }
 
+      // Check step-specific conditions (if/then filters)
+      const stepCondResult = await checkStepConditions(
+        supabase,
+        step,
+        enrollment.entity_id,
+        enrollment.entity_type
+      );
+
+      if (!stepCondResult.pass) {
+        if (stepCondResult.on_fail === "stop") {
+          // Exit the enrollment entirely
+          await supabase
+            .from("flow_enrollments")
+            .update({ status: "exited", exit_reason: "step_condition_failed" })
+            .eq("id", enrollment.id);
+        }
+        // Skip this step run
+        await supabase
+          .from("flow_step_runs")
+          .update({ status: "skipped", completed_at: now })
+          .eq("id", run.id);
+
+        // If on_fail is "skip", still schedule the next step
+        if (stepCondResult.on_fail === "skip") {
+          await scheduleNextStep(supabase, step, enrollment);
+        }
+        continue;
+      }
+
       // Execute the step action — all types create a Todo
       // For batch steps (is_batch=true), reuse an existing open todo for the same step
       if (step.is_batch) {
