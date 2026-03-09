@@ -55,7 +55,7 @@ const UsageLimits = ({ contactCount, eventCount }: UsageLimitsProps) => {
           <div className="w-full h-2 bg-muted rounded-full overflow-hidden">
             <div
               className={`h-full rounded-full transition-all ${
-                contactPct >= 100 ? "bg-destructive" : contactWarning ? "bg-amber-500" : "bg-accent"
+                contactPct >= 100 ? "bg-destructive" : contactWarning ? "bg-amber-500" : "bg-primary"
               }`}
               style={{ width: `${contactPct}%` }}
             />
