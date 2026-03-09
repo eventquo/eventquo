@@ -135,7 +135,7 @@ const DashboardCustomizeDialog = ({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg max-h-[85vh] overflow-y-auto">
+      <DialogContent className="sm:max-w-lg h-[100dvh] sm:h-screen flex flex-col overflow-hidden">
         <DialogHeader>
           <DialogTitle className="font-semibold text-xl">Customize Dashboard</DialogTitle>
         </DialogHeader>
