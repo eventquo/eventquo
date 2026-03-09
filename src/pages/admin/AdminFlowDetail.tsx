@@ -426,10 +426,7 @@ const AdminFlowDetail = () => {
                           </span>
                           <Switch
                             checked={step.status === "live"}
-                            onCheckedChange={(checked) => {
-                              e.stopPropagation?.();
-                              handleUpdateStep(step.id, { status: checked ? "live" : "draft" });
-                            }}
+                            onCheckedChange={(checked) => handleUpdateStep(step.id, { status: checked ? "live" : "draft" })}
                             onClick={(e) => e.stopPropagation()}
                           />
                           <Button
