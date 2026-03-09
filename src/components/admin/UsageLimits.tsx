@@ -27,7 +27,7 @@ const UsageLimits = ({ contactCount, eventCount }: UsageLimitsProps) => {
   const anyWarning = contactWarning || eventWarning;
 
   return (
-    <div className={`bg-background border rounded-sm p-5 ${anyWarning ? "border-destructive/50" : "border-border"}`}>
+    <div className={`rounded-xl border bg-card p-5 ${anyWarning ? "border-destructive/50" : ""}`}>
       <div className="flex items-center justify-between mb-4">
         <h3 className="text-xs font-sans font-semibold tracking-widest uppercase text-muted-foreground flex items-center gap-2">
           {anyWarning && <AlertTriangle className="w-4 h-4 text-destructive" />}
