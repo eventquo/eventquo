@@ -3,15 +3,14 @@ import { useParams, useNavigate, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Separator } from "@/components/ui/separator";
+import { Badge } from "@/components/ui/badge";
 import {
   ArrowLeft, Loader2, CalendarIcon, CheckCircle2, Circle, Clock, XCircle,
-  AlertTriangle, Send, Trash2, User, MessageSquare,
+  AlertTriangle, Send, Trash2, User, MessageSquare, Flag, UserCircle, Link2,
 } from "lucide-react";
 import { toast } from "sonner";
 import { format, formatDistanceToNow } from "date-fns";
@@ -45,17 +44,17 @@ interface ClientOption { id: string; first_name: string; last_name: string; }
 interface StaffOption { user_id: string; name: string; }
 
 const PRIORITIES = [
-  { value: "low", label: "Low", color: "text-muted-foreground" },
-  { value: "medium", label: "Medium", color: "text-accent" },
-  { value: "high", label: "High", color: "text-orange-500" },
-  { value: "urgent", label: "Urgent", color: "text-destructive" },
+  { value: "low", label: "Low", color: "bg-muted/60 text-muted-foreground border-border" },
+  { value: "medium", label: "Medium", color: "bg-blue-500/10 text-blue-600 border-blue-200" },
+  { value: "high", label: "High", color: "bg-orange-500/10 text-orange-600 border-orange-200" },
+  { value: "urgent", label: "Urgent", color: "bg-destructive/10 text-destructive border-destructive/20" },
 ];
 
 const STATUSES = [
-  { value: "open", label: "Open", icon: Circle },
-  { value: "in_progress", label: "In Progress", icon: Clock },
-  { value: "done", label: "Done", icon: CheckCircle2 },
-  { value: "cancelled", label: "Cancelled", icon: XCircle },
+  { value: "open", label: "Open", icon: Circle, color: "bg-muted/60 text-muted-foreground" },
+  { value: "in_progress", label: "In Progress", icon: Clock, color: "bg-blue-500/10 text-blue-600" },
+  { value: "done", label: "Done", icon: CheckCircle2, color: "bg-emerald-500/10 text-emerald-600" },
+  { value: "cancelled", label: "Cancelled", icon: XCircle, color: "bg-muted/60 text-muted-foreground" },
 ];
 
 const AdminTodoDetail = () => {
@@ -152,7 +151,6 @@ const AdminTodoDetail = () => {
     const { error } = await (supabase.from("todos" as any) as any).update(payload).eq("id", todo.id);
     if (error) { toast.error("Failed to save"); setSaving(false); return; }
 
-    // If just marked done and has a linked contact, log a note
     if (status === "done" && todo.status !== "done" && clientId && user) {
       await supabase.from("client_comments").insert({
         client_id: clientId,
@@ -209,140 +207,243 @@ const AdminTodoDetail = () => {
     return c ? `${c.first_name} ${c.last_name}` : null;
   };
 
-  if (loading) return <p className="text-muted-foreground text-sm p-8">Loading…</p>;
+  if (loading) return (
+    <div className="flex items-center justify-center h-64">
+      <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
+    </div>
+  );
   if (!todo) return null;
 
   const isOverdue = todo.due_date && todo.status !== "done" && todo.status !== "cancelled" && new Date(todo.due_date + "T23:59:59") < new Date();
-  const statusInfo = STATUSES.find(s => s.value === todo.status) || STATUSES[0];
+  const statusInfo = STATUSES.find(s => s.value === status) || STATUSES[0];
+  const priorityInfo = PRIORITIES.find(p => p.value === priority) || PRIORITIES[1];
   const StatusIcon = statusInfo.icon;
+  const assignedName = assignedTo ? profileMap[assignedTo] : null;
+  const linkedClientName = getClientName(clientId);
 
   return (
-    <div>
+    <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-center gap-3 mb-6">
-        <Button variant="ghost" size="sm" onClick={() => navigate("/admin/todos")} className="gap-1.5">
-          <ArrowLeft className="w-4 h-4" /> Back
+      <div className="flex items-center gap-3">
+        <Button variant="ghost" size="sm" onClick={() => navigate("/admin/todos")} className="gap-1.5 text-muted-foreground hover:text-foreground -ml-2">
+          <ArrowLeft className="w-4 h-4" /> Tasks
         </Button>
-        <div className="flex-1" />
-        {todo.status !== "done" && (
-          <Button
-            size="sm"
-            onClick={() => handleQuickStatus("done")}
-            className="gap-1.5 bg-green-600 hover:bg-green-700 text-white"
-          >
-            <CheckCircle2 className="w-4 h-4" /> Mark Complete
-          </Button>
-        )}
-        {todo.status === "done" && (
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => handleQuickStatus("open")}
-            className="gap-1.5"
-          >
-            <Circle className="w-4 h-4" /> Reopen
-          </Button>
-        )}
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="flex gap-6 items-start">
         {/* Main Content */}
-        <div className="lg:col-span-2 space-y-6">
-          {/* Status banner */}
-          <div className={cn(
-            "flex items-center gap-2 px-4 py-3 rounded-sm border",
-            todo.status === "done" ? "bg-green-50 border-green-200 dark:bg-green-950/20 dark:border-green-900" :
-            isOverdue ? "bg-destructive/5 border-destructive/20" :
-            "bg-muted border-border"
-          )}>
-            <StatusIcon className={cn("w-5 h-5", todo.status === "done" ? "text-green-600" : isOverdue ? "text-destructive" : "text-accent")} />
-            <span className="text-sm font-medium text-foreground">{statusInfo.label}</span>
-            {isOverdue && (
-              <span className="text-xs text-destructive flex items-center gap-1 ml-2">
-                <AlertTriangle className="w-3 h-3" /> Overdue
-              </span>
-            )}
-            {todo.completed_at && (
-              <span className="text-xs text-muted-foreground ml-auto">
-                Completed {format(new Date(todo.completed_at), "MMM d, yyyy 'at' h:mm a")}
-              </span>
-            )}
-          </div>
+        <div className="flex-1 min-w-0 space-y-4">
 
-          {/* Title & Description */}
-          <div className="bg-background border border-border rounded-sm p-5 space-y-4">
-            <Input
-              value={title}
-              onChange={e => setTitle(e.target.value)}
-              className="text-lg font-serif font-medium border-0 px-0 h-auto focus-visible:ring-0 bg-transparent"
-              placeholder="Task title"
-            />
-            <Textarea
-              value={description}
-              onChange={e => setDescription(e.target.value)}
-              placeholder="Add a description…"
-              rows={4}
-              className="resize-none"
-            />
-            {(status === "done" || todo.status === "done") && (
-              <div>
-                <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1 block">Completion Notes</label>
-                <Textarea
+          {/* Task Identity Card */}
+          <div className="rounded-xl border bg-card p-6 space-y-4">
+            <div className="flex items-start gap-3">
+              {/* Status icon */}
+              <button
+                onClick={() => handleQuickStatus(status === "done" ? "open" : "done")}
+                className={cn("w-6 h-6 rounded-full flex items-center justify-center shrink-0 mt-1.5 transition-all border-2", 
+                  status === "done" ? "bg-emerald-500 border-emerald-500 text-white" : "border-border hover:border-emerald-500"
+                )}
+                title={status === "done" ? "Reopen" : "Mark complete"}
+              >
+                {status === "done" && <CheckCircle2 className="w-3.5 h-3.5" />}
+              </button>
+
+              <div className="flex-1 min-w-0 space-y-1">
+                <input
+                  value={title}
+                  onChange={e => setTitle(e.target.value)}
+                  placeholder="Task title…"
+                  className={cn(
+                    "w-full text-xl font-semibold bg-transparent border-none outline-none focus:ring-0 placeholder:text-muted-foreground/40",
+                    status === "done" && "line-through text-muted-foreground"
+                  )}
+                />
+                <textarea
+                  value={description}
+                  onChange={e => setDescription(e.target.value)}
+                  placeholder="Add a description…"
+                  rows={2}
+                  className="w-full text-sm text-muted-foreground bg-transparent border-none outline-none focus:ring-0 placeholder:text-muted-foreground/30 resize-none leading-relaxed"
+                />
+              </div>
+            </div>
+
+            {/* Status / Priority chips */}
+            <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-border">
+              {/* Status select */}
+              <Select value={status} onValueChange={v => setStatus(v)}>
+                <SelectTrigger className="h-7 w-auto text-xs border-dashed gap-1.5 px-2.5 rounded-full">
+                  <StatusIcon className="w-3 h-3" />
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {STATUSES.map(s => {
+                    const Icon = s.icon;
+                    return (
+                      <SelectItem key={s.value} value={s.value}>
+                        <div className="flex items-center gap-2">
+                          <Icon className="w-3.5 h-3.5" />
+                          {s.label}
+                        </div>
+                      </SelectItem>
+                    );
+                  })}
+                </SelectContent>
+              </Select>
+
+              {/* Priority select */}
+              <Select value={priority} onValueChange={v => setPriority(v)}>
+                <SelectTrigger className={cn("h-7 w-auto text-xs border gap-1.5 px-2.5 rounded-full", priorityInfo.color)}>
+                  <Flag className="w-3 h-3" />
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {PRIORITIES.map(p => (
+                    <SelectItem key={p.value} value={p.value}>{p.label}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+
+              {/* Due date */}
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button variant="outline" size="sm" className={cn(
+                    "h-7 text-xs gap-1.5 px-2.5 rounded-full border-dashed font-normal",
+                    isOverdue && "border-destructive/60 text-destructive bg-destructive/5",
+                    !dueDate && "text-muted-foreground"
+                  )}>
+                    <CalendarIcon className="w-3 h-3" />
+                    {dueDate ? format(dueDate, "MMM d, yyyy") : "Due date"}
+                    {isOverdue && <AlertTriangle className="w-3 h-3" />}
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-auto p-0" align="start">
+                  <Calendar mode="single" selected={dueDate || undefined} onSelect={(d) => setDueDate(d || null)} initialFocus className="p-3 pointer-events-auto" />
+                  {dueDate && (
+                    <div className="px-3 pb-3">
+                      <button onClick={() => setDueDate(null)} className="text-xs text-muted-foreground hover:text-destructive transition-colors w-full text-center">
+                        Clear date
+                      </button>
+                    </div>
+                  )}
+                </PopoverContent>
+              </Popover>
+
+              {/* Assigned to */}
+              <Select value={assignedTo || "__none__"} onValueChange={v => setAssignedTo(v === "__none__" ? "" : v)}>
+                <SelectTrigger className="h-7 w-auto text-xs border-dashed gap-1.5 px-2.5 rounded-full">
+                  <UserCircle className="w-3 h-3" />
+                  <SelectValue placeholder="Assign" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="__none__">Unassigned</SelectItem>
+                  {staffMembers.map(s => <SelectItem key={s.user_id} value={s.user_id}>{s.name}</SelectItem>)}
+                </SelectContent>
+              </Select>
+
+              {/* Linked contact */}
+              <Select value={clientId || "__none__"} onValueChange={v => setClientId(v === "__none__" ? "" : v)}>
+                <SelectTrigger className="h-7 w-auto text-xs border-dashed gap-1.5 px-2.5 rounded-full">
+                  <Link2 className="w-3 h-3" />
+                  <SelectValue placeholder="Link contact" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="__none__">No contact</SelectItem>
+                  {clients.map(c => <SelectItem key={c.id} value={c.id}>{c.first_name} {c.last_name}</SelectItem>)}
+                </SelectContent>
+              </Select>
+
+              {clientId && (
+                <Link to={`/admin/clients/${clientId}`} className="text-xs text-primary hover:underline">
+                  View →
+                </Link>
+              )}
+            </div>
+
+            {/* Completion notes (when done) */}
+            {(status === "done") && (
+              <div className="pt-3 border-t border-border space-y-1.5">
+                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Completion notes</p>
+                <textarea
                   value={completionNotes}
                   onChange={e => setCompletionNotes(e.target.value)}
                   placeholder="Notes about how this was completed…"
                   rows={2}
-                  className="resize-none"
+                  className="w-full text-sm text-foreground bg-transparent border-none outline-none focus:ring-0 placeholder:text-muted-foreground/30 resize-none"
                 />
               </div>
             )}
-            <div className="flex justify-end">
-              <Button onClick={handleSave} disabled={saving} size="sm">
-                {saving && <Loader2 className="w-3.5 h-3.5 animate-spin mr-1.5" />} Save Changes
-              </Button>
+
+            <div className="flex items-center justify-between pt-1">
+              <p className="text-xs text-muted-foreground">
+                Created {format(new Date(todo.created_at), "MMM d, yyyy")}
+                {todo.created_by && profileMap[todo.created_by] ? ` · ${profileMap[todo.created_by]}` : ""}
+              </p>
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={handleDelete}
+                  disabled={deleting}
+                  className="h-7 text-xs text-muted-foreground hover:text-destructive hover:bg-destructive/10 gap-1.5 px-2.5"
+                >
+                  {deleting ? <Loader2 className="w-3 h-3 animate-spin" /> : <Trash2 className="w-3 h-3" />}
+                  Delete
+                </Button>
+                <Button onClick={handleSave} disabled={saving} size="sm" className="h-7 text-xs px-3">
+                  {saving && <Loader2 className="w-3 h-3 animate-spin mr-1" />}
+                  Save
+                </Button>
+              </div>
             </div>
           </div>
 
           {/* Notes / Activity */}
-          <div className="bg-background border border-border rounded-sm">
-            <div className="px-5 py-3 border-b border-border">
-              <h2 className="text-sm font-semibold text-foreground flex items-center gap-2">
-                <MessageSquare className="w-4 h-4" /> Notes & Activity
-              </h2>
+          <div className="rounded-xl border bg-card overflow-hidden">
+            <div className="px-5 py-4 border-b border-border flex items-center gap-2">
+              <div className="w-7 h-7 rounded-lg bg-muted flex items-center justify-center">
+                <MessageSquare className="w-3.5 h-3.5 text-muted-foreground" />
+              </div>
+              <div>
+                <p className="text-sm font-medium">Notes</p>
+                <p className="text-xs text-muted-foreground">{notes.length} note{notes.length !== 1 ? "s" : ""}</p>
+              </div>
             </div>
-            <div className="p-5 space-y-4">
-              {notes.length === 0 && (
-                <p className="text-xs text-muted-foreground text-center py-4">No notes yet. Add one below.</p>
-              )}
-              {notes.map(note => (
-                <div key={note.id} className="flex gap-3">
-                  <div className="w-7 h-7 rounded-full bg-muted flex items-center justify-center shrink-0 mt-0.5">
-                    <User className="w-3.5 h-3.5 text-muted-foreground" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs font-medium text-foreground">
-                        {profileMap[note.user_id] || "Team Member"}
-                      </span>
-                      <span className="text-[10px] text-muted-foreground">
-                        {formatDistanceToNow(new Date(note.created_at), { addSuffix: true })}
-                      </span>
+
+            <div className="p-5 space-y-5">
+              {notes.length === 0 ? (
+                <p className="text-sm text-muted-foreground text-center py-4">No notes yet.</p>
+              ) : (
+                <div className="space-y-4">
+                  {notes.map(note => (
+                    <div key={note.id} className="flex gap-3">
+                      <div className="w-7 h-7 rounded-full bg-muted flex items-center justify-center shrink-0 mt-0.5">
+                        <User className="w-3.5 h-3.5 text-muted-foreground" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs font-medium text-foreground">
+                            {profileMap[note.user_id] || "Team Member"}
+                          </span>
+                          <span className="text-[10px] text-muted-foreground">
+                            {formatDistanceToNow(new Date(note.created_at), { addSuffix: true })}
+                          </span>
+                        </div>
+                        <p className="text-sm text-foreground mt-0.5 whitespace-pre-wrap">{note.content}</p>
+                      </div>
                     </div>
-                    <p className="text-sm text-foreground mt-0.5 whitespace-pre-wrap">{note.content}</p>
-                  </div>
+                  ))}
                 </div>
-              ))}
+              )}
 
-              <Separator />
-
-              {/* Add note form */}
-              <div className="flex gap-2">
+              {/* Add note */}
+              <div className="flex gap-2 pt-2 border-t border-border">
                 <Textarea
                   value={newNote}
                   onChange={e => setNewNote(e.target.value)}
                   placeholder="Write a note…"
                   rows={2}
-                  className="resize-none flex-1"
+                  className="resize-none flex-1 text-sm"
                   onKeyDown={e => {
                     if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) handleAddNote();
                   }}
@@ -360,110 +461,89 @@ const AdminTodoDetail = () => {
           </div>
         </div>
 
-        {/* Sidebar */}
-        <div className="space-y-4">
-          <div className="bg-background border border-border rounded-sm p-4 space-y-4">
-            <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Details</h3>
-
-            <div>
-              <label className="text-xs text-muted-foreground mb-1 block">Status</label>
-              <Select value={status} onValueChange={v => setStatus(v)}>
-                <SelectTrigger className="h-9 text-xs"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  {STATUSES.map(s => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div>
-              <label className="text-xs text-muted-foreground mb-1 block">Priority</label>
-              <Select value={priority} onValueChange={v => setPriority(v)}>
-                <SelectTrigger className="h-9 text-xs"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  {PRIORITIES.map(p => <SelectItem key={p.value} value={p.value}>{p.label}</SelectItem>)}
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div>
-              <label className="text-xs text-muted-foreground mb-1 block">Due Date</label>
-              <Popover>
-                <PopoverTrigger asChild>
-                  <Button variant="outline" size="sm" className={cn("w-full justify-start text-left font-normal text-xs", !dueDate && "text-muted-foreground")}>
-                    <CalendarIcon className="w-3.5 h-3.5 mr-1.5" />
-                    {dueDate ? format(dueDate, "MMM d, yyyy") : "No date"}
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent className="w-auto p-0" align="start">
-                  <Calendar mode="single" selected={dueDate || undefined} onSelect={(d) => setDueDate(d || null)} initialFocus className="p-3 pointer-events-auto" />
-                </PopoverContent>
-              </Popover>
-              {dueDate && (
-                <button onClick={() => setDueDate(null)} className="text-[10px] text-muted-foreground hover:text-destructive mt-1">
-                  Clear date
-                </button>
-              )}
-            </div>
-
-            <div>
-              <label className="text-xs text-muted-foreground mb-1 block">Assigned To</label>
-              <Select value={assignedTo || "__none__"} onValueChange={v => setAssignedTo(v === "__none__" ? "" : v)}>
-                <SelectTrigger className="h-9 text-xs"><SelectValue placeholder="Unassigned" /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="__none__">Unassigned</SelectItem>
-                  {staffMembers.map(s => <SelectItem key={s.user_id} value={s.user_id}>{s.name}</SelectItem>)}
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div>
-              <label className="text-xs text-muted-foreground mb-1 block">Linked Contact</label>
-              <Select value={clientId || "__none__"} onValueChange={v => setClientId(v === "__none__" ? "" : v)}>
-                <SelectTrigger className="h-9 text-xs"><SelectValue placeholder="None" /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="__none__">None</SelectItem>
-                  {clients.map(c => <SelectItem key={c.id} value={c.id}>{c.first_name} {c.last_name}</SelectItem>)}
-                </SelectContent>
-              </Select>
-              {clientId && (
-                <Link to={`/admin/clients/${clientId}`} className="text-[10px] text-accent hover:underline mt-1 inline-block">
-                  View contact →
-                </Link>
-              )}
-            </div>
-
-            <div className="flex justify-end pt-2">
-              <Button onClick={handleSave} disabled={saving} size="sm" className="w-full">
-                {saving && <Loader2 className="w-3.5 h-3.5 animate-spin mr-1.5" />} Save Changes
-              </Button>
-            </div>
-          </div>
-
-          {/* Meta info */}
-          <div className="bg-background border border-border rounded-sm p-4 space-y-2">
-            <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Info</h3>
-            <p className="text-xs text-muted-foreground">
-              Created {format(new Date(todo.created_at), "MMM d, yyyy")}
-            </p>
-            {todo.created_by && profileMap[todo.created_by] && (
-              <p className="text-xs text-muted-foreground">
-                By {profileMap[todo.created_by]}
-              </p>
-            )}
-          </div>
-
-          {/* Danger zone */}
-          <div className="bg-background border border-destructive/20 rounded-sm p-4">
+        {/* Sidebar — quick actions */}
+        <div className="w-56 shrink-0 space-y-4 hidden lg:block">
+          {/* Quick complete */}
+          {todo.status !== "done" ? (
             <Button
-              variant="ghost"
+              onClick={() => handleQuickStatus("done")}
+              className="w-full gap-2 bg-emerald-600 hover:bg-emerald-700 text-white"
               size="sm"
-              onClick={handleDelete}
-              disabled={deleting}
-              className="text-destructive hover:text-destructive hover:bg-destructive/10 w-full gap-1.5 text-xs"
             >
-              {deleting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
-              Delete Task
+              <CheckCircle2 className="w-4 h-4" /> Mark Complete
             </Button>
+          ) : (
+            <Button
+              variant="outline"
+              onClick={() => handleQuickStatus("open")}
+              className="w-full gap-2"
+              size="sm"
+            >
+              <Circle className="w-4 h-4" /> Reopen Task
+            </Button>
+          )}
+
+          {/* Summary card */}
+          <div className="rounded-xl border bg-card p-4 space-y-3">
+            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Details</p>
+
+            <div className="space-y-2.5">
+              {/* Status */}
+              <div className="flex items-center justify-between">
+                <span className="text-xs text-muted-foreground">Status</span>
+                <Badge variant="outline" className={cn("text-xs gap-1", statusInfo.color)}>
+                  <StatusIcon className="w-3 h-3" />
+                  {statusInfo.label}
+                </Badge>
+              </div>
+
+              {/* Priority */}
+              <div className="flex items-center justify-between">
+                <span className="text-xs text-muted-foreground">Priority</span>
+                <Badge variant="outline" className={cn("text-xs", priorityInfo.color)}>
+                  {priorityInfo.label}
+                </Badge>
+              </div>
+
+              {/* Due date */}
+              {dueDate && (
+                <div className="flex items-center justify-between">
+                  <span className="text-xs text-muted-foreground">Due</span>
+                  <span className={cn("text-xs font-medium", isOverdue ? "text-destructive" : "text-foreground")}>
+                    {format(dueDate, "MMM d")}
+                    {isOverdue && " · overdue"}
+                  </span>
+                </div>
+              )}
+
+              {/* Assigned */}
+              {assignedName && (
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs text-muted-foreground">Assigned</span>
+                  <span className="text-xs font-medium text-foreground truncate">{assignedName}</span>
+                </div>
+              )}
+
+              {/* Linked contact */}
+              {linkedClientName && (
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs text-muted-foreground">Contact</span>
+                  <Link to={`/admin/clients/${clientId}`} className="text-xs font-medium text-primary hover:underline truncate">
+                    {linkedClientName}
+                  </Link>
+                </div>
+              )}
+
+              {/* Completed */}
+              {todo.completed_at && (
+                <div className="pt-2 border-t border-border">
+                  <span className="text-xs text-muted-foreground block">Completed</span>
+                  <span className="text-xs font-medium text-emerald-600">
+                    {format(new Date(todo.completed_at), "MMM d, yyyy")}
+                  </span>
+                </div>
+              )}
+            </div>
           </div>
         </div>
       </div>
