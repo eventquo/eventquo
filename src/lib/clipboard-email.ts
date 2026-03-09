@@ -32,17 +32,15 @@ export async function copyAndOpenMailto({
     }
   }
 
-  // Build mailto
-  const params = new URLSearchParams();
-  if (subject) params.set("subject", subject);
-  params.set("body", "** Your formatted email has been copied to clipboard — just paste (Ctrl+V / Cmd+V) here **");
+  // Build mailto — use manual encoding to avoid URLSearchParams turning spaces into "+"
+  const parts: string[] = [];
+  if (subject) parts.push(`subject=${encodeURIComponent(subject)}`);
+  parts.push(`body=${encodeURIComponent("** Your formatted email has been copied to clipboard — just paste (Ctrl+V / Cmd+V) here **")}`);
+  if (bcc?.length) parts.push(`bcc=${encodeURIComponent(bcc.join(","))}`);
 
   let mailto = "mailto:";
   if (to) mailto += encodeURIComponent(to);
-  if (bcc?.length) params.set("bcc", bcc.join(","));
-
-  const qs = params.toString();
-  if (qs) mailto += `?${qs}`;
+  if (parts.length) mailto += `?${parts.join("&")}`;
 
   window.open(mailto, "_blank");
 }
