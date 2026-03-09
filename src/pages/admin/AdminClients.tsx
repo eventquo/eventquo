@@ -596,7 +596,11 @@ const AdminClients = () => {
           onGroupByChange={setGroupBy}
           sort={sort}
           onSortChange={setSort}
+          columnWidths={columnWidths}
+          onColumnWidthsChange={setColumnWidths}
           section="contacts"
+          activeViewId={activeViewId}
+          onActiveViewIdChange={setActiveViewId}
         />
       </div>
 
