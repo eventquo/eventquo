@@ -25,7 +25,7 @@ Deno.serve(async (req) => {
     const resendKey = Deno.env.get("RESEND_API_KEY")!;
 
     // Build the verification link
-    const magicLink = `${supabaseUrl}/auth/v1/verify?token=${token_hash}&type=${email_action_type}&redirect_to=${redirect_to || "https://eventquo.lovable.app/dashboard"}`;
+    const magicLink = `${supabaseUrl}/auth/v1/verify?token=${token_hash}&type=${email_action_type}&redirect_to=${encodeURIComponent(redirect_to || "https://eventquo.lovable.app/dashboard")}`;
 
     // Determine content based on action type
     let subject = "Sign in to EventQuo";

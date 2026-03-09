@@ -180,14 +180,8 @@ Deno.serve(async (req) => {
       );
     }
 
-    // --- STEP 5: Check if user is a beta tester ---
-    const { data: betaTester } = await supabase
-      .from("beta_testers")
-      .select("id, beta_ends_at")
-      .eq("email", user.email)
-      .eq("status", "active")
-      .is("user_id", null)
-      .maybeSingle();
+    // --- STEP 5: Fresh signup — create org + admin role ---
+    // betaTester was already checked at Step 0
 
     // --- STEP 6: Fresh signup — create org + admin role ---
     const displayName = org_name || `${user.email}'s Organization`;
