@@ -379,7 +379,7 @@ const AdminClients = () => {
           </td>
         )}
         {isCol("email") && <td className="px-4 py-3 text-muted-foreground hidden md:table-cell">{c.email || "—"}</td>}
-        {isCol("phone") && <td className="px-4 py-3 text-muted-foreground hidden md:table-cell">{formatPhone(c.phone)}</td>}
+        {isCol("phone") && <td className="px-4 py-3 text-muted-foreground hidden md:table-cell whitespace-nowrap min-w-[140px]">{formatPhone(c.phone)}</td>}
         {isCol("company") && <td className="px-4 py-3 text-muted-foreground hidden md:table-cell">{c.company_name || "—"}</td>}
         {isCol("location") && <td className="px-4 py-3 text-muted-foreground hidden md:table-cell">{c.location || "—"}</td>}
         {isCol("source") && <td className="px-4 py-3 text-muted-foreground hidden md:table-cell">{c.source || "—"}</td>}
