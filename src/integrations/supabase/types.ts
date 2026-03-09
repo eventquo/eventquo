@@ -1530,6 +1530,44 @@ export type Database = {
           },
         ]
       }
+      org_notes: {
+        Row: {
+          comm_type: string
+          content: string
+          created_at: string
+          id: string
+          org_id: string
+          subject: string | null
+          user_id: string
+        }
+        Insert: {
+          comm_type?: string
+          content: string
+          created_at?: string
+          id?: string
+          org_id: string
+          subject?: string | null
+          user_id: string
+        }
+        Update: {
+          comm_type?: string
+          content?: string
+          created_at?: string
+          id?: string
+          org_id?: string
+          subject?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "org_notes_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       org_stripe_keys: {
         Row: {
           created_at: string
