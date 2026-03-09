@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Columns3, Group, BookmarkPlus, Bookmark, Trash2, Star } from "lucide-react";
+import { Columns3, Group, BookmarkPlus, Bookmark, Trash2, Star, ArrowUpDown, ArrowUp, ArrowDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -11,11 +11,17 @@ export interface ColumnDef {
   key: string;
   label: string;
   defaultVisible?: boolean;
+  sortable?: boolean;
 }
 
 export interface GroupByOption {
   key: string;
   label: string;
+}
+
+export interface SortConfig {
+  key: string;
+  direction: "asc" | "desc";
 }
 
 export interface SavedView {
@@ -25,6 +31,7 @@ export interface SavedView {
   config: {
     visibleColumns: string[];
     groupBy: string | null;
+    sort?: SortConfig | null;
   };
 }
 
@@ -35,6 +42,8 @@ interface TableViewSettingsProps {
   groupByOptions?: GroupByOption[];
   groupBy: string | null;
   onGroupByChange: (key: string | null) => void;
+  sort?: SortConfig | null;
+  onSortChange?: (sort: SortConfig | null) => void;
   section: string;
   dark?: boolean;
 }
@@ -49,7 +58,7 @@ const fetchViews = async (section: string): Promise<SavedView[]> => {
     id: d.id,
     name: d.name,
     is_default: d.is_default ?? false,
-    config: d.filters || { visibleColumns: [], groupBy: null },
+    config: d.filters || { visibleColumns: [], groupBy: null, sort: null },
   }));
 };
 
@@ -58,12 +67,14 @@ export const applyDefaultView = async (
   section: string,
   onVisibleColumnsChange: (cols: string[]) => void,
   onGroupByChange: (key: string | null) => void,
+  onSortChange?: (sort: SortConfig | null) => void,
 ) => {
   const views = await fetchViews(section);
   const def = views.find(v => v.is_default);
   if (def) {
     if (def.config.visibleColumns?.length > 0) onVisibleColumnsChange(def.config.visibleColumns);
     onGroupByChange(def.config.groupBy ?? null);
+    if (onSortChange) onSortChange(def.config.sort ?? null);
   }
 };
 
@@ -74,6 +85,8 @@ const TableViewSettings = ({
   groupByOptions = [],
   groupBy,
   onGroupByChange,
+  sort,
+  onSortChange,
   section,
   dark = false,
 }: TableViewSettingsProps) => {
@@ -85,6 +98,8 @@ const TableViewSettings = ({
   const bg = dark ? "bg-[hsl(220,15%,15%)] border-[hsl(220,15%,22%)]" : "";
   const text = dark ? "text-white" : "text-foreground";
   const mutedText = dark ? "text-[hsl(220,10%,55%)]" : "text-muted-foreground";
+
+  const sortableColumns = columns.filter(c => c.sortable !== false);
 
   const reloadViews = async () => {
     const views = await fetchViews(section);
@@ -104,6 +119,20 @@ const TableViewSettings = ({
     }
   };
 
+  const handleSortChange = (key: string) => {
+    if (!onSortChange) return;
+    if (sort?.key === key) {
+      // Cycle: asc -> desc -> none
+      if (sort.direction === "asc") {
+        onSortChange({ key, direction: "desc" });
+      } else {
+        onSortChange(null);
+      }
+    } else {
+      onSortChange({ key, direction: "asc" });
+    }
+  };
+
   const handleSaveView = async () => {
     if (!saveName.trim()) return;
     setSaving(true);
@@ -116,7 +145,7 @@ const TableViewSettings = ({
     const { error } = await (supabase.from("saved_filters" as any) as any).insert({
       name: saveName.trim(),
       section: `${section}_view`,
-      filters: { visibleColumns, groupBy },
+      filters: { visibleColumns, groupBy, sort },
       org_id: orgId,
       created_by: userId,
       is_default: false,
@@ -134,6 +163,9 @@ const TableViewSettings = ({
       onVisibleColumnsChange(view.config.visibleColumns);
     }
     onGroupByChange(view.config.groupBy || null);
+    if (onSortChange) {
+      onSortChange(view.config.sort || null);
+    }
     toast.success(`Loaded view: ${view.name}`);
   };
 
@@ -166,6 +198,7 @@ const TableViewSettings = ({
   };
 
   const defaultView = savedViews.find(v => v.is_default);
+  const sortLabel = sort ? columns.find(c => c.key === sort.key)?.label : null;
 
   return (
     <div className="flex items-center gap-2 flex-wrap">
@@ -192,6 +225,50 @@ const TableViewSettings = ({
           </div>
         </PopoverContent>
       </Popover>
+
+      {/* Sort By */}
+      {onSortChange && sortableColumns.length > 0 && (
+        <Popover>
+          <PopoverTrigger asChild>
+            <Button size="sm" variant="outline" className={`gap-1.5 text-xs ${sort ? "border-primary/40 text-primary" : ""}`}>
+              {sort ? (
+                sort.direction === "asc" ? <ArrowUp className="w-3.5 h-3.5" /> : <ArrowDown className="w-3.5 h-3.5" />
+              ) : (
+                <ArrowUpDown className="w-3.5 h-3.5" />
+              )}
+              {sort ? `Sort: ${sortLabel}` : "Sort"}
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent className={`w-52 p-3 ${bg}`} align="start">
+            <p className={`text-xs font-semibold uppercase tracking-wider ${mutedText} mb-2`}>Sort By</p>
+            <div className="space-y-1">
+              <button
+                onClick={() => onSortChange(null)}
+                className={`w-full text-left px-2 py-1.5 rounded text-sm transition-colors ${!sort ? "bg-primary/10 text-primary" : `${text} hover:bg-muted/50`}`}
+              >
+                Default
+              </button>
+              {sortableColumns.map(col => {
+                const isActive = sort?.key === col.key;
+                return (
+                  <button
+                    key={col.key}
+                    onClick={() => handleSortChange(col.key)}
+                    className={`w-full text-left px-2 py-1.5 rounded text-sm transition-colors flex items-center justify-between ${isActive ? "bg-primary/10 text-primary" : `${text} hover:bg-muted/50`}`}
+                  >
+                    <span>{col.label}</span>
+                    {isActive && (
+                      <span className="text-[10px] font-semibold uppercase tracking-wider">
+                        {sort?.direction === "asc" ? "A→Z" : "Z→A"}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </PopoverContent>
+        </Popover>
+      )}
 
       {/* Group By */}
       {groupByOptions.length > 0 && (
