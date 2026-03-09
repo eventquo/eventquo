@@ -342,7 +342,10 @@ async function runScheduledSteps(supabase: any, results: any, flowIdFilter: stri
       }
 
       // Execute the step action — all types create a Todo
-      if (step.action_type === "email") {
+      // For batch steps (is_batch=true), reuse an existing open todo for the same step
+      if (step.is_batch) {
+        await executeOrAppendBatchTodo(supabase, step, enrollment, flow, run.id);
+      } else if (step.action_type === "email") {
         await executeCreateEmailTodo(supabase, step, enrollment, flow, run.id);
       } else if (step.action_type === "sms") {
         await executeCreateSmsTodo(supabase, step, enrollment, flow, run.id);
@@ -647,6 +650,87 @@ async function scheduleNextStep(
     scheduled_at: scheduledAt,
     status: "scheduled",
   });
+}
+
+// ───────────────────────────────────────────
+// BATCH TODO: one shared todo per step, with explode option
+// ───────────────────────────────────────────
+async function executeOrAppendBatchTodo(
+  supabase: any,
+  step: any,
+  enrollment: any,
+  flow: any,
+  runId: string
+) {
+  // Look for an existing open batch todo for this flow_step_id
+  const { data: existing } = await supabase
+    .from("todos")
+    .select("id, batch_count, title")
+    .eq("flow_step_id", step.id)
+    .eq("org_id", flow.org_id)
+    .in("status", ["open", "in_progress"])
+    .limit(1);
+
+  if (existing && existing.length > 0) {
+    // Append to existing batch todo — increment batch_count
+    const batchTodo = existing[0];
+    await supabase
+      .from("todos")
+      .update({ batch_count: (batchTodo.batch_count || 1) + 1 })
+      .eq("id", batchTodo.id);
+
+    // Link step run to this batch todo
+    await supabase
+      .from("flow_step_runs")
+      .update({ created_todo_id: batchTodo.id })
+      .eq("id", runId);
+    return;
+  }
+
+  // No existing batch todo — create one (without contact-specific tokens)
+  const { data: orgData } = await supabase
+    .from("organizations")
+    .select("owner_id")
+    .eq("id", flow.org_id)
+    .single();
+  const createdBy = orgData?.owner_id || flow.org_id;
+
+  const actionLabel = step.action_type === "email" ? "Email" : step.action_type === "sms" ? "SMS" : step.action_type === "phone" ? "Call" : "Task";
+  const title = `${actionLabel}: ${step.subject || step.name || "Flow Task"}`;
+
+  const insertPayload: any = {
+    title,
+    description: step.body || `Batch ${actionLabel.toLowerCase()} task from flow`,
+    org_id: flow.org_id,
+    created_by: createdBy,
+    client_id: enrollment.entity_type === "contact" ? enrollment.entity_id : null,
+    source: "flow",
+    flow_step_id: step.id,
+    priority: flow.conditions?.[`step_${step.id}_priority`] || "medium",
+    status: "open",
+    batch_count: 1,
+    action_type: step.action_type,
+  };
+
+  if (step.action_type === "email") {
+    insertPayload.action_subject = step.subject || step.name || "Email";
+    insertPayload.action_body = step.body || "";
+  }
+
+  const { data: todo, error } = await supabase
+    .from("todos")
+    .insert(insertPayload)
+    .select("id")
+    .single();
+
+  if (error) throw error;
+
+  if (todo) {
+    await supabase
+      .from("flow_step_runs")
+      .update({ created_todo_id: todo.id })
+      .eq("id", runId);
+  }
 }
 
 // ───────────────────────────────────────────

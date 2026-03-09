@@ -12,7 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import {
   ArrowLeft, Loader2, CalendarIcon, CheckCircle2, Circle, Clock, XCircle,
   AlertTriangle, Send, Trash2, User, MessageSquare, Flag, UserCircle, Link2,
-  Mail, Phone, MessageCircle, Copy,
+  Mail, Phone, MessageCircle, Copy, Split,
 } from "lucide-react";
 import { toast } from "sonner";
 import { format, formatDistanceToNow } from "date-fns";
@@ -37,6 +37,9 @@ interface Todo {
   action_subject?: string;
   action_body?: string;
   action_recipient?: string;
+  batch_count?: number;
+  parent_todo_id?: string | null;
+  flow_step_id?: string | null;
 }
 
 interface TodoNote {
@@ -79,6 +82,7 @@ const AdminTodoDetail = () => {
   const [deleting, setDeleting] = useState(false);
   const [newNote, setNewNote] = useState("");
   const [addingNote, setAddingNote] = useState(false);
+  const [exploding, setExploding] = useState(false);
 
   // Editable fields
   const [title, setTitle] = useState("");
@@ -206,6 +210,73 @@ const AdminTodoDetail = () => {
     await (supabase.from("todos" as any) as any).update(payload).eq("id", todo.id);
     toast.success(`Marked as ${STATUSES.find(s => s.value === newStatus)?.label}`);
     fetchTodo();
+  };
+
+  const handleExplode = async () => {
+    if (!todo || !todo.flow_step_id) return;
+    setExploding(true);
+    try {
+      // Find all enrollments linked to this batch todo via flow_step_runs
+      const { data: stepRuns } = await (supabase.from("flow_step_runs" as any).select("enrollment_id").eq("created_todo_id", todo.id) as any);
+      if (!stepRuns || stepRuns.length === 0) {
+        toast.error("No linked contacts found to explode");
+        setExploding(false);
+        return;
+      }
+
+      const enrollmentIds = stepRuns.map((r: any) => r.enrollment_id);
+      const { data: enrollments } = await (supabase.from("flow_enrollments" as any).select("entity_id").in("id", enrollmentIds) as any);
+      if (!enrollments || enrollments.length === 0) {
+        toast.error("No linked contacts found");
+        setExploding(false);
+        return;
+      }
+
+      const contactIds = [...new Set(enrollments.map((e: any) => e.entity_id))] as string[];
+      const { data: contactData } = await supabase.from("clients").select("id, first_name, last_name, email, phone").in("id", contactIds);
+
+      // Create individual todos for each contact
+      const { data: orgId } = await supabase.rpc("get_user_org_id");
+      for (const contact of (contactData || [])) {
+        const tokenReplace = (text: string) =>
+          text
+            .replace(/\{\{first_name\}\}/g, contact.first_name || "")
+            .replace(/\{\{last_name\}\}/g, contact.last_name || "")
+            .replace(/\{\{email\}\}/g, contact.email || "")
+            .replace(/\{\{full_name\}\}/g, `${contact.first_name || ""} ${contact.last_name || ""}`.trim());
+
+        const childTitle = tokenReplace(todo.action_subject || todo.title || "Task");
+        const childBody = todo.action_body ? tokenReplace(todo.action_body) : todo.description ? tokenReplace(todo.description) : null;
+
+        await (supabase.from("todos" as any) as any).insert({
+          title: todo.action_type && todo.action_type !== "todo"
+            ? `${todo.action_type === "email" ? "Email" : todo.action_type === "sms" ? "SMS" : todo.action_type === "phone" ? "Call" : "Task"}: ${childTitle}`
+            : childTitle,
+          description: childBody,
+          org_id: orgId,
+          created_by: user?.id,
+          client_id: contact.id,
+          source: "flow",
+          flow_step_id: todo.flow_step_id,
+          priority: todo.priority,
+          status: "open",
+          parent_todo_id: todo.id,
+          action_type: todo.action_type || "todo",
+          action_subject: todo.action_subject ? tokenReplace(todo.action_subject) : null,
+          action_body: childBody,
+          action_recipient: todo.action_type === "email" ? contact.email : (todo.action_type === "sms" || todo.action_type === "phone") ? contact.phone : null,
+        });
+      }
+
+      // Mark parent as done
+      await (supabase.from("todos" as any) as any).update({ status: "done", completed_at: new Date().toISOString(), completion_notes: `Exploded into ${contactData?.length || 0} individual tasks` }).eq("id", todo.id);
+
+      toast.success(`Created ${contactData?.length || 0} individual tasks`);
+      navigate("/admin/todos");
+    } catch (e: any) {
+      toast.error("Failed to explode: " + e.message);
+    }
+    setExploding(false);
   };
 
   const getClientName = (cid: string | null) => {
@@ -424,6 +495,28 @@ const AdminTodoDetail = () => {
                     Call {todo.action_recipient || "Contact"}
                   </Button>
                 )}
+              </div>
+            )}
+
+            {/* Batch explode option */}
+            {todo.batch_count && todo.batch_count > 1 && status !== "done" && status !== "cancelled" && (
+              <div className="pt-3 border-t border-border space-y-2">
+                <div className="flex items-center gap-2">
+                  <Badge variant="secondary" className="text-xs">
+                    {todo.batch_count} contacts
+                  </Badge>
+                  <p className="text-xs text-muted-foreground">This is a batch task covering multiple contacts</p>
+                </div>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="gap-2"
+                  onClick={handleExplode}
+                  disabled={exploding}
+                >
+                  {exploding ? <Loader2 className="w-4 h-4 animate-spin" /> : <Split className="w-4 h-4" />}
+                  Explode into {todo.batch_count} individual tasks
+                </Button>
               </div>
             )}
 
