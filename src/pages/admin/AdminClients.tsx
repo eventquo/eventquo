@@ -380,7 +380,7 @@ const AdminClients = () => {
 
   const renderRow = (c: Client) => {
     const isSelected = selectedIds.has(c.id);
-    const initials = `${c.first_name.charAt(0)}${c.last_name.charAt(0)}`.toUpperCase();
+    const initials = `${c.first_name.charAt(0)}${(c.last_name || '').charAt(0)}`.toUpperCase();
     const typeConfig = clientTypes.find(t => t.key === c.client_type);
     const typeColor = typeConfig?.color || "#6b7280";
     const typeLabel = typeConfig?.label || TYPE_LABELS[c.client_type] || c.client_type;
