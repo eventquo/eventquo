@@ -191,13 +191,13 @@ const ClientChat = () => {
   const showChat = !isMobile || !!selectedClientId;
 
   return (
-    <div className="h-full flex bg-background overflow-hidden border border-border rounded-sm">
+    <div className="h-full flex overflow-hidden rounded-xl border bg-card">
       {showList && (
-        <div className={`${isMobile ? "w-full" : "w-80"} border-r border-border flex flex-col`}>
-          <div className="p-4 border-b border-border">
-            <h2 className="text-sm font-sans font-semibold tracking-widest uppercase text-foreground flex items-center gap-2">
-              <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-accent/10">
-                <MessageSquareText className="w-4 h-4 text-accent" />
+        <div className={`${isMobile ? "w-full" : "w-80"} border-r flex flex-col`}>
+          <div className="px-4 py-3 border-b">
+            <h2 className="text-xs font-semibold tracking-widest uppercase text-muted-foreground flex items-center gap-2">
+              <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-primary/10">
+                <MessageSquareText className="w-4 h-4 text-primary" />
               </span>
               Client Messages
             </h2>
@@ -206,23 +206,23 @@ const ClientChat = () => {
             {loadingConvos ? (
               <div className="flex justify-center py-8"><Loader2 className="w-5 h-5 animate-spin text-muted-foreground" /></div>
             ) : conversations.length === 0 ? (
-              <p className="text-muted-foreground text-sm text-center py-8 font-sans">No conversations yet</p>
+              <p className="text-muted-foreground text-sm text-center py-8">No conversations yet</p>
             ) : (
               conversations.map((convo) => (
                 <button
                   key={convo.client.id}
                   onClick={() => selectConversation(convo.client.id)}
-                  className={`w-full text-left px-4 py-3 border-b border-border hover:bg-muted/50 transition-colors ${
+                  className={`w-full text-left px-4 py-3 border-b hover:bg-muted/50 transition-colors ${
                     selectedClientId === convo.client.id ? "bg-muted" : ""
                   }`}
                 >
                   <div className="flex items-center justify-between">
-                    <p className="text-sm font-sans font-medium text-foreground truncate">
+                    <p className="text-sm font-medium text-foreground truncate">
                       {convo.client.first_name} {convo.client.last_name}
                     </p>
                     <div className="flex items-center gap-1.5">
                       {convo.unreadCount > 0 && (
-                        <span className="bg-accent text-accent-foreground text-[10px] font-sans font-bold px-1.5 py-0.5 rounded-full">
+                        <span className="bg-primary text-primary-foreground text-[10px] font-bold px-1.5 py-0.5 rounded-full">
                           {convo.unreadCount}
                         </span>
                       )}
@@ -231,8 +231,8 @@ const ClientChat = () => {
                       </button>
                     </div>
                   </div>
-                  <p className="text-xs text-muted-foreground truncate mt-0.5 font-sans">{convo.lastMessage}</p>
-                  <p className="text-[10px] text-muted-foreground/60 mt-0.5 font-sans">
+                  <p className="text-xs text-muted-foreground truncate mt-0.5">{convo.lastMessage}</p>
+                  <p className="text-[10px] text-muted-foreground/60 mt-0.5">
                     {new Date(convo.lastAt).toLocaleDateString()} {new Date(convo.lastAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
                   </p>
                 </button>
@@ -246,17 +246,17 @@ const ClientChat = () => {
         <div className="flex-1 flex flex-col">
           {selectedClientId ? (
             <>
-              <div className="px-4 py-3 border-b border-border flex items-center gap-3">
+              <div className="px-4 py-3 border-b flex items-center gap-3">
                 {isMobile && (
                   <button onClick={goBack} className="text-muted-foreground hover:text-foreground transition-colors">
                     <ArrowLeft className="w-5 h-5" />
                   </button>
                 )}
                 <div>
-                  <p className="text-sm font-sans font-semibold text-foreground">
+                  <p className="text-sm font-semibold text-foreground">
                     {selectedClient?.first_name} {selectedClient?.last_name}
                   </p>
-                  {selectedClient?.email && <p className="text-xs text-muted-foreground font-sans">{selectedClient.email}</p>}
+                  {selectedClient?.email && <p className="text-xs text-muted-foreground">{selectedClient.email}</p>}
                 </div>
               </div>
               <div className="flex-1 overflow-y-auto p-4 space-y-3">
@@ -265,7 +265,7 @@ const ClientChat = () => {
                 ) : (
                   messages.map((msg) => (
                     <div key={msg.id} className={`flex ${msg.sender_role === "admin" ? "justify-end" : "justify-start"}`}>
-                      <div className={`max-w-[75%] px-3 py-2 rounded-lg text-sm font-sans ${
+                      <div className={`max-w-[75%] px-3 py-2 rounded-xl text-sm ${
                         msg.sender_role === "admin" ? "bg-primary text-primary-foreground" : "bg-muted text-foreground"
                       }`}>
                         {msg.content}
@@ -284,7 +284,7 @@ const ClientChat = () => {
                 <TypingIndicator typingUsers={typingUsers} />
                 <div ref={bottomRef} />
               </div>
-              <div className="p-3 border-t border-border">
+              <div className="p-3 border-t">
                 <div className="flex gap-2">
                   <input
                     type="text"
@@ -292,12 +292,12 @@ const ClientChat = () => {
                     onChange={handleInputChange}
                     onKeyDown={handleKeyDown}
                     placeholder="Type a reply…"
-                    className="flex-1 px-3 py-2 border border-border rounded-sm text-sm font-sans bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-accent"
+                    className="flex-1 px-3 py-2 border rounded-lg text-sm bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
                   />
                   <button
                     onClick={sendMessage}
                     disabled={sending || !input.trim()}
-                    className="px-3 py-2 bg-primary text-primary-foreground rounded-sm hover:bg-navy-light transition-colors disabled:opacity-50"
+                    className="px-3 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors disabled:opacity-50"
                   >
                     <Send className="w-4 h-4" />
                   </button>
@@ -306,7 +306,7 @@ const ClientChat = () => {
             </>
           ) : (
             <div className="flex-1 flex items-center justify-center">
-              <p className="text-muted-foreground text-sm font-sans">Select a conversation to view messages</p>
+              <p className="text-muted-foreground text-sm">Select a conversation to view messages</p>
             </div>
           )}
         </div>
