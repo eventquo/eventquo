@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { useAuth, PLAN_TIERS } from "@/hooks/useAuth";
+import { useAuth, PLAN_TIERS, OVERAGE_RATES } from "@/hooks/useAuth";
 
 export interface PlanLimits {
   contactCount: number;
@@ -8,8 +8,12 @@ export interface PlanLimits {
   contactLimit: number;
   eventLimit: number;
   isUnlimited: boolean;
-  canAddContact: boolean;
-  canAddEvent: boolean;
+  isOverContactLimit: boolean;
+  isOverEventLimit: boolean;
+  contactOverage: number;
+  eventOverage: number;
+  contactOverageCost: number;
+  eventOverageCost: number;
   loading: boolean;
   refresh: () => Promise<void>;
 }
@@ -28,7 +32,7 @@ export const usePlanLimits = (): PlanLimits => {
 
   const contactLimit = tier?.contacts ?? 0;
   const eventLimit = tier?.events ?? 0;
-  const isUnlimited = contactLimit === -1;
+  const isUnlimited = false; // No tier is unlimited anymore
 
   const fetchCounts = useCallback(async () => {
     const [clientsRes, tripsRes] = await Promise.all([
@@ -44,14 +48,21 @@ export const usePlanLimits = (): PlanLimits => {
     if (!subscription.loading) fetchCounts();
   }, [subscription.loading, fetchCounts]);
 
+  const contactOverage = Math.max(0, contactCount - contactLimit);
+  const eventOverage = Math.max(0, eventCount - eventLimit);
+
   return {
     contactCount,
     eventCount,
     contactLimit,
     eventLimit,
     isUnlimited,
-    canAddContact: isUnlimited || contactCount < contactLimit,
-    canAddEvent: isUnlimited || eventCount < eventLimit,
+    isOverContactLimit: contactOverage > 0,
+    isOverEventLimit: eventOverage > 0,
+    contactOverage,
+    eventOverage,
+    contactOverageCost: contactOverage * OVERAGE_RATES.contact,
+    eventOverageCost: eventOverage * OVERAGE_RATES.event,
     loading: loading || subscription.loading,
     refresh: fetchCounts,
   };
