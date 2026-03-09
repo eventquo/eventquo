@@ -139,7 +139,7 @@ const AdminClients = () => {
 
   const fetchClients = async () => {
     setLoading(true);
-    const [{ data }, { data: tags }, { data: ct }, { data: comms }] = await Promise.all([
+    const [{ data }, { data: tags }, { data: ct }, { data: comms }, { data: types }] = await Promise.all([
       supabase
         .from("clients")
         .select("id, first_name, last_name, email, phone, created_at, client_type, is_read, has_portal_access, notes, company_name, website, location, source")
@@ -147,9 +147,11 @@ const AdminClients = () => {
       supabase.from("tags" as any).select("id, name, color").order("name") as any,
       supabase.from("contact_tags" as any).select("client_id, tag_id") as any,
       supabase.from("client_comments").select("client_id, created_at").eq("comm_type", "email").order("created_at", { ascending: false }),
+      supabase.from("client_types").select("key, label, color").order("sort_order"),
     ]);
     setClients((data as Client[]) || []);
     setAllTags((tags as any[]) || []);
+    setClientTypes((types as any[]) || []);
     const map: Record<string, string[]> = {};
     for (const row of (ct || []) as any[]) {
       if (!map[row.client_id]) map[row.client_id] = [];
