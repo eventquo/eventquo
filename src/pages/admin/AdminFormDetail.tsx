@@ -13,7 +13,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import {
   ArrowLeft, Plus, Trash2, Save, Loader2, Code, Copy, Check, Eye, Link2,
   Globe, FolderOpen, ChevronDown, ChevronUp, Printer, User, Settings,
-  GripVertical, Columns2, Columns3, Type, AlignLeft, Minus, EyeOff
+  GripVertical, Columns2, Columns3, Type, AlignLeft, Minus, EyeOff, Download, CheckCircle2
 } from "lucide-react";
 import { format } from "date-fns";
 import { toast } from "sonner";
