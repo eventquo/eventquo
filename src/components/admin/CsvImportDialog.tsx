@@ -215,8 +215,18 @@ const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMa
       return record;
     });
 
-    const validRows = rows.filter((r) => requiredFieldsList.every((rf) => r[rf.dbColumn]));
+    const validRows: Record<string, any>[] = [];
+    const skippedRequired: { row: Record<string, any>; reason: string }[] = [];
+    for (const r of rows) {
+      const missingFields = requiredFieldsList.filter((rf) => !r[rf.dbColumn]).map((rf) => rf.label);
+      if (missingFields.length > 0) {
+        skippedRequired.push({ row: r, reason: `Missing required: ${missingFields.join(", ")}` });
+      } else {
+        validRows.push(r);
+      }
+    }
     setPreparedRows(validRows);
+    setFailedRows(skippedRequired);
 
     // Check for duplicates by email
     const emailsInCsv = validRows.map((r) => (r.email as string)?.toLowerCase()).filter(Boolean);
