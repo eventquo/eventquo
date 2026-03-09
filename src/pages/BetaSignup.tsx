@@ -5,7 +5,7 @@ import Footer from "@/components/Footer";
 import { motion } from "framer-motion";
 import { CheckCircle2, Users, Clock, Bug, Sparkles, Shield } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import { toast } from "sonner";
 // laptop mockup removed — using actual screenshot instead
 import screenshotDashboard from "@/assets/screenshot-admin-dashboard.png";
@@ -37,6 +37,7 @@ const BetaSignup = () => {
   const [spotsLeft, setSpotsLeft] = useState<number | null>(null);
   const [soldOut, setSoldOut] = useState(false);
   const [displayMax, setDisplayMax] = useState<number>(25);
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
 
   useEffect(() => {
     const fetchSpots = async () => {
@@ -139,9 +140,28 @@ const BetaSignup = () => {
           placeholder="Bloom Events Co."
         />
       </div>
+      <label className="flex items-start gap-2.5 cursor-pointer">
+        <input
+          type="checkbox"
+          checked={acceptedTerms}
+          onChange={(e) => setAcceptedTerms(e.target.checked)}
+          required
+          className="mt-0.5 w-4 h-4 rounded border-border text-accent focus:ring-accent"
+        />
+        <span className="text-xs font-sans text-muted-foreground leading-relaxed">
+          I agree to the{" "}
+          <Link to="/conditions" target="_blank" className="text-accent underline hover:no-underline">
+            Terms &amp; Conditions
+          </Link>{" "}
+          and{" "}
+          <Link to="/privacy" target="_blank" className="text-accent underline hover:no-underline">
+            Privacy Policy
+          </Link>
+        </span>
+      </label>
       <button
         type="submit"
-        disabled={submitting}
+        disabled={submitting || !acceptedTerms}
         className="w-full py-4 bg-accent text-accent-foreground font-sans font-bold text-sm tracking-widest uppercase rounded-sm hover:bg-[hsl(var(--gold-dark))] transition-colors disabled:opacity-50"
       >
         {submitting ? "Claiming…" : "🚀 Claim My Beta Spot"}
