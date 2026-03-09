@@ -40,6 +40,7 @@ const sections: SettingsSection[] = [
   { id: "tags", label: "Tags", description: "Create and manage tags for contacts & vendors", icon: Tag, component: TagSettings },
   { id: "types", label: "Types & Statuses", description: "Contact pipeline stages and event categories", icon: Layers, component: TypeSettings },
   { id: "email_templates", label: "Email Templates", description: "Reusable email templates with dynamic tokens", icon: Mail, component: EmailTemplatesSettings },
+  { id: "addons", label: "Add-ons", description: "Extend your plan with powerful extra features", icon: Puzzle, component: AddonsSettings },
 ];
 
 const AdminSettings = () => {
