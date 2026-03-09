@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { cn } from "@/lib/utils";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import { ResponsiveDialog, ResponsiveDialogContent, ResponsiveDialogHeader, ResponsiveDialogTitle } from "@/components/ui/responsive-dialog";
 import { useParams, Link } from "react-router-dom";
@@ -13,7 +14,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import {
   ArrowLeft, Plus, Trash2, Save, Loader2, Code, Copy, Check, Eye, Link2,
   Globe, FolderOpen, ChevronDown, ChevronUp, Printer, User, Settings,
-  GripVertical, Columns2, Columns3, Type, AlignLeft, Minus, EyeOff
+  GripVertical, Columns2, Columns3, Type, AlignLeft, Minus, EyeOff, Download, CheckCircle2
 } from "lucide-react";
 import { format } from "date-fns";
 import { toast } from "sonner";
@@ -54,6 +55,9 @@ const AdminFormDetail = () => {
   const [submissionCount, setSubmissionCount] = useState(0);
   const [submissions, setSubmissions] = useState<any[]>([]);
   const [expandedSubmission, setExpandedSubmission] = useState<string | null>(null);
+  const [selectedSubs, setSelectedSubs] = useState<Set<string>>(new Set());
+  const [deletingSub, setDeletingSub] = useState<string | null>(null);
+  const [bulkDeleting, setBulkDeleting] = useState(false);
 
   const fetchForm = async () => {
     const [{ data }, { data: subs }] = await Promise.all([
@@ -471,56 +475,198 @@ const AdminFormDetail = () => {
       {/* ─── Submissions ─── */}
       <div className="mt-8 mb-4 flex items-center justify-between">
         <h2 className="text-sm font-sans font-semibold tracking-widest uppercase text-foreground">Submissions ({submissionCount})</h2>
+        <div className="flex items-center gap-2">
+          {selectedSubs.size > 0 && (
+            <Button
+              variant="destructive"
+              size="sm"
+              className="gap-1.5"
+              disabled={bulkDeleting}
+              onClick={async () => {
+                if (!confirm(`Delete ${selectedSubs.size} submission(s)?`)) return;
+                setBulkDeleting(true);
+                const ids = Array.from(selectedSubs);
+                await (supabase.from("form_submissions" as any) as any).delete().in("id", ids);
+                setSelectedSubs(new Set());
+                setBulkDeleting(false);
+                toast.success(`Deleted ${ids.length} submission(s)`);
+                fetchForm();
+              }}
+            >
+              {bulkDeleting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
+              Delete ({selectedSubs.size})
+            </Button>
+          )}
+          {submissions.length > 0 && (
+            <Button
+              variant="outline"
+              size="sm"
+              className="gap-1.5"
+              onClick={() => {
+                const toExport = selectedSubs.size > 0
+                  ? submissions.filter((s) => selectedSubs.has(s.id))
+                  : submissions;
+                const headers = ["Submitted", "Name", "Email", ...inputFields.map((f) => f.label)];
+                const csvRows = [headers.join(",")];
+                for (const sub of toExport) {
+                  const client = sub.clients;
+                  const subData = (sub.data || {}) as Record<string, string>;
+                  const row = [
+                    format(new Date(sub.created_at), "yyyy-MM-dd HH:mm"),
+                    client ? `${client.first_name || ""} ${client.last_name || ""}`.trim() : "Anonymous",
+                    client?.email || "",
+                    ...inputFields.map((f) => `"${(subData[f.id] || "").replace(/"/g, '""')}"`),
+                  ];
+                  csvRows.push(row.join(","));
+                }
+                const blob = new Blob([csvRows.join("\n")], { type: "text/csv" });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = `${form.name}-submissions.csv`;
+                a.click();
+                URL.revokeObjectURL(url);
+                toast.success(`Exported ${toExport.length} submission(s)`);
+              }}
+            >
+              <Download className="w-3.5 h-3.5" />
+              Export{selectedSubs.size > 0 ? ` (${selectedSubs.size})` : ""}
+            </Button>
+          )}
+        </div>
       </div>
 
       {submissions.length === 0 ? (
         <p className="text-sm text-muted-foreground">No submissions yet.</p>
       ) : (
-        <div className="space-y-2">
-          {submissions.map((sub) => {
-            const client = sub.clients;
-            const isExpanded = expandedSubmission === sub.id;
-            const subData = (sub.data || {}) as Record<string, string>;
-            return (
-              <div key={sub.id} className="border border-border rounded-xl overflow-hidden">
-                <button onClick={() => setExpandedSubmission(isExpanded ? null : sub.id)} className="w-full flex items-center justify-between p-4 hover:bg-muted/30 transition-colors text-left">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-8 h-8 rounded-full bg-accent/10 flex items-center justify-center shrink-0">
-                      <User className="w-4 h-4 text-accent" />
-                    </div>
-                    <div className="min-w-0">
-                      <p className="text-sm font-sans font-medium text-foreground truncate">{client ? `${client.first_name} ${client.last_name}` : "Anonymous"}</p>
-                      <p className="text-[10px] text-muted-foreground">{format(new Date(sub.created_at), "MMM d, yyyy 'at' h:mm a")}{client?.email && ` · ${client.email}`}</p>
-                    </div>
-                  </div>
-                  {isExpanded ? <ChevronUp className="w-4 h-4 text-muted-foreground shrink-0" /> : <ChevronDown className="w-4 h-4 text-muted-foreground shrink-0" />}
-                </button>
-                {isExpanded && (
-                  <div className="border-t border-border p-4 bg-muted/20">
-                    <div className="space-y-2 mb-4">
-                      {inputFields.map((field) => (
-                        <div key={field.id} className="flex flex-col sm:flex-row sm:gap-4">
-                          <span className="text-[10px] font-semibold tracking-widest uppercase text-muted-foreground sm:w-1/3 shrink-0">{field.label}</span>
-                          <span className="text-sm text-foreground whitespace-pre-wrap">{subData[field.id] || "—"}</span>
-                        </div>
-                      ))}
-                    </div>
-                    <Button variant="outline" size="sm" className="gap-1.5" onClick={() => {
-                      const printWindow = window.open("", "_blank");
-                      if (!printWindow) return;
-                      const rows = inputFields.map((f) => `<tr><td style="padding:8px 12px;font-weight:600;border:1px solid #ddd;background:#f9f7f4;width:35%;">${f.label}</td><td style="padding:8px 12px;border:1px solid #ddd;">${subData[f.id] || "—"}</td></tr>`).join("");
-                      const clientName = client ? `${client.first_name} ${client.last_name}` : "Anonymous";
-                      printWindow.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${form.name} — ${clientName}</title><style>*{margin:0;padding:0;box-sizing:border-box;}body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;padding:40px;color:#333;}h1{font-size:22px;margin-bottom:4px;}p.sub{font-size:13px;color:#666;margin-bottom:20px;}table{width:100%;border-collapse:collapse;font-size:14px;}.footer{margin-top:24px;font-size:11px;color:#999;}</style></head><body><h1>${form.name}</h1><p class="sub">${clientName} · Submitted ${format(new Date(sub.created_at), "MMMM d, yyyy")}</p><table>${rows}</table><p class="footer">Printed from EventQuo Admin</p></body></html>`);
-                      printWindow.document.close();
-                      setTimeout(() => printWindow.print(), 300);
-                    }}>
-                      <Printer className="w-3.5 h-3.5" /> Print
-                    </Button>
-                  </div>
-                )}
-              </div>
-            );
-          })}
+        <div className="border border-border rounded-xl overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="bg-muted/50 border-b border-border">
+                  <th className="w-10 px-3 py-3 text-left">
+                    <button
+                      onClick={() => {
+                        if (selectedSubs.size === submissions.length) {
+                          setSelectedSubs(new Set());
+                        } else {
+                          setSelectedSubs(new Set(submissions.map((s) => s.id)));
+                        }
+                      }}
+                      className="text-xs text-accent hover:text-accent/80 font-semibold"
+                    >
+                      {selectedSubs.size === submissions.length ? "Deselect" : "Select All"}
+                    </button>
+                  </th>
+                  <th className="px-3 py-3 text-left text-[10px] font-semibold tracking-widest uppercase text-muted-foreground">Submitted</th>
+                  <th className="px-3 py-3 text-left text-[10px] font-semibold tracking-widest uppercase text-muted-foreground">Name</th>
+                  <th className="px-3 py-3 text-left text-[10px] font-semibold tracking-widest uppercase text-muted-foreground">Email</th>
+                  {inputFields.slice(0, 3).map((f) => (
+                    <th key={f.id} className="px-3 py-3 text-left text-[10px] font-semibold tracking-widest uppercase text-muted-foreground hidden lg:table-cell">{f.label}</th>
+                  ))}
+                  <th className="w-10 px-3 py-3"></th>
+                </tr>
+              </thead>
+              <tbody>
+                {submissions.map((sub) => {
+                  const client = sub.clients;
+                  const subData = (sub.data || {}) as Record<string, string>;
+                  const isSelected = selectedSubs.has(sub.id);
+                  const isExpanded = expandedSubmission === sub.id;
+
+                  return (
+                    <>
+                      <tr
+                        key={sub.id}
+                        className={cn(
+                          "border-b border-border last:border-b-0 transition-colors cursor-pointer",
+                          isSelected ? "bg-accent/5" : "hover:bg-muted/30"
+                        )}
+                        onClick={() => setExpandedSubmission(isExpanded ? null : sub.id)}
+                      >
+                        <td className="px-3 py-3" onClick={(e) => e.stopPropagation()}>
+                          <button
+                            onClick={() => {
+                              const next = new Set(selectedSubs);
+                              if (isSelected) next.delete(sub.id); else next.add(sub.id);
+                              setSelectedSubs(next);
+                            }}
+                            className={cn(
+                              "w-7 h-7 rounded-full flex items-center justify-center transition-colors shrink-0",
+                              isSelected
+                                ? "bg-accent text-accent-foreground"
+                                : "bg-muted text-muted-foreground hover:bg-muted/80"
+                            )}
+                          >
+                            {isSelected ? (
+                              <CheckCircle2 className="w-4 h-4" />
+                            ) : (
+                              <User className="w-3.5 h-3.5" />
+                            )}
+                          </button>
+                        </td>
+                        <td className="px-3 py-3 text-xs text-muted-foreground whitespace-nowrap">
+                          {format(new Date(sub.created_at), "MMM d, yyyy h:mm a")}
+                        </td>
+                        <td className="px-3 py-3 font-medium text-foreground whitespace-nowrap">
+                          {client ? `${client.first_name || ""} ${client.last_name || ""}`.trim() : "Anonymous"}
+                        </td>
+                        <td className="px-3 py-3 text-muted-foreground whitespace-nowrap">
+                          {client?.email || "—"}
+                        </td>
+                        {inputFields.slice(0, 3).map((f) => (
+                          <td key={f.id} className="px-3 py-3 text-muted-foreground truncate max-w-[160px] hidden lg:table-cell">
+                            {subData[f.id] || "—"}
+                          </td>
+                        ))}
+                        <td className="px-3 py-3" onClick={(e) => e.stopPropagation()}>
+                          <button
+                            disabled={deletingSub === sub.id}
+                            onClick={async () => {
+                              if (!confirm("Delete this submission?")) return;
+                              setDeletingSub(sub.id);
+                              await (supabase.from("form_submissions" as any) as any).delete().eq("id", sub.id);
+                              setDeletingSub(null);
+                              toast.success("Submission deleted");
+                              fetchForm();
+                            }}
+                            className="text-muted-foreground hover:text-destructive transition-colors p-1"
+                          >
+                            {deletingSub === sub.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
+                          </button>
+                        </td>
+                      </tr>
+                      {isExpanded && (
+                        <tr key={`${sub.id}-detail`} className="bg-muted/20">
+                          <td colSpan={5 + Math.min(inputFields.length, 3)} className="px-6 py-4 border-b border-border">
+                            <div className="space-y-2 mb-4">
+                              {inputFields.map((field) => (
+                                <div key={field.id} className="flex flex-col sm:flex-row sm:gap-4">
+                                  <span className="text-[10px] font-semibold tracking-widest uppercase text-muted-foreground sm:w-1/3 shrink-0">{field.label}</span>
+                                  <span className="text-sm text-foreground whitespace-pre-wrap">{subData[field.id] || "—"}</span>
+                                </div>
+                              ))}
+                            </div>
+                            <Button variant="outline" size="sm" className="gap-1.5" onClick={() => {
+                              const printWindow = window.open("", "_blank");
+                              if (!printWindow) return;
+                              const rows = inputFields.map((f) => `<tr><td style="padding:8px 12px;font-weight:600;border:1px solid #ddd;background:#f9f7f4;width:35%;">${f.label}</td><td style="padding:8px 12px;border:1px solid #ddd;">${subData[f.id] || "—"}</td></tr>`).join("");
+                              const clientName = client ? `${client.first_name} ${client.last_name}` : "Anonymous";
+                              printWindow.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${form.name} — ${clientName}</title><style>*{margin:0;padding:0;box-sizing:border-box;}body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;padding:40px;color:#333;}h1{font-size:22px;margin-bottom:4px;}p.sub{font-size:13px;color:#666;margin-bottom:20px;}table{width:100%;border-collapse:collapse;font-size:14px;}.footer{margin-top:24px;font-size:11px;color:#999;}</style></head><body><h1>${form.name}</h1><p class="sub">${clientName} · Submitted ${format(new Date(sub.created_at), "MMMM d, yyyy")}</p><table>${rows}</table><p class="footer">Printed from EventQuo Admin</p></body></html>`);
+                              printWindow.document.close();
+                              setTimeout(() => printWindow.print(), 300);
+                            }}>
+                              <Printer className="w-3.5 h-3.5" /> Print
+                            </Button>
+                          </td>
+                        </tr>
+                      )}
+                    </>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
     </div>
