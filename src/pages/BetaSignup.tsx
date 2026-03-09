@@ -13,9 +13,9 @@ import screenshotClientPortal from "@/assets/screenshot-client-portal.png";
 import screenshotAdminEvent from "@/assets/screenshot-admin-event.png";
 
 const perks = [
-  { icon: Shield, text: "Free Base Package for life ($9.95/mo value)" },
+  { icon: Shield, text: "Free Starter Package for life ($15.95/mo value)" },
   { icon: Sparkles, text: "OR 50% OFF any higher tier, forever" },
-  { icon: Users, text: "Full Package Three access during beta (6 months)" },
+  { icon: Users, text: "Full Business tier access during beta (6 months)" },
   { icon: Bug, text: "Shape the product with direct feedback" },
 ];
 
