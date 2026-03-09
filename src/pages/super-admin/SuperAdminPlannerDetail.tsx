@@ -217,10 +217,10 @@ const SuperAdminPlannerDetail = () => {
               className="w-full bg-[hsl(220,15%,12%)] border border-[hsl(220,15%,22%)] text-white text-sm rounded-lg px-3 py-2 focus:outline-none focus:border-[hsl(210,100%,55%)]"
             >
               <option value="trial">Trial</option>
-              <option value="package_one">Package One ($9.95/mo)</option>
-              <option value="package_two">Package Two ($29.95/mo)</option>
-              <option value="package_three">Package Three ($49.95/mo)</option>
-              <option value="beta_tester">Beta Tester (Pkg 3 Access)</option>
+              <option value="package_one">Starter ($15.95/mo)</option>
+              <option value="package_two">Professional ($34.95/mo)</option>
+              <option value="package_three">Business ($49.95/mo)</option>
+              <option value="beta_tester">Beta Tester (Business Access)</option>
               <option value="complimentary">Complimentary (Free)</option>
             </select>
           </div>
