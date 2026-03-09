@@ -388,10 +388,10 @@ const AdminClients = () => {
         <td className="px-3 py-3">
           <button
             onClick={() => toggleSelect(c.id)}
-            className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-semibold transition-all shrink-0"
+            className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-semibold transition-all shrink-0 ${isSelected ? "bg-primary text-primary-foreground" : ""}`}
             style={isSelected ? undefined : { backgroundColor: typeColor, color: "white" }}
           >
-            {isSelected ? <Check className="w-4 h-4 text-primary-foreground bg-primary rounded-full p-1 w-8 h-8" /> : initials}
+            {isSelected ? <Check className="w-4 h-4" /> : initials}
           </button>
         </td>
         {isCol("name") && (
