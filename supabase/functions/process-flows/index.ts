@@ -45,9 +45,20 @@ Deno.serve(async (req) => {
       }
     }
 
-    // ── PART 2: STEP RUNNER ──
-    // For backfill calls, run steps only for the backfilled flow's enrollments
-    // For cron calls, run all due steps
+    // ── PART 2: FIX IMMEDIATE STEPS (for backfill, reschedule 0-delay steps to now) ──
+    if (backfillFlowId) {
+      await supabase
+        .from("flow_step_runs")
+        .update({ scheduled_at: new Date().toISOString() })
+        .eq("status", "scheduled")
+        .in("step_id", 
+          (flows || []).flatMap((f: any) => 
+            (f.flow_steps || []).filter((s: any) => s.delay_days === 0).map((s: any) => s.id)
+          )
+        );
+    }
+
+    // ── PART 3: STEP RUNNER ──
     await runScheduledSteps(supabase, results, backfillFlowId);
   } catch (e: any) {
     results.errors.push(`Top-level error: ${e.message}`);
