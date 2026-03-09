@@ -10,7 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import {
   ArrowLeft, Plus, Trash2, Mail, Phone, MessageSquare, CheckSquare, Loader2,
   Tag, X, ChevronDown, ZapOff, LayoutTemplate, PenLine, Users, Zap,
-  AlertCircle, ListTodo, Layers, Lock, GitBranch, Filter, Webhook
+  AlertCircle, ListTodo, Layers, Lock, GitBranch, Filter, Webhook, UserCog, TagIcon
 } from "lucide-react";
 import StepFilterEditor, { StepConditions } from "@/components/admin/StepFilterEditor";
 import { toast } from "sonner";
