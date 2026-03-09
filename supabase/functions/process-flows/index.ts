@@ -485,6 +485,10 @@ async function runScheduledSteps(supabase: any, results: any, flowIdFilter: stri
         await executeCreateTodo(supabase, step, enrollment, flow, run.id);
       } else if (step.action_type === "webhook") {
         await executeWebhook(supabase, step, enrollment, flow, run.id);
+      } else if (step.action_type === "update_contact") {
+        await executeUpdateContact(supabase, step, enrollment, flow);
+      } else if (step.action_type === "add_tag") {
+        await executeAddTag(supabase, step, enrollment, flow);
       }
 
       // Mark step run as completed
