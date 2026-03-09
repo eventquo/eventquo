@@ -64,24 +64,24 @@ interface MessageTemplate {
 }
 
 const ACTION_ICONS = {
-  send_email: Mail,
+  email: Mail,
   sms: MessageSquare,
   phone: Phone,
-  create_todo: CheckSquare,
+  todo: CheckSquare,
 };
 
 const ACTION_LABELS = {
-  send_email: "Email",
+  email: "Email",
   sms: "SMS",
   phone: "Phone Call",
-  create_todo: "To Do",
+  todo: "To Do",
 };
 
 const ACTION_COLORS = {
-  send_email: "bg-blue-500/10 text-blue-600",
+  email: "bg-blue-500/10 text-blue-600",
   sms: "bg-purple-500/10 text-purple-600",
   phone: "bg-green-500/10 text-green-600",
-  create_todo: "bg-orange-500/10 text-orange-600",
+  todo: "bg-orange-500/10 text-orange-600",
 };
 
 const TODO_PRIORITIES = [
@@ -231,7 +231,7 @@ const AdminFlowDetail = () => {
       flow_id: flowId,
       sort_order: newSortOrder,
       name: "Untitled Step",
-      action_type: "send_email",
+      action_type: "email",
       delay_days: 1,
       delay_time: "09:00:00",
       status: "live",
@@ -302,8 +302,8 @@ const AdminFlowDetail = () => {
   const triggerTagName = tags.find(t => t.id === triggerTagId)?.name;
   const totalEnrolled = flow?.contact_count || 0;
   const activeSteps = steps.filter(s => s.status === "live").length;
-  const emailSteps = steps.filter(s => s.action_type === "send_email").length;
-  const todoSteps = steps.filter(s => s.action_type === "create_todo").length;
+  const emailSteps = steps.filter(s => s.action_type === "email").length;
+  const todoSteps = steps.filter(s => s.action_type === "todo").length;
 
   return (
     <>
@@ -565,7 +565,7 @@ const AdminFlowDetail = () => {
                               <Badge variant="outline" className="text-xs shrink-0">
                                 {ACTION_LABELS[step.action_type as keyof typeof ACTION_LABELS] ?? step.action_type}
                               </Badge>
-                              {step.action_type === "create_todo" && !step.is_batch && (
+                              {step.action_type === "todo" && !step.is_batch && (
                                 <Badge variant="secondary" className="text-xs shrink-0 gap-1 bg-orange-500/10 text-orange-600 border-orange-200">
                                   <Layers className="w-2.5 h-2.5" /> Exploded
                                 </Badge>
@@ -649,7 +649,7 @@ const AdminFlowDetail = () => {
                             </div>
 
                             {/* ── EMAIL step ── */}
-                            {step.action_type === "send_email" && (
+                            {step.action_type === "email" && (
                               <div className="space-y-3">
                                 <div className="space-y-1.5">
                                   <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Subject</label>
@@ -779,7 +779,7 @@ const AdminFlowDetail = () => {
                             )}
 
                             {/* ── TO DO step ── */}
-                            {step.action_type === "create_todo" && (
+                            {step.action_type === "todo" && (
                               <div className="space-y-4">
                                 {/* To Do title */}
                                 <div className="space-y-1.5">
@@ -944,14 +944,14 @@ const AdminFlowDetail = () => {
             )}
 
             {/* Exploded todo steps notice */}
-            {steps.some(s => s.action_type === "create_todo" && !s.is_batch) && (
+            {steps.some(s => s.action_type === "todo" && !s.is_batch) && (
               <div className="rounded-xl border border-orange-200 bg-orange-500/5 p-4 space-y-1.5">
                 <div className="flex items-center gap-1.5">
                   <Layers className="w-3.5 h-3.5 text-orange-500" />
                   <p className="text-xs font-medium text-orange-700">Exploded Steps</p>
                 </div>
                 <p className="text-xs text-orange-600">
-                  {steps.filter(s => s.action_type === "create_todo" && !s.is_batch).length} step{steps.filter(s => s.action_type === "create_todo" && !s.is_batch).length !== 1 ? "s" : ""} will create individual tasks per contact.
+                  {steps.filter(s => s.action_type === "todo" && !s.is_batch).length} step{steps.filter(s => s.action_type === "todo" && !s.is_batch).length !== 1 ? "s" : ""} will create individual tasks per contact.
                 </p>
               </div>
             )}
