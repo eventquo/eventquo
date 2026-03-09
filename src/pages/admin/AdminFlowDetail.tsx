@@ -103,6 +103,7 @@ const AdminFlowDetail = () => {
   const [saving, setSaving] = useState(false);
   const [expandedStep, setExpandedStep] = useState<string | null>(null);
   const [emailMode, setEmailMode] = useState<Record<string, "template" | "custom">>({});
+  const [stepCounts, setStepCounts] = useState<Record<string, { completed: number; scheduled: number; failed: number; skipped: number }>>({});
 
   // Backfill dialog state
   const [showBackfillDialog, setShowBackfillDialog] = useState(false);
@@ -112,16 +113,32 @@ const AdminFlowDetail = () => {
 
   const fetchData = async () => {
     if (!flowId) return;
-    const [{ data: flowData }, { data: stepsData }, { data: tagsData }, { data: templatesData }] = await Promise.all([
+    const [{ data: flowData }, { data: stepsData }, { data: tagsData }, { data: templatesData }, { data: runCounts }] = await Promise.all([
       (supabase.from("flows") as any).select("*").eq("id", flowId).single(),
       (supabase.from("flow_steps") as any).select("*").eq("flow_id", flowId).order("sort_order"),
       (supabase.from("tags") as any).select("id, name, color").order("name"),
       (supabase.from("message_templates") as any).select("id, name, body").order("name"),
+      (supabase.from("flow_step_runs") as any).select("step_id, status"),
     ]);
     if (flowData) setFlow(flowData as Flow);
     if (stepsData) setSteps(stepsData as FlowStep[]);
     if (tagsData) setTags((tagsData as TagRow[]) || []);
     if (templatesData) setTemplates((templatesData as MessageTemplate[]) || []);
+
+    // Build step counts from run data
+    const counts: Record<string, { completed: number; scheduled: number; failed: number; skipped: number }> = {};
+    const stepIds = new Set((stepsData || []).map((s: any) => s.id));
+    for (const run of (runCounts || [])) {
+      if (!stepIds.has(run.step_id)) continue;
+      if (!counts[run.step_id]) counts[run.step_id] = { completed: 0, scheduled: 0, failed: 0, skipped: 0 };
+      const status = run.status as string;
+      if (status === "completed") counts[run.step_id].completed++;
+      else if (status === "scheduled") counts[run.step_id].scheduled++;
+      else if (status === "failed") counts[run.step_id].failed++;
+      else if (status === "skipped") counts[run.step_id].skipped++;
+    }
+    setStepCounts(counts);
+
     setLoading(false);
   };
 
@@ -576,6 +593,30 @@ const AdminFlowDetail = () => {
                                 ? `Immediately at ${step.delay_time?.slice(0, 5) || "09:00"}`
                                 : `After ${step.delay_days} day${step.delay_days !== 1 ? "s" : ""} at ${step.delay_time?.slice(0, 5) || "09:00"}`}
                             </p>
+                            {/* Step run counts */}
+                            {(() => {
+                              const sc = stepCounts[step.id];
+                              if (!sc) return null;
+                              const total = sc.completed + sc.scheduled + sc.failed + sc.skipped;
+                              if (total === 0) return null;
+                              return (
+                                <div className="flex items-center gap-2 mt-1">
+                                  <Users className="w-3 h-3 text-muted-foreground" />
+                                  {sc.completed > 0 && (
+                                    <span className="text-xs text-emerald-600 font-medium">{sc.completed} completed</span>
+                                  )}
+                                  {sc.scheduled > 0 && (
+                                    <span className="text-xs text-blue-600 font-medium">{sc.scheduled} scheduled</span>
+                                  )}
+                                  {sc.failed > 0 && (
+                                    <span className="text-xs text-destructive font-medium">{sc.failed} failed</span>
+                                  )}
+                                  {sc.skipped > 0 && (
+                                    <span className="text-xs text-muted-foreground font-medium">{sc.skipped} skipped</span>
+                                  )}
+                                </div>
+                              );
+                            })()}
                           </div>
                           <div className="flex items-center gap-2 shrink-0">
                             <span className={cn("text-xs font-medium", step.status === "live" ? "text-emerald-600" : "text-muted-foreground")}>
