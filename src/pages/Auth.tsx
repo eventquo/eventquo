@@ -163,20 +163,31 @@ const Auth = () => {
 
                 <form onSubmit={mode === "login" ? handleLoginSubmit : handleSignup} className="space-y-4">
                   {mode === "signup" && (
+                    <input
+                      type="text"
+                      value={orgName}
+                      onChange={(e) => setOrgName(e.target.value)}
+                      placeholder="Company / Organization name"
+                      required
+                      className="w-full px-4 py-3 border border-border rounded-sm font-sans text-base md:text-sm focus:outline-none focus:ring-2 focus:ring-accent bg-background text-foreground"
+                    />
+                  )}
+                  <input
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="your@email.com"
+                    required
+                    className="w-full px-4 py-3 border border-border rounded-sm font-sans text-base md:text-sm focus:outline-none focus:ring-2 focus:ring-accent bg-background text-foreground"
+                  />
+                  {mode === "signup" && (
                     <>
-                      <input
-                        type="text"
-                        value={orgName}
-                        onChange={(e) => setOrgName(e.target.value)}
-                        placeholder="Company / Organization name"
-                        required
-                        className="w-full px-4 py-3 border border-border rounded-sm font-sans text-base md:text-sm focus:outline-none focus:ring-2 focus:ring-accent bg-background text-foreground"
-                      />
                       <input
                         type="tel"
                         value={phone}
                         onChange={(e) => setPhone(e.target.value)}
                         placeholder="Phone number"
+                        required
                         className="w-full px-4 py-3 border border-border rounded-sm font-sans text-base md:text-sm focus:outline-none focus:ring-2 focus:ring-accent bg-background text-foreground"
                       />
                       <label className="flex items-start gap-2.5 cursor-pointer">
@@ -200,14 +211,6 @@ const Auth = () => {
                       </label>
                     </>
                   )}
-                  <input
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="your@email.com"
-                    required
-                    className="w-full px-4 py-3 border border-border rounded-sm font-sans text-base md:text-sm focus:outline-none focus:ring-2 focus:ring-accent bg-background text-foreground"
-                  />
                   {mode === "login" && isSuperAdmin && (
                     <div className="relative">
                       <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
