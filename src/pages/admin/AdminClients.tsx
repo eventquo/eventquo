@@ -94,6 +94,7 @@ const STATIC_FILTER_FIELDS: FilterFieldConfig[] = [
 ];
 
 const AdminClients = () => {
+  const { orgId, loading: orgLoading } = useOrgId();
   const { user } = useAuth();
   const { contactCount, contactLimit, isOverContactLimit } = usePlanLimits();
   const [clients, setClients] = useState<Client[]>([]);
