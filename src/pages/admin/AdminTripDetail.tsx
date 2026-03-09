@@ -20,6 +20,8 @@ import { useCardPreferences } from "@/hooks/useCardPreferences";
 import CardVisibilityToggle from "@/components/admin/CardVisibilityToggle";
 import { EventStatusSelect } from "@/components/admin/EventStatusBadge";
 import CreateBookingLinkDialog from "@/components/admin/CreateBookingLinkDialog";
+import EventTodosSection from "@/components/admin/EventTodosSection";
+import { useOrgAddons } from "@/hooks/useOrgAddons";
 
 const EVENT_CARDS = [
   { key: "cover_photo", label: "Cover Photo" },
