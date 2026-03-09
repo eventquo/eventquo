@@ -279,6 +279,8 @@ const SuperAdminLeads = () => {
     } as any) as any);
     setCreating(false);
     if (error) { toast.error("Failed to create lead"); return; }
+    // Trigger flow processing for new contact
+    supabase.functions.invoke("process-flows").catch(() => {});
     toast.success("Lead created");
     setShowCreateLead(false);
     setCreateForm({ first_name: "", last_name: "", email: "", phone: "", company_name: "", website: "", location: "", notes: "", source: "" });
