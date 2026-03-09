@@ -365,6 +365,19 @@ const AdminClients = () => {
     if (allSelected) setSelectedIds(new Set());
     else setSelectedIds(new Set(filtered.map(c => c.id)));
   };
+  const toggleSelectGroup = (groupClients: Client[]) => {
+    const groupIds = groupClients.map(c => c.id);
+    const allGroupSelected = groupIds.every(id => selectedIds.has(id));
+    setSelectedIds(prev => {
+      const next = new Set(prev);
+      if (allGroupSelected) {
+        groupIds.forEach(id => next.delete(id));
+      } else {
+        groupIds.forEach(id => next.add(id));
+      }
+      return next;
+    });
+  };
 
   const selectedContacts = filtered.filter(c => selectedIds.has(c.id));
   const selectedEmails = selectedContacts.map(c => c.email).filter(Boolean) as string[];
@@ -483,15 +496,19 @@ const AdminClients = () => {
     position: "relative" as const,
   });
 
-  const renderTableHeader = () => (
+  const renderTableHeader = (groupClients?: Client[]) => {
+    const scopedClients = groupClients || filtered;
+    const scopedAllSelected = scopedClients.length > 0 && scopedClients.every(c => selectedIds.has(c.id));
+    const handleToggle = groupClients ? () => toggleSelectGroup(groupClients) : toggleSelectAll;
+    return (
     <thead>
       <tr className="border-b border-border bg-muted">
         <th className="px-3 py-3" style={{ width: 52, minWidth: 52 }}>
           <button
-            onClick={toggleSelectAll}
-            title={allSelected ? "Deselect all" : "Select all"}
+            onClick={handleToggle}
+            title={scopedAllSelected ? "Deselect all" : "Select all"}
             className={`w-6 h-6 rounded-full flex items-center justify-center transition-all ml-1 ${
-              allSelected ? "bg-primary text-primary-foreground" : "border-2 border-muted-foreground/30 text-muted-foreground hover:border-primary/50 hover:text-primary"
+              scopedAllSelected ? "bg-primary text-primary-foreground" : "border-2 border-muted-foreground/30 text-muted-foreground hover:border-primary/50 hover:text-primary"
             }`}
           >
             <Check className="w-3 h-3" />
@@ -586,7 +603,8 @@ const AdminClients = () => {
         <th className="w-10"></th>
       </tr>
     </thead>
-  );
+    );
+  };
 
   return (
     <div>
@@ -717,7 +735,7 @@ const AdminClients = () => {
               </div>
               <div className="bg-background border border-border rounded-xl overflow-x-auto">
                 <table className="text-sm table-fixed" style={{ minWidth: "100%" }}>
-                  {renderTableHeader()}
+                  {renderTableHeader(groupClients)}
                   <tbody>{groupClients.map(renderRow)}</tbody>
                 </table>
               </div>
