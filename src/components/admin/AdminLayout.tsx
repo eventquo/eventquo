@@ -60,10 +60,16 @@ const AdminLayout = () => {
     if (!user) return;
     supabase.from("profiles").select("full_name, first_name, last_name, email").eq("id", user.id).single().then(({ data }) => {
       if (data) {
-        setProfileName(data.full_name || [data.first_name, data.last_name].filter(Boolean).join(" ") || null);
+        const fn = data.first_name || "";
+        const ln = data.last_name || "";
+        setProfileName(data.full_name || [fn, ln].filter(Boolean).join(" ") || null);
         setProfileEmail(data.email || user.email || null);
+        // Build two-letter initials from first + last name
+        const initials = [fn.charAt(0), ln.charAt(0)].filter(Boolean).join("").toUpperCase();
+        setProfileInitials(initials || (data.full_name?.charAt(0) || data.email?.charAt(0) || "?").toUpperCase());
       } else {
         setProfileEmail(user.email || null);
+        setProfileInitials((user.email?.charAt(0) || "?").toUpperCase());
       }
     });
     const fetchOrgLogo = async () => {
