@@ -162,14 +162,21 @@ async function enrollNewEntities(supabase: any, flow: any, results: any) {
   }
 }
 
-async function getEligibleContacts(supabase: any, flow: any): Promise<{ id: string; created_at: string }[]> {
+async function getEligibleContacts(supabase: any, flow: any, isBackfill: boolean = false): Promise<{ id: string; created_at: string }[]> {
   const orgId = flow.org_id;
+  // For non-backfill runs, only pick up contacts created after the flow was created
+  const flowCreatedAt = flow.created_at;
 
   if (flow.trigger_event === "created") {
-    const { data } = await supabase
+    let query = supabase
       .from("clients")
       .select("id, created_at")
       .eq("org_id", orgId);
+    // Only enroll contacts created AFTER the flow, unless backfilling
+    if (!isBackfill && flowCreatedAt) {
+      query = query.gte("created_at", flowCreatedAt);
+    }
+    const { data } = await query;
     return data || [];
   }
 
@@ -177,11 +184,15 @@ async function getEligibleContacts(supabase: any, flow: any): Promise<{ id: stri
     const triggerTagId = flow.conditions?.trigger_tag_id;
     if (!triggerTagId) return [];
 
-    const { data } = await supabase
+    let query = supabase
       .from("contact_tags")
       .select("client_id, created_at, clients!inner(org_id)")
       .eq("tag_id", triggerTagId)
       .eq("clients.org_id", orgId);
+    if (!isBackfill && flowCreatedAt) {
+      query = query.gte("created_at", flowCreatedAt);
+    }
+    const { data } = await query;
 
     return (data || []).map((ct: any) => ({
       id: ct.client_id,
@@ -190,6 +201,9 @@ async function getEligibleContacts(supabase: any, flow: any): Promise<{ id: stri
   }
 
   if (flow.trigger_event === "type_changed") {
+    // type_changed is reactive — only the DB trigger fires it when client_type changes
+    // For backfill, return all contacts; otherwise return none (trigger handles it)
+    if (!isBackfill) return [];
     const { data } = await supabase
       .from("clients")
       .select("id, created_at")
