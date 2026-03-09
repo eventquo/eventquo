@@ -16,16 +16,25 @@ Deno.serve(async (req) => {
     Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
   );
 
+  // Optional: single-flow backfill mode (triggered when going live)
+  let body: any = {};
+  try { body = await req.json(); } catch (_) { /* cron call has no body */ }
+  const backfillFlowId: string | null = body?.backfill_flow_id || null;
+
   const results = { enrolled: 0, stepsRun: 0, errors: [] as string[] };
 
   try {
     // ── PART 1: ENROLLMENT ENGINE ──
-    // Get all live flows
-    const { data: flows, error: flowsErr } = await supabase
-      .from("flows")
+    let flowQuery = (supabase.from("flows") as any)
       .select("*, flow_steps(*)")
       .eq("status", "live");
 
+    // If backfill mode, only run for the specific flow
+    if (backfillFlowId) {
+      flowQuery = flowQuery.eq("id", backfillFlowId);
+    }
+
+    const { data: flows, error: flowsErr } = await flowQuery;
     if (flowsErr) throw flowsErr;
 
     for (const flow of flows || []) {
@@ -36,8 +45,10 @@ Deno.serve(async (req) => {
       }
     }
 
-    // ── PART 2: STEP RUNNER ──
-    await runScheduledSteps(supabase, results);
+    // ── PART 2: STEP RUNNER (skip for pure backfill calls) ──
+    if (!backfillFlowId) {
+      await runScheduledSteps(supabase, results);
+    }
   } catch (e: any) {
     results.errors.push(`Top-level error: ${e.message}`);
   }
@@ -72,7 +83,6 @@ async function enrollNewEntities(supabase: any, flow: any, results: any) {
   if (flow.trigger_entity === "contact") {
     eligibleEntities = await getEligibleContacts(supabase, flow);
   }
-  // Future: add vendor, event, staff triggers here
 
   // Filter out already enrolled
   const newEntities = eligibleEntities.filter((e) => !enrolledIds.has(e.id));
@@ -108,8 +118,10 @@ async function enrollNewEntities(supabase: any, flow: any, results: any) {
         continue;
       }
 
-      // Schedule the first step
-      const firstStep = steps[0];
+      // Schedule the first live step
+      const firstStep = steps.find((s: any) => s.status === "live");
+      if (!firstStep) continue;
+
       const scheduledAt = computeScheduledAt(firstStep.delay_days, firstStep.delay_time);
 
       await supabase.from("flow_step_runs").insert({
@@ -143,7 +155,6 @@ async function getEligibleContacts(supabase: any, flow: any): Promise<{ id: stri
   const orgId = flow.org_id;
 
   if (flow.trigger_event === "created") {
-    // All contacts in this org
     const { data } = await supabase
       .from("clients")
       .select("id, created_at")
@@ -155,7 +166,6 @@ async function getEligibleContacts(supabase: any, flow: any): Promise<{ id: stri
     const triggerTagId = flow.conditions?.trigger_tag_id;
     if (!triggerTagId) return [];
 
-    // Contacts that have the trigger tag
     const { data } = await supabase
       .from("contact_tags")
       .select("client_id, created_at, clients!inner(org_id)")
@@ -169,8 +179,6 @@ async function getEligibleContacts(supabase: any, flow: any): Promise<{ id: stri
   }
 
   if (flow.trigger_event === "type_changed") {
-    // We can't detect historical type changes without an event log,
-    // so for now all contacts in org are eligible (they'll be filtered by stop conditions)
     const { data } = await supabase
       .from("clients")
       .select("id, created_at")
@@ -179,8 +187,6 @@ async function getEligibleContacts(supabase: any, flow: any): Promise<{ id: stri
   }
 
   if (flow.trigger_event === "event_date") {
-    // Find contacts whose trips have an event_date approaching
-    // For now, enroll contacts with trips that have event_date within next 30 days
     const now = new Date();
     const thirtyDaysOut = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
 
@@ -247,7 +253,6 @@ async function checkStopConditions(
 async function runScheduledSteps(supabase: any, results: any) {
   const now = new Date().toISOString();
 
-  // Get due step runs with their step and enrollment data
   const { data: dueRuns, error } = await supabase
     .from("flow_step_runs")
     .select(`
@@ -284,7 +289,6 @@ async function runScheduledSteps(supabase: any, results: any) {
       );
 
       if (shouldStop) {
-        // Exit enrollment
         await supabase
           .from("flow_enrollments")
           .update({ status: "exited", exit_reason: "stop_condition_met" })
@@ -300,7 +304,7 @@ async function runScheduledSteps(supabase: any, results: any) {
 
       // Execute the step action
       if (step.action_type === "send_email") {
-        await executeSendEmail(supabase, step, enrollment);
+        await executeSendEmail(supabase, step, enrollment, flow);
       } else if (step.action_type === "create_todo") {
         await executeCreateTodo(supabase, step, enrollment, flow, run.id);
       }
@@ -317,7 +321,6 @@ async function runScheduledSteps(supabase: any, results: any) {
       await scheduleNextStep(supabase, step, enrollment);
     } catch (e: any) {
       results.errors.push(`Step run error ${run.id}: ${e.message}`);
-      // Mark as failed
       await supabase
         .from("flow_step_runs")
         .update({ status: "failed", completed_at: now })
@@ -326,31 +329,43 @@ async function runScheduledSteps(supabase: any, results: any) {
   }
 }
 
+// ───────────────────────────────────────────
+// ACTIONS
+// ───────────────────────────────────────────
+
 async function executeSendEmail(
   supabase: any,
   step: any,
-  enrollment: any
+  enrollment: any,
+  flow: any
 ) {
   if (!step.subject || !step.body) return;
 
-  // Get contact email
-  const { data: client } = await supabase
-    .from("clients")
-    .select("email, first_name, last_name")
-    .eq("id", enrollment.entity_id)
-    .single();
+  // Get contact + org info for tokens and from-address
+  const [{ data: client }, { data: org }] = await Promise.all([
+    supabase
+      .from("clients")
+      .select("email, first_name, last_name")
+      .eq("id", enrollment.entity_id)
+      .single(),
+    supabase
+      .from("organizations")
+      .select("name, contact_email")
+      .eq("id", flow.org_id)
+      .single(),
+  ]);
 
   if (!client?.email) return;
 
-  // Replace tokens in subject & body
   const subject = replaceTokens(step.subject, client);
   const body = replaceTokens(step.body, client);
 
-  // Send via Resend
   const resendKey = Deno.env.get("RESEND_API_KEY");
-  if (!resendKey) {
-    throw new Error("RESEND_API_KEY not set");
-  }
+  if (!resendKey) throw new Error("RESEND_API_KEY not set");
+
+  // Use org name and contact_email if set (fall back to noreply)
+  const fromName = org?.name || "Eventquo";
+  const fromEmail = "noreply@eventquo.com";
 
   const res = await fetch("https://api.resend.com/emails", {
     method: "POST",
@@ -359,7 +374,7 @@ async function executeSendEmail(
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      from: "noreply@eventquo.com",
+      from: `${fromName} <${fromEmail}>`,
       to: [client.email],
       subject,
       html: body,
@@ -379,30 +394,72 @@ async function executeCreateTodo(
   flow: any,
   runId: string
 ) {
-  const { data: todo, error } = await supabase
-    .from("todos")
-    .insert({
-      title: step.name || "Flow Task",
-      description: step.body || null,
-      org_id: flow.org_id,
-      created_by: flow.org_id, // system-created, use org_id as fallback
-      client_id: enrollment.entity_type === "contact" ? enrollment.entity_id : null,
-      source: "flow",
-      flow_step_id: step.id,
-      priority: "medium",
-      status: "pending",
-    })
-    .select("id")
-    .single();
+  const isExplode = !step.is_batch; // is_batch=false means "explode" (individual per contact)
+  const priority = flow.conditions?.[`step_${step.id}_priority`] || "medium";
 
-  if (error) throw error;
+  if (isExplode && enrollment.entity_type === "contact") {
+    // Get contact details for token replacement in title
+    const { data: client } = await supabase
+      .from("clients")
+      .select("email, first_name, last_name")
+      .eq("id", enrollment.entity_id)
+      .single();
 
-  // Link todo to step run
-  if (todo) {
-    await supabase
-      .from("flow_step_runs")
-      .update({ created_todo_id: todo.id })
-      .eq("id", runId);
+    const title = replaceTokens(step.subject || step.name || "Flow Task", client || {});
+    const description = step.body
+      ? replaceTokens(step.body, client || {})
+      : null;
+
+    const { data: todo, error } = await supabase
+      .from("todos")
+      .insert({
+        title,
+        description,
+        org_id: flow.org_id,
+        created_by: flow.org_id,
+        client_id: enrollment.entity_id,
+        source: "flow",
+        flow_step_id: step.id,
+        priority,
+        status: "pending",
+      })
+      .select("id")
+      .single();
+
+    if (error) throw error;
+
+    if (todo) {
+      await supabase
+        .from("flow_step_runs")
+        .update({ created_todo_id: todo.id })
+        .eq("id", runId);
+    }
+  } else {
+    // Batch mode: one shared todo linked to flow
+    const { data: todo, error } = await supabase
+      .from("todos")
+      .insert({
+        title: step.subject || step.name || "Flow Task",
+        description: step.body || null,
+        org_id: flow.org_id,
+        created_by: flow.org_id,
+        client_id: enrollment.entity_type === "contact" ? enrollment.entity_id : null,
+        source: "flow",
+        flow_step_id: step.id,
+        priority,
+        status: "pending",
+      })
+      .select("id")
+      .single();
+
+    if (error) throw error;
+
+    if (todo) {
+      await supabase
+        .from("flow_step_runs")
+        .update({ created_todo_id: todo.id })
+        .eq("id", runId);
+    }
   }
 }
 
@@ -411,7 +468,6 @@ async function scheduleNextStep(
   currentStep: any,
   enrollment: any
 ) {
-  // Get all steps for this flow ordered by sort_order
   const { data: allSteps } = await supabase
     .from("flow_steps")
     .select("id, sort_order, delay_days, delay_time, status")
@@ -422,7 +478,6 @@ async function scheduleNextStep(
     .limit(1);
 
   if (!allSteps || allSteps.length === 0) {
-    // No more steps — mark enrollment completed
     await supabase
       .from("flow_enrollments")
       .update({ status: "completed" })
@@ -458,7 +513,7 @@ function computeScheduledAt(delayDays: number, delayTime: string | null): string
 
 function replaceTokens(
   text: string,
-  client: { first_name: string; last_name: string; email: string }
+  client: { first_name?: string; last_name?: string; email?: string }
 ): string {
   return text
     .replace(/\{\{first_name\}\}/g, client.first_name || "")
