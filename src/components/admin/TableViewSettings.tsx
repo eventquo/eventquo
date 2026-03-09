@@ -100,8 +100,12 @@ const TableViewSettings = ({
   onGroupByChange,
   sort,
   onSortChange,
+  columnWidths,
+  onColumnWidthsChange,
   section,
   dark = false,
+  activeViewId,
+  onActiveViewIdChange,
 }: TableViewSettingsProps) => {
   const [savedViews, setSavedViews] = useState<SavedView[]>([]);
   const [saveName, setSaveName] = useState("");
@@ -122,6 +126,8 @@ const TableViewSettings = ({
   useEffect(() => {
     reloadViews();
   }, [section]);
+
+  const activeView = activeViewId ? savedViews.find(v => v.id === activeViewId) : null;
 
   const toggleColumn = (key: string) => {
     if (visibleColumns.includes(key)) {
