@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
+import { clearOrgIdCache } from "@/hooks/useOrgId";
 import {
   Building2, Users, CalendarCheck, CreditCard, LogIn, Loader2, Save, RotateCcw,
   Mail, Phone, MessageSquare, FileText, Plus, Send, Trash2, Pencil, Search, Globe, ListChecks
