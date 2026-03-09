@@ -64,24 +64,24 @@ interface MessageTemplate {
 }
 
 const ACTION_ICONS = {
-  send_email: Mail,
+  email: Mail,
   sms: MessageSquare,
   phone: Phone,
-  create_todo: CheckSquare,
+  todo: CheckSquare,
 };
 
 const ACTION_LABELS = {
-  send_email: "Email",
+  email: "Email",
   sms: "SMS",
   phone: "Phone Call",
-  create_todo: "To Do",
+  todo: "To Do",
 };
 
 const ACTION_COLORS = {
-  send_email: "bg-blue-500/10 text-blue-600",
+  email: "bg-blue-500/10 text-blue-600",
   sms: "bg-purple-500/10 text-purple-600",
   phone: "bg-green-500/10 text-green-600",
-  create_todo: "bg-orange-500/10 text-orange-600",
+  todo: "bg-orange-500/10 text-orange-600",
 };
 
 const TODO_PRIORITIES = [
