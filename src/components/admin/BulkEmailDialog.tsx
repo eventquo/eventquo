@@ -1,7 +1,8 @@
 import { useState, useEffect } from "react";
-import { Mail, Send, Loader2, FileText, Save, Braces } from "lucide-react";
+import { Mail, Send, Loader2, FileText, Save, Braces, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import RichTextEditor from "@/components/admin/RichTextEditor";
 import { EMAIL_TOKENS } from "@/components/admin/EmailTemplatesSettings";
 import { supabase } from "@/integrations/supabase/client";
@@ -102,7 +103,6 @@ const BulkEmailDialog = ({
       await supabase.from("client_comments").insert(batch as any);
     }
 
-    // Apply tag if selected
     if (applyTagId && selectedIds.length > 0) {
       await applyTagToContacts(applyTagId, selectedIds);
     }
@@ -134,7 +134,6 @@ const BulkEmailDialog = ({
     toast.success("Saved as template");
     setShowSaveTemplate(false);
     setSaveTemplateName("");
-    // Refresh templates list
     const { data } = await (supabase.from("message_templates" as any).select("id, name, body").order("name") as any);
     setTemplates((data as MsgTemplate[]) || []);
   };
@@ -150,18 +149,18 @@ const BulkEmailDialog = ({
           Compose a mass email to selected contacts
         </ResponsiveDialogDescription>
 
-        <div className="flex flex-col flex-1 min-h-0 py-4 gap-4">
-          {/* Recipient count */}
-          <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-muted/50 border border-border shrink-0">
-            <Mail className="w-4 h-4 text-muted-foreground shrink-0" />
+        <div className="flex flex-col flex-1 min-h-0 py-4 gap-5">
+          {/* Recipients pill */}
+          <div className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-lg bg-muted/50 border border-border shrink-0">
+            <Users className="w-4 h-4 text-muted-foreground shrink-0" />
             <span className="text-sm text-muted-foreground">
-              <span className="font-medium text-foreground">{emails.length}</span> recipients in BCC
+              <span className="font-semibold text-foreground">{emails.length}</span> recipients in BCC
             </span>
           </div>
 
           {/* Subject */}
-          <div className="space-y-1.5 shrink-0">
-            <label className="text-xs font-medium text-muted-foreground">Subject</label>
+          <div className="shrink-0">
+            <Label className="text-xs font-medium text-muted-foreground mb-1.5 block">Subject</Label>
             <Input
               placeholder="Email subject…"
               value={subject}
@@ -169,15 +168,14 @@ const BulkEmailDialog = ({
             />
           </div>
 
-          {/* Template & Token toolbar */}
-          <div className="shrink-0 flex items-center gap-3 flex-wrap">
-            {/* Templates */}
+          {/* Quick actions bar */}
+          <div className="shrink-0 flex items-center gap-2 flex-wrap">
             <Popover open={showTemplates} onOpenChange={setShowTemplates}>
               <PopoverTrigger asChild>
-                <button className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1.5 transition-colors">
+                <Button variant="outline" size="sm" className="h-7 text-xs gap-1.5">
                   <FileText className="w-3 h-3" />
-                  {templates.length > 0 ? "Use template" : "No templates"}
-                </button>
+                  Templates
+                </Button>
               </PopoverTrigger>
               {templates.length > 0 && (
                 <PopoverContent className="w-56 p-1.5" align="start" side="bottom">
@@ -196,13 +194,12 @@ const BulkEmailDialog = ({
               )}
             </Popover>
 
-            {/* Token inserter */}
             <Popover>
               <PopoverTrigger asChild>
-                <button className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1.5 transition-colors">
+                <Button variant="outline" size="sm" className="h-7 text-xs gap-1.5">
                   <Braces className="w-3 h-3" />
-                  Insert token
-                </button>
+                  Tokens
+                </Button>
               </PopoverTrigger>
               <PopoverContent className="w-52 p-1.5" align="start" side="bottom">
                 <div className="max-h-48 overflow-y-auto space-y-0.5">
@@ -220,19 +217,18 @@ const BulkEmailDialog = ({
               </PopoverContent>
             </Popover>
 
-            <span className="text-border">|</span>
-
-            {/* Save as template */}
-            <button
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-7 text-xs gap-1.5"
               onClick={() => setShowSaveTemplate(!showSaveTemplate)}
               disabled={!body.trim()}
-              className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1.5 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
             >
               <Save className="w-3 h-3" />
               Save as template
-            </button>
+            </Button>
 
-            <span className="text-border">|</span>
+            <div className="h-5 w-px bg-border mx-0.5" />
 
             <EmailTagApply selectedTagId={applyTagId} onTagChange={setApplyTagId} />
           </div>
@@ -260,10 +256,10 @@ const BulkEmailDialog = ({
             </div>
           )}
 
-          {/* Body — fills remaining space */}
-          <div className="flex flex-col flex-1 min-h-0 space-y-1.5">
-            <label className="text-xs font-medium text-muted-foreground shrink-0">Message</label>
-            <div className="flex-1 min-h-0 [&_.border]:h-full [&_.border]:flex [&_.border]:flex-col [&_.ProseMirror]:flex-1">
+          {/* Body editor */}
+          <div className="flex flex-col flex-1 min-h-0">
+            <Label className="text-xs font-medium text-muted-foreground mb-1.5 block shrink-0">Message</Label>
+            <div className="flex-1 min-h-0 overflow-auto rounded-lg">
               <RichTextEditor
                 content={body}
                 onChange={setBody}
@@ -273,31 +269,25 @@ const BulkEmailDialog = ({
             </div>
           </div>
 
-          {/* Footer — always visible */}
-          <div className="shrink-0 space-y-3 pt-2 border-t border-border">
-            <div className="flex items-start gap-2.5 rounded-lg border border-border bg-muted/60 px-3 py-2.5">
+          {/* Footer */}
+          <div className="shrink-0 space-y-4 pt-3 border-t border-border">
+            <div className="flex items-start gap-2.5 rounded-lg bg-muted/40 px-3.5 py-3">
               <Mail className="w-4 h-4 text-primary shrink-0 mt-0.5" />
-              <div className="text-xs text-muted-foreground leading-relaxed space-y-1.5">
-                <p>
-                  <span className="font-medium text-foreground">Batch mode:</span> All {emails.length} recipients will be in BCC. Faster, but tokens like {`{{first_name}}`} won't personalize—they'll appear as-is.
-                </p>
-                <p>
-                  <span className="font-medium text-foreground">Want tokens to work?</span> Send emails individually using the single-contact email action instead. Each email will be personalized.
-                </p>
-              </div>
+              <p className="text-xs text-muted-foreground leading-relaxed">
+                <span className="font-medium text-foreground">Batch mode:</span> All {emails.length} recipients in BCC. Tokens like {`{{first_name}}`} won't personalize. Use single-contact email for personalization.
+              </p>
             </div>
             <div className="flex gap-3 justify-end">
-              <Button variant="outline" size="sm" onClick={() => onOpenChange(false)}>
+              <Button variant="outline" onClick={() => onOpenChange(false)}>
                 Cancel
               </Button>
               <Button
-                size="sm"
                 onClick={handleSend}
                 disabled={sending || !body.trim() || emails.length === 0}
-                className="gap-1.5"
+                className="gap-2"
               >
-                {sending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
-                Open in Email & Log Notes
+                {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+                Send & Log
               </Button>
             </div>
           </div>
