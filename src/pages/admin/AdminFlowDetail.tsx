@@ -267,11 +267,22 @@ const AdminFlowDetail = () => {
     setSteps(steps.filter(s => s.id !== stepId));
   };
 
-  const handleUpdateStep = async (stepId: string, updates: Partial<FlowStep>) => {
-    const { error } = await (supabase.from("flow_steps") as any).update(updates).eq("id", stepId);
-    if (error) { toast.error("Failed to update step"); return; }
-    setSteps(steps.map(s => s.id === stepId ? { ...s, ...updates } : s));
-  };
+  const debounceTimers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
+
+  const handleUpdateStep = useCallback((stepId: string, updates: Partial<FlowStep>) => {
+    // Update local state immediately for responsive UI
+    setSteps(prev => prev.map(s => s.id === stepId ? { ...s, ...updates } : s));
+
+    // Debounce the database save
+    if (debounceTimers.current[stepId]) {
+      clearTimeout(debounceTimers.current[stepId]);
+    }
+    debounceTimers.current[stepId] = setTimeout(async () => {
+      const { error } = await (supabase.from("flow_steps") as any).update(updates).eq("id", stepId);
+      if (error) toast.error("Failed to save step");
+      delete debounceTimers.current[stepId];
+    }, 500);
+  }, []);
 
   // Conditions helpers
   const triggerTagId: string = flow?.conditions?.trigger_tag_id || "";
