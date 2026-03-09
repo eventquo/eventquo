@@ -10,7 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import {
   ArrowLeft, Plus, Trash2, Mail, Phone, MessageSquare, CheckSquare, Loader2,
   Tag, X, ChevronDown, ZapOff, LayoutTemplate, PenLine, Users, Zap,
-  AlertCircle, ListTodo, Layers, Lock, GitBranch, Filter
+  AlertCircle, ListTodo, Layers, Lock, GitBranch, Filter, Webhook
 } from "lucide-react";
 import StepFilterEditor, { StepConditions } from "@/components/admin/StepFilterEditor";
 import { toast } from "sonner";
@@ -71,6 +71,7 @@ const ACTION_ICONS = {
   sms: MessageSquare,
   phone: Phone,
   todo: CheckSquare,
+  webhook: Webhook,
 };
 
 const ACTION_LABELS = {
@@ -78,6 +79,7 @@ const ACTION_LABELS = {
   sms: "SMS",
   phone: "Phone Call",
   todo: "To Do",
+  webhook: "Webhook",
 };
 
 const ACTION_COLORS = {
@@ -85,6 +87,7 @@ const ACTION_COLORS = {
   sms: "bg-purple-500/10 text-purple-600",
   phone: "bg-green-500/10 text-green-600",
   todo: "bg-orange-500/10 text-orange-600",
+  webhook: "bg-cyan-500/10 text-cyan-600",
 };
 
 const TODO_PRIORITIES = [
@@ -978,6 +981,40 @@ const AdminFlowDetail = () => {
                                     </p>
                                   </div>
                                 )}
+                              </div>
+                            )}
+
+                            {/* ── WEBHOOK step ── */}
+                            {step.action_type === "webhook" && (
+                              <div className="space-y-3">
+                                <div className="space-y-1.5">
+                                  <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Webhook URL</label>
+                                  <Input
+                                    value={step.subject || ""}
+                                    onChange={(e) => handleUpdateStep(step.id, { subject: e.target.value })}
+                                    placeholder="https://your-service.com/webhook"
+                                    className="h-9 text-sm font-mono"
+                                  />
+                                  <p className="text-xs text-muted-foreground">
+                                    Contact data will be POST'd as JSON to this URL when the step runs.
+                                  </p>
+                                </div>
+                                <div className="space-y-1.5">
+                                  <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Custom Headers (optional, JSON)</label>
+                                  <Textarea
+                                    value={step.body || ""}
+                                    onChange={(e) => handleUpdateStep(step.id, { body: e.target.value })}
+                                    placeholder='{"Authorization": "Bearer xxx"}'
+                                    rows={2}
+                                    className="text-sm resize-none font-mono"
+                                  />
+                                </div>
+                                <div className="flex items-start gap-2 px-3 py-2 rounded-lg bg-cyan-500/10 border border-cyan-200">
+                                  <Webhook className="w-3.5 h-3.5 text-cyan-600 shrink-0 mt-0.5" />
+                                  <p className="text-xs text-cyan-700">
+                                    Payload includes: <code className="bg-cyan-100 px-1 py-0.5 rounded text-[10px]">contact</code>, <code className="bg-cyan-100 px-1 py-0.5 rounded text-[10px]">flow</code>, <code className="bg-cyan-100 px-1 py-0.5 rounded text-[10px]">step</code>, <code className="bg-cyan-100 px-1 py-0.5 rounded text-[10px]">enrollment</code> data.
+                                  </p>
+                                </div>
                               </div>
                             )}
                           </div>

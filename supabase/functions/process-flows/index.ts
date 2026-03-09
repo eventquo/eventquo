@@ -483,6 +483,8 @@ async function runScheduledSteps(supabase: any, results: any, flowIdFilter: stri
         await executeCreatePhoneTodo(supabase, step, enrollment, flow, run.id);
       } else if (step.action_type === "todo") {
         await executeCreateTodo(supabase, step, enrollment, flow, run.id);
+      } else if (step.action_type === "webhook") {
+        await executeWebhook(supabase, step, enrollment, flow, run.id);
       }
 
       // Mark step run as completed
@@ -747,6 +749,110 @@ async function executeCreateTodo(
         .eq("id", runId);
     }
   }
+}
+
+async function executeWebhook(
+  supabase: any,
+  step: any,
+  enrollment: any,
+  flow: any,
+  runId: string
+) {
+  const webhookUrl = step.subject; // URL is stored in subject field
+  if (!webhookUrl) {
+    throw new Error("Webhook URL not configured");
+  }
+
+  // Get contact data
+  const { data: client } = await supabase
+    .from("clients")
+    .select("*")
+    .eq("id", enrollment.entity_id)
+    .single();
+
+  // Get contact tags
+  const { data: contactTags } = await supabase
+    .from("contact_tags")
+    .select("tag_id, tags(id, name, color)")
+    .eq("client_id", enrollment.entity_id);
+
+  // Get contact's trips/events
+  const { data: trips } = await supabase
+    .from("trips")
+    .select("id, title, event_date, status, event_type")
+    .eq("client_id", enrollment.entity_id)
+    .order("event_date", { ascending: false })
+    .limit(10);
+
+  // Build payload
+  const payload = {
+    event: "flow_step_executed",
+    timestamp: new Date().toISOString(),
+    flow: {
+      id: flow.id,
+      name: flow.name || null,
+      org_id: flow.org_id,
+    },
+    step: {
+      id: step.id,
+      name: step.name,
+      action_type: step.action_type,
+      sort_order: step.sort_order,
+    },
+    enrollment: {
+      id: enrollment.id,
+      entity_type: enrollment.entity_type,
+      status: enrollment.status,
+      triggered_at: enrollment.triggered_at,
+    },
+    contact: client ? {
+      id: client.id,
+      first_name: client.first_name,
+      last_name: client.last_name,
+      email: client.email,
+      phone: client.phone,
+      company_name: client.company_name,
+      client_type: client.client_type,
+      location: client.location,
+      source: client.source,
+      notes: client.notes,
+      created_at: client.created_at,
+      tags: (contactTags || []).map((ct: any) => ({
+        id: ct.tags?.id,
+        name: ct.tags?.name,
+        color: ct.tags?.color,
+      })),
+    } : null,
+    events: trips || [],
+  };
+
+  // Parse custom headers if provided
+  let customHeaders: Record<string, string> = {};
+  if (step.body) {
+    try {
+      customHeaders = JSON.parse(step.body);
+    } catch (e) {
+      // Invalid JSON, ignore custom headers
+    }
+  }
+
+  // Send webhook
+  const response = await fetch(webhookUrl, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      ...customHeaders,
+    },
+    body: JSON.stringify(payload),
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    throw new Error(`Webhook failed with status ${response.status}: ${errorText}`);
+  }
+
+  // Consume response body to prevent resource leak
+  await response.text();
 }
 
 async function scheduleNextStep(
