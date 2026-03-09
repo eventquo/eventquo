@@ -51,6 +51,7 @@ interface FlowStep {
   subject: string | null;
   body: string | null;
   is_batch: boolean;
+  conditions: StepConditions | null;
 }
 
 interface TagRow {
