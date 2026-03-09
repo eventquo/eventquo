@@ -76,6 +76,10 @@ const AdminFormDetail = () => {
         ...data,
         fields: data.fields,
         form_type: data.form_type || "external",
+        font_family: data.font_family || null,
+        background_color: data.background_color || null,
+        border_radius: data.border_radius ?? null,
+        button_style: data.button_style || "filled",
       } as FormData;
       setForm(fd);
 
