@@ -84,11 +84,11 @@ const AdminBilling = () => {
     if (!downgradeTarget) return [];
     const target = PLAN_TIERS[downgradeTarget];
     const warnings: string[] = [];
-    if (target.contacts !== -1 && contactCount > target.contacts) {
-      warnings.push(`You currently have ${contactCount} contacts but the new plan only allows ${target.contacts}. You won't be able to add new contacts until you're under the limit.`);
+    if (contactCount > target.contacts) {
+      warnings.push(`You currently have ${contactCount} contacts but the new plan only allows ${target.contacts}. Overage charges will apply.`);
     }
-    if (target.events !== -1 && eventCount > target.events) {
-      warnings.push(`You currently have ${eventCount} events but the new plan only allows ${target.events}. You won't be able to create new events until you're under the limit.`);
+    if (eventCount > target.events) {
+      warnings.push(`You currently have ${eventCount} events but the new plan only allows ${target.events}. Overage charges will apply.`);
     }
     if (warnings.length === 0) {
       warnings.push("You'll lose access to features included in your current plan.");

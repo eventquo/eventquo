@@ -190,7 +190,6 @@ const AdminVendors = () => {
             size="sm" 
             variant="ghost" 
             className="hidden sm:inline-flex gap-2 text-muted-foreground hover:text-foreground hover:bg-muted/50" 
-            disabled={!canAddContact}
           >
             <Upload className="w-4 h-4" /> Import
           </Button>
@@ -198,9 +197,8 @@ const AdminVendors = () => {
             onClick={() => { resetForm(); setShowAdd(true); }} 
             size="sm" 
             className="gap-2 bg-gradient-to-r from-primary to-primary/80 hover:from-primary/90 hover:to-primary/70 shadow-md hover:shadow-lg transition-all" 
-            disabled={!canAddContact}
           >
-            <Plus className="w-4 h-4" /> {!canAddContact ? `Limit Reached` : "Add Vendor"}
+            <Plus className="w-4 h-4" /> {isOverContactLimit ? `Over Limit` : "Add Vendor"}
           </Button>
       </AdminPageHeader>
 

@@ -582,7 +582,6 @@ const AdminClients = () => {
             size="sm" 
             variant="ghost" 
             className="hidden sm:inline-flex gap-2 text-muted-foreground hover:text-foreground hover:bg-muted/50" 
-            disabled={!canAddContact}
           >
             <Upload className="w-4 h-4" /> Import
           </Button>
@@ -590,9 +589,8 @@ const AdminClients = () => {
             onClick={() => setShowAdd(true)} 
             size="sm" 
             className="gap-2 bg-gradient-to-r from-primary to-primary/80 hover:from-primary/90 hover:to-primary/70 shadow-md hover:shadow-lg transition-all" 
-            disabled={!canAddContact}
           >
-            <Plus className="w-4 h-4" /> {!canAddContact ? `Limit (${contactCount}/${contactLimit})` : "Add Contact"}
+            <Plus className="w-4 h-4" /> {isOverContactLimit ? `Over Limit (${contactCount}/${contactLimit})` : "Add Contact"}
           </Button>
       </AdminPageHeader>
 

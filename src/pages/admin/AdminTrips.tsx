@@ -191,8 +191,8 @@ const AdminTrips = () => {
               </span>
             )}
           </Button>
-          <Button onClick={() => setShowAddDialog(true)} size="sm" disabled={!canAddEvent}>
-            <Plus className="w-4 h-4 mr-1.5" /> {!canAddEvent ? `Limit Reached (${eventCount}/${eventLimit})` : "New Event"}
+          <Button onClick={() => setShowAddDialog(true)} size="sm">
+            <Plus className="w-4 h-4 mr-1.5" /> {isOverEventLimit ? `Over Limit (${eventCount}/${eventLimit})` : "New Event"}
           </Button>
       </AdminPageHeader>
 
