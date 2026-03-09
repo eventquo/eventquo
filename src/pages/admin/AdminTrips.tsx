@@ -66,7 +66,7 @@ const FILTER_FIELDS: FilterFieldConfig[] = [
 ];
 
 const AdminTrips = () => {
-  const { canAddEvent, eventCount, eventLimit } = usePlanLimits();
+  const { eventCount, eventLimit, isOverEventLimit } = usePlanLimits();
   const [events, setEvents] = useState<EventRow[]>([]);
   const [eventTypes, setEventTypes] = useState<EventType[]>([]);
   const [blockedDates, setBlockedDates] = useState<BlockedDate[]>([]);
