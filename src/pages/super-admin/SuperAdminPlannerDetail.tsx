@@ -82,12 +82,13 @@ const SuperAdminPlannerDetail = () => {
       setEditActive(orgData.is_active);
       setEditTrialEnd(orgData.trial_ends_at ? orgData.trial_ends_at.split("T")[0] : "");
 
-      const [profileRes, clientsRes, tripsRes, vendorsRes, notesRes] = await Promise.all([
+      const [profileRes, clientsRes, tripsRes, vendorsRes, notesRes, addonsRes] = await Promise.all([
         supabase.from("profiles").select("full_name, email, phone").eq("id", orgData.owner_id).single(),
         supabase.from("clients").select("id", { count: "exact", head: true }).eq("org_id", orgId),
         supabase.from("trips").select("id", { count: "exact", head: true }).eq("org_id", orgId),
         supabase.from("vendors").select("id", { count: "exact", head: true }).eq("org_id", orgId),
         supabase.from("org_notes" as any).select("*").eq("org_id", orgId).order("created_at", { ascending: false }),
+        supabase.from("org_addons" as any).select("addon_key, is_active").eq("org_id", orgId),
       ]);
       setOwner(profileRes.data);
       setCounts({
@@ -96,6 +97,9 @@ const SuperAdminPlannerDetail = () => {
         vendors: vendorsRes.count || 0,
       });
       setNotes((notesRes.data as unknown as OrgNote[]) || []);
+      const addonMap: Record<string, boolean> = {};
+      ((addonsRes.data as any[]) || []).forEach((a: any) => { addonMap[a.addon_key] = a.is_active; });
+      setOrgAddons(addonMap);
     }
     setLoading(false);
   };
