@@ -7,6 +7,7 @@ import { HelmetProvider } from "react-helmet-async";
 import { AuthProvider } from "@/hooks/useAuth";
 import Index from "./pages/Index";
 import About from "./pages/About";
+import Pricing from "./pages/Pricing";
 
 import Contact from "./pages/Contact";
 import Auth from "./pages/Auth";
