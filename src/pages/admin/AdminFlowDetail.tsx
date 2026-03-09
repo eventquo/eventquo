@@ -72,6 +72,8 @@ const ACTION_ICONS = {
   phone: Phone,
   todo: CheckSquare,
   webhook: Webhook,
+  update_contact: UserCog,
+  add_tag: TagIcon,
 };
 
 const ACTION_LABELS = {
@@ -80,6 +82,8 @@ const ACTION_LABELS = {
   phone: "Phone Call",
   todo: "To Do",
   webhook: "Webhook",
+  update_contact: "Update Contact",
+  add_tag: "Add Tag",
 };
 
 const ACTION_COLORS = {
@@ -88,6 +92,8 @@ const ACTION_COLORS = {
   phone: "bg-green-500/10 text-green-600",
   todo: "bg-orange-500/10 text-orange-600",
   webhook: "bg-cyan-500/10 text-cyan-600",
+  update_contact: "bg-indigo-500/10 text-indigo-600",
+  add_tag: "bg-teal-500/10 text-teal-600",
 };
 
 const TODO_PRIORITIES = [
