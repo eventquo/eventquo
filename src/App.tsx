@@ -100,6 +100,7 @@ const App = () => (
               {/* Public pages */}
               <Route path="/" element={<Index />} />
               <Route path="/about" element={<About />} />
+              <Route path="/pricing" element={<Pricing />} />
               
               <Route path="/contact" element={<Contact />} />
               <Route path="/auth" element={<Auth />} />
