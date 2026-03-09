@@ -25,6 +25,7 @@ interface Todo {
   completed_at: string | null;
   created_at: string;
   updated_at: string;
+  batch_count?: number;
 }
 
 interface ClientOption {
