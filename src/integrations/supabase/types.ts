@@ -2088,11 +2088,14 @@ export type Database = {
           created_by: string
           description: string | null
           due_date: string | null
+          flow_step_id: string | null
           id: string
           org_id: string
           priority: Database["public"]["Enums"]["todo_priority"]
+          source: string | null
           status: Database["public"]["Enums"]["todo_status"]
           title: string
+          trip_id: string | null
           updated_at: string
         }
         Insert: {
@@ -2104,11 +2107,14 @@ export type Database = {
           created_by: string
           description?: string | null
           due_date?: string | null
+          flow_step_id?: string | null
           id?: string
           org_id: string
           priority?: Database["public"]["Enums"]["todo_priority"]
+          source?: string | null
           status?: Database["public"]["Enums"]["todo_status"]
           title: string
+          trip_id?: string | null
           updated_at?: string
         }
         Update: {
@@ -2120,11 +2126,14 @@ export type Database = {
           created_by?: string
           description?: string | null
           due_date?: string | null
+          flow_step_id?: string | null
           id?: string
           org_id?: string
           priority?: Database["public"]["Enums"]["todo_priority"]
+          source?: string | null
           status?: Database["public"]["Enums"]["todo_status"]
           title?: string
+          trip_id?: string | null
           updated_at?: string
         }
         Relationships: [
@@ -2136,10 +2145,24 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "todos_flow_step_id_fkey"
+            columns: ["flow_step_id"]
+            isOneToOne: false
+            referencedRelation: "flow_steps"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "todos_org_id_fkey"
             columns: ["org_id"]
             isOneToOne: false
             referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "todos_trip_id_fkey"
+            columns: ["trip_id"]
+            isOneToOne: false
+            referencedRelation: "trips"
             referencedColumns: ["id"]
           },
         ]
@@ -2760,9 +2783,9 @@ export type Database = {
       client_type: "lead" | "booked" | "current" | "past"
       comm_type: "email" | "call" | "text" | "other"
       flow_action_type: "email" | "sms" | "phone" | "todo"
-      flow_enrollment_status: "active" | "completed" | "cancelled"
+      flow_enrollment_status: "active" | "completed" | "cancelled" | "exited"
       flow_status: "draft" | "live"
-      flow_step_run_status: "scheduled" | "completed" | "skipped"
+      flow_step_run_status: "scheduled" | "completed" | "skipped" | "failed"
       flow_trigger_entity: "contact" | "vendor" | "event" | "staff"
       flow_trigger_event:
         | "created"
@@ -2920,9 +2943,9 @@ export const Constants = {
       client_type: ["lead", "booked", "current", "past"],
       comm_type: ["email", "call", "text", "other"],
       flow_action_type: ["email", "sms", "phone", "todo"],
-      flow_enrollment_status: ["active", "completed", "cancelled"],
+      flow_enrollment_status: ["active", "completed", "cancelled", "exited"],
       flow_status: ["draft", "live"],
-      flow_step_run_status: ["scheduled", "completed", "skipped"],
+      flow_step_run_status: ["scheduled", "completed", "skipped", "failed"],
       flow_trigger_entity: ["contact", "vendor", "event", "staff"],
       flow_trigger_event: [
         "created",
