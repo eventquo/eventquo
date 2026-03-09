@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import UpgradeGate from "@/components/admin/UpgradeGate";
 import { supabase } from "@/integrations/supabase/client";
 import { Link } from "react-router-dom";
