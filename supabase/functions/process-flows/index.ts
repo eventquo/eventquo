@@ -342,7 +342,10 @@ async function runScheduledSteps(supabase: any, results: any, flowIdFilter: stri
       }
 
       // Execute the step action — all types create a Todo
-      if (step.action_type === "email") {
+      // For batch steps (is_batch=true), reuse an existing open todo for the same step
+      if (step.is_batch) {
+        await executeOrAppendBatchTodo(supabase, step, enrollment, flow, run.id);
+      } else if (step.action_type === "email") {
         await executeCreateEmailTodo(supabase, step, enrollment, flow, run.id);
       } else if (step.action_type === "sms") {
         await executeCreateSmsTodo(supabase, step, enrollment, flow, run.id);
