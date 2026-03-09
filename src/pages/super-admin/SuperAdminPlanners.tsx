@@ -230,9 +230,9 @@ const SuperAdminPlanners = () => {
                         className="bg-[hsl(220,15%,12%)] border border-[hsl(220,15%,25%)] rounded px-2 py-1 text-white text-sm focus:outline-none focus:border-[hsl(210,100%,55%)]"
                       >
                         <option value="trial">Trial</option>
-                        <option value="package_one">Package One</option>
-                        <option value="package_two">Package Two</option>
-                        <option value="package_three">Package Three</option>
+                        <option value="package_one">Starter</option>
+                        <option value="package_two">Professional</option>
+                        <option value="package_three">Business</option>
                         <option value="beta_tester">Beta Tester</option>
                         <option value="complimentary">Complimentary</option>
                       </select>

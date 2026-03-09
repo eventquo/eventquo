@@ -13,9 +13,9 @@ import screenshotClientPortal from "@/assets/screenshot-client-portal.png";
 import screenshotAdminEvent from "@/assets/screenshot-admin-event.png";
 
 const perks = [
-  { icon: Shield, text: "Free Base Package for life ($9.95/mo value)" },
+  { icon: Shield, text: "Free Starter Package for life ($15.95/mo value)" },
   { icon: Sparkles, text: "OR 50% OFF any higher tier, forever" },
-  { icon: Users, text: "Full Package Three access during beta (6 months)" },
+  { icon: Users, text: "Full Business tier access during beta (6 months)" },
   { icon: Bug, text: "Shape the product with direct feedback" },
 ];
 
@@ -403,9 +403,9 @@ const BetaSignup = () => {
             <div className="space-y-6">
               {[
                 { step: "1", title: "Claim Your Spot", desc: `Fill out the form above. Only ${displayMax} spots available.` },
-                { step: "2", title: "Get Full Access", desc: "Enjoy Package Three (our top tier) for 6 months while you test and give feedback." },
+                { step: "2", title: "Get Full Access", desc: "Enjoy Business tier (our top tier) for 6 months while you test and give feedback." },
                 { step: "3", title: "Submit Bugs & Feedback", desc: "Actively report bugs to maintain your Beta Founder status." },
-                { step: "4", title: "Keep Your Lifetime Perk", desc: "After 6 months, keep Package One free forever — or choose a higher tier at 50% off for life." },
+                { step: "4", title: "Keep Your Lifetime Perk", desc: "After 6 months, keep Starter free forever — or choose a higher tier at 50% off for life." },
               ].map((item, i) => (
                 <motion.div
                   key={item.step}
