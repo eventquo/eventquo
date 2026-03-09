@@ -31,7 +31,7 @@ interface Vendor {
 }
 
 const AdminVendors = () => {
-  const { canAddContact, contactCount, contactLimit, isUnlimited } = usePlanLimits();
+  const { contactCount, contactLimit, isOverContactLimit } = usePlanLimits();
   const [vendors, setVendors] = useState<Vendor[]>([]);
   const [search, setSearch] = useState("");
   const [showAdd, setShowAdd] = useState(false);
