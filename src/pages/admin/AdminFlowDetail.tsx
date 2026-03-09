@@ -301,39 +301,70 @@ const AdminFlowDetail = () => {
             </div>
             <div>
               <p className="text-sm font-medium">Stop Flow Conditions</p>
-              <p className="text-xs text-muted-foreground">Exit a contact from this flow if any of these tags are added</p>
+              <p className="text-xs text-muted-foreground">Exit a contact from this flow when any condition is met</p>
             </div>
           </div>
-          <div className="flex flex-wrap gap-2 min-h-[36px] p-3 rounded-lg border border-dashed bg-muted/30 items-center">
-            {stopTagIds.length === 0 && (
-              <span className="text-xs text-muted-foreground">No stop conditions — click tags below to add</span>
-            )}
-            {stopTagIds.map(id => {
-              const tag = tags.find(t => t.id === id);
-              if (!tag) return null;
-              return (
-                <Badge key={id} variant="secondary" className="gap-1.5 pr-1 text-xs">
-                  <div className="w-2 h-2 rounded-full" style={{ background: tag.color }} />
+
+          {/* Stop by Tag */}
+          <div className="space-y-2">
+            <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Tag is added</p>
+            <div className="flex flex-wrap gap-2 min-h-[36px] p-3 rounded-lg border border-dashed bg-muted/30 items-center">
+              {stopTagIds.length === 0 && (
+                <span className="text-xs text-muted-foreground">No tags — click below to add</span>
+              )}
+              {stopTagIds.map(id => {
+                const tag = tags.find(t => t.id === id);
+                if (!tag) return null;
+                return (
+                  <Badge key={id} variant="secondary" className="gap-1.5 pr-1 text-xs">
+                    <div className="w-2 h-2 rounded-full" style={{ background: tag.color }} />
+                    {tag.name}
+                    <button onClick={() => toggleStopTag(id)} className="hover:text-destructive transition-colors ml-0.5">
+                      <X className="w-3 h-3" />
+                    </button>
+                  </Badge>
+                );
+              })}
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {tags.filter(t => !stopTagIds.includes(t.id)).map(tag => (
+                <button
+                  key={tag.id}
+                  onClick={() => toggleStopTag(tag.id)}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs border border-border bg-background hover:border-destructive/60 hover:bg-destructive/5 transition-all"
+                >
+                  <div className="w-1.5 h-1.5 rounded-full" style={{ background: tag.color }} />
                   {tag.name}
-                  <button onClick={() => toggleStopTag(id)} className="hover:text-destructive transition-colors ml-0.5">
-                    <X className="w-3 h-3" />
-                  </button>
-                </Badge>
-              );
-            })}
+                  <Plus className="w-3 h-3 text-muted-foreground" />
+                </button>
+              ))}
+            </div>
           </div>
-          <div className="flex flex-wrap gap-1.5">
-            {tags.filter(t => !stopTagIds.includes(t.id)).map(tag => (
-              <button
-                key={tag.id}
-                onClick={() => toggleStopTag(tag.id)}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs border border-border bg-background hover:border-destructive/60 hover:bg-destructive/5 transition-all"
-              >
-                <div className="w-1.5 h-1.5 rounded-full" style={{ background: tag.color }} />
-                {tag.name}
-                <Plus className="w-3 h-3 text-muted-foreground" />
-              </button>
-            ))}
+
+          {/* Stop by Lead Status */}
+          <div className="space-y-2 pt-1 border-t border-border">
+            <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Lead status changes to</p>
+            <div className="flex flex-wrap gap-1.5">
+              {CONTACT_STATUSES.map(status => {
+                const isSelected = stopClientTypes.includes(status.value);
+                return (
+                  <button
+                    key={status.value}
+                    onClick={() => toggleStopClientType(status.value)}
+                    className={cn(
+                      "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs border transition-all",
+                      isSelected
+                        ? "border-destructive/60 bg-destructive/10 text-destructive font-medium"
+                        : "border-border bg-background hover:border-destructive/60 hover:bg-destructive/5"
+                    )}
+                  >
+                    {isSelected && <X className="w-3 h-3" />}
+                    {status.label}
+                    {!isSelected && <Plus className="w-3 h-3 text-muted-foreground" />}
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>
 
