@@ -35,7 +35,7 @@ const UsageLimits = ({ contactCount, eventCount }: UsageLimitsProps) => {
         </h3>
         <Link
           to="/admin/billing"
-          className="text-xs font-sans font-semibold text-accent hover:underline flex items-center gap-1"
+          className="text-xs font-sans font-semibold text-primary hover:underline flex items-center gap-1"
         >
           Upgrade <ArrowUpRight className="w-3 h-3" />
         </Link>
