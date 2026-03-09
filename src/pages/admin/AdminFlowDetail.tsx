@@ -386,9 +386,20 @@ const AdminFlowDetail = () => {
         backTo="/admin/flows"
         backLabel="Task Flows"
       />
-      <div className="flex gap-6 items-start">
-        {/* Main Content */}
-        <div className="flex-1 min-w-0 space-y-6">
+
+      {isLive && (
+        <div className="flex items-center gap-3 rounded-xl border border-amber-200 bg-amber-500/10 p-4 mb-4">
+          <Lock className="w-4 h-4 text-amber-600 shrink-0" />
+          <div className="flex-1">
+            <p className="text-sm font-medium text-amber-800">This flow is live and locked for editing</p>
+            <p className="text-xs text-amber-700 mt-0.5">Set the flow back to Draft to make changes.</p>
+          </div>
+        </div>
+      )}
+
+      <div className={cn("flex gap-6 items-start", isLive && "pointer-events-none select-none")}>
+        {/* Main Content — visually muted when live */}
+        <div className={cn("flex-1 min-w-0 space-y-6", isLive && "opacity-60")}>
 
           {/* Flow Identity Card */}
           <div className="rounded-xl border bg-card p-6 space-y-5">
