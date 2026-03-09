@@ -584,14 +584,15 @@ const AdminClients = () => {
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
         {[
-          { label: "Total Contacts", value: clients.length },
-          { label: "Leads", value: clients.filter(c => c.client_type === "lead").length },
-          { label: "Booked", value: clients.filter(c => c.client_type === "booked").length },
-          { label: "Portal Access", value: clients.filter(c => c.has_portal_access).length },
+          { label: "Total Contacts", value: clients.length, icon: Users, gradient: "from-blue-500 to-blue-600" },
+          { label: "Leads", value: clients.filter(c => c.client_type === "lead").length, icon: Sparkles, gradient: "from-violet-500 to-purple-600" },
+          { label: "Booked", value: clients.filter(c => c.client_type === "booked").length, icon: UserCheck, gradient: "from-emerald-500 to-teal-600" },
+          { label: "Portal Access", value: clients.filter(c => c.has_portal_access).length, icon: Shield, gradient: "from-orange-500 to-rose-500" },
         ].map((stat) => (
-          <div key={stat.label} className="rounded-xl border border-border bg-card p-4">
-            <p className="text-2xl font-serif font-bold text-foreground">{stat.value}</p>
-            <p className="text-xs text-muted-foreground">{stat.label}</p>
+          <div key={stat.label} className={`rounded-xl bg-gradient-to-br ${stat.gradient} p-4 relative overflow-hidden shadow-lg`}>
+            <stat.icon className="absolute top-3 right-3 w-8 h-8 text-white/20" strokeWidth={1.5} />
+            <p className="text-3xl font-bold text-white">{stat.value}</p>
+            <p className="text-xs text-white/80 font-medium mt-0.5">{stat.label}</p>
           </div>
         ))}
       </div>
