@@ -387,6 +387,11 @@ const AdminTodos = () => {
                                 )}>
                                   {todo.title}
                                 </span>
+                                {todo.batch_count && todo.batch_count > 1 && (
+                                  <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-muted text-muted-foreground">
+                                    {todo.batch_count} contacts
+                                  </span>
+                                )}
                               </div>
                             </td>
                             <td className="px-4 py-3 hidden md:table-cell">
