@@ -174,7 +174,7 @@ const AdminStaff = () => {
         <meta name="robots" content="noindex" />
       </Helmet>
 
-      <AdminPageHeader title="Staff" subtitle="Manage your staff members and view their event assignments.">
+      <AdminPageHeader title="Staff">
         <div className="relative w-full sm:w-64">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <Input

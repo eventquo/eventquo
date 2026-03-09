@@ -105,7 +105,7 @@ const AdminForms = () => {
   return (
     <UpgradeGate minTier="package_two" featureName="Forms">
     <div className="w-full">
-      <AdminPageHeader title="Forms" subtitle="Create external lead capture forms or internal event forms.">
+      <AdminPageHeader title="Forms">
         <div className="relative">
           <Button onClick={() => setCreateType(createType ? null : "external")} disabled={creating} className="gap-2">
             {creating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
