@@ -1,3 +1,4 @@
+import FullPageLoader from "@/components/FullPageLoader";
 import { Link, Outlet, useLocation, Navigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { CalendarCheck, Receipt, LogOut, UserCog, FileText, ChevronDown, Bell, PenLine, CreditCard, MessageCircle, ClipboardList, X, RefreshCw, ArrowLeft } from "lucide-react";
