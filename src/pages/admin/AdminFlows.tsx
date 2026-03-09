@@ -5,7 +5,17 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Workflow, Users, Building2, Calendar, UserPlus, ArrowRight, Zap, CheckCircle2, Clock, CircleDot } from "lucide-react";
+import { Plus, Workflow, Users, Building2, Calendar, UserPlus, ArrowRight, Zap, CheckCircle2, Clock, CircleDot, Trash2 } from "lucide-react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
@@ -42,6 +52,8 @@ const AdminFlows = () => {
   const [loading, setLoading] = useState(true);
   const [activeFilter, setActiveFilter] = useState<string | null>(null);
 
+  const [deleteFlowId, setDeleteFlowId] = useState<string | null>(null);
+
   const fetchFlows = async () => {
     const { data, error } = await (supabase.from("flows") as any)
       .select("*")
@@ -52,6 +64,22 @@ const AdminFlows = () => {
   };
 
   useEffect(() => { fetchFlows(); }, []);
+
+  const handleDeleteFlow = async () => {
+    if (!deleteFlowId) return;
+    // Delete related data first, then the flow
+    await (supabase.from("flow_step_runs") as any)
+      .delete()
+      .in("enrollment_id",
+        (await (supabase.from("flow_enrollments") as any).select("id").eq("flow_id", deleteFlowId)).data?.map((e: any) => e.id) || []
+      );
+    await (supabase.from("flow_enrollments") as any).delete().eq("flow_id", deleteFlowId);
+    await (supabase.from("flow_steps") as any).delete().eq("flow_id", deleteFlowId);
+    const { error } = await (supabase.from("flows") as any).delete().eq("id", deleteFlowId);
+    if (error) { toast.error("Failed to delete flow"); }
+    else { toast.success("Flow deleted"); fetchFlows(); }
+    setDeleteFlowId(null);
+  };
 
   const handleCreateFlow = async () => {
     const { data: roleData } = await supabase
@@ -225,13 +253,40 @@ const AdminFlows = () => {
                     )}
                   </div>
 
-                  <ArrowRight className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-colors shrink-0 mt-0.5" />
+                  <div className="flex items-center gap-1 shrink-0">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-7 w-7 p-0 text-muted-foreground hover:text-destructive opacity-0 group-hover:opacity-100 transition-opacity"
+                      onClick={(e) => { e.stopPropagation(); setDeleteFlowId(flow.id); }}
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </Button>
+                    <ArrowRight className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-colors mt-0.5" />
+                  </div>
                 </div>
               </div>
             );
           })}
         </div>
       )}
+
+      <AlertDialog open={!!deleteFlowId} onOpenChange={(open) => !open && setDeleteFlowId(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete Flow</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will permanently delete this flow, all its steps, enrollments, and run history. This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDeleteFlow} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };
