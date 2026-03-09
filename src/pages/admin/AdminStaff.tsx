@@ -174,13 +174,7 @@ const AdminStaff = () => {
         <meta name="robots" content="noindex" />
       </Helmet>
 
-      <div className="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-serif font-medium text-foreground">Staff</h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Manage your staff members and view their event assignments.
-          </p>
-        </div>
+      <AdminPageHeader title="Staff" subtitle="Manage your staff members and view their event assignments.">
         <div className="relative w-full sm:w-64">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <Input
@@ -190,7 +184,7 @@ const AdminStaff = () => {
             className="pl-9"
           />
         </div>
-      </div>
+      </AdminPageHeader>
 
       {loading ? (
         <div className="flex justify-center py-12">
