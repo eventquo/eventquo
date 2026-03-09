@@ -35,3 +35,6 @@ verify_jwt = false
 
 [functions.process-flows]
 verify_jwt = false
+
+[functions.impersonate-user]
+verify_jwt = false
