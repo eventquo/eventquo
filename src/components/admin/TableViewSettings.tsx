@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Columns3, Group, BookmarkPlus, Bookmark, Trash2, ChevronDown } from "lucide-react";
+import { Columns3, Group, BookmarkPlus, Bookmark, Trash2, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -21,6 +21,7 @@ export interface GroupByOption {
 export interface SavedView {
   id: string;
   name: string;
+  is_default: boolean;
   config: {
     visibleColumns: string[];
     groupBy: string | null;
@@ -37,6 +38,34 @@ interface TableViewSettingsProps {
   section: string;
   dark?: boolean;
 }
+
+const fetchViews = async (section: string): Promise<SavedView[]> => {
+  const { data } = await (supabase.from("saved_filters" as any) as any)
+    .select("id, name, filters, is_default")
+    .eq("section", `${section}_view`)
+    .order("created_at", { ascending: true });
+  if (!data) return [];
+  return data.map((d: any) => ({
+    id: d.id,
+    name: d.name,
+    is_default: d.is_default ?? false,
+    config: d.filters || { visibleColumns: [], groupBy: null },
+  }));
+};
+
+/** Call this on page mount to auto-apply the default saved view for a section. */
+export const applyDefaultView = async (
+  section: string,
+  onVisibleColumnsChange: (cols: string[]) => void,
+  onGroupByChange: (key: string | null) => void,
+) => {
+  const views = await fetchViews(section);
+  const def = views.find(v => v.is_default);
+  if (def) {
+    if (def.config.visibleColumns?.length > 0) onVisibleColumnsChange(def.config.visibleColumns);
+    onGroupByChange(def.config.groupBy ?? null);
+  }
+};
 
 const TableViewSettings = ({
   columns,
@@ -57,26 +86,18 @@ const TableViewSettings = ({
   const text = dark ? "text-white" : "text-foreground";
   const mutedText = dark ? "text-[hsl(220,10%,55%)]" : "text-muted-foreground";
 
+  const reloadViews = async () => {
+    const views = await fetchViews(section);
+    setSavedViews(views);
+  };
+
   useEffect(() => {
-    const fetchViews = async () => {
-      const { data } = await (supabase.from("saved_filters" as any) as any)
-        .select("id, name, filters")
-        .eq("section", `${section}_view`)
-        .order("created_at", { ascending: true });
-      if (data) {
-        setSavedViews(data.map((d: any) => ({
-          id: d.id,
-          name: d.name,
-          config: d.filters || { visibleColumns: [], groupBy: null },
-        })));
-      }
-    };
-    fetchViews();
+    reloadViews();
   }, [section]);
 
   const toggleColumn = (key: string) => {
     if (visibleColumns.includes(key)) {
-      if (visibleColumns.length <= 1) return; // keep at least 1
+      if (visibleColumns.length <= 1) return;
       onVisibleColumnsChange(visibleColumns.filter(c => c !== key));
     } else {
       onVisibleColumnsChange([...visibleColumns, key]);
@@ -98,22 +119,14 @@ const TableViewSettings = ({
       filters: { visibleColumns, groupBy },
       org_id: orgId,
       created_by: userId,
+      is_default: false,
     });
     setSaving(false);
     if (error) { toast.error("Failed to save view"); return; }
     toast.success("View saved");
     setSaveName("");
     setShowSave(false);
-    // Refresh
-    const { data } = await (supabase.from("saved_filters" as any) as any)
-      .select("id, name, filters")
-      .eq("section", `${section}_view`)
-      .order("created_at", { ascending: true });
-    if (data) {
-      setSavedViews(data.map((d: any) => ({
-        id: d.id, name: d.name, config: d.filters || { visibleColumns: [], groupBy: null },
-      })));
-    }
+    await reloadViews();
   };
 
   const loadView = (view: SavedView) => {
@@ -130,6 +143,29 @@ const TableViewSettings = ({
     setSavedViews(prev => prev.filter(v => v.id !== id));
     toast.success("View deleted");
   };
+
+  const setDefaultView = async (view: SavedView, e: React.MouseEvent) => {
+    e.stopPropagation();
+    // If already default, unset it
+    if (view.is_default) {
+      await (supabase.from("saved_filters" as any) as any)
+        .update({ is_default: false })
+        .eq("id", view.id);
+      toast.success("Default view removed");
+    } else {
+      // Clear all defaults for this section first, then set this one
+      await (supabase.from("saved_filters" as any) as any)
+        .update({ is_default: false })
+        .eq("section", `${section}_view`);
+      await (supabase.from("saved_filters" as any) as any)
+        .update({ is_default: true })
+        .eq("id", view.id);
+      toast.success(`"${view.name}" set as default view`);
+    }
+    await reloadViews();
+  };
+
+  const defaultView = savedViews.find(v => v.is_default);
 
   return (
     <div className="flex items-center gap-2 flex-wrap">
@@ -191,25 +227,36 @@ const TableViewSettings = ({
       {/* Saved Views */}
       <Popover>
         <PopoverTrigger asChild>
-          <Button size="sm" variant="outline" className="gap-1.5 text-xs">
-            <Bookmark className="w-3.5 h-3.5" /> Views {savedViews.length > 0 && `(${savedViews.length})`}
+          <Button size="sm" variant="outline" className={`gap-1.5 text-xs ${defaultView ? "border-accent/40 text-accent" : ""}`}>
+            {defaultView ? <Star className="w-3.5 h-3.5 fill-accent text-accent" /> : <Bookmark className="w-3.5 h-3.5" />}
+            {defaultView ? defaultView.name : `Views${savedViews.length > 0 ? ` (${savedViews.length})` : ""}`}
           </Button>
         </PopoverTrigger>
-        <PopoverContent className={`w-56 p-3 ${bg}`} align="start">
+        <PopoverContent className={`w-60 p-3 ${bg}`} align="start">
           <p className={`text-xs font-semibold uppercase tracking-wider ${mutedText} mb-2`}>Saved Views</p>
           {savedViews.length === 0 && !showSave && (
             <p className={`text-xs ${mutedText} mb-2`}>No saved views yet.</p>
           )}
           {savedViews.length > 0 && (
-            <div className="space-y-1 mb-2 max-h-40 overflow-y-auto">
+            <div className="space-y-1 mb-3 max-h-44 overflow-y-auto">
               {savedViews.map(view => (
                 <div key={view.id} className="flex items-center gap-1 group">
                   <button
                     onClick={() => loadView(view)}
-                    className={`flex-1 text-left px-2 py-1.5 rounded text-sm ${text} hover:bg-muted/50 transition-colors truncate`}
+                    className={`flex-1 text-left px-2 py-1.5 rounded text-sm transition-colors truncate ${view.is_default ? "font-medium text-accent" : `${text} hover:bg-muted/50`}`}
                   >
                     {view.name}
+                    {view.is_default && <span className="ml-1.5 text-[10px] font-sans font-semibold tracking-widest uppercase text-accent/70">default</span>}
                   </button>
+                  {/* Set default star */}
+                  <button
+                    onClick={(e) => setDefaultView(view, e)}
+                    title={view.is_default ? "Remove default" : "Set as default"}
+                    className={`p-1 transition-all ${view.is_default ? "text-accent opacity-100" : "opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-accent"}`}
+                  >
+                    <Star className={`w-3 h-3 ${view.is_default ? "fill-accent" : ""}`} />
+                  </button>
+                  {/* Delete */}
                   <button
                     onClick={(e) => deleteView(view.id, e)}
                     className="opacity-0 group-hover:opacity-100 p-1 text-muted-foreground hover:text-destructive transition-all"
@@ -220,6 +267,7 @@ const TableViewSettings = ({
               ))}
             </div>
           )}
+          {savedViews.length > 0 && <div className={`border-t border-border mb-2`} />}
           {showSave ? (
             <div className="flex gap-1.5">
               <Input
