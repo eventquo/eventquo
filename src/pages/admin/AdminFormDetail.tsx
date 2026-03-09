@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import { ResponsiveDialog, ResponsiveDialogContent, ResponsiveDialogHeader, ResponsiveDialogTitle } from "@/components/ui/responsive-dialog";
 import { useParams, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";

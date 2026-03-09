@@ -14,6 +14,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
 import { formatPhone } from "@/lib/utils";
 import AddTripDialog from "@/components/admin/AddTripDialog";
+import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import ClientPayments from "@/components/admin/ClientPayments";
 import TagPicker from "@/components/admin/TagPicker";
 import { useCardPreferences } from "@/hooks/useCardPreferences";
