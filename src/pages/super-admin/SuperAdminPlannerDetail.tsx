@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useParams, Link, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import {
   Building2, Users, CalendarCheck, CreditCard, LogIn, Loader2, Save, RotateCcw,
@@ -15,6 +15,8 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { ResponsiveDialog as Dialog, ResponsiveDialogContent as DialogContent, ResponsiveDialogHeader as DialogHeader, ResponsiveDialogTitle as DialogTitle } from "@/components/ui/responsive-dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent as AlertContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle as AlertTitle } from "@/components/ui/alert-dialog";
 
 const COMM_TYPES = [
   { value: "call", label: "Phone Call", icon: Phone },
@@ -33,6 +35,7 @@ interface OrgNote {
 
 const SuperAdminPlannerDetail = () => {
   const { orgId } = useParams<{ orgId: string }>();
+  const navigate = useNavigate();
   const { user } = useAuth();
   const [org, setOrg] = useState<any>(null);
   const [owner, setOwner] = useState<any>(null);
@@ -52,6 +55,17 @@ const SuperAdminPlannerDetail = () => {
   const [noteForm, setNoteForm] = useState({ content: "", comm_type: "other", subject: "" });
   const [postingNote, setPostingNote] = useState(false);
   const [noteSearch, setNoteSearch] = useState("");
+
+  // Edit org
+  const [showEdit, setShowEdit] = useState(false);
+  const [editName, setEditName] = useState("");
+  const [editEmail, setEditEmail] = useState("");
+  const [editPhone, setEditPhone] = useState("");
+  const [editSaving, setEditSaving] = useState(false);
+
+  // Delete
+  const [showDelete, setShowDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   const fetchData = async () => {
     if (!orgId) return;
@@ -154,6 +168,56 @@ const SuperAdminPlannerDetail = () => {
     const { error } = await (supabase.from("org_notes" as any) as any).delete().eq("id", id);
     if (error) { toast.error("Failed to delete note"); return; }
     fetchData();
+  };
+
+  const openEdit = () => {
+    if (!org || !owner) return;
+    setEditName(org.name || "");
+    setEditEmail(owner?.email || "");
+    setEditPhone(owner?.phone || "");
+    setShowEdit(true);
+  };
+
+  const handleSaveEdit = async () => {
+    if (!orgId || !org) return;
+    setEditSaving(true);
+    try {
+      // Update org name
+      if (editName.trim() !== org.name) {
+        const { error } = await supabase.from("organizations").update({ name: editName.trim() }).eq("id", orgId);
+        if (error) throw error;
+      }
+      // Update owner profile
+      if (owner) {
+        const profileUpdates: any = {};
+        if (editEmail.trim() !== (owner.email || "")) profileUpdates.email = editEmail.trim() || null;
+        if (editPhone.trim() !== (owner.phone || "")) profileUpdates.phone = editPhone.trim() || null;
+        if (Object.keys(profileUpdates).length > 0) {
+          const { error } = await supabase.from("profiles").update(profileUpdates).eq("id", org.owner_id);
+          if (error) throw error;
+        }
+      }
+      toast.success("Organization updated");
+      setShowEdit(false);
+      fetchData();
+    } catch (e: any) {
+      toast.error("Failed to update: " + (e.message || "Unknown error"));
+    }
+    setEditSaving(false);
+  };
+
+  const handleDelete = async () => {
+    if (!orgId) return;
+    setDeleting(true);
+    try {
+      const { error } = await supabase.from("organizations").delete().eq("id", orgId);
+      if (error) throw error;
+      toast.success("Organization deleted");
+      navigate("/super-admin/subscriptions");
+    } catch (e: any) {
+      toast.error("Failed to delete: " + (e.message || "Unknown error"));
+    }
+    setDeleting(false);
   };
 
   if (loading) return (
@@ -268,15 +332,56 @@ const SuperAdminPlannerDetail = () => {
                 </Button>
               )}
               {owner?.phone && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => window.open(`tel:${owner.phone}`, "_blank")}
-                  className="gap-1.5 border-[hsl(220,15%,22%)] text-[hsl(220,10%,65%)] hover:text-white hover:bg-[hsl(220,15%,18%)]"
-                >
-                  <Phone className="w-3.5 h-3.5" /> Call
-                </Button>
+                <>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      const smsUrl = `sms:${owner.phone}`;
+                      window.open(smsUrl, "_blank");
+                    }}
+                    className="gap-1.5 border-[hsl(220,15%,22%)] text-[hsl(220,10%,65%)] hover:text-white hover:bg-[hsl(220,15%,18%)]"
+                  >
+                    <MessageSquare className="w-3.5 h-3.5" /> Text
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      window.open(`tel:${owner.phone}`, "_blank");
+                      if (user && orgId && window.confirm("Log this call to notes?")) {
+                        (supabase.from("org_notes" as any) as any).insert({
+                          org_id: orgId,
+                          user_id: user.id,
+                          content: `Called ${owner.phone}`,
+                          comm_type: "call",
+                          subject: null,
+                        }).then(() => fetchData());
+                      }
+                    }}
+                    className="gap-1.5 border-[hsl(220,15%,22%)] text-[hsl(220,10%,65%)] hover:text-white hover:bg-[hsl(220,15%,18%)]"
+                  >
+                    <Phone className="w-3.5 h-3.5" /> Call
+                  </Button>
+                </>
               )}
+              <div className="flex-1" />
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={openEdit}
+                className="gap-1.5 text-[hsl(220,10%,55%)] hover:text-white hover:bg-[hsl(220,15%,18%)]"
+              >
+                <Pencil className="w-3.5 h-3.5" /> Edit
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setShowDelete(true)}
+                className="gap-1.5 text-[hsl(220,10%,45%)] hover:text-red-400 hover:bg-red-500/10"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+              </Button>
             </div>
           </div>
 
@@ -565,6 +670,74 @@ const SuperAdminPlannerDetail = () => {
           </div>
         </div>
       </div>
+
+      {/* Edit Dialog */}
+      <Dialog open={showEdit} onOpenChange={setShowEdit}>
+        <DialogContent className="bg-[hsl(220,15%,13%)] border-[hsl(220,15%,20%)] text-white">
+          <DialogHeader>
+            <DialogTitle className="text-white">Edit Organization</DialogTitle>
+          </DialogHeader>
+          <form onSubmit={(e) => { e.preventDefault(); handleSaveEdit(); }} className="space-y-4">
+            <div>
+              <label className="text-[hsl(220,10%,55%)] text-xs font-medium mb-1.5 block">Organization Name</label>
+              <Input
+                value={editName}
+                onChange={(e) => setEditName(e.target.value)}
+                className="bg-[hsl(220,15%,10%)] border-[hsl(220,15%,22%)] text-white"
+              />
+            </div>
+            <div>
+              <label className="text-[hsl(220,10%,55%)] text-xs font-medium mb-1.5 block">Owner Email</label>
+              <Input
+                value={editEmail}
+                onChange={(e) => setEditEmail(e.target.value)}
+                className="bg-[hsl(220,15%,10%)] border-[hsl(220,15%,22%)] text-white"
+              />
+            </div>
+            <div>
+              <label className="text-[hsl(220,10%,55%)] text-xs font-medium mb-1.5 block">Owner Phone</label>
+              <Input
+                value={editPhone}
+                onChange={(e) => setEditPhone(e.target.value)}
+                placeholder="+1 555 123 4567"
+                className="bg-[hsl(220,15%,10%)] border-[hsl(220,15%,22%)] text-white placeholder:text-[hsl(220,10%,35%)]"
+              />
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <Button type="button" variant="outline" size="sm" onClick={() => setShowEdit(false)} className="border-[hsl(220,15%,22%)] text-[hsl(220,10%,60%)]">
+                Cancel
+              </Button>
+              <Button type="submit" size="sm" disabled={editSaving} className="gap-1.5 bg-[hsl(210,100%,55%)] hover:bg-[hsl(210,100%,45%)] text-white">
+                {editSaving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
+                Save
+              </Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete Confirmation */}
+      <AlertDialog open={showDelete} onOpenChange={setShowDelete}>
+        <AlertContent className="bg-[hsl(220,15%,13%)] border-[hsl(220,15%,20%)]">
+          <AlertDialogHeader>
+            <AlertTitle className="text-white">Delete Organization</AlertTitle>
+            <AlertDialogDescription className="text-[hsl(220,10%,55%)]">
+              This will permanently delete <strong className="text-white">{org.name}</strong> and all associated data. This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel className="border-[hsl(220,15%,22%)] text-[hsl(220,10%,60%)] hover:bg-[hsl(220,15%,18%)]">Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleDelete}
+              disabled={deleting}
+              className="bg-red-600 hover:bg-red-700 text-white gap-1.5"
+            >
+              {deleting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertContent>
+      </AlertDialog>
     </div>
   );
 };
