@@ -4,7 +4,7 @@ import { useAuth } from "@/hooks/useAuth";
 import logoWhite from "@/assets/logo-eventquo-white.png";
 import logoMark from "@/assets/logo-mark-white.png";
 import {
-  Users, CalendarCheck, Building2, CreditCard, LogOut, Menu, LayoutDashboard, MessageCircle, UserPlus, Settings, FileText, ChevronUp, Bug, Shield, CheckSquare, Workflow, PanelLeftClose, PanelLeft,
+  Users, CalendarCheck, Building2, CreditCard, LogOut, Menu, LayoutDashboard, MessageCircle, UserPlus, Settings, FileText, ChevronUp, Bug, Shield, CheckSquare, Workflow, PanelLeftClose, PanelLeft, Lock,
 } from "lucide-react";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
