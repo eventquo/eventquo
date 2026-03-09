@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
 import PaymentTermsSettings from "@/components/admin/PaymentTermsSettings";
-import { UserCog, Key, FileText, Percent, Building2, Users, ScrollText, ChevronLeft, Tag, CreditCard, Palette, Mail, Receipt } from "lucide-react";
+import { UserCog, Key, FileText, Percent, Building2, Users, ScrollText, ChevronLeft, Tag, CreditCard, Layers, Mail, Receipt } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import AdminProfile from "./AdminProfile";
 import AdminBilling from "./AdminBilling";
@@ -12,7 +12,7 @@ import CompanySettings from "@/components/admin/CompanySettings";
 import TeamSettings from "@/components/admin/TeamSettings";
 import AgreementTemplatesSettings from "@/components/admin/AgreementTemplatesSettings";
 import TagSettings from "@/components/admin/TagSettings";
-import EventTypeSettings from "@/components/admin/EventTypeSettings";
+import TypeSettings from "@/components/admin/TypeSettings";
 import EmailTemplatesSettings from "@/components/admin/EmailTemplatesSettings";
 import UpgradeGate from "@/components/admin/UpgradeGate";
 
@@ -36,7 +36,7 @@ const sections: SettingsSection[] = [
   { id: "agreements", label: "Agreements", description: "Templates for client contracts & agreements", icon: ScrollText, component: AgreementTemplatesSettings },
   { id: "payment_terms", label: "Payment Terms", description: "Define deposit & balance terms for booking links", icon: CreditCard, component: PaymentTermsSettings },
   { id: "tags", label: "Tags", description: "Create and manage tags for contacts & vendors", icon: Tag, component: TagSettings },
-  { id: "event_types", label: "Event Types", description: "Categories and colors for your events calendar", icon: Palette, component: EventTypeSettings },
+  { id: "types", label: "Types & Statuses", description: "Contact pipeline stages and event categories", icon: Layers, component: TypeSettings },
   { id: "email_templates", label: "Email Templates", description: "Reusable email templates with dynamic tokens", icon: Mail, component: EmailTemplatesSettings },
 ];
 
@@ -90,7 +90,7 @@ const AdminSettings = () => {
   // Group sections by category
   const accountSections = sections.filter(s => ["company", "team", "profile", "billing"].includes(s.id));
   const billingSections = sections.filter(s => ["fees", "invoices", "stripe", "payment_terms"].includes(s.id));
-  const contentSections = sections.filter(s => ["agreements", "email_templates", "tags", "event_types"].includes(s.id));
+  const contentSections = sections.filter(s => ["agreements", "email_templates", "tags", "types"].includes(s.id));
 
   const renderGroup = (title: string, items: SettingsSection[]) => (
     <div>
