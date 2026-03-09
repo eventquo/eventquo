@@ -38,6 +38,8 @@ const AddClientDialog = ({ open, onOpenChange, onCreated }: Props) => {
       client_type: form.client_type as any,
       source: form.source.trim() || null,
     } as any) as any);
+    // Trigger flow processing for new contact
+    supabase.functions.invoke("process-flows").catch(() => {});
     setSaving(false);
     setForm({ first_name: "", last_name: "", email: "", phone: "", client_type: "lead", source: "" });
     onOpenChange(false);

@@ -41,6 +41,18 @@ serve(async (req) => {
 
     if (error) throw error;
 
+    // Trigger flow processing for new contact
+    try {
+      await fetch(`${supabaseUrl}/functions/v1/process-flows`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${supabaseKey}`,
+        },
+        body: JSON.stringify({}),
+      });
+    } catch (_) { /* best-effort */ }
+
     // Notify team about new lead
     const resendKey = Deno.env.get("RESEND_API_KEY");
     if (resendKey) {

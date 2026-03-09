@@ -274,6 +274,10 @@ const AdminClientDetail = () => {
       toast.success("Contact updated");
       setShowEdit(false);
       fetchData();
+      // Trigger flow processing if client_type changed
+      if (editForm.client_type !== client?.client_type) {
+        supabase.functions.invoke("process-flows").catch(() => {});
+      }
     }
   };
 

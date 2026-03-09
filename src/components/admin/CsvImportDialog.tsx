@@ -309,6 +309,11 @@ const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMa
       }
     }
 
+    // Trigger flow processing for imported contacts
+    if (insertedIds.length > 0) {
+      supabase.functions.invoke("process-flows").catch(() => {});
+    }
+
     setResults({ success, failed, updated });
     setStep("done");
   };
