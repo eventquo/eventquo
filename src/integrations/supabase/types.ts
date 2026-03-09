@@ -933,6 +933,7 @@ export type Database = {
         Row: {
           action_type: Database["public"]["Enums"]["flow_action_type"]
           body: string | null
+          conditions: Json | null
           created_at: string | null
           delay_days: number
           delay_time: string | null
@@ -948,6 +949,7 @@ export type Database = {
         Insert: {
           action_type: Database["public"]["Enums"]["flow_action_type"]
           body?: string | null
+          conditions?: Json | null
           created_at?: string | null
           delay_days?: number
           delay_time?: string | null
@@ -963,6 +965,7 @@ export type Database = {
         Update: {
           action_type?: Database["public"]["Enums"]["flow_action_type"]
           body?: string | null
+          conditions?: Json | null
           created_at?: string | null
           delay_days?: number
           delay_time?: string | null
