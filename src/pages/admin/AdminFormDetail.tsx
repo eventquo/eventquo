@@ -287,66 +287,16 @@ const AdminFormDetail = () => {
         </div>
           </div>
 
-          {/* Embed Branding */}
-          <div className="border-t border-border pt-4">
-            <h4 className="text-sm font-medium text-foreground mb-3">Embed Branding</h4>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs text-muted-foreground mb-1">Font Family</label>
-                <Select value={form.font_family || "default"} onValueChange={(v) => setForm({ ...form, font_family: v === "default" ? null : v })}>
-                  <SelectTrigger className="h-9 text-sm"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="default">Default (System)</SelectItem>
-                    <SelectItem value="Inter">Inter</SelectItem>
-                    <SelectItem value="Roboto">Roboto</SelectItem>
-                    <SelectItem value="Open Sans">Open Sans</SelectItem>
-                    <SelectItem value="Lato">Lato</SelectItem>
-                    <SelectItem value="Montserrat">Montserrat</SelectItem>
-                    <SelectItem value="Playfair Display">Playfair Display</SelectItem>
-                    <SelectItem value="Raleway">Raleway</SelectItem>
-                    <SelectItem value="Poppins">Poppins</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div>
-                <label className="block text-xs text-muted-foreground mb-1">Background Color</label>
-                <div className="flex gap-2">
-                  <input type="color" value={form.background_color || "#f0ebe4"} onChange={(e) => setForm({ ...form, background_color: e.target.value })} className="w-10 h-9 rounded border border-border cursor-pointer p-0.5" />
-                  <input value={form.background_color || "#f0ebe4"} onChange={(e) => setForm({ ...form, background_color: e.target.value })} className={`${inputClass} font-mono`} placeholder="#f0ebe4" />
-                </div>
-              </div>
-              <div>
-                <label className="block text-xs text-muted-foreground mb-1">Corner Radius (px)</label>
-                <input type="number" min={0} max={32} value={form.border_radius ?? 12} onChange={(e) => setForm({ ...form, border_radius: parseInt(e.target.value) || 0 })} className={inputClass} />
-              </div>
-              <div>
-                <label className="block text-xs text-muted-foreground mb-1">Button Style</label>
-                <Select value={form.button_style || "filled"} onValueChange={(v) => setForm({ ...form, button_style: v })}>
-                  <SelectTrigger className="h-9 text-sm"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="filled">Filled</SelectItem>
-                    <SelectItem value="outline">Outline</SelectItem>
-                    <SelectItem value="rounded">Rounded (Pill)</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-          </div>
       {/* Form Settings Panel */}
       {showSettings && (
         <div className="bg-muted/50 border border-border rounded-xl p-5 mb-6 space-y-4">
           <h3 className="text-sm font-semibold text-foreground flex items-center gap-2"><Settings className="w-4 h-4 text-accent" /> Form Settings</h3>
+
+          {/* General */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
               <label className="block text-xs text-muted-foreground mb-1">Submit Button Text</label>
               <input value={form.submit_button_text} onChange={(e) => setForm({ ...form, submit_button_text: e.target.value })} className={inputClass} />
-            </div>
-            <div>
-              <label className="block text-xs text-muted-foreground mb-1">Brand Color</label>
-              <div className="flex gap-2">
-                <input type="color" value={form.brand_color} onChange={(e) => setForm({ ...form, brand_color: e.target.value })} className="w-10 h-9 rounded border border-border cursor-pointer p-0.5" />
-                <input value={form.brand_color} onChange={(e) => setForm({ ...form, brand_color: e.target.value })} className={`${inputClass} font-mono`} />
-              </div>
             </div>
             <div>
               <label className="block text-xs text-muted-foreground mb-1">Active</label>
@@ -360,6 +310,8 @@ const AdminFormDetail = () => {
             <label className="block text-xs text-muted-foreground mb-1">Success Message</label>
             <input value={form.success_message} onChange={(e) => setForm({ ...form, success_message: e.target.value })} className={inputClass} />
           </div>
+
+          {/* Progress */}
           <div className="border-t border-border pt-4">
             <div className="flex items-center justify-between">
               <div>
@@ -380,6 +332,95 @@ const AdminFormDetail = () => {
                 </Select>
               </div>
             )}
+          </div>
+
+          {/* ─── Appearance ─── */}
+          <div className="border-t border-border pt-4">
+            <h4 className="text-sm font-semibold text-foreground mb-3">Appearance</h4>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {/* Brand Color */}
+              <div>
+                <label className="block text-xs text-muted-foreground mb-1">Brand Color</label>
+                <div className="flex gap-2">
+                  <input type="color" value={form.brand_color} onChange={(e) => setForm({ ...form, brand_color: e.target.value })} className="w-10 h-9 rounded border border-border cursor-pointer p-0.5" />
+                  <input value={form.brand_color} onChange={(e) => setForm({ ...form, brand_color: e.target.value })} className={`${inputClass} font-mono`} />
+                </div>
+              </div>
+              {/* Button Color */}
+              <div>
+                <label className="block text-xs text-muted-foreground mb-1">Button Color</label>
+                <div className="flex gap-2">
+                  <input type="color" value={form.button_color || form.brand_color} onChange={(e) => setForm({ ...form, button_color: e.target.value })} className="w-10 h-9 rounded border border-border cursor-pointer p-0.5" />
+                  <input value={form.button_color || ""} onChange={(e) => setForm({ ...form, button_color: e.target.value || null })} className={`${inputClass} font-mono`} placeholder="Same as brand" />
+                </div>
+              </div>
+              {/* Background Color */}
+              <div>
+                <label className="block text-xs text-muted-foreground mb-1">Background Color</label>
+                <div className="flex gap-2">
+                  <input type="color" value={form.background_color || "#f0ebe4"} onChange={(e) => setForm({ ...form, background_color: e.target.value })} className="w-10 h-9 rounded border border-border cursor-pointer p-0.5" />
+                  <input value={form.background_color || ""} onChange={(e) => setForm({ ...form, background_color: e.target.value || null })} className={`${inputClass} font-mono`} placeholder="#f0ebe4" />
+                </div>
+              </div>
+              {/* Font Family */}
+              <div>
+                <label className="block text-xs text-muted-foreground mb-1">Font Family</label>
+                <Select value={form.font_family || "default"} onValueChange={(v) => setForm({ ...form, font_family: v === "default" ? null : v })}>
+                  <SelectTrigger className="h-9 text-sm"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="default">Default (System)</SelectItem>
+                    <SelectItem value="Inter">Inter</SelectItem>
+                    <SelectItem value="Roboto">Roboto</SelectItem>
+                    <SelectItem value="Open Sans">Open Sans</SelectItem>
+                    <SelectItem value="Lato">Lato</SelectItem>
+                    <SelectItem value="Montserrat">Montserrat</SelectItem>
+                    <SelectItem value="Playfair Display">Playfair Display</SelectItem>
+                    <SelectItem value="Raleway">Raleway</SelectItem>
+                    <SelectItem value="Poppins">Poppins</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              {/* Label Style */}
+              <div>
+                <label className="block text-xs text-muted-foreground mb-1">Label Style</label>
+                <Select value={form.label_style || "above"} onValueChange={(v) => setForm({ ...form, label_style: v })}>
+                  <SelectTrigger className="h-9 text-sm"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="above">Above Input</SelectItem>
+                    <SelectItem value="floating">Floating (Google-style)</SelectItem>
+                    <SelectItem value="placeholder">Placeholder Only</SelectItem>
+                    <SelectItem value="inline">Inline (Left)</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              {/* Button Style */}
+              <div>
+                <label className="block text-xs text-muted-foreground mb-1">Button Style</label>
+                <Select value={form.button_style || "filled"} onValueChange={(v) => setForm({ ...form, button_style: v })}>
+                  <SelectTrigger className="h-9 text-sm"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="filled">Filled</SelectItem>
+                    <SelectItem value="outline">Outline</SelectItem>
+                    <SelectItem value="rounded">Rounded (Pill)</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              {/* Card Radius */}
+              <div>
+                <label className="block text-xs text-muted-foreground mb-1">Card Radius (px)</label>
+                <input type="number" min={0} max={32} value={form.border_radius ?? 12} onChange={(e) => setForm({ ...form, border_radius: parseInt(e.target.value) || 0 })} className={inputClass} />
+              </div>
+              {/* Input Radius */}
+              <div>
+                <label className="block text-xs text-muted-foreground mb-1">Input Radius (px)</label>
+                <input type="number" min={0} max={24} value={form.input_border_radius ?? 6} onChange={(e) => setForm({ ...form, input_border_radius: parseInt(e.target.value) || 0 })} className={inputClass} />
+              </div>
+              {/* Padding */}
+              <div>
+                <label className="block text-xs text-muted-foreground mb-1">Form Padding (px)</label>
+                <input type="number" min={8} max={64} value={form.form_padding ?? 36} onChange={(e) => setForm({ ...form, form_padding: parseInt(e.target.value) || 36 })} className={inputClass} />
+              </div>
+            </div>
           </div>
         </div>
       )}
