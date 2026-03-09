@@ -3,6 +3,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { Loader2, Save, Pencil } from "lucide-react";
+import AdminPageHeader from "@/components/admin/AdminPageHeader";
 
 const AdminProfile = () => {
   const { user } = useAuth();
