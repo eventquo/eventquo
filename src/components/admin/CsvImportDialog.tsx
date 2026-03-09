@@ -342,8 +342,11 @@ const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMa
       }
     }
 
-    setFailedRows((prev) => [...prev, ...errors]);
-    setResults({ success, failed, updated });
+    setFailedRows((prev) => {
+      const all = [...prev, ...errors];
+      setResults({ success, failed: all.length, updated });
+      return all;
+    });
     setStep("done");
   };
 
