@@ -160,12 +160,19 @@ const AdminFlowDetail = () => {
 
   const triggerTagName = tags.find(t => t.id === triggerTagId)?.name;
 
+  const totalEnrolled = flow?.contact_count || 0;
+  const activeSteps = steps.filter(s => s.status === "live").length;
+  const emailSteps = steps.filter(s => s.action_type === "email").length;
+  const todoSteps = steps.filter(s => s.action_type === "todo").length;
+
   return (
-    <div className="max-w-3xl space-y-6">
-      {/* Header */}
-      <div className="flex items-center gap-3">
-        <Button variant="ghost" size="sm" onClick={() => navigate("/admin/flows")} className="gap-1.5 text-muted-foreground hover:text-foreground -ml-2">
-          <ArrowLeft className="w-4 h-4" /> Flows
+    <div className="flex gap-6">
+      {/* Main Content */}
+      <div className="flex-1 min-w-0 space-y-6">
+        {/* Header */}
+        <div className="flex items-center gap-3">
+          <Button variant="ghost" size="sm" onClick={() => navigate("/admin/flows")} className="gap-1.5 text-muted-foreground hover:text-foreground -ml-2">
+            <ArrowLeft className="w-4 h-4" /> Flows
         </Button>
       </div>
 
