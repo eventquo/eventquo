@@ -779,7 +779,7 @@ const AdminFlowDetail = () => {
                             )}
 
                             {/* ── TO DO step ── */}
-                            {step.action_type === "create_todo" && (
+                            {step.action_type === "todo" && (
                               <div className="space-y-4">
                                 {/* To Do title */}
                                 <div className="space-y-1.5">
