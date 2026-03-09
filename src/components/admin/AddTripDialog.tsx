@@ -30,7 +30,7 @@ const AddTripDialog = ({ open, onOpenChange, clientId, initialDate, onCreated }:
   const [selectedClients, setSelectedClients] = useState<Client[]>([]);
   const [clientSearch, setClientSearch] = useState("");
   const [showDropdown, setShowDropdown] = useState(false);
-  const { canAddEvent, eventCount, eventLimit, isUnlimited, loading: limitsLoading } = usePlanLimits();
+  const { eventCount, eventLimit, isOverEventLimit, loading: limitsLoading } = usePlanLimits();
 
   useEffect(() => {
     if (!open) return;
