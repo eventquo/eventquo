@@ -29,7 +29,7 @@ interface FormData {
   id: string;
   name: string;
   description: string | null;
-  fields: any; // raw from DB — could be legacy or v2
+  fields: any;
   submit_button_text: string;
   success_message: string;
   brand_color: string;
@@ -39,6 +39,10 @@ interface FormData {
   background_color: string | null;
   border_radius: number | null;
   button_style: string;
+  input_border_radius: number | null;
+  button_color: string | null;
+  form_padding: number | null;
+  label_style: string;
 }
 
 const AdminFormDetail = () => {
