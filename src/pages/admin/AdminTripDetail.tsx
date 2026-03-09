@@ -825,6 +825,17 @@ const AdminTripDetail = () => {
         </DialogContent>
       </Dialog>
 
+      {/* Event To-Do List (add-on) */}
+      {orgAddons.event_todos && isVisible("event_todos") && (
+      <div className="rounded-xl border bg-card p-6">
+        <EventTodosSection
+          tripId={tripId!}
+          clientId={trip.client_id}
+          associatedContacts={associatedContacts}
+        />
+      </div>
+      )}
+
       {/* Event Budget */}
       {isVisible("event_budget") && (eventBudgetTotal > 0 || (trip.budget != null && trip.budget > 0)) && (
         <div className="rounded-xl border bg-card p-5">
