@@ -333,6 +333,7 @@ const AdminFlowDetail = () => {
   const activeSteps = steps.filter(s => s.status === "live").length;
   const emailSteps = steps.filter(s => s.action_type === "email").length;
   const todoSteps = steps.filter(s => s.action_type === "todo").length;
+  const isLive = flow.status === "live";
 
   return (
     <>
