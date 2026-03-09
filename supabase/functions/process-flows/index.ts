@@ -467,7 +467,7 @@ async function executeCreateTodo(
         title: step.subject || step.name || "Flow Task",
         description: step.body || null,
         org_id: flow.org_id,
-        created_by: flow.org_id,
+        created_by: createdBy,
         client_id: enrollment.entity_type === "contact" ? enrollment.entity_id : null,
         source: "flow",
         flow_step_id: step.id,
