@@ -82,6 +82,7 @@ const AdminTodoDetail = () => {
   const [deleting, setDeleting] = useState(false);
   const [newNote, setNewNote] = useState("");
   const [addingNote, setAddingNote] = useState(false);
+  const [exploding, setExploding] = useState(false);
 
   // Editable fields
   const [title, setTitle] = useState("");
