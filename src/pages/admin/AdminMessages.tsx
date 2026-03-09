@@ -350,20 +350,22 @@ const AdminMessages = () => {
 
   return (
     <UpgradeGate minTier="package_two" featureName="Messages & Chat">
-    <div className="h-full flex flex-col p-3 sm:p-6 lg:p-8">
-      <AdminPageHeader title="Messages" subtitle="Manage client conversations, get support, and configure your chat widget." />
+    <div className="h-full flex flex-col -mx-3 sm:-mx-6 lg:-mx-8 -mb-3 sm:-mb-6 lg:-mb-8">
+      <div className="px-3 sm:px-6 lg:px-8">
+        <AdminPageHeader title="Messages" />
+      </div>
 
-      <Tabs defaultValue="clients" className="flex-1 flex flex-col">
-        <TabsList className="w-full justify-start bg-muted/50 border border-border rounded-sm mb-4 shrink-0">
-          <TabsTrigger value="clients" className="flex items-center gap-2 text-sm font-sans">
+      <Tabs defaultValue="clients" className="flex-1 flex flex-col min-h-0 px-3 sm:px-6 lg:px-8">
+        <TabsList className="w-full justify-start bg-muted/50 border rounded-lg mb-4 shrink-0">
+          <TabsTrigger value="clients" className="flex items-center gap-2 text-sm">
             <MessageSquareText className="w-4 h-4" /> Client Chat
             {unreadClients > 0 && (
-              <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-accent text-accent-foreground text-[10px] font-bold flex items-center justify-center">
+              <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-primary text-primary-foreground text-[10px] font-bold flex items-center justify-center">
                 {unreadClients > 99 ? "99+" : unreadClients}
               </span>
             )}
           </TabsTrigger>
-          <TabsTrigger value="support" className="flex items-center gap-2 text-sm font-sans">
+          <TabsTrigger value="support" className="flex items-center gap-2 text-sm">
             <LifeBuoy className="w-4 h-4" /> Support
             {unreadSupport > 0 && (
               <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-destructive text-destructive-foreground text-[10px] font-bold flex items-center justify-center">
@@ -371,17 +373,17 @@ const AdminMessages = () => {
               </span>
             )}
           </TabsTrigger>
-          <TabsTrigger value="widget" className="flex items-center gap-2 text-sm font-sans">
+          <TabsTrigger value="widget" className="flex items-center gap-2 text-sm">
             <Settings className="w-4 h-4" /> Chat Widget
           </TabsTrigger>
         </TabsList>
-        <TabsContent value="clients" className="flex-1 mt-0">
+        <TabsContent value="clients" className="flex-1 mt-0 min-h-0">
           <ClientChat />
         </TabsContent>
-        <TabsContent value="support" className="flex-1 mt-0">
+        <TabsContent value="support" className="flex-1 mt-0 min-h-0">
           <SupportChat />
         </TabsContent>
-        <TabsContent value="widget" className="mt-0">
+        <TabsContent value="widget" className="mt-0 pb-6">
           <WidgetConfigurator />
         </TabsContent>
       </Tabs>
