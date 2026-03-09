@@ -43,6 +43,7 @@ const AdminLayout = () => {
   const [unreadMessagesCount, setUnreadMessagesCount] = useState(0);
   const [unreadSupportCount, setUnreadSupportCount] = useState(0);
   const [profileName, setProfileName] = useState<string | null>(null);
+  const [profileInitials, setProfileInitials] = useState("?");
   const [profileEmail, setProfileEmail] = useState<string | null>(null);
   const [orgLogoUrl, setOrgLogoUrl] = useState<string | null>(null);
   const bugReportTrigger = useRef<(() => void) | null>(null);
