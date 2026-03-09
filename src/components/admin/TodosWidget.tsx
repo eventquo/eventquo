@@ -66,7 +66,7 @@ const TodosWidget = () => {
                 to={`/admin/todos/${todo.id}`}
                 className="flex items-center gap-3 p-2 rounded-lg hover:bg-muted/50 transition-colors group"
               >
-                <StatusIcon className={cn("w-4 h-4 shrink-0", todo.status === "in_progress" ? "text-accent" : "text-muted-foreground")} />
+                <StatusIcon className={cn("w-4 h-4 shrink-0", todo.status === "in_progress" ? "text-primary" : "text-muted-foreground")} />
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-medium text-foreground group-hover:text-accent transition-colors truncate">{todo.title}</p>
                   <div className="flex items-center gap-2 text-xs text-muted-foreground">
