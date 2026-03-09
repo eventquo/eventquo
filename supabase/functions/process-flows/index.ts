@@ -281,8 +281,109 @@ async function checkStopConditions(
 }
 
 // ───────────────────────────────────────────
-// STEP RUNNER: execute due step runs
+// STEP CONDITIONS: check if step should run
 // ───────────────────────────────────────────
+interface StepFilter {
+  type: "has_tag" | "missing_tag" | "type_equals" | "type_not_equals" | "has_open_event" | "form_submitted" | "form_not_submitted";
+  value: string;
+}
+
+interface StepConditions {
+  filters: StepFilter[];
+  logic: "and" | "or";
+  on_fail: "skip" | "stop";
+}
+
+async function checkStepConditions(
+  supabase: any,
+  step: any,
+  entityId: string,
+  entityType: string
+): Promise<{ pass: boolean; on_fail: "skip" | "stop" }> {
+  const conditions: StepConditions | null = step.conditions;
+  
+  // No conditions = always pass
+  if (!conditions || !conditions.filters || conditions.filters.length === 0) {
+    return { pass: true, on_fail: "skip" };
+  }
+
+  // Only handle contact entity for now
+  if (entityType !== "contact") {
+    return { pass: true, on_fail: "skip" };
+  }
+
+  const results: boolean[] = [];
+
+  for (const filter of conditions.filters) {
+    let passed = false;
+
+    if (filter.type === "has_tag") {
+      const { data } = await supabase
+        .from("contact_tags")
+        .select("id")
+        .eq("client_id", entityId)
+        .eq("tag_id", filter.value)
+        .limit(1);
+      passed = data && data.length > 0;
+    } else if (filter.type === "missing_tag") {
+      const { data } = await supabase
+        .from("contact_tags")
+        .select("id")
+        .eq("client_id", entityId)
+        .eq("tag_id", filter.value)
+        .limit(1);
+      passed = !data || data.length === 0;
+    } else if (filter.type === "type_equals") {
+      const { data: client } = await supabase
+        .from("clients")
+        .select("client_type")
+        .eq("id", entityId)
+        .single();
+      passed = client?.client_type === filter.value;
+    } else if (filter.type === "type_not_equals") {
+      const { data: client } = await supabase
+        .from("clients")
+        .select("client_type")
+        .eq("id", entityId)
+        .single();
+      passed = client?.client_type !== filter.value;
+    } else if (filter.type === "has_open_event") {
+      const { data } = await supabase
+        .from("trips")
+        .select("id")
+        .eq("client_id", entityId)
+        .in("status", ["inquiry", "proposal", "confirmed"])
+        .limit(1);
+      passed = data && data.length > 0;
+    } else if (filter.type === "form_submitted") {
+      const { data } = await supabase
+        .from("form_submissions")
+        .select("id")
+        .eq("client_id", entityId)
+        .eq("form_id", filter.value)
+        .limit(1);
+      passed = data && data.length > 0;
+    } else if (filter.type === "form_not_submitted") {
+      const { data } = await supabase
+        .from("form_submissions")
+        .select("id")
+        .eq("client_id", entityId)
+        .eq("form_id", filter.value)
+        .limit(1);
+      passed = !data || data.length === 0;
+    }
+
+    results.push(passed);
+  }
+
+  // Evaluate logic
+  const pass = conditions.logic === "and"
+    ? results.every((r) => r)
+    : results.some((r) => r);
+
+  return { pass, on_fail: conditions.on_fail || "skip" };
+}
+
 async function runScheduledSteps(supabase: any, results: any, flowIdFilter: string | null = null) {
   const now = new Date().toISOString();
 
