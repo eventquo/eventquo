@@ -84,6 +84,8 @@ const BulkActionBar = ({
     }
     setTagOpen(false);
     onTagsAdded?.();
+    // Trigger flow processing in case a tag-based flow exists
+    try { await supabase.functions.invoke("process-flows"); } catch (_) { /* best-effort */ }
   };
 
   const handleExportCsv = () => {

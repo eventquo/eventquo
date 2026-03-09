@@ -414,6 +414,14 @@ async function executeCreateTodo(
   const isExplode = !step.is_batch; // is_batch=false means "explode" (individual per contact)
   const priority = flow.conditions?.[`step_${step.id}_priority`] || "medium";
 
+  // Get org owner for created_by
+  const { data: orgData } = await supabase
+    .from("organizations")
+    .select("owner_id")
+    .eq("id", flow.org_id)
+    .single();
+  const createdBy = orgData?.owner_id || flow.org_id;
+
   if (isExplode && enrollment.entity_type === "contact") {
     // Get contact details for token replacement in title
     const { data: client } = await supabase
@@ -433,12 +441,12 @@ async function executeCreateTodo(
         title,
         description,
         org_id: flow.org_id,
-        created_by: flow.org_id,
+        created_by: createdBy,
         client_id: enrollment.entity_id,
         source: "flow",
         flow_step_id: step.id,
         priority,
-        status: "pending",
+        status: "open",
       })
       .select("id")
       .single();
@@ -459,12 +467,12 @@ async function executeCreateTodo(
         title: step.subject || step.name || "Flow Task",
         description: step.body || null,
         org_id: flow.org_id,
-        created_by: flow.org_id,
+        created_by: createdBy,
         client_id: enrollment.entity_type === "contact" ? enrollment.entity_id : null,
         source: "flow",
         flow_step_id: step.id,
         priority,
-        status: "pending",
+        status: "open",
       })
       .select("id")
       .single();
