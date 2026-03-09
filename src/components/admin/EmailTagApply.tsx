@@ -103,6 +103,8 @@ export const applyTagToContacts = async (tagId: string, clientIds: string[]) => 
     // Use upsert-like behavior: ignore conflicts
     await (supabase.from("contact_tags" as any) as any).insert(batch);
   }
+  // Trigger flow processing for tag additions
+  supabase.functions.invoke("process-flows").catch(() => {});
 };
 
 export default EmailTagApply;
