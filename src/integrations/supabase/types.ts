@@ -1867,6 +1867,7 @@ export type Database = {
           created_by: string
           filters: Json
           id: string
+          is_default: boolean
           name: string
           org_id: string
           section: string
@@ -1877,6 +1878,7 @@ export type Database = {
           created_by: string
           filters?: Json
           id?: string
+          is_default?: boolean
           name: string
           org_id: string
           section: string
@@ -1887,6 +1889,7 @@ export type Database = {
           created_by?: string
           filters?: Json
           id?: string
+          is_default?: boolean
           name?: string
           org_id?: string
           section?: string
