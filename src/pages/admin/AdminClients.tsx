@@ -20,7 +20,7 @@ import { cn } from "@/lib/utils";
 interface Client {
   id: string;
   first_name: string;
-  last_name: string;
+  last_name: string | null;
   email: string | null;
   phone: string | null;
   created_at: string;
