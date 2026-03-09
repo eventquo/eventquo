@@ -5,7 +5,7 @@ import Footer from "@/components/Footer";
 import { motion } from "framer-motion";
 import { CheckCircle2, Users, Clock, Bug, Sparkles, Shield } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import { toast } from "sonner";
 // laptop mockup removed — using actual screenshot instead
 import screenshotDashboard from "@/assets/screenshot-admin-dashboard.png";
