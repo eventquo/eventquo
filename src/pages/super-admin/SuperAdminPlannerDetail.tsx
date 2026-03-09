@@ -309,7 +309,7 @@ const SuperAdminPlannerDetail = () => {
             }}
             className="text-xs px-3 py-1.5 bg-[hsl(210,100%,55%,0.1)] text-[hsl(210,100%,55%)] hover:bg-[hsl(210,100%,55%,0.2)] rounded-md transition-colors"
           >
-            Grant Package Three
+            Grant Business Tier
           </button>
           <button
             onClick={() => {

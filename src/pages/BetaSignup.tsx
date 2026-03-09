@@ -403,9 +403,9 @@ const BetaSignup = () => {
             <div className="space-y-6">
               {[
                 { step: "1", title: "Claim Your Spot", desc: `Fill out the form above. Only ${displayMax} spots available.` },
-                { step: "2", title: "Get Full Access", desc: "Enjoy Package Three (our top tier) for 6 months while you test and give feedback." },
+                { step: "2", title: "Get Full Access", desc: "Enjoy Business tier (our top tier) for 6 months while you test and give feedback." },
                 { step: "3", title: "Submit Bugs & Feedback", desc: "Actively report bugs to maintain your Beta Founder status." },
-                { step: "4", title: "Keep Your Lifetime Perk", desc: "After 6 months, keep Package One free forever — or choose a higher tier at 50% off for life." },
+                { step: "4", title: "Keep Your Lifetime Perk", desc: "After 6 months, keep Starter free forever — or choose a higher tier at 50% off for life." },
               ].map((item, i) => (
                 <motion.div
                   key={item.step}
