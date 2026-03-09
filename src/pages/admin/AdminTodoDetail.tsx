@@ -232,7 +232,7 @@ const AdminTodoDetail = () => {
         return;
       }
 
-      const contactIds = [...new Set(enrollments.map((e: any) => e.entity_id))];
+      const contactIds = [...new Set(enrollments.map((e: any) => e.entity_id))] as string[];
       const { data: contactData } = await supabase.from("clients").select("id, first_name, last_name, email, phone").in("id", contactIds);
 
       // Create individual todos for each contact
