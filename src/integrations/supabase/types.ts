@@ -1803,6 +1803,7 @@ export type Database = {
       profiles: {
         Row: {
           address: string | null
+          avatar_url: string | null
           company_name: string | null
           company_slogan: string | null
           created_at: string
@@ -1819,6 +1820,7 @@ export type Database = {
         }
         Insert: {
           address?: string | null
+          avatar_url?: string | null
           company_name?: string | null
           company_slogan?: string | null
           created_at?: string
@@ -1835,6 +1837,7 @@ export type Database = {
         }
         Update: {
           address?: string | null
+          avatar_url?: string | null
           company_name?: string | null
           company_slogan?: string | null
           created_at?: string
