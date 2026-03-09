@@ -35,6 +35,7 @@ interface OrgNote {
 
 const SuperAdminPlannerDetail = () => {
   const { orgId } = useParams<{ orgId: string }>();
+  const navigate = useNavigate();
   const { user } = useAuth();
   const [org, setOrg] = useState<any>(null);
   const [owner, setOwner] = useState<any>(null);
