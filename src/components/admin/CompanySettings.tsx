@@ -426,34 +426,7 @@ const CompanySettings = () => {
           </div>
         </div>
 
-        {/* Email BCC Card */}
-        {orgSlug && (
-          <div className="p-6 bg-background border border-border rounded-xl space-y-4">
-            <h3 className="text-sm font-sans font-semibold tracking-widest uppercase text-muted-foreground flex items-center gap-2">
-              <Mail className="w-4 h-4" /> Email BCC Logging
-            </h3>
-            <p className="text-xs text-muted-foreground -mt-2">
-              BCC this address when emailing clients to automatically log the thread to their contact history.
-            </p>
-            <div className="flex items-center gap-2">
-              <code className="flex-1 text-sm font-mono bg-muted/40 border border-border rounded-lg px-3 py-2 text-foreground select-all truncate">
-                log-{orgSlug}@bcc.eventquo.com
-              </code>
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                onClick={() => {
-                  navigator.clipboard.writeText(`log-${orgSlug}@bcc.eventquo.com`);
-                  toast.success("BCC address copied");
-                }}
-                className="gap-1.5"
-              >
-                <Copy className="w-3.5 h-3.5" /> Copy
-              </Button>
-            </div>
-          </div>
-        )}
+
 
         {/* Social Media Card */}
         <div className="p-6 bg-background border border-border rounded-xl space-y-5">
