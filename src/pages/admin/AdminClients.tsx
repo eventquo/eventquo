@@ -109,6 +109,32 @@ const AdminClients = () => {
   const [visibleColumns, setVisibleColumns] = useState<string[]>(DEFAULT_VISIBLE);
   const [groupBy, setGroupBy] = useState<string | null>(null);
   const [sort, setSort] = useState<SortConfig | null>(null);
+  const [columnWidths, setColumnWidths] = useState<ColumnWidths>({});
+  const [activeViewId, setActiveViewId] = useState<string | null>(null);
+
+  // Column resize logic
+  const resizingRef = useRef<{ key: string; startX: number; startWidth: number } | null>(null);
+  const colWidthOf = useCallback((key: string, def: number) => columnWidths[key] ?? def, [columnWidths]);
+
+  const startResize = useCallback((e: React.MouseEvent, key: string, def: number) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const startWidth = colWidthOf(key, def);
+    resizingRef.current = { key, startX: e.clientX, startWidth };
+    const onMove = (ev: MouseEvent) => {
+      if (!resizingRef.current) return;
+      const delta = ev.clientX - resizingRef.current.startX;
+      const newWidth = Math.max(60, resizingRef.current.startWidth + delta);
+      setColumnWidths(prev => ({ ...prev, [resizingRef.current!.key]: newWidth }));
+    };
+    const onUp = () => {
+      resizingRef.current = null;
+      window.removeEventListener("mousemove", onMove);
+      window.removeEventListener("mouseup", onUp);
+    };
+    window.addEventListener("mousemove", onMove);
+    window.addEventListener("mouseup", onUp);
+  }, [colWidthOf]);
 
   const fetchClients = async () => {
     setLoading(true);
