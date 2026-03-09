@@ -45,10 +45,10 @@ Deno.serve(async (req) => {
       }
     }
 
-    // ── PART 2: STEP RUNNER (skip for pure backfill calls) ──
-    if (!backfillFlowId) {
-      await runScheduledSteps(supabase, results);
-    }
+    // ── PART 2: STEP RUNNER ──
+    // For backfill calls, run steps only for the backfilled flow's enrollments
+    // For cron calls, run all due steps
+    await runScheduledSteps(supabase, results, backfillFlowId);
   } catch (e: any) {
     results.errors.push(`Top-level error: ${e.message}`);
   }
@@ -250,10 +250,10 @@ async function checkStopConditions(
 // ───────────────────────────────────────────
 // STEP RUNNER: execute due step runs
 // ───────────────────────────────────────────
-async function runScheduledSteps(supabase: any, results: any) {
+async function runScheduledSteps(supabase: any, results: any, flowIdFilter: string | null = null) {
   const now = new Date().toISOString();
 
-  const { data: dueRuns, error } = await supabase
+  let query = supabase
     .from("flow_step_runs")
     .select(`
       id, enrollment_id, step_id, scheduled_at,
@@ -268,6 +268,12 @@ async function runScheduledSteps(supabase: any, results: any) {
     .lte("scheduled_at", now)
     .eq("flow_enrollments.status", "active")
     .limit(100);
+
+  if (flowIdFilter) {
+    query = query.eq("flow_enrollments.flow_id", flowIdFilter);
+  }
+
+  const { data: dueRuns, error } = await query;
 
   if (error) {
     results.errors.push(`Step runner query error: ${error.message}`);
