@@ -297,8 +297,8 @@ const AdminLayout = () => {
                   collapsed ? "justify-center p-2" : "px-3 py-2.5"
                 )}>
                   <Avatar className="h-8 w-8 shrink-0">
-                    <AvatarFallback className="bg-primary-foreground/15 text-primary-foreground text-xs font-semibold">
-                      {(profileName || profileEmail || "?").charAt(0).toUpperCase()}
+                    <AvatarFallback className="bg-primary-foreground/15 text-primary-foreground text-[11px] font-semibold">
+                      {profileInitials}
                     </AvatarFallback>
                   </Avatar>
                   {!collapsed && (
