@@ -12,7 +12,7 @@ interface AdminPageHeaderProps {
 
 const AdminPageHeader = ({ title, subtitle, children, backTo, backLabel }: AdminPageHeaderProps) => {
   return (
-    <div className="bg-background border-b mb-6 -mx-3 sm:-mx-6 lg:-mx-8 px-3 sm:px-6 lg:px-8 flex flex-col justify-center" style={{ minHeight: 88 }}>
+    <div className="bg-background border-b mb-6 -mx-3 sm:-mx-6 lg:-mx-8 px-3 sm:px-6 lg:px-8 flex flex-col justify-center h-16">
       {backTo && (
         <Link
           to={backTo}
