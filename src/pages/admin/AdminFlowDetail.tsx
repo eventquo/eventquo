@@ -585,8 +585,8 @@ const AdminFlowDetail = () => {
       </div>{/* end main content */}
 
       {/* Right Sidebar — Stats (sticky) */}
-      <div className="w-64 shrink-0 hidden lg:block">
-        <div className="sticky top-6 space-y-3">
+      <div className="w-64 shrink-0 hidden lg:block sticky top-0 self-start">
+        <div className="space-y-3">
           <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground px-1">Flow Stats</p>
 
           <div className="rounded-xl border bg-card p-4 space-y-4">
