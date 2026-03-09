@@ -84,6 +84,10 @@ const AdminFormDetail = () => {
         background_color: data.background_color || null,
         border_radius: data.border_radius ?? null,
         button_style: data.button_style || "filled",
+        input_border_radius: data.input_border_radius ?? null,
+        button_color: data.button_color || null,
+        form_padding: data.form_padding ?? null,
+        label_style: data.label_style || "above",
       } as FormData;
       setForm(fd);
 
