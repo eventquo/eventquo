@@ -46,7 +46,7 @@ const featureRows: FeatureRow[] = [
 
 /* ── Savings stats ── */
 const savingsStats = [
-  { icon: DollarSign, value: "$288+", label: "Saved per year vs. competitors", desc: "Compared to average competitor pricing" },
+  { icon: DollarSign, value: `$${Math.round((competitors.reduce((s, c) => s + c.monthly, 0) / competitors.length - eventQuoPrice) * 12)}+`, label: "Saved per year vs. competitors", desc: "Compared to mid-tier competitor pricing" },
   { icon: Clock, value: "10+ hrs", label: "Saved per week", desc: "Automated invoicing, forms & workflows" },
   { icon: Users, value: "Free", label: "Client portal included", desc: "Most competitors charge extra" },
 ];
