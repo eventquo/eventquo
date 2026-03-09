@@ -10,7 +10,6 @@ import { supabase } from "@/integrations/supabase/client";
 const navItems = [
   { to: "/super-admin", icon: BarChart3, label: "Overview", end: true, color: "bg-blue-500" },
   { to: "/super-admin/planners", icon: UserCheck, label: "Planners", color: "bg-emerald-500" },
-  { to: "/super-admin/leads", icon: Users, label: "Leads", color: "bg-amber-500" },
   { to: "/super-admin/subscriptions", icon: CreditCard, label: "Subscriptions", color: "bg-purple-500" },
   { to: "/super-admin/support", icon: Headphones, label: "Support", color: "bg-rose-500" },
   { to: "/super-admin/memos", icon: Megaphone, label: "Memos", color: "bg-orange-500" },
