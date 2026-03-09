@@ -668,32 +668,34 @@ const AdminFlowDetail = () => {
                               </div>
                             </div>
 
-                            <div className="flex items-end gap-3">
-                              <div className="space-y-1.5">
-                                <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Delay (days)</label>
-                                <Input
-                                  type="number"
-                                  min={0}
-                                  value={step.delay_days}
-                                  onChange={(e) => handleUpdateStep(step.id, { delay_days: parseInt(e.target.value) || 0 })}
-                                  className="h-9 w-24 text-sm"
-                                  placeholder="0 = instant"
-                                />
-                                {step.delay_days === 0 && (
-                                  <p className="text-[10px] text-primary font-medium">⚡ Runs immediately</p>
-                                )}
+                            <div className="space-y-1.5">
+                              <div className="flex items-end gap-3">
+                                <div className="space-y-1.5">
+                                  <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Delay (days)</label>
+                                  <Input
+                                    type="number"
+                                    min={0}
+                                    value={step.delay_days}
+                                    onChange={(e) => handleUpdateStep(step.id, { delay_days: parseInt(e.target.value) || 0 })}
+                                    className="h-9 w-24 text-sm"
+                                    placeholder="0 = instant"
+                                  />
+                                </div>
+                                <div className="space-y-1.5">
+                                  <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                                    {step.delay_days === 0 ? "Run At" : "Send At"}
+                                  </label>
+                                  <Input
+                                    type="time"
+                                    value={step.delay_time}
+                                    onChange={(e) => handleUpdateStep(step.id, { delay_time: e.target.value })}
+                                    className="h-9 w-32 text-sm"
+                                  />
+                                </div>
                               </div>
-                              <div className="space-y-1.5">
-                                <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                                  {step.delay_days === 0 ? "Run At" : "Send At"}
-                                </label>
-                                <Input
-                                  type="time"
-                                  value={step.delay_time}
-                                  onChange={(e) => handleUpdateStep(step.id, { delay_time: e.target.value })}
-                                  className="h-9 w-32 text-sm"
-                                />
-                              </div>
+                              {step.delay_days === 0 && (
+                                <p className="text-[10px] text-primary font-medium">⚡ Runs immediately</p>
+                              )}
                             </div>
 
                             {/* ── EMAIL step ── */}
