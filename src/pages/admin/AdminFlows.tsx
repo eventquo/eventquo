@@ -52,6 +52,8 @@ const AdminFlows = () => {
   const [loading, setLoading] = useState(true);
   const [activeFilter, setActiveFilter] = useState<string | null>(null);
 
+  const [deleteFlowId, setDeleteFlowId] = useState<string | null>(null);
+
   const fetchFlows = async () => {
     const { data, error } = await (supabase.from("flows") as any)
       .select("*")
@@ -62,6 +64,22 @@ const AdminFlows = () => {
   };
 
   useEffect(() => { fetchFlows(); }, []);
+
+  const handleDeleteFlow = async () => {
+    if (!deleteFlowId) return;
+    // Delete related data first, then the flow
+    await (supabase.from("flow_step_runs") as any)
+      .delete()
+      .in("enrollment_id",
+        (await (supabase.from("flow_enrollments") as any).select("id").eq("flow_id", deleteFlowId)).data?.map((e: any) => e.id) || []
+      );
+    await (supabase.from("flow_enrollments") as any).delete().eq("flow_id", deleteFlowId);
+    await (supabase.from("flow_steps") as any).delete().eq("flow_id", deleteFlowId);
+    const { error } = await (supabase.from("flows") as any).delete().eq("id", deleteFlowId);
+    if (error) { toast.error("Failed to delete flow"); }
+    else { toast.success("Flow deleted"); fetchFlows(); }
+    setDeleteFlowId(null);
+  };
 
   const handleCreateFlow = async () => {
     const { data: roleData } = await supabase
