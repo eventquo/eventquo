@@ -161,19 +161,31 @@ const TableViewSettings = ({
     const { data: roleData } = await supabase.from("user_roles").select("org_id").eq("user_id", userId!).limit(1);
     if (roleData && roleData.length > 0) orgId = roleData[0].org_id;
 
-    const { error } = await (supabase.from("saved_filters" as any) as any).insert({
+    const { data, error } = await (supabase.from("saved_filters" as any) as any).insert({
       name: saveName.trim(),
       section: `${section}_view`,
-      filters: { visibleColumns, groupBy, sort },
+      filters: { visibleColumns, groupBy, sort, columnWidths },
       org_id: orgId,
       created_by: userId,
       is_default: false,
-    });
+    }).select("id").single();
     setSaving(false);
     if (error) { toast.error("Failed to save view"); return; }
     toast.success("View saved");
     setSaveName("");
     setShowSave(false);
+    await reloadViews();
+    if (onActiveViewIdChange && data?.id) onActiveViewIdChange(data.id);
+  };
+
+  const handleUpdateView = async (viewId: string) => {
+    setSaving(true);
+    const { error } = await (supabase.from("saved_filters" as any) as any)
+      .update({ filters: { visibleColumns, groupBy, sort, columnWidths } })
+      .eq("id", viewId);
+    setSaving(false);
+    if (error) { toast.error("Failed to update view"); return; }
+    toast.success("View updated");
     await reloadViews();
   };
 
