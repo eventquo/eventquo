@@ -17,7 +17,7 @@ const Contact = () => {
 
       <Navbar />
 
-      <main className="pt-28">
+      <main className="pt-28 bg-cream">
         <ContactForm />
       </main>
 
