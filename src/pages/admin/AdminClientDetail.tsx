@@ -656,6 +656,77 @@ const AdminClientDetail = () => {
             </div>
           )}
 
+          {/* Task Flows Section */}
+          {isVisible("task_flows") && clientId && (
+            <div className="rounded-xl border bg-card p-5 space-y-4">
+              <div className="flex items-center gap-3">
+                <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center">
+                  <Zap className="w-4 h-4 text-primary" />
+                </div>
+                <div>
+                  <p className="text-sm font-medium">Task Flows</p>
+                  <p className="text-xs text-muted-foreground">Automations this contact is enrolled in</p>
+                </div>
+              </div>
+
+              {flowEnrollments.length === 0 ? (
+                <p className="text-xs text-muted-foreground italic">Not enrolled in any flows.</p>
+              ) : (
+                <div className="space-y-2">
+                  {flowEnrollments.map((enrollment) => (
+                    <div key={enrollment.id} className="flex items-center justify-between rounded-lg border bg-muted/30 px-3 py-2.5">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <Zap className="w-3.5 h-3.5 text-primary shrink-0" />
+                        <Link
+                          to={`/admin/flows/${enrollment.flow_id}`}
+                          className="text-sm font-medium text-foreground hover:underline truncate"
+                        >
+                          {enrollment.flow_name}
+                        </Link>
+                        <Badge variant={enrollment.status === "active" ? "default" : "secondary"} className="text-[10px] shrink-0">
+                          {enrollment.status}
+                        </Badge>
+                      </div>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-7 w-7 p-0 text-muted-foreground hover:text-destructive shrink-0"
+                        disabled={removingEnrollment === enrollment.id}
+                        onClick={async () => {
+                          setRemovingEnrollment(enrollment.id);
+                          // Delete pending step runs first
+                          await supabase
+                            .from("flow_step_runs")
+                            .delete()
+                            .eq("enrollment_id", enrollment.id)
+                            .eq("status", "scheduled");
+                          // Update enrollment to exited
+                          const { error } = await supabase
+                            .from("flow_enrollments")
+                            .update({ status: "exited" as any, exit_reason: "manually_removed" })
+                            .eq("id", enrollment.id);
+                          setRemovingEnrollment(null);
+                          if (error) {
+                            toast.error("Failed to remove from flow");
+                          } else {
+                            toast.success("Removed from flow");
+                            fetchData();
+                          }
+                        }}
+                      >
+                        {removingEnrollment === enrollment.id ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        ) : (
+                          <XCircle className="w-3.5 h-3.5" />
+                        )}
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
           {/* Portal Access */}
           {isVisible("portal_access") && (
           <div className="rounded-xl border bg-card p-5 space-y-4">
