@@ -2,14 +2,13 @@ import FullPageLoader from "@/components/FullPageLoader";
 import { Link, Outlet, useLocation, Navigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import {
-  Users, BarChart3, CreditCard, LogOut, Menu, Zap, UserCheck, TrendingUp, Headphones, Megaphone, FlaskConical, ShieldCheck, Bug,
+  Users, BarChart3, CreditCard, LogOut, Menu, Zap, TrendingUp, Headphones, Megaphone, FlaskConical, ShieldCheck, Bug,
 } from "lucide-react";
 import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 
 const navItems = [
   { to: "/super-admin", icon: BarChart3, label: "Overview", end: true, color: "bg-blue-500" },
-  { to: "/super-admin/planners", icon: UserCheck, label: "Planners", color: "bg-emerald-500" },
   { to: "/super-admin/subscriptions", icon: CreditCard, label: "Subscriptions", color: "bg-purple-500" },
   { to: "/super-admin/support", icon: Headphones, label: "Support", color: "bg-rose-500" },
   { to: "/super-admin/memos", icon: Megaphone, label: "Memos", color: "bg-orange-500" },

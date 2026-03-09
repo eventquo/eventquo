@@ -124,8 +124,8 @@ const SuperAdminPlannerDetail = () => {
 
   return (
     <div>
-      <Link to="/super-admin/planners" className="text-[hsl(210,100%,55%)] text-sm flex items-center gap-1 mb-6 hover:text-[hsl(210,100%,70%)]">
-        <ArrowLeft className="w-4 h-4" /> Back to Planners
+      <Link to="/super-admin/subscriptions" className="text-[hsl(210,100%,55%)] text-sm flex items-center gap-1 mb-6 hover:text-[hsl(210,100%,70%)]">
+        <ArrowLeft className="w-4 h-4" /> Back to Subscriptions
       </Link>
 
       <div className="flex items-start justify-between mb-8">

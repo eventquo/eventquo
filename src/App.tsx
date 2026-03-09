@@ -44,7 +44,6 @@ import AdminFlows from "./pages/admin/AdminFlows";
 import AdminFlowDetail from "./pages/admin/AdminFlowDetail";
 import SuperAdminLayout from "./components/super-admin/SuperAdminLayout";
 import SuperAdminOverview from "./pages/super-admin/SuperAdminOverview";
-import SuperAdminPlanners from "./pages/super-admin/SuperAdminPlanners";
 import SuperAdminPlannerDetail from "./pages/super-admin/SuperAdminPlannerDetail";
 import SuperAdminLeads from "./pages/super-admin/SuperAdminLeads";
 import SuperAdminSubscriptions from "./pages/super-admin/SuperAdminSubscriptions";
@@ -172,10 +171,8 @@ const App = () => (
               {/* Super Admin Platform */}
               <Route path="/super-admin" element={<SuperAdminLayout />}>
                 <Route index element={<SuperAdminOverview />} />
-                <Route path="planners" element={<SuperAdminPlanners />} />
-                <Route path="planners/:orgId" element={<SuperAdminPlannerDetail />} />
-                
                 <Route path="subscriptions" element={<SuperAdminSubscriptions />} />
+                <Route path="subscriptions/:orgId" element={<SuperAdminPlannerDetail />} />
                 <Route path="support" element={<SuperAdminSupport />} />
                 <Route path="memos" element={<SuperAdminMemos />} />
                 <Route path="beta-testers" element={<SuperAdminBetaTesters />} />
