@@ -613,7 +613,7 @@ const AdminFlowDetail = () => {
                             </div>
                             <p className="text-xs text-muted-foreground mt-0.5">
                               {step.delay_days === 0
-                                ? `Immediately at ${step.delay_time?.slice(0, 5) || "09:00"}`
+                                ? "Immediately"
                                 : `After ${step.delay_days} day${step.delay_days !== 1 ? "s" : ""} at ${step.delay_time?.slice(0, 5) || "09:00"}`}
                             </p>
                             {/* Step run counts */}
@@ -704,17 +704,17 @@ const AdminFlowDetail = () => {
                                     placeholder="0 = instant"
                                   />
                                 </div>
-                                <div className="space-y-1.5">
-                                  <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                                    {step.delay_days === 0 ? "Run At" : "Send At"}
-                                  </label>
-                                  <Input
-                                    type="time"
-                                    value={step.delay_time}
-                                    onChange={(e) => handleUpdateStep(step.id, { delay_time: e.target.value })}
-                                    className="h-9 w-32 text-sm"
-                                  />
-                                </div>
+                                {step.delay_days > 0 && (
+                                  <div className="space-y-1.5">
+                                    <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Send At</label>
+                                    <Input
+                                      type="time"
+                                      value={step.delay_time}
+                                      onChange={(e) => handleUpdateStep(step.id, { delay_time: e.target.value })}
+                                      className="h-9 w-32 text-sm"
+                                    />
+                                  </div>
+                                )}
                               </div>
                               {step.delay_days === 0 && (
                                 <p className="text-[10px] text-primary font-medium">⚡ Runs immediately</p>
