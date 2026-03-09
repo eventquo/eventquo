@@ -131,7 +131,7 @@ const SuperAdminPlannerDetail = () => {
     try {
       const { data: { session: currentSession } } = await supabase.auth.getSession();
       if (currentSession) {
-        sessionStorage.setItem("superadmin_return_session", JSON.stringify({ access_token: currentSession.access_token }));
+        sessionStorage.setItem("superadmin_return_session", JSON.stringify({ access_token: currentSession.access_token, refresh_token: currentSession.refresh_token }));
       }
       const { data, error } = await supabase.functions.invoke("impersonate-user", {
         body: { target_user_id: org.owner_id },

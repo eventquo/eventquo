@@ -21,14 +21,13 @@ const ImpersonationBanner = () => {
     }
 
     try {
-      const { access_token } = JSON.parse(stored);
+      const { access_token, refresh_token } = JSON.parse(stored);
       sessionStorage.removeItem("impersonating_as");
       sessionStorage.removeItem("superadmin_return_session");
 
-      // Try to restore with the short-lived access_token only
       const { error } = await supabase.auth.setSession({
         access_token,
-        refresh_token: "", // not stored for security
+        refresh_token: refresh_token || "",
       });
 
       if (error) {
