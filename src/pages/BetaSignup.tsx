@@ -37,6 +37,7 @@ const BetaSignup = () => {
   const [spotsLeft, setSpotsLeft] = useState<number | null>(null);
   const [soldOut, setSoldOut] = useState(false);
   const [displayMax, setDisplayMax] = useState<number>(25);
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
 
   useEffect(() => {
     const fetchSpots = async () => {
