@@ -565,7 +565,7 @@ const AdminFlowDetail = () => {
                               <Badge variant="outline" className="text-xs shrink-0">
                                 {ACTION_LABELS[step.action_type as keyof typeof ACTION_LABELS] ?? step.action_type}
                               </Badge>
-                              {step.action_type === "create_todo" && !step.is_batch && (
+                              {step.action_type === "todo" && !step.is_batch && (
                                 <Badge variant="secondary" className="text-xs shrink-0 gap-1 bg-orange-500/10 text-orange-600 border-orange-200">
                                   <Layers className="w-2.5 h-2.5" /> Exploded
                                 </Badge>
