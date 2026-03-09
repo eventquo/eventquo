@@ -236,6 +236,7 @@ const AdminForms = () => {
         </div>
       )}
     </div>
+    </UpgradeGate>
   );
 };
 
