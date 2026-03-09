@@ -274,9 +274,12 @@ const AdminClientDetail = () => {
       toast.success("Contact updated");
       setShowEdit(false);
       fetchData();
-      // Trigger flow processing if client_type changed
+      // Trigger flow processing if client_type changed (org-scoped)
       if (editForm.client_type !== client?.client_type) {
-        supabase.functions.invoke("process-flows").catch(() => {});
+        const { data: orgId } = await supabase.rpc("get_user_org_id");
+        if (orgId) {
+          supabase.functions.invoke("process-flows", { body: { org_id: orgId } }).catch(() => {});
+        }
       }
     }
   };
