@@ -331,8 +331,8 @@ const AdminTodos = () => {
                 <div className="border border-border rounded-lg bg-background overflow-hidden">
                   <table className="w-full text-sm">
                     <thead>
-                      <tr className="border-b border-border bg-muted/30">
-                        <th className="w-12 px-3 py-2.5 text-left">
+                      <tr className="border-b border-border bg-muted">
+                        <th className="px-3 py-3" style={{ width: 52, minWidth: 52 }}>
                           <button
                             onClick={() => {
                               setSelectedIds(prev => {
@@ -342,14 +342,15 @@ const AdminTodos = () => {
                                 return next;
                               });
                             }}
+                            title={allGroupSelected ? "Deselect all" : "Select all"}
                             className={cn(
-                              "w-7 h-7 rounded-full border-2 flex items-center justify-center transition-all",
+                              "w-6 h-6 rounded-full flex items-center justify-center transition-all ml-1",
                               allGroupSelected
-                                ? "bg-primary border-primary text-primary-foreground"
-                                : "border-border hover:border-primary/60"
+                                ? "bg-primary text-primary-foreground"
+                                : "border-2 border-muted-foreground/30 text-muted-foreground hover:border-primary/50 hover:text-primary"
                             )}
                           >
-                            {allGroupSelected && <Check className="w-3.5 h-3.5" />}
+                            <Check className="w-3 h-3" />
                           </button>
                         </th>
                         <th className="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-widest text-muted-foreground">Task</th>
