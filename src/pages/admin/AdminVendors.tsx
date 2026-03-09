@@ -4,7 +4,7 @@ import { formatPhone } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Link } from "react-router-dom";
-import { Plus, Search, Trash2, Star, Upload, MapPin, HandHeart, Filter, AlertTriangle } from "lucide-react";
+import { Plus, Search, Trash2, Star, Upload, MapPin, HandHeart, Filter, AlertTriangle, Users, Building2 } from "lucide-react";
 import { usePlanLimits } from "@/hooks/usePlanLimits";
 import { ResponsiveDialog as Dialog, ResponsiveDialogContent as DialogContent, ResponsiveDialogHeader as DialogHeader, ResponsiveDialogTitle as DialogTitle } from "@/components/ui/responsive-dialog";
 import { toast } from "sonner";
@@ -170,21 +170,37 @@ const AdminVendors = () => {
 
   return (
     <div>
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
         <h1 className="text-2xl font-serif font-medium text-foreground">Vendors</h1>
         <div className="flex gap-2">
-          <Button onClick={() => setShowFilters(true)} size="sm" variant="outline" className="gap-2 relative">
+          <Button 
+            onClick={() => setShowFilters(true)} 
+            size="sm" 
+            variant="ghost" 
+            className="gap-2 relative text-muted-foreground hover:text-foreground hover:bg-muted/50"
+          >
             <Filter className="w-4 h-4" /> Filters
             {activeFilterCount > 0 && (
-              <span className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-accent text-accent-foreground text-[10px] font-bold flex items-center justify-center">
+              <span className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-gradient-to-br from-violet-500 to-purple-600 text-white text-[10px] font-bold flex items-center justify-center shadow-sm">
                 {activeFilterCount}
               </span>
             )}
           </Button>
-          <Button onClick={() => setShowImport(true)} size="sm" variant="outline" className="hidden sm:inline-flex gap-2" disabled={!canAddContact}>
-            <Upload className="w-4 h-4" /> Import CSV
+          <Button 
+            onClick={() => setShowImport(true)} 
+            size="sm" 
+            variant="ghost" 
+            className="hidden sm:inline-flex gap-2 text-muted-foreground hover:text-foreground hover:bg-muted/50" 
+            disabled={!canAddContact}
+          >
+            <Upload className="w-4 h-4" /> Import
           </Button>
-          <Button onClick={() => { resetForm(); setShowAdd(true); }} size="sm" className="gap-2" disabled={!canAddContact}>
+          <Button 
+            onClick={() => { resetForm(); setShowAdd(true); }} 
+            size="sm" 
+            className="gap-2 bg-gradient-to-r from-primary to-primary/80 hover:from-primary/90 hover:to-primary/70 shadow-md hover:shadow-lg transition-all" 
+            disabled={!canAddContact}
+          >
             <Plus className="w-4 h-4" /> {!canAddContact ? `Limit Reached` : "Add Vendor"}
           </Button>
         </div>
@@ -193,15 +209,37 @@ const AdminVendors = () => {
       {/* Stat cards */}
       <div className="grid grid-cols-3 gap-4 mb-6">
         {[
-          { label: "Total Vendors", value: vendors.length },
-          { label: "Services", value: vendors.filter(v => v.vendor_type === "service").length },
-          { label: "Locations", value: vendors.filter(v => v.vendor_type === "location").length },
-        ].map((stat) => (
-          <div key={stat.label} className="rounded-xl border border-border bg-card p-4">
-            <p className="text-2xl font-serif font-bold text-foreground">{stat.value}</p>
-            <p className="text-xs text-muted-foreground">{stat.label}</p>
-          </div>
-        ))}
+          { label: "Total Vendors", value: vendors.length, icon: Users, gradient: "from-blue-500 to-blue-600", filterKey: null, filterVal: null },
+          { label: "Services", value: vendors.filter(v => v.vendor_type === "service").length, icon: HandHeart, gradient: "from-emerald-500 to-teal-600", filterKey: "vendor_type", filterVal: "service" },
+          { label: "Locations", value: vendors.filter(v => v.vendor_type === "location").length, icon: Building2, gradient: "from-orange-500 to-rose-500", filterKey: "vendor_type", filterVal: "location" },
+        ].map((stat) => {
+          const isActive = stat.filterKey
+            ? filters[stat.filterKey] === stat.filterVal
+            : !filters.vendor_type;
+          return (
+            <button
+              key={stat.label}
+              onClick={() => {
+                if (stat.filterKey) {
+                  if (filters[stat.filterKey] === stat.filterVal) {
+                    const next = { ...filters };
+                    delete next[stat.filterKey];
+                    setFilters(next);
+                  } else {
+                    setFilters({ ...filters, [stat.filterKey]: stat.filterVal });
+                  }
+                } else {
+                  setFilters({});
+                }
+              }}
+              className={`rounded-xl bg-gradient-to-br ${stat.gradient} p-4 relative overflow-hidden shadow-lg text-left transition-all hover:scale-[1.02] hover:shadow-xl ${isActive ? "ring-2 ring-white/60 ring-offset-2 ring-offset-background" : ""}`}
+            >
+              <stat.icon className="absolute top-3 right-3 w-8 h-8 text-white/20" strokeWidth={1.5} />
+              <p className="text-3xl font-bold text-white">{stat.value}</p>
+              <p className="text-xs text-white/80 font-medium mt-0.5">{stat.label}</p>
+            </button>
+          );
+        })}
       </div>
 
       <div className="flex flex-col sm:flex-row gap-3 mb-4">
@@ -238,7 +276,7 @@ const AdminVendors = () => {
       {loading ? <p className="text-muted-foreground text-sm">Loading…</p> : filtered.length === 0 ? (
         <p className="text-muted-foreground text-sm">No vendors found.</p>
       ) : (
-        <div className="bg-background border border-border rounded-sm overflow-hidden">
+        <div className="bg-background border border-border rounded-xl overflow-hidden">
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-border bg-muted">
