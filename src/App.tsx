@@ -7,6 +7,7 @@ import { HelmetProvider } from "react-helmet-async";
 import { AuthProvider } from "@/hooks/useAuth";
 import Index from "./pages/Index";
 import About from "./pages/About";
+import Pricing from "./pages/Pricing";
 
 import Contact from "./pages/Contact";
 import Auth from "./pages/Auth";
@@ -75,7 +76,7 @@ const queryClient = new QueryClient();
 
 const PageTracker = () => { usePageTracker(); return null; };
 
-const PUBLIC_PATHS = ["/", "/about", "/contact", "/auth", "/beta", "/known-issues"];
+const PUBLIC_PATHS = ["/", "/about", "/contact", "/auth", "/beta", "/known-issues", "/pricing"];
 
 const PublicChatWidget = () => {
   const location = useLocation();
@@ -99,6 +100,7 @@ const App = () => (
               {/* Public pages */}
               <Route path="/" element={<Index />} />
               <Route path="/about" element={<About />} />
+              <Route path="/pricing" element={<Pricing />} />
               
               <Route path="/contact" element={<Contact />} />
               <Route path="/auth" element={<Auth />} />
