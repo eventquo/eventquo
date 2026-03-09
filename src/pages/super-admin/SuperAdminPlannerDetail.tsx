@@ -79,7 +79,7 @@ const SuperAdminPlannerDetail = () => {
         trips: tripsRes.count || 0,
         vendors: vendorsRes.count || 0,
       });
-      setNotes((notesRes.data as OrgNote[]) || []);
+      setNotes((notesRes.data as unknown as OrgNote[]) || []);
     }
     setLoading(false);
   };
