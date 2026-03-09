@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Columns3, Group, BookmarkPlus, Bookmark, Trash2, Star, ArrowUpDown, ArrowUp, ArrowDown } from "lucide-react";
+import { Columns3, Group, BookmarkPlus, Bookmark, Trash2, Star, ArrowUpDown, ArrowUp, ArrowDown, Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -24,6 +24,10 @@ export interface SortConfig {
   direction: "asc" | "desc";
 }
 
+export interface ColumnWidths {
+  [key: string]: number;
+}
+
 export interface SavedView {
   id: string;
   name: string;
@@ -32,6 +36,7 @@ export interface SavedView {
     visibleColumns: string[];
     groupBy: string | null;
     sort?: SortConfig | null;
+    columnWidths?: ColumnWidths;
   };
 }
 
@@ -44,8 +49,12 @@ interface TableViewSettingsProps {
   onGroupByChange: (key: string | null) => void;
   sort?: SortConfig | null;
   onSortChange?: (sort: SortConfig | null) => void;
+  columnWidths?: ColumnWidths;
+  onColumnWidthsChange?: (widths: ColumnWidths) => void;
   section: string;
   dark?: boolean;
+  activeViewId?: string | null;
+  onActiveViewIdChange?: (id: string | null) => void;
 }
 
 const fetchViews = async (section: string): Promise<SavedView[]> => {
@@ -58,7 +67,7 @@ const fetchViews = async (section: string): Promise<SavedView[]> => {
     id: d.id,
     name: d.name,
     is_default: d.is_default ?? false,
-    config: d.filters || { visibleColumns: [], groupBy: null, sort: null },
+    config: d.filters || { visibleColumns: [], groupBy: null, sort: null, columnWidths: {} },
   }));
 };
 
@@ -68,6 +77,8 @@ export const applyDefaultView = async (
   onVisibleColumnsChange: (cols: string[]) => void,
   onGroupByChange: (key: string | null) => void,
   onSortChange?: (sort: SortConfig | null) => void,
+  onColumnWidthsChange?: (widths: ColumnWidths) => void,
+  onActiveViewIdChange?: (id: string | null) => void,
 ) => {
   const views = await fetchViews(section);
   const def = views.find(v => v.is_default);
@@ -75,6 +86,8 @@ export const applyDefaultView = async (
     if (def.config.visibleColumns?.length > 0) onVisibleColumnsChange(def.config.visibleColumns);
     onGroupByChange(def.config.groupBy ?? null);
     if (onSortChange) onSortChange(def.config.sort ?? null);
+    if (onColumnWidthsChange && def.config.columnWidths) onColumnWidthsChange(def.config.columnWidths);
+    if (onActiveViewIdChange) onActiveViewIdChange(def.id);
   }
 };
 
