@@ -13,7 +13,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import TrialBanner from "@/components/admin/TrialBanner";
 import BugReportButton from "@/components/admin/BugReportButton";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
@@ -43,6 +43,7 @@ const AdminLayout = () => {
   const [unreadMessagesCount, setUnreadMessagesCount] = useState(0);
   const [unreadSupportCount, setUnreadSupportCount] = useState(0);
   const [profileName, setProfileName] = useState<string | null>(null);
+  const [profileInitials, setProfileInitials] = useState("?");
   const [profileEmail, setProfileEmail] = useState<string | null>(null);
   const [orgLogoUrl, setOrgLogoUrl] = useState<string | null>(null);
   const bugReportTrigger = useRef<(() => void) | null>(null);
@@ -59,10 +60,16 @@ const AdminLayout = () => {
     if (!user) return;
     supabase.from("profiles").select("full_name, first_name, last_name, email").eq("id", user.id).single().then(({ data }) => {
       if (data) {
-        setProfileName(data.full_name || [data.first_name, data.last_name].filter(Boolean).join(" ") || null);
+        const fn = data.first_name || "";
+        const ln = data.last_name || "";
+        setProfileName(data.full_name || [fn, ln].filter(Boolean).join(" ") || null);
         setProfileEmail(data.email || user.email || null);
+        // Build two-letter initials from first + last name
+        const initials = [fn.charAt(0), ln.charAt(0)].filter(Boolean).join("").toUpperCase();
+        setProfileInitials(initials || (data.full_name?.charAt(0) || data.email?.charAt(0) || "?").toUpperCase());
       } else {
         setProfileEmail(user.email || null);
+        setProfileInitials((user.email?.charAt(0) || "?").toUpperCase());
       }
     });
     const fetchOrgLogo = async () => {
@@ -290,8 +297,8 @@ const AdminLayout = () => {
                   collapsed ? "justify-center p-2" : "px-3 py-2.5"
                 )}>
                   <Avatar className="h-8 w-8 shrink-0">
-                    <AvatarFallback className="bg-primary-foreground/15 text-primary-foreground text-xs font-semibold">
-                      {(profileName || profileEmail || "?").charAt(0).toUpperCase()}
+                    <AvatarFallback className="bg-primary-foreground/15 text-primary-foreground text-[11px] font-semibold">
+                      {profileInitials}
                     </AvatarFallback>
                   </Avatar>
                   {!collapsed && (
