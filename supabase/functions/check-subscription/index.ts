@@ -75,6 +75,7 @@ serve(async (req) => {
           business: "prod_U3cxpmqZQKycRf",
           package_three: "prod_U3cxpmqZQKycRf",
           beta_tester: "prod_U3cxpmqZQKycRf",
+          complimentary: "prod_U3cxpmqZQKycRf",
         };
         return new Response(JSON.stringify({
           subscribed: true,
