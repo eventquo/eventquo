@@ -173,7 +173,7 @@ const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMa
   };
 
   const handleImport = async () => {
-    const requiredFieldsList = fieldMappings.filter((f) => requiredFields[f.dbColumn]);
+    const requiredFieldsList = fieldMappings.filter((f) => f.required);
     for (const rf of requiredFieldsList) {
       if (!mappings[rf.dbColumn] && !useStatic[rf.dbColumn]) {
         toast.error(`"${rf.label}" is marked as required — please map it to a column or type a value`);
