@@ -442,22 +442,69 @@ const AdminTodoDetail = () => {
               <div className="pt-3 border-t border-border space-y-2">
                 <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Quick Action</p>
                 {todo.action_type === "email" && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="gap-2"
-                    onClick={async () => {
-                      await copyAndOpenMailto({
-                        to: todo.action_recipient || undefined,
-                        subject: todo.action_subject || "",
-                        htmlBody: todo.action_body || "",
-                      });
-                      toast.success("Email content copied — paste into your email client");
-                    }}
-                  >
-                    <Mail className="w-4 h-4" />
-                    Compose Email
-                  </Button>
+                  <>
+                    {/* Single compose for individual todos */}
+                    {(!todo.batch_count || todo.batch_count <= 1) && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="gap-2"
+                        onClick={async () => {
+                          await copyAndOpenMailto({
+                            to: todo.action_recipient || undefined,
+                            subject: todo.action_subject || "",
+                            htmlBody: todo.action_body || "",
+                          });
+                          toast.success("Email content copied — paste into your email client");
+                        }}
+                      >
+                        <Mail className="w-4 h-4" />
+                        Compose Email
+                      </Button>
+                    )}
+                    {/* Group email for batch todos */}
+                    {todo.batch_count && todo.batch_count > 1 && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="gap-2"
+                        onClick={async () => {
+                          try {
+                            // Fetch all enrolled contacts' emails via step runs
+                            const { data: stepRuns } = await (supabase.from("flow_step_runs" as any).select("enrollment_id").eq("created_todo_id", todo.id) as any);
+                            if (!stepRuns || stepRuns.length === 0) {
+                              toast.error("No linked contacts found");
+                              return;
+                            }
+                            const enrollmentIds = stepRuns.map((r: any) => r.enrollment_id);
+                            const { data: enrollments } = await (supabase.from("flow_enrollments" as any).select("entity_id").in("id", enrollmentIds) as any);
+                            if (!enrollments || enrollments.length === 0) {
+                              toast.error("No linked contacts found");
+                              return;
+                            }
+                            const contactIds = [...new Set(enrollments.map((e: any) => e.entity_id))] as string[];
+                            const { data: contacts } = await supabase.from("clients").select("email").in("id", contactIds);
+                            const emails = (contacts || []).map((c: any) => c.email).filter(Boolean);
+                            if (emails.length === 0) {
+                              toast.error("No email addresses found for linked contacts");
+                              return;
+                            }
+                            await copyAndOpenMailto({
+                              bcc: emails,
+                              subject: todo.action_subject || "",
+                              htmlBody: todo.action_body || "",
+                            });
+                            toast.success(`Email content copied — ${emails.length} recipients in BCC`);
+                          } catch (e: any) {
+                            toast.error("Failed to load contacts: " + e.message);
+                          }
+                        }}
+                      >
+                        <Mail className="w-4 h-4" />
+                        Group Email ({todo.batch_count} contacts)
+                      </Button>
+                    )}
+                  </>
                 )}
                 {todo.action_type === "sms" && (
                   <Button
