@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Columns3, Group, BookmarkPlus, Bookmark, Trash2, Star, ArrowUpDown, ArrowUp, ArrowDown } from "lucide-react";
+import { Columns3, Group, BookmarkPlus, Bookmark, Trash2, Star, ArrowUpDown, ArrowUp, ArrowDown, Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -24,6 +24,10 @@ export interface SortConfig {
   direction: "asc" | "desc";
 }
 
+export interface ColumnWidths {
+  [key: string]: number;
+}
+
 export interface SavedView {
   id: string;
   name: string;
@@ -32,6 +36,7 @@ export interface SavedView {
     visibleColumns: string[];
     groupBy: string | null;
     sort?: SortConfig | null;
+    columnWidths?: ColumnWidths;
   };
 }
 
@@ -44,8 +49,12 @@ interface TableViewSettingsProps {
   onGroupByChange: (key: string | null) => void;
   sort?: SortConfig | null;
   onSortChange?: (sort: SortConfig | null) => void;
+  columnWidths?: ColumnWidths;
+  onColumnWidthsChange?: (widths: ColumnWidths) => void;
   section: string;
   dark?: boolean;
+  activeViewId?: string | null;
+  onActiveViewIdChange?: (id: string | null) => void;
 }
 
 const fetchViews = async (section: string): Promise<SavedView[]> => {
@@ -58,7 +67,7 @@ const fetchViews = async (section: string): Promise<SavedView[]> => {
     id: d.id,
     name: d.name,
     is_default: d.is_default ?? false,
-    config: d.filters || { visibleColumns: [], groupBy: null, sort: null },
+    config: d.filters || { visibleColumns: [], groupBy: null, sort: null, columnWidths: {} },
   }));
 };
 
@@ -68,6 +77,8 @@ export const applyDefaultView = async (
   onVisibleColumnsChange: (cols: string[]) => void,
   onGroupByChange: (key: string | null) => void,
   onSortChange?: (sort: SortConfig | null) => void,
+  onColumnWidthsChange?: (widths: ColumnWidths) => void,
+  onActiveViewIdChange?: (id: string | null) => void,
 ) => {
   const views = await fetchViews(section);
   const def = views.find(v => v.is_default);
@@ -75,6 +86,8 @@ export const applyDefaultView = async (
     if (def.config.visibleColumns?.length > 0) onVisibleColumnsChange(def.config.visibleColumns);
     onGroupByChange(def.config.groupBy ?? null);
     if (onSortChange) onSortChange(def.config.sort ?? null);
+    if (onColumnWidthsChange && def.config.columnWidths) onColumnWidthsChange(def.config.columnWidths);
+    if (onActiveViewIdChange) onActiveViewIdChange(def.id);
   }
 };
 
@@ -87,8 +100,12 @@ const TableViewSettings = ({
   onGroupByChange,
   sort,
   onSortChange,
+  columnWidths,
+  onColumnWidthsChange,
   section,
   dark = false,
+  activeViewId,
+  onActiveViewIdChange,
 }: TableViewSettingsProps) => {
   const [savedViews, setSavedViews] = useState<SavedView[]>([]);
   const [saveName, setSaveName] = useState("");
@@ -109,6 +126,8 @@ const TableViewSettings = ({
   useEffect(() => {
     reloadViews();
   }, [section]);
+
+  const activeView = activeViewId ? savedViews.find(v => v.id === activeViewId) : null;
 
   const toggleColumn = (key: string) => {
     if (visibleColumns.includes(key)) {
@@ -142,19 +161,31 @@ const TableViewSettings = ({
     const { data: roleData } = await supabase.from("user_roles").select("org_id").eq("user_id", userId!).limit(1);
     if (roleData && roleData.length > 0) orgId = roleData[0].org_id;
 
-    const { error } = await (supabase.from("saved_filters" as any) as any).insert({
+    const { data, error } = await (supabase.from("saved_filters" as any) as any).insert({
       name: saveName.trim(),
       section: `${section}_view`,
-      filters: { visibleColumns, groupBy, sort },
+      filters: { visibleColumns, groupBy, sort, columnWidths },
       org_id: orgId,
       created_by: userId,
       is_default: false,
-    });
+    }).select("id").single();
     setSaving(false);
     if (error) { toast.error("Failed to save view"); return; }
     toast.success("View saved");
     setSaveName("");
     setShowSave(false);
+    await reloadViews();
+    if (onActiveViewIdChange && data?.id) onActiveViewIdChange(data.id);
+  };
+
+  const handleUpdateView = async (viewId: string) => {
+    setSaving(true);
+    const { error } = await (supabase.from("saved_filters" as any) as any)
+      .update({ filters: { visibleColumns, groupBy, sort, columnWidths } })
+      .eq("id", viewId);
+    setSaving(false);
+    if (error) { toast.error("Failed to update view"); return; }
+    toast.success("View updated");
     await reloadViews();
   };
 
@@ -165,6 +196,12 @@ const TableViewSettings = ({
     onGroupByChange(view.config.groupBy || null);
     if (onSortChange) {
       onSortChange(view.config.sort || null);
+    }
+    if (onColumnWidthsChange && view.config.columnWidths) {
+      onColumnWidthsChange(view.config.columnWidths);
+    }
+    if (onActiveViewIdChange) {
+      onActiveViewIdChange(view.id);
     }
     toast.success(`Loaded view: ${view.name}`);
   };
@@ -320,11 +357,21 @@ const TableViewSettings = ({
                 <div key={view.id} className="flex items-center gap-1 group">
                   <button
                     onClick={() => loadView(view)}
-                    className={`flex-1 text-left px-2 py-1.5 rounded text-sm transition-colors truncate ${view.is_default ? "font-medium text-accent" : `${text} hover:bg-muted/50`}`}
+                    className={`flex-1 text-left px-2 py-1.5 rounded text-sm transition-colors truncate ${activeViewId === view.id ? "bg-primary/10 font-medium text-primary" : view.is_default ? "font-medium text-accent" : `${text} hover:bg-muted/50`}`}
                   >
                     {view.name}
                     {view.is_default && <span className="ml-1.5 text-[10px] font-sans font-semibold tracking-widest uppercase text-accent/70">default</span>}
                   </button>
+                  {/* Update view */}
+                  {activeViewId === view.id && (
+                    <button
+                      onClick={(e) => { e.stopPropagation(); handleUpdateView(view.id); }}
+                      title="Update view with current settings"
+                      className="p-1 text-primary hover:text-primary/80 transition-all"
+                    >
+                      <Save className="w-3 h-3" />
+                    </button>
+                  )}
                   {/* Set default star */}
                   <button
                     onClick={(e) => setDefaultView(view, e)}

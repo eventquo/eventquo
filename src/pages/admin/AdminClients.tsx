@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState, useMemo, useRef, useCallback } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { formatPhone } from "@/lib/utils";
@@ -13,7 +13,7 @@ import AddClientDialog from "@/components/admin/AddClientDialog";
 import CsvImportDialog from "@/components/admin/CsvImportDialog";
 import FilterSidebar, { FilterFieldConfig, FilterValues } from "@/components/admin/FilterSidebar";
 import BulkActionBar from "@/components/admin/BulkActionBar";
-import TableViewSettings, { ColumnDef, GroupByOption, SortConfig, applyDefaultView } from "@/components/admin/TableViewSettings";
+import TableViewSettings, { ColumnDef, GroupByOption, SortConfig, ColumnWidths, applyDefaultView } from "@/components/admin/TableViewSettings";
 import { cn } from "@/lib/utils";
 
 interface Client {
@@ -109,6 +109,32 @@ const AdminClients = () => {
   const [visibleColumns, setVisibleColumns] = useState<string[]>(DEFAULT_VISIBLE);
   const [groupBy, setGroupBy] = useState<string | null>(null);
   const [sort, setSort] = useState<SortConfig | null>(null);
+  const [columnWidths, setColumnWidths] = useState<ColumnWidths>({});
+  const [activeViewId, setActiveViewId] = useState<string | null>(null);
+
+  // Column resize logic
+  const resizingRef = useRef<{ key: string; startX: number; startWidth: number } | null>(null);
+  const colWidthOf = useCallback((key: string, def: number) => columnWidths[key] ?? def, [columnWidths]);
+
+  const startResize = useCallback((e: React.MouseEvent, key: string, def: number) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const startWidth = colWidthOf(key, def);
+    resizingRef.current = { key, startX: e.clientX, startWidth };
+    const onMove = (ev: MouseEvent) => {
+      if (!resizingRef.current) return;
+      const delta = ev.clientX - resizingRef.current.startX;
+      const newWidth = Math.max(60, resizingRef.current.startWidth + delta);
+      setColumnWidths(prev => ({ ...prev, [resizingRef.current!.key]: newWidth }));
+    };
+    const onUp = () => {
+      resizingRef.current = null;
+      window.removeEventListener("mousemove", onMove);
+      window.removeEventListener("mouseup", onUp);
+    };
+    window.addEventListener("mousemove", onMove);
+    window.addEventListener("mouseup", onUp);
+  }, [colWidthOf]);
 
   const fetchClients = async () => {
     setLoading(true);
@@ -151,7 +177,7 @@ const AdminClients = () => {
 
   // Auto-apply default saved view on first load
   useEffect(() => {
-    applyDefaultView("contacts", setVisibleColumns, setGroupBy, setSort);
+    applyDefaultView("contacts", setVisibleColumns, setGroupBy, setSort, setColumnWidths, setActiveViewId);
   }, []);
 
   const deleteClient = async (id: string) => {
@@ -404,77 +430,115 @@ const AdminClients = () => {
     );
   };
 
+  const renderResizeHandle = (key: string, defaultWidth: number) => (
+    <span
+      onMouseDown={(e) => startResize(e, key, defaultWidth)}
+      className="absolute right-0 top-0 h-full w-2 cursor-col-resize flex items-center justify-center group/rh hover:bg-primary/20 transition-colors"
+      onClick={e => e.stopPropagation()}
+    >
+      <span className="w-px h-4 bg-border group-hover/rh:bg-primary transition-colors" />
+    </span>
+  );
+
+  const thStyle = (key: string, defaultWidth: number, extraClass = "") => ({
+    width: colWidthOf(key, defaultWidth),
+    minWidth: colWidthOf(key, defaultWidth),
+    maxWidth: colWidthOf(key, defaultWidth),
+    position: "relative" as const,
+  });
+
   const renderTableHeader = () => (
     <thead>
       <tr className="border-b border-border bg-muted">
-        <th className="w-10 px-3 py-3 text-center">
+        <th className="w-10 px-3 py-3 text-center" style={{ width: 52, minWidth: 52 }}>
           <button onClick={toggleSelectAll} className="text-[10px] font-sans font-semibold tracking-wider uppercase text-accent hover:text-accent/80 transition-colors whitespace-nowrap">
             {allSelected ? "Deselect" : "Select All"}
           </button>
         </th>
         {isCol("name") && (
-          <th 
-            className={cn("text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground", ALL_COLUMNS.find(c=>c.key==="name")?.sortable && "cursor-pointer hover:text-foreground select-none")}
+          <th
+            style={thStyle("name", 180)}
+            className={cn("text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground overflow-hidden", ALL_COLUMNS.find(c=>c.key==="name")?.sortable && "cursor-pointer hover:text-foreground select-none")}
             onClick={() => handleHeaderSort("name")}
           >
-            <span className="flex items-center gap-1.5">Name {renderSortIcon("name")}</span>
+            <span className="flex items-center gap-1.5 pr-2">Name {renderSortIcon("name")}</span>
+            {renderResizeHandle("name", 180)}
           </th>
         )}
         {isCol("type") && (
-          <th 
-            className={cn("text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground hidden md:table-cell", ALL_COLUMNS.find(c=>c.key==="type")?.sortable && "cursor-pointer hover:text-foreground select-none")}
+          <th
+            style={thStyle("type", 110)}
+            className={cn("text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground hidden md:table-cell overflow-hidden", ALL_COLUMNS.find(c=>c.key==="type")?.sortable && "cursor-pointer hover:text-foreground select-none")}
             onClick={() => handleHeaderSort("type")}
           >
-            <span className="flex items-center gap-1.5">Type {renderSortIcon("type")}</span>
+            <span className="flex items-center gap-1.5 pr-2">Type {renderSortIcon("type")}</span>
+            {renderResizeHandle("type", 110)}
           </th>
         )}
         {isCol("email") && (
-          <th 
-            className={cn("text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground hidden md:table-cell", ALL_COLUMNS.find(c=>c.key==="email")?.sortable && "cursor-pointer hover:text-foreground select-none")}
+          <th
+            style={thStyle("email", 200)}
+            className={cn("text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground hidden md:table-cell overflow-hidden", ALL_COLUMNS.find(c=>c.key==="email")?.sortable && "cursor-pointer hover:text-foreground select-none")}
             onClick={() => handleHeaderSort("email")}
           >
-            <span className="flex items-center gap-1.5">Email {renderSortIcon("email")}</span>
+            <span className="flex items-center gap-1.5 pr-2">Email {renderSortIcon("email")}</span>
+            {renderResizeHandle("email", 200)}
           </th>
         )}
-        {isCol("phone") && <th className="text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground hidden md:table-cell">Phone</th>}
+        {isCol("phone") && (
+          <th style={thStyle("phone", 150)} className="text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground hidden md:table-cell overflow-hidden">
+            <span className="pr-2">Phone</span>
+            {renderResizeHandle("phone", 150)}
+          </th>
+        )}
         {isCol("company") && (
-          <th 
-            className={cn("text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground hidden md:table-cell", ALL_COLUMNS.find(c=>c.key==="company")?.sortable && "cursor-pointer hover:text-foreground select-none")}
+          <th
+            style={thStyle("company", 150)}
+            className={cn("text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground hidden md:table-cell overflow-hidden", ALL_COLUMNS.find(c=>c.key==="company")?.sortable && "cursor-pointer hover:text-foreground select-none")}
             onClick={() => handleHeaderSort("company")}
           >
-            <span className="flex items-center gap-1.5">Company {renderSortIcon("company")}</span>
+            <span className="flex items-center gap-1.5 pr-2">Company {renderSortIcon("company")}</span>
+            {renderResizeHandle("company", 150)}
           </th>
         )}
         {isCol("location") && (
-          <th 
-            className={cn("text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground hidden md:table-cell", ALL_COLUMNS.find(c=>c.key==="location")?.sortable && "cursor-pointer hover:text-foreground select-none")}
+          <th
+            style={thStyle("location", 140)}
+            className={cn("text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground hidden md:table-cell overflow-hidden", ALL_COLUMNS.find(c=>c.key==="location")?.sortable && "cursor-pointer hover:text-foreground select-none")}
             onClick={() => handleHeaderSort("location")}
           >
-            <span className="flex items-center gap-1.5">Location {renderSortIcon("location")}</span>
+            <span className="flex items-center gap-1.5 pr-2">Location {renderSortIcon("location")}</span>
+            {renderResizeHandle("location", 140)}
           </th>
         )}
         {isCol("source") && (
-          <th 
-            className={cn("text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground hidden md:table-cell", ALL_COLUMNS.find(c=>c.key==="source")?.sortable && "cursor-pointer hover:text-foreground select-none")}
+          <th
+            style={thStyle("source", 120)}
+            className={cn("text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground hidden md:table-cell overflow-hidden", ALL_COLUMNS.find(c=>c.key==="source")?.sortable && "cursor-pointer hover:text-foreground select-none")}
             onClick={() => handleHeaderSort("source")}
           >
-            <span className="flex items-center gap-1.5">Source {renderSortIcon("source")}</span>
+            <span className="flex items-center gap-1.5 pr-2">Source {renderSortIcon("source")}</span>
+            {renderResizeHandle("source", 120)}
           </th>
         )}
         {isCol("portal") && (
-          <th 
-            className={cn("text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground hidden md:table-cell", ALL_COLUMNS.find(c=>c.key==="portal")?.sortable && "cursor-pointer hover:text-foreground select-none")}
+          <th
+            style={thStyle("portal", 110)}
+            className={cn("text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground hidden md:table-cell overflow-hidden", ALL_COLUMNS.find(c=>c.key==="portal")?.sortable && "cursor-pointer hover:text-foreground select-none")}
             onClick={() => handleHeaderSort("portal")}
           >
-            <span className="flex items-center gap-1.5">Portal {renderSortIcon("portal")}</span>
+            <span className="flex items-center gap-1.5 pr-2">Portal {renderSortIcon("portal")}</span>
+            {renderResizeHandle("portal", 110)}
           </th>
         )}
         {isCol("created") && (
-          <th 
-            className={cn("text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground hidden md:table-cell", ALL_COLUMNS.find(c=>c.key==="created")?.sortable && "cursor-pointer hover:text-foreground select-none")}
+          <th
+            style={thStyle("created", 130)}
+            className={cn("text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground hidden md:table-cell overflow-hidden", ALL_COLUMNS.find(c=>c.key==="created")?.sortable && "cursor-pointer hover:text-foreground select-none")}
             onClick={() => handleHeaderSort("created")}
           >
-            <span className="flex items-center gap-1.5">Created {renderSortIcon("created")}</span>
+            <span className="flex items-center gap-1.5 pr-2">Created {renderSortIcon("created")}</span>
+            {renderResizeHandle("created", 130)}
           </th>
         )}
         <th className="w-10"></th>
@@ -532,7 +596,11 @@ const AdminClients = () => {
           onGroupByChange={setGroupBy}
           sort={sort}
           onSortChange={setSort}
+          columnWidths={columnWidths}
+          onColumnWidthsChange={setColumnWidths}
           section="contacts"
+          activeViewId={activeViewId}
+          onActiveViewIdChange={setActiveViewId}
         />
       </div>
 
@@ -565,8 +633,8 @@ const AdminClients = () => {
                 <span className="text-xs font-sans font-semibold tracking-widest uppercase text-accent">{groupLabel}</span>
                 <span className="text-xs text-muted-foreground">({groupClients.length})</span>
               </div>
-              <div className="bg-background border border-border rounded-sm overflow-hidden">
-                <table className="w-full text-sm">
+              <div className="bg-background border border-border rounded-sm overflow-x-auto">
+                <table className="text-sm table-fixed" style={{ minWidth: "100%" }}>
                   {renderTableHeader()}
                   <tbody>{groupClients.map(renderRow)}</tbody>
                 </table>
@@ -576,8 +644,8 @@ const AdminClients = () => {
         </div>
       ) : (
         // Flat view
-        <div className="bg-background border border-border rounded-sm overflow-hidden">
-          <table className="w-full text-sm">
+        <div className="bg-background border border-border rounded-sm overflow-x-auto">
+          <table className="text-sm table-fixed" style={{ minWidth: "100%" }}>
             {renderTableHeader()}
             <tbody>{filtered.map(renderRow)}</tbody>
           </table>
