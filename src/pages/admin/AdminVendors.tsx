@@ -1,6 +1,7 @@
 import { useEffect, useState, useMemo } from "react";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import { supabase } from "@/integrations/supabase/client";
+import { useOrgId } from "@/hooks/useOrgId";
 import { formatPhone, cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -31,6 +32,7 @@ interface Vendor {
 }
 
 const AdminVendors = () => {
+  const { orgId, loading: orgLoading } = useOrgId();
   const { contactCount, contactLimit, isOverContactLimit } = usePlanLimits();
   const [vendors, setVendors] = useState<Vendor[]>([]);
   const [search, setSearch] = useState("");
@@ -45,9 +47,10 @@ const AdminVendors = () => {
   const [vendorTagMap, setVendorTagMap] = useState<Record<string, string[]>>({});
 
   const fetchVendors = async () => {
+    if (!orgId) return;
     setLoading(true);
     const [{ data }, { data: tags }, { data: vt }] = await Promise.all([
-      supabase.from("vendors").select("*").order("name"),
+      supabase.from("vendors").select("*").eq("org_id", orgId).order("name"),
       supabase.from("tags" as any).select("id, name").order("name") as any,
       supabase.from("vendor_tags" as any).select("vendor_id, tag_id") as any,
     ]);
@@ -62,7 +65,7 @@ const AdminVendors = () => {
     setLoading(false);
   };
 
-  useEffect(() => { fetchVendors(); }, []);
+  useEffect(() => { if (!orgLoading && orgId) fetchVendors(); }, [orgId, orgLoading]);
 
   const resetForm = () => setForm({ name: "", category: "", phone: "", email: "", website: "", notes: "", address: "", latitude: "", longitude: "", hours: "", google_rating: "", vendor_type: "service" });
 

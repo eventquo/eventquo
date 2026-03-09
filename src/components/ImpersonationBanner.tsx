@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { clearOrgIdCache } from "@/hooks/useOrgId";
 import { ArrowLeft, Shield } from "lucide-react";
 
 const ImpersonationBanner = () => {
@@ -24,6 +25,7 @@ const ImpersonationBanner = () => {
       const { access_token, refresh_token } = JSON.parse(stored);
       sessionStorage.removeItem("impersonating_as");
       sessionStorage.removeItem("superadmin_return_session");
+      clearOrgIdCache();
 
       const { error } = await supabase.auth.setSession({
         access_token,

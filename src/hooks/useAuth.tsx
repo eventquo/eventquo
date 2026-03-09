@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState, ReactNode, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { clearOrgIdCache } from "@/hooks/useOrgId";
 import type { User, Session } from "@supabase/supabase-js";
 
 type UserRole = "super_admin" | "admin" | "client" | "vendor" | "staff" | null;
@@ -233,6 +234,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   }, [role, checkSubscription]);
 
   const signOut = async () => {
+    clearOrgIdCache();
     await supabase.auth.signOut();
   };
 

@@ -2,6 +2,7 @@ import { useEffect, useState, useMemo, useRef, useCallback } from "react";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
+import { useOrgId } from "@/hooks/useOrgId";
 import { formatPhone } from "@/lib/utils";
 import { Plus, Search, Trash2, Upload, Filter, Check, ArrowUp, ArrowDown, Users, UserCheck, Sparkles, Shield } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
@@ -93,6 +94,7 @@ const STATIC_FILTER_FIELDS: FilterFieldConfig[] = [
 ];
 
 const AdminClients = () => {
+  const { orgId, loading: orgLoading } = useOrgId();
   const { user } = useAuth();
   const { contactCount, contactLimit, isOverContactLimit } = usePlanLimits();
   const [clients, setClients] = useState<Client[]>([]);
@@ -140,11 +142,13 @@ const AdminClients = () => {
   }, [colWidthOf]);
 
   const fetchClients = async () => {
+    if (!orgId) return;
     setLoading(true);
     const [{ data }, { data: tags }, { data: ct }, { data: comms }, { data: types }] = await Promise.all([
       supabase
         .from("clients")
         .select("id, first_name, last_name, email, phone, created_at, client_type, is_read, has_portal_access, notes, company_name, website, location, source")
+        .eq("org_id", orgId)
         .order("created_at", { ascending: false }),
       supabase.from("tags" as any).select("id, name, color").order("name") as any,
       supabase.from("contact_tags" as any).select("client_id, tag_id") as any,
@@ -178,7 +182,7 @@ const AdminClients = () => {
     }] : []),
   ], [allTags]);
 
-  useEffect(() => { fetchClients(); }, []);
+  useEffect(() => { if (!orgLoading && orgId) fetchClients(); }, [orgId, orgLoading]);
 
   // Auto-apply default saved view on first load
   useEffect(() => {
