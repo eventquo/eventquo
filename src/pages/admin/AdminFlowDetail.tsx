@@ -254,7 +254,7 @@ const AdminFlowDetail = () => {
   };
 
   const handleAddStep = async () => {
-    if (!flowId) return;
+    if (!flowId || !flow) return;
     const newSortOrder = steps.length > 0 ? Math.max(...steps.map(s => s.sort_order)) + 1 : 0;
     const { data, error } = await (supabase.from("flow_steps") as any).insert({
       flow_id: flowId,
@@ -270,6 +270,34 @@ const AdminFlowDetail = () => {
     const newStep = data as FlowStep;
     setSteps([...steps, newStep]);
     setExpandedStep(newStep.id);
+
+    // Reactivate completed enrollments and schedule this new step for them
+    if (flow.status === "live") {
+      const { data: completedEnrollments } = await (supabase.from("flow_enrollments") as any)
+        .select("id")
+        .eq("flow_id", flowId)
+        .eq("status", "completed");
+
+      if (completedEnrollments && completedEnrollments.length > 0) {
+        // Reactivate enrollments
+        await (supabase.from("flow_enrollments") as any)
+          .update({ status: "active" })
+          .eq("flow_id", flowId)
+          .eq("status", "completed");
+
+        // Schedule the new step for each reactivated enrollment
+        const scheduledAt = new Date().toISOString();
+        const stepRuns = completedEnrollments.map((e: any) => ({
+          enrollment_id: e.id,
+          step_id: newStep.id,
+          scheduled_at: scheduledAt,
+          status: "scheduled",
+        }));
+        await (supabase.from("flow_step_runs") as any).insert(stepRuns);
+
+        toast.success(`${completedEnrollments.length} completed enrollment${completedEnrollments.length !== 1 ? "s" : ""} reactivated for the new step`);
+      }
+    }
   };
 
   const handleDeleteStep = async (stepId: string) => {
