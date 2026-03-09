@@ -171,10 +171,8 @@ const App = () => (
               {/* Super Admin Platform */}
               <Route path="/super-admin" element={<SuperAdminLayout />}>
                 <Route index element={<SuperAdminOverview />} />
-                <Route path="planners" element={<SuperAdminPlanners />} />
-                <Route path="planners/:orgId" element={<SuperAdminPlannerDetail />} />
-                
                 <Route path="subscriptions" element={<SuperAdminSubscriptions />} />
+                <Route path="subscriptions/:orgId" element={<SuperAdminPlannerDetail />} />
                 <Route path="support" element={<SuperAdminSupport />} />
                 <Route path="memos" element={<SuperAdminMemos />} />
                 <Route path="beta-testers" element={<SuperAdminBetaTesters />} />
