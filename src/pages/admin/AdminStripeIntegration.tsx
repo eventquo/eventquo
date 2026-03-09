@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { Key, CheckCircle2, XCircle, Loader2, Eye, EyeOff, Trash2, Info } from "lucide-react";
+import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -65,7 +66,9 @@ const AdminStripeIntegration = () => {
   };
 
   return (
-    <div className="bg-background border border-border rounded-sm p-6">
+    <div>
+      <AdminPageHeader title="Stripe Integration" backTo="/admin/settings" backLabel="Settings" />
+      <div className="bg-background border border-border rounded-sm p-6">
       <div className="flex items-center gap-3 mb-4">
         <div className="w-10 h-10 rounded-sm bg-accent/10 flex items-center justify-center">
           <Key className="w-5 h-5 text-accent" />
@@ -173,6 +176,7 @@ const AdminStripeIntegration = () => {
           {saving ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Validating…</> : "Save & Validate Key"}
         </Button>
       </div>
+    </div>
     </div>
   );
 };

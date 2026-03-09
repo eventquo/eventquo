@@ -3,6 +3,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { Loader2, Save, Pencil } from "lucide-react";
+import AdminPageHeader from "@/components/admin/AdminPageHeader";
 
 const AdminProfile = () => {
   const { user } = useAuth();
@@ -97,7 +98,7 @@ const AdminProfile = () => {
 
   return (
     <div className="max-w-xl">
-      <h2 className="text-lg font-serif font-medium text-foreground mb-6">My Profile</h2>
+      <AdminPageHeader title="My Profile" backTo="/admin/settings" backLabel="Settings" />
       <form onSubmit={handleSave} className="space-y-4">
         <div className="grid grid-cols-2 gap-4">
           <div>

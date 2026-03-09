@@ -15,6 +15,7 @@ import {
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import RichTextEditor from "@/components/admin/RichTextEditor";
+import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import { EMAIL_TOKENS } from "@/components/admin/EmailTemplatesSettings";
 import {
   Dialog,
@@ -351,15 +352,14 @@ const AdminFlowDetail = () => {
         </DialogContent>
       </Dialog>
 
+      <AdminPageHeader
+        title={flow.name || "Task Flow"}
+        backTo="/admin/flows"
+        backLabel="Task Flows"
+      />
       <div className="flex gap-6 items-start">
         {/* Main Content */}
         <div className="flex-1 min-w-0 space-y-6">
-          {/* Header */}
-          <div className="flex items-center gap-3">
-            <Button variant="ghost" size="sm" onClick={() => navigate("/admin/flows")} className="gap-1.5 text-muted-foreground hover:text-foreground -ml-2">
-              <ArrowLeft className="w-4 h-4" /> Flows
-            </Button>
-          </div>
 
           {/* Flow Identity Card */}
           <div className="rounded-xl border bg-card p-6 space-y-5">
