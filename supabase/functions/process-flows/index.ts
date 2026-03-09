@@ -303,9 +303,9 @@ async function runScheduledSteps(supabase: any, results: any) {
       }
 
       // Execute the step action
-      if (step.action_type === "send_email") {
+      if (step.action_type === "email") {
         await executeSendEmail(supabase, step, enrollment, flow);
-      } else if (step.action_type === "create_todo") {
+      } else if (step.action_type === "todo") {
         await executeCreateTodo(supabase, step, enrollment, flow, run.id);
       }
 
