@@ -5,10 +5,10 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Card, CardContent } from "@/components/ui/card";
-import { Plus, CheckCircle2, Circle, Clock, XCircle, AlertTriangle, Filter, ListTodo, CalendarCheck, CalendarClock, Inbox } from "lucide-react";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Plus, CheckCircle2, Circle, Clock, XCircle, AlertTriangle, Filter, ListTodo, CalendarCheck, Inbox, Check, X, Trash2, UserPlus } from "lucide-react";
 import { toast } from "sonner";
-import { format, isToday, isTomorrow, isThisWeek, isPast, startOfDay } from "date-fns";
+import { format, isToday, isTomorrow, isThisWeek, isPast } from "date-fns";
 import { cn } from "@/lib/utils";
 
 interface Todo {
@@ -60,6 +60,8 @@ const AdminTodos = () => {
   const [staffMembers, setStaffMembers] = useState<StaffOption[]>([]);
   const [loading, setLoading] = useState(true);
   const [filterStatus, setFilterStatus] = useState<string>("active");
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [reassignOpen, setReassignOpen] = useState(false);
 
   const fetchData = async () => {
     const { data: orgId } = await supabase.rpc("get_user_org_id");
@@ -166,6 +168,68 @@ const AdminTodos = () => {
 
   const groups = groupTodos(filtered);
 
+  // Selection
+  const toggleSelect = (id: string) => {
+    setSelectedIds(prev => {
+      const next = new Set(prev);
+      next.has(id) ? next.delete(id) : next.add(id);
+      return next;
+    });
+  };
+  const allSelected = filtered.length > 0 && filtered.every(t => selectedIds.has(t.id));
+  const toggleSelectAll = () => {
+    if (allSelected) setSelectedIds(new Set());
+    else setSelectedIds(new Set(filtered.map(t => t.id)));
+  };
+
+  // Bulk actions
+  const bulkComplete = async () => {
+    const ids = Array.from(selectedIds);
+    const now = new Date().toISOString();
+    for (let i = 0; i < ids.length; i += 50) {
+      await (supabase.from("todos" as any) as any).update({ status: "done", completed_at: now }).in("id", ids.slice(i, i + 50));
+    }
+    // Log completion notes for linked contacts
+    if (user) {
+      const linkedTodos = todos.filter(t => selectedIds.has(t.id) && t.client_id);
+      for (const t of linkedTodos) {
+        await supabase.from("client_comments").insert({
+          client_id: t.client_id!,
+          user_id: user.id,
+          comm_type: "other" as any,
+          subject: `Task Completed: ${t.title}`,
+          content: `Task "${t.title}" was completed.`,
+        } as any);
+      }
+    }
+    setSelectedIds(new Set());
+    toast.success(`Completed ${ids.length} tasks`);
+    fetchData();
+  };
+
+  const bulkDelete = async () => {
+    const count = selectedIds.size;
+    if (!window.confirm(`Delete ${count} selected task${count > 1 ? "s" : ""}? This cannot be undone.`)) return;
+    const ids = Array.from(selectedIds);
+    for (let i = 0; i < ids.length; i += 50) {
+      await (supabase.from("todos" as any) as any).delete().in("id", ids.slice(i, i + 50));
+    }
+    setSelectedIds(new Set());
+    toast.success(`Deleted ${count} tasks`);
+    fetchData();
+  };
+
+  const bulkReassign = async (staffId: string | null) => {
+    const ids = Array.from(selectedIds);
+    for (let i = 0; i < ids.length; i += 50) {
+      await (supabase.from("todos" as any) as any).update({ assigned_to: staffId }).in("id", ids.slice(i, i + 50));
+    }
+    setSelectedIds(new Set());
+    setReassignOpen(false);
+    toast.success(`Reassigned ${ids.length} tasks`);
+    fetchData();
+  };
+
   const statCards = [
     { label: "Active", value: activeTodos.length, icon: ListTodo, onClick: () => setFilterStatus("active") },
     { label: "Due Today", value: dueTodayTodos.length, icon: CalendarCheck, onClick: () => setFilterStatus("active") },
@@ -236,85 +300,185 @@ const AdminTodos = () => {
         </div>
       ) : (
         <div className="space-y-6">
-          {groups.map(group => (
-            <div key={group.label}>
-              <h2 className={cn("text-xs font-semibold uppercase tracking-widest mb-2", group.color)}>
-                {group.label} <span className="text-muted-foreground font-normal">({group.items.length})</span>
-              </h2>
-              <div className="space-y-1">
-                {group.items.map(todo => {
-                  const si = statusInfo(todo.status);
-                  const isOverdue = todo.due_date && todo.status !== "done" && todo.status !== "cancelled" && isPast(new Date(todo.due_date + "T23:59:59")) && !isToday(new Date(todo.due_date + "T00:00:00"));
-                  const isDone = todo.status === "done";
-                  const isCancelled = todo.status === "cancelled";
+          {groups.map(group => {
+            const groupIds = group.items.map(t => t.id);
+            const allGroupSelected = groupIds.length > 0 && groupIds.every(id => selectedIds.has(id));
 
-                  return (
-                    <button
-                      key={todo.id}
-                      onClick={() => navigate(`/admin/todos/${todo.id}`)}
-                      className="w-full text-left bg-background border border-border rounded-md p-3 hover:border-primary/30 transition-colors group flex items-center gap-3"
-                    >
-                      {/* Big circle checkbox */}
-                      <div
-                        role="checkbox"
-                        aria-checked={isDone}
-                        onClick={(e) => handleToggleComplete(e, todo)}
+            return (
+              <div key={group.label}>
+                <div className="flex items-center gap-3 mb-2">
+                  <h2 className={cn("text-xs font-semibold uppercase tracking-widest", group.color)}>
+                    {group.label} <span className="text-muted-foreground font-normal">({group.items.length})</span>
+                  </h2>
+                  <button
+                    onClick={() => {
+                      setSelectedIds(prev => {
+                        const next = new Set(prev);
+                        if (allGroupSelected) {
+                          groupIds.forEach(id => next.delete(id));
+                        } else {
+                          groupIds.forEach(id => next.add(id));
+                        }
+                        return next;
+                      });
+                    }}
+                    className="text-[10px] text-muted-foreground hover:text-foreground transition-colors underline"
+                  >
+                    {allGroupSelected ? "Deselect" : "Select all"}
+                  </button>
+                </div>
+                <div className="space-y-1">
+                  {group.items.map(todo => {
+                    const isOverdue = todo.due_date && todo.status !== "done" && todo.status !== "cancelled" && isPast(new Date(todo.due_date + "T23:59:59")) && !isToday(new Date(todo.due_date + "T00:00:00"));
+                    const isDone = todo.status === "done";
+                    const isCancelled = todo.status === "cancelled";
+                    const isSelected = selectedIds.has(todo.id);
+
+                    // Priority badge color for the circle
+                    const pColor = todo.priority === "urgent" ? "hsl(0, 84%, 60%)"
+                      : todo.priority === "high" ? "hsl(25, 95%, 53%)"
+                      : todo.priority === "medium" ? "hsl(var(--primary))"
+                      : "hsl(var(--muted-foreground))";
+
+                    return (
+                      <button
+                        key={todo.id}
+                        onClick={() => navigate(`/admin/todos/${todo.id}`)}
                         className={cn(
-                          "w-7 h-7 rounded-full border-2 shrink-0 flex items-center justify-center transition-all cursor-pointer",
-                          isDone
-                            ? "bg-primary border-primary text-primary-foreground"
-                            : "border-border hover:border-primary/60 text-transparent hover:text-primary/40"
+                          "w-full text-left bg-background border border-border rounded-md p-3 hover:border-primary/30 transition-colors group flex items-center gap-3",
+                          isSelected && "bg-primary/5 border-primary/20"
                         )}
                       >
-                        <CheckCircle2 className="w-4 h-4" />
-                      </div>
-
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <span className={cn("text-sm font-medium", (isDone || isCancelled) ? "line-through text-muted-foreground" : "text-foreground")}>
-                            {todo.title}
-                          </span>
-                          <span className={cn("text-[10px] font-semibold tracking-widest uppercase", priorityColor(todo.priority))}>
-                            {todo.priority}
-                          </span>
-                          {isOverdue && (
-                            <span className="text-[10px] font-semibold tracking-widest uppercase text-destructive flex items-center gap-0.5">
-                              <AlertTriangle className="w-3 h-3" /> Overdue
+                        {/* Selection / status circle */}
+                        <div
+                          role="checkbox"
+                          aria-checked={isSelected}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            toggleSelect(todo.id);
+                          }}
+                          className={cn(
+                            "w-8 h-8 rounded-full shrink-0 flex items-center justify-center text-xs font-semibold transition-all cursor-pointer",
+                            isSelected
+                              ? "bg-primary text-primary-foreground"
+                              : isDone
+                                ? "bg-primary/20 text-primary"
+                                : "text-white"
+                          )}
+                          style={isSelected ? undefined : isDone ? undefined : { backgroundColor: pColor }}
+                        >
+                          {isSelected ? (
+                            <Check className="w-4 h-4" />
+                          ) : isDone ? (
+                            <CheckCircle2 className="w-4 h-4" />
+                          ) : (
+                            <span className="text-[10px] font-bold uppercase">
+                              {todo.priority.charAt(0).toUpperCase()}
                             </span>
                           )}
                         </div>
-                        <div className="flex items-center gap-3 mt-0.5 text-xs text-muted-foreground flex-wrap">
-                          {todo.due_date && (
-                            <span className={isOverdue ? "text-destructive" : ""}>
-                              {format(new Date(todo.due_date + "T00:00:00"), "MMM d")}
-                            </span>
-                          )}
-                          {getAssigneeName(todo.assigned_to) && (
-                            <span>→ {getAssigneeName(todo.assigned_to)}</span>
-                          )}
-                          {getClientName(todo.client_id) && (
-                            <Link
-                              to={`/admin/clients/${todo.client_id}`}
-                              onClick={e => e.stopPropagation()}
-                              className="text-primary hover:underline"
-                            >
-                              {getClientName(todo.client_id)}
-                            </Link>
-                          )}
-                        </div>
-                      </div>
 
-                      {todo.status === "in_progress" && (
-                        <span className="text-[10px] font-semibold tracking-widest uppercase px-2 py-0.5 rounded-full bg-primary/10 text-primary shrink-0">
-                          In Progress
-                        </span>
-                      )}
-                    </button>
-                  );
-                })}
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className={cn("text-sm font-medium", (isDone || isCancelled) ? "line-through text-muted-foreground" : "text-foreground")}>
+                              {todo.title}
+                            </span>
+                            {isOverdue && (
+                              <span className="text-[10px] font-semibold tracking-widest uppercase text-destructive flex items-center gap-0.5">
+                                <AlertTriangle className="w-3 h-3" /> Overdue
+                              </span>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-3 mt-0.5 text-xs text-muted-foreground flex-wrap">
+                            {todo.due_date && (
+                              <span className={isOverdue ? "text-destructive" : ""}>
+                                {format(new Date(todo.due_date + "T00:00:00"), "MMM d")}
+                              </span>
+                            )}
+                            {getAssigneeName(todo.assigned_to) && (
+                              <span>→ {getAssigneeName(todo.assigned_to)}</span>
+                            )}
+                            {getClientName(todo.client_id) && (
+                              <Link
+                                to={`/admin/clients/${todo.client_id}`}
+                                onClick={e => e.stopPropagation()}
+                                className="text-primary hover:underline"
+                              >
+                                {getClientName(todo.client_id)}
+                              </Link>
+                            )}
+                          </div>
+                        </div>
+
+                        {todo.status === "in_progress" && (
+                          <span className="text-[10px] font-semibold tracking-widest uppercase px-2 py-0.5 rounded-full bg-primary/10 text-primary shrink-0">
+                            In Progress
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
+        </div>
+      )}
+
+      {/* Bulk Action Bar */}
+      {selectedIds.size > 0 && (
+        <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 w-[calc(100%-2rem)] max-w-2xl rounded-xl border bg-card border-border shadow-lg px-4 py-3 flex items-center gap-3 flex-wrap">
+          <div className="flex items-center gap-2 mr-auto">
+            <CheckCircle2 className="w-4 h-4 text-primary" />
+            <span className="text-sm font-medium text-foreground">
+              {selectedIds.size} selected
+            </span>
+            {selectedIds.size < filtered.length && (
+              <button onClick={toggleSelectAll} className="text-xs underline text-muted-foreground hover:text-foreground transition-colors">
+                Select all {filtered.length}
+              </button>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2 flex-wrap">
+            <Button size="sm" variant="outline" className="gap-1.5 text-xs" onClick={bulkComplete}>
+              <CheckCircle2 className="w-3.5 h-3.5" /> Complete
+            </Button>
+
+            <Popover open={reassignOpen} onOpenChange={setReassignOpen}>
+              <PopoverTrigger asChild>
+                <Button size="sm" variant="outline" className="gap-1.5 text-xs">
+                  <UserPlus className="w-3.5 h-3.5" /> Reassign
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-56 p-2" align="center" side="top">
+                <p className="text-xs font-medium text-muted-foreground px-2 py-1 mb-1">Assign to</p>
+                <button
+                  onClick={() => bulkReassign(null)}
+                  className="w-full flex items-center gap-2 px-2 py-1.5 rounded-md text-xs transition-colors text-left hover:bg-muted text-muted-foreground"
+                >
+                  Unassigned
+                </button>
+                {staffMembers.map(s => (
+                  <button
+                    key={s.user_id}
+                    onClick={() => bulkReassign(s.user_id)}
+                    className="w-full flex items-center gap-2 px-2 py-1.5 rounded-md text-xs transition-colors text-left hover:bg-muted text-foreground"
+                  >
+                    {s.name}
+                  </button>
+                ))}
+              </PopoverContent>
+            </Popover>
+
+            <Button size="sm" variant="outline" className="gap-1.5 text-xs text-destructive hover:text-destructive hover:bg-destructive/10" onClick={bulkDelete}>
+              <Trash2 className="w-3.5 h-3.5" /> Delete
+            </Button>
+
+            <button onClick={() => setSelectedIds(new Set())} className="p-1.5 rounded-md text-muted-foreground hover:text-foreground transition-colors">
+              <X className="w-4 h-4" />
+            </button>
+          </div>
         </div>
       )}
     </div>
