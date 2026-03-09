@@ -97,6 +97,7 @@ const AdminTripDetail = () => {
   const { hiddenCards, toggleCard, isVisible } = useCardPreferences("event_detail", EVENT_CARDS);
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { addons: orgAddons } = useOrgAddons();
   const [trip, setTrip] = useState<Trip | null>(null);
   const [clientInfo, setClientInfo] = useState<ClientInfo | null>(null);
   const [associatedContacts, setAssociatedContacts] = useState<ClientInfo[]>([]);
