@@ -1,6 +1,7 @@
 import { Link, Outlet, useLocation, Navigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import logoWhite from "@/assets/logo-eventquo-white.png";
+import logoMark from "@/assets/logo-mark-white.png";
 import {
   Users, CalendarCheck, Building2, CreditCard, LogOut, Menu, LayoutDashboard, MessageCircle, UserPlus, Settings, FileText, ChevronUp, Bug, Shield, CheckSquare, Workflow, PanelLeftClose, PanelLeft,
 } from "lucide-react";
@@ -223,7 +224,7 @@ const AdminLayout = () => {
             collapsed ? "p-3 justify-center h-16" : "p-5 justify-center h-16"
           )}>
             {collapsed ? (
-              <img src={orgLogoUrl || logoWhite} alt="EventQuo" className="h-8 w-8 object-contain" />
+              <img src={logoMark} alt="EventQuo" className="h-7 w-7 object-contain" />
             ) : (
               <img src={orgLogoUrl || logoWhite} alt="EventQuo" className="h-8" />
             )}
