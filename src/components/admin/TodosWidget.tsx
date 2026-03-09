@@ -39,15 +39,15 @@ const TodosWidget = () => {
   };
 
   return (
-    <div className="bg-background border border-border rounded-sm p-5">
+    <div className="rounded-xl border bg-card p-5">
       <div className="flex items-center justify-between mb-3">
-        <h3 className="text-xs font-sans font-semibold tracking-widest uppercase text-muted-foreground flex items-center gap-2">
-          <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-accent/10">
-            <CheckCircle2 className="w-4 h-4 text-accent" />
+        <h3 className="text-xs font-semibold tracking-widest uppercase text-muted-foreground flex items-center gap-2">
+          <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-primary/10">
+            <CheckCircle2 className="w-4 h-4 text-primary" />
           </span>
           Tasks
         </h3>
-        <Link to="/admin/todos" className="text-xs text-accent hover:underline flex items-center gap-1">
+        <Link to="/admin/todos" className="text-xs text-primary hover:underline flex items-center gap-1">
           View All <ArrowRight className="w-3 h-3" />
         </Link>
       </div>
