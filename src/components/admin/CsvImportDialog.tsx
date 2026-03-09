@@ -112,6 +112,7 @@ const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMa
     setUseStatic({});
     setRequiredFields({});
     setResults({ success: 0, failed: 0, updated: 0 });
+    setFailedRows([]);
     setSelectedTagIds(new Set());
     setTagSearch("");
     setDuplicateEmails([]);
