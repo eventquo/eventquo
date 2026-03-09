@@ -72,7 +72,7 @@ Deno.serve(async (req) => {
 // ───────────────────────────────────────────────
 // ENROLLMENT: find new matching entities & enroll
 // ───────────────────────────────────────────────
-async function enrollNewEntities(supabase: any, flow: any, results: any) {
+async function enrollNewEntities(supabase: any, flow: any, results: any, isBackfill: boolean = false) {
   const steps = (flow.flow_steps || []).sort(
     (a: any, b: any) => a.sort_order - b.sort_order
   );
@@ -92,7 +92,7 @@ async function enrollNewEntities(supabase: any, flow: any, results: any) {
   let eligibleEntities: { id: string; created_at: string }[] = [];
 
   if (flow.trigger_entity === "contact") {
-    eligibleEntities = await getEligibleContacts(supabase, flow);
+    eligibleEntities = await getEligibleContacts(supabase, flow, isBackfill);
   }
 
   // Filter out already enrolled
