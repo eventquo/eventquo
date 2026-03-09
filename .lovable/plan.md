@@ -133,3 +133,46 @@ Update to match the new structure:
 - Existing markup/cost tracking moves to block_events
 - The old `itinerary_items` table is preserved (can be migrated or phased out later)
 
+---
+
+## Phase 2: Task Flows — Trigger Engine (Next Session)
+
+### Goals
+Build the automation backbone that makes flows actually execute:
+
+### 1. Cron Job — Enrollment Engine
+- Edge function (`process-flows`) runs on schedule (e.g. every hour or daily)
+- Queries all **live** flows
+- For each flow, finds eligible records (contacts or trips) that match the trigger event + conditions and haven't been enrolled yet
+- Creates `flow_enrollments` rows for each new match
+- Triggers the first step immediately or schedules it
+
+### 2. Cron Job — Step Runner
+- Checks `flow_step_runs` where `status = 'scheduled'` and `scheduled_at <= now()`
+- Executes pending step runs:
+  - `send_email` → send via Resend
+  - `create_todo` → insert into `todos` table, set `created_todo_id` on the step run
+- Marks step run `completed`, schedules the next step in the enrollment
+
+### 3. "Explode Batch" Action
+- When a flow step has `is_batch = true`, explode it per-contact at run time
+- Each enrolled contact/trip gets its own scheduled run rather than a single bulk send
+- UI toggle on the step card: "Send as batch" vs "Send individually"
+
+### 4. Stop Conditions
+- Each flow can have exit conditions (e.g. contact reaches status X, trip is cancelled)
+- Check stop conditions when running each step; if met → mark enrollment `exited`, set `exit_reason`
+- UI: add "Stop when…" section on flow detail page
+
+### 5. Backfill Prompt
+- When a flow is activated (draft → live), show a modal: "Enroll existing matching contacts?"
+- If yes → backfill enrollments for all current matches
+- If no → only enroll new matches going forward
+
+### Files to Create/Modify
+| File | Action |
+|---|---|
+| `supabase/functions/process-flows/index.ts` | New edge function: enrollment engine + step runner |
+| `src/pages/admin/AdminFlowDetail.tsx` | Add stop conditions UI, batch toggle, backfill prompt |
+| Database migration | Ensure `todos` has `org_id`, `flow_step_runs.created_todo_id` FK exists |
+
