@@ -143,6 +143,7 @@ const SuperAdminPlannerDetail = () => {
         refresh_token: data.refresh_token,
       });
       if (sessionError) throw sessionError;
+      clearOrgIdCache();
       sessionStorage.setItem("impersonating_as", data.email);
       window.location.href = "/admin";
     } catch (e: any) {
