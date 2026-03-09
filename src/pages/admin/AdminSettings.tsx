@@ -15,6 +15,7 @@ import AgreementTemplatesSettings from "@/components/admin/AgreementTemplatesSet
 import TagSettings from "@/components/admin/TagSettings";
 import TypeSettings from "@/components/admin/TypeSettings";
 import EmailTemplatesSettings from "@/components/admin/EmailTemplatesSettings";
+import AddonsSettings from "@/components/admin/AddonsSettings";
 import UpgradeGate from "@/components/admin/UpgradeGate";
 
 interface SettingsSection {
