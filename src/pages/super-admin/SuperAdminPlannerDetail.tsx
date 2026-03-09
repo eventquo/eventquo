@@ -670,6 +670,74 @@ const SuperAdminPlannerDetail = () => {
           </div>
         </div>
       </div>
+
+      {/* Edit Dialog */}
+      <Dialog open={showEdit} onOpenChange={setShowEdit}>
+        <DialogContent className="bg-[hsl(220,15%,13%)] border-[hsl(220,15%,20%)] text-white">
+          <DialogHeader>
+            <DialogTitle className="text-white">Edit Organization</DialogTitle>
+          </DialogHeader>
+          <form onSubmit={(e) => { e.preventDefault(); handleSaveEdit(); }} className="space-y-4">
+            <div>
+              <label className="text-[hsl(220,10%,55%)] text-xs font-medium mb-1.5 block">Organization Name</label>
+              <Input
+                value={editName}
+                onChange={(e) => setEditName(e.target.value)}
+                className="bg-[hsl(220,15%,10%)] border-[hsl(220,15%,22%)] text-white"
+              />
+            </div>
+            <div>
+              <label className="text-[hsl(220,10%,55%)] text-xs font-medium mb-1.5 block">Owner Email</label>
+              <Input
+                value={editEmail}
+                onChange={(e) => setEditEmail(e.target.value)}
+                className="bg-[hsl(220,15%,10%)] border-[hsl(220,15%,22%)] text-white"
+              />
+            </div>
+            <div>
+              <label className="text-[hsl(220,10%,55%)] text-xs font-medium mb-1.5 block">Owner Phone</label>
+              <Input
+                value={editPhone}
+                onChange={(e) => setEditPhone(e.target.value)}
+                placeholder="+1 555 123 4567"
+                className="bg-[hsl(220,15%,10%)] border-[hsl(220,15%,22%)] text-white placeholder:text-[hsl(220,10%,35%)]"
+              />
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <Button type="button" variant="outline" size="sm" onClick={() => setShowEdit(false)} className="border-[hsl(220,15%,22%)] text-[hsl(220,10%,60%)]">
+                Cancel
+              </Button>
+              <Button type="submit" size="sm" disabled={editSaving} className="gap-1.5 bg-[hsl(210,100%,55%)] hover:bg-[hsl(210,100%,45%)] text-white">
+                {editSaving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
+                Save
+              </Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete Confirmation */}
+      <AlertDialog open={showDelete} onOpenChange={setShowDelete}>
+        <AlertContent className="bg-[hsl(220,15%,13%)] border-[hsl(220,15%,20%)]">
+          <AlertDialogHeader>
+            <AlertTitle className="text-white">Delete Organization</AlertTitle>
+            <AlertDialogDescription className="text-[hsl(220,10%,55%)]">
+              This will permanently delete <strong className="text-white">{org.name}</strong> and all associated data. This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel className="border-[hsl(220,15%,22%)] text-[hsl(220,10%,60%)] hover:bg-[hsl(220,15%,18%)]">Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleDelete}
+              disabled={deleting}
+              className="bg-red-600 hover:bg-red-700 text-white gap-1.5"
+            >
+              {deleting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertContent>
+      </AlertDialog>
     </div>
   );
 };
