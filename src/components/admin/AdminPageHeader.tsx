@@ -8,7 +8,7 @@ interface AdminPageHeaderProps {
 
 const AdminPageHeader = ({ title, subtitle, children }: AdminPageHeaderProps) => {
   return (
-    <div className="bg-background border-b mb-6 -mx-3 sm:-mx-6 lg:-mx-8 px-3 sm:px-6 lg:px-8 py-6">
+    <div className="bg-background border-b mb-6 -mx-3 sm:-mx-6 lg:-mx-8 px-3 sm:px-6 lg:px-8 flex items-center" style={{ height: 88 }}>
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold text-foreground">{title}</h1>
