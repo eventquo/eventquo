@@ -170,6 +170,56 @@ const SuperAdminPlannerDetail = () => {
     fetchData();
   };
 
+  const openEdit = () => {
+    if (!org || !owner) return;
+    setEditName(org.name || "");
+    setEditEmail(owner?.email || "");
+    setEditPhone(owner?.phone || "");
+    setShowEdit(true);
+  };
+
+  const handleSaveEdit = async () => {
+    if (!orgId || !org) return;
+    setEditSaving(true);
+    try {
+      // Update org name
+      if (editName.trim() !== org.name) {
+        const { error } = await supabase.from("organizations").update({ name: editName.trim() }).eq("id", orgId);
+        if (error) throw error;
+      }
+      // Update owner profile
+      if (owner) {
+        const profileUpdates: any = {};
+        if (editEmail.trim() !== (owner.email || "")) profileUpdates.email = editEmail.trim() || null;
+        if (editPhone.trim() !== (owner.phone || "")) profileUpdates.phone = editPhone.trim() || null;
+        if (Object.keys(profileUpdates).length > 0) {
+          const { error } = await supabase.from("profiles").update(profileUpdates).eq("id", org.owner_id);
+          if (error) throw error;
+        }
+      }
+      toast.success("Organization updated");
+      setShowEdit(false);
+      fetchData();
+    } catch (e: any) {
+      toast.error("Failed to update: " + (e.message || "Unknown error"));
+    }
+    setEditSaving(false);
+  };
+
+  const handleDelete = async () => {
+    if (!orgId) return;
+    setDeleting(true);
+    try {
+      const { error } = await supabase.from("organizations").delete().eq("id", orgId);
+      if (error) throw error;
+      toast.success("Organization deleted");
+      navigate("/super-admin/subscriptions");
+    } catch (e: any) {
+      toast.error("Failed to delete: " + (e.message || "Unknown error"));
+    }
+    setDeleting(false);
+  };
+
   if (loading) return (
     <div className="flex items-center justify-center h-64">
       <Loader2 className="w-5 h-5 animate-spin text-[hsl(220,10%,50%)]" />
