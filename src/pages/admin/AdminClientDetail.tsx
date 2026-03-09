@@ -7,7 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ResponsiveDialog as Dialog, ResponsiveDialogContent as DialogContent, ResponsiveDialogHeader as DialogHeader, ResponsiveDialogTitle as DialogTitle } from "@/components/ui/responsive-dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent as AlertContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle as AlertTitle } from "@/components/ui/alert-dialog";
-import { Plus, ArrowLeft, MapPin, Calendar, Pencil, Loader2, Send, Phone, Mail, MessageSquare, FileText, Trash2, CreditCard, Eye, ShieldCheck, Search, Paperclip, X, Braces, Save, User, Users } from "lucide-react";
+import { Plus, ArrowLeft, MapPin, Calendar, Pencil, Loader2, Send, Phone, Mail, MessageSquare, FileText, Trash2, CreditCard, Eye, ShieldCheck, Search, Paperclip, X, Braces, Save, User, Users, Zap, XCircle } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/hooks/useAuth";
@@ -28,6 +28,7 @@ const CLIENT_CARDS = [
   { key: "contact_info", label: "Contact Info" },
   { key: "notes", label: "Notes" },
   { key: "tasks", label: "Tasks" },
+  { key: "task_flows", label: "Task Flows" },
   { key: "portal_access", label: "Portal Access" },
   { key: "stripe_card", label: "Stripe Card on File" },
   { key: "payments", label: "Payments" },
@@ -124,6 +125,16 @@ const AdminClientDetail = () => {
 
   const [sendingInvite, setSendingInvite] = useState(false);
 
+  // Flow enrollments
+  interface FlowEnrollment {
+    id: string;
+    flow_id: string;
+    status: string;
+    triggered_at: string | null;
+    flow_name: string;
+  }
+  const [flowEnrollments, setFlowEnrollments] = useState<FlowEnrollment[]>([]);
+  const [removingEnrollment, setRemovingEnrollment] = useState<string | null>(null);
   const fetchData = async () => {
     if (!clientId) return;
     const { data: c } = await supabase.from("clients").select("*").eq("id", clientId).maybeSingle();
@@ -148,6 +159,23 @@ const AdminClientDetail = () => {
     setTrips(deduped as Trip[]);
     const { data: cc } = await supabase.from("client_comments").select("*").eq("client_id", clientId).order("created_at", { ascending: false });
     setNotes((cc as ClientNote[]) || []);
+
+    // Fetch flow enrollments
+    const { data: enrollments } = await supabase
+      .from("flow_enrollments")
+      .select("id, flow_id, status, triggered_at, flows(name)")
+      .eq("entity_id", clientId)
+      .eq("entity_type", "contact")
+      .in("status", ["active", "completed"] as any[]);
+    setFlowEnrollments(
+      (enrollments || []).map((e: any) => ({
+        id: e.id,
+        flow_id: e.flow_id,
+        status: e.status,
+        triggered_at: e.triggered_at,
+        flow_name: e.flows?.name || "Unknown Flow",
+      }))
+    );
   };
 
   const fetchCardInfo = async (cId: string) => {
@@ -625,6 +653,77 @@ const AdminClientDetail = () => {
           {isVisible("tasks") && clientId && (
             <div className="rounded-xl border bg-card p-6">
               <ContactTodos clientId={clientId} onTaskCompleted={fetchData} />
+            </div>
+          )}
+
+          {/* Task Flows Section */}
+          {isVisible("task_flows") && clientId && (
+            <div className="rounded-xl border bg-card p-5 space-y-4">
+              <div className="flex items-center gap-3">
+                <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center">
+                  <Zap className="w-4 h-4 text-primary" />
+                </div>
+                <div>
+                  <p className="text-sm font-medium">Task Flows</p>
+                  <p className="text-xs text-muted-foreground">Automations this contact is enrolled in</p>
+                </div>
+              </div>
+
+              {flowEnrollments.length === 0 ? (
+                <p className="text-xs text-muted-foreground italic">Not enrolled in any flows.</p>
+              ) : (
+                <div className="space-y-2">
+                  {flowEnrollments.map((enrollment) => (
+                    <div key={enrollment.id} className="flex items-center justify-between rounded-lg border bg-muted/30 px-3 py-2.5">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <Zap className="w-3.5 h-3.5 text-primary shrink-0" />
+                        <Link
+                          to={`/admin/flows/${enrollment.flow_id}`}
+                          className="text-sm font-medium text-foreground hover:underline truncate"
+                        >
+                          {enrollment.flow_name}
+                        </Link>
+                        <Badge variant={enrollment.status === "active" ? "default" : "secondary"} className="text-[10px] shrink-0">
+                          {enrollment.status}
+                        </Badge>
+                      </div>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-7 w-7 p-0 text-muted-foreground hover:text-destructive shrink-0"
+                        disabled={removingEnrollment === enrollment.id}
+                        onClick={async () => {
+                          setRemovingEnrollment(enrollment.id);
+                          // Delete pending step runs first
+                          await supabase
+                            .from("flow_step_runs")
+                            .delete()
+                            .eq("enrollment_id", enrollment.id)
+                            .eq("status", "scheduled");
+                          // Update enrollment to exited
+                          const { error } = await supabase
+                            .from("flow_enrollments")
+                            .update({ status: "exited" as any, exit_reason: "manually_removed" })
+                            .eq("id", enrollment.id);
+                          setRemovingEnrollment(null);
+                          if (error) {
+                            toast.error("Failed to remove from flow");
+                          } else {
+                            toast.success("Removed from flow");
+                            fetchData();
+                          }
+                        }}
+                      >
+                        {removingEnrollment === enrollment.id ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        ) : (
+                          <XCircle className="w-3.5 h-3.5" />
+                        )}
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           )}
 
