@@ -562,22 +562,38 @@ const AdminClients = () => {
 
   return (
     <div>
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
         <h1 className="text-2xl font-serif font-medium text-foreground">Contacts</h1>
         <div className="flex gap-2 flex-wrap">
-          <Button onClick={() => setShowFilters(true)} size="sm" variant="outline" className="gap-2 relative">
+          <Button 
+            onClick={() => setShowFilters(true)} 
+            size="sm" 
+            variant="ghost" 
+            className="gap-2 relative text-muted-foreground hover:text-foreground hover:bg-muted/50"
+          >
             <Filter className="w-4 h-4" /> Filters
             {activeFilterCount > 0 && (
-              <span className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-accent text-accent-foreground text-[10px] font-bold flex items-center justify-center">
+              <span className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-gradient-to-br from-violet-500 to-purple-600 text-white text-[10px] font-bold flex items-center justify-center shadow-sm">
                 {activeFilterCount}
               </span>
             )}
           </Button>
-          <Button onClick={() => setShowImport(true)} size="sm" variant="outline" className="hidden sm:inline-flex gap-2" disabled={!canAddContact}>
-            <Upload className="w-4 h-4" /> Import CSV
+          <Button 
+            onClick={() => setShowImport(true)} 
+            size="sm" 
+            variant="ghost" 
+            className="hidden sm:inline-flex gap-2 text-muted-foreground hover:text-foreground hover:bg-muted/50" 
+            disabled={!canAddContact}
+          >
+            <Upload className="w-4 h-4" /> Import
           </Button>
-          <Button onClick={() => setShowAdd(true)} size="sm" className="gap-2" disabled={!canAddContact}>
-            <Plus className="w-4 h-4" /> {!canAddContact ? `Limit Reached (${contactCount}/${contactLimit})` : "Add Contact"}
+          <Button 
+            onClick={() => setShowAdd(true)} 
+            size="sm" 
+            className="gap-2 bg-gradient-to-r from-primary to-primary/80 hover:from-primary/90 hover:to-primary/70 shadow-md hover:shadow-lg transition-all" 
+            disabled={!canAddContact}
+          >
+            <Plus className="w-4 h-4" /> {!canAddContact ? `Limit (${contactCount}/${contactLimit})` : "Add Contact"}
           </Button>
         </div>
       </div>
