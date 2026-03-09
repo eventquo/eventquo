@@ -67,6 +67,7 @@ const FILTER_FIELDS: FilterFieldConfig[] = [
 ];
 
 const AdminTrips = () => {
+  const { orgId, loading: orgLoading } = useOrgId();
   const { eventCount, eventLimit, isOverEventLimit } = usePlanLimits();
   const [events, setEvents] = useState<EventRow[]>([]);
   const [eventTypes, setEventTypes] = useState<EventType[]>([]);
