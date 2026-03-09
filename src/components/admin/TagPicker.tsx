@@ -40,6 +40,12 @@ const TagPicker = ({ entityType, entityId, compact = false }: Props) => {
 
   useEffect(() => { fetchData(); }, [fetchData]);
 
+  const triggerFlows = async () => {
+    try {
+      await supabase.functions.invoke("process-flows");
+    } catch (_) { /* best-effort */ }
+  };
+
   const toggleTag = async (tagId: string) => {
     if (assignedTagIds.has(tagId)) {
       await (supabase.from(junctionTable as any) as any).delete().eq(fkColumn, entityId).eq("tag_id", tagId);
@@ -48,6 +54,7 @@ const TagPicker = ({ entityType, entityId, compact = false }: Props) => {
       const { error } = await (supabase.from(junctionTable as any) as any).insert({ [fkColumn]: entityId, tag_id: tagId });
       if (error) { toast.error("Failed to add tag"); return; }
       setAssignedTagIds(prev => new Set(prev).add(tagId));
+      if (entityType === "contact") triggerFlows();
     }
   };
 
