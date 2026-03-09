@@ -21,25 +21,55 @@ interface StripeInvoice {
   hosted_invoice_url: string | null;
 }
 
-const tiers: { key: PlanTier; name: string; price: number; features: string[]; popular?: boolean }[] = [
+const tiers: { key: PlanTier; name: string; price: number; features: string[]; excluded?: string[]; popular?: boolean }[] = [
   {
     key: "package_one",
     name: "Starter",
     price: 15.95,
-    features: ["Up to 5 events", "50 contacts", "To-do lists", "1 user seat", "Overages: $0.10/contact, $0.10/event"],
+    features: [
+      "Up to 5 events",
+      "50 contacts",
+      "To-do lists",
+      "1 user seat",
+      "Overages: $0.10/contact, $0.10/event",
+    ],
+    excluded: ["Task flows", "Forms", "Payments & invoicing", "Messages & chat", "Staff management", "Custom branding"],
   },
   {
     key: "package_two",
     name: "Professional",
     price: 34.95,
     popular: true,
-    features: ["Up to 25 events", "500 contacts", "Task flows", "Forms", "Payments & invoicing", "Messages & chat", "2 user seats", "Overages: $0.10/contact, $0.10/event"],
+    features: [
+      "Up to 25 events",
+      "500 contacts",
+      "To-do lists",
+      "Task flows",
+      "Forms",
+      "Payments & invoicing",
+      "Messages & chat",
+      "2 user seats",
+      "Overages: $0.10/contact, $0.10/event",
+    ],
+    excluded: ["Staff management", "Custom branding"],
   },
   {
     key: "package_three",
     name: "Business",
     price: 49.95,
-    features: ["Up to 100 events", "5,000 contacts", "Staff management", "Custom branding", "All Professional features", "5 user seats", "Overages: $0.10/contact, $0.10/event"],
+    features: [
+      "Up to 100 events",
+      "5,000 contacts",
+      "To-do lists",
+      "Task flows",
+      "Forms",
+      "Payments & invoicing",
+      "Messages & chat",
+      "Staff management",
+      "Custom branding",
+      "5 user seats",
+      "Overages: $0.10/contact, $0.10/event",
+    ],
   },
 ];
 
