@@ -333,9 +333,13 @@ async function runScheduledSteps(supabase: any, results: any, flowIdFilter: stri
         continue;
       }
 
-      // Execute the step action
+      // Execute the step action — all types create a Todo
       if (step.action_type === "email") {
-        await executeSendEmail(supabase, step, enrollment, flow);
+        await executeCreateEmailTodo(supabase, step, enrollment, flow, run.id);
+      } else if (step.action_type === "sms") {
+        await executeCreateSmsTodo(supabase, step, enrollment, flow, run.id);
+      } else if (step.action_type === "phone") {
+        await executeCreatePhoneTodo(supabase, step, enrollment, flow, run.id);
       } else if (step.action_type === "todo") {
         await executeCreateTodo(supabase, step, enrollment, flow, run.id);
       }
