@@ -359,7 +359,7 @@ const SuperAdminPlannerDetail = () => {
                         }).then(() => fetchData());
                       }
                     }}
-                    className="gap-1.5 border-[hsl(220,15%,22%)] text-[hsl(220,10%,65%)] hover:text-white hover:bg-[hsl(220,15%,18%)]"
+                    className="gap-1.5 bg-[hsl(220,15%,18%)] border-[hsl(220,15%,25%)] text-[hsl(220,10%,70%)] hover:text-white hover:bg-[hsl(220,15%,22%)]"
                   >
                     <Phone className="w-3.5 h-3.5" /> Call
                   </Button>
