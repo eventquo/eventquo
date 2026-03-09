@@ -507,6 +507,12 @@ async function scheduleNextStep(
 // ───────────────────────────────────────────
 function computeScheduledAt(delayDays: number, delayTime: string | null): string {
   const now = new Date();
+
+  // If delay is 0 days, run immediately (ignore delayTime)
+  if (delayDays === 0) {
+    return now.toISOString();
+  }
+
   const target = new Date(now.getTime() + delayDays * 24 * 60 * 60 * 1000);
 
   if (delayTime) {
