@@ -159,6 +159,23 @@ const AdminClientDetail = () => {
     setTrips(deduped as Trip[]);
     const { data: cc } = await supabase.from("client_comments").select("*").eq("client_id", clientId).order("created_at", { ascending: false });
     setNotes((cc as ClientNote[]) || []);
+
+    // Fetch flow enrollments
+    const { data: enrollments } = await supabase
+      .from("flow_enrollments")
+      .select("id, flow_id, status, triggered_at, flows(name)")
+      .eq("entity_id", clientId)
+      .eq("entity_type", "contact")
+      .in("status", ["active", "completed"] as any[]);
+    setFlowEnrollments(
+      (enrollments || []).map((e: any) => ({
+        id: e.id,
+        flow_id: e.flow_id,
+        status: e.status,
+        triggered_at: e.triggered_at,
+        flow_name: e.flows?.name || "Unknown Flow",
+      }))
+    );
   };
 
   const fetchCardInfo = async (cId: string) => {
