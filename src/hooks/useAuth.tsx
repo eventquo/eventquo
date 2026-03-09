@@ -173,6 +173,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   }, []);
 
   useEffect(() => {
+    // Detect if URL hash contains auth tokens (magic link callback)
+    const hashHasAuthTokens = window.location.hash.includes("access_token") || window.location.hash.includes("type=");
+
     const { data: { subscription: authSub } } = supabase.auth.onAuthStateChange(
       (_event, session) => {
         setSession(session);
@@ -195,12 +198,31 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       setUser(session?.user ?? null);
       if (session?.user) {
         fetchRole(session.user.id).then(() => setLoading(false));
-      } else {
+      } else if (!hashHasAuthTokens) {
+        // Only set loading false if there are no auth tokens pending in the URL
         setLoading(false);
       }
+      // If hash has auth tokens, onAuthStateChange will handle setting loading=false
     });
 
-    return () => authSub.unsubscribe();
+    // Safety timeout: if hash tokens exist but auth never fires (e.g. expired link), stop loading after 5s
+    let safetyTimer: ReturnType<typeof setTimeout> | undefined;
+    if (hashHasAuthTokens) {
+      safetyTimer = setTimeout(() => {
+        setLoading((prev) => {
+          if (prev) {
+            console.warn("Auth token processing timed out");
+            return false;
+          }
+          return prev;
+        });
+      }, 5000);
+    }
+
+    return () => {
+      authSub.unsubscribe();
+      if (safetyTimer) clearTimeout(safetyTimer);
+    };
   }, []);
 
   // Check subscription when role is admin
