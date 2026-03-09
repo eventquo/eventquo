@@ -704,17 +704,17 @@ const AdminFlowDetail = () => {
                                     placeholder="0 = instant"
                                   />
                                 </div>
-                                <div className="space-y-1.5">
-                                  <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                                    {step.delay_days === 0 ? "Run At" : "Send At"}
-                                  </label>
-                                  <Input
-                                    type="time"
-                                    value={step.delay_time}
-                                    onChange={(e) => handleUpdateStep(step.id, { delay_time: e.target.value })}
-                                    className="h-9 w-32 text-sm"
-                                  />
-                                </div>
+                                {step.delay_days > 0 && (
+                                  <div className="space-y-1.5">
+                                    <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Send At</label>
+                                    <Input
+                                      type="time"
+                                      value={step.delay_time}
+                                      onChange={(e) => handleUpdateStep(step.id, { delay_time: e.target.value })}
+                                      className="h-9 w-32 text-sm"
+                                    />
+                                  </div>
+                                )}
                               </div>
                               {step.delay_days === 0 && (
                                 <p className="text-[10px] text-primary font-medium">⚡ Runs immediately</p>
