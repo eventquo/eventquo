@@ -231,7 +231,7 @@ const AdminFlowDetail = () => {
       flow_id: flowId,
       sort_order: newSortOrder,
       name: "Untitled Step",
-      action_type: "send_email",
+      action_type: "email",
       delay_days: 1,
       delay_time: "09:00:00",
       status: "live",
