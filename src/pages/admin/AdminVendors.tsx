@@ -32,6 +32,7 @@ interface Vendor {
 }
 
 const AdminVendors = () => {
+  const { orgId, loading: orgLoading } = useOrgId();
   const { contactCount, contactLimit, isOverContactLimit } = usePlanLimits();
   const [vendors, setVendors] = useState<Vendor[]>([]);
   const [search, setSearch] = useState("");
