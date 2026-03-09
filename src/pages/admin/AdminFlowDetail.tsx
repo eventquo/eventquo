@@ -151,6 +151,14 @@ const AdminFlowDetail = () => {
   // Conditions helpers
   const triggerTagId: string = flow?.conditions?.trigger_tag_id || "";
   const stopTagIds: string[] = flow?.conditions?.stop_tag_ids || [];
+  const stopClientTypes: string[] = flow?.conditions?.stop_client_types || [];
+
+  const CONTACT_STATUSES = [
+    { value: "lead", label: "Lead" },
+    { value: "booked", label: "Booked" },
+    { value: "current", label: "Current Contact" },
+    { value: "past", label: "Past Contact" },
+  ];
 
   const setTriggerTag = (tagId: string) => {
     if (!flow) return;
@@ -162,6 +170,13 @@ const AdminFlowDetail = () => {
     const current: string[] = flow.conditions?.stop_tag_ids || [];
     const updated = current.includes(tagId) ? current.filter((id: string) => id !== tagId) : [...current, tagId];
     setFlow({ ...flow, conditions: { ...(flow.conditions || {}), stop_tag_ids: updated } });
+  };
+
+  const toggleStopClientType = (type: string) => {
+    if (!flow) return;
+    const current: string[] = flow.conditions?.stop_client_types || [];
+    const updated = current.includes(type) ? current.filter((t: string) => t !== type) : [...current, type];
+    setFlow({ ...flow, conditions: { ...(flow.conditions || {}), stop_client_types: updated } });
   };
 
   const getEmailMode = (stepId: string) => emailMode[stepId] || "template";
