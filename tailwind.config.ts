@@ -14,7 +14,7 @@ export default {
     },
     extend: {
       fontFamily: {
-        serif: ['"Cormorant Garamond"', 'Georgia', 'serif'],
+        serif: ['Roboto', 'system-ui', 'sans-serif'],
         sans: ['Raleway', 'system-ui', 'sans-serif'],
       },
       colors: {
