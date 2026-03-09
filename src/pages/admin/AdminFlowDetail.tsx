@@ -732,6 +732,15 @@ const AdminFlowDetail = () => {
                               )}
                             </div>
 
+                            {/* ── Step Conditions/Filters ── */}
+                            <StepFilterEditor
+                              conditions={step.conditions as StepConditions | null}
+                              onChange={(c) => handleUpdateStep(step.id, { conditions: c })}
+                              tags={tags}
+                              contactTypes={CONTACT_STATUSES}
+                              forms={orgForms}
+                            />
+
                             {/* ── EMAIL step ── */}
                             {step.action_type === "email" && (
                               <div className="space-y-3">
