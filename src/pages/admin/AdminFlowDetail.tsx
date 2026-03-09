@@ -71,6 +71,7 @@ const ACTION_ICONS = {
   sms: MessageSquare,
   phone: Phone,
   todo: CheckSquare,
+  webhook: Webhook,
 };
 
 const ACTION_LABELS = {
@@ -78,6 +79,7 @@ const ACTION_LABELS = {
   sms: "SMS",
   phone: "Phone Call",
   todo: "To Do",
+  webhook: "Webhook",
 };
 
 const ACTION_COLORS = {
@@ -85,6 +87,7 @@ const ACTION_COLORS = {
   sms: "bg-purple-500/10 text-purple-600",
   phone: "bg-green-500/10 text-green-600",
   todo: "bg-orange-500/10 text-orange-600",
+  webhook: "bg-cyan-500/10 text-cyan-600",
 };
 
 const TODO_PRIORITIES = [
