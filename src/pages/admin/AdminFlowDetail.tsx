@@ -167,20 +167,26 @@ const AdminFlowDetail = () => {
 
   // Estimate eligible count for backfill dialog — returns the count
   const estimateEligible = async (currentFlow: Flow): Promise<number> => {
+    // First, get contacts already enrolled in this flow
+    const { data: existingEnrollments } = await (supabase.from("flow_enrollments") as any)
+      .select("entity_id")
+      .eq("flow_id", currentFlow.id);
+    const enrolledIds = new Set((existingEnrollments || []).map((e: any) => e.entity_id));
+
     let count = 0;
     if (currentFlow.trigger_entity === "contact") {
       if (currentFlow.trigger_event === "created" || currentFlow.trigger_event === "type_changed") {
-        const { count: c } = await (supabase.from("clients") as any)
-          .select("id", { count: "exact", head: true })
+        const { data: clients } = await (supabase.from("clients") as any)
+          .select("id")
           .eq("org_id", currentFlow.org_id);
-        count = c || 0;
+        count = (clients || []).filter((c: any) => !enrolledIds.has(c.id)).length;
       } else if (currentFlow.trigger_event === "tag_added") {
         const tagId = currentFlow.conditions?.trigger_tag_id;
         if (tagId) {
-          const { count: c } = await (supabase.from("contact_tags") as any)
-            .select("id", { count: "exact", head: true })
+          const { data: contactTags } = await (supabase.from("contact_tags") as any)
+            .select("client_id")
             .eq("tag_id", tagId);
-          count = c || 0;
+          count = (contactTags || []).filter((ct: any) => !enrolledIds.has(ct.client_id)).length;
         }
       }
     }
