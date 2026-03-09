@@ -669,7 +669,7 @@ const AdminClients = () => {
                 <span className="text-xs font-sans font-semibold tracking-widest uppercase text-accent">{groupLabel}</span>
                 <span className="text-xs text-muted-foreground">({groupClients.length})</span>
               </div>
-              <div className="bg-background border border-border rounded-sm overflow-x-auto">
+              <div className="bg-background border border-border rounded-xl overflow-x-auto">
                 <table className="text-sm table-fixed" style={{ minWidth: "100%" }}>
                   {renderTableHeader()}
                   <tbody>{groupClients.map(renderRow)}</tbody>
@@ -680,7 +680,7 @@ const AdminClients = () => {
         </div>
       ) : (
         // Flat view
-        <div className="bg-background border border-border rounded-sm overflow-x-auto">
+        <div className="bg-background border border-border rounded-xl overflow-x-auto">
           <table className="text-sm table-fixed" style={{ minWidth: "100%" }}>
             {renderTableHeader()}
             <tbody>{filtered.map(renderRow)}</tbody>
