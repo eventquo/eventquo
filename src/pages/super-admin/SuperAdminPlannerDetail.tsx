@@ -40,6 +40,8 @@ const SuperAdminPlannerDetail = () => {
   const [org, setOrg] = useState<any>(null);
   const [owner, setOwner] = useState<any>(null);
   const [counts, setCounts] = useState({ clients: 0, trips: 0, vendors: 0 });
+  const [orgAddons, setOrgAddons] = useState<Record<string, boolean>>({});
+  const [savingAddon, setSavingAddon] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [impersonating, setImpersonating] = useState(false);
 
