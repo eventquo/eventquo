@@ -292,7 +292,7 @@ const ClientPayments = ({ clientId }: { clientId: string }) => {
   };
 
   return (
-    <div className="bg-background border border-border rounded-sm p-6 mb-6">
+    <div>
       <div className="flex items-center justify-between mb-4">
         <h2 className="text-sm font-sans font-semibold tracking-widest uppercase text-foreground flex items-center gap-2">
           <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-accent/10"><DollarSign className="w-4 h-4 text-accent" /></span> Payments
