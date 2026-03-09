@@ -45,10 +45,10 @@ Deno.serve(async (req) => {
       }
     }
 
-    // ── PART 2: STEP RUNNER (skip for pure backfill calls) ──
-    if (!backfillFlowId) {
-      await runScheduledSteps(supabase, results);
-    }
+    // ── PART 2: STEP RUNNER ──
+    // For backfill calls, run steps only for the backfilled flow's enrollments
+    // For cron calls, run all due steps
+    await runScheduledSteps(supabase, results, backfillFlowId);
   } catch (e: any) {
     results.errors.push(`Top-level error: ${e.message}`);
   }
