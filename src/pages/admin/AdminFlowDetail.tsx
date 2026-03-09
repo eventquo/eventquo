@@ -116,17 +116,19 @@ const AdminFlowDetail = () => {
 
   const fetchData = async () => {
     if (!flowId) return;
-    const [{ data: flowData }, { data: stepsData }, { data: tagsData }, { data: templatesData }, { data: runCounts }] = await Promise.all([
+    const [{ data: flowData }, { data: stepsData }, { data: tagsData }, { data: templatesData }, { data: runCounts }, { data: formsData }] = await Promise.all([
       (supabase.from("flows") as any).select("*").eq("id", flowId).single(),
       (supabase.from("flow_steps") as any).select("*").eq("flow_id", flowId).order("sort_order"),
       (supabase.from("tags") as any).select("id, name, color").order("name"),
       (supabase.from("message_templates") as any).select("id, name, body").order("name"),
       (supabase.from("flow_step_runs") as any).select("step_id, status"),
+      (supabase.from("forms") as any).select("id, name").eq("is_active", true).order("name"),
     ]);
     if (flowData) setFlow(flowData as Flow);
     if (stepsData) setSteps(stepsData as FlowStep[]);
     if (tagsData) setTags((tagsData as TagRow[]) || []);
     if (templatesData) setTemplates((templatesData as MessageTemplate[]) || []);
+    if (formsData) setOrgForms(formsData as { id: string; name: string }[]);
 
     // Build step counts from run data
     const counts: Record<string, { completed: number; scheduled: number; failed: number; skipped: number }> = {};
