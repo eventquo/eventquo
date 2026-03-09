@@ -20,10 +20,13 @@ import { useCardPreferences } from "@/hooks/useCardPreferences";
 import CardVisibilityToggle from "@/components/admin/CardVisibilityToggle";
 import { EventStatusSelect } from "@/components/admin/EventStatusBadge";
 import CreateBookingLinkDialog from "@/components/admin/CreateBookingLinkDialog";
+import EventTodosSection from "@/components/admin/EventTodosSection";
+import { useOrgAddons } from "@/hooks/useOrgAddons";
 
 const EVENT_CARDS = [
   { key: "cover_photo", label: "Cover Photo" },
   { key: "event_header", label: "Event Header" },
+  { key: "event_todos", label: "Event To-Do List" },
   { key: "event_budget", label: "Event Budget" },
   { key: "event_vendors", label: "Event Vendors" },
   { key: "day_planner", label: "Day Planner" },
@@ -94,6 +97,7 @@ const AdminTripDetail = () => {
   const { hiddenCards, toggleCard, isVisible } = useCardPreferences("event_detail", EVENT_CARDS);
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { addons: orgAddons } = useOrgAddons();
   const [trip, setTrip] = useState<Trip | null>(null);
   const [clientInfo, setClientInfo] = useState<ClientInfo | null>(null);
   const [associatedContacts, setAssociatedContacts] = useState<ClientInfo[]>([]);
@@ -820,6 +824,17 @@ const AdminTripDetail = () => {
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* Event To-Do List (add-on) */}
+      {orgAddons.event_todos && isVisible("event_todos") && (
+      <div className="rounded-xl border bg-card p-6">
+        <EventTodosSection
+          tripId={tripId!}
+          clientId={trip.client_id}
+          associatedContacts={associatedContacts}
+        />
+      </div>
+      )}
 
       {/* Event Budget */}
       {isVisible("event_budget") && (eventBudgetTotal > 0 || (trip.budget != null && trip.budget > 0)) && (
