@@ -269,12 +269,22 @@ const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMa
 
     const insertedIds: string[] = [];
 
-    // Batch insert new rows in chunks of 50
+    // Batch insert new rows in chunks of 50, fall back to individual on failure
     for (let i = 0; i < newRows.length; i += 50) {
       const chunk = newRows.slice(i, i + 50);
       const { data, error } = await (supabase.from(table) as any).insert(chunk as any).select("id");
       if (error) {
-        failed += chunk.length;
+        // Batch failed — try inserting individually so one bad row doesn't kill the whole chunk
+        for (const row of chunk) {
+          const { data: singleData, error: singleErr } = await (supabase.from(table) as any).insert(row as any).select("id");
+          if (singleErr) {
+            console.warn("Row import failed:", singleErr.message, row);
+            failed++;
+          } else {
+            success++;
+            insertedIds.push((singleData as any[])[0].id);
+          }
+        }
       } else {
         success += (data as any[]).length;
         insertedIds.push(...(data as any[]).map((r: any) => r.id));
