@@ -620,6 +620,12 @@ const AdminFlowDetail = () => {
                               {step.delay_days === 0
                                 ? "Immediately"
                                 : `After ${step.delay_days} day${step.delay_days !== 1 ? "s" : ""} at ${step.delay_time?.slice(0, 5) || "09:00"}`}
+                              {step.conditions?.filters?.length ? (
+                                <span className="inline-flex items-center gap-1 ml-2 text-primary">
+                                  <GitBranch className="w-3 h-3 inline" />
+                                  {step.conditions.filters.length} condition{step.conditions.filters.length !== 1 ? "s" : ""}
+                                </span>
+                              ) : null}
                             </p>
                             {/* Step run counts */}
                             {(() => {
