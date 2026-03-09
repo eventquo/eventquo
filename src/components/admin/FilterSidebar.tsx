@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
-import { X, Save, Bookmark, Trash2, ChevronDown, ChevronRight, Filter, RotateCcw } from "lucide-react";
+import { X, Save, Bookmark, Trash2, Filter, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -41,7 +41,6 @@ const FilterSidebar = ({ open, onOpenChange, section, fields, filters, onFilters
   const [savedFilters, setSavedFilters] = useState<SavedFilter[]>([]);
   const [saveName, setSaveName] = useState("");
   const [showSaveInput, setShowSaveInput] = useState(false);
-  const [expandedSections, setExpandedSections] = useState<Record<string, boolean>>({});
   const [orgId, setOrgId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -106,45 +105,6 @@ const FilterSidebar = ({ open, onOpenChange, section, fields, filters, onFilters
 
   const activeCount = Object.values(filters).filter(v => v !== "" && v !== undefined && v !== null && !(Array.isArray(v) && v.length === 0)).length;
 
-  const toggleSection = (key: string) => {
-    setExpandedSections(prev => ({ ...prev, [key]: !prev[key] }));
-  };
-
-  // Initialize all sections as expanded
-  useEffect(() => {
-    const initial: Record<string, boolean> = {};
-    fields.forEach(f => { initial[f.key] = true; });
-    setExpandedSections(initial);
-  }, [fields]);
-
-  const renderField = (field: FilterFieldConfig) => {
-    const value = filters[field.key];
-    const isExpanded = expandedSections[field.key] !== false;
-
-    return (
-      <div key={field.key} className="border-b border-border last:border-0">
-        <button
-          type="button"
-          onClick={() => toggleSection(field.key)}
-          className="w-full flex items-center justify-between px-4 py-2.5 text-xs font-sans font-semibold tracking-widest uppercase text-muted-foreground hover:text-foreground transition-colors"
-        >
-          <span className="flex items-center gap-2">
-            {field.label}
-            {value !== undefined && value !== "" && value !== null && !(Array.isArray(value) && value.length === 0) && (
-              <span className="w-1.5 h-1.5 rounded-full bg-accent" />
-            )}
-          </span>
-          {isExpanded ? <ChevronDown className="w-3 h-3" /> : <ChevronRight className="w-3 h-3" />}
-        </button>
-        {isExpanded && (
-          <div className="px-4 pb-3">
-            {renderFieldInput(field)}
-          </div>
-        )}
-      </div>
-    );
-  };
-
   const renderFieldInput = (field: FilterFieldConfig) => {
     const value = filters[field.key];
 
@@ -193,7 +153,7 @@ const FilterSidebar = ({ open, onOpenChange, section, fields, filters, onFilters
       case "multi-select":
         const selected: string[] = Array.isArray(value) ? value : [];
         return (
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto">
             {field.options?.map((opt) => (
               <button
                 key={opt.value}
@@ -286,7 +246,7 @@ const FilterSidebar = ({ open, onOpenChange, section, fields, filters, onFilters
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="top" className="max-h-[85vh] p-0 flex flex-col overflow-hidden [&>button:last-of-type]:hidden rounded-b-xl">
+      <SheetContent side="top" className="max-h-[80vh] p-0 flex flex-col overflow-hidden [&>button:last-of-type]:hidden rounded-b-xl">
         <SheetHeader className="px-4 pt-4 pb-3 border-b border-border shrink-0">
           <div className="flex items-center justify-between gap-2">
             <SheetTitle className="font-serif text-base flex items-center gap-2 min-w-0">
@@ -312,9 +272,21 @@ const FilterSidebar = ({ open, onOpenChange, section, fields, filters, onFilters
         </SheetHeader>
 
         <ScrollArea className="flex-1">
-          {/* Filter Fields */}
-          <div>
-            {fields.map(renderField)}
+          {/* Filter fields in a responsive column grid */}
+          <div className="p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+            {fields.map((field) => {
+              const value = filters[field.key];
+              const hasValue = value !== undefined && value !== "" && value !== null && !(Array.isArray(value) && value.length === 0);
+              return (
+                <div key={field.key} className="space-y-1.5">
+                  <label className="text-[10px] font-sans font-semibold tracking-widest uppercase text-muted-foreground flex items-center gap-1.5">
+                    {field.label}
+                    {hasValue && <span className="w-1.5 h-1.5 rounded-full bg-accent" />}
+                  </label>
+                  {renderFieldInput(field)}
+                </div>
+              );
+            })}
           </div>
 
           <Separator />
@@ -351,14 +323,14 @@ const FilterSidebar = ({ open, onOpenChange, section, fields, filters, onFilters
             {savedFilters.length === 0 ? (
               <p className="text-xs text-muted-foreground">No saved lists yet. Apply filters and save them for quick access.</p>
             ) : (
-              <div className="space-y-1">
+              <div className="flex flex-wrap gap-1.5">
                 {savedFilters.map((sf) => (
                   <div
                     key={sf.id}
-                    className="flex items-center justify-between group px-3 py-2 rounded-md hover:bg-muted/50 transition-colors cursor-pointer"
+                    className="flex items-center gap-1.5 group px-3 py-1.5 rounded-full border border-border hover:border-accent/50 hover:bg-muted/50 transition-colors cursor-pointer"
                     onClick={() => handleLoadSaved(sf)}
                   >
-                    <span className="text-sm font-sans text-foreground">{sf.name}</span>
+                    <span className="text-xs font-sans text-foreground">{sf.name}</span>
                     <button
                       onClick={(e) => { e.stopPropagation(); handleDeleteSaved(sf.id); }}
                       className="opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-destructive transition-all"
