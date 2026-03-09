@@ -649,7 +649,7 @@ const AdminFlowDetail = () => {
                             </div>
 
                             {/* ── EMAIL step ── */}
-                            {step.action_type === "send_email" && (
+                            {step.action_type === "email" && (
                               <div className="space-y-3">
                                 <div className="space-y-1.5">
                                   <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Subject</label>
