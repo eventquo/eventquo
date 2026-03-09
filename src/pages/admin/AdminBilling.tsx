@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo } from "react";
 import { useAuth, PLAN_TIERS, PlanTier } from "@/hooks/useAuth";
 import { usePlanLimits } from "@/hooks/usePlanLimits";
 import { supabase } from "@/integrations/supabase/client";
-import { CreditCard, CheckCircle2, Loader2, ExternalLink, Crown, Clock, Download, AlertTriangle, Receipt } from "lucide-react";
+import { CreditCard, CheckCircle2, XCircle, Loader2, ExternalLink, Crown, Clock, Download, AlertTriangle, Receipt } from "lucide-react";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import { toast } from "sonner";
 import { format } from "date-fns";
@@ -21,25 +21,55 @@ interface StripeInvoice {
   hosted_invoice_url: string | null;
 }
 
-const tiers: { key: PlanTier; name: string; price: number; features: string[]; popular?: boolean }[] = [
+const tiers: { key: PlanTier; name: string; price: number; features: string[]; excluded?: string[]; popular?: boolean }[] = [
   {
     key: "package_one",
     name: "Starter",
     price: 15.95,
-    features: ["Up to 5 events", "50 contacts", "To-do lists", "1 user seat", "Overages: $0.10/contact, $0.10/event"],
+    features: [
+      "Up to 5 events",
+      "50 contacts",
+      "To-do lists",
+      "1 user seat",
+      "Overages: $0.10/contact, $0.10/event",
+    ],
+    excluded: ["Task flows", "Forms", "Payments & invoicing", "Messages & chat", "Staff management", "Custom branding"],
   },
   {
     key: "package_two",
     name: "Professional",
     price: 34.95,
     popular: true,
-    features: ["Up to 25 events", "500 contacts", "Task flows", "Forms", "Payments & invoicing", "Messages & chat", "2 user seats", "Overages: $0.10/contact, $0.10/event"],
+    features: [
+      "Up to 25 events",
+      "500 contacts",
+      "To-do lists",
+      "Task flows",
+      "Forms",
+      "Payments & invoicing",
+      "Messages & chat",
+      "2 user seats",
+      "Overages: $0.10/contact, $0.10/event",
+    ],
+    excluded: ["Staff management", "Custom branding"],
   },
   {
     key: "package_three",
     name: "Business",
     price: 49.95,
-    features: ["Up to 100 events", "5,000 contacts", "Staff management", "Custom branding", "All Professional features", "5 user seats", "Overages: $0.10/contact, $0.10/event"],
+    features: [
+      "Up to 100 events",
+      "5,000 contacts",
+      "To-do lists",
+      "Task flows",
+      "Forms",
+      "Payments & invoicing",
+      "Messages & chat",
+      "Staff management",
+      "Custom branding",
+      "5 user seats",
+      "Overages: $0.10/contact, $0.10/event",
+    ],
   },
 ];
 
@@ -312,6 +342,11 @@ const AdminBilling = () => {
                 {tier.features.map((f) => (
                   <li key={f} className="flex items-center gap-2 text-sm font-sans text-foreground">
                     <CheckCircle2 className="w-4 h-4 text-accent shrink-0" /> {f}
+                  </li>
+                ))}
+                {tier.excluded?.map((f) => (
+                  <li key={f} className="flex items-center gap-2 text-sm font-sans text-muted-foreground/50">
+                    <XCircle className="w-4 h-4 text-muted-foreground/30 shrink-0" /> <span className="line-through">{f}</span>
                   </li>
                 ))}
               </ul>
