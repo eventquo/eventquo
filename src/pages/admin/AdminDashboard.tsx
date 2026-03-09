@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
+import { useOrgId } from "@/hooks/useOrgId";
 import { Users, CalendarCheck, Building2, CreditCard, ArrowRight, Calendar, TrendingUp, Clock, DollarSign, Settings2 } from "lucide-react";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
 import UsageLimits from "@/components/admin/UsageLimits";
