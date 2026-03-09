@@ -292,7 +292,7 @@ const AdminTodos = () => {
         ))}
       </div>
 
-      {/* Grouped Task List */}
+      {/* Task Table */}
       {filtered.length === 0 ? (
         <div className="bg-background border border-border rounded-sm p-12 text-center">
           <Inbox className="w-10 h-10 text-muted-foreground mx-auto mb-3" />
@@ -327,97 +327,146 @@ const AdminTodos = () => {
                     {allGroupSelected ? "Deselect" : "Select all"}
                   </button>
                 </div>
-                <div className="space-y-1">
-                  {group.items.map(todo => {
-                    const isOverdue = todo.due_date && todo.status !== "done" && todo.status !== "cancelled" && isPast(new Date(todo.due_date + "T23:59:59")) && !isToday(new Date(todo.due_date + "T00:00:00"));
-                    const isDone = todo.status === "done";
-                    const isCancelled = todo.status === "cancelled";
-                    const isSelected = selectedIds.has(todo.id);
 
-                    // Priority badge color for the circle
-                    const pColor = todo.priority === "urgent" ? "hsl(0, 84%, 60%)"
-                      : todo.priority === "high" ? "hsl(25, 95%, 53%)"
-                      : todo.priority === "medium" ? "hsl(var(--primary))"
-                      : "hsl(var(--muted-foreground))";
+                <div className="border border-border rounded-lg bg-background overflow-hidden">
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="border-b border-border bg-muted/30">
+                        <th className="w-12 px-3 py-2.5 text-left">
+                          <button
+                            onClick={() => {
+                              setSelectedIds(prev => {
+                                const next = new Set(prev);
+                                if (allGroupSelected) groupIds.forEach(id => next.delete(id));
+                                else groupIds.forEach(id => next.add(id));
+                                return next;
+                              });
+                            }}
+                            className={cn(
+                              "w-7 h-7 rounded-full border-2 flex items-center justify-center transition-all",
+                              allGroupSelected
+                                ? "bg-primary border-primary text-primary-foreground"
+                                : "border-border hover:border-primary/60"
+                            )}
+                          >
+                            {allGroupSelected && <Check className="w-3.5 h-3.5" />}
+                          </button>
+                        </th>
+                        <th className="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-widest text-muted-foreground">Task</th>
+                        <th className="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-widest text-muted-foreground hidden md:table-cell">Priority</th>
+                        <th className="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-widest text-muted-foreground hidden md:table-cell">Due Date</th>
+                        <th className="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-widest text-muted-foreground hidden lg:table-cell">Assigned To</th>
+                        <th className="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-widest text-muted-foreground hidden lg:table-cell">Contact</th>
+                        <th className="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-widest text-muted-foreground hidden md:table-cell">Status</th>
+                        <th className="w-10"></th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {group.items.map(todo => {
+                        const isOverdue = todo.due_date && todo.status !== "done" && todo.status !== "cancelled" && isPast(new Date(todo.due_date + "T23:59:59")) && !isToday(new Date(todo.due_date + "T00:00:00"));
+                        const isDone = todo.status === "done";
+                        const isCancelled = todo.status === "cancelled";
+                        const isSelected = selectedIds.has(todo.id);
+                        const si = statusInfo(todo.status);
 
-                    return (
-                      <button
-                        key={todo.id}
-                        onClick={() => navigate(`/admin/todos/${todo.id}`)}
-                        className={cn(
-                          "w-full text-left bg-background border border-border rounded-md p-3 hover:border-primary/30 transition-colors group flex items-center gap-3",
-                          isSelected && "bg-primary/5 border-primary/20"
-                        )}
-                      >
-                        {/* Selection / status circle */}
-                        <div
-                          role="checkbox"
-                          aria-checked={isSelected}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            toggleSelect(todo.id);
-                          }}
-                          className={cn(
-                            "w-8 h-8 rounded-full shrink-0 flex items-center justify-center text-xs font-semibold transition-all cursor-pointer",
-                            isSelected
-                              ? "bg-primary text-primary-foreground"
-                              : isDone
-                                ? "bg-primary/20 text-primary"
-                                : "text-white"
-                          )}
-                          style={isSelected ? undefined : isDone ? undefined : { backgroundColor: pColor }}
-                        >
-                          {isSelected ? (
-                            <Check className="w-4 h-4" />
-                          ) : isDone ? (
-                            <CheckCircle2 className="w-4 h-4" />
-                          ) : (
-                            <span className="text-[10px] font-bold uppercase">
-                              {todo.priority.charAt(0).toUpperCase()}
-                            </span>
-                          )}
-                        </div>
-
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <span className={cn("text-sm font-medium", (isDone || isCancelled) ? "line-through text-muted-foreground" : "text-foreground")}>
-                              {todo.title}
-                            </span>
-                            {isOverdue && (
-                              <span className="text-[10px] font-semibold tracking-widest uppercase text-destructive flex items-center gap-0.5">
-                                <AlertTriangle className="w-3 h-3" /> Overdue
-                              </span>
+                        return (
+                          <tr
+                            key={todo.id}
+                            onClick={() => navigate(`/admin/todos/${todo.id}`)}
+                            className={cn(
+                              "border-b border-border last:border-0 hover:bg-muted/50 transition-colors cursor-pointer",
+                              isSelected && "bg-primary/5",
+                              isOverdue && "bg-destructive/5"
                             )}
-                          </div>
-                          <div className="flex items-center gap-3 mt-0.5 text-xs text-muted-foreground flex-wrap">
-                            {todo.due_date && (
-                              <span className={isOverdue ? "text-destructive" : ""}>
-                                {format(new Date(todo.due_date + "T00:00:00"), "MMM d")}
-                              </span>
-                            )}
-                            {getAssigneeName(todo.assigned_to) && (
-                              <span>→ {getAssigneeName(todo.assigned_to)}</span>
-                            )}
-                            {getClientName(todo.client_id) && (
-                              <Link
-                                to={`/admin/clients/${todo.client_id}`}
-                                onClick={e => e.stopPropagation()}
-                                className="text-primary hover:underline"
+                          >
+                            <td className="px-3 py-3">
+                              <button
+                                onClick={(e) => { e.stopPropagation(); toggleSelect(todo.id); }}
+                                className={cn(
+                                  "w-7 h-7 rounded-full border-2 flex items-center justify-center transition-all",
+                                  isSelected
+                                    ? "bg-primary border-primary text-primary-foreground"
+                                    : isDone
+                                      ? "bg-primary border-primary text-primary-foreground"
+                                      : "border-border hover:border-primary/60"
+                                )}
                               >
-                                {getClientName(todo.client_id)}
-                              </Link>
-                            )}
-                          </div>
-                        </div>
-
-                        {todo.status === "in_progress" && (
-                          <span className="text-[10px] font-semibold tracking-widest uppercase px-2 py-0.5 rounded-full bg-primary/10 text-primary shrink-0">
-                            In Progress
-                          </span>
-                        )}
-                      </button>
-                    );
-                  })}
+                                {(isSelected || isDone) && <Check className="w-3.5 h-3.5" />}
+                              </button>
+                            </td>
+                            <td className="px-4 py-3">
+                              <div className="flex items-center gap-2">
+                                {isOverdue && <AlertTriangle className="w-4 h-4 text-destructive shrink-0" />}
+                                <span className={cn(
+                                  "font-medium",
+                                  (isDone || isCancelled) ? "line-through text-muted-foreground" : "text-foreground"
+                                )}>
+                                  {todo.title}
+                                </span>
+                              </div>
+                            </td>
+                            <td className="px-4 py-3 hidden md:table-cell">
+                              <span className={cn(
+                                "text-xs font-semibold tracking-widest uppercase",
+                                priorityColor(todo.priority)
+                              )}>
+                                {todo.priority}
+                              </span>
+                            </td>
+                            <td className="px-4 py-3 hidden md:table-cell">
+                              {todo.due_date ? (
+                                <span className={cn("text-muted-foreground", isOverdue && "text-destructive font-medium")}>
+                                  {format(new Date(todo.due_date + "T00:00:00"), "MMM d, yyyy")}
+                                </span>
+                              ) : (
+                                <span className="text-muted-foreground">—</span>
+                              )}
+                            </td>
+                            <td className="px-4 py-3 text-muted-foreground hidden lg:table-cell">
+                              {getAssigneeName(todo.assigned_to) || "—"}
+                            </td>
+                            <td className="px-4 py-3 hidden lg:table-cell">
+                              {todo.client_id ? (
+                                <Link
+                                  to={`/admin/clients/${todo.client_id}`}
+                                  onClick={e => e.stopPropagation()}
+                                  className="text-primary hover:underline"
+                                >
+                                  {getClientName(todo.client_id)}
+                                </Link>
+                              ) : (
+                                <span className="text-muted-foreground">—</span>
+                              )}
+                            </td>
+                            <td className="px-4 py-3 hidden md:table-cell">
+                              <span className={cn(
+                                "text-xs font-semibold tracking-widest uppercase px-2 py-0.5 rounded-full inline-flex items-center gap-1",
+                                isDone && "bg-primary/10 text-primary",
+                                isCancelled && "bg-muted text-muted-foreground",
+                                todo.status === "in_progress" && "bg-accent/15 text-accent-foreground",
+                                todo.status === "open" && "bg-muted text-muted-foreground"
+                              )}>
+                                <si.icon className="w-3 h-3" />
+                                {si.label}
+                              </span>
+                            </td>
+                            <td className="px-3 py-3">
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleToggleComplete(e, todo);
+                                }}
+                                className="text-muted-foreground hover:text-primary transition-colors p-1"
+                                title={isDone ? "Reopen" : "Complete"}
+                              >
+                                {isDone ? <XCircle className="w-4 h-4" /> : <CheckCircle2 className="w-4 h-4" />}
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
                 </div>
               </div>
             );
