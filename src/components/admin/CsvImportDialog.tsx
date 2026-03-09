@@ -252,6 +252,7 @@ const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMa
     let success = 0;
     let failed = 0;
     let updated = 0;
+    const errors: { row: Record<string, any>; reason: string }[] = [];
 
     const newRows: Record<string, any>[] = [];
     const updateRows: { id: string; data: Record<string, any> }[] = [];
