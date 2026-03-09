@@ -37,6 +37,9 @@ interface Todo {
   action_subject?: string;
   action_body?: string;
   action_recipient?: string;
+  batch_count?: number;
+  parent_todo_id?: string | null;
+  flow_step_id?: string | null;
 }
 
 interface TodoNote {
