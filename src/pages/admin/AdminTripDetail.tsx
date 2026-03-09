@@ -618,20 +618,20 @@ const AdminTripDetail = () => {
   return (
     <div>
       <div className="flex items-center justify-between mb-4">
-        <Link to="/admin/events" className="text-sm text-muted-foreground hover:text-foreground flex items-center gap-1">
+        <Button variant="ghost" size="sm" onClick={() => navigate("/admin/events")} className="gap-1.5 text-muted-foreground hover:text-foreground">
           <ArrowLeft className="w-4 h-4" /> Back to Events
-        </Link>
+        </Button>
         <div className="flex items-center gap-2">
-          <Link to={`/admin/events/${tripId}/preview`} className="inline-flex items-center gap-2 h-9 px-3 rounded-md border border-input bg-background text-sm font-medium hover:bg-accent hover:text-accent-foreground transition-colors">
+          <Button variant="outline" size="sm" onClick={() => navigate(`/admin/events/${tripId}/preview`)} className="gap-2">
             <Eye className="w-4 h-4" /> Preview as Client
-          </Link>
+          </Button>
           <CardVisibilityToggle cards={EVENT_CARDS} hiddenCards={hiddenCards} onToggle={toggleCard} />
         </div>
       </div>
 
       {/* Cover Photo */}
       {isVisible("cover_photo") && (
-      <div className="relative mb-6 rounded-sm overflow-hidden border border-border group">
+      <div className="relative mb-6 rounded-xl overflow-hidden border bg-card group">
         {trip.cover_photo_url ? (
           <div className="relative h-48 bg-cover bg-center" style={{ backgroundImage: `url(${trip.cover_photo_url})` }}>
             <div className="absolute inset-0 bg-black/20 group-hover:bg-black/40 transition-colors" />
@@ -657,28 +657,37 @@ const AdminTripDetail = () => {
       </div>
       )}
 
+      <div className="flex gap-6 items-start">
+        {/* Main Content */}
+        <div className="flex-1 min-w-0 space-y-6">
+
       {/* Trip header */}
       {isVisible("event_header") && (
-      <div className="bg-background border border-border rounded-sm p-6 mb-6">
+      <div className="rounded-xl border bg-card p-6">
         <div className="flex items-start justify-between flex-wrap gap-4">
-          <div>
-            <h1 className="text-2xl font-serif font-medium text-foreground">{trip.name}</h1>
-            {trip.destination && <p className="text-sm text-muted-foreground mt-1 flex items-center gap-1"><MapPin className="w-3.5 h-3.5" /> {trip.destination}</p>}
-            {trip.package_type && <p className="text-xs text-accent font-sans mt-1">{trip.package_type}</p>}
-            {trip.notes && <p className="text-sm text-muted-foreground mt-2 italic">{trip.notes}</p>}
-            <div className="flex items-center gap-2 mt-3">
-              <Switch
-                checked={(trip as any).mgmt_fee_enabled ?? true}
-                onCheckedChange={async (checked) => {
-                  await supabase.from("trips").update({ mgmt_fee_enabled: checked } as any).eq("id", trip.id);
-                  setTrip({ ...trip, mgmt_fee_enabled: checked } as any);
-                  toast.success(checked ? "Management fees enabled" : "Management fees disabled");
-                }}
-              />
-              <label className="text-xs text-muted-foreground font-sans">Charge management fee</label>
+          <div className="flex items-start gap-4">
+            <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
+              <Calendar className="w-6 h-6 text-primary" />
+            </div>
+            <div>
+              <h1 className="text-2xl font-semibold text-foreground">{trip.name}</h1>
+              {trip.destination && <p className="text-sm text-muted-foreground mt-1 flex items-center gap-1"><MapPin className="w-3.5 h-3.5" /> {trip.destination}</p>}
+              {trip.package_type && <p className="text-xs text-primary font-medium mt-1">{trip.package_type}</p>}
+              {trip.notes && <p className="text-sm text-muted-foreground mt-2 italic">{trip.notes}</p>}
+              <div className="flex items-center gap-2 mt-3">
+                <Switch
+                  checked={(trip as any).mgmt_fee_enabled ?? true}
+                  onCheckedChange={async (checked) => {
+                    await supabase.from("trips").update({ mgmt_fee_enabled: checked } as any).eq("id", trip.id);
+                    setTrip({ ...trip, mgmt_fee_enabled: checked } as any);
+                    toast.success(checked ? "Management fees enabled" : "Management fees disabled");
+                  }}
+                />
+                <label className="text-xs text-muted-foreground font-sans">Charge management fee</label>
+              </div>
             </div>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 flex-wrap">
             <EventStatusSelect value={trip.status} onChange={(val) => updateStatus(val)} />
             {trip.status === "inquiry" && bookingLinks.length === 0 && (
               <Button size="sm" onClick={() => setShowBookingLink(true)} className="gap-2">
@@ -707,13 +716,13 @@ const AdminTripDetail = () => {
         </div>
 
         {/* Date & Countdown + Contact Info Row */}
-        <div className="mt-5 pt-5 border-t border-border grid sm:grid-cols-2 gap-5">
+        <div className="mt-5 pt-5 border-t grid sm:grid-cols-2 gap-5">
           <div className="flex items-start gap-4">
-            <div className="p-2.5 bg-accent/10 rounded-sm"><Calendar className="w-5 h-5 text-accent" /></div>
+            <div className="p-2.5 bg-primary/10 rounded-lg"><Calendar className="w-5 h-5 text-primary" /></div>
             <div>
               {trip.start_date ? (
                 <>
-                  <p className="text-base font-sans font-semibold text-foreground">
+                  <p className="text-base font-semibold text-foreground">
                     {new Date(trip.start_date + 'T00:00:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
                     {trip.end_date && ` — ${new Date(trip.end_date + 'T00:00:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}`}
                   </p>
@@ -723,13 +732,13 @@ const AdminTripDetail = () => {
                     const [sy, sm, sd] = trip.start_date!.split('-').map(Number);
                     const startUTC = Date.UTC(sy, sm - 1, sd);
                     const diffDays = Math.round((startUTC - todayUTC) / (1000 * 60 * 60 * 24));
-                    if (diffDays > 0) return <p className="text-sm font-sans font-semibold text-accent mt-0.5">{diffDays} day{diffDays !== 1 ? 's' : ''} away</p>;
-                    if (diffDays === 0) return <p className="text-sm font-sans font-semibold text-accent mt-0.5">Event starts today!</p>;
+                    if (diffDays > 0) return <p className="text-sm font-semibold text-primary mt-0.5">{diffDays} day{diffDays !== 1 ? 's' : ''} away</p>;
+                    if (diffDays === 0) return <p className="text-sm font-semibold text-primary mt-0.5">Event starts today!</p>;
                     const end = trip.end_date || trip.start_date!;
                     const [ey, em, ed] = end.split('-').map(Number);
                     const endUTC = Date.UTC(ey, em - 1, ed);
                     const endDiff = Math.round((endUTC - todayUTC) / (1000 * 60 * 60 * 24));
-                     if (endDiff >= 0) return <p className="text-sm font-sans font-semibold text-green-600 mt-0.5">Event in progress</p>;
+                     if (endDiff >= 0) return <p className="text-sm font-semibold text-green-600 mt-0.5">Event in progress</p>;
                      return <p className="text-sm text-muted-foreground mt-0.5">Event completed</p>;
                   })()}
                   {trip.end_date && (
@@ -745,10 +754,10 @@ const AdminTripDetail = () => {
           </div>
 
           <div className="flex items-start gap-4">
-            <div className="p-2.5 bg-accent/10 rounded-sm"><User className="w-5 h-5 text-accent" /></div>
+            <div className="p-2.5 bg-primary/10 rounded-lg"><User className="w-5 h-5 text-primary" /></div>
             <div className="flex-1 min-w-0">
               <div className="flex items-center justify-between mb-1">
-                <span className="text-xs font-sans font-semibold tracking-widest uppercase text-muted-foreground">Contacts</span>
+                <span className="text-xs font-semibold tracking-widest uppercase text-muted-foreground">Contacts</span>
                 <Button size="sm" variant="ghost" onClick={async () => {
                   const { data } = await supabase.from("clients").select("id, first_name, last_name, email, phone").order("first_name");
                   const existingIds = new Set([trip.client_id, ...associatedContacts.map(c => c.id)]);
@@ -758,8 +767,8 @@ const AdminTripDetail = () => {
               </div>
               {clientInfo && (
                 <div className="mb-2">
-                  <Link to={`/admin/clients/${clientInfo.id}`} className="text-sm font-sans font-semibold text-foreground hover:text-accent transition-colors">{clientInfo.first_name} {clientInfo.last_name}</Link>
-                  <span className="text-[10px] font-sans font-semibold tracking-widest uppercase text-muted-foreground ml-2">Primary</span>
+                  <Link to={`/admin/clients/${clientInfo.id}`} className="text-sm font-semibold text-foreground hover:text-primary transition-colors">{clientInfo.first_name} {clientInfo.last_name}</Link>
+                  <span className="text-[10px] font-semibold tracking-widest uppercase text-muted-foreground ml-2">Primary</span>
                   <div className="flex flex-wrap gap-x-4 gap-y-0.5">
                     {clientInfo.email && <a href={`mailto:${clientInfo.email}`} className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1"><Mail className="w-3 h-3" /> {clientInfo.email}</a>}
                     {clientInfo.phone && <a href={`tel:${clientInfo.phone}`} className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1"><Phone className="w-3 h-3" /> {formatPhone(clientInfo.phone)}</a>}
@@ -769,7 +778,7 @@ const AdminTripDetail = () => {
               {associatedContacts.map((contact) => (
                 <div key={contact.id} className="mb-2 group flex items-start justify-between">
                   <div>
-                    <Link to={`/admin/clients/${contact.id}`} className="text-sm font-sans font-semibold text-foreground hover:text-accent transition-colors">{contact.first_name} {contact.last_name}</Link>
+                    <Link to={`/admin/clients/${contact.id}`} className="text-sm font-semibold text-foreground hover:text-primary transition-colors">{contact.first_name} {contact.last_name}</Link>
                     <div className="flex flex-wrap gap-x-4 gap-y-0.5">
                       {contact.email && <a href={`mailto:${contact.email}`} className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1"><Mail className="w-3 h-3" /> {contact.email}</a>}
                       {contact.phone && <a href={`tel:${contact.phone}`} className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1"><Phone className="w-3 h-3" /> {formatPhone(contact.phone)}</a>}
@@ -791,7 +800,7 @@ const AdminTripDetail = () => {
       {/* Add Contact Dialog */}
       <Dialog open={showAddContact} onOpenChange={setShowAddContact}>
         <DialogContent className="sm:max-w-md">
-          <DialogHeader><DialogTitle className="font-serif text-xl">Add Contact to Event</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle className="text-xl font-semibold">Add Contact to Event</DialogTitle></DialogHeader>
           <div className="space-y-2 mt-2 max-h-[50vh] overflow-y-auto">
             {contactSearchResults.length === 0 ? (
               <p className="text-sm text-muted-foreground py-4 text-center">No other contacts available to add.</p>
@@ -803,8 +812,8 @@ const AdminTripDetail = () => {
                   .catch(e => console.error("Invite failed:", e));
                 toast.success(`${c.first_name} ${c.last_name} added`);
                 setShowAddContact(false); fetchData();
-              }} className="w-full text-left p-3 rounded-sm border border-border hover:border-accent/40 transition-all">
-                <span className="text-sm font-sans font-semibold text-foreground">{c.first_name} {c.last_name}</span>
+              }} className="w-full text-left p-3 rounded-lg border hover:border-primary/40 transition-all">
+                <span className="text-sm font-semibold text-foreground">{c.first_name} {c.last_name}</span>
                 {c.email && <span className="text-xs text-muted-foreground ml-2">{c.email}</span>}
               </button>
             ))}
@@ -814,7 +823,7 @@ const AdminTripDetail = () => {
 
       {/* Event Budget */}
       {isVisible("event_budget") && (eventBudgetTotal > 0 || (trip.budget != null && trip.budget > 0)) && (
-        <div className="bg-background border border-border rounded-sm p-5 mb-6">
+        <div className="rounded-xl border bg-card p-5">
           {(() => {
             const budget = trip.budget || 0;
             const spent = eventBudgetTotal;
@@ -824,19 +833,19 @@ const AdminTripDetail = () => {
             return (
               <>
                 <div className="flex items-center justify-between mb-3">
-                  <h2 className="text-sm font-sans font-semibold tracking-widest uppercase text-foreground flex items-center gap-2">
-                    <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-accent/10"><DollarSign className="w-4 h-4 text-accent" /></span> Event Budget
+                  <h2 className="text-sm font-semibold tracking-widest uppercase text-foreground flex items-center gap-2">
+                    <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-primary/10"><DollarSign className="w-4 h-4 text-primary" /></span> Event Budget
                   </h2>
-                  <span className="text-lg font-serif font-semibold text-foreground">${spent.toFixed(2)} {budget > 0 && <>/ ${budget.toFixed(2)}</>}</span>
+                  <span className="text-lg font-semibold text-foreground">${spent.toFixed(2)} {budget > 0 && <>/ ${budget.toFixed(2)}</>}</span>
                 </div>
                 {budget > 0 && (
                   <div className="mb-3">
                     <div className="w-full bg-muted rounded-full h-2 overflow-hidden">
-                      <div className={`h-full rounded-full transition-all ${isOver ? 'bg-destructive' : 'bg-accent'}`} style={{ width: `${pct}%` }} />
+                      <div className={`h-full rounded-full transition-all ${isOver ? 'bg-destructive' : 'bg-primary'}`} style={{ width: `${pct}%` }} />
                     </div>
                     <div className="flex justify-between mt-1">
                       <span className="text-xs text-muted-foreground">{pct.toFixed(0)}% used</span>
-                      <span className={`text-xs font-semibold ${isOver ? 'text-destructive' : 'text-accent'}`}>${Math.abs(remaining).toFixed(2)} {isOver ? 'over' : 'remaining'}</span>
+                      <span className={`text-xs font-semibold ${isOver ? 'text-destructive' : 'text-primary'}`}>${Math.abs(remaining).toFixed(2)} {isOver ? 'over' : 'remaining'}</span>
                     </div>
                   </div>
                 )}
@@ -848,7 +857,7 @@ const AdminTripDetail = () => {
 
       {/* Event Vendors */}
       {isVisible("event_vendors") && (
-      <div className="bg-background border border-border rounded-sm p-6 mb-6">
+      <div className="rounded-xl border bg-card p-6">
         <TripVendorsSection tripId={tripId!} onTotalsChange={(total, count) => { setEventBudgetTotal(total); setEventVendorCount(count); }} />
       </div>
       )}
@@ -857,7 +866,7 @@ const AdminTripDetail = () => {
       <Dialog open={showAddonDialog} onOpenChange={setShowAddonDialog}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle className="font-serif text-xl">Add Services & Charge Card</DialogTitle>
+            <DialogTitle className="text-xl font-semibold">Add Services & Charge Card</DialogTitle>
             <p className="text-sm text-muted-foreground mt-1">Select add-ons to charge to the client's card on file.</p>
           </DialogHeader>
           <div className="space-y-3 mt-2">
@@ -866,12 +875,12 @@ const AdminTripDetail = () => {
               const qty = selectedAddons[addon.id] || 1;
               return (
                 <div key={addon.id}>
-                  <button type="button" onClick={() => toggleAddonSelection(addon.id)} className={`w-full text-left p-4 rounded-sm border-2 transition-all ${isSelected ? "border-accent bg-accent/5" : "border-border hover:border-accent/40"}`}>
+                  <button type="button" onClick={() => toggleAddonSelection(addon.id)} className={`w-full text-left p-4 rounded-lg border-2 transition-all ${isSelected ? "border-primary bg-primary/5" : "border-border hover:border-primary/40"}`}>
                     <div className="flex items-center justify-between">
-                      <span className="font-sans font-semibold text-foreground">{addon.label}</span>
+                      <span className="font-semibold text-foreground">{addon.label}</span>
                       <div className="flex items-center gap-2">
-                        <span className="text-sm font-semibold text-accent">${addon.price} CAD{addon.hasQty ? addon.unit : ""}</span>
-                        {isSelected && <Check className="w-4 h-4 text-accent" />}
+                        <span className="text-sm font-semibold text-primary">${addon.price} CAD{addon.hasQty ? addon.unit : ""}</span>
+                        {isSelected && <Check className="w-4 h-4 text-primary" />}
                       </div>
                     </div>
                   </button>
@@ -886,9 +895,9 @@ const AdminTripDetail = () => {
             })}
           </div>
           {Object.keys(selectedAddons).length > 0 && (
-            <div className="mt-4 pt-4 border-t border-border">
+            <div className="mt-4 pt-4 border-t">
               <div className="flex justify-between text-sm font-semibold mb-3">
-                <span>Total</span><span className="text-accent">${addonTotal.toFixed(2)} CAD</span>
+                <span>Total</span><span className="text-primary">${addonTotal.toFixed(2)} CAD</span>
               </div>
               <Button onClick={handleChargeAddons} disabled={chargingAddon} className="w-full gap-2">
                 {chargingAddon ? <Loader2 className="w-4 h-4 animate-spin" /> : <CreditCard className="w-4 h-4" />}
@@ -901,7 +910,7 @@ const AdminTripDetail = () => {
 
       {/* Day Planner */}
       {isVisible("day_planner") && (
-      <div className="bg-background border border-border rounded-sm p-6 mb-6">
+      <div className="rounded-xl border bg-card p-6">
         <ItineraryBlocksSection
           tripId={tripId!}
           tripStartDate={trip.start_date}
@@ -911,27 +920,27 @@ const AdminTripDetail = () => {
       )}
 
       {/* Bottom grid: 2-column layout */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {/* Agreements Section */}
         {isVisible("agreements") && (
-        <div className="bg-background border border-border rounded-sm p-6">
+        <div className="rounded-xl border bg-card p-6">
           <TripAgreementsSection tripId={tripId!} />
         </div>
         )}
 
         {/* Forms */}
         {isVisible("forms") && (
-        <div className="bg-background border border-border rounded-sm p-6">
+        <div className="rounded-xl border bg-card p-6">
           <TripFormsSection tripId={tripId!} />
         </div>
         )}
 
         {/* Event Files */}
         {isVisible("event_files") && (
-        <div className="bg-background border border-border rounded-sm p-6">
+        <div className="rounded-xl border bg-card p-6">
           <div className="flex items-center justify-between mb-4">
-            <h2 className="text-lg font-serif font-medium text-foreground flex items-center gap-2">
-              <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-accent/10"><Paperclip className="w-5 h-5 text-accent" /></span> Event Files
+            <h2 className="text-lg font-semibold text-foreground flex items-center gap-2">
+              <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-primary/10"><Paperclip className="w-5 h-5 text-primary" /></span> Event Files
             </h2>
             <label className={`cursor-pointer ${uploadingFile ? 'pointer-events-none opacity-50' : ''}`}>
               <span className="inline-flex items-center gap-2 h-8 px-3 text-xs font-medium rounded-md bg-primary text-primary-foreground hover:bg-primary/90 transition-colors">
@@ -947,11 +956,11 @@ const AdminTripDetail = () => {
               {tripFiles.map((f) => {
                 const { data: urlData } = supabase.storage.from("itinerary-files").getPublicUrl(f.file_path);
                 return (
-                  <div key={f.id} className="bg-muted/30 border border-border rounded-sm p-4 flex items-center justify-between">
+                  <div key={f.id} className="bg-muted/30 rounded-lg p-4 flex items-center justify-between">
                     <div className="flex items-center gap-3 min-w-0">
-                      <FileText className="w-5 h-5 text-accent shrink-0" />
+                      <FileText className="w-5 h-5 text-primary shrink-0" />
                       <div className="min-w-0">
-                        <a href={urlData.publicUrl} target="_blank" rel="noopener noreferrer" className="text-sm font-sans font-medium text-foreground hover:text-accent truncate block">{f.file_name}</a>
+                        <a href={urlData.publicUrl} target="_blank" rel="noopener noreferrer" className="text-sm font-medium text-foreground hover:text-primary truncate block">{f.file_name}</a>
                         <p className="text-[10px] text-muted-foreground">
                           {f.file_size ? `${(f.file_size / 1024).toFixed(1)} KB • ` : ""}
                           {new Date(f.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
@@ -959,7 +968,7 @@ const AdminTripDetail = () => {
                       </div>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
-                      <a href={urlData.publicUrl} target="_blank" rel="noopener noreferrer" className="text-muted-foreground hover:text-accent transition-colors"><Download className="w-4 h-4" /></a>
+                      <a href={urlData.publicUrl} target="_blank" rel="noopener noreferrer" className="text-muted-foreground hover:text-primary transition-colors"><Download className="w-4 h-4" /></a>
                       <button onClick={() => deleteTripFile(f.id, f.file_path)} className="text-muted-foreground hover:text-destructive transition-colors"><Trash2 className="w-4 h-4" /></button>
                     </div>
                   </div>
@@ -972,12 +981,12 @@ const AdminTripDetail = () => {
 
         {/* Management Fee */}
         {isVisible("management_fee") && (trip as any).mgmt_fee_enabled !== false && mgmtFeeData && (
-          <div className="bg-background border border-border rounded-sm p-6">
+          <div className="rounded-xl border bg-card p-6">
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-sm font-sans font-semibold tracking-widest uppercase text-foreground flex items-center gap-2">
-                <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-accent/10"><Percent className="w-4 h-4 text-accent" /></span> Management Fee
+              <h2 className="text-sm font-semibold tracking-widest uppercase text-foreground flex items-center gap-2">
+                <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-primary/10"><Percent className="w-4 h-4 text-primary" /></span> Management Fee
               </h2>
-              <span className="text-lg font-serif font-semibold text-accent">${mgmtFeeData.totalFee.toFixed(2)} CAD</span>
+              <span className="text-lg font-semibold text-primary">${mgmtFeeData.totalFee.toFixed(2)} CAD</span>
             </div>
             <div className="space-y-1.5 mb-4">
               {mgmtFeeData.items.map((item, idx) => (
@@ -1012,10 +1021,10 @@ const AdminTripDetail = () => {
 
         {/* Event Updates */}
         {isVisible("event_updates") && (
-        <div className="bg-background border border-border rounded-sm p-6">
+        <div className="rounded-xl border bg-card p-6">
           <div className="flex items-center justify-between mb-4">
-            <h2 className="text-sm font-sans font-semibold tracking-widest uppercase text-foreground flex items-center gap-2">
-              <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-accent/10"><Bell className="w-4 h-4 text-accent" /></span> Event Updates
+            <h2 className="text-sm font-semibold tracking-widest uppercase text-foreground flex items-center gap-2">
+              <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-primary/10"><Bell className="w-4 h-4 text-primary" /></span> Event Updates
             </h2>
             <Button size="sm" variant="outline" onClick={() => setShowAddUpdate(true)} className="gap-2">
               <Plus className="w-4 h-4" /> Add Update
@@ -1027,10 +1036,10 @@ const AdminTripDetail = () => {
           ) : (
             <div className="space-y-3">
               {tripUpdates.map((u) => (
-                <div key={u.id} className="bg-muted/30 border border-border rounded-sm p-4">
+                <div key={u.id} className="bg-muted/30 rounded-lg p-4">
                   <div className="flex items-start justify-between">
                     <div>
-                      <h4 className="font-sans font-medium text-foreground">{u.title}</h4>
+                      <h4 className="font-medium text-foreground">{u.title}</h4>
                       {u.content && <p className="text-sm text-muted-foreground mt-1">{u.content}</p>}
                       <p className="text-xs text-muted-foreground mt-2">
                         {new Date(u.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" })}
@@ -1046,130 +1055,20 @@ const AdminTripDetail = () => {
         )}
       </div>
 
-      {/* Add Update Dialog */}
-      <Dialog open={showAddUpdate} onOpenChange={setShowAddUpdate}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle className="font-serif">Add Event Update</DialogTitle>
-          </DialogHeader>
-          <form onSubmit={addTripUpdate} className="space-y-3">
-            <Input placeholder="Update title *" required value={updateForm.title} onChange={(e) => setUpdateForm({ ...updateForm, title: e.target.value })} />
-            <Textarea placeholder="Details (optional)" value={updateForm.content} onChange={(e) => setUpdateForm({ ...updateForm, content: e.target.value })} rows={4} />
-            <Button type="submit" disabled={saving} className="w-full">
-              {saving ? "Posting…" : "Post Update"}
-            </Button>
-          </form>
-        </DialogContent>
-      </Dialog>
-
-
-      {/* Edit Trip Dialog */}
-      <Dialog open={showEditTrip} onOpenChange={setShowEditTrip}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle className="font-serif">Edit Event Details</DialogTitle>
-          </DialogHeader>
-          <form onSubmit={saveTrip} className="space-y-4">
-            <div>
-              <label className="text-xs font-sans text-muted-foreground mb-1 block">Contact</label>
-              <select
-                value={tripForm.client_id}
-                onChange={(e) => setTripForm({ ...tripForm, client_id: e.target.value })}
-                className="w-full px-3 py-2 border border-input rounded-md text-sm bg-background"
-                required
-              >
-                {allClients.map((c) => (
-                  <option key={c.id} value={c.id}>{c.first_name} {c.last_name}</option>
-                ))}
-              </select>
-            </div>
-            <Input placeholder="Event name" required value={tripForm.name} onChange={(e) => setTripForm({ ...tripForm, name: e.target.value })} />
-            <Input placeholder="Destination" value={tripForm.destination} onChange={(e) => setTripForm({ ...tripForm, destination: e.target.value })} />
-
-            {/* One Day / Multi Day Toggle */}
-            <div>
-              <label className="text-xs font-sans text-muted-foreground mb-2 block">Event Duration</label>
-              <div className="flex rounded-md border border-border overflow-hidden">
-                <button
-                  type="button"
-                  onClick={() => { setIsMultiDay(false); setTripForm(f => ({ ...f, end_date: f.start_date })); }}
-                  className={`flex-1 px-3 py-2 text-sm font-medium transition-colors ${!isMultiDay ? "bg-accent text-accent-foreground" : "bg-background text-muted-foreground hover:bg-muted"}`}
-                >
-                  One Day
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setIsMultiDay(true)}
-                  className={`flex-1 px-3 py-2 text-sm font-medium transition-colors ${isMultiDay ? "bg-accent text-accent-foreground" : "bg-background text-muted-foreground hover:bg-muted"}`}
-                >
-                  Multi-Day
-                </button>
-              </div>
-            </div>
-
-            <div className={isMultiDay ? "grid grid-cols-2 gap-3" : ""}>
-              <div>
-                <label className="text-xs font-sans text-muted-foreground mb-1 block">{isMultiDay ? "Start Date" : "Event Date"}</label>
-                <Input type="date" value={tripForm.start_date} max={isMultiDay ? (tripForm.end_date || undefined) : undefined} onChange={(e) => setTripForm({ ...tripForm, start_date: e.target.value, ...(!isMultiDay ? { end_date: e.target.value } : {}) })} />
-              </div>
-              {isMultiDay && (
-                <div>
-                  <label className="text-xs font-sans text-muted-foreground mb-1 block">End Date</label>
-                  <Input type="date" value={tripForm.end_date} min={tripForm.start_date || undefined} onChange={(e) => setTripForm({ ...tripForm, end_date: e.target.value })} />
-                </div>
-              )}
-            </div>
-            {eventTypes.length > 0 && (
-              <div>
-                <label className="text-xs font-sans text-muted-foreground mb-1 block">Event Type</label>
-                <select
-                  value={tripForm.event_type_id}
-                  onChange={(e) => setTripForm({ ...tripForm, event_type_id: e.target.value })}
-                  className="w-full px-3 py-2 border border-input rounded-md text-sm bg-background"
-                >
-                  <option value="">No type</option>
-                  {eventTypes.map((et) => (
-                    <option key={et.id} value={et.id}>{et.name}</option>
-                  ))}
-                </select>
-              </div>
-            )}
-            <Textarea placeholder="Notes" value={tripForm.notes} onChange={(e) => setTripForm({ ...tripForm, notes: e.target.value })} rows={3} />
-            <div>
-              <label className="text-xs font-sans text-muted-foreground mb-1 block">Budget (CAD) — for reference only</label>
-              <Input type="number" step="0.01" placeholder="e.g. 5000" value={tripForm.budget} onChange={(e) => setTripForm({ ...tripForm, budget: e.target.value })} />
-            </div>
-            <Button type="submit" disabled={saving} className="w-full">
-              {saving && <Loader2 className="w-4 h-4 animate-spin mr-2" />} Save Event
-            </Button>
-          </form>
-        </DialogContent>
-      </Dialog>
-
-      {/* Booking Link Dialog */}
-      <CreateBookingLinkDialog
-        open={showBookingLink}
-        onOpenChange={setShowBookingLink}
-        tripId={tripId!}
-        tripName={trip.name}
-        clientEmail={clientInfo?.email || null}
-        onCreated={fetchData}
-      />
-
       {/* Booking Link History */}
       {bookingLinks.length > 0 && (
-        <div className="bg-background border border-border rounded-sm p-6 mb-6">
-          <h3 className="text-sm font-serif font-semibold text-foreground mb-3 flex items-center gap-2">
-            <LinkIcon className="w-4 h-4 text-accent" /> Booking Link History
+        <div className="rounded-xl border bg-card p-6">
+          <h3 className="text-sm font-semibold text-foreground mb-3 flex items-center gap-2">
+            <LinkIcon className="w-4 h-4 text-primary" /> Booking Link History
           </h3>
           <div className="space-y-2">
             {bookingLinks.map((bl: any) => (
-              <div key={bl.id} className="flex items-center justify-between p-3 bg-muted/50 rounded-sm text-xs">
+              <div key={bl.id} className="flex items-center justify-between p-3 bg-muted/50 rounded-lg text-xs">
                 <div className="min-w-0 flex-1">
                   <p className="font-mono text-muted-foreground truncate">{window.location.origin}/book/{bl.token}</p>
                   <div className="flex items-center gap-3 mt-1">
                     <span className="text-muted-foreground">Created {new Date(bl.created_at).toLocaleDateString()}</span>
-                    {bl.viewed_at && <span className="text-accent">Viewed {new Date(bl.viewed_at).toLocaleDateString()}</span>}
+                    {bl.viewed_at && <span className="text-primary">Viewed {new Date(bl.viewed_at).toLocaleDateString()}</span>}
                     {bl.completed_at && <span className="text-green-600">Completed {new Date(bl.completed_at).toLocaleDateString()}</span>}
                     <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider ${bl.status === 'active' ? 'bg-green-100 text-green-800' : 'bg-muted text-muted-foreground'}`}>
                       {bl.status}
@@ -1192,6 +1091,163 @@ const AdminTripDetail = () => {
           </div>
         </div>
       )}
+
+        </div>{/* end main content */}
+
+        {/* Sticky Sidebar */}
+        <div className="w-64 shrink-0 hidden lg:block sticky top-0 self-start space-y-4">
+          <div className="rounded-xl border bg-card p-4 space-y-4">
+            <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Event Stats</p>
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="text-xs text-muted-foreground">Vendors</span>
+                <span className="text-sm font-semibold text-foreground">{eventVendorCount}</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-xs text-muted-foreground">Files</span>
+                <span className="text-sm font-semibold text-foreground">{tripFiles.length}</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-xs text-muted-foreground">Updates</span>
+                <span className="text-sm font-semibold text-foreground">{tripUpdates.length}</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-xs text-muted-foreground">Contacts</span>
+                <span className="text-sm font-semibold text-foreground">{1 + associatedContacts.length}</span>
+              </div>
+              {cardInfo?.has_card && (
+                <div className="flex items-center justify-between">
+                  <span className="text-xs text-muted-foreground">Card on File</span>
+                  <span className="text-xs font-medium text-foreground">{cardInfo.brand} •••• {cardInfo.last4}</span>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {trip.status && (
+            <div className="rounded-xl border bg-card p-4 space-y-2">
+              <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Status</p>
+              <span className="text-sm font-semibold text-foreground capitalize">{trip.status}</span>
+            </div>
+          )}
+
+          {trip.package_type && (
+            <div className="rounded-xl border bg-card p-4 space-y-2">
+              <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Package</p>
+              <span className="text-sm font-semibold text-foreground">{trip.package_type}</span>
+            </div>
+          )}
+        </div>
+      </div>{/* end flex layout */}
+
+      {/* Add Update Dialog */}
+      <Dialog open={showAddUpdate} onOpenChange={setShowAddUpdate}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="font-semibold">Add Event Update</DialogTitle>
+          </DialogHeader>
+          <form onSubmit={addTripUpdate} className="space-y-3">
+            <Input placeholder="Update title *" required value={updateForm.title} onChange={(e) => setUpdateForm({ ...updateForm, title: e.target.value })} />
+            <Textarea placeholder="Details (optional)" value={updateForm.content} onChange={(e) => setUpdateForm({ ...updateForm, content: e.target.value })} rows={4} />
+            <Button type="submit" disabled={saving} className="w-full">
+              {saving ? "Posting…" : "Post Update"}
+            </Button>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit Trip Dialog */}
+      <Dialog open={showEditTrip} onOpenChange={setShowEditTrip}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="font-semibold">Edit Event Details</DialogTitle>
+          </DialogHeader>
+          <form onSubmit={saveTrip} className="space-y-4">
+            <div>
+              <label className="text-xs text-muted-foreground mb-1 block">Contact</label>
+              <select
+                value={tripForm.client_id}
+                onChange={(e) => setTripForm({ ...tripForm, client_id: e.target.value })}
+                className="w-full px-3 py-2 border border-input rounded-md text-sm bg-background"
+                required
+              >
+                {allClients.map((c) => (
+                  <option key={c.id} value={c.id}>{c.first_name} {c.last_name}</option>
+                ))}
+              </select>
+            </div>
+            <Input placeholder="Event name" required value={tripForm.name} onChange={(e) => setTripForm({ ...tripForm, name: e.target.value })} />
+            <Input placeholder="Destination" value={tripForm.destination} onChange={(e) => setTripForm({ ...tripForm, destination: e.target.value })} />
+
+            {/* One Day / Multi Day Toggle */}
+            <div>
+              <label className="text-xs text-muted-foreground mb-2 block">Event Duration</label>
+              <div className="flex rounded-md border overflow-hidden">
+                <button
+                  type="button"
+                  onClick={() => { setIsMultiDay(false); setTripForm(f => ({ ...f, end_date: f.start_date })); }}
+                  className={`flex-1 px-3 py-2 text-sm font-medium transition-colors ${!isMultiDay ? "bg-primary text-primary-foreground" : "bg-background text-muted-foreground hover:bg-muted"}`}
+                >
+                  One Day
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsMultiDay(true)}
+                  className={`flex-1 px-3 py-2 text-sm font-medium transition-colors ${isMultiDay ? "bg-primary text-primary-foreground" : "bg-background text-muted-foreground hover:bg-muted"}`}
+                >
+                  Multi-Day
+                </button>
+              </div>
+            </div>
+
+            <div className={isMultiDay ? "grid grid-cols-2 gap-3" : ""}>
+              <div>
+                <label className="text-xs text-muted-foreground mb-1 block">{isMultiDay ? "Start Date" : "Event Date"}</label>
+                <Input type="date" value={tripForm.start_date} max={isMultiDay ? (tripForm.end_date || undefined) : undefined} onChange={(e) => setTripForm({ ...tripForm, start_date: e.target.value, ...(!isMultiDay ? { end_date: e.target.value } : {}) })} />
+              </div>
+              {isMultiDay && (
+                <div>
+                  <label className="text-xs text-muted-foreground mb-1 block">End Date</label>
+                  <Input type="date" value={tripForm.end_date} min={tripForm.start_date || undefined} onChange={(e) => setTripForm({ ...tripForm, end_date: e.target.value })} />
+                </div>
+              )}
+            </div>
+            {eventTypes.length > 0 && (
+              <div>
+                <label className="text-xs text-muted-foreground mb-1 block">Event Type</label>
+                <select
+                  value={tripForm.event_type_id}
+                  onChange={(e) => setTripForm({ ...tripForm, event_type_id: e.target.value })}
+                  className="w-full px-3 py-2 border border-input rounded-md text-sm bg-background"
+                >
+                  <option value="">No type</option>
+                  {eventTypes.map((et) => (
+                    <option key={et.id} value={et.id}>{et.name}</option>
+                  ))}
+                </select>
+              </div>
+            )}
+            <Textarea placeholder="Notes" value={tripForm.notes} onChange={(e) => setTripForm({ ...tripForm, notes: e.target.value })} rows={3} />
+            <div>
+              <label className="text-xs text-muted-foreground mb-1 block">Budget (CAD) — for reference only</label>
+              <Input type="number" step="0.01" placeholder="e.g. 5000" value={tripForm.budget} onChange={(e) => setTripForm({ ...tripForm, budget: e.target.value })} />
+            </div>
+            <Button type="submit" disabled={saving} className="w-full">
+              {saving && <Loader2 className="w-4 h-4 animate-spin mr-2" />} Save Event
+            </Button>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Booking Link Dialog */}
+      <CreateBookingLinkDialog
+        open={showBookingLink}
+        onOpenChange={setShowBookingLink}
+        tripId={tripId!}
+        tripName={trip.name}
+        clientEmail={clientInfo?.email || null}
+        onCreated={fetchData}
+      />
 
     </div>
   );
