@@ -1,0 +1,1 @@
+ALTER TABLE public.clients ALTER COLUMN last_name DROP NOT NULL, ALTER COLUMN last_name SET DEFAULT '';
