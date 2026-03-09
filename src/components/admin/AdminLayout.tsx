@@ -170,6 +170,10 @@ const AdminLayout = () => {
   if (loading) return <FullPageLoader />;
   if (role !== "admin" && role !== "super_admin") return <Navigate to="/dashboard" replace />;
 
+  const isImpersonating = typeof window !== "undefined" && !!sessionStorage.getItem("impersonating_as");
+  const shouldEnforceTiers = role !== "super_admin" || isImpersonating;
+  const currentTierLevel = subscription.tier ? (TIER_LEVEL[subscription.tier] ?? 0) : 0;
+
   const navItems = allNavItems;
 
   const NavItem = ({ item }: { item: typeof allNavItems[number] }) => {
