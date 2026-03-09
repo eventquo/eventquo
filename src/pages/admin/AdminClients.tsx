@@ -228,7 +228,7 @@ const AdminClients = () => {
         if (!matchesSearch) return false;
       }
       if (filters.client_type && c.client_type !== filters.client_type) return false;
-      if (filters.name && !((`${c.first_name} ${c.last_name}`).toLowerCase().includes(filters.name.toLowerCase()))) return false;
+      if (filters.name && !((`${c.first_name} ${c.last_name || ''}`).toLowerCase().includes(filters.name.toLowerCase()))) return false;
       if (filters.email && !(c.email?.toLowerCase().includes(filters.email.toLowerCase()))) return false;
       if (filters.phone && !(c.phone?.includes(filters.phone))) return false;
       if (filters.has_portal_access === "true" && !c.has_portal_access) return false;
