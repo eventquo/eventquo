@@ -438,7 +438,7 @@ async function executeCreateTodo(
         source: "flow",
         flow_step_id: step.id,
         priority,
-        status: "pending",
+        status: "open",
       })
       .select("id")
       .single();
