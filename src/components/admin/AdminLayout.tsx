@@ -185,6 +185,10 @@ const AdminLayout = () => {
       ? item.notifyKey === "clients" ? unreadClientsCount : (unreadMessagesCount + unreadSupportCount)
       : 0;
 
+    const isLocked = shouldEnforceTiers && !subscription.loading && item.minTier
+      ? currentTierLevel < (TIER_LEVEL[item.minTier] ?? 0)
+      : false;
+
     const content = (
       <Link
         to={item.to}
@@ -192,14 +196,22 @@ const AdminLayout = () => {
         className={cn(
           "flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-sans transition-all relative",
           collapsed ? "justify-center" : "",
-          active
-            ? "bg-primary-foreground/15 text-primary-foreground shadow-sm"
-            : "text-primary-foreground/60 hover:bg-primary-foreground/10 hover:text-primary-foreground"
+          isLocked
+            ? "text-primary-foreground/30 hover:text-primary-foreground/40"
+            : active
+              ? "bg-primary-foreground/15 text-primary-foreground shadow-sm"
+              : "text-primary-foreground/60 hover:bg-primary-foreground/10 hover:text-primary-foreground"
         )}
       >
         <item.icon className="w-[18px] h-[18px] shrink-0" />
         {!collapsed && <span className="flex-1">{item.label}</span>}
-        {notifyCount > 0 && (
+        {isLocked && !collapsed && (
+          <Lock className="w-3.5 h-3.5 text-primary-foreground/25 shrink-0" />
+        )}
+        {isLocked && collapsed && (
+          <Lock className="w-2.5 h-2.5 text-primary-foreground/25 absolute -top-0.5 -right-0.5" />
+        )}
+        {!isLocked && notifyCount > 0 && (
           <span className={cn(
             "min-w-[18px] h-[18px] px-1 rounded-full bg-destructive text-destructive-foreground text-[10px] font-semibold flex items-center justify-center",
             collapsed && "absolute -top-1 -right-1"
@@ -215,7 +227,7 @@ const AdminLayout = () => {
         <Tooltip delayDuration={0}>
           <TooltipTrigger asChild>{content}</TooltipTrigger>
           <TooltipContent side="right" sideOffset={8}>
-            <p>{item.label}</p>
+            <p>{item.label}{isLocked ? " 🔒" : ""}</p>
           </TooltipContent>
         </Tooltip>
       );
