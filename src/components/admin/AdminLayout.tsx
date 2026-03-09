@@ -224,7 +224,7 @@ const AdminLayout = () => {
             collapsed ? "p-3 justify-center h-16" : "p-5 justify-center h-16"
           )}>
             {collapsed ? (
-              <img src={orgLogoUrl || logoWhite} alt="EventQuo" className="h-8 w-8 object-contain" />
+              <img src={logoMark} alt="EventQuo" className="h-7 w-7 object-contain" />
             ) : (
               <img src={orgLogoUrl || logoWhite} alt="EventQuo" className="h-8" />
             )}
