@@ -430,77 +430,115 @@ const AdminClients = () => {
     );
   };
 
+  const renderResizeHandle = (key: string, defaultWidth: number) => (
+    <span
+      onMouseDown={(e) => startResize(e, key, defaultWidth)}
+      className="absolute right-0 top-0 h-full w-2 cursor-col-resize flex items-center justify-center group/rh hover:bg-primary/20 transition-colors"
+      onClick={e => e.stopPropagation()}
+    >
+      <span className="w-px h-4 bg-border group-hover/rh:bg-primary transition-colors" />
+    </span>
+  );
+
+  const thStyle = (key: string, defaultWidth: number, extraClass = "") => ({
+    width: colWidthOf(key, defaultWidth),
+    minWidth: colWidthOf(key, defaultWidth),
+    maxWidth: colWidthOf(key, defaultWidth),
+    position: "relative" as const,
+  });
+
   const renderTableHeader = () => (
     <thead>
       <tr className="border-b border-border bg-muted">
-        <th className="w-10 px-3 py-3 text-center">
+        <th className="w-10 px-3 py-3 text-center" style={{ width: 52, minWidth: 52 }}>
           <button onClick={toggleSelectAll} className="text-[10px] font-sans font-semibold tracking-wider uppercase text-accent hover:text-accent/80 transition-colors whitespace-nowrap">
             {allSelected ? "Deselect" : "Select All"}
           </button>
         </th>
         {isCol("name") && (
-          <th 
-            className={cn("text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground", ALL_COLUMNS.find(c=>c.key==="name")?.sortable && "cursor-pointer hover:text-foreground select-none")}
+          <th
+            style={thStyle("name", 180)}
+            className={cn("text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground overflow-hidden", ALL_COLUMNS.find(c=>c.key==="name")?.sortable && "cursor-pointer hover:text-foreground select-none")}
             onClick={() => handleHeaderSort("name")}
           >
-            <span className="flex items-center gap-1.5">Name {renderSortIcon("name")}</span>
+            <span className="flex items-center gap-1.5 pr-2">Name {renderSortIcon("name")}</span>
+            {renderResizeHandle("name", 180)}
           </th>
         )}
         {isCol("type") && (
-          <th 
-            className={cn("text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground hidden md:table-cell", ALL_COLUMNS.find(c=>c.key==="type")?.sortable && "cursor-pointer hover:text-foreground select-none")}
+          <th
+            style={thStyle("type", 110)}
+            className={cn("text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground hidden md:table-cell overflow-hidden", ALL_COLUMNS.find(c=>c.key==="type")?.sortable && "cursor-pointer hover:text-foreground select-none")}
             onClick={() => handleHeaderSort("type")}
           >
-            <span className="flex items-center gap-1.5">Type {renderSortIcon("type")}</span>
+            <span className="flex items-center gap-1.5 pr-2">Type {renderSortIcon("type")}</span>
+            {renderResizeHandle("type", 110)}
           </th>
         )}
         {isCol("email") && (
-          <th 
-            className={cn("text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground hidden md:table-cell", ALL_COLUMNS.find(c=>c.key==="email")?.sortable && "cursor-pointer hover:text-foreground select-none")}
+          <th
+            style={thStyle("email", 200)}
+            className={cn("text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground hidden md:table-cell overflow-hidden", ALL_COLUMNS.find(c=>c.key==="email")?.sortable && "cursor-pointer hover:text-foreground select-none")}
             onClick={() => handleHeaderSort("email")}
           >
-            <span className="flex items-center gap-1.5">Email {renderSortIcon("email")}</span>
+            <span className="flex items-center gap-1.5 pr-2">Email {renderSortIcon("email")}</span>
+            {renderResizeHandle("email", 200)}
           </th>
         )}
-        {isCol("phone") && <th className="text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground hidden md:table-cell">Phone</th>}
+        {isCol("phone") && (
+          <th style={thStyle("phone", 150)} className="text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground hidden md:table-cell overflow-hidden">
+            <span className="pr-2">Phone</span>
+            {renderResizeHandle("phone", 150)}
+          </th>
+        )}
         {isCol("company") && (
-          <th 
-            className={cn("text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground hidden md:table-cell", ALL_COLUMNS.find(c=>c.key==="company")?.sortable && "cursor-pointer hover:text-foreground select-none")}
+          <th
+            style={thStyle("company", 150)}
+            className={cn("text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground hidden md:table-cell overflow-hidden", ALL_COLUMNS.find(c=>c.key==="company")?.sortable && "cursor-pointer hover:text-foreground select-none")}
             onClick={() => handleHeaderSort("company")}
           >
-            <span className="flex items-center gap-1.5">Company {renderSortIcon("company")}</span>
+            <span className="flex items-center gap-1.5 pr-2">Company {renderSortIcon("company")}</span>
+            {renderResizeHandle("company", 150)}
           </th>
         )}
         {isCol("location") && (
-          <th 
-            className={cn("text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground hidden md:table-cell", ALL_COLUMNS.find(c=>c.key==="location")?.sortable && "cursor-pointer hover:text-foreground select-none")}
+          <th
+            style={thStyle("location", 140)}
+            className={cn("text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground hidden md:table-cell overflow-hidden", ALL_COLUMNS.find(c=>c.key==="location")?.sortable && "cursor-pointer hover:text-foreground select-none")}
             onClick={() => handleHeaderSort("location")}
           >
-            <span className="flex items-center gap-1.5">Location {renderSortIcon("location")}</span>
+            <span className="flex items-center gap-1.5 pr-2">Location {renderSortIcon("location")}</span>
+            {renderResizeHandle("location", 140)}
           </th>
         )}
         {isCol("source") && (
-          <th 
-            className={cn("text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground hidden md:table-cell", ALL_COLUMNS.find(c=>c.key==="source")?.sortable && "cursor-pointer hover:text-foreground select-none")}
+          <th
+            style={thStyle("source", 120)}
+            className={cn("text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground hidden md:table-cell overflow-hidden", ALL_COLUMNS.find(c=>c.key==="source")?.sortable && "cursor-pointer hover:text-foreground select-none")}
             onClick={() => handleHeaderSort("source")}
           >
-            <span className="flex items-center gap-1.5">Source {renderSortIcon("source")}</span>
+            <span className="flex items-center gap-1.5 pr-2">Source {renderSortIcon("source")}</span>
+            {renderResizeHandle("source", 120)}
           </th>
         )}
         {isCol("portal") && (
-          <th 
-            className={cn("text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground hidden md:table-cell", ALL_COLUMNS.find(c=>c.key==="portal")?.sortable && "cursor-pointer hover:text-foreground select-none")}
+          <th
+            style={thStyle("portal", 110)}
+            className={cn("text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground hidden md:table-cell overflow-hidden", ALL_COLUMNS.find(c=>c.key==="portal")?.sortable && "cursor-pointer hover:text-foreground select-none")}
             onClick={() => handleHeaderSort("portal")}
           >
-            <span className="flex items-center gap-1.5">Portal {renderSortIcon("portal")}</span>
+            <span className="flex items-center gap-1.5 pr-2">Portal {renderSortIcon("portal")}</span>
+            {renderResizeHandle("portal", 110)}
           </th>
         )}
         {isCol("created") && (
-          <th 
-            className={cn("text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground hidden md:table-cell", ALL_COLUMNS.find(c=>c.key==="created")?.sortable && "cursor-pointer hover:text-foreground select-none")}
+          <th
+            style={thStyle("created", 130)}
+            className={cn("text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground hidden md:table-cell overflow-hidden", ALL_COLUMNS.find(c=>c.key==="created")?.sortable && "cursor-pointer hover:text-foreground select-none")}
             onClick={() => handleHeaderSort("created")}
           >
-            <span className="flex items-center gap-1.5">Created {renderSortIcon("created")}</span>
+            <span className="flex items-center gap-1.5 pr-2">Created {renderSortIcon("created")}</span>
+            {renderResizeHandle("created", 130)}
           </th>
         )}
         <th className="w-10"></th>
