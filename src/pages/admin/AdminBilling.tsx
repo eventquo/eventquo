@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo } from "react";
 import { useAuth, PLAN_TIERS, PlanTier } from "@/hooks/useAuth";
 import { usePlanLimits } from "@/hooks/usePlanLimits";
 import { supabase } from "@/integrations/supabase/client";
-import { CreditCard, CheckCircle2, Loader2, ExternalLink, Crown, Clock, Download, AlertTriangle, Receipt } from "lucide-react";
+import { CreditCard, CheckCircle2, XCircle, Loader2, ExternalLink, Crown, Clock, Download, AlertTriangle, Receipt } from "lucide-react";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import { toast } from "sonner";
 import { format } from "date-fns";
