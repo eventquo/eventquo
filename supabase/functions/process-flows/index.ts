@@ -441,7 +441,7 @@ async function executeCreateTodo(
         title,
         description,
         org_id: flow.org_id,
-        created_by: flow.org_id,
+        created_by: createdBy,
         client_id: enrollment.entity_id,
         source: "flow",
         flow_step_id: step.id,
