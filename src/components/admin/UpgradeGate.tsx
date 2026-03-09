@@ -18,11 +18,15 @@ interface UpgradeGateProps {
 const UpgradeGate = ({ minTier, featureName, children }: UpgradeGateProps) => {
   const { subscription, role } = useAuth();
 
-  // Super admins always have access
-  if (role === "super_admin") return <>{children}</>;
+  // Super admins only bypass if NOT impersonating
+  const isImpersonating = typeof window !== "undefined" && !!sessionStorage.getItem("impersonating_as");
+  if (role === "super_admin" && !isImpersonating) return <>{children}</>;
 
   const currentLevel = subscription.tier ? (TIER_LEVEL[subscription.tier] ?? 0) : 0;
   const requiredLevel = TIER_LEVEL[minTier] ?? 0;
+
+  // While subscription is loading, show children to avoid flash of lock screen
+  if (subscription.loading) return <>{children}</>;
 
   if (currentLevel >= requiredLevel) return <>{children}</>;
 

@@ -4,7 +4,7 @@ import { useAuth } from "@/hooks/useAuth";
 import logoWhite from "@/assets/logo-eventquo-white.png";
 import logoMark from "@/assets/logo-mark-white.png";
 import {
-  Users, CalendarCheck, Building2, CreditCard, LogOut, Menu, LayoutDashboard, MessageCircle, UserPlus, Settings, FileText, ChevronUp, Bug, Shield, CheckSquare, Workflow, PanelLeftClose, PanelLeft,
+  Users, CalendarCheck, Building2, CreditCard, LogOut, Menu, LayoutDashboard, MessageCircle, UserPlus, Settings, FileText, ChevronUp, Bug, Shield, CheckSquare, Workflow, PanelLeftClose, PanelLeft, Lock,
 } from "lucide-react";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
@@ -21,20 +21,26 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 const allNavItems = [
   { to: "/admin", icon: LayoutDashboard, label: "Dashboard", end: true },
   { to: "/admin/todos", icon: CheckSquare, label: "To Do" },
-  { to: "/admin/flows", icon: Workflow, label: "Task Flows" },
+  { to: "/admin/flows", icon: Workflow, label: "Task Flows", minTier: "package_two" },
   { to: "/admin/clients", icon: Users, label: "Contacts", notifyKey: "clients" as const },
   { to: "/admin/vendors", icon: Building2, label: "Vendors" },
   { to: "/admin/events", icon: CalendarCheck, label: "Events" },
-  { to: "/admin/staff", icon: UserPlus, label: "Staff" },
-  { to: "/admin/forms", icon: FileText, label: "Forms" },
-  { to: "/admin/payments", icon: CreditCard, label: "Payments" },
-  { to: "/admin/messages", icon: MessageCircle, label: "Messages", notifyKey: "messages" as const },
+  { to: "/admin/staff", icon: UserPlus, label: "Staff", minTier: "package_three" },
+  { to: "/admin/forms", icon: FileText, label: "Forms", minTier: "package_two" },
+  { to: "/admin/payments", icon: CreditCard, label: "Payments", minTier: "package_two" },
+  { to: "/admin/messages", icon: MessageCircle, label: "Messages", notifyKey: "messages" as const, minTier: "package_two" },
 ];
 
 const COLLAPSED_KEY = "eq-sidebar-collapsed";
 
+const TIER_LEVEL: Record<string, number> = {
+  package_one: 1,
+  package_two: 2,
+  package_three: 3,
+};
+
 const AdminLayout = () => {
-  const { role, loading, signOut, user } = useAuth();
+  const { role, loading, signOut, user, subscription } = useAuth();
   const location = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(() => {
@@ -164,6 +170,10 @@ const AdminLayout = () => {
   if (loading) return <FullPageLoader />;
   if (role !== "admin" && role !== "super_admin") return <Navigate to="/dashboard" replace />;
 
+  const isImpersonating = typeof window !== "undefined" && !!sessionStorage.getItem("impersonating_as");
+  const shouldEnforceTiers = role !== "super_admin" || isImpersonating;
+  const currentTierLevel = subscription.tier ? (TIER_LEVEL[subscription.tier] ?? 0) : 0;
+
   const navItems = allNavItems;
 
   const NavItem = ({ item }: { item: typeof allNavItems[number] }) => {
@@ -175,6 +185,10 @@ const AdminLayout = () => {
       ? item.notifyKey === "clients" ? unreadClientsCount : (unreadMessagesCount + unreadSupportCount)
       : 0;
 
+    const isLocked = shouldEnforceTiers && !subscription.loading && item.minTier
+      ? currentTierLevel < (TIER_LEVEL[item.minTier] ?? 0)
+      : false;
+
     const content = (
       <Link
         to={item.to}
@@ -182,14 +196,22 @@ const AdminLayout = () => {
         className={cn(
           "flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-sans transition-all relative",
           collapsed ? "justify-center" : "",
-          active
-            ? "bg-primary-foreground/15 text-primary-foreground shadow-sm"
-            : "text-primary-foreground/60 hover:bg-primary-foreground/10 hover:text-primary-foreground"
+          isLocked
+            ? "text-primary-foreground/30 hover:text-primary-foreground/40"
+            : active
+              ? "bg-primary-foreground/15 text-primary-foreground shadow-sm"
+              : "text-primary-foreground/60 hover:bg-primary-foreground/10 hover:text-primary-foreground"
         )}
       >
         <item.icon className="w-[18px] h-[18px] shrink-0" />
         {!collapsed && <span className="flex-1">{item.label}</span>}
-        {notifyCount > 0 && (
+        {isLocked && !collapsed && (
+          <Lock className="w-3.5 h-3.5 text-primary-foreground/25 shrink-0" />
+        )}
+        {isLocked && collapsed && (
+          <Lock className="w-2.5 h-2.5 text-primary-foreground/25 absolute -top-0.5 -right-0.5" />
+        )}
+        {!isLocked && notifyCount > 0 && (
           <span className={cn(
             "min-w-[18px] h-[18px] px-1 rounded-full bg-destructive text-destructive-foreground text-[10px] font-semibold flex items-center justify-center",
             collapsed && "absolute -top-1 -right-1"
@@ -205,7 +227,7 @@ const AdminLayout = () => {
         <Tooltip delayDuration={0}>
           <TooltipTrigger asChild>{content}</TooltipTrigger>
           <TooltipContent side="right" sideOffset={8}>
-            <p>{item.label}</p>
+            <p>{item.label}{isLocked ? " 🔒" : ""}</p>
           </TooltipContent>
         </Tooltip>
       );
