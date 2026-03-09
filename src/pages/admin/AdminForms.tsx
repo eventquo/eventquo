@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
+import UpgradeGate from "@/components/admin/UpgradeGate";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -102,6 +103,7 @@ const AdminForms = () => {
   if (loading) return <div className="flex justify-center py-12"><Loader2 className="w-5 h-5 animate-spin text-muted-foreground" /></div>;
 
   return (
+    <UpgradeGate minTier="package_two" featureName="Forms">
     <div className="w-full">
       <AdminPageHeader title="Forms" subtitle="Create external lead capture forms or internal event forms.">
         <div className="relative">
@@ -234,6 +236,7 @@ const AdminForms = () => {
         </div>
       )}
     </div>
+    </UpgradeGate>
   );
 };
 

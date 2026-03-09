@@ -1616,6 +1616,53 @@ export type Database = {
         }
         Relationships: []
       }
+      overage_tracking: {
+        Row: {
+          billed_at: string | null
+          billing_month: string
+          created_at: string
+          high_water_mark: number
+          id: string
+          org_id: string
+          plan_limit: number
+          rate_cents: number
+          resource_type: string
+          updated_at: string
+        }
+        Insert: {
+          billed_at?: string | null
+          billing_month: string
+          created_at?: string
+          high_water_mark?: number
+          id?: string
+          org_id: string
+          plan_limit?: number
+          rate_cents?: number
+          resource_type: string
+          updated_at?: string
+        }
+        Update: {
+          billed_at?: string | null
+          billing_month?: string
+          created_at?: string
+          high_water_mark?: number
+          id?: string
+          org_id?: string
+          plan_limit?: number
+          rate_cents?: number
+          resource_type?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "overage_tracking_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       page_views: {
         Row: {
           city: string | null

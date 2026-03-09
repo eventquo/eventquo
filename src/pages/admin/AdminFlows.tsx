@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
+import UpgradeGate from "@/components/admin/UpgradeGate";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -125,6 +126,7 @@ const AdminFlows = () => {
   );
 
   return (
+    <UpgradeGate minTier="package_two" featureName="Task Flows">
     <div>
       {/* Header */}
       <AdminPageHeader title="Task Flows" subtitle="Automate follow-ups and reminders">
@@ -288,6 +290,7 @@ const AdminFlows = () => {
         </AlertDialogContent>
       </AlertDialog>
     </div>
+    </UpgradeGate>
   );
 };
 

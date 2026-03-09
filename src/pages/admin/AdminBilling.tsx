@@ -24,22 +24,22 @@ interface StripeInvoice {
 const tiers: { key: PlanTier; name: string; price: number; features: string[]; popular?: boolean }[] = [
   {
     key: "package_one",
-    name: "Package One",
-    price: 9.95,
-    features: ["Up to 5 active events", "50 contacts", "Basic itinerary builder", "Email support"],
+    name: "Starter",
+    price: 15.95,
+    features: ["Up to 5 events", "50 contacts", "To-do lists", "1 user seat", "Overages: $0.10/contact, $0.10/event"],
   },
   {
     key: "package_two",
-    name: "Package Two",
-    price: 29.95,
+    name: "Professional",
+    price: 34.95,
     popular: true,
-    features: ["Up to 25 active events", "500 contacts", "Client portal", "Payment tracking", "Priority support"],
+    features: ["Up to 25 events", "500 contacts", "Task flows", "Forms", "Payments & invoicing", "Messages & chat", "2 user seats", "Overages: $0.10/contact, $0.10/event"],
   },
   {
     key: "package_three",
-    name: "Package Three",
+    name: "Business",
     price: 49.95,
-    features: ["Unlimited events & contacts", "Advanced analytics", "White-label options", "Dedicated support"],
+    features: ["Up to 100 events", "5,000 contacts", "Staff management", "Custom branding", "All Professional features", "5 user seats", "Overages: $0.10/contact, $0.10/event"],
   },
 ];
 
@@ -84,11 +84,11 @@ const AdminBilling = () => {
     if (!downgradeTarget) return [];
     const target = PLAN_TIERS[downgradeTarget];
     const warnings: string[] = [];
-    if (target.contacts !== -1 && contactCount > target.contacts) {
-      warnings.push(`You currently have ${contactCount} contacts but the new plan only allows ${target.contacts}. You won't be able to add new contacts until you're under the limit.`);
+    if (contactCount > target.contacts) {
+      warnings.push(`You currently have ${contactCount} contacts but the new plan only allows ${target.contacts}. Overage charges will apply.`);
     }
-    if (target.events !== -1 && eventCount > target.events) {
-      warnings.push(`You currently have ${eventCount} events but the new plan only allows ${target.events}. You won't be able to create new events until you're under the limit.`);
+    if (eventCount > target.events) {
+      warnings.push(`You currently have ${eventCount} events but the new plan only allows ${target.events}. Overage charges will apply.`);
     }
     if (warnings.length === 0) {
       warnings.push("You'll lose access to features included in your current plan.");

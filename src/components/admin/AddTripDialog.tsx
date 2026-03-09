@@ -30,7 +30,7 @@ const AddTripDialog = ({ open, onOpenChange, clientId, initialDate, onCreated }:
   const [selectedClients, setSelectedClients] = useState<Client[]>([]);
   const [clientSearch, setClientSearch] = useState("");
   const [showDropdown, setShowDropdown] = useState(false);
-  const { canAddEvent, eventCount, eventLimit, isUnlimited, loading: limitsLoading } = usePlanLimits();
+  const { eventCount, eventLimit, isOverEventLimit, loading: limitsLoading } = usePlanLimits();
 
   useEffect(() => {
     if (!open) return;
@@ -69,7 +69,7 @@ const AddTripDialog = ({ open, onOpenChange, clientId, initialDate, onCreated }:
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (selectedClients.length === 0 || !canAddEvent) return;
+    if (selectedClients.length === 0) return;
     setSaving(true);
 
     const primaryClientId = selectedClients[0].id;
@@ -146,23 +146,21 @@ const AddTripDialog = ({ open, onOpenChange, clientId, initialDate, onCreated }:
           <DialogTitle className="font-serif">New Event</DialogTitle>
         </DialogHeader>
 
-        {!limitsLoading && !canAddEvent ? (
-          <div className="text-center py-4 space-y-3">
-            <AlertTriangle className="w-10 h-10 text-destructive mx-auto" />
-            <p className="text-sm font-sans text-foreground font-medium">Event limit reached</p>
-            <p className="text-sm text-muted-foreground">
-              You've used {eventCount}/{eventLimit} events on your current plan.
-            </p>
-            <Link
-              to="/admin/billing"
-              onClick={() => { resetForm(); onOpenChange(false); }}
-              className="inline-block px-6 py-2 bg-accent text-accent-foreground text-xs font-sans font-semibold tracking-widest uppercase rounded-sm hover:bg-accent/90 transition-colors"
-            >
-              Upgrade Plan
-            </Link>
-          </div>
-        ) : (
-          <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-4">
+          {!limitsLoading && isOverEventLimit && (
+            <div className="p-3 rounded-lg bg-destructive/5 border border-destructive/20 space-y-1">
+              <p className="text-xs text-destructive font-medium flex items-center gap-1.5">
+                <AlertTriangle className="w-3.5 h-3.5" />
+                You're over your event limit ({eventCount}/{eventLimit})
+              </p>
+              <p className="text-xs text-muted-foreground">
+                Adding this event will incur a $0.10 overage charge.{" "}
+                <Link to="/admin/billing" onClick={() => { resetForm(); onOpenChange(false); }} className="text-primary underline font-semibold">
+                  Upgrade to avoid charges
+                </Link>
+              </p>
+            </div>
+          )}
             <Input placeholder="Event name" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
             <Input placeholder="Location / Venue" value={form.destination} onChange={(e) => setForm({ ...form, destination: e.target.value })} />
 
@@ -253,17 +251,14 @@ const AddTripDialog = ({ open, onOpenChange, clientId, initialDate, onCreated }:
               </div>
             </div>
 
-            {!isUnlimited && (
-              <p className="text-xs text-muted-foreground">
-                {eventCount}/{eventLimit} events used
-              </p>
-            )}
+            <p className="text-xs text-muted-foreground">
+              {eventCount}/{eventLimit} events used
+            </p>
 
             <Button type="submit" disabled={saving || selectedClients.length === 0} className="w-full">
               {saving && <Loader2 className="w-4 h-4 animate-spin mr-2" />} Create Event
             </Button>
           </form>
-        )}
       </DialogContent>
     </Dialog>
   );
