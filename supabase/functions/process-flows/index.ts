@@ -485,6 +485,10 @@ async function runScheduledSteps(supabase: any, results: any, flowIdFilter: stri
         await executeCreateTodo(supabase, step, enrollment, flow, run.id);
       } else if (step.action_type === "webhook") {
         await executeWebhook(supabase, step, enrollment, flow, run.id);
+      } else if (step.action_type === "update_contact") {
+        await executeUpdateContact(supabase, step, enrollment, flow);
+      } else if (step.action_type === "add_tag") {
+        await executeAddTag(supabase, step, enrollment, flow);
       }
 
       // Mark step run as completed
@@ -853,6 +857,80 @@ async function executeWebhook(
 
   // Consume response body to prevent resource leak
   await response.text();
+}
+
+async function executeUpdateContact(
+  supabase: any,
+  step: any,
+  enrollment: any,
+  flow: any
+) {
+  const field = step.subject; // field name: client_type, source, location, company_name, notes
+  const value = step.body;    // new value
+
+  if (!field || !value) {
+    throw new Error("Update contact: field or value not configured");
+  }
+
+  if (enrollment.entity_type !== "contact") return;
+
+  if (field === "notes") {
+    // Append to existing notes
+    const { data: client } = await supabase
+      .from("clients")
+      .select("notes")
+      .eq("id", enrollment.entity_id)
+      .single();
+
+    const existingNotes = client?.notes || "";
+    const newNotes = existingNotes
+      ? `${existingNotes}\n\n[Flow: ${flow.name}] ${value}`
+      : `[Flow: ${flow.name}] ${value}`;
+
+    const { error } = await supabase
+      .from("clients")
+      .update({ notes: newNotes })
+      .eq("id", enrollment.entity_id);
+
+    if (error) throw error;
+  } else {
+    const { error } = await supabase
+      .from("clients")
+      .update({ [field]: value })
+      .eq("id", enrollment.entity_id);
+
+    if (error) throw error;
+  }
+}
+
+async function executeAddTag(
+  supabase: any,
+  step: any,
+  enrollment: any,
+  flow: any
+) {
+  const tagId = step.subject; // tag ID stored in subject
+  if (!tagId) {
+    throw new Error("Add tag: no tag configured");
+  }
+
+  if (enrollment.entity_type !== "contact") return;
+
+  // Check if already tagged (avoid duplicates)
+  const { data: existing } = await supabase
+    .from("contact_tags")
+    .select("id")
+    .eq("client_id", enrollment.entity_id)
+    .eq("tag_id", tagId)
+    .limit(1);
+
+  if (existing && existing.length > 0) return; // Already tagged
+
+  const { error } = await supabase
+    .from("contact_tags")
+    .insert({ client_id: enrollment.entity_id, tag_id: tagId });
+
+  if (error) throw error;
 }
 
 async function scheduleNextStep(
