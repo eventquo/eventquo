@@ -101,6 +101,7 @@ const AdminFlowDetail = () => {
   const [steps, setSteps] = useState<FlowStep[]>([]);
   const [tags, setTags] = useState<TagRow[]>([]);
   const [templates, setTemplates] = useState<MessageTemplate[]>([]);
+  const [orgForms, setOrgForms] = useState<{ id: string; name: string }[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [expandedStep, setExpandedStep] = useState<string | null>(null);
