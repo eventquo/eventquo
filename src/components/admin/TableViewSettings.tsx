@@ -357,11 +357,21 @@ const TableViewSettings = ({
                 <div key={view.id} className="flex items-center gap-1 group">
                   <button
                     onClick={() => loadView(view)}
-                    className={`flex-1 text-left px-2 py-1.5 rounded text-sm transition-colors truncate ${view.is_default ? "font-medium text-accent" : `${text} hover:bg-muted/50`}`}
+                    className={`flex-1 text-left px-2 py-1.5 rounded text-sm transition-colors truncate ${activeViewId === view.id ? "bg-primary/10 font-medium text-primary" : view.is_default ? "font-medium text-accent" : `${text} hover:bg-muted/50`}`}
                   >
                     {view.name}
                     {view.is_default && <span className="ml-1.5 text-[10px] font-sans font-semibold tracking-widest uppercase text-accent/70">default</span>}
                   </button>
+                  {/* Update view */}
+                  {activeViewId === view.id && (
+                    <button
+                      onClick={(e) => { e.stopPropagation(); handleUpdateView(view.id); }}
+                      title="Update view with current settings"
+                      className="p-1 text-primary hover:text-primary/80 transition-all"
+                    >
+                      <Save className="w-3 h-3" />
+                    </button>
+                  )}
                   {/* Set default star */}
                   <button
                     onClick={(e) => setDefaultView(view, e)}
