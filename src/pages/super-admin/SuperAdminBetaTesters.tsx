@@ -803,6 +803,7 @@ const SuperAdminBetaTesters = () => {
           return (
             <div
               key={t.id}
+              onClick={() => setSelectedTester(t)}
               className={`bg-[hsl(220,15%,15%)] border rounded p-4 cursor-pointer hover:border-[hsl(210,100%,55%,0.3)] transition-colors ${isSelected ? "border-[hsl(210,100%,55%,0.5)]" : "border-[hsl(220,15%,22%)]"}`}
             >
               <div className="flex items-center justify-between">
