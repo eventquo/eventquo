@@ -34,7 +34,7 @@ const TodosWidget = () => {
   const priorityColor = (p: string) => {
     if (p === "urgent") return "text-destructive";
     if (p === "high") return "text-orange-500";
-    if (p === "medium") return "text-accent";
+    if (p === "medium") return "text-primary";
     return "text-muted-foreground";
   };
 
