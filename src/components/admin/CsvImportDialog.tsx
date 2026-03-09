@@ -381,18 +381,9 @@ const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMa
               {fieldMappings.map((fm) => (
                 <div key={fm.dbColumn} className="space-y-1.5">
                   <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <Checkbox
-                        id={`req-${fm.dbColumn}`}
-                        checked={!!requiredFields[fm.dbColumn]}
-                        onCheckedChange={(checked) =>
-                          setRequiredFields((prev) => ({ ...prev, [fm.dbColumn]: !!checked }))
-                        }
-                      />
-                      <label htmlFor={`req-${fm.dbColumn}`} className="text-sm font-sans text-foreground cursor-pointer">
-                        {fm.label}{requiredFields[fm.dbColumn] && <span className="text-destructive ml-0.5">*</span>}
-                      </label>
-                    </div>
+                    <span className="text-sm font-sans text-foreground">
+                       {fm.label}{fm.required && <span className="text-destructive ml-0.5">*</span>}
+                     </span>
                     <button
                       type="button"
                       onClick={() => setUseStatic({ ...useStatic, [fm.dbColumn]: !useStatic[fm.dbColumn] })}
