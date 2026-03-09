@@ -498,6 +498,28 @@ const AdminTodoDetail = () => {
               </div>
             )}
 
+            {/* Batch explode option */}
+            {todo.batch_count && todo.batch_count > 1 && status !== "done" && status !== "cancelled" && (
+              <div className="pt-3 border-t border-border space-y-2">
+                <div className="flex items-center gap-2">
+                  <Badge variant="secondary" className="text-xs">
+                    {todo.batch_count} contacts
+                  </Badge>
+                  <p className="text-xs text-muted-foreground">This is a batch task covering multiple contacts</p>
+                </div>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="gap-2"
+                  onClick={handleExplode}
+                  disabled={exploding}
+                >
+                  {exploding ? <Loader2 className="w-4 h-4 animate-spin" /> : <Split className="w-4 h-4" />}
+                  Explode into {todo.batch_count} individual tasks
+                </Button>
+              </div>
+            )}
+
             {/* Completion notes (when done) */}
             {(status === "done") && (
               <div className="pt-3 border-t border-border space-y-1.5">
