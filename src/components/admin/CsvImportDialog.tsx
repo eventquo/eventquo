@@ -76,6 +76,7 @@ const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMa
   const [useStatic, setUseStatic] = useState<Record<string, boolean>>({});
   const [requiredFields, setRequiredFields] = useState<Record<string, boolean>>({});
   const [results, setResults] = useState({ success: 0, failed: 0, updated: 0 });
+  const [failedRows, setFailedRows] = useState<{ row: Record<string, any>; reason: string }[]>([]);
   // Duplicate detection state
   const [duplicateEmails, setDuplicateEmails] = useState<string[]>([]);
   const [duplicateAction, setDuplicateAction] = useState<"skip" | "update">("skip");
@@ -111,6 +112,7 @@ const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMa
     setUseStatic({});
     setRequiredFields({});
     setResults({ success: 0, failed: 0, updated: 0 });
+    setFailedRows([]);
     setSelectedTagIds(new Set());
     setTagSearch("");
     setDuplicateEmails([]);
@@ -213,8 +215,18 @@ const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMa
       return record;
     });
 
-    const validRows = rows.filter((r) => requiredFieldsList.every((rf) => r[rf.dbColumn]));
+    const validRows: Record<string, any>[] = [];
+    const skippedRequired: { row: Record<string, any>; reason: string }[] = [];
+    for (const r of rows) {
+      const missingFields = requiredFieldsList.filter((rf) => !r[rf.dbColumn]).map((rf) => rf.label);
+      if (missingFields.length > 0) {
+        skippedRequired.push({ row: r, reason: `Missing required: ${missingFields.join(", ")}` });
+      } else {
+        validRows.push(r);
+      }
+    }
     setPreparedRows(validRows);
+    setFailedRows(skippedRequired);
 
     // Check for duplicates by email
     const emailsInCsv = validRows.map((r) => (r.email as string)?.toLowerCase()).filter(Boolean);
@@ -250,6 +262,7 @@ const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMa
     let success = 0;
     let failed = 0;
     let updated = 0;
+    const errors: { row: Record<string, any>; reason: string }[] = [];
 
     const newRows: Record<string, any>[] = [];
     const updateRows: { id: string; data: Record<string, any> }[] = [];
@@ -279,6 +292,7 @@ const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMa
           const { data: singleData, error: singleErr } = await (supabase.from(table) as any).insert(row as any).select("id");
           if (singleErr) {
             console.warn("Row import failed:", singleErr.message, row);
+            errors.push({ row, reason: singleErr.message });
             failed++;
           } else {
             success++;
@@ -295,6 +309,7 @@ const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMa
     for (const upd of updateRows) {
       const { error } = await (supabase.from(table) as any).update(upd.data).eq("id", upd.id);
       if (error) {
+        errors.push({ row: upd.data, reason: error.message });
         failed++;
       } else {
         updated++;
@@ -327,7 +342,11 @@ const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMa
       }
     }
 
-    setResults({ success, failed, updated });
+    setFailedRows((prev) => {
+      const all = [...prev, ...errors];
+      setResults({ success, failed: all.length, updated });
+      return all;
+    });
     setStep("done");
   };
 
@@ -549,12 +568,28 @@ const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMa
             <div className="flex justify-center gap-6 text-sm flex-wrap">
               {results.success > 0 && <span className="text-green-600 font-medium">{results.success} imported</span>}
               {results.updated > 0 && <span className="text-blue-600 font-medium">{results.updated} updated</span>}
-              {results.failed > 0 && (
+            {results.failed > 0 && (
                 <span className="text-destructive font-medium flex items-center gap-1">
                   <AlertCircle className="w-3.5 h-3.5" /> {results.failed} failed
                 </span>
               )}
             </div>
+            {failedRows.length > 0 && (
+              <div className="space-y-2">
+                <p className="text-xs font-sans font-semibold text-muted-foreground uppercase tracking-widest">Failure Details</p>
+                <div className="max-h-40 overflow-y-auto border border-border rounded-lg p-2 space-y-2 bg-muted/30">
+                  {failedRows.map((f, i) => {
+                    const identifier = f.row.name || f.row.first_name ? `${f.row.first_name || ""} ${f.row.last_name || ""}`.trim() : f.row.email || `Row ${i + 1}`;
+                    return (
+                      <div key={i} className="text-xs space-y-0.5">
+                        <p className="font-medium text-foreground truncate">{identifier}</p>
+                        <p className="text-destructive/80 font-mono break-all">{f.reason}</p>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
             <Button className="w-full" onClick={() => { reset(); onOpenChange(false); onImported(); }}>
               Done
             </Button>
