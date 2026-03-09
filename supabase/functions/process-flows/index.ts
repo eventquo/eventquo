@@ -16,10 +16,13 @@ Deno.serve(async (req) => {
     Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
   );
 
-  // Optional: single-flow backfill mode (triggered when going live)
+  // Optional parameters:
+  // - backfill_flow_id: process a single flow (for going live)
+  // - org_id: process only flows for a specific org (for contact/tag triggers)
   let body: any = {};
   try { body = await req.json(); } catch (_) { /* cron call has no body */ }
   const backfillFlowId: string | null = body?.backfill_flow_id || null;
+  const filterOrgId: string | null = body?.org_id || null;
 
   const results = { enrolled: 0, stepsRun: 0, errors: [] as string[] };
 
@@ -32,6 +35,11 @@ Deno.serve(async (req) => {
     // If backfill mode, only run for the specific flow
     if (backfillFlowId) {
       flowQuery = flowQuery.eq("id", backfillFlowId);
+    }
+    
+    // If org_id is provided, only process flows for that org
+    if (filterOrgId) {
+      flowQuery = flowQuery.eq("org_id", filterOrgId);
     }
 
     const { data: flows, error: flowsErr } = await flowQuery;

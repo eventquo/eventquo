@@ -309,9 +309,12 @@ const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMa
       }
     }
 
-    // Trigger flow processing for imported contacts
+    // Trigger flow processing for imported contacts (org-scoped)
     if (insertedIds.length > 0) {
-      supabase.functions.invoke("process-flows").catch(() => {});
+      const { data: orgId } = await supabase.rpc("get_user_org_id");
+      if (orgId) {
+        supabase.functions.invoke("process-flows", { body: { org_id: orgId } }).catch(() => {});
+      }
     }
 
     setResults({ success, failed, updated });

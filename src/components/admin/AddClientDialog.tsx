@@ -30,6 +30,10 @@ const AddClientDialog = ({ open, onOpenChange, onCreated }: Props) => {
     e.preventDefault();
     if (!canAddContact) return;
     setSaving(true);
+    
+    // Get org_id for flow processing
+    const { data: orgId } = await supabase.rpc("get_user_org_id");
+    
     await (supabase.from("clients").insert({
       first_name: form.first_name.trim(),
       last_name: form.last_name.trim(),
@@ -38,8 +42,12 @@ const AddClientDialog = ({ open, onOpenChange, onCreated }: Props) => {
       client_type: form.client_type as any,
       source: form.source.trim() || null,
     } as any) as any);
-    // Trigger flow processing for new contact
-    supabase.functions.invoke("process-flows").catch(() => {});
+    
+    // Trigger flow processing for this org only
+    if (orgId) {
+      supabase.functions.invoke("process-flows", { body: { org_id: orgId } }).catch(() => {});
+    }
+    
     setSaving(false);
     setForm({ first_name: "", last_name: "", email: "", phone: "", client_type: "lead", source: "" });
     onOpenChange(false);
