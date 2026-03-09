@@ -2,7 +2,7 @@ import { Link, Outlet, useLocation, Navigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import logoWhite from "@/assets/logo-eventquo-white.png";
 import {
-  Users, CalendarCheck, Building2, CreditCard, LogOut, Menu, LayoutDashboard, MessageCircle, UserPlus, Settings, FileText, ChevronUp, Bug, Shield, CheckSquare, Workflow,
+  Users, CalendarCheck, Building2, CreditCard, LogOut, Menu, LayoutDashboard, MessageCircle, UserPlus, Settings, FileText, ChevronUp, Bug, Shield, CheckSquare, Workflow, PanelLeftClose, PanelLeft,
 } from "lucide-react";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
@@ -13,6 +13,8 @@ import { toast } from "sonner";
 import TrialBanner from "@/components/admin/TrialBanner";
 import BugReportButton from "@/components/admin/BugReportButton";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { cn } from "@/lib/utils";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 const allNavItems = [
   { to: "/admin", icon: LayoutDashboard, label: "Dashboard", end: true },
@@ -27,10 +29,15 @@ const allNavItems = [
   { to: "/admin/messages", icon: MessageCircle, label: "Messages", notifyKey: "messages" as const },
 ];
 
+const COLLAPSED_KEY = "eq-sidebar-collapsed";
+
 const AdminLayout = () => {
   const { role, loading, signOut, user } = useAuth();
   const location = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(() => {
+    try { return localStorage.getItem(COLLAPSED_KEY) === "true"; } catch { return false; }
+  });
   const [unreadClientsCount, setUnreadClientsCount] = useState(0);
   const [unreadMessagesCount, setUnreadMessagesCount] = useState(0);
   const [unreadSupportCount, setUnreadSupportCount] = useState(0);
@@ -38,6 +45,14 @@ const AdminLayout = () => {
   const [profileEmail, setProfileEmail] = useState<string | null>(null);
   const [orgLogoUrl, setOrgLogoUrl] = useState<string | null>(null);
   const bugReportTrigger = useRef<(() => void) | null>(null);
+
+  const toggleCollapsed = () => {
+    setCollapsed((prev) => {
+      const next = !prev;
+      try { localStorage.setItem(COLLAPSED_KEY, String(next)); } catch {}
+      return next;
+    });
+  };
 
   useEffect(() => {
     if (!user) return;
@@ -49,7 +64,6 @@ const AdminLayout = () => {
         setProfileEmail(user.email || null);
       }
     });
-    // Fetch org logo
     const fetchOrgLogo = async () => {
       const { data: roleData } = await supabase
         .from("user_roles")
@@ -63,7 +77,6 @@ const AdminLayout = () => {
           .select("logo_url, plan")
           .eq("id", roleData.org_id)
           .maybeSingle();
-        // Only show custom logo for package_three plans
         if (org?.logo_url && ["package_three", "enterprise"].includes(org.plan || "")) {
           setOrgLogoUrl(org.logo_url);
         }
@@ -144,122 +157,202 @@ const AdminLayout = () => {
 
   const navItems = allNavItems;
 
-  return (
-    <div className="h-screen flex bg-muted overflow-hidden">
-      {/* Sidebar */}
-      <aside
-        className={`fixed inset-y-0 left-0 z-50 w-64 bg-primary text-primary-foreground flex flex-col transition-transform lg:translate-x-0 ${
-          sidebarOpen ? "translate-x-0" : "-translate-x-full"
-        } lg:static lg:h-screen`}
+  const NavItem = ({ item }: { item: typeof allNavItems[number] }) => {
+    const active = item.end
+      ? location.pathname === item.to
+      : location.pathname.startsWith(item.to);
+
+    const notifyCount = "notifyKey" in item
+      ? item.notifyKey === "clients" ? unreadClientsCount : (unreadMessagesCount + unreadSupportCount)
+      : 0;
+
+    const content = (
+      <Link
+        to={item.to}
+        onClick={() => setSidebarOpen(false)}
+        className={cn(
+          "flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-sans transition-all relative",
+          collapsed ? "justify-center" : "",
+          active
+            ? "bg-primary-foreground/15 text-primary-foreground shadow-sm"
+            : "text-primary-foreground/60 hover:bg-primary-foreground/10 hover:text-primary-foreground"
+        )}
       >
-        <div className="p-6 border-b border-navy-light flex items-center justify-center">
-          <img src={orgLogoUrl || logoWhite} alt="EventQuo" className="h-10" />
-        </div>
-        <nav className="flex-1 py-4 space-y-1 px-3">
-          {navItems.map((item) => {
-            const active = item.end
-              ? location.pathname === item.to
-              : location.pathname.startsWith(item.to);
-            return (
-              <Link
-                key={item.to}
-                to={item.to}
-                onClick={() => setSidebarOpen(false)}
-                className={`flex items-center gap-3 px-4 py-2.5 rounded-sm text-sm font-sans transition-colors ${
-                  active
-                    ? "bg-navy-light text-accent"
-                    : "text-primary-foreground/70 hover:bg-navy-light hover:text-primary-foreground"
-                }`}
-              >
-                <item.icon className="w-4 h-4" />
-                <span className="flex-1">{item.label}</span>
-                {"notifyKey" in item && (() => {
-                  const count = item.notifyKey === "clients" ? unreadClientsCount : (unreadMessagesCount + unreadSupportCount);
-                  return count > 0 ? (
-                    <span className="ml-auto min-w-[20px] h-5 px-1.5 rounded-full bg-accent text-accent-foreground text-[11px] font-semibold flex items-center justify-center">
-                      {count > 99 ? "99+" : count}
-                    </span>
-                  ) : null;
-                })()}
-              </Link>
-            );
-          })}
-          {/* Feedback — visible in sidebar on mobile */}
-          <button
-            onClick={() => {
-              setSidebarOpen(false);
-              setTimeout(() => bugReportTrigger.current?.(), 300);
-            }}
-            className="flex items-center gap-3 px-4 py-2.5 rounded-sm text-sm font-sans text-primary-foreground/70 hover:bg-navy-light hover:text-primary-foreground transition-colors w-full lg:hidden"
-          >
-            <Bug className="w-4 h-4" />
-            Feedback
-          </button>
-        </nav>
-        <div className="p-3 border-t border-navy-light">
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <button className="flex items-center gap-3 px-4 py-2.5 w-full rounded-sm text-sm font-sans text-primary-foreground/70 hover:bg-navy-light hover:text-primary-foreground transition-colors">
-                <Avatar className="h-8 w-8">
-                  <AvatarFallback className="bg-accent/20 text-accent text-xs font-semibold">
-                    {(profileName || profileEmail || "?").charAt(0).toUpperCase()}
-                  </AvatarFallback>
-                </Avatar>
-                <div className="min-w-0 flex-1 text-left">
-                  {profileName && (
-                    <p className="text-sm font-medium text-primary-foreground truncate">{profileName}</p>
+        <item.icon className="w-[18px] h-[18px] shrink-0" />
+        {!collapsed && <span className="flex-1">{item.label}</span>}
+        {notifyCount > 0 && (
+          <span className={cn(
+            "min-w-[18px] h-[18px] px-1 rounded-full bg-destructive text-destructive-foreground text-[10px] font-semibold flex items-center justify-center",
+            collapsed && "absolute -top-1 -right-1"
+          )}>
+            {notifyCount > 99 ? "99+" : notifyCount}
+          </span>
+        )}
+      </Link>
+    );
+
+    if (collapsed) {
+      return (
+        <Tooltip delayDuration={0}>
+          <TooltipTrigger asChild>{content}</TooltipTrigger>
+          <TooltipContent side="right" sideOffset={8}>
+            <p>{item.label}</p>
+          </TooltipContent>
+        </Tooltip>
+      );
+    }
+
+    return content;
+  };
+
+  return (
+    <TooltipProvider>
+      <div className="h-screen flex bg-muted overflow-hidden">
+        {/* Sidebar */}
+        <aside
+          className={cn(
+            "fixed inset-y-0 left-0 z-50 bg-primary text-primary-foreground flex flex-col transition-all duration-300 ease-in-out lg:static lg:h-screen",
+            collapsed ? "lg:w-[72px]" : "lg:w-64",
+            sidebarOpen ? "translate-x-0 w-64" : "-translate-x-full w-64",
+            "lg:translate-x-0"
+          )}
+        >
+          {/* Logo */}
+          <div className={cn(
+            "border-b border-primary-foreground/10 flex items-center shrink-0 transition-all duration-300",
+            collapsed ? "p-3 justify-center h-16" : "p-5 justify-center h-16"
+          )}>
+            {collapsed ? (
+              <img src={orgLogoUrl || logoWhite} alt="EventQuo" className="h-8 w-8 object-contain" />
+            ) : (
+              <img src={orgLogoUrl || logoWhite} alt="EventQuo" className="h-8" />
+            )}
+          </div>
+
+          {/* Nav */}
+          <nav className={cn(
+            "flex-1 py-3 space-y-1 overflow-y-auto",
+            collapsed ? "px-2" : "px-3"
+          )}>
+            {navItems.map((item) => (
+              <NavItem key={item.to} item={item} />
+            ))}
+
+            {/* Feedback — mobile only */}
+            <button
+              onClick={() => {
+                setSidebarOpen(false);
+                setTimeout(() => bugReportTrigger.current?.(), 300);
+              }}
+              className={cn(
+                "flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-sans text-primary-foreground/60 hover:bg-primary-foreground/10 hover:text-primary-foreground transition-all w-full lg:hidden",
+                collapsed && "justify-center"
+              )}
+            >
+              <Bug className="w-[18px] h-[18px] shrink-0" />
+              {!collapsed && "Feedback"}
+            </button>
+          </nav>
+
+          {/* Collapse toggle — desktop only */}
+          <div className="hidden lg:flex px-3 py-2 border-t border-primary-foreground/10">
+            <Tooltip delayDuration={0}>
+              <TooltipTrigger asChild>
+                <button
+                  onClick={toggleCollapsed}
+                  className={cn(
+                    "flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-sans text-primary-foreground/60 hover:bg-primary-foreground/10 hover:text-primary-foreground transition-all w-full",
+                    collapsed && "justify-center"
                   )}
-                  <p className="text-xs text-primary-foreground/50 truncate">{profileEmail}</p>
-                </div>
-                <ChevronUp className="w-4 h-4 shrink-0" />
-              </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent side="top" align="start" className="w-56">
-              {role === "super_admin" && (
+                >
+                  {collapsed ? <PanelLeft className="w-[18px] h-[18px]" /> : <PanelLeftClose className="w-[18px] h-[18px]" />}
+                  {!collapsed && <span>Collapse</span>}
+                </button>
+              </TooltipTrigger>
+              {collapsed && (
+                <TooltipContent side="right" sideOffset={8}>
+                  <p>Expand sidebar</p>
+                </TooltipContent>
+              )}
+            </Tooltip>
+          </div>
+
+          {/* User menu */}
+          <div className={cn(
+            "border-t border-primary-foreground/10",
+            collapsed ? "p-2" : "p-3"
+          )}>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button className={cn(
+                  "flex items-center gap-3 w-full rounded-xl text-sm font-sans text-primary-foreground/70 hover:bg-primary-foreground/10 hover:text-primary-foreground transition-all",
+                  collapsed ? "justify-center p-2" : "px-3 py-2.5"
+                )}>
+                  <Avatar className="h-8 w-8 shrink-0">
+                    <AvatarFallback className="bg-primary-foreground/15 text-primary-foreground text-xs font-semibold">
+                      {(profileName || profileEmail || "?").charAt(0).toUpperCase()}
+                    </AvatarFallback>
+                  </Avatar>
+                  {!collapsed && (
+                    <>
+                      <div className="min-w-0 flex-1 text-left">
+                        {profileName && (
+                          <p className="text-sm font-medium text-primary-foreground truncate">{profileName}</p>
+                        )}
+                        <p className="text-xs text-primary-foreground/50 truncate">{profileEmail}</p>
+                      </div>
+                      <ChevronUp className="w-4 h-4 shrink-0" />
+                    </>
+                  )}
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent side={collapsed ? "right" : "top"} align={collapsed ? "end" : "start"} className="w-56">
+                {role === "super_admin" && (
+                  <DropdownMenuItem asChild>
+                    <Link to="/super-admin" onClick={() => setSidebarOpen(false)}>
+                      <Shield className="w-4 h-4 mr-2" /> Super Admin Panel
+                    </Link>
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuItem asChild>
-                  <Link to="/super-admin" onClick={() => setSidebarOpen(false)}>
-                    <Shield className="w-4 h-4 mr-2" /> Super Admin Panel
+                  <Link to="/admin/settings" onClick={() => setSidebarOpen(false)}>
+                    <Settings className="w-4 h-4 mr-2" /> Settings
                   </Link>
                 </DropdownMenuItem>
-              )}
-              <DropdownMenuItem asChild>
-                <Link to="/admin/settings" onClick={() => setSidebarOpen(false)}>
-                  <Settings className="w-4 h-4 mr-2" /> Settings
-                </Link>
-              </DropdownMenuItem>
-              <DropdownMenuItem asChild>
-                <Link to="/admin/billing" onClick={() => setSidebarOpen(false)}>
-                  <CreditCard className="w-4 h-4 mr-2" /> Billing
-                </Link>
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={signOut}>
-                <LogOut className="w-4 h-4 mr-2" /> Sign Out
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+                <DropdownMenuItem asChild>
+                  <Link to="/admin/billing" onClick={() => setSidebarOpen(false)}>
+                    <CreditCard className="w-4 h-4 mr-2" /> Billing
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={signOut}>
+                  <LogOut className="w-4 h-4 mr-2" /> Sign Out
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+        </aside>
+
+        {/* Overlay */}
+        {sidebarOpen && (
+          <div className="fixed inset-0 bg-black/50 z-40 lg:hidden" onClick={() => setSidebarOpen(false)} />
+        )}
+
+        {/* Main */}
+        <div className="flex-1 flex flex-col h-screen overflow-hidden min-w-0">
+          <TrialBanner />
+          <button
+            onClick={() => setSidebarOpen(true)}
+            className="fixed bottom-6 right-6 z-30 lg:hidden w-12 h-12 rounded-full bg-primary text-primary-foreground shadow-lg flex items-center justify-center hover:bg-primary-foreground/10 transition-colors"
+          >
+            <Menu className="w-5 h-5" />
+          </button>
+          <main className="flex-1 overflow-auto px-3 sm:px-6 lg:px-8 pb-3 sm:pb-6 lg:pb-8">
+            <Outlet />
+          </main>
+          <BugReportButton triggerRef={bugReportTrigger} />
         </div>
-      </aside>
-
-      {/* Overlay */}
-      {sidebarOpen && (
-        <div className="fixed inset-0 bg-black/50 z-40 lg:hidden" onClick={() => setSidebarOpen(false)} />
-      )}
-
-      {/* Main */}
-      <div className="flex-1 flex flex-col h-screen overflow-hidden min-w-0">
-        <TrialBanner />
-        <button
-          onClick={() => setSidebarOpen(true)}
-          className="fixed bottom-6 right-6 z-30 lg:hidden w-12 h-12 rounded-full bg-primary text-primary-foreground shadow-lg flex items-center justify-center hover:bg-navy-light transition-colors"
-        >
-          <Menu className="w-5 h-5" />
-        </button>
-        <main className="flex-1 overflow-auto px-3 sm:px-6 lg:px-8 pb-3 sm:pb-6 lg:pb-8">
-          <Outlet />
-        </main>
-        <BugReportButton triggerRef={bugReportTrigger} />
       </div>
-    </div>
+    </TooltipProvider>
   );
 };
 
