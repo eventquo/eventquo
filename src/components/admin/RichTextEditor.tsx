@@ -11,7 +11,11 @@ import {
   AlignLeft, AlignCenter, AlignRight, AlignJustify,
   List, ListOrdered, Heading1, Heading2, Heading3,
   Undo2, Redo2, Minus, Quote, ChevronDown, Link as LinkIcon,
+  Palette,
 } from "lucide-react";
+import {
+  Popover, PopoverContent, PopoverTrigger,
+} from "@/components/ui/popover";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
@@ -187,6 +191,50 @@ const RichTextEditor = ({ content, onChange, placeholder, tokens, onInsertToken,
         >
           <LinkIcon className="w-3.5 h-3.5" />
         </ToolbarButton>
+
+        <Popover>
+          <PopoverTrigger asChild>
+            <button
+              type="button"
+              title="Font Color"
+              className="p-1.5 rounded transition-colors text-muted-foreground hover:text-foreground hover:bg-muted relative"
+            >
+              <Palette className="w-3.5 h-3.5" />
+              <span
+                className="absolute bottom-0.5 left-1/2 -translate-x-1/2 w-3 h-0.5 rounded-full"
+                style={{ backgroundColor: editor.getAttributes("textStyle").color || "currentColor" }}
+              />
+            </button>
+          </PopoverTrigger>
+          <PopoverContent className="w-auto p-3" align="start">
+            <div className="grid grid-cols-6 gap-1.5">
+              {[
+                "#000000", "#374151", "#6b7280", "#9ca3af",
+                "#dc2626", "#ea580c", "#d97706", "#ca8a04",
+                "#16a34a", "#059669", "#0d9488", "#0891b2",
+                "#2563eb", "#4f46e5", "#7c3aed", "#9333ea",
+                "#c026d3", "#db2777", "#e11d48", "#f43f5e",
+                "#f97316", "#facc15", "#a3e635", "#34d399",
+              ].map((color) => (
+                <button
+                  key={color}
+                  type="button"
+                  onClick={() => editor.chain().focus().setColor(color).run()}
+                  className="w-6 h-6 rounded-md border border-border hover:scale-110 transition-transform"
+                  style={{ backgroundColor: color }}
+                  title={color}
+                />
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={() => editor.chain().focus().unsetColor().run()}
+              className="mt-2 w-full text-xs text-muted-foreground hover:text-foreground transition-colors text-center py-1"
+            >
+              Reset to default
+            </button>
+          </PopoverContent>
+        </Popover>
 
         <Divider />
 
