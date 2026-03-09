@@ -64,12 +64,7 @@ const VendorLayout = () => {
     fetchOrgLogo();
   }, [user]);
 
-  if (loading)
-    return (
-      <div className="min-h-screen flex items-center justify-center text-muted-foreground">
-        Loading…
-      </div>
-    );
+  if (loading) return <FullPageLoader />;
   if (!user) return <Navigate to="/auth" replace />;
   if (role === "admin") return <Navigate to="/admin" replace />;
   if (role === "super_admin") return <Navigate to="/super-admin" replace />;

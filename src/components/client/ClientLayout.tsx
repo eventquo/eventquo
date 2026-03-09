@@ -224,12 +224,7 @@ const ClientLayout = () => {
     return () => clearInterval(interval);
   }, [user]);
 
-  if (loading)
-    return (
-      <div className="min-h-screen flex items-center justify-center text-muted-foreground">
-        Loading…
-      </div>
-    );
+  if (loading) return <FullPageLoader />;
   if (!user) return <Navigate to="/auth" replace />;
   if (role === "admin" && !isPreview) return <Navigate to="/admin" replace />;
   if (role === "super_admin" && !isPreview) return <Navigate to="/super-admin" replace />;

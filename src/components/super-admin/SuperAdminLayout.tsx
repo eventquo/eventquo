@@ -59,12 +59,7 @@ const SuperAdminLayout = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const unreadCount = useUnreadSupportCount();
 
-  if (loading)
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-[hsl(220,15%,13%)] text-[hsl(220,10%,60%)]">
-        Loading…
-      </div>
-    );
+  if (loading) return <FullPageLoader dark />;
   if (role !== "super_admin") return <Navigate to="/dashboard" replace />;
 
   return (

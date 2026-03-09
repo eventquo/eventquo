@@ -55,7 +55,7 @@ const StaffLayout = () => {
     fetchOrgLogo();
   }, [user]);
 
-  if (loading) return <div className="min-h-screen flex items-center justify-center text-muted-foreground">Loading…</div>;
+  if (loading) return <FullPageLoader />;
   if (role !== "staff") return <Navigate to="/dashboard" replace />;
 
   return (
