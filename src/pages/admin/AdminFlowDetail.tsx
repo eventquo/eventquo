@@ -944,14 +944,14 @@ const AdminFlowDetail = () => {
             )}
 
             {/* Exploded todo steps notice */}
-            {steps.some(s => s.action_type === "create_todo" && !s.is_batch) && (
+            {steps.some(s => s.action_type === "todo" && !s.is_batch) && (
               <div className="rounded-xl border border-orange-200 bg-orange-500/5 p-4 space-y-1.5">
                 <div className="flex items-center gap-1.5">
                   <Layers className="w-3.5 h-3.5 text-orange-500" />
                   <p className="text-xs font-medium text-orange-700">Exploded Steps</p>
                 </div>
                 <p className="text-xs text-orange-600">
-                  {steps.filter(s => s.action_type === "create_todo" && !s.is_batch).length} step{steps.filter(s => s.action_type === "create_todo" && !s.is_batch).length !== 1 ? "s" : ""} will create individual tasks per contact.
+                  {steps.filter(s => s.action_type === "todo" && !s.is_batch).length} step{steps.filter(s => s.action_type === "todo" && !s.is_batch).length !== 1 ? "s" : ""} will create individual tasks per contact.
                 </p>
               </div>
             )}
