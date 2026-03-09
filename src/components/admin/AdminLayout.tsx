@@ -254,7 +254,7 @@ const AdminLayout = () => {
         >
           <Menu className="w-5 h-5" />
         </button>
-        <main className="flex-1 overflow-auto p-3 sm:p-6 lg:p-8">
+        <main className="flex-1 overflow-auto px-3 sm:px-6 lg:px-8 pb-3 sm:pb-6 lg:pb-8">
           <Outlet />
         </main>
         <BugReportButton triggerRef={bugReportTrigger} />
