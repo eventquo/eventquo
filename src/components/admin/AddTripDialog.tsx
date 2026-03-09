@@ -261,7 +261,6 @@ const AddTripDialog = ({ open, onOpenChange, clientId, initialDate, onCreated }:
               {saving && <Loader2 className="w-4 h-4 animate-spin mr-2" />} Create Event
             </Button>
           </form>
-        )}
       </DialogContent>
     </Dialog>
   );
