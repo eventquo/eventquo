@@ -12,10 +12,12 @@ import { Badge } from "@/components/ui/badge";
 import {
   ArrowLeft, Loader2, CalendarIcon, CheckCircle2, Circle, Clock, XCircle,
   AlertTriangle, Send, Trash2, User, MessageSquare, Flag, UserCircle, Link2,
+  Mail, Phone, MessageCircle, Copy,
 } from "lucide-react";
 import { toast } from "sonner";
 import { format, formatDistanceToNow } from "date-fns";
 import { cn } from "@/lib/utils";
+import { copyAndOpenMailto } from "@/lib/clipboard-email";
 
 interface Todo {
   id: string;
@@ -31,6 +33,10 @@ interface Todo {
   completed_at: string | null;
   created_at: string;
   updated_at: string;
+  action_type?: string;
+  action_subject?: string;
+  action_body?: string;
+  action_recipient?: string;
 }
 
 interface TodoNote {
