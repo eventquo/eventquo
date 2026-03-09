@@ -76,8 +76,22 @@ const BetaSignup = () => {
         return;
       }
 
-      toast.success("You're in! Create your account to get started.");
-      navigate(`/auth?beta=true&email=${encodeURIComponent(email)}`);
+      // Auto-send OTP confirmation email
+      const { error: otpError } = await supabase.auth.signInWithOtp({
+        email: email.trim(),
+        options: {
+          emailRedirectTo: window.location.origin + "/signup-confirm?type=beta&confirmed=true",
+          data: { org_name: companyName || undefined },
+        },
+      });
+
+      if (otpError) {
+        toast.error("Spot claimed but we couldn't send the confirmation email. Please sign up at the login page.");
+        navigate("/auth");
+        return;
+      }
+
+      navigate(`/signup-confirm?type=beta`);
     } catch (err: any) {
       toast.error(err.message || "Something went wrong");
     } finally {

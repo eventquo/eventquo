@@ -3,13 +3,14 @@ import { Helmet } from "react-helmet-async";
 import { motion } from "framer-motion";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { Navigate, Link } from "react-router-dom";
+import { Navigate, Link, useNavigate } from "react-router-dom";
 import { Mail, Loader2, Lock } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 
 const Auth = () => {
   const { user, loading } = useAuth();
+  const navigate = useNavigate();
   const [mode, setMode] = useState<"login" | "signup">("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -87,7 +88,7 @@ const Auth = () => {
     const { error } = await supabase.auth.signInWithOtp({
       email: email.trim(),
       options: {
-        emailRedirectTo: window.location.origin + "/dashboard",
+        emailRedirectTo: window.location.origin + "/signup-confirm?type=trial&confirmed=true",
         data: {
           org_name: orgName.trim() || undefined,
           phone: phone.trim() || undefined,
@@ -98,7 +99,7 @@ const Auth = () => {
     if (error) {
       setError(error.message);
     } else {
-      setSent(true);
+      navigate("/signup-confirm?type=trial");
     }
   };
 

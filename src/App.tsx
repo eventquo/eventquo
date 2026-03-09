@@ -69,6 +69,7 @@ import StaffLayout from "./components/staff/StaffLayout";
 import StaffDashboard from "./pages/staff/StaffDashboard";
 import StaffEventDetail from "./pages/staff/StaffEventDetail";
 import BookingWizard from "./pages/BookingWizard";
+import SignupConfirm from "./pages/SignupConfirm";
 import { usePageTracker } from "./hooks/usePageTracker";
 import ChatBubble from "./components/chat/ChatBubble";
 
@@ -111,6 +112,7 @@ const App = () => (
               <Route path="/forms/:formId" element={<PublicForm />} />
               <Route path="/known-issues" element={<KnownIssues />} />
               <Route path="/book/:token" element={<BookingWizard />} />
+              <Route path="/signup-confirm" element={<SignupConfirm />} />
 
               {/* Dashboard redirect */}
               <Route path="/dashboard" element={<Dashboard />} />
