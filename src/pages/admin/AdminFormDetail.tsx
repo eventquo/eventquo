@@ -35,6 +35,10 @@ interface FormData {
   brand_color: string;
   is_active: boolean;
   form_type: string;
+  font_family: string | null;
+  background_color: string | null;
+  border_radius: number | null;
+  button_style: string;
 }
 
 const AdminFormDetail = () => {
