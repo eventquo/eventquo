@@ -232,7 +232,7 @@ const AdminFlowDetail = () => {
       sort_order: newSortOrder,
       name: "Untitled Step",
       action_type: "email",
-      delay_days: 1,
+      delay_days: 0,
       delay_time: "09:00:00",
       status: "live",
       is_batch: true,
