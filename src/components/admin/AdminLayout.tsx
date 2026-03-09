@@ -33,8 +33,14 @@ const allNavItems = [
 
 const COLLAPSED_KEY = "eq-sidebar-collapsed";
 
+const TIER_LEVEL: Record<string, number> = {
+  package_one: 1,
+  package_two: 2,
+  package_three: 3,
+};
+
 const AdminLayout = () => {
-  const { role, loading, signOut, user } = useAuth();
+  const { role, loading, signOut, user, subscription } = useAuth();
   const location = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(() => {
