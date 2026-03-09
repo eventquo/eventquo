@@ -1,6 +1,6 @@
 import { ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { ArrowLeft } from "lucide-react";
+import { ChevronLeft } from "lucide-react";
 
 interface AdminPageHeaderProps {
   title: string;
@@ -11,23 +11,32 @@ interface AdminPageHeaderProps {
 }
 
 const AdminPageHeader = ({ title, subtitle, children, backTo, backLabel }: AdminPageHeaderProps) => {
+  const isDetail = !!backTo;
+
   return (
-    <div className="bg-background border-b mb-6 -mx-3 sm:-mx-6 lg:-mx-8 px-3 sm:px-6 lg:px-8 flex flex-col justify-center h-16">
+    <div
+      className={
+        "bg-background border-b mb-6 -mx-3 sm:-mx-6 lg:-mx-8 px-3 sm:px-6 lg:px-8 flex flex-col justify-center " +
+        (isDetail ? "py-4" : "h-16")
+      }
+    >
       {backTo && (
         <Link
           to={backTo}
-          className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1 mb-1 -mt-1 transition-colors"
+          className="text-xs font-medium text-muted-foreground hover:text-foreground inline-flex items-center gap-1 mb-2 transition-colors w-fit"
         >
-          <ArrowLeft className="w-3 h-3" />
+          <ChevronLeft className="w-3.5 h-3.5" />
           {backLabel || "Back"}
         </Link>
       )}
-      <div className="flex items-center justify-between w-full">
-        <div>
-          <h1 className="text-2xl font-semibold text-foreground">{title}</h1>
-          {subtitle && <p className="text-sm text-muted-foreground mt-0.5">{subtitle}</p>}
+      <div className="flex items-center justify-between w-full gap-4">
+        <div className="min-w-0">
+          <h1 className={isDetail ? "text-xl font-semibold text-foreground truncate" : "text-2xl font-semibold text-foreground truncate"}>
+            {title}
+          </h1>
+          {subtitle && <p className="text-sm text-muted-foreground mt-0.5 truncate">{subtitle}</p>}
         </div>
-        {children && <div className="flex items-center gap-2 flex-wrap">{children}</div>}
+        {children && <div className="flex items-center gap-2 flex-wrap shrink-0">{children}</div>}
       </div>
     </div>
   );
