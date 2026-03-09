@@ -10,10 +10,10 @@ import Footer from "@/components/Footer";
 
 /* ── Competitor comparison data ── */
 const competitors = [
-  { name: "HoneyBook", monthly: 39, note: "Starter plan" },
-  { name: "Dubsado", monthly: 35, note: "Starter plan" },
-  { name: "Aisle Planner", monthly: 49, note: "Solo plan" },
-  { name: "Planning Pod", monthly: 59, note: "Basic plan" },
+  { name: "HoneyBook", monthly: 39, note: "Essentials plan" },
+  { name: "Dubsado", monthly: 55, note: "Premier plan" },
+  { name: "Aisle Planner", monthly: 79, note: "Professional plan" },
+  { name: "Planning Pod", monthly: 69, note: "Business plan" },
 ];
 
 const eventQuoPrice = PLAN_TIERS.package_two.price; // 34.95
@@ -46,7 +46,7 @@ const featureRows: FeatureRow[] = [
 
 /* ── Savings stats ── */
 const savingsStats = [
-  { icon: DollarSign, value: "$288+", label: "Saved per year vs. competitors", desc: "Compared to average competitor pricing" },
+  { icon: DollarSign, value: `$${Math.round((competitors.reduce((s, c) => s + c.monthly, 0) / competitors.length - eventQuoPrice) * 12)}+`, label: "Saved per year vs. competitors", desc: "Compared to mid-tier competitor pricing" },
   { icon: Clock, value: "10+ hrs", label: "Saved per week", desc: "Automated invoicing, forms & workflows" },
   { icon: Users, value: "Free", label: "Client portal included", desc: "Most competitors charge extra" },
 ];
