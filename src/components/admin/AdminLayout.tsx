@@ -1,3 +1,4 @@
+import FullPageLoader from "@/components/FullPageLoader";
 import { Link, Outlet, useLocation, Navigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import logoWhite from "@/assets/logo-eventquo-white.png";
@@ -160,7 +161,7 @@ const AdminLayout = () => {
     };
   }, [adminOrgId]);
 
-  if (loading) return <div className="min-h-screen flex items-center justify-center text-muted-foreground">Loading…</div>;
+  if (loading) return <FullPageLoader />;
   if (role !== "admin" && role !== "super_admin") return <Navigate to="/dashboard" replace />;
 
   const navItems = allNavItems;

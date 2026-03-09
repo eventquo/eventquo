@@ -1,3 +1,4 @@
+import FullPageLoader from "@/components/FullPageLoader";
 import { Link, Outlet, useLocation, Navigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { CalendarCheck, LogOut, UserCog, ChevronDown, MessageCircle } from "lucide-react";
@@ -64,12 +65,7 @@ const VendorLayout = () => {
     fetchOrgLogo();
   }, [user]);
 
-  if (loading)
-    return (
-      <div className="min-h-screen flex items-center justify-center text-muted-foreground">
-        Loading…
-      </div>
-    );
+  if (loading) return <FullPageLoader />;
   if (!user) return <Navigate to="/auth" replace />;
   if (role === "admin") return <Navigate to="/admin" replace />;
   if (role === "super_admin") return <Navigate to="/super-admin" replace />;
