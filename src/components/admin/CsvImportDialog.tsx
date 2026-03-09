@@ -282,6 +282,7 @@ const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMa
           const { data: singleData, error: singleErr } = await (supabase.from(table) as any).insert(row as any).select("id");
           if (singleErr) {
             console.warn("Row import failed:", singleErr.message, row);
+            errors.push({ row, reason: singleErr.message });
             failed++;
           } else {
             success++;
