@@ -2148,6 +2148,10 @@ export type Database = {
       }
       todos: {
         Row: {
+          action_body: string | null
+          action_recipient: string | null
+          action_subject: string | null
+          action_type: string | null
           assigned_to: string | null
           client_id: string | null
           completed_at: string | null
@@ -2167,6 +2171,10 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          action_body?: string | null
+          action_recipient?: string | null
+          action_subject?: string | null
+          action_type?: string | null
           assigned_to?: string | null
           client_id?: string | null
           completed_at?: string | null
@@ -2186,6 +2194,10 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          action_body?: string | null
+          action_recipient?: string | null
+          action_subject?: string | null
+          action_type?: string | null
           assigned_to?: string | null
           client_id?: string | null
           completed_at?: string | null
