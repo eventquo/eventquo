@@ -104,6 +104,7 @@ const AdminClients = () => {
   const [contactTagMap, setContactTagMap] = useState<Record<string, string[]>>({});
   const [lastEmailMap, setLastEmailMap] = useState<Record<string, string>>({});
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [clientTypes, setClientTypes] = useState<{ key: string; label: string; color: string }[]>([]);
 
   // View settings
   const [visibleColumns, setVisibleColumns] = useState<string[]>(DEFAULT_VISIBLE);
@@ -138,7 +139,7 @@ const AdminClients = () => {
 
   const fetchClients = async () => {
     setLoading(true);
-    const [{ data }, { data: tags }, { data: ct }, { data: comms }] = await Promise.all([
+    const [{ data }, { data: tags }, { data: ct }, { data: comms }, { data: types }] = await Promise.all([
       supabase
         .from("clients")
         .select("id, first_name, last_name, email, phone, created_at, client_type, is_read, has_portal_access, notes, company_name, website, location, source")
@@ -146,9 +147,11 @@ const AdminClients = () => {
       supabase.from("tags" as any).select("id, name, color").order("name") as any,
       supabase.from("contact_tags" as any).select("client_id, tag_id") as any,
       supabase.from("client_comments").select("client_id, created_at").eq("comm_type", "email").order("created_at", { ascending: false }),
+      supabase.from("client_types").select("key, label, color").order("sort_order"),
     ]);
     setClients((data as Client[]) || []);
     setAllTags((tags as any[]) || []);
+    setClientTypes((types as any[]) || []);
     const map: Record<string, string[]> = {};
     for (const row of (ct || []) as any[]) {
       if (!map[row.client_id]) map[row.client_id] = [];
@@ -377,14 +380,16 @@ const AdminClients = () => {
   const renderRow = (c: Client) => {
     const isSelected = selectedIds.has(c.id);
     const initials = `${c.first_name.charAt(0)}${c.last_name.charAt(0)}`.toUpperCase();
+    const typeConfig = clientTypes.find(t => t.key === c.client_type);
+    const typeColor = typeConfig?.color || "#6b7280";
+    const typeLabel = typeConfig?.label || TYPE_LABELS[c.client_type] || c.client_type;
     return (
       <tr key={c.id} className={`border-b border-border last:border-0 hover:bg-muted/50 transition-colors ${!c.is_read ? "bg-accent/5" : ""} ${isSelected ? "bg-primary/5" : ""}`}>
         <td className="px-3 py-3">
           <button
             onClick={() => toggleSelect(c.id)}
-            className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-semibold transition-all shrink-0 ${
-              isSelected ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:bg-accent/20"
-            }`}
+            className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-semibold transition-all shrink-0 ${isSelected ? "bg-primary text-primary-foreground" : ""}`}
+            style={isSelected ? undefined : { backgroundColor: typeColor, color: "white" }}
           >
             {isSelected ? <Check className="w-4 h-4" /> : initials}
           </button>
@@ -399,8 +404,11 @@ const AdminClients = () => {
         )}
         {isCol("type") && (
           <td className="px-4 py-3 text-muted-foreground hidden md:table-cell">
-            <span className="text-xs font-sans font-semibold tracking-widest uppercase px-2 py-0.5 bg-muted rounded-full">
-              {TYPE_LABELS[c.client_type] || c.client_type}
+            <span 
+              className="text-xs font-sans font-semibold tracking-widest uppercase px-2 py-0.5 rounded-full"
+              style={{ backgroundColor: `${typeColor}20`, color: typeColor }}
+            >
+              {typeLabel}
             </span>
           </td>
         )}
