@@ -44,37 +44,52 @@ Deno.serve(async (req) => {
 
     const { org_name, phone } = await req.json();
 
+    // --- STEP 0: Check if user is an active beta tester ---
+    // Must run BEFORE client matching, because a beta tester's email
+    // may also appear in the clients table (added as a contact by an admin).
+    // Beta testers should always get their own org + admin role.
+    const { data: betaTester } = await supabase
+      .from("beta_testers")
+      .select("id, beta_ends_at")
+      .eq("email", user.email)
+      .eq("status", "active")
+      .is("user_id", null)
+      .maybeSingle();
+
     // --- STEP 1: Check if user matches an invited client ---
-    const { data: clientMatch } = await supabase
-      .from("clients")
-      .select("id")
-      .eq("email", user.email);
-
-    if (clientMatch && clientMatch.length > 0) {
-      // Link client records to this user
-      for (const c of clientMatch) {
-        await supabase.from("clients").update({ user_id: user.id }).eq("id", c.id);
-      }
-      // Ensure client role exists (idempotent)
-      const { data: existingClientRole } = await supabase
-        .from("user_roles")
+    // Skip this step if the user is a beta tester — they should get an admin org instead
+    if (!betaTester) {
+      const { data: clientMatch } = await supabase
+        .from("clients")
         .select("id")
-        .eq("user_id", user.id)
-        .eq("role", "client")
-        .maybeSingle();
-      if (!existingClientRole) {
-        await supabase.from("user_roles").insert({
-          user_id: user.id,
-          role: "client",
-        });
-      }
-      // Remove any incorrectly-assigned admin role + orphan org
-      await cleanupWrongAdminRole(supabase, user.id);
+        .eq("email", user.email);
 
-      return new Response(
-        JSON.stringify({ success: true, client_setup: true }),
-        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
+      if (clientMatch && clientMatch.length > 0) {
+        // Link client records to this user
+        for (const c of clientMatch) {
+          await supabase.from("clients").update({ user_id: user.id }).eq("id", c.id);
+        }
+        // Ensure client role exists (idempotent)
+        const { data: existingClientRole } = await supabase
+          .from("user_roles")
+          .select("id")
+          .eq("user_id", user.id)
+          .eq("role", "client")
+          .maybeSingle();
+        if (!existingClientRole) {
+          await supabase.from("user_roles").insert({
+            user_id: user.id,
+            role: "client",
+          });
+        }
+        // Remove any incorrectly-assigned admin role + orphan org
+        await cleanupWrongAdminRole(supabase, user.id);
+
+        return new Response(
+          JSON.stringify({ success: true, client_setup: true }),
+          { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
     }
 
     // --- STEP 2: Check if user was invited as an admin or staff (team invite) ---
@@ -165,14 +180,8 @@ Deno.serve(async (req) => {
       );
     }
 
-    // --- STEP 5: Check if user is a beta tester ---
-    const { data: betaTester } = await supabase
-      .from("beta_testers")
-      .select("id, beta_ends_at")
-      .eq("email", user.email)
-      .eq("status", "active")
-      .is("user_id", null)
-      .maybeSingle();
+    // --- STEP 5: Fresh signup — create org + admin role ---
+    // betaTester was already checked at Step 0
 
     // --- STEP 6: Fresh signup — create org + admin role ---
     const displayName = org_name || `${user.email}'s Organization`;
