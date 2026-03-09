@@ -182,7 +182,7 @@ const AdminClients = () => {
     }] : []),
   ], [allTags]);
 
-  useEffect(() => { fetchClients(); }, []);
+  useEffect(() => { if (!orgLoading && orgId) fetchClients(); }, [orgId, orgLoading]);
 
   // Auto-apply default saved view on first load
   useEffect(() => {

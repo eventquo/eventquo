@@ -64,7 +64,7 @@ const AdminVendors = () => {
     setLoading(false);
   };
 
-  useEffect(() => { fetchVendors(); }, []);
+  useEffect(() => { if (!orgLoading && orgId) fetchVendors(); }, [orgId, orgLoading]);
 
   const resetForm = () => setForm({ name: "", category: "", phone: "", email: "", website: "", notes: "", address: "", latitude: "", longitude: "", hours: "", google_rating: "", vendor_type: "service" });
 
