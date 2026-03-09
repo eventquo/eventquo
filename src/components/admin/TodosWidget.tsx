@@ -34,20 +34,20 @@ const TodosWidget = () => {
   const priorityColor = (p: string) => {
     if (p === "urgent") return "text-destructive";
     if (p === "high") return "text-orange-500";
-    if (p === "medium") return "text-accent";
+    if (p === "medium") return "text-primary";
     return "text-muted-foreground";
   };
 
   return (
-    <div className="bg-background border border-border rounded-sm p-5">
+    <div className="rounded-xl border bg-card p-5">
       <div className="flex items-center justify-between mb-3">
-        <h3 className="text-xs font-sans font-semibold tracking-widest uppercase text-muted-foreground flex items-center gap-2">
-          <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-accent/10">
-            <CheckCircle2 className="w-4 h-4 text-accent" />
+        <h3 className="text-xs font-semibold tracking-widest uppercase text-muted-foreground flex items-center gap-2">
+          <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-primary/10">
+            <CheckCircle2 className="w-4 h-4 text-primary" />
           </span>
           Tasks
         </h3>
-        <Link to="/admin/todos" className="text-xs text-accent hover:underline flex items-center gap-1">
+        <Link to="/admin/todos" className="text-xs text-primary hover:underline flex items-center gap-1">
           View All <ArrowRight className="w-3 h-3" />
         </Link>
       </div>
@@ -64,11 +64,11 @@ const TodosWidget = () => {
               <Link
                 key={todo.id}
                 to={`/admin/todos/${todo.id}`}
-                className="flex items-center gap-3 p-2 rounded-sm hover:bg-muted/50 transition-colors group"
+                className="flex items-center gap-3 p-2 rounded-lg hover:bg-muted/50 transition-colors group"
               >
-                <StatusIcon className={cn("w-4 h-4 shrink-0", todo.status === "in_progress" ? "text-accent" : "text-muted-foreground")} />
+                <StatusIcon className={cn("w-4 h-4 shrink-0", todo.status === "in_progress" ? "text-primary" : "text-muted-foreground")} />
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium text-foreground group-hover:text-accent transition-colors truncate">{todo.title}</p>
+                  <p className="text-sm font-medium text-foreground group-hover:text-primary transition-colors truncate">{todo.title}</p>
                   <div className="flex items-center gap-2 text-xs text-muted-foreground">
                     <span className={priorityColor(todo.priority)}>{todo.priority}</span>
                     {todo.due_date && (

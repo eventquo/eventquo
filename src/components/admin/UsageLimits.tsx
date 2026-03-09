@@ -27,7 +27,7 @@ const UsageLimits = ({ contactCount, eventCount }: UsageLimitsProps) => {
   const anyWarning = contactWarning || eventWarning;
 
   return (
-    <div className={`bg-background border rounded-sm p-5 ${anyWarning ? "border-destructive/50" : "border-border"}`}>
+    <div className={`rounded-xl border bg-card p-5 ${anyWarning ? "border-destructive/50" : ""}`}>
       <div className="flex items-center justify-between mb-4">
         <h3 className="text-xs font-sans font-semibold tracking-widest uppercase text-muted-foreground flex items-center gap-2">
           {anyWarning && <AlertTriangle className="w-4 h-4 text-destructive" />}
@@ -35,7 +35,7 @@ const UsageLimits = ({ contactCount, eventCount }: UsageLimitsProps) => {
         </h3>
         <Link
           to="/admin/billing"
-          className="text-xs font-sans font-semibold text-accent hover:underline flex items-center gap-1"
+          className="text-xs font-sans font-semibold text-primary hover:underline flex items-center gap-1"
         >
           Upgrade <ArrowUpRight className="w-3 h-3" />
         </Link>
@@ -55,7 +55,7 @@ const UsageLimits = ({ contactCount, eventCount }: UsageLimitsProps) => {
           <div className="w-full h-2 bg-muted rounded-full overflow-hidden">
             <div
               className={`h-full rounded-full transition-all ${
-                contactPct >= 100 ? "bg-destructive" : contactWarning ? "bg-amber-500" : "bg-accent"
+                contactPct >= 100 ? "bg-destructive" : contactWarning ? "bg-amber-500" : "bg-primary"
               }`}
               style={{ width: `${contactPct}%` }}
             />
@@ -84,7 +84,7 @@ const UsageLimits = ({ contactCount, eventCount }: UsageLimitsProps) => {
           <div className="w-full h-2 bg-muted rounded-full overflow-hidden">
             <div
               className={`h-full rounded-full transition-all ${
-                eventPct >= 100 ? "bg-destructive" : eventWarning ? "bg-amber-500" : "bg-accent"
+                eventPct >= 100 ? "bg-destructive" : eventWarning ? "bg-amber-500" : "bg-primary"
               }`}
               style={{ width: `${eventPct}%` }}
             />
