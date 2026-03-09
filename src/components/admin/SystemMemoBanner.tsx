@@ -52,7 +52,7 @@ const SystemMemoBanner = () => {
         return (
           <div
             key={memo.id}
-            className={`${config.bg} border ${config.border} rounded-sm px-4 py-3 flex items-start gap-3`}
+            className={`${config.bg} border ${config.border} rounded-xl px-4 py-3 flex items-start gap-3`}
           >
             <Icon className={`w-4 h-4 mt-0.5 shrink-0 ${config.iconColor}`} />
             <div className="flex-1 min-w-0">
