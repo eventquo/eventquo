@@ -40,17 +40,23 @@ const PublicForm = () => {
     setSubmitting(false);
   };
 
-  if (loading) return <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", background: "#f0ebe4", fontFamily: "-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" }}><p style={{ color: "#999" }}>Loading…</p></div>;
-  if (!form) return <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", background: "#f0ebe4", fontFamily: "-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" }}><p style={{ color: "#666" }}>Form not found or inactive.</p></div>;
+  const defaultFont = "-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+
+  if (loading) return <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", background: "#f0ebe4", fontFamily: defaultFont }}><p style={{ color: "#999" }}>Loading…</p></div>;
+  if (!form) return <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", background: "#f0ebe4", fontFamily: defaultFont }}><p style={{ color: "#666" }}>Form not found or inactive.</p></div>;
 
   const brandColor = form.brand_color || org?.brand_color || "#c9a96e";
   const headerImage = org?.header_image_url || "";
   const logoUrl = org?.logo_url || "";
   const orgName = org?.name || "";
-  const fontFamily = form.font_family || "-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+  const fontFamily = form.font_family || defaultFont;
   const bgColor = form.background_color || "#f0ebe4";
   const radius = form.border_radius ?? 12;
   const buttonStyle = form.button_style || "filled";
+  const buttonColor = form.button_color || brandColor;
+  const inputRadius = form.input_border_radius ?? 6;
+  const padding = form.form_padding ?? 36;
+  const labelStyle = form.label_style || "above";
 
   const buttonBaseStyle: React.CSSProperties = {
     width: "100%", padding: 12, fontSize: 14, fontWeight: 600,
@@ -60,15 +66,15 @@ const PublicForm = () => {
   };
 
   const buttonStyles: Record<string, React.CSSProperties> = {
-    filled: { ...buttonBaseStyle, background: brandColor, color: "#fff", border: "none", borderRadius: radius / 1.5 },
-    outline: { ...buttonBaseStyle, background: "transparent", color: brandColor, border: `2px solid ${brandColor}`, borderRadius: radius / 1.5 },
-    rounded: { ...buttonBaseStyle, background: brandColor, color: "#fff", border: "none", borderRadius: 999 },
+    filled: { ...buttonBaseStyle, background: buttonColor, color: "#fff", border: "none", borderRadius: radius / 1.5 },
+    outline: { ...buttonBaseStyle, background: "transparent", color: buttonColor, border: `2px solid ${buttonColor}`, borderRadius: radius / 1.5 },
+    rounded: { ...buttonBaseStyle, background: buttonColor, color: "#fff", border: "none", borderRadius: 999 },
   };
 
   return (
     <>
       <Helmet><title>{form.name}{orgName ? ` — ${orgName}` : ""}</title></Helmet>
-      {fontFamily !== "-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" && (
+      {fontFamily !== defaultFont && (
         <Helmet>
           <link rel="stylesheet" href={`https://fonts.googleapis.com/css2?family=${encodeURIComponent(fontFamily)}:wght@300;400;500;600;700&display=swap`} />
         </Helmet>
@@ -80,7 +86,7 @@ const PublicForm = () => {
           ) : (
             <div style={{ width: "100%", height: 12, background: brandColor, borderRadius: `${radius}px ${radius}px 0 0` }} />
           )}
-          <div style={{ background: "#fff", padding: "32px 36px 36px", fontFamily }}>
+          <div style={{ background: "#fff", padding: `${padding}px`, fontFamily }}>
             {logoUrl && <div style={{ marginBottom: 16 }}><img src={logoUrl} alt={orgName} style={{ maxHeight: 48, maxWidth: 200, objectFit: "contain" }} /></div>}
             {!submitted ? (
               <>
@@ -88,7 +94,14 @@ const PublicForm = () => {
                 {form.description && <p style={{ fontSize: 15, color: "#555", marginBottom: 24, lineHeight: 1.5, fontFamily }}>{form.description}</p>}
                 {!form.description && <div style={{ marginBottom: 20 }} />}
                 <form onSubmit={handleSubmit}>
-                  <FormRenderer rawFields={form.fields} values={values} onChange={setValues} brandColor={brandColor} />
+                  <FormRenderer
+                    rawFields={form.fields}
+                    values={values}
+                    onChange={setValues}
+                    brandColor={brandColor}
+                    labelStyle={labelStyle}
+                    inputBorderRadius={inputRadius}
+                  />
                   <button type="submit" disabled={submitting} style={buttonStyles[buttonStyle] || buttonStyles.filled}>
                     {submitting ? "Submitting…" : form.submit_button_text}
                   </button>
