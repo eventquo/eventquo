@@ -147,6 +147,11 @@ const AdminClients = () => {
 
   useEffect(() => { fetchClients(); }, []);
 
+  // Auto-apply default saved view on first load
+  useEffect(() => {
+    applyDefaultView("contacts", setVisibleColumns, setGroupBy);
+  }, []);
+
   const deleteClient = async (id: string) => {
     if (!window.confirm("Delete this contact and all associated data?")) return;
     await supabase.from("clients").delete().eq("id", id);
