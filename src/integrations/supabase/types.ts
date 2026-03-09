@@ -2878,7 +2878,13 @@ export type Database = {
       app_role: "admin" | "client" | "super_admin" | "vendor" | "staff"
       client_type: "lead" | "booked" | "current" | "past"
       comm_type: "email" | "call" | "text" | "other"
-      flow_action_type: "email" | "sms" | "phone" | "todo"
+      flow_action_type:
+        | "email"
+        | "sms"
+        | "phone"
+        | "todo"
+        | "update_contact"
+        | "add_tag"
       flow_enrollment_status: "active" | "completed" | "cancelled" | "exited"
       flow_status: "draft" | "live"
       flow_step_run_status: "scheduled" | "completed" | "skipped" | "failed"
@@ -3038,7 +3044,14 @@ export const Constants = {
       app_role: ["admin", "client", "super_admin", "vendor", "staff"],
       client_type: ["lead", "booked", "current", "past"],
       comm_type: ["email", "call", "text", "other"],
-      flow_action_type: ["email", "sms", "phone", "todo"],
+      flow_action_type: [
+        "email",
+        "sms",
+        "phone",
+        "todo",
+        "update_contact",
+        "add_tag",
+      ],
       flow_enrollment_status: ["active", "completed", "cancelled", "exited"],
       flow_status: ["draft", "live"],
       flow_step_run_status: ["scheduled", "completed", "skipped", "failed"],
