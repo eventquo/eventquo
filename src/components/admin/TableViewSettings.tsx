@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Columns3, Group, BookmarkPlus, Bookmark, Trash2, ChevronDown } from "lucide-react";
+import { Columns3, Group, BookmarkPlus, Bookmark, Trash2, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Checkbox } from "@/components/ui/checkbox";
