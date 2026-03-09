@@ -177,6 +177,7 @@ const AdminStripeIntegration = () => {
         </Button>
       </div>
     </div>
+    </div>
   );
 };
 
