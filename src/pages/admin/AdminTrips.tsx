@@ -308,7 +308,7 @@ const AdminTrips = () => {
             const contacts = getContactNames(event);
             const eventType = eventTypes.find(t => t.id === event.event_type_id);
             return (
-              <div key={event.id} className="bg-background border border-border rounded-sm hover:border-accent transition-colors flex items-center">
+              <div key={event.id} className="bg-background border border-border rounded-xl hover:border-primary/40 hover:shadow-md transition-all flex items-center">
                 <Link to={`/admin/events/${event.id}`} className="flex-1 flex items-center justify-between p-4 min-w-0">
                   <div className="flex items-center gap-6 min-w-0">
                     {eventType && (
