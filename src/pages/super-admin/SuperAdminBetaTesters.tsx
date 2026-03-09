@@ -509,9 +509,32 @@ const SuperAdminBetaTesters = () => {
               </Button>
             )}
             {selectedTester.status !== "removed" && (
-              <Button size="sm" variant="outline" onClick={() => updateStatus(selectedTester.id, "removed")}
+              <Button size="sm" variant="outline"
+                onClick={async () => {
+                  if (!window.confirm(`Remove ${selectedTester.full_name} from the beta program? This will set their status to "removed" and downgrade their organization to a trial plan.`)) return;
+                  // Update beta tester status
+                  await updateStatus(selectedTester.id, "removed");
+                  // If they have a linked user, find and downgrade their org
+                  if (selectedTester.user_id) {
+                    const { data: orgData } = await supabase
+                      .from("organizations")
+                      .select("id, plan")
+                      .eq("owner_id", selectedTester.user_id)
+                      .eq("plan", "beta_tester")
+                      .maybeSingle();
+                    if (orgData) {
+                      const trialEnd = new Date();
+                      trialEnd.setDate(trialEnd.getDate() + 14);
+                      await supabase
+                        .from("organizations")
+                        .update({ plan: "trial", trial_ends_at: trialEnd.toISOString() })
+                        .eq("id", orgData.id);
+                      toast.success("Organization downgraded to 14-day trial");
+                    }
+                  }
+                }}
                 className="border-red-600 text-red-400 hover:bg-red-600/20">
-                <XCircle className="w-3 h-3 mr-1" /> Remove
+                <XCircle className="w-3 h-3 mr-1" /> Remove from Beta
               </Button>
             )}
           </div>
