@@ -13,7 +13,7 @@ import AddClientDialog from "@/components/admin/AddClientDialog";
 import CsvImportDialog from "@/components/admin/CsvImportDialog";
 import FilterSidebar, { FilterFieldConfig, FilterValues } from "@/components/admin/FilterSidebar";
 import BulkActionBar from "@/components/admin/BulkActionBar";
-import TableViewSettings, { ColumnDef, GroupByOption } from "@/components/admin/TableViewSettings";
+import TableViewSettings, { ColumnDef, GroupByOption, applyDefaultView } from "@/components/admin/TableViewSettings";
 
 interface Client {
   id: string;
