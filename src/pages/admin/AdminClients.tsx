@@ -104,6 +104,7 @@ const AdminClients = () => {
   const [contactTagMap, setContactTagMap] = useState<Record<string, string[]>>({});
   const [lastEmailMap, setLastEmailMap] = useState<Record<string, string>>({});
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [clientTypes, setClientTypes] = useState<{ key: string; label: string; color: string }[]>([]);
 
   // View settings
   const [visibleColumns, setVisibleColumns] = useState<string[]>(DEFAULT_VISIBLE);
