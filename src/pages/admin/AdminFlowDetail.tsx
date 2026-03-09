@@ -636,6 +636,20 @@ const AdminFlowDetail = () => {
       {/* Right Sidebar — Stats (sticky) */}
       <div className="w-64 shrink-0 hidden lg:block sticky top-0 self-start">
         <div className="space-y-3">
+          {/* Flow Live/Draft toggle */}
+          <div className="rounded-xl border bg-card p-4 flex items-center justify-between">
+            <div>
+              <p className="text-sm font-medium">Flow Status</p>
+              <p className={cn("text-xs font-medium mt-0.5", flow.status === "live" ? "text-emerald-600" : "text-muted-foreground")}>
+                {flow.status === "live" ? "Live" : "Draft"}
+              </p>
+            </div>
+            <Switch
+              checked={flow.status === "live"}
+              onCheckedChange={(checked) => setFlow({ ...flow, status: checked ? "live" : "draft" })}
+            />
+          </div>
+
           <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground px-1">Flow Stats</p>
 
           <div className="rounded-xl border bg-card p-4 space-y-4">
