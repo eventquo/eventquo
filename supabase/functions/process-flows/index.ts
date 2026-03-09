@@ -39,7 +39,7 @@ Deno.serve(async (req) => {
 
     for (const flow of flows || []) {
       try {
-        await enrollNewEntities(supabase, flow, results);
+        await enrollNewEntities(supabase, flow, results, !!backfillFlowId);
       } catch (e: any) {
         results.errors.push(`Enrollment error flow ${flow.id}: ${e.message}`);
       }
