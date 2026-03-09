@@ -150,7 +150,7 @@ const AdminProfile = () => {
 
   return (
     <div className="max-w-2xl">
-      <AdminPageHeader title="My Profile" backTo="/admin/settings" backLabel="Settings" />
+      <AdminPageHeader title="My Profile" />
 
       {/* Avatar Section */}
       <div className="flex items-center gap-6 mb-8 p-6 bg-background border border-border rounded-xl">
