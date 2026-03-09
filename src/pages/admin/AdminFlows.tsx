@@ -98,15 +98,11 @@ const AdminFlows = () => {
   return (
     <div>
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
-        <div>
-          <h1 className="text-2xl font-serif font-medium text-foreground">Task Flows</h1>
-          <p className="text-sm text-muted-foreground mt-1">Automate follow-ups and reminders</p>
-        </div>
+      <AdminPageHeader title="Task Flows" subtitle="Automate follow-ups and reminders">
         <Button onClick={handleCreateFlow} className="gap-2 shrink-0">
           <Plus className="w-4 h-4" /> New Flow
         </Button>
-      </div>
+      </AdminPageHeader>
 
       {/* Stat Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">

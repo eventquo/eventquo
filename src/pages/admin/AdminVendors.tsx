@@ -170,9 +170,7 @@ const AdminVendors = () => {
 
   return (
     <div>
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
-        <h1 className="text-2xl font-serif font-medium text-foreground">Vendors</h1>
-        <div className="flex gap-2">
+      <AdminPageHeader title="Vendors">
           <Button 
             onClick={() => setShowFilters(true)} 
             size="sm" 
@@ -203,8 +201,7 @@ const AdminVendors = () => {
           >
             <Plus className="w-4 h-4" /> {!canAddContact ? `Limit Reached` : "Add Vendor"}
           </Button>
-        </div>
-      </div>
+      </AdminPageHeader>
 
       {/* Stat cards */}
       <div className="grid grid-cols-3 gap-4 mb-6">

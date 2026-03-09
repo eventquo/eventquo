@@ -176,9 +176,7 @@ const AdminTodos = () => {
 
   return (
     <div>
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
-        <h1 className="text-2xl font-serif font-medium text-foreground">To Do</h1>
-        <div className="flex items-center gap-2">
+      <AdminPageHeader title="To Do">
           <Select value={filterStatus} onValueChange={setFilterStatus}>
             <SelectTrigger className="w-36 h-9 text-xs">
               <Filter className="w-3 h-3 mr-1" />
@@ -208,8 +206,7 @@ const AdminTodos = () => {
           }} className="gap-2">
             <Plus className="w-4 h-4" /> New Task
           </Button>
-        </div>
-      </div>
+      </AdminPageHeader>
 
       {/* Stat Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
