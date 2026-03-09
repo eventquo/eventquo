@@ -483,6 +483,8 @@ async function runScheduledSteps(supabase: any, results: any, flowIdFilter: stri
         await executeCreatePhoneTodo(supabase, step, enrollment, flow, run.id);
       } else if (step.action_type === "todo") {
         await executeCreateTodo(supabase, step, enrollment, flow, run.id);
+      } else if (step.action_type === "webhook") {
+        await executeWebhook(supabase, step, enrollment, flow, run.id);
       }
 
       // Mark step run as completed
