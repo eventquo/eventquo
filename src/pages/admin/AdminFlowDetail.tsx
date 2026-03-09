@@ -113,16 +113,32 @@ const AdminFlowDetail = () => {
 
   const fetchData = async () => {
     if (!flowId) return;
-    const [{ data: flowData }, { data: stepsData }, { data: tagsData }, { data: templatesData }] = await Promise.all([
+    const [{ data: flowData }, { data: stepsData }, { data: tagsData }, { data: templatesData }, { data: runCounts }] = await Promise.all([
       (supabase.from("flows") as any).select("*").eq("id", flowId).single(),
       (supabase.from("flow_steps") as any).select("*").eq("flow_id", flowId).order("sort_order"),
       (supabase.from("tags") as any).select("id, name, color").order("name"),
       (supabase.from("message_templates") as any).select("id, name, body").order("name"),
+      (supabase.from("flow_step_runs") as any).select("step_id, status"),
     ]);
     if (flowData) setFlow(flowData as Flow);
     if (stepsData) setSteps(stepsData as FlowStep[]);
     if (tagsData) setTags((tagsData as TagRow[]) || []);
     if (templatesData) setTemplates((templatesData as MessageTemplate[]) || []);
+
+    // Build step counts from run data
+    const counts: Record<string, { completed: number; scheduled: number; failed: number; skipped: number }> = {};
+    const stepIds = new Set((stepsData || []).map((s: any) => s.id));
+    for (const run of (runCounts || [])) {
+      if (!stepIds.has(run.step_id)) continue;
+      if (!counts[run.step_id]) counts[run.step_id] = { completed: 0, scheduled: 0, failed: 0, skipped: 0 };
+      const status = run.status as string;
+      if (status === "completed") counts[run.step_id].completed++;
+      else if (status === "scheduled") counts[run.step_id].scheduled++;
+      else if (status === "failed") counts[run.step_id].failed++;
+      else if (status === "skipped") counts[run.step_id].skipped++;
+    }
+    setStepCounts(counts);
+
     setLoading(false);
   };
 
