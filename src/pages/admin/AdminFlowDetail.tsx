@@ -421,6 +421,17 @@ const AdminFlowDetail = () => {
                           </p>
                         </div>
                         <div className="flex items-center gap-2 shrink-0">
+                          <span className={cn("text-xs font-medium", step.status === "live" ? "text-emerald-600" : "text-muted-foreground")}>
+                            {step.status === "live" ? "Live" : "Draft"}
+                          </span>
+                          <Switch
+                            checked={step.status === "live"}
+                            onCheckedChange={(checked) => {
+                              e.stopPropagation?.();
+                              handleUpdateStep(step.id, { status: checked ? "live" : "draft" });
+                            }}
+                            onClick={(e) => e.stopPropagation()}
+                          />
                           <Button
                             variant="ghost"
                             size="sm"
