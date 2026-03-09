@@ -613,7 +613,7 @@ const AdminFlowDetail = () => {
                             </div>
                             <p className="text-xs text-muted-foreground mt-0.5">
                               {step.delay_days === 0
-                                ? `Immediately at ${step.delay_time?.slice(0, 5) || "09:00"}`
+                                ? "Immediately"
                                 : `After ${step.delay_days} day${step.delay_days !== 1 ? "s" : ""} at ${step.delay_time?.slice(0, 5) || "09:00"}`}
                             </p>
                             {/* Step run counts */}
