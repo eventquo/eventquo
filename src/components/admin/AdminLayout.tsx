@@ -21,14 +21,14 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 const allNavItems = [
   { to: "/admin", icon: LayoutDashboard, label: "Dashboard", end: true },
   { to: "/admin/todos", icon: CheckSquare, label: "To Do" },
-  { to: "/admin/flows", icon: Workflow, label: "Task Flows" },
+  { to: "/admin/flows", icon: Workflow, label: "Task Flows", minTier: "package_two" },
   { to: "/admin/clients", icon: Users, label: "Contacts", notifyKey: "clients" as const },
   { to: "/admin/vendors", icon: Building2, label: "Vendors" },
   { to: "/admin/events", icon: CalendarCheck, label: "Events" },
-  { to: "/admin/staff", icon: UserPlus, label: "Staff" },
-  { to: "/admin/forms", icon: FileText, label: "Forms" },
-  { to: "/admin/payments", icon: CreditCard, label: "Payments" },
-  { to: "/admin/messages", icon: MessageCircle, label: "Messages", notifyKey: "messages" as const },
+  { to: "/admin/staff", icon: UserPlus, label: "Staff", minTier: "package_three" },
+  { to: "/admin/forms", icon: FileText, label: "Forms", minTier: "package_two" },
+  { to: "/admin/payments", icon: CreditCard, label: "Payments", minTier: "package_two" },
+  { to: "/admin/messages", icon: MessageCircle, label: "Messages", notifyKey: "messages" as const, minTier: "package_two" },
 ];
 
 const COLLAPSED_KEY = "eq-sidebar-collapsed";
