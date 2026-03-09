@@ -671,7 +671,7 @@ const AdminFlowDetail = () => {
                             <div className="space-y-1.5">
                               <div className="flex items-end gap-3">
                                 <div className="space-y-1.5">
-                                  <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Delay (days)</label>
+                                  <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Delay (days from previous step)</label>
                                   <Input
                                     type="number"
                                     min={0}
