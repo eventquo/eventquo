@@ -11,7 +11,7 @@ const Footer = () => {
           </div>
           <div className="flex flex-wrap justify-center gap-8 mb-8">
             <Link to="/" className="text-gold-light/70 font-sans text-xs tracking-widest uppercase hover:text-accent transition-colors">Home</Link>
-            <Link to="/#pricing" className="text-gold-light/70 font-sans text-xs tracking-widest uppercase hover:text-accent transition-colors">Pricing</Link>
+            <Link to="/pricing" className="text-gold-light/70 font-sans text-xs tracking-widest uppercase hover:text-accent transition-colors">Pricing</Link>
             <Link to="/about" className="text-gold-light/70 font-sans text-xs tracking-widest uppercase hover:text-accent transition-colors">About</Link>
             <Link to="/contact" className="text-gold-light/70 font-sans text-xs tracking-widest uppercase hover:text-accent transition-colors">Contact</Link>
             <Link to="/privacy" className="text-gold-light/70 font-sans text-xs tracking-widest uppercase hover:text-accent transition-colors">Privacy</Link>

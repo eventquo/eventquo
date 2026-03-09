@@ -1,0 +1,379 @@
+import { useState } from "react";
+import { Helmet } from "react-helmet-async";
+import { motion } from "framer-motion";
+import { Check, X, Loader2, CheckCircle2, ArrowRight, TrendingDown, DollarSign, Clock, Users } from "lucide-react";
+import { Link } from "react-router-dom";
+import { supabase } from "@/integrations/supabase/client";
+import { PLAN_TIERS } from "@/hooks/useAuth";
+import Navbar from "@/components/Navbar";
+import Footer from "@/components/Footer";
+
+/* ── Competitor comparison data ── */
+const competitors = [
+  { name: "HoneyBook", monthly: 39, note: "Starter plan" },
+  { name: "Dubsado", monthly: 35, note: "Starter plan" },
+  { name: "Aisle Planner", monthly: 49, note: "Solo plan" },
+  { name: "Planning Pod", monthly: 59, note: "Basic plan" },
+];
+
+const eventQuoPrice = PLAN_TIERS.package_two.price; // 34.95
+
+/* ── Feature comparison ── */
+interface FeatureRow {
+  label: string;
+  values: (boolean | string)[];
+  addon?: string;
+}
+
+const packages = [
+  { id: "package_one", name: "Starter", price: PLAN_TIERS.package_one.price, yearlyPrice: PLAN_TIERS.package_one.yearly_price },
+  { id: "package_two", name: "Professional", price: PLAN_TIERS.package_two.price, yearlyPrice: PLAN_TIERS.package_two.yearly_price, featured: true },
+  { id: "package_three", name: "Business", price: PLAN_TIERS.package_three.price, yearlyPrice: PLAN_TIERS.package_three.yearly_price },
+];
+
+const featureRows: FeatureRow[] = [
+  { label: "To-Do Management", values: [true, true, true] },
+  { label: "Task Flows", values: [false, true, true] },
+  { label: "Contacts & Vendors", values: ["50", "500", "5,000"], addon: "$0.10/extra" },
+  { label: "Events", values: ["5", "25", "100"], addon: "$0.10/extra" },
+  { label: "Staff Accounts", values: [false, false, true] },
+  { label: "Custom Forms", values: [false, true, true] },
+  { label: "Payments & Invoicing", values: [false, true, true] },
+  { label: "Client Messaging", values: [false, true, true] },
+  { label: "Custom Branding", values: [false, false, true] },
+  { label: "Team Seats", values: ["1", "2", "5"], addon: "$10/seat" },
+];
+
+/* ── Savings stats ── */
+const savingsStats = [
+  { icon: DollarSign, value: "$288+", label: "Saved per year vs. competitors", desc: "Compared to average competitor pricing" },
+  { icon: Clock, value: "10+ hrs", label: "Saved per week", desc: "Automated invoicing, forms & workflows" },
+  { icon: Users, value: "Free", label: "Client portal included", desc: "Most competitors charge extra" },
+];
+
+const Pricing = () => {
+  const [billingInterval, setBillingInterval] = useState<"monthly" | "yearly">("monthly");
+  const [loadingId, setLoadingId] = useState<string | null>(null);
+
+  const handleBook = async (packageId: string) => {
+    setLoadingId(packageId);
+    try {
+      const { data, error } = await supabase.functions.invoke("create-checkout", {
+        body: { packageId },
+      });
+      if (error) throw error;
+      if (data?.url) window.open(data.url, "_blank");
+    } catch (e) {
+      console.error("Checkout error:", e);
+    }
+    setLoadingId(null);
+  };
+
+  const avgCompetitor = competitors.reduce((s, c) => s + c.monthly, 0) / competitors.length;
+  const yearlySavings = Math.round((avgCompetitor - eventQuoPrice) * 12);
+
+  return (
+    <>
+      <Helmet>
+        <title>Pricing — Save Money with EventQuo | Event Planning CRM</title>
+        <meta name="description" content={`EventQuo starts at $${PLAN_TIERS.package_one.price}/mo — save $${yearlySavings}+ per year compared to HoneyBook, Dubsado & others. All-in-one event CRM with no hidden fees.`} />
+      </Helmet>
+
+      <Navbar />
+
+      <main className="pt-28 pb-0">
+        {/* Hero */}
+        <section className="container mx-auto px-6 text-center mb-20">
+          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
+            <span className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-accent/10 text-accent text-xs font-sans font-semibold tracking-widest uppercase mb-6">
+              <TrendingDown className="w-3.5 h-3.5" /> Lower cost, more features
+            </span>
+            <h1 className="text-4xl md:text-5xl lg:text-6xl font-serif font-light text-foreground leading-tight max-w-3xl mx-auto">
+              Stop Overpaying for Your Planning Software
+            </h1>
+            <p className="mt-5 text-lg text-muted-foreground font-sans max-w-2xl mx-auto">
+              EventQuo gives you everything HoneyBook, Dubsado, and Aisle Planner charge premium prices for —
+              at a fraction of the cost.
+            </p>
+          </motion.div>
+        </section>
+
+        {/* Savings Stats */}
+        <section className="container mx-auto px-6 mb-20">
+          <div className="grid md:grid-cols-3 gap-6 max-w-4xl mx-auto">
+            {savingsStats.map((stat, i) => (
+              <motion.div
+                key={stat.label}
+                className="text-center p-8 rounded-sm border border-border bg-card"
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ delay: i * 0.1 }}
+              >
+                <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-accent/10 mb-4">
+                  <stat.icon className="w-6 h-6 text-accent" />
+                </div>
+                <p className="text-3xl font-serif font-semibold text-foreground">{stat.value}</p>
+                <p className="text-sm font-sans font-medium text-foreground mt-1">{stat.label}</p>
+                <p className="text-xs font-sans text-muted-foreground mt-1">{stat.desc}</p>
+              </motion.div>
+            ))}
+          </div>
+        </section>
+
+        {/* Competitor Comparison */}
+        <section className="bg-primary py-20 mb-20">
+          <div className="container mx-auto px-6">
+            <motion.div
+              className="text-center mb-12"
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+            >
+              <h2 className="text-3xl md:text-4xl font-serif font-medium text-primary-foreground mb-3">
+                See How Much You'll Save
+              </h2>
+              <p className="text-primary-foreground/70 font-sans max-w-xl mx-auto">
+                Compared to other popular event planning platforms, EventQuo Professional saves you real money every month.
+              </p>
+            </motion.div>
+
+            <div className="max-w-3xl mx-auto grid sm:grid-cols-2 gap-4">
+              {competitors.map((comp, i) => {
+                const savings = comp.monthly - eventQuoPrice;
+                const savingsPercent = Math.round((savings / comp.monthly) * 100);
+                return (
+                  <motion.div
+                    key={comp.name}
+                    className="flex items-center justify-between p-5 rounded-sm bg-primary-foreground/5 border border-primary-foreground/10"
+                    initial={{ opacity: 0, x: -20 }}
+                    whileInView={{ opacity: 1, x: 0 }}
+                    viewport={{ once: true }}
+                    transition={{ delay: i * 0.08 }}
+                  >
+                    <div>
+                      <p className="text-sm font-sans font-semibold text-primary-foreground">{comp.name}</p>
+                      <p className="text-xs text-primary-foreground/50 font-sans">{comp.note}</p>
+                    </div>
+                    <div className="text-right">
+                      <p className="text-lg font-serif font-semibold text-primary-foreground line-through decoration-destructive/60">
+                        ${comp.monthly}/mo
+                      </p>
+                      <p className="text-xs font-sans font-bold text-accent">
+                        Save ${savings.toFixed(2)}/mo ({savingsPercent}%)
+                      </p>
+                    </div>
+                  </motion.div>
+                );
+              })}
+            </div>
+
+            <motion.div
+              className="text-center mt-10"
+              initial={{ opacity: 0 }}
+              whileInView={{ opacity: 1 }}
+              viewport={{ once: true }}
+              transition={{ delay: 0.3 }}
+            >
+              <p className="text-primary-foreground/60 font-sans text-sm mb-1">EventQuo Professional</p>
+              <p className="text-4xl font-serif font-semibold text-accent">${eventQuoPrice}/mo</p>
+              <p className="text-xs text-primary-foreground/50 font-sans mt-1">
+                Save up to ${yearlySavings}+ per year
+              </p>
+            </motion.div>
+          </div>
+        </section>
+
+        {/* Plans & Pricing Table */}
+        <section className="container mx-auto px-6 mb-20">
+          <motion.div
+            className="text-center mb-8"
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+          >
+            <h2 className="text-3xl md:text-4xl font-serif font-medium text-foreground mb-3">
+              Simple, Transparent Plans
+            </h2>
+            <p className="text-muted-foreground font-sans">
+              Start free for 14 days. No credit card required.
+            </p>
+          </motion.div>
+
+          {/* Billing toggle */}
+          <div className="flex justify-center mb-10">
+            <div className="flex items-center gap-2 bg-muted rounded-full p-1">
+              <button
+                onClick={() => setBillingInterval("monthly")}
+                className={`px-5 py-2 text-xs font-sans font-semibold tracking-wider uppercase rounded-full transition-colors ${
+                  billingInterval === "monthly"
+                    ? "bg-background text-foreground shadow-sm"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                Monthly
+              </button>
+              <button
+                onClick={() => setBillingInterval("yearly")}
+                className={`px-5 py-2 text-xs font-sans font-semibold tracking-wider uppercase rounded-full transition-colors relative ${
+                  billingInterval === "yearly"
+                    ? "bg-background text-foreground shadow-sm"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                Yearly
+                <span className="ml-1.5 inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-accent text-accent-foreground">
+                  2 months free
+                </span>
+              </button>
+            </div>
+          </div>
+
+          {/* Plan cards */}
+          <div className="grid md:grid-cols-3 gap-8 max-w-5xl mx-auto mb-16">
+            {packages.map((pkg, i) => {
+              const displayPrice = billingInterval === "yearly" ? pkg.yearlyPrice : pkg.price;
+              const perMonthYearly = pkg.yearlyPrice / 12;
+              const tierFeatures = featureRows
+                .filter((r) => r.values[i] !== false)
+                .map((r) => (typeof r.values[i] === "string" ? `${r.values[i]} ${r.label}` : r.label));
+
+              return (
+                <motion.div
+                  key={pkg.id}
+                  className={`relative bg-card border rounded-sm p-8 flex flex-col ${
+                    pkg.featured ? "border-accent shadow-lg md:scale-105" : "border-border"
+                  }`}
+                  initial={{ opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ delay: i * 0.1 }}
+                >
+                  {pkg.featured && (
+                    <span className="absolute -top-3 left-1/2 -translate-x-1/2 px-4 py-1 bg-accent text-accent-foreground text-xs font-sans font-bold tracking-widest uppercase rounded-full whitespace-nowrap">
+                      Most Popular
+                    </span>
+                  )}
+                  <h3 className="text-xl font-serif font-medium text-foreground">{pkg.name}</h3>
+                  <div className="mt-4 mb-1">
+                    <span className="text-4xl font-serif font-semibold text-foreground">${displayPrice.toFixed(2)}</span>
+                    <span className="text-muted-foreground font-sans text-sm">/{billingInterval === "yearly" ? "yr" : "mo"}</span>
+                  </div>
+                  {billingInterval === "yearly" ? (
+                    <div className="mb-6">
+                      <span className="text-xs font-sans text-muted-foreground">
+                        ${perMonthYearly.toFixed(2)}/mo · <span className="text-accent font-semibold line-through decoration-muted-foreground/50">${(pkg.price * 12).toFixed(2)}</span>
+                      </span>
+                    </div>
+                  ) : (
+                    <div className="mb-6" />
+                  )}
+                  <ul className="space-y-3 mb-8 flex-1">
+                    {tierFeatures.map((f) => (
+                      <li key={f} className="flex items-start gap-2 text-sm font-sans text-foreground">
+                        <CheckCircle2 className="w-4 h-4 text-accent shrink-0 mt-0.5" /> {f}
+                      </li>
+                    ))}
+                  </ul>
+                  <Link
+                    to="/auth"
+                    className={`block text-center py-3 font-sans font-semibold text-xs tracking-widest uppercase rounded-sm transition-colors ${
+                      pkg.featured
+                        ? "bg-accent text-accent-foreground hover:bg-accent/90"
+                        : "bg-primary text-primary-foreground hover:bg-primary/90"
+                    }`}
+                  >
+                    Start Free Trial
+                  </Link>
+                </motion.div>
+              );
+            })}
+          </div>
+
+          {/* Full Feature Comparison Table */}
+          <motion.div
+            className="max-w-4xl mx-auto"
+            initial={{ opacity: 0, y: 30 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+          >
+            <h3 className="text-xl font-serif font-medium text-foreground text-center mb-6">Full Feature Comparison</h3>
+            <div className="overflow-x-auto rounded-sm border border-border">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-border bg-muted/30">
+                    <th className="text-left px-5 py-4 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground w-[200px]">
+                      Feature
+                    </th>
+                    {packages.map((pkg) => (
+                      <th
+                        key={pkg.id}
+                        className={`text-center px-5 py-4 font-sans font-semibold text-xs tracking-widest uppercase ${
+                          pkg.featured ? "text-accent" : "text-muted-foreground"
+                        }`}
+                      >
+                        {pkg.name}
+                      </th>
+                    ))}
+                    <th className="text-center px-5 py-4 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground">
+                      Add-Ons
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {featureRows.map((row, i) => (
+                    <tr
+                      key={row.label}
+                      className={`border-b border-border last:border-0 ${i % 2 === 0 ? "bg-background" : "bg-muted/10"}`}
+                    >
+                      <td className="px-5 py-3.5 font-sans font-medium text-foreground">{row.label}</td>
+                      {row.values.map((val, j) => (
+                        <td key={j} className="text-center px-5 py-3.5">
+                          {val === true ? (
+                            <Check className="w-4.5 h-4.5 text-emerald-500 mx-auto" />
+                          ) : val === false ? (
+                            <X className="w-4.5 h-4.5 text-destructive/60 mx-auto" />
+                          ) : (
+                            <span className="text-sm font-sans font-semibold text-foreground">{val}</span>
+                          )}
+                        </td>
+                      ))}
+                      <td className="text-center px-5 py-3.5 text-xs font-sans text-muted-foreground">
+                        {row.addon || "—"}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className="text-center text-xs text-muted-foreground mt-6">
+              All plans include a 14-day free trial. Overages are billed at the end of each billing cycle based on peak usage.
+            </p>
+          </motion.div>
+        </section>
+
+        {/* CTA */}
+        <section className="py-20 bg-accent/5 border-t border-border">
+          <div className="container mx-auto px-6 text-center">
+            <h2 className="text-3xl md:text-4xl font-serif font-medium text-foreground mb-4">
+              Ready to Save?
+            </h2>
+            <p className="text-muted-foreground font-sans mb-8 max-w-xl mx-auto">
+              Switch to EventQuo and keep more money in your pocket — without sacrificing the tools you need.
+            </p>
+            <Link
+              to="/auth"
+              className="inline-flex items-center gap-2 px-10 py-4 bg-accent text-accent-foreground font-sans font-semibold text-sm tracking-widest uppercase rounded-sm hover:bg-accent/90 transition-colors"
+            >
+              Start Your Free Trial <ArrowRight className="w-4 h-4" />
+            </Link>
+          </div>
+        </section>
+      </main>
+
+      <Footer />
+    </>
+  );
+};
+
+export default Pricing;

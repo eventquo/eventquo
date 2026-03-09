@@ -54,12 +54,12 @@ const HeroSection = () => {
           >
             Start Free Trial <ArrowRight className="w-4 h-4" />
           </Link>
-          <a
-            href="#pricing"
+          <Link
+            to="/pricing"
             className="px-10 py-4 border border-accent/40 text-accent font-sans font-semibold text-sm tracking-widest uppercase rounded-sm hover:bg-accent/10 transition-colors"
           >
             View Pricing
-          </a>
+          </Link>
         </motion.div>
       </div>
 
