@@ -333,27 +333,7 @@ const AdminTodos = () => {
                     <thead>
                       <tr className="border-b border-border bg-muted">
                         {selectedIds.size > 0 && (
-                          <th className="px-3 py-3" style={{ width: 52, minWidth: 52 }}>
-                            <button
-                              onClick={() => {
-                                setSelectedIds(prev => {
-                                  const next = new Set(prev);
-                                  if (allGroupSelected) groupIds.forEach(id => next.delete(id));
-                                  else groupIds.forEach(id => next.add(id));
-                                  return next;
-                                });
-                              }}
-                              title={allGroupSelected ? "Deselect all" : "Select all"}
-                              className={cn(
-                                "w-6 h-6 rounded-full flex items-center justify-center transition-all ml-1",
-                                allGroupSelected
-                                  ? "bg-primary text-primary-foreground"
-                                  : "border-2 border-muted-foreground/30 text-muted-foreground hover:border-primary/50 hover:text-primary"
-                              )}
-                            >
-                              <Check className="w-3 h-3" />
-                            </button>
-                          </th>
+                          <th className="px-3 py-3" style={{ width: 52, minWidth: 52 }}></th>
                         )}
                         <th className="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-widest text-muted-foreground">Task</th>
                         <th className="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-widest text-muted-foreground hidden md:table-cell">Priority</th>
