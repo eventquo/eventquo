@@ -223,12 +223,11 @@ const AdminTodoDetail = () => {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center gap-3">
-        <Button variant="ghost" size="sm" onClick={() => navigate("/admin/todos")} className="gap-1.5 text-muted-foreground hover:text-foreground -ml-2">
-          <ArrowLeft className="w-4 h-4" /> Tasks
-        </Button>
-      </div>
+      <AdminPageHeader
+        title={title || "Task"}
+        backTo="/admin/todos"
+        backLabel="Tasks"
+      />
 
       <div className="flex gap-6 items-start">
         {/* Main Content */}

@@ -149,16 +149,16 @@ const AdminVendorDetail = () => {
 
   return (
     <>
+      <AdminPageHeader
+        title={vendor.name || "Vendor"}
+        backTo="/admin/vendors"
+        backLabel="Vendors"
+      >
+        <CardVisibilityToggle cards={VENDOR_CARDS} hiddenCards={hiddenCards} onToggle={toggleCard} />
+      </AdminPageHeader>
       <div className="flex gap-6 items-start">
         {/* Main Content */}
         <div className="flex-1 min-w-0 space-y-6">
-          {/* Header */}
-          <div className="flex items-center justify-between">
-            <Button variant="ghost" size="sm" onClick={() => navigate("/admin/vendors")} className="gap-1.5 text-muted-foreground hover:text-foreground -ml-2">
-              <ArrowLeft className="w-4 h-4" /> Vendors
-            </Button>
-            <CardVisibilityToggle cards={VENDOR_CARDS} hiddenCards={hiddenCards} onToggle={toggleCard} />
-          </div>
 
           {/* Vendor Identity Card */}
           {isVisible("vendor_header") && (

@@ -217,9 +217,11 @@ const AdminFormDetail = () => {
 
   return (
     <div className="w-full">
-      <Link to="/admin/forms" className="text-sm text-muted-foreground hover:text-foreground flex items-center gap-1 mb-4">
-        <ArrowLeft className="w-4 h-4" /> Back to Forms
-      </Link>
+      <AdminPageHeader
+        title={schema.name || "Form"}
+        backTo="/admin/forms"
+        backLabel="Forms"
+      />
 
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">

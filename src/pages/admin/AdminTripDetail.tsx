@@ -617,17 +617,16 @@ const AdminTripDetail = () => {
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-4">
-        <Button variant="ghost" size="sm" onClick={() => navigate("/admin/events")} className="gap-1.5 text-muted-foreground hover:text-foreground">
-          <ArrowLeft className="w-4 h-4" /> Back to Events
+      <AdminPageHeader
+        title={trip.name || "Event"}
+        backTo="/admin/events"
+        backLabel="Events"
+      >
+        <Button variant="outline" size="sm" onClick={() => navigate(`/admin/events/${tripId}/preview`)} className="gap-2">
+          <Eye className="w-4 h-4" /> Preview as Client
         </Button>
-        <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" onClick={() => navigate(`/admin/events/${tripId}/preview`)} className="gap-2">
-            <Eye className="w-4 h-4" /> Preview as Client
-          </Button>
-          <CardVisibilityToggle cards={EVENT_CARDS} hiddenCards={hiddenCards} onToggle={toggleCard} />
-        </div>
-      </div>
+        <CardVisibilityToggle cards={EVENT_CARDS} hiddenCards={hiddenCards} onToggle={toggleCard} />
+      </AdminPageHeader>
 
       {/* Cover Photo */}
       {isVisible("cover_photo") && (
