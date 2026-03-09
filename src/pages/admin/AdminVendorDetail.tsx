@@ -5,7 +5,7 @@ import { formatPhone } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ResponsiveDialog as Dialog, ResponsiveDialogContent as DialogContent, ResponsiveDialogHeader as DialogHeader, ResponsiveDialogTitle as DialogTitle } from "@/components/ui/responsive-dialog";
-import { ArrowLeft, Pencil, Trash2, Star, MessageSquare, Globe, Phone, Mail, MapPin, Clock, HandHeart, ShieldCheck } from "lucide-react";
+import { ArrowLeft, Pencil, Trash2, Star, MessageSquare, Globe, Phone, Mail, MapPin, Clock, HandHeart, ShieldCheck, Plus, Send, Loader2 } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
@@ -141,195 +141,296 @@ const AdminVendorDetail = () => {
     fetchComms();
   };
 
-  if (!vendor) return <p className="text-muted-foreground">Loading…</p>;
+  if (!vendor) return (
+    <div className="flex items-center justify-center h-64">
+      <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
+    </div>
+  );
 
   return (
-    <div>
-      <div className="flex items-center justify-between mb-4">
-        <Link to="/admin/vendors" className="text-sm text-muted-foreground hover:text-foreground flex items-center gap-1">
-          <ArrowLeft className="w-4 h-4" /> Back to Vendors
-        </Link>
-        <CardVisibilityToggle cards={VENDOR_CARDS} hiddenCards={hiddenCards} onToggle={toggleCard} />
-      </div>
-
-      {/* Vendor Header */}
-      {isVisible("vendor_header") && (
-      <div className="bg-background border border-border rounded-sm p-6 mb-6">
-        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-serif font-medium text-foreground mb-1">{vendor.name}</h1>
-            {vendor.category && (
-              <span className="inline-block text-xs font-sans font-semibold tracking-widest uppercase px-3 py-1 bg-muted rounded-full text-muted-foreground mb-3 mr-2">
-                {vendor.category}
-              </span>
-            )}
-            <Badge variant={vendor.vendor_type === "location" ? "default" : "secondary"} className="text-xs gap-1 mb-3">
-              {vendor.vendor_type === "location" ? <><MapPin className="w-3 h-3" /> Location</> : <><HandHeart className="w-3 h-3" /> Service</>}
-            </Badge>
-            <div className="mt-2">
-              <TagPicker entityType="vendor" entityId={vendorId!} />
-            </div>
-            {(vendor as any).google_rating && (
-              <div className="flex items-center gap-1.5 mt-1">
-                <Star className="w-4 h-4 text-yellow-500 fill-yellow-500" />
-                <span className="text-sm font-medium text-foreground">{(vendor as any).google_rating} / 5</span>
-                <span className="text-xs text-muted-foreground">Google Reviews</span>
-              </div>
-            )}
-          </div>
-          <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm" onClick={openEdit} className="gap-2">
-              <Pencil className="w-4 h-4" /> Edit
+    <>
+      <div className="flex gap-6 items-start">
+        {/* Main Content */}
+        <div className="flex-1 min-w-0 space-y-6">
+          {/* Header */}
+          <div className="flex items-center justify-between">
+            <Button variant="ghost" size="sm" onClick={() => navigate("/admin/vendors")} className="gap-1.5 text-muted-foreground hover:text-foreground -ml-2">
+              <ArrowLeft className="w-4 h-4" /> Vendors
             </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={async () => {
-                if (!window.confirm("Delete this vendor?")) return;
-                await supabase.from("vendors").delete().eq("id", vendorId!);
-                toast.success("Vendor deleted");
-                navigate("/admin/vendors");
-              }}
-              className="gap-2 text-destructive hover:text-destructive"
-            >
-              <Trash2 className="w-4 h-4" /> Delete
-            </Button>
+            <CardVisibilityToggle cards={VENDOR_CARDS} hiddenCards={hiddenCards} onToggle={toggleCard} />
           </div>
-        </div>
-      </div>
-      )}
 
-      {/* Vendor Portal Access Toggle */}
-      {isVisible("portal_access") && (
-      <div className="bg-background border border-border rounded-sm p-6 mb-6">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-full bg-accent/10 flex items-center justify-center">
-              <ShieldCheck className="w-4 h-4 text-accent" />
-            </div>
-            <div>
-              <h2 className="text-sm font-sans font-semibold text-foreground">Vendor Portal Access</h2>
-              <p className="text-xs text-muted-foreground">Allow this vendor to log in and view assigned events.</p>
-            </div>
-          </div>
-          <Switch
-            checked={(vendor as any).has_portal_access ?? false}
-            onCheckedChange={async (checked) => {
-              const { error } = await supabase
-                .from("vendors")
-                .update({ has_portal_access: checked } as any)
-                .eq("id", vendorId!);
-              if (error) {
-                toast.error("Failed to update portal access");
-              } else {
-                toast.success(checked ? "Portal access granted" : "Portal access revoked");
-                fetchVendor();
-              }
-            }}
-          />
-        </div>
-      </div>
-      )}
-
-      {/* Contact & Details */}
-      <div className="grid md:grid-cols-2 gap-6 mb-6">
-        {isVisible("contact") && (
-        <div className="bg-background border border-border rounded-sm p-6">
-          <h2 className="text-sm font-sans font-semibold tracking-widest uppercase text-foreground mb-4">Contact</h2>
-          <div className="space-y-3 text-sm">
-            {vendor.phone && (
-              <div className="flex items-center gap-3">
-                <Phone className="w-4 h-4 text-muted-foreground shrink-0" />
-                <span className="text-foreground">{formatPhone(vendor.phone)}</span>
-              </div>
-            )}
-            {vendor.email && (
-              <div className="flex items-center gap-3">
-                <Mail className="w-4 h-4 text-muted-foreground shrink-0" />
-                <a href={`mailto:${vendor.email}`} className="text-foreground hover:text-accent transition-colors">{vendor.email}</a>
-              </div>
-            )}
-            {vendor.website && (
-              <div className="flex items-center gap-3">
-                <Globe className="w-4 h-4 text-muted-foreground shrink-0" />
-                <a href={vendor.website} target="_blank" rel="noopener noreferrer" className="text-foreground hover:text-accent transition-colors truncate">{vendor.website}</a>
-              </div>
-            )}
-            {!vendor.phone && !vendor.email && !vendor.website && (
-              <p className="text-muted-foreground">No contact info.</p>
-            )}
-          </div>
-        </div>
-        )}
-
-        {isVisible("details") && (
-        <div className="bg-background border border-border rounded-sm p-6">
-          <h2 className="text-sm font-sans font-semibold tracking-widest uppercase text-foreground mb-4">Details</h2>
-          <div className="space-y-3 text-sm">
-            {(vendor as any).address && (
-              <div className="flex items-start gap-3">
-                <MapPin className="w-4 h-4 text-muted-foreground shrink-0 mt-0.5" />
-                <span className="text-foreground">{(vendor as any).address}</span>
-              </div>
-            )}
-            {(vendor as any).hours && (
-              <div className="flex items-start gap-3">
-                <Clock className="w-4 h-4 text-muted-foreground shrink-0 mt-0.5" />
-                <span className="text-foreground">{(vendor as any).hours}</span>
-              </div>
-            )}
-            {vendor.notes && (
-              <div className="mt-3 pt-3 border-t border-border">
-                <p className="text-muted-foreground whitespace-pre-wrap">{vendor.notes}</p>
-              </div>
-            )}
-            {!(vendor as any).address && !(vendor as any).hours && !vendor.notes && (
-              <p className="text-muted-foreground">No details.</p>
-            )}
-          </div>
-        </div>
-        )}
-      </div>
-
-      {/* Communications */}
-      {isVisible("communications") && (
-      <div className="bg-background border border-border rounded-sm p-6">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
-          <h2 className="text-sm font-sans font-semibold tracking-widest uppercase text-foreground flex items-center gap-2">
-            <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-accent/10"><MessageSquare className="w-4 h-4 text-accent" /></span> Communications
-            {comms.length > 0 && (
-              <span className="bg-muted text-muted-foreground text-xs font-semibold px-2 py-0.5 rounded-full">{comms.length}</span>
-            )}
-          </h2>
-          <Button size="sm" onClick={() => setShowAddComm(true)} className="gap-2 self-start sm:self-auto">
-            <MessageSquare className="w-4 h-4" /> Log Communication
-          </Button>
-        </div>
-        {comms.length === 0 ? (
-          <p className="text-muted-foreground text-sm">No communications logged.</p>
-        ) : (
-          <div className="space-y-2">
-            {comms.map((c) => (
-              <div key={c.id} className="bg-muted rounded-sm px-4 py-3 group">
-                <div className="flex items-start justify-between">
-                  <div>
-                    <div className="flex items-center gap-2 text-xs text-muted-foreground mb-1">
-                      <span className="font-semibold uppercase tracking-widest">{c.comm_type}</span>
-                      <span>{new Date(c.comm_date).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}</span>
-                    </div>
-                    {c.subject && <p className="font-sans font-medium text-sm text-foreground">{c.subject}</p>}
-                    {c.notes && <p className="text-sm text-muted-foreground mt-1 whitespace-pre-wrap">{c.notes}</p>}
+          {/* Vendor Identity Card */}
+          {isVisible("vendor_header") && (
+          <div className="rounded-xl border bg-card p-6 space-y-5">
+            <div className="flex items-start justify-between gap-4">
+              <div className="flex-1 space-y-3">
+                <div className="flex items-center gap-3">
+                  <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center">
+                    {vendor.vendor_type === "location" ? (
+                      <MapPin className="w-6 h-6 text-primary" />
+                    ) : (
+                      <HandHeart className="w-6 h-6 text-primary" />
+                    )}
                   </div>
-                  <button onClick={() => deleteComm(c.id)} className="opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-destructive transition-all">
-                    <Trash2 className="w-4 h-4" />
-                  </button>
+                  <div>
+                    <h1 className="text-xl font-semibold text-foreground">{vendor.name}</h1>
+                    <div className="flex items-center gap-2 mt-1">
+                      <Badge variant={vendor.vendor_type === "location" ? "default" : "secondary"} className="text-xs gap-1">
+                        {vendor.vendor_type === "location" ? <><MapPin className="w-3 h-3" /> Location</> : <><HandHeart className="w-3 h-3" /> Service</>}
+                      </Badge>
+                      {vendor.category && (
+                        <Badge variant="outline" className="text-xs">
+                          {vendor.category}
+                        </Badge>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                {(vendor as any).google_rating && (
+                  <div className="flex items-center gap-1.5">
+                    <Star className="w-4 h-4 text-yellow-500 fill-yellow-500" />
+                    <span className="text-sm font-medium text-foreground">{(vendor as any).google_rating} / 5</span>
+                    <span className="text-xs text-muted-foreground">Google Reviews</span>
+                  </div>
+                )}
+
+                <div className="pt-1">
+                  <TagPicker entityType="vendor" entityId={vendorId!} />
                 </div>
               </div>
-            ))}
+            </div>
+
+            {/* Action Buttons Row */}
+            <div className="flex items-center gap-2 pt-3 border-t border-border">
+              {vendor.email && (
+                <Button variant="outline" size="sm" onClick={() => window.open(`mailto:${vendor.email}`, "_blank")} className="gap-1.5">
+                  <Mail className="w-3.5 h-3.5" /> Email
+                </Button>
+              )}
+              {vendor.phone && (
+                <Button variant="outline" size="sm" onClick={() => window.open(`tel:${vendor.phone}`, "_blank")} className="gap-1.5">
+                  <Phone className="w-3.5 h-3.5" /> Call
+                </Button>
+              )}
+              {vendor.website && (
+                <Button variant="outline" size="sm" onClick={() => window.open(vendor.website!, "_blank")} className="gap-1.5">
+                  <Globe className="w-3.5 h-3.5" /> Website
+                </Button>
+              )}
+              <div className="flex-1" />
+              <Button variant="ghost" size="sm" onClick={openEdit} className="gap-1.5">
+                <Pencil className="w-3.5 h-3.5" /> Edit
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={async () => {
+                  if (!window.confirm("Delete this vendor?")) return;
+                  await supabase.from("vendors").delete().eq("id", vendorId!);
+                  toast.success("Vendor deleted");
+                  navigate("/admin/vendors");
+                }}
+                className="gap-1.5 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+              </Button>
+            </div>
           </div>
-        )}
+          )}
+
+          {/* Portal Access */}
+          {isVisible("portal_access") && (
+          <div className="rounded-xl border bg-card p-5 space-y-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center">
+                  <ShieldCheck className="w-4 h-4 text-emerald-600" />
+                </div>
+                <div>
+                  <p className="text-sm font-medium">Vendor Portal Access</p>
+                  <p className="text-xs text-muted-foreground">Allow this vendor to log in and view assigned events.</p>
+                </div>
+              </div>
+              <Switch
+                checked={(vendor as any).has_portal_access ?? false}
+                onCheckedChange={async (checked) => {
+                  const { error } = await supabase
+                    .from("vendors")
+                    .update({ has_portal_access: checked } as any)
+                    .eq("id", vendorId!);
+                  if (error) {
+                    toast.error("Failed to update portal access");
+                  } else {
+                    toast.success(checked ? "Portal access granted" : "Portal access revoked");
+                    fetchVendor();
+                  }
+                }}
+              />
+            </div>
+          </div>
+          )}
+
+          {/* Contact */}
+          {isVisible("contact") && (
+          <div className="rounded-xl border bg-card p-5 space-y-3">
+            <div className="flex items-center gap-2">
+              <div className="w-7 h-7 rounded-lg bg-blue-500/10 flex items-center justify-center">
+                <Phone className="w-3.5 h-3.5 text-blue-600" />
+              </div>
+              <p className="text-sm font-medium">Contact</p>
+            </div>
+            <div className="space-y-3 text-sm">
+              {vendor.phone && (
+                <div className="flex items-center gap-3">
+                  <Phone className="w-4 h-4 text-muted-foreground shrink-0" />
+                  <span className="text-foreground">{formatPhone(vendor.phone)}</span>
+                </div>
+              )}
+              {vendor.email && (
+                <div className="flex items-center gap-3">
+                  <Mail className="w-4 h-4 text-muted-foreground shrink-0" />
+                  <a href={`mailto:${vendor.email}`} className="text-foreground hover:text-primary transition-colors">{vendor.email}</a>
+                </div>
+              )}
+              {vendor.website && (
+                <div className="flex items-center gap-3">
+                  <Globe className="w-4 h-4 text-muted-foreground shrink-0" />
+                  <a href={vendor.website} target="_blank" rel="noopener noreferrer" className="text-foreground hover:text-primary transition-colors truncate">{vendor.website}</a>
+                </div>
+              )}
+              {!vendor.phone && !vendor.email && !vendor.website && (
+                <p className="text-muted-foreground">No contact info.</p>
+              )}
+            </div>
+          </div>
+          )}
+
+          {/* Details */}
+          {isVisible("details") && (
+          <div className="rounded-xl border bg-card p-5 space-y-3">
+            <div className="flex items-center gap-2">
+              <div className="w-7 h-7 rounded-lg bg-orange-500/10 flex items-center justify-center">
+                <MapPin className="w-3.5 h-3.5 text-orange-600" />
+              </div>
+              <p className="text-sm font-medium">Details</p>
+            </div>
+            <div className="space-y-3 text-sm">
+              {(vendor as any).address && (
+                <div className="flex items-start gap-3">
+                  <MapPin className="w-4 h-4 text-muted-foreground shrink-0 mt-0.5" />
+                  <span className="text-foreground">{(vendor as any).address}</span>
+                </div>
+              )}
+              {(vendor as any).hours && (
+                <div className="flex items-start gap-3">
+                  <Clock className="w-4 h-4 text-muted-foreground shrink-0 mt-0.5" />
+                  <span className="text-foreground">{(vendor as any).hours}</span>
+                </div>
+              )}
+              {vendor.notes && (
+                <p className="text-sm text-muted-foreground italic border-l-2 border-border pl-3 mt-2">{vendor.notes}</p>
+              )}
+              {!(vendor as any).address && !(vendor as any).hours && !vendor.notes && (
+                <p className="text-muted-foreground">No details.</p>
+              )}
+            </div>
+          </div>
+          )}
+
+          {/* Communications */}
+          {isVisible("communications") && (
+          <div className="rounded-xl border bg-card p-6 space-y-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <div className="w-7 h-7 rounded-lg bg-purple-500/10 flex items-center justify-center">
+                  <MessageSquare className="w-3.5 h-3.5 text-purple-600" />
+                </div>
+                <div>
+                  <p className="text-sm font-medium">Communications</p>
+                  <p className="text-xs text-muted-foreground">{comms.length} logged</p>
+                </div>
+              </div>
+              <Button size="sm" onClick={() => setShowAddComm(true)} variant="outline" className="gap-1.5">
+                <Plus className="w-3.5 h-3.5" /> Log Communication
+              </Button>
+            </div>
+            {comms.length === 0 ? (
+              <div className="rounded-lg border-2 border-dashed p-8 text-center">
+                <p className="text-sm text-muted-foreground">No communications logged.</p>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                {comms.map((c) => (
+                  <div key={c.id} className="rounded-lg bg-muted/50 px-4 py-3 group hover:bg-muted transition-colors">
+                    <div className="flex items-start justify-between">
+                      <div>
+                        <div className="flex items-center gap-2 text-xs text-muted-foreground mb-1">
+                          <span className="font-semibold uppercase tracking-widest">{c.comm_type}</span>
+                          <span>{new Date(c.comm_date).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}</span>
+                        </div>
+                        {c.subject && <p className="font-medium text-sm text-foreground">{c.subject}</p>}
+                        {c.notes && <p className="text-sm text-muted-foreground mt-1 whitespace-pre-wrap">{c.notes}</p>}
+                      </div>
+                      <button onClick={() => deleteComm(c.id)} className="opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-destructive transition-all">
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+          )}
+        </div>
+
+        {/* Right Sidebar — Stats (sticky) */}
+        <div className="w-64 shrink-0 hidden lg:block sticky top-0 self-start">
+          <div className="space-y-3">
+            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground px-1">Vendor Stats</p>
+
+            <div className="rounded-xl border bg-card p-4 space-y-4">
+              <div className="flex items-center justify-between">
+                <span className="text-xs text-muted-foreground">Communications</span>
+                <span className="text-xl font-bold">{comms.length}</span>
+              </div>
+              <div className="h-px bg-border" />
+              <div className="space-y-3">
+                <div className="flex items-center justify-between text-sm">
+                  <span className="text-muted-foreground">Portal Access</span>
+                  <span className="font-medium">{(vendor as any).has_portal_access ? "Yes" : "No"}</span>
+                </div>
+                {(vendor as any).google_rating && (
+                  <div className="flex items-center justify-between text-sm">
+                    <span className="text-muted-foreground">Google Rating</span>
+                    <span className="font-medium flex items-center gap-1">
+                      <Star className="w-3 h-3 text-yellow-500 fill-yellow-500" />
+                      {(vendor as any).google_rating}
+                    </span>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className="rounded-xl border bg-card p-4 space-y-2">
+              <p className="text-xs font-medium text-muted-foreground">Type</p>
+              <Badge variant={vendor.vendor_type === "location" ? "default" : "secondary"} className="text-xs gap-1">
+                {vendor.vendor_type === "location" ? <><MapPin className="w-3 h-3" /> Location</> : <><HandHeart className="w-3 h-3" /> Service</>}
+              </Badge>
+            </div>
+
+            {vendor.category && (
+              <div className="rounded-xl border bg-card p-4 space-y-2">
+                <p className="text-xs font-medium text-muted-foreground">Category</p>
+                <Badge variant="outline" className="text-xs">
+                  {vendor.category}
+                </Badge>
+              </div>
+            )}
+          </div>
+        </div>
       </div>
-      )}
 
       {/* Edit Vendor Dialog */}
       <Dialog open={showEdit} onOpenChange={setShowEdit}>
@@ -346,10 +447,10 @@ const AdminVendorDetail = () => {
             <div>
               <label className="text-xs text-muted-foreground mb-1 block">Vendor Type</label>
               <div className="flex gap-2">
-                <button type="button" onClick={() => setForm({ ...form, vendor_type: "service" })} className={`flex-1 px-3 py-2 text-sm rounded-md border transition-colors ${form.vendor_type === "service" ? "bg-accent text-accent-foreground border-accent" : "bg-background text-muted-foreground border-border"}`}>
+                <button type="button" onClick={() => setForm({ ...form, vendor_type: "service" })} className={`flex-1 px-3 py-2 text-sm rounded-md border transition-colors ${form.vendor_type === "service" ? "bg-primary text-primary-foreground border-primary" : "bg-background text-muted-foreground border-border"}`}>
                   <HandHeart className="w-3.5 h-3.5 inline mr-1.5" />Service
                 </button>
-                <button type="button" onClick={() => setForm({ ...form, vendor_type: "location" })} className={`flex-1 px-3 py-2 text-sm rounded-md border transition-colors ${form.vendor_type === "location" ? "bg-accent text-accent-foreground border-accent" : "bg-background text-muted-foreground border-border"}`}>
+                <button type="button" onClick={() => setForm({ ...form, vendor_type: "location" })} className={`flex-1 px-3 py-2 text-sm rounded-md border transition-colors ${form.vendor_type === "location" ? "bg-primary text-primary-foreground border-primary" : "bg-background text-muted-foreground border-border"}`}>
                   <MapPin className="w-3.5 h-3.5 inline mr-1.5" />Location
                 </button>
               </div>
@@ -382,7 +483,7 @@ const AdminVendorDetail = () => {
           </form>
         </DialogContent>
       </Dialog>
-    </div>
+    </>
   );
 };
 
