@@ -458,11 +458,11 @@ const AdminClients = () => {
   const renderTableHeader = () => (
     <thead>
       <tr className="border-b border-border bg-muted">
-        <th className="px-3 py-3 text-center" style={{ width: 52, minWidth: 52 }}>
+        <th className="px-3 py-3" style={{ width: 52, minWidth: 52 }}>
           <button
             onClick={toggleSelectAll}
             title={allSelected ? "Deselect all" : "Select all"}
-            className={`w-6 h-6 rounded-full flex items-center justify-center transition-all mx-auto ${
+            className={`w-6 h-6 rounded-full flex items-center justify-center transition-all ml-1 ${
               allSelected ? "bg-primary text-primary-foreground" : "border-2 border-muted-foreground/30 text-muted-foreground hover:border-primary/50 hover:text-primary"
             }`}
           >
