@@ -197,6 +197,12 @@ const TableViewSettings = ({
     if (onSortChange) {
       onSortChange(view.config.sort || null);
     }
+    if (onColumnWidthsChange && view.config.columnWidths) {
+      onColumnWidthsChange(view.config.columnWidths);
+    }
+    if (onActiveViewIdChange) {
+      onActiveViewIdChange(view.id);
+    }
     toast.success(`Loaded view: ${view.name}`);
   };
 
