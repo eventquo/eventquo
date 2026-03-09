@@ -299,6 +299,7 @@ const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMa
     for (const upd of updateRows) {
       const { error } = await (supabase.from(table) as any).update(upd.data).eq("id", upd.id);
       if (error) {
+        errors.push({ row: upd.data, reason: error.message });
         failed++;
       } else {
         updated++;
