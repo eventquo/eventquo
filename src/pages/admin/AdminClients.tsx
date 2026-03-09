@@ -260,8 +260,8 @@ const AdminClients = () => {
         let bVal: any;
         switch (sort.key) {
           case "name":
-            aVal = `${a.first_name} ${a.last_name}`.toLowerCase();
-            bVal = `${b.first_name} ${b.last_name}`.toLowerCase();
+            aVal = `${a.first_name} ${a.last_name || ''}`.toLowerCase();
+            bVal = `${b.first_name} ${b.last_name || ''}`.toLowerCase();
             break;
           case "type":
             aVal = a.client_type;
