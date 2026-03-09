@@ -21,6 +21,7 @@ export interface GroupByOption {
 export interface SavedView {
   id: string;
   name: string;
+  is_default: boolean;
   config: {
     visibleColumns: string[];
     groupBy: string | null;
