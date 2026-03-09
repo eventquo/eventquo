@@ -142,7 +142,7 @@ const AdminForms = () => {
         ].map((stat) => (
           <button
             key={stat.filterVal}
-            onClick={() => setFilterType(stat.filterVal)}
+            onClick={() => setFilterType(stat.filterVal as "all" | "external" | "internal")}
             className={cn(
               "rounded-xl border bg-card p-5 text-left transition-all hover:shadow-md",
               filterType === stat.filterVal && "border-primary/40 bg-primary/5"
