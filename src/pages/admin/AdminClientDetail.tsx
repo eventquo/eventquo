@@ -7,8 +7,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ResponsiveDialog as Dialog, ResponsiveDialogContent as DialogContent, ResponsiveDialogHeader as DialogHeader, ResponsiveDialogTitle as DialogTitle } from "@/components/ui/responsive-dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent as AlertContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle as AlertTitle } from "@/components/ui/alert-dialog";
-import { Plus, ArrowLeft, MapPin, Calendar, Pencil, Loader2, Send, Phone, Mail, MessageSquare, FileText, Trash2, CreditCard, Eye, ShieldCheck, Search, Paperclip, X, BookTemplate, Braces, Save } from "lucide-react";
+import { Plus, ArrowLeft, MapPin, Calendar, Pencil, Loader2, Send, Phone, Mail, MessageSquare, FileText, Trash2, CreditCard, Eye, ShieldCheck, Search, Paperclip, X, Braces, Save, User, Users } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
+import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
 import { formatPhone } from "@/lib/utils";
@@ -368,101 +369,496 @@ const AdminClientDetail = () => {
 
   const typeLabel = CLIENT_TYPES.find(t => t.value === client?.client_type)?.label || client?.client_type;
 
-  if (!client) return <p className="text-muted-foreground">Loading…</p>;
+  if (!client) return (
+    <div className="flex items-center justify-center h-64">
+      <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
+    </div>
+  );
 
   return (
-    <div>
-      <div className="flex items-center justify-between mb-4">
-        <Link to="/admin/clients" className="text-sm text-muted-foreground hover:text-foreground flex items-center gap-1">
-          <ArrowLeft className="w-4 h-4" /> Back to Contacts
-        </Link>
-        <CardVisibilityToggle cards={CLIENT_CARDS} hiddenCards={hiddenCards} onToggle={toggleCard} />
-      </div>
+    <>
+      <div className="flex gap-6 items-start">
+        {/* Main Content */}
+        <div className="flex-1 min-w-0 space-y-6">
+          {/* Header */}
+          <div className="flex items-center justify-between">
+            <Button variant="ghost" size="sm" onClick={() => navigate("/admin/clients")} className="gap-1.5 text-muted-foreground hover:text-foreground -ml-2">
+              <ArrowLeft className="w-4 h-4" /> Contacts
+            </Button>
+            <CardVisibilityToggle cards={CLIENT_CARDS} hiddenCards={hiddenCards} onToggle={toggleCard} />
+          </div>
 
-      {/* Contact Information — full width */}
-      {isVisible("contact_info") && (
-      <div className="bg-background border border-border rounded-sm p-6 mb-6">
-        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
-          <div className="min-w-0">
-            <h1 className="text-2xl font-serif font-medium text-foreground mb-1">
-              {client.first_name} {client.last_name}
-            </h1>
-            <span className="inline-block text-xs font-sans font-semibold tracking-widest uppercase px-3 py-1 bg-muted rounded-full text-muted-foreground mb-2">
-              {typeLabel}
-            </span>
-            <div className="text-sm text-muted-foreground font-sans space-y-0.5">
-              {client.email && <p>{client.email}</p>}
-              {client.phone && <p>{formatPhone(client.phone)}</p>}
-              {(client as any).source && <p className="mt-1">Source: {(client as any).source}</p>}
-              {client.notes && <p className="mt-2 italic">{client.notes}</p>}
+          {/* Contact Identity Card */}
+          {isVisible("contact_info") && (
+          <div className="rounded-xl border bg-card p-6 space-y-5">
+            <div className="flex items-start justify-between gap-4">
+              <div className="flex-1 space-y-3">
+                <div className="flex items-center gap-3">
+                  <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center">
+                    <User className="w-6 h-6 text-primary" />
+                  </div>
+                  <div>
+                    <h1 className="text-xl font-semibold text-foreground">
+                      {client.first_name} {client.last_name}
+                    </h1>
+                    <Badge variant="secondary" className="text-xs mt-1">
+                      {typeLabel}
+                    </Badge>
+                  </div>
+                </div>
+                
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
+                  {client.email && (
+                    <span className="flex items-center gap-1.5">
+                      <Mail className="w-3.5 h-3.5" /> {client.email}
+                    </span>
+                  )}
+                  {client.phone && (
+                    <span className="flex items-center gap-1.5">
+                      <Phone className="w-3.5 h-3.5" /> {formatPhone(client.phone)}
+                    </span>
+                  )}
+                  {(client as any).source && (
+                    <span className="text-xs">Source: {(client as any).source}</span>
+                  )}
+                </div>
+                
+                {client.notes && (
+                  <p className="text-sm text-muted-foreground italic border-l-2 border-border pl-3">{client.notes}</p>
+                )}
+                
+                <div className="pt-2">
+                  <TagPicker entityType="contact" entityId={clientId!} />
+                </div>
+              </div>
             </div>
-            <div className="mt-3">
-              <TagPicker entityType="contact" entityId={clientId!} />
+
+            {/* Action Buttons Row */}
+            <div className="flex items-center gap-2 pt-3 border-t border-border">
+              {client.email && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => openCompose("email")}
+                  className="gap-1.5"
+                >
+                  <Mail className="w-3.5 h-3.5" /> Email
+                </Button>
+              )}
+              {client.phone && (
+                <>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => openCompose("sms")}
+                    className="gap-1.5"
+                  >
+                    <MessageSquare className="w-3.5 h-3.5" /> Text
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      window.open(`tel:${client.phone}`, "_blank");
+                      if (window.confirm("Log this call to the contact's notes?")) {
+                        if (!user) return;
+                        supabase.from("client_comments").insert({
+                          client_id: clientId!,
+                          user_id: user.id,
+                          content: `Called ${formatPhone(client.phone)}`,
+                          comm_type: "call" as any,
+                          subject: null,
+                        } as any).then(() => fetchData());
+                      }
+                    }}
+                    className="gap-1.5"
+                  >
+                    <Phone className="w-3.5 h-3.5" /> Call
+                  </Button>
+                </>
+              )}
+              <div className="flex-1" />
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={openEdit}
+                className="gap-1.5"
+              >
+                <Pencil className="w-3.5 h-3.5" /> Edit
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={async () => {
+                  if (!window.confirm("Delete this contact and all associated data? This cannot be undone.")) return;
+                  await supabase.from("clients").delete().eq("id", clientId!);
+                  toast.success("Contact deleted");
+                  navigate("/admin");
+                }}
+                className="gap-1.5 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+              </Button>
             </div>
           </div>
-          <div className="flex items-center gap-1.5 flex-wrap sm:flex-nowrap">
-            {client.email && (
-              <button
-                className="w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
-                onClick={() => openCompose("email")}
-                title="Email"
-              >
-                <Mail className="w-[18px] h-[18px] sm:w-5 sm:h-5" />
-              </button>
+          )}
+
+          {/* Notes / Communication Log */}
+          {isVisible("notes") && (
+          <div className="rounded-xl border bg-card p-6 space-y-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <div className="w-7 h-7 rounded-lg bg-blue-500/10 flex items-center justify-center">
+                  <FileText className="w-3.5 h-3.5 text-blue-600" />
+                </div>
+                <div>
+                  <p className="text-sm font-medium">Notes</p>
+                  <p className="text-xs text-muted-foreground">{notes.length} note{notes.length !== 1 ? "s" : ""}</p>
+                </div>
+              </div>
+              <Button size="sm" onClick={() => setShowAddNote(true)} variant="outline" className="gap-1.5">
+                <Plus className="w-3.5 h-3.5" /> Add Note
+              </Button>
+            </div>
+
+            {/* Search */}
+            {notes.length > 0 && (
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                <Input
+                  placeholder="Search notes…"
+                  value={noteSearch}
+                  onChange={(e) => setNoteSearch(e.target.value)}
+                  className="pl-9 h-9"
+                />
+              </div>
             )}
-            {client.phone && (
-              <button
-                className="w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
-                onClick={() => openCompose("sms")}
-                title="Text"
-              >
-                <MessageSquare className="w-[18px] h-[18px] sm:w-5 sm:h-5" />
-              </button>
+
+            {/* Add note form */}
+            {showAddNote && (
+              <div className="rounded-lg border border-border p-4 space-y-3 bg-muted/30">
+                <div className="flex gap-3">
+                  <Select value={noteForm.comm_type} onValueChange={(v) => setNoteForm({ ...noteForm, comm_type: v })}>
+                    <SelectTrigger className="w-[140px] h-9">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {COMM_TYPES.map((t) => (
+                        <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <Input
+                    placeholder="Subject (optional)"
+                    value={noteForm.subject}
+                    onChange={(e) => setNoteForm({ ...noteForm, subject: e.target.value })}
+                    className="flex-1 h-9"
+                  />
+                </div>
+                <Textarea
+                  placeholder="Note details…"
+                  value={noteForm.content}
+                  onChange={(e) => setNoteForm({ ...noteForm, content: e.target.value })}
+                  rows={3}
+                  className="resize-none"
+                />
+                <div className="flex gap-2 justify-end">
+                  <Button variant="outline" size="sm" onClick={() => setShowAddNote(false)}>Cancel</Button>
+                  <Button size="sm" onClick={addNote} disabled={postingNote || !noteForm.content.trim()} className="gap-1.5">
+                    {postingNote ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />} Save Note
+                  </Button>
+                </div>
+              </div>
             )}
-            {client.phone && (
-              <button
-                className="w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
-                onClick={() => {
-                  window.open(`tel:${client.phone}`, "_blank");
-                  if (window.confirm("Log this call to the contact's notes?")) {
-                    if (!user) return;
-                    supabase.from("client_comments").insert({
-                      client_id: clientId!,
-                      user_id: user.id,
-                      content: `Called ${formatPhone(client.phone)}`,
-                      comm_type: "call" as any,
-                      subject: null,
-                    } as any).then(() => fetchData());
+
+            {(() => {
+              const q = noteSearch.toLowerCase().trim();
+              const filtered = q ? notes.filter(n =>
+                n.content.toLowerCase().includes(q) ||
+                (n.subject && n.subject.toLowerCase().includes(q)) ||
+                n.comm_type.toLowerCase().includes(q)
+              ) : notes;
+
+              if (filtered.length === 0 && !showAddNote) {
+                return <p className="text-muted-foreground text-sm text-center py-6">{q ? "No notes match your search." : "No notes yet."}</p>;
+              }
+              return (
+                <div className="space-y-2">
+                  {filtered.map((n) => {
+                    const typeInfo = COMM_TYPES.find(t => t.value === n.comm_type) || COMM_TYPES[3];
+                    const Icon = typeInfo.icon;
+                    return (
+                      <div key={n.id} className="rounded-lg bg-muted/50 px-4 py-3 group hover:bg-muted transition-colors">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="flex items-start gap-3 min-w-0">
+                            <Icon className="w-4 h-4 text-muted-foreground mt-0.5 shrink-0" />
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <span className="text-xs font-semibold tracking-wide uppercase text-muted-foreground">{typeInfo.label}</span>
+                                {n.subject && <span className="text-sm font-medium text-foreground">— {n.subject}</span>}
+                              </div>
+                              <p className="text-sm text-foreground mt-1 whitespace-pre-wrap">{n.content}</p>
+                              {n.file_name && n.file_url && (
+                                <a href={n.file_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 mt-1.5 text-xs text-primary hover:text-primary/80 transition-colors">
+                                  <Paperclip className="w-3 h-3" /> {n.file_name}
+                                </a>
+                              )}
+                              <p className="text-xs text-muted-foreground mt-1">
+                                {new Date(n.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" })}
+                              </p>
+                            </div>
+                          </div>
+                          <button onClick={() => deleteNote(n.id)} className="opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-destructive transition-all">
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              );
+            })()}
+          </div>
+          )}
+
+          {/* Tasks Section */}
+          {isVisible("tasks") && clientId && (
+            <div className="rounded-xl border bg-card p-6">
+              <ContactTodos clientId={clientId} onTaskCompleted={fetchData} />
+            </div>
+          )}
+
+          {/* Portal Access */}
+          {isVisible("portal_access") && (
+          <div className="rounded-xl border bg-card p-5 space-y-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center">
+                  <ShieldCheck className="w-4 h-4 text-emerald-600" />
+                </div>
+                <div>
+                  <p className="text-sm font-medium">Client Portal Access</p>
+                  <p className="text-xs text-muted-foreground">Allow this contact to log in and view their events.</p>
+                </div>
+              </div>
+              <Switch
+                checked={(client as any).has_portal_access ?? false}
+                onCheckedChange={async (checked) => {
+                  const { error } = await supabase
+                    .from("clients")
+                    .update({ has_portal_access: checked } as any)
+                    .eq("id", clientId!);
+                  if (error) {
+                    toast.error("Failed to update portal access");
+                  } else {
+                    toast.success(checked ? "Portal access granted" : "Portal access revoked");
+                    fetchData();
                   }
                 }}
-                title="Call"
-              >
-                <Phone className="w-[18px] h-[18px] sm:w-5 sm:h-5" />
-              </button>
+              />
+            </div>
+            {/* Send / Resend Invitation */}
+            {(client as any).has_portal_access && client.email && (
+              <div className="pt-3 border-t border-border">
+                <div className="flex items-center justify-between">
+                  <p className="text-xs text-muted-foreground">
+                    {(client as any).portal_invite_sent_at
+                      ? `Invitation sent ${new Date((client as any).portal_invite_sent_at).toLocaleDateString()}`
+                      : "No invitation sent yet"}
+                  </p>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={sendingInvite}
+                    onClick={async () => {
+                      setSendingInvite(true);
+                      try {
+                        const { data, error } = await supabase.functions.invoke("invite-contact", {
+                          body: { client_id: clientId, portal_only: true },
+                        });
+                        if (error) throw error;
+                        if (data?.error) throw new Error(data.error);
+                        toast.success(data?.already_registered
+                          ? "Portal access email sent"
+                          : "Invitation email sent");
+                        fetchData();
+                      } catch (err: any) {
+                        toast.error(err.message || "Failed to send invitation");
+                      } finally {
+                        setSendingInvite(false);
+                      }
+                    }}
+                    className="gap-1.5"
+                  >
+                    {sendingInvite ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <Send className="w-3.5 h-3.5" />
+                    )}
+                    {(client as any).portal_invite_sent_at ? "Resend Invitation" : "Send Invitation"}
+                  </Button>
+                </div>
+              </div>
             )}
-            <button
-              className="w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
-              onClick={openEdit}
-              title="Edit"
-            >
-              <Pencil className="w-[18px] h-[18px] sm:w-5 sm:h-5" />
-            </button>
-            <button
-              className="w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center text-muted-foreground hover:bg-destructive/10 hover:text-destructive transition-colors"
-              onClick={async () => {
-                if (!window.confirm("Delete this contact and all associated data? This cannot be undone.")) return;
-                await supabase.from("clients").delete().eq("id", clientId!);
-                toast.success("Contact deleted");
-                navigate("/admin");
-              }}
-              title="Delete"
-            >
-              <Trash2 className="w-[18px] h-[18px] sm:w-5 sm:h-5" />
-            </button>
+            {/* View Portal as Client */}
+            <div className="pt-3 border-t border-border">
+              <Link
+                to="/portal?preview=true"
+                className="inline-flex items-center gap-2 text-sm text-primary hover:underline"
+              >
+                <Eye className="w-3.5 h-3.5" />
+                View Portal as this Contact
+              </Link>
+            </div>
+          </div>
+          )}
+
+          {/* Stripe Card on File */}
+          {isVisible("stripe_card") && hasStripeKey && (
+            <div className="rounded-xl border bg-card p-5 space-y-3">
+              <div className="flex items-center gap-3">
+                <div className="w-8 h-8 rounded-lg bg-violet-500/10 flex items-center justify-center">
+                  <CreditCard className="w-4 h-4 text-violet-600" />
+                </div>
+                <div>
+                  <p className="text-sm font-medium">Card on File</p>
+                  <p className="text-xs text-muted-foreground">Saved payment method for this contact</p>
+                </div>
+              </div>
+              {loadingCard ? (
+                <p className="text-sm text-muted-foreground flex items-center gap-2"><Loader2 className="w-3 h-3 animate-spin" /> Checking...</p>
+              ) : cardInfo?.has_card ? (
+                <div className="flex items-center gap-3">
+                  <span className="text-sm font-mono bg-muted px-3 py-1.5 rounded-lg text-foreground">
+                    {cardInfo.brand?.toUpperCase()} •••• {cardInfo.last4}
+                    {cardInfo.exp_month && ` — ${cardInfo.exp_month}/${cardInfo.exp_year}`}
+                  </span>
+                  <Button variant="outline" size="sm" onClick={handleSaveCard} disabled={loadingCard}>
+                    Update Card
+                  </Button>
+                </div>
+              ) : (
+                <div className="flex items-center gap-3">
+                  <p className="text-sm text-muted-foreground">No card saved for this contact.</p>
+                  <Button size="sm" onClick={handleSaveCard} disabled={loadingCard} className="gap-1.5">
+                    <CreditCard className="w-3.5 h-3.5" /> Save Card
+                  </Button>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Payments Section */}
+          {isVisible("payments") && (
+          <div className="rounded-xl border bg-card p-6">
+            <ClientPayments clientId={clientId!} />
+          </div>
+          )}
+
+          {/* Events */}
+          {isVisible("events") && (
+          <div className="rounded-xl border bg-card p-6 space-y-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <div className="w-7 h-7 rounded-lg bg-orange-500/10 flex items-center justify-center">
+                  <MapPin className="w-3.5 h-3.5 text-orange-600" />
+                </div>
+                <div>
+                  <p className="text-sm font-medium">Events</p>
+                  <p className="text-xs text-muted-foreground">{trips.length} event{trips.length !== 1 ? "s" : ""}</p>
+                </div>
+              </div>
+              <Button size="sm" onClick={() => setShowAddTrip(true)} variant="outline" className="gap-1.5">
+                <Plus className="w-3.5 h-3.5" /> New Event
+              </Button>
+            </div>
+
+            {trips.length === 0 ? (
+              <div className="rounded-lg border-2 border-dashed p-8 text-center">
+                <p className="text-sm text-muted-foreground">No events yet.</p>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                {trips.map((trip) => (
+                  <Link
+                    key={trip.id}
+                    to={`/admin/events/${trip.id}`}
+                    className="rounded-lg border bg-background p-4 hover:border-primary/50 transition-colors block"
+                  >
+                    <div className="flex items-start justify-between">
+                      <div>
+                        <h3 className="font-medium text-foreground">{trip.name}</h3>
+                        {trip.destination && (
+                          <p className="text-sm text-muted-foreground flex items-center gap-1 mt-1">
+                            <MapPin className="w-3 h-3" /> {trip.destination}
+                          </p>
+                        )}
+                        {trip.start_date && (
+                          <p className="text-sm text-muted-foreground flex items-center gap-1 mt-0.5">
+                            <Calendar className="w-3 h-3" /> {trip.start_date}{trip.end_date ? ` — ${trip.end_date}` : ""}
+                          </p>
+                        )}
+                      </div>
+                      <Badge variant="outline" className="text-xs shrink-0">
+                        {trip.status}
+                      </Badge>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </div>
+          )}
+        </div>
+
+        {/* Right Sidebar — Stats (sticky) */}
+        <div className="w-64 shrink-0 hidden lg:block sticky top-0 self-start">
+          <div className="space-y-3">
+            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground px-1">Contact Stats</p>
+
+            <div className="rounded-xl border bg-card p-4 space-y-4">
+              <div className="flex items-center justify-between">
+                <span className="text-xs text-muted-foreground">Total Events</span>
+                <span className="text-xl font-bold">{trips.length}</span>
+              </div>
+              <div className="h-px bg-border" />
+              <div className="space-y-3">
+                <div className="flex items-center justify-between text-sm">
+                  <span className="text-muted-foreground">Notes</span>
+                  <span className="font-medium">{notes.length}</span>
+                </div>
+                <div className="flex items-center justify-between text-sm">
+                  <span className="text-muted-foreground">Portal Access</span>
+                  <span className="font-medium">{(client as any).has_portal_access ? "Yes" : "No"}</span>
+                </div>
+                {hasStripeKey && (
+                  <div className="flex items-center justify-between text-sm">
+                    <span className="text-muted-foreground">Card on File</span>
+                    <span className="font-medium">{cardInfo?.has_card ? "Yes" : "No"}</span>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {(client as any).source && (
+              <div className="rounded-xl border bg-card p-4 space-y-2">
+                <p className="text-xs font-medium text-muted-foreground">Lead Source</p>
+                <Badge variant="secondary" className="text-xs">
+                  {(client as any).source}
+                </Badge>
+              </div>
+            )}
+
+            <div className="rounded-xl border bg-card p-4 space-y-2">
+              <p className="text-xs font-medium text-muted-foreground">Contact Type</p>
+              <Badge variant="secondary" className="text-xs">
+                {typeLabel}
+              </Badge>
+            </div>
           </div>
         </div>
       </div>
-      )}
+
       {/* Compose Email/SMS Dialog */}
       {composeMode && (
         <Dialog open={!!composeMode} onOpenChange={(open) => !open && setComposeMode(null)}>
@@ -670,308 +1066,6 @@ const AdminClientDetail = () => {
         </AlertContent>
       </AlertDialog>
 
-      {/* Notes / Communication Log — full width, second */}
-      {isVisible("notes") && (
-      <div className="bg-background border border-border rounded-sm p-6 mb-6">
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-lg font-serif font-medium text-foreground flex items-center gap-2">
-            <FileText className="w-5 h-5" /> Notes
-            {notes.length > 0 && (
-              <span className="bg-muted text-muted-foreground text-xs font-semibold px-2 py-0.5 rounded-full">
-                {notes.length}
-              </span>
-            )}
-          </h2>
-          <Button size="sm" onClick={() => setShowAddNote(true)} className="gap-2">
-            <Plus className="w-4 h-4" /> Add Note
-          </Button>
-        </div>
-
-        {/* Search */}
-        {notes.length > 0 && (
-          <div className="relative mb-4">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            <Input
-              placeholder="Search notes…"
-              value={noteSearch}
-              onChange={(e) => setNoteSearch(e.target.value)}
-              className="pl-9 h-9"
-            />
-          </div>
-        )}
-
-        {/* Add note form */}
-        {showAddNote && (
-          <div className="border border-border rounded-sm p-4 mb-4 space-y-3">
-            <div className="flex gap-3">
-              <Select value={noteForm.comm_type} onValueChange={(v) => setNoteForm({ ...noteForm, comm_type: v })}>
-                <SelectTrigger className="w-[140px]">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {COMM_TYPES.map((t) => (
-                    <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <Input
-                placeholder="Subject (optional)"
-                value={noteForm.subject}
-                onChange={(e) => setNoteForm({ ...noteForm, subject: e.target.value })}
-                className="flex-1"
-              />
-            </div>
-            <Textarea
-              placeholder="Note details…"
-              value={noteForm.content}
-              onChange={(e) => setNoteForm({ ...noteForm, content: e.target.value })}
-              rows={3}
-            />
-            <div className="flex gap-2 justify-end">
-              <Button variant="outline" size="sm" onClick={() => setShowAddNote(false)}>Cancel</Button>
-              <Button size="sm" onClick={addNote} disabled={postingNote || !noteForm.content.trim()} className="gap-2">
-                {postingNote ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />} Save Note
-              </Button>
-            </div>
-          </div>
-        )}
-
-        {(() => {
-          const q = noteSearch.toLowerCase().trim();
-          const filtered = q ? notes.filter(n =>
-            n.content.toLowerCase().includes(q) ||
-            (n.subject && n.subject.toLowerCase().includes(q)) ||
-            n.comm_type.toLowerCase().includes(q)
-          ) : notes;
-
-          if (filtered.length === 0 && !showAddNote) {
-            return <p className="text-muted-foreground text-sm">{q ? "No notes match your search." : "No notes yet."}</p>;
-          }
-          return (
-            <div className="space-y-2">
-              {filtered.map((n) => {
-                const typeInfo = COMM_TYPES.find(t => t.value === n.comm_type) || COMM_TYPES[3];
-                const Icon = typeInfo.icon;
-                return (
-                  <div key={n.id} className="bg-muted rounded-sm px-4 py-3 group">
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="flex items-start gap-3 min-w-0">
-                        <Icon className="w-4 h-4 text-muted-foreground mt-0.5 shrink-0" />
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <span className="text-xs font-semibold tracking-wide uppercase text-muted-foreground">{typeInfo.label}</span>
-                            {n.subject && <span className="text-sm font-medium text-foreground">— {n.subject}</span>}
-                          </div>
-                          <p className="text-sm text-foreground mt-1 whitespace-pre-wrap">{n.content}</p>
-                          {n.file_name && n.file_url && (
-                            <a href={n.file_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 mt-1.5 text-xs text-primary hover:text-primary/80 transition-colors">
-                              <Paperclip className="w-3 h-3" /> {n.file_name}
-                            </a>
-                          )}
-                          <p className="text-xs text-muted-foreground mt-1">
-                            {new Date(n.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" })}
-                          </p>
-                        </div>
-                      </div>
-                      <button onClick={() => deleteNote(n.id)} className="opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-destructive transition-all">
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          );
-        })()}
-      </div>
-      )}
-
-      {/* Tasks Section */}
-      {isVisible("tasks") && clientId && (
-        <div className="bg-background border border-border rounded-sm p-6 mb-6">
-          <ContactTodos clientId={clientId} onTaskCompleted={fetchData} />
-        </div>
-      )}
-
-      {/* 2-column grid for remaining sections */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
-        {/* Portal Access Toggle */}
-        {isVisible("portal_access") && (
-        <div className="bg-background border border-border rounded-sm p-6">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-full bg-accent/10 flex items-center justify-center">
-                <ShieldCheck className="w-4 h-4 text-accent" />
-              </div>
-              <div>
-                <h2 className="text-sm font-sans font-semibold text-foreground">Client Portal Access</h2>
-                <p className="text-xs text-muted-foreground">Allow this contact to log in and view their events.</p>
-              </div>
-            </div>
-            <Switch
-              checked={(client as any).has_portal_access ?? false}
-              onCheckedChange={async (checked) => {
-                const { error } = await supabase
-                  .from("clients")
-                  .update({ has_portal_access: checked } as any)
-                  .eq("id", clientId!);
-                if (error) {
-                  toast.error("Failed to update portal access");
-                } else {
-                  toast.success(checked ? "Portal access granted" : "Portal access revoked");
-                  fetchData();
-                }
-              }}
-            />
-          </div>
-          {/* Send / Resend Invitation */}
-          {(client as any).has_portal_access && client.email && (
-            <div className="mt-4 pt-4 border-t border-border">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-xs text-muted-foreground">
-                    {(client as any).portal_invite_sent_at
-                      ? `Invitation sent ${new Date((client as any).portal_invite_sent_at).toLocaleDateString()}`
-                      : "No invitation sent yet"}
-                  </p>
-                </div>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={sendingInvite}
-                  onClick={async () => {
-                    setSendingInvite(true);
-                    try {
-                      const { data, error } = await supabase.functions.invoke("invite-contact", {
-                        body: { client_id: clientId, portal_only: true },
-                      });
-                      if (error) throw error;
-                      if (data?.error) throw new Error(data.error);
-                      toast.success(data?.already_registered
-                        ? "Portal access email sent"
-                        : "Invitation email sent");
-                      fetchData();
-                    } catch (err: any) {
-                      toast.error(err.message || "Failed to send invitation");
-                    } finally {
-                      setSendingInvite(false);
-                    }
-                  }}
-                  className="gap-2"
-                >
-                  {sendingInvite ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  ) : (
-                    <Send className="w-3.5 h-3.5" />
-                  )}
-                  {(client as any).portal_invite_sent_at ? "Resend Invitation" : "Send Invitation"}
-                </Button>
-              </div>
-            </div>
-          )}
-          {/* View Portal as Client */}
-          <div className="mt-4 pt-4 border-t border-border">
-            <Link
-              to="/portal?preview=true"
-              className="inline-flex items-center gap-2 text-sm font-sans text-accent hover:underline"
-            >
-              <Eye className="w-3.5 h-3.5" />
-              View Portal as this Contact
-            </Link>
-          </div>
-        </div>
-        )}
-
-        {/* Stripe Card on File */}
-        {isVisible("stripe_card") && hasStripeKey && (
-          <div className="bg-background border border-border rounded-sm p-6">
-            <h2 className="text-sm font-sans font-semibold tracking-widest uppercase text-foreground flex items-center gap-2 mb-3">
-              <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-accent/10"><CreditCard className="w-4 h-4 text-accent" /></span> Card on File
-            </h2>
-            {loadingCard ? (
-              <p className="text-sm text-muted-foreground flex items-center gap-2"><Loader2 className="w-3 h-3 animate-spin" /> Checking...</p>
-            ) : cardInfo?.has_card ? (
-              <div className="flex items-center gap-3">
-                <span className="text-sm font-mono bg-muted px-3 py-1.5 rounded-sm text-foreground">
-                  {cardInfo.brand?.toUpperCase()} •••• {cardInfo.last4}
-                  {cardInfo.exp_month && ` — ${cardInfo.exp_month}/${cardInfo.exp_year}`}
-                </span>
-                <Button variant="outline" size="sm" onClick={handleSaveCard} disabled={loadingCard}>
-                  Update Card
-                </Button>
-              </div>
-            ) : (
-              <div className="flex items-center gap-3">
-                <p className="text-sm text-muted-foreground">No card saved for this contact.</p>
-                <Button size="sm" onClick={handleSaveCard} disabled={loadingCard} className="gap-2">
-                  <CreditCard className="w-3.5 h-3.5" /> Save Card
-                </Button>
-              </div>
-            )}
-          </div>
-        )}
-
-
-        {/* Payments Section */}
-        {isVisible("payments") && (
-        <div className="bg-background border border-border rounded-sm p-6">
-          <ClientPayments clientId={clientId!} />
-        </div>
-        )}
-
-        {/* Events */}
-        {isVisible("events") && (
-        <div className="bg-background border border-border rounded-sm p-6">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-lg font-serif font-medium text-foreground flex items-center gap-2">
-              <MapPin className="w-5 h-5" /> Events
-              {trips.length > 0 && (
-                <span className="bg-muted text-muted-foreground text-xs font-semibold px-2 py-0.5 rounded-full">
-                  {trips.length}
-                </span>
-              )}
-            </h2>
-            <Button size="sm" onClick={() => setShowAddTrip(true)} className="gap-2">
-              <Plus className="w-4 h-4" /> New Event
-            </Button>
-          </div>
-
-          {trips.length === 0 ? (
-            <p className="text-muted-foreground text-sm">No events yet.</p>
-          ) : (
-            <div className="grid gap-3">
-              {trips.map((trip) => (
-                <Link
-                  key={trip.id}
-                  to={`/admin/events/${trip.id}`}
-                  className="bg-muted/40 border border-border rounded-sm p-4 hover:border-accent transition-colors block"
-                >
-                  <div className="flex items-start justify-between">
-                    <div>
-                      <h3 className="font-sans font-medium text-foreground">{trip.name}</h3>
-                      {trip.destination && (
-                        <p className="text-sm text-muted-foreground flex items-center gap-1 mt-1">
-                          <MapPin className="w-3 h-3" /> {trip.destination}
-                        </p>
-                      )}
-                      {trip.start_date && (
-                        <p className="text-sm text-muted-foreground flex items-center gap-1 mt-0.5">
-                          <Calendar className="w-3 h-3" /> {trip.start_date}{trip.end_date ? ` — ${trip.end_date}` : ""}
-                        </p>
-                      )}
-                    </div>
-                    <span className="text-xs font-sans font-semibold tracking-widest uppercase px-3 py-1 bg-background rounded-full text-muted-foreground">
-                      {trip.status}
-                    </span>
-                  </div>
-                </Link>
-              ))}
-            </div>
-          )}
-        </div>
-        )}
-      </div>
-
       <AddTripDialog open={showAddTrip} onOpenChange={setShowAddTrip} clientId={clientId!} onCreated={fetchData} />
 
       {/* Edit Client Dialog */}
@@ -1005,7 +1099,7 @@ const AdminClientDetail = () => {
           </form>
         </DialogContent>
       </Dialog>
-    </div>
+    </>
   );
 };
 
