@@ -555,12 +555,28 @@ const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMa
             <div className="flex justify-center gap-6 text-sm flex-wrap">
               {results.success > 0 && <span className="text-green-600 font-medium">{results.success} imported</span>}
               {results.updated > 0 && <span className="text-blue-600 font-medium">{results.updated} updated</span>}
-              {results.failed > 0 && (
+            {results.failed > 0 && (
                 <span className="text-destructive font-medium flex items-center gap-1">
                   <AlertCircle className="w-3.5 h-3.5" /> {results.failed} failed
                 </span>
               )}
             </div>
+            {failedRows.length > 0 && (
+              <div className="space-y-2">
+                <p className="text-xs font-sans font-semibold text-muted-foreground uppercase tracking-widest">Failure Details</p>
+                <div className="max-h-40 overflow-y-auto border border-border rounded-lg p-2 space-y-2 bg-muted/30">
+                  {failedRows.map((f, i) => {
+                    const identifier = f.row.name || f.row.first_name ? `${f.row.first_name || ""} ${f.row.last_name || ""}`.trim() : f.row.email || `Row ${i + 1}`;
+                    return (
+                      <div key={i} className="text-xs space-y-0.5">
+                        <p className="font-medium text-foreground truncate">{identifier}</p>
+                        <p className="text-destructive/80 font-mono break-all">{f.reason}</p>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
             <Button className="w-full" onClick={() => { reset(); onOpenChange(false); onImported(); }}>
               Done
             </Button>
