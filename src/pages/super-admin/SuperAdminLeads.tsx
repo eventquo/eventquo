@@ -1184,7 +1184,7 @@ const SuperAdminLeads = () => {
         title="Import Leads from CSV"
         fieldMappings={[
           { dbColumn: "first_name", label: "First Name", required: true },
-          { dbColumn: "last_name", label: "Last Name", required: true },
+          { dbColumn: "last_name", label: "Last Name" },
           { dbColumn: "email", label: "Email" },
           { dbColumn: "phone", label: "Phone" },
           { dbColumn: "source", label: "Source" },

@@ -3,7 +3,6 @@ import { ResponsiveDialog as Dialog, ResponsiveDialogContent as DialogContent, R
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Upload, FileText, AlertCircle, CheckCircle2, X, Plus, Loader2 } from "lucide-react";
-import { Checkbox } from "@/components/ui/checkbox";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 
@@ -74,7 +73,6 @@ const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMa
   const [mappings, setMappings] = useState<Record<string, string>>({});
   const [staticValues, setStaticValues] = useState<Record<string, string>>({});
   const [useStatic, setUseStatic] = useState<Record<string, boolean>>({});
-  const [requiredFields, setRequiredFields] = useState<Record<string, boolean>>({});
   const [results, setResults] = useState({ success: 0, failed: 0, updated: 0 });
   const [failedRows, setFailedRows] = useState<{ row: Record<string, any>; reason: string }[]>([]);
   // Duplicate detection state
@@ -110,7 +108,6 @@ const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMa
     setMappings({});
     setStaticValues({});
     setUseStatic({});
-    setRequiredFields({});
     setResults({ success: 0, failed: 0, updated: 0 });
     setFailedRows([]);
     setSelectedTagIds(new Set());
@@ -148,10 +145,6 @@ const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMa
         if (match) autoMap[fm.dbColumn] = match;
       });
       setMappings(autoMap);
-      // Initialize required checkboxes from fieldMappings defaults
-      const initRequired: Record<string, boolean> = {};
-      fieldMappings.forEach((fm) => { initRequired[fm.dbColumn] = !!fm.required; });
-      setRequiredFields(initRequired);
       setStep("map");
     };
     reader.readAsText(file);
@@ -179,7 +172,7 @@ const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMa
   };
 
   const handleImport = async () => {
-    const requiredFieldsList = fieldMappings.filter((f) => requiredFields[f.dbColumn]);
+    const requiredFieldsList = fieldMappings.filter((f) => f.required);
     for (const rf of requiredFieldsList) {
       if (!mappings[rf.dbColumn] && !useStatic[rf.dbColumn]) {
         toast.error(`"${rf.label}" is marked as required — please map it to a column or type a value`);
@@ -387,18 +380,9 @@ const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMa
               {fieldMappings.map((fm) => (
                 <div key={fm.dbColumn} className="space-y-1.5">
                   <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <Checkbox
-                        id={`req-${fm.dbColumn}`}
-                        checked={!!requiredFields[fm.dbColumn]}
-                        onCheckedChange={(checked) =>
-                          setRequiredFields((prev) => ({ ...prev, [fm.dbColumn]: !!checked }))
-                        }
-                      />
-                      <label htmlFor={`req-${fm.dbColumn}`} className="text-sm font-sans text-foreground cursor-pointer">
-                        {fm.label}{requiredFields[fm.dbColumn] && <span className="text-destructive ml-0.5">*</span>}
-                      </label>
-                    </div>
+                    <span className="text-sm font-sans text-foreground">
+                       {fm.label}{fm.required && <span className="text-destructive ml-0.5">*</span>}
+                     </span>
                     <button
                       type="button"
                       onClick={() => setUseStatic({ ...useStatic, [fm.dbColumn]: !useStatic[fm.dbColumn] })}
