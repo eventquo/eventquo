@@ -1071,10 +1071,14 @@ export type Database = {
       }
       forms: {
         Row: {
+          background_color: string | null
+          border_radius: number | null
           brand_color: string | null
+          button_style: string | null
           created_at: string
           description: string | null
           fields: Json
+          font_family: string | null
           form_type: string
           id: string
           is_active: boolean
@@ -1085,10 +1089,14 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          background_color?: string | null
+          border_radius?: number | null
           brand_color?: string | null
+          button_style?: string | null
           created_at?: string
           description?: string | null
           fields?: Json
+          font_family?: string | null
           form_type?: string
           id?: string
           is_active?: boolean
@@ -1099,10 +1107,14 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          background_color?: string | null
+          border_radius?: number | null
           brand_color?: string | null
+          button_style?: string | null
           created_at?: string
           description?: string | null
           fields?: Json
+          font_family?: string | null
           form_type?: string
           id?: string
           is_active?: boolean

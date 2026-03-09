@@ -47,27 +47,49 @@ const PublicForm = () => {
   const headerImage = org?.header_image_url || "";
   const logoUrl = org?.logo_url || "";
   const orgName = org?.name || "";
+  const fontFamily = form.font_family || "-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+  const bgColor = form.background_color || "#f0ebe4";
+  const radius = form.border_radius ?? 12;
+  const buttonStyle = form.button_style || "filled";
+
+  const buttonBaseStyle: React.CSSProperties = {
+    width: "100%", padding: 12, fontSize: 14, fontWeight: 600,
+    cursor: submitting ? "not-allowed" : "pointer",
+    opacity: submitting ? 0.7 : 1, transition: "opacity 0.2s", marginTop: 16,
+    fontFamily,
+  };
+
+  const buttonStyles: Record<string, React.CSSProperties> = {
+    filled: { ...buttonBaseStyle, background: brandColor, color: "#fff", border: "none", borderRadius: radius / 1.5 },
+    outline: { ...buttonBaseStyle, background: "transparent", color: brandColor, border: `2px solid ${brandColor}`, borderRadius: radius / 1.5 },
+    rounded: { ...buttonBaseStyle, background: brandColor, color: "#fff", border: "none", borderRadius: 999 },
+  };
 
   return (
     <>
       <Helmet><title>{form.name}{orgName ? ` — ${orgName}` : ""}</title></Helmet>
-      <div style={{ minHeight: "100vh", display: "flex", alignItems: "flex-start", justifyContent: "center", padding: "40px 16px", background: "#f0ebe4", fontFamily: "-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" }}>
-        <div style={{ maxWidth: 640, width: "100%", borderRadius: 12, overflow: "hidden", boxShadow: "0 4px 24px rgba(0,0,0,0.08)" }}>
+      {fontFamily !== "-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" && (
+        <Helmet>
+          <link rel="stylesheet" href={`https://fonts.googleapis.com/css2?family=${encodeURIComponent(fontFamily)}:wght@300;400;500;600;700&display=swap`} />
+        </Helmet>
+      )}
+      <div style={{ minHeight: "100vh", display: "flex", alignItems: "flex-start", justifyContent: "center", padding: "40px 16px", background: bgColor, fontFamily }}>
+        <div style={{ maxWidth: 640, width: "100%", borderRadius: radius, overflow: "hidden", boxShadow: "0 4px 24px rgba(0,0,0,0.08)" }}>
           {headerImage ? (
-            <div style={{ width: "100%", height: 200, background: `url('${headerImage}') center/cover no-repeat`, borderRadius: "12px 12px 0 0" }} />
+            <div style={{ width: "100%", height: 200, background: `url('${headerImage}') center/cover no-repeat`, borderRadius: `${radius}px ${radius}px 0 0` }} />
           ) : (
-            <div style={{ width: "100%", height: 12, background: brandColor, borderRadius: "12px 12px 0 0" }} />
+            <div style={{ width: "100%", height: 12, background: brandColor, borderRadius: `${radius}px ${radius}px 0 0` }} />
           )}
-          <div style={{ background: "#fff", padding: "32px 36px 36px" }}>
+          <div style={{ background: "#fff", padding: "32px 36px 36px", fontFamily }}>
             {logoUrl && <div style={{ marginBottom: 16 }}><img src={logoUrl} alt={orgName} style={{ maxHeight: 48, maxWidth: 200, objectFit: "contain" }} /></div>}
             {!submitted ? (
               <>
-                <h1 style={{ fontSize: 24, fontWeight: 700, color: "#1a2238", marginBottom: 6 }}>{form.name}</h1>
-                {form.description && <p style={{ fontSize: 15, color: "#555", marginBottom: 24, lineHeight: 1.5 }}>{form.description}</p>}
+                <h1 style={{ fontSize: 24, fontWeight: 700, color: "#1a2238", marginBottom: 6, fontFamily }}>{form.name}</h1>
+                {form.description && <p style={{ fontSize: 15, color: "#555", marginBottom: 24, lineHeight: 1.5, fontFamily }}>{form.description}</p>}
                 {!form.description && <div style={{ marginBottom: 20 }} />}
                 <form onSubmit={handleSubmit}>
                   <FormRenderer rawFields={form.fields} values={values} onChange={setValues} brandColor={brandColor} />
-                  <button type="submit" disabled={submitting} style={{ width: "100%", padding: 12, background: brandColor, color: "#fff", border: "none", borderRadius: 8, fontSize: 14, fontWeight: 600, cursor: submitting ? "not-allowed" : "pointer", opacity: submitting ? 0.7 : 1, transition: "opacity 0.2s", marginTop: 16 }}>
+                  <button type="submit" disabled={submitting} style={buttonStyles[buttonStyle] || buttonStyles.filled}>
                     {submitting ? "Submitting…" : form.submit_button_text}
                   </button>
                 </form>
@@ -75,8 +97,8 @@ const PublicForm = () => {
             ) : (
               <div style={{ textAlign: "center", padding: "48px 24px" }}>
                 <div style={{ width: 56, height: 56, borderRadius: "50%", background: brandColor, color: "#fff", display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: 28, marginBottom: 16 }}>✓</div>
-                <h2 style={{ fontSize: 20, color: "#333", marginBottom: 8 }}>Submitted!</h2>
-                <p style={{ color: "#666", fontSize: 14, lineHeight: 1.5 }}>{form.success_message}</p>
+                <h2 style={{ fontSize: 20, color: "#333", marginBottom: 8, fontFamily }}>Submitted!</h2>
+                <p style={{ color: "#666", fontSize: 14, lineHeight: 1.5, fontFamily }}>{form.success_message}</p>
               </div>
             )}
           </div>
