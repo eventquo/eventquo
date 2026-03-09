@@ -54,6 +54,9 @@ const AdminFormDetail = () => {
   const [submissionCount, setSubmissionCount] = useState(0);
   const [submissions, setSubmissions] = useState<any[]>([]);
   const [expandedSubmission, setExpandedSubmission] = useState<string | null>(null);
+  const [selectedSubs, setSelectedSubs] = useState<Set<string>>(new Set());
+  const [deletingSub, setDeletingSub] = useState<string | null>(null);
+  const [bulkDeleting, setBulkDeleting] = useState(false);
 
   const fetchForm = async () => {
     const [{ data }, { data: subs }] = await Promise.all([
