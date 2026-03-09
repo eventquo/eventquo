@@ -93,7 +93,7 @@ const STATIC_FILTER_FIELDS: FilterFieldConfig[] = [
 
 const AdminClients = () => {
   const { user } = useAuth();
-  const { canAddContact, contactCount, contactLimit, isUnlimited } = usePlanLimits();
+  const { contactCount, contactLimit, isOverContactLimit } = usePlanLimits();
   const [clients, setClients] = useState<Client[]>([]);
   const [search, setSearch] = useState("");
   const [showAdd, setShowAdd] = useState(false);
