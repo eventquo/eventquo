@@ -1,4 +1,5 @@
 import { useEffect, useState, useMemo } from "react";
+import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import { format } from "date-fns";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -176,16 +177,14 @@ const AdminTrips = () => {
 
   return (
     <div>
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
-        <h1 className="text-2xl font-serif font-medium text-foreground">All Events</h1>
-        <div className="flex gap-2">
+      <AdminPageHeader title="All Events">
           <Button onClick={() => handleBlockDate(new Date())} size="sm" variant="outline" className="gap-2">
             <Ban className="w-4 h-4" /> Block Dates
           </Button>
           <Button onClick={() => setShowFilters(true)} size="sm" variant="outline" className="gap-2 relative">
             <Filter className="w-4 h-4" /> Filters
             {activeFilterCount > 0 && (
-              <span className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-accent text-accent-foreground text-[10px] font-bold flex items-center justify-center">
+              <span className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-primary text-primary-foreground text-[10px] font-bold flex items-center justify-center">
                 {activeFilterCount}
               </span>
             )}
@@ -193,8 +192,7 @@ const AdminTrips = () => {
           <Button onClick={() => setShowAddDialog(true)} size="sm" disabled={!canAddEvent}>
             <Plus className="w-4 h-4 mr-1.5" /> {!canAddEvent ? `Limit Reached (${eventCount}/${eventLimit})` : "New Event"}
           </Button>
-        </div>
-      </div>
+      </AdminPageHeader>
 
       {/* Event Type Filter + Search */}
       <div className="flex flex-col sm:flex-row gap-3 mb-4">

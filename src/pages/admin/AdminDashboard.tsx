@@ -1,25 +1,17 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
-import { Users, CalendarCheck, Building2, CreditCard, ArrowRight, Calendar, TrendingUp, Clock, DollarSign } from "lucide-react";
+import { Users, CalendarCheck, Building2, CreditCard, ArrowRight, Calendar, TrendingUp, Clock, DollarSign, Settings2 } from "lucide-react";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
 import UsageLimits from "@/components/admin/UsageLimits";
 import OnboardingChecklist from "@/components/admin/OnboardingChecklist";
 import SystemMemoBanner from "@/components/admin/SystemMemoBanner";
-import { useCardPreferences } from "@/hooks/useCardPreferences";
-import CardVisibilityToggle from "@/components/admin/CardVisibilityToggle";
 import TodosWidget from "@/components/admin/TodosWidget";
-
-const DASHBOARD_CARDS = [
-  { key: "stat_cards", label: "Stat Cards" },
-  { key: "usage_limits", label: "Usage Limits" },
-  { key: "monthly_earnings", label: "Monthly Earnings" },
-  { key: "contact_pipeline", label: "Contact Pipeline" },
-  { key: "upcoming_events", label: "Upcoming Events" },
-  { key: "recent_contacts", label: "Recent Contacts" },
-  { key: "quick_links", label: "Quick Links" },
-  { key: "tasks", label: "Tasks" },
-];
+import AdminPageHeader from "@/components/admin/AdminPageHeader";
+import CustomWidgetCard from "@/components/admin/CustomWidgetCard";
+import DashboardCustomizeDialog from "@/components/admin/DashboardCustomizeDialog";
+import { useDashboardLayout } from "@/hooks/useDashboardLayout";
+import { Button } from "@/components/ui/button";
 
 interface MonthlyEarning { month: string; amount: number; }
 
@@ -41,6 +33,12 @@ interface Stats {
 const AdminDashboard = () => {
   const [stats, setStats] = useState<Stats | null>(null);
   const [loading, setLoading] = useState(true);
+  const [showCustomize, setShowCustomize] = useState(false);
+
+  const {
+    layout, loaded, moveCard, setColSpan, toggleVisibility,
+    addCustomWidget, removeCard, resetLayout,
+  } = useDashboardLayout();
 
   useEffect(() => {
     const fetchStats = async () => {
@@ -83,14 +81,14 @@ const AdminDashboard = () => {
         booked: clientList.filter(c => c.client_type === "booked").length,
         current: clientList.filter(c => c.client_type === "current").length,
         totalEvents: tripList.length,
-        activeEvents: tripList.filter(t => ["draft", "published", "editing"].includes(t.status)).length,
+        activeEvents: tripList.filter(t => ["draft", "published", "editing", "inquiry", "booking", "booked"].includes(t.status)).length,
         totalVendors: (vendors || []).length,
         pendingPayments: paymentList.filter(p => p.status === "pending").length,
         totalRevenue,
         monthlyEarnings,
         recentClients: clientList.slice(0, 5),
         upcomingEvents: tripList
-          .filter(t => t.start_date && new Date(t.start_date) >= new Date() && ["draft", "published", "editing"].includes(t.status))
+          .filter(t => t.start_date && new Date(t.start_date) >= new Date())
           .slice(0, 5),
       });
       setLoading(false);
@@ -98,13 +96,11 @@ const AdminDashboard = () => {
     fetchStats();
   }, []);
 
-  const { hiddenCards, toggleCard, isVisible } = useCardPreferences("dashboard", DASHBOARD_CARDS);
-
   if (loading) return <p className="text-muted-foreground">Loading…</p>;
   if (!stats) return null;
 
   const statCards = [
-    { label: "Total Revenue", value: `$${stats.totalRevenue.toLocaleString()}`, icon: DollarSign, to: "/admin/payments", color: "bg-accent" },
+    { label: "Total Revenue", value: `$${stats.totalRevenue.toLocaleString()}`, icon: DollarSign, to: "/admin/payments", color: "bg-primary" },
     { label: "Total Contacts", value: stats.totalClients, icon: Users, to: "/admin/clients", color: "bg-primary" },
     { label: "Active Events", value: stats.activeEvents, icon: CalendarCheck, to: "/admin/events", color: "bg-primary" },
     { label: "Pending Payments", value: stats.pendingPayments, icon: CreditCard, to: "/admin/payments", color: "bg-destructive" },
@@ -117,157 +113,204 @@ const AdminDashboard = () => {
     { label: "Payments", description: "Track payments", icon: CreditCard, to: "/admin/payments" },
   ];
 
-  return (
-    <div>
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
-        <h1 className="text-2xl font-serif font-medium text-foreground">Welcome Back</h1>
-        <CardVisibilityToggle cards={DASHBOARD_CARDS} hiddenCards={hiddenCards} onToggle={toggleCard} />
-      </div>
+  // Map card keys to render functions
+  const renderCard = (key: string, colSpan: number, widget?: any) => {
+    // Custom widgets
+    if (key.startsWith("custom_") && widget) {
+      return <CustomWidgetCard widget={widget} />;
+    }
 
-      <SystemMemoBanner />
-      <OnboardingChecklist />
-
-      {isVisible("stat_cards") && (
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-        {statCards.map((s) => (
-          <Link key={s.label} to={s.to} className="bg-background border border-border rounded-sm p-5 hover:shadow-md transition-shadow group">
-            <div className="flex items-center justify-between mb-3">
-              <div className={`w-10 h-10 rounded-sm ${s.color} flex items-center justify-center`}>
-                <s.icon className="w-5 h-5 text-primary-foreground" />
-              </div>
-              <ArrowRight className="w-4 h-4 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
-            </div>
-            <p className="text-2xl font-serif font-semibold text-foreground">{s.value}</p>
-            <p className="text-xs font-sans tracking-widest uppercase text-muted-foreground mt-1">{s.label}</p>
-          </Link>
-        ))}
-      </div>
-      )}
-
-      {isVisible("usage_limits") && (
-      <div className="mb-8">
-        <UsageLimits contactCount={stats.totalClients + stats.totalVendors} eventCount={stats.activeEvents} />
-      </div>
-      )}
-
-      {isVisible("monthly_earnings") && (
-      <div className="bg-background border border-border rounded-sm p-5 mb-8">
-        <h3 className="text-xs font-sans font-semibold tracking-widest uppercase text-muted-foreground mb-4 flex items-center gap-2">
-          <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-accent/10"><DollarSign className="w-4 h-4 text-accent" /></span> Monthly Earnings
-        </h3>
-        <div className="h-48">
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={stats.monthlyEarnings}>
-              <XAxis dataKey="month" tick={{ fontSize: 12 }} tickLine={false} axisLine={false} />
-              <YAxis tick={{ fontSize: 12 }} tickLine={false} axisLine={false} tickFormatter={(v) => `$${v}`} />
-              <Tooltip formatter={(value: number) => [`$${value.toLocaleString()}`, "Revenue"]} />
-              <Bar dataKey="amount" fill="hsl(var(--accent))" radius={[4, 4, 0, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
-      </div>
-      )}
-
-      {isVisible("tasks") && (
-        <div className="mb-8">
-          <TodosWidget />
-        </div>
-      )}
-
-      <div className="grid lg:grid-cols-3 gap-4 mb-8">
-        {isVisible("contact_pipeline") && (
-        <div className="bg-background border border-border rounded-sm p-5">
-          <h3 className="text-xs font-sans font-semibold tracking-widest uppercase text-muted-foreground mb-3 flex items-center gap-2">
-            <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-accent/10"><TrendingUp className="w-4 h-4 text-accent" /></span> Contact Pipeline
-          </h3>
-          <div className="space-y-2">
-            {[
-              { label: "Leads", count: stats.leads, color: "bg-accent" },
-              { label: "Booked", count: stats.booked, color: "bg-primary" },
-              { label: "Current", count: stats.current, color: "bg-muted-foreground" },
-            ].map((seg) => (
-              <div key={seg.label} className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <div className={`w-2.5 h-2.5 rounded-full ${seg.color}`} />
-                  <span className="text-sm font-sans text-foreground">{seg.label}</span>
+    switch (key) {
+      case "stat_cards":
+        return (
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            {statCards.map((s) => (
+              <Link key={s.label} to={s.to} className="rounded-xl border bg-card p-5 hover:shadow-md transition-shadow group">
+                <div className="flex items-center justify-between mb-3">
+                  <div className={`w-10 h-10 rounded-xl ${s.color} flex items-center justify-center`}>
+                    <s.icon className="w-5 h-5 text-primary-foreground" />
+                  </div>
+                  <ArrowRight className="w-4 h-4 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
                 </div>
-                <span className="text-sm font-semibold text-foreground">{seg.count}</span>
-              </div>
+                <p className="text-2xl font-semibold text-foreground">{s.value}</p>
+                <p className="text-xs tracking-widest uppercase text-muted-foreground mt-1">{s.label}</p>
+              </Link>
             ))}
           </div>
-        </div>
-        )}
+        );
 
-        {isVisible("upcoming_events") && (
-        <div className="bg-background border border-border rounded-sm p-5 lg:col-span-2">
-          <h3 className="text-xs font-sans font-semibold tracking-widest uppercase text-muted-foreground mb-3 flex items-center gap-2">
-            <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-accent/10"><Calendar className="w-4 h-4 text-accent" /></span> Upcoming Events
-          </h3>
-          {stats.upcomingEvents.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No upcoming events.</p>
-          ) : (
+      case "usage_limits":
+        return <UsageLimits contactCount={stats.totalClients + stats.totalVendors} eventCount={stats.activeEvents} />;
+
+      case "monthly_earnings":
+        return (
+          <div className="rounded-xl border bg-card p-5">
+            <h3 className="text-xs font-semibold tracking-widest uppercase text-muted-foreground mb-4 flex items-center gap-2">
+              <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-primary/10"><DollarSign className="w-4 h-4 text-primary" /></span> Monthly Earnings
+            </h3>
+            <div className="h-48">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={stats.monthlyEarnings}>
+                  <XAxis dataKey="month" tick={{ fontSize: 12 }} tickLine={false} axisLine={false} />
+                  <YAxis tick={{ fontSize: 12 }} tickLine={false} axisLine={false} tickFormatter={(v) => `$${v}`} />
+                  <Tooltip formatter={(value: number) => [`$${value.toLocaleString()}`, "Revenue"]} />
+                  <Bar dataKey="amount" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+        );
+
+      case "tasks":
+        return <TodosWidget />;
+
+      case "contact_pipeline":
+        return (
+          <div className="rounded-xl border bg-card p-5">
+            <h3 className="text-xs font-semibold tracking-widest uppercase text-muted-foreground mb-3 flex items-center gap-2">
+              <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-primary/10"><TrendingUp className="w-4 h-4 text-primary" /></span> Contact Pipeline
+            </h3>
             <div className="space-y-2">
-              {stats.upcomingEvents.map((t) => (
-                <Link key={t.id} to={`/admin/events/${t.id}`} className="flex items-center justify-between p-3 rounded-sm hover:bg-muted/50 transition-colors group">
+              {[
+                { label: "Leads", count: stats.leads, color: "bg-primary" },
+                { label: "Booked", count: stats.booked, color: "bg-primary/60" },
+                { label: "Current", count: stats.current, color: "bg-muted-foreground" },
+              ].map((seg) => (
+                <div key={seg.label} className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <div className={`w-2.5 h-2.5 rounded-full ${seg.color}`} />
+                    <span className="text-sm text-foreground">{seg.label}</span>
+                  </div>
+                  <span className="text-sm font-semibold text-foreground">{seg.count}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        );
+
+      case "upcoming_events":
+        return (
+          <div className="rounded-xl border bg-card p-5">
+            <h3 className="text-xs font-semibold tracking-widest uppercase text-muted-foreground mb-3 flex items-center gap-2">
+              <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-primary/10"><Calendar className="w-4 h-4 text-primary" /></span> Upcoming Events
+            </h3>
+            {stats.upcomingEvents.length === 0 ? (
+              <p className="text-sm text-muted-foreground">No upcoming events.</p>
+            ) : (
+              <div className="space-y-2">
+                {stats.upcomingEvents.map((t) => (
+                  <Link key={t.id} to={`/admin/events/${t.id}`} className="flex items-center justify-between p-3 rounded-lg hover:bg-muted/50 transition-colors group">
+                    <div>
+                      <p className="text-sm font-medium text-foreground group-hover:text-primary transition-colors">{t.name}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {t.destination || "TBD"} • {t.start_date ? new Date(t.start_date + "T00:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "No date"}
+                      </p>
+                    </div>
+                    <span className="text-[10px] font-bold tracking-widest uppercase px-2 py-0.5 rounded-full bg-muted text-muted-foreground">
+                      {t.status.replace("_", " ")}
+                    </span>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </div>
+        );
+
+      case "recent_contacts":
+        return (
+          <div className="rounded-xl border bg-card p-5">
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="text-xs font-semibold tracking-widest uppercase text-muted-foreground flex items-center gap-2">
+                <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-primary/10"><Clock className="w-4 h-4 text-primary" /></span> Recent Contacts
+              </h3>
+              <Link to="/admin/clients" className="text-xs text-primary hover:underline">View All →</Link>
+            </div>
+            <div className="space-y-2">
+              {stats.recentClients.map((c) => (
+                <Link key={c.id} to={`/admin/clients/${c.id}`} className="flex items-center justify-between p-3 rounded-lg hover:bg-muted/50 transition-colors group">
                   <div>
-                    <p className="text-sm font-sans font-medium text-foreground group-hover:text-accent transition-colors">{t.name}</p>
+                    <p className="text-sm font-medium text-foreground group-hover:text-primary transition-colors">
+                      {c.first_name} {c.last_name}
+                    </p>
                     <p className="text-xs text-muted-foreground">
-                      {t.destination || "TBD"} • {t.start_date ? new Date(t.start_date + "T00:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "No date"}
+                      {new Date(c.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
                     </p>
                   </div>
-                  <span className="text-[10px] font-sans font-bold tracking-widest uppercase px-2 py-0.5 rounded-full bg-muted text-muted-foreground">
-                    {t.status.replace("_", " ")}
+                  <span className="text-[10px] font-bold tracking-widest uppercase px-2 py-0.5 rounded-full bg-muted text-muted-foreground">
+                    {c.client_type}
                   </span>
                 </Link>
               ))}
             </div>
-          )}
-        </div>
-        )}
+          </div>
+        );
+
+      case "quick_links":
+        return (
+          <div>
+            <h3 className="text-xs font-semibold tracking-widest uppercase text-muted-foreground mb-3">Quick Links</h3>
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+              {quickLinks.map((link) => (
+                <Link key={link.to} to={link.to} className="rounded-xl border bg-card p-4 hover:border-primary hover:shadow-sm transition-all group">
+                  <link.icon className="w-5 h-5 text-muted-foreground group-hover:text-primary transition-colors mb-2" />
+                  <p className="text-sm font-medium text-foreground">{link.label}</p>
+                  <p className="text-xs text-muted-foreground">{link.description}</p>
+                </Link>
+              ))}
+            </div>
+          </div>
+        );
+
+      default:
+        return null;
+    }
+  };
+
+  // Convert colSpan to Tailwind grid classes
+  const colSpanClass = (span: number) => {
+    switch (span) {
+      case 1: return "col-span-1";
+      case 2: return "col-span-2";
+      case 3: return "col-span-3";
+      case 4: return "col-span-4";
+      default: return "col-span-4";
+    }
+  };
+
+  return (
+    <div>
+      <AdminPageHeader title="Welcome Back">
+        <Button variant="outline" size="sm" onClick={() => setShowCustomize(true)} className="gap-2">
+          <Settings2 className="w-4 h-4" /> Customize
+        </Button>
+      </AdminPageHeader>
+
+      <SystemMemoBanner />
+      <OnboardingChecklist />
+
+      <div className="grid grid-cols-4 gap-4">
+        {layout.filter(c => c.visible).map((card) => {
+          const content = renderCard(card.key, card.colSpan, card.widget);
+          if (!content) return null;
+          return (
+            <div key={card.key} className={colSpanClass(card.colSpan)}>
+              {content}
+            </div>
+          );
+        })}
       </div>
 
-      {isVisible("recent_contacts") && (
-      <div className="bg-background border border-border rounded-sm p-5 mb-8">
-        <div className="flex items-center justify-between mb-3">
-          <h3 className="text-xs font-sans font-semibold tracking-widest uppercase text-muted-foreground flex items-center gap-2">
-            <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-accent/10"><Clock className="w-4 h-4 text-accent" /></span> Recent Contacts
-          </h3>
-          <Link to="/admin/clients" className="text-xs text-accent hover:underline">View All →</Link>
-        </div>
-        <div className="space-y-2">
-          {stats.recentClients.map((c) => (
-            <Link key={c.id} to={`/admin/clients/${c.id}`} className="flex items-center justify-between p-3 rounded-sm hover:bg-muted/50 transition-colors group">
-              <div>
-                <p className="text-sm font-sans font-medium text-foreground group-hover:text-accent transition-colors">
-                  {c.first_name} {c.last_name}
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  {new Date(c.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
-                </p>
-              </div>
-              <span className="text-[10px] font-sans font-bold tracking-widest uppercase px-2 py-0.5 rounded-full bg-muted text-muted-foreground">
-                {c.client_type}
-              </span>
-            </Link>
-          ))}
-        </div>
-      </div>
-      )}
-
-      {isVisible("quick_links") && (
-      <>
-      <h3 className="text-xs font-sans font-semibold tracking-widest uppercase text-muted-foreground mb-3">Quick Links</h3>
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        {quickLinks.map((link) => (
-          <Link key={link.to} to={link.to} className="bg-background border border-border rounded-sm p-4 hover:border-accent hover:shadow-sm transition-all group">
-            <link.icon className="w-5 h-5 text-muted-foreground group-hover:text-accent transition-colors mb-2" />
-            <p className="text-sm font-sans font-medium text-foreground">{link.label}</p>
-            <p className="text-xs text-muted-foreground">{link.description}</p>
-          </Link>
-        ))}
-      </div>
-      </>
-      )}
+      <DashboardCustomizeDialog
+        open={showCustomize}
+        onOpenChange={setShowCustomize}
+        layout={layout}
+        onMoveCard={moveCard}
+        onSetColSpan={setColSpan}
+        onToggleVisibility={toggleVisibility}
+        onAddCustomWidget={addCustomWidget}
+        onRemoveCard={removeCard}
+        onResetLayout={resetLayout}
+      />
     </div>
   );
 };

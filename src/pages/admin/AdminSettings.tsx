@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import { useSearchParams } from "react-router-dom";
 import PaymentTermsSettings from "@/components/admin/PaymentTermsSettings";
 import { UserCog, Key, FileText, Percent, Building2, Users, ScrollText, ChevronLeft, Tag, CreditCard, Layers, Mail, Receipt } from "lucide-react";
@@ -118,8 +119,7 @@ const AdminSettings = () => {
 
   return (
     <div>
-      <h1 className="text-2xl font-serif font-bold text-foreground mb-1">Settings</h1>
-      <p className="text-sm text-muted-foreground mb-6">Manage your account, billing, and integrations.</p>
+      <AdminPageHeader title="Settings" subtitle="Manage your account, billing, and integrations." />
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {renderGroup("Account", accountSections)}

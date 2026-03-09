@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import UpgradeGate from "@/components/admin/UpgradeGate";
 import { supabase } from "@/integrations/supabase/client";
 import { Link } from "react-router-dom";
@@ -343,12 +344,11 @@ const AdminPayments = () => {
   return (
     <UpgradeGate minTier="package_two" featureName="Payments & Invoicing">
     <div>
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
-        <h1 className="text-2xl font-serif font-medium text-foreground">Payments</h1>
+      <AdminPageHeader title="Payments">
         <Button size="sm" onClick={() => { resetInvoiceForm(); setEditingPaymentId(null); setShowInvoiceDialog(true); }} className="gap-2">
           <Plus className="w-4 h-4" /> Create Invoice
         </Button>
-      </div>
+      </AdminPageHeader>
 
       {payments.length === 0 ? (
         <p className="text-muted-foreground text-sm">No payments recorded yet.</p>

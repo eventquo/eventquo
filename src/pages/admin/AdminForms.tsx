@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -101,11 +102,7 @@ const AdminForms = () => {
 
   return (
     <div className="w-full">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
-        <div>
-          <h1 className="text-2xl font-serif font-bold text-foreground">Forms</h1>
-          <p className="text-sm text-muted-foreground">Create external lead capture forms or internal event forms.</p>
-        </div>
+      <AdminPageHeader title="Forms" subtitle="Create external lead capture forms or internal event forms.">
         <div className="relative">
           <Button onClick={() => setCreateType(createType ? null : "external")} disabled={creating} className="gap-2">
             {creating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
@@ -133,7 +130,7 @@ const AdminForms = () => {
             </>
           )}
         </div>
-      </div>
+      </AdminPageHeader>
 
       {/* Stats row */}
       <div className="grid grid-cols-3 gap-4 mb-6">

@@ -1,4 +1,5 @@
 import { useEffect, useState, useMemo, useRef, useCallback } from "react";
+import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { formatPhone } from "@/lib/utils";
@@ -562,9 +563,7 @@ const AdminClients = () => {
 
   return (
     <div>
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
-        <h1 className="text-2xl font-serif font-medium text-foreground">Contacts</h1>
-        <div className="flex gap-2 flex-wrap">
+      <AdminPageHeader title="Contacts">
           <Button 
             onClick={() => setShowFilters(true)} 
             size="sm" 
@@ -595,8 +594,7 @@ const AdminClients = () => {
           >
             <Plus className="w-4 h-4" /> {!canAddContact ? `Limit (${contactCount}/${contactLimit})` : "Add Contact"}
           </Button>
-        </div>
-      </div>
+      </AdminPageHeader>
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
         {[
