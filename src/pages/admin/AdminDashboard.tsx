@@ -97,7 +97,7 @@ const AdminDashboard = () => {
       setLoading(false);
     };
     fetchStats();
-  }, []);
+  }, [orgId, orgLoading]);
 
   if (loading) return <p className="text-muted-foreground">Loading…</p>;
   if (!stats) return null;
