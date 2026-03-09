@@ -40,6 +40,7 @@ const AddClientDialog = ({ open, onOpenChange, onCreated }: Props) => {
       phone: form.phone.trim() || null,
       client_type: form.client_type as any,
       source: form.source.trim() || null,
+      org_id: orgId,
     } as any) as any);
     
     if (orgId) {
