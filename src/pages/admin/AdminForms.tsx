@@ -134,18 +134,28 @@ const AdminForms = () => {
 
       {/* Stats row */}
       <div className="grid grid-cols-3 gap-4 mb-6">
-        <button onClick={() => setFilterType("all")} className={`rounded-xl border p-4 text-left transition-all ${filterType === "all" ? "border-accent bg-accent/5" : "border-border bg-card hover:border-accent/30"}`}>
-          <p className="text-2xl font-serif font-bold text-foreground">{forms.length}</p>
-          <p className="text-xs text-muted-foreground">Total Forms</p>
-        </button>
-        <button onClick={() => setFilterType("external")} className={`rounded-xl border p-4 text-left transition-all ${filterType === "external" ? "border-accent bg-accent/5" : "border-border bg-card hover:border-accent/30"}`}>
-          <p className="text-2xl font-serif font-bold text-foreground">{externalCount}</p>
-          <p className="text-xs text-muted-foreground">External</p>
-        </button>
-        <button onClick={() => setFilterType("internal")} className={`rounded-xl border p-4 text-left transition-all ${filterType === "internal" ? "border-accent bg-accent/5" : "border-border bg-card hover:border-accent/30"}`}>
-          <p className="text-2xl font-serif font-bold text-foreground">{internalCount}</p>
-          <p className="text-xs text-muted-foreground">Internal</p>
-        </button>
+        {[
+          { label: "Total Forms", value: forms.length, filterVal: "all", icon: FileText },
+          { label: "External", value: externalCount, filterVal: "external", icon: FileText },
+          { label: "Internal", value: internalCount, filterVal: "internal", icon: FileText },
+        ].map((stat) => (
+          <button
+            key={stat.filterVal}
+            onClick={() => setFilterType(stat.filterVal)}
+            className={cn(
+              "rounded-xl border bg-card p-5 text-left transition-all hover:shadow-md",
+              filterType === stat.filterVal && "border-primary/40 bg-primary/5"
+            )}
+          >
+            <div className="flex items-center justify-between mb-3">
+              <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center">
+                <stat.icon className="w-5 h-5 text-primary-foreground" />
+              </div>
+            </div>
+            <p className="text-2xl font-semibold text-foreground">{stat.value}</p>
+            <p className="text-xs tracking-widest uppercase text-muted-foreground mt-1">{stat.label}</p>
+          </button>
+        ))}
       </div>
 
       {/* Search */}

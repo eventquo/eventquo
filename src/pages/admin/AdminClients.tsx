@@ -598,10 +598,10 @@ const AdminClients = () => {
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
         {[
-          { label: "Total Contacts", value: clients.length, icon: Users, gradient: "from-blue-500 to-blue-600", filterKey: null, filterVal: null },
-          { label: "Leads", value: clients.filter(c => c.client_type === "lead").length, icon: Sparkles, gradient: "from-violet-500 to-purple-600", filterKey: "client_type", filterVal: "lead" },
-          { label: "Booked", value: clients.filter(c => c.client_type === "booked").length, icon: UserCheck, gradient: "from-emerald-500 to-teal-600", filterKey: "client_type", filterVal: "booked" },
-          { label: "Portal Access", value: clients.filter(c => c.has_portal_access).length, icon: Shield, gradient: "from-orange-500 to-rose-500", filterKey: "has_portal_access", filterVal: "true" },
+          { label: "Total Contacts", value: clients.length, icon: Users, filterKey: null, filterVal: null },
+          { label: "Leads", value: clients.filter(c => c.client_type === "lead").length, icon: Sparkles, filterKey: "client_type", filterVal: "lead" },
+          { label: "Booked", value: clients.filter(c => c.client_type === "booked").length, icon: UserCheck, filterKey: "client_type", filterVal: "booked" },
+          { label: "Portal Access", value: clients.filter(c => c.has_portal_access).length, icon: Shield, filterKey: "has_portal_access", filterVal: "true" },
         ].map((stat) => {
           const isActive = stat.filterKey
             ? filters[stat.filterKey] === stat.filterVal
@@ -622,11 +622,18 @@ const AdminClients = () => {
                   setFilters({});
                 }
               }}
-              className={`rounded-xl bg-gradient-to-br ${stat.gradient} p-4 relative overflow-hidden shadow-lg text-left transition-all hover:scale-[1.02] hover:shadow-xl ${isActive ? "ring-2 ring-white/60 ring-offset-2 ring-offset-background" : ""}`}
+              className={cn(
+                "rounded-xl border bg-card p-5 text-left transition-all hover:shadow-md group",
+                isActive && "border-primary/40 bg-primary/5"
+              )}
             >
-              <stat.icon className="absolute top-3 right-3 w-8 h-8 text-white/20" strokeWidth={1.5} />
-              <p className="text-3xl font-bold text-white">{stat.value}</p>
-              <p className="text-xs text-white/80 font-medium mt-0.5">{stat.label}</p>
+              <div className="flex items-center justify-between mb-3">
+                <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center">
+                  <stat.icon className="w-5 h-5 text-primary-foreground" />
+                </div>
+              </div>
+              <p className="text-2xl font-semibold text-foreground">{stat.value}</p>
+              <p className="text-xs tracking-widest uppercase text-muted-foreground mt-1">{stat.label}</p>
             </button>
           );
         })}
