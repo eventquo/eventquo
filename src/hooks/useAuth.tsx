@@ -234,6 +234,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   }, [role, checkSubscription]);
 
   const signOut = async () => {
+    clearOrgIdCache();
     await supabase.auth.signOut();
   };
 
