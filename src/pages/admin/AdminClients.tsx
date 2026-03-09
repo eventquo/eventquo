@@ -735,7 +735,7 @@ const AdminClients = () => {
               </div>
               <div className="bg-background border border-border rounded-xl overflow-x-auto">
                 <table className="text-sm table-fixed" style={{ minWidth: "100%" }}>
-                  {renderTableHeader()}
+                  {renderTableHeader(groupClients)}
                   <tbody>{groupClients.map(renderRow)}</tbody>
                 </table>
               </div>
