@@ -74,7 +74,6 @@ const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMa
   const [mappings, setMappings] = useState<Record<string, string>>({});
   const [staticValues, setStaticValues] = useState<Record<string, string>>({});
   const [useStatic, setUseStatic] = useState<Record<string, boolean>>({});
-  const [requiredFields, setRequiredFields] = useState<Record<string, boolean>>({});
   const [results, setResults] = useState({ success: 0, failed: 0, updated: 0 });
   const [failedRows, setFailedRows] = useState<{ row: Record<string, any>; reason: string }[]>([]);
   // Duplicate detection state
