@@ -150,7 +150,7 @@ const AdminProfile = () => {
 
   return (
     <div className="max-w-2xl">
-      <AdminPageHeader title="My Profile" />
+      <h2 className="text-xl font-semibold text-foreground mb-6">My Profile</h2>
 
       {/* Avatar Section */}
       <div className="flex items-center gap-6 mb-8 p-6 bg-background border border-border rounded-xl">
