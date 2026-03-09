@@ -470,6 +470,78 @@ const AdminFlowDetail = () => {
           </div>
         )}
       </div>
+      </div>{/* end main content */}
+
+      {/* Right Sidebar — Stats */}
+      <div className="w-64 shrink-0 space-y-3 pt-10 hidden lg:block">
+        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground px-1">Flow Stats</p>
+
+        <div className="rounded-xl border bg-card p-4 space-y-4">
+          <div className="flex items-center justify-between">
+            <span className="text-xs text-muted-foreground">Total Enrolled</span>
+            <span className="text-xl font-bold">{totalEnrolled}</span>
+          </div>
+          <div className="h-px bg-border" />
+          <div className="space-y-3">
+            <div className="flex items-center justify-between text-sm">
+              <span className="text-muted-foreground">Steps</span>
+              <span className="font-medium">{steps.length}</span>
+            </div>
+            <div className="flex items-center justify-between text-sm">
+              <span className="text-muted-foreground">Email steps</span>
+              <span className="font-medium">{emailSteps}</span>
+            </div>
+            <div className="flex items-center justify-between text-sm">
+              <span className="text-muted-foreground">Task steps</span>
+              <span className="font-medium">{todoSteps}</span>
+            </div>
+            <div className="flex items-center justify-between text-sm">
+              <span className="text-muted-foreground">Stop conditions</span>
+              <span className="font-medium">{stopTagIds.length}</span>
+            </div>
+          </div>
+        </div>
+
+        <div className="rounded-xl border bg-card p-4 space-y-2">
+          <p className="text-xs font-medium text-muted-foreground">Status</p>
+          <div className={cn(
+            "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium",
+            flow.status === "live"
+              ? "bg-emerald-500/10 text-emerald-700"
+              : "bg-muted text-muted-foreground"
+          )}>
+            <div className={cn("w-1.5 h-1.5 rounded-full", flow.status === "live" ? "bg-emerald-500" : "bg-muted-foreground")} />
+            {flow.status === "live" ? "Live" : "Draft"}
+          </div>
+          {flow.trigger_event === "tag_added" && triggerTagName && (
+            <div className="pt-1">
+              <p className="text-xs text-muted-foreground mb-1">Triggered by</p>
+              <Badge variant="secondary" className="text-xs gap-1.5">
+                <Tag className="w-3 h-3" />
+                {triggerTagName}
+              </Badge>
+            </div>
+          )}
+        </div>
+
+        {stopTagIds.length > 0 && (
+          <div className="rounded-xl border bg-card p-4 space-y-2">
+            <p className="text-xs font-medium text-muted-foreground">Exits on tags</p>
+            <div className="flex flex-wrap gap-1.5">
+              {stopTagIds.map(id => {
+                const tag = tags.find(t => t.id === id);
+                if (!tag) return null;
+                return (
+                  <Badge key={id} variant="outline" className="text-xs gap-1">
+                    <div className="w-1.5 h-1.5 rounded-full" style={{ background: tag.color }} />
+                    {tag.name}
+                  </Badge>
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </div>
     </div>
   );
 };
