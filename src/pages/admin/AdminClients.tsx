@@ -220,7 +220,7 @@ const AdminClients = () => {
       if (q) {
         const matchesSearch =
           c.first_name.toLowerCase().includes(q) ||
-          c.last_name.toLowerCase().includes(q) ||
+          (c.last_name?.toLowerCase().includes(q) ?? false) ||
           (c.email?.toLowerCase().includes(q) ?? false) ||
           (c.phone?.includes(q) ?? false) ||
           (c.company_name?.toLowerCase().includes(q) ?? false) ||
