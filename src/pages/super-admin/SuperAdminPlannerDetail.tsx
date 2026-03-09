@@ -3,7 +3,7 @@ import { useParams, Link, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import {
   Building2, Users, CalendarCheck, CreditCard, LogIn, Loader2, Save, RotateCcw,
-  Mail, Phone, MessageSquare, FileText, Plus, Send, Trash2, Pencil, Search, Globe
+  Mail, Phone, MessageSquare, FileText, Plus, Send, Trash2, Pencil, Search, Globe, ListChecks
 } from "lucide-react";
 import { format } from "date-fns";
 import { toast } from "sonner";
@@ -40,6 +40,8 @@ const SuperAdminPlannerDetail = () => {
   const [org, setOrg] = useState<any>(null);
   const [owner, setOwner] = useState<any>(null);
   const [counts, setCounts] = useState({ clients: 0, trips: 0, vendors: 0 });
+  const [orgAddons, setOrgAddons] = useState<Record<string, boolean>>({});
+  const [savingAddon, setSavingAddon] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [impersonating, setImpersonating] = useState(false);
 
@@ -80,12 +82,13 @@ const SuperAdminPlannerDetail = () => {
       setEditActive(orgData.is_active);
       setEditTrialEnd(orgData.trial_ends_at ? orgData.trial_ends_at.split("T")[0] : "");
 
-      const [profileRes, clientsRes, tripsRes, vendorsRes, notesRes] = await Promise.all([
+      const [profileRes, clientsRes, tripsRes, vendorsRes, notesRes, addonsRes] = await Promise.all([
         supabase.from("profiles").select("full_name, email, phone").eq("id", orgData.owner_id).single(),
         supabase.from("clients").select("id", { count: "exact", head: true }).eq("org_id", orgId),
         supabase.from("trips").select("id", { count: "exact", head: true }).eq("org_id", orgId),
         supabase.from("vendors").select("id", { count: "exact", head: true }).eq("org_id", orgId),
         supabase.from("org_notes" as any).select("*").eq("org_id", orgId).order("created_at", { ascending: false }),
+        supabase.from("org_addons" as any).select("addon_key, is_active").eq("org_id", orgId),
       ]);
       setOwner(profileRes.data);
       setCounts({
@@ -94,6 +97,9 @@ const SuperAdminPlannerDetail = () => {
         vendors: vendorsRes.count || 0,
       });
       setNotes((notesRes.data as unknown as OrgNote[]) || []);
+      const addonMap: Record<string, boolean> = {};
+      ((addonsRes.data as any[]) || []).forEach((a: any) => { addonMap[a.addon_key] = a.is_active; });
+      setOrgAddons(addonMap);
     }
     setLoading(false);
   };
@@ -496,7 +502,70 @@ const SuperAdminPlannerDetail = () => {
             </div>
           </div>
 
-          {/* Notes / Communication Log */}
+          {/* Add-ons */}
+          <div className="rounded-xl border border-[hsl(220,15%,20%)] bg-[hsl(220,15%,13%)] p-6 space-y-4">
+            <div className="flex items-center gap-3">
+              <div className="w-8 h-8 rounded-lg bg-purple-500/10 flex items-center justify-center">
+                <ListChecks className="w-4 h-4 text-purple-400" />
+              </div>
+              <div>
+                <p className="text-sm font-medium text-white">Add-ons</p>
+                <p className="text-xs text-[hsl(220,10%,50%)]">Toggle add-on features for this organization</p>
+              </div>
+            </div>
+
+            <div className="space-y-3">
+              {[
+                { key: "event_todos", label: "Event To-Do List", description: "Event-specific tasks assigned to contacts", price: "$5.99/mo" },
+              ].map((addon) => {
+                const isActive = orgAddons[addon.key] ?? false;
+                const isSaving = savingAddon === addon.key;
+                return (
+                  <div key={addon.key} className={`flex items-center justify-between p-4 rounded-lg border transition-colors ${isActive ? "border-purple-500/30 bg-purple-500/5" : "border-[hsl(220,15%,20%)] bg-[hsl(220,15%,10%)]"}`}>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm font-medium text-white">{addon.label}</span>
+                        <span className="text-[10px] text-[hsl(220,10%,50%)]">{addon.price}</span>
+                        {isActive && (
+                          <span className="text-[10px] px-2 py-0.5 rounded-full font-semibold bg-purple-500/20 text-purple-400">Active</span>
+                        )}
+                      </div>
+                      <p className="text-xs text-[hsl(220,10%,50%)] mt-0.5">{addon.description}</p>
+                    </div>
+                    <button
+                      disabled={isSaving}
+                      onClick={async () => {
+                        setSavingAddon(addon.key);
+                        try {
+                          const newState = !isActive;
+                          // Use service role via edge function or direct upsert (super admin has policy)
+                          const { error } = await (supabase.from("org_addons" as any) as any).upsert({
+                            org_id: orgId,
+                            addon_key: addon.key,
+                            is_active: newState,
+                            activated_at: newState ? new Date().toISOString() : null,
+                            cancelled_at: newState ? null : new Date().toISOString(),
+                            updated_at: new Date().toISOString(),
+                          }, { onConflict: "org_id,addon_key" });
+                          if (error) throw error;
+                          setOrgAddons(prev => ({ ...prev, [addon.key]: newState }));
+                          toast.success(newState ? "Add-on enabled" : "Add-on disabled");
+                        } catch (e: any) {
+                          toast.error("Failed to update add-on: " + (e.message || "Unknown error"));
+                        }
+                        setSavingAddon(null);
+                      }}
+                      className={`ml-4 shrink-0 relative w-11 h-6 rounded-full transition-colors ${isActive ? "bg-purple-500" : "bg-[hsl(220,15%,25%)]"} ${isSaving ? "opacity-50" : ""}`}
+                    >
+                      <span className={`block w-4 h-4 rounded-full bg-white transition-transform absolute top-1 ${isActive ? "translate-x-6" : "translate-x-1"}`} />
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+
           <div className="rounded-xl border border-[hsl(220,15%,20%)] bg-[hsl(220,15%,13%)] p-6 space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
