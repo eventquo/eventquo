@@ -1,55 +1,90 @@
 import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
-import { ArrowLeft, Building2, Users, CalendarCheck, CreditCard, LogIn, Loader2, Save, RotateCcw } from "lucide-react";
+import {
+  Building2, Users, CalendarCheck, CreditCard, LogIn, Loader2, Save, RotateCcw,
+  Mail, Phone, MessageSquare, FileText, Plus, Send, Trash2, Pencil, Search, Globe
+} from "lucide-react";
 import { format } from "date-fns";
 import { toast } from "sonner";
 import { PLAN_TIERS } from "@/hooks/useAuth";
+import { useAuth } from "@/hooks/useAuth";
+import AdminPageHeader from "@/components/admin/AdminPageHeader";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Badge } from "@/components/ui/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+
+const COMM_TYPES = [
+  { value: "call", label: "Phone Call", icon: Phone },
+  { value: "email", label: "Email", icon: Mail },
+  { value: "text", label: "Text", icon: MessageSquare },
+  { value: "other", label: "Note", icon: FileText },
+] as const;
+
+interface OrgNote {
+  id: string;
+  content: string;
+  created_at: string;
+  comm_type: string;
+  subject: string | null;
+}
 
 const SuperAdminPlannerDetail = () => {
   const { orgId } = useParams<{ orgId: string }>();
+  const { user } = useAuth();
   const [org, setOrg] = useState<any>(null);
   const [owner, setOwner] = useState<any>(null);
   const [counts, setCounts] = useState({ clients: 0, trips: 0, vendors: 0 });
   const [loading, setLoading] = useState(true);
   const [impersonating, setImpersonating] = useState(false);
+
+  // Subscription editing
   const [editPlan, setEditPlan] = useState("");
   const [editActive, setEditActive] = useState(true);
   const [editTrialEnd, setEditTrialEnd] = useState("");
   const [saving, setSaving] = useState(false);
-  useEffect(() => {
-    if (!orgId) return;
-    const fetchData = async () => {
-      const { data: orgData } = await supabase
-        .from("organizations")
-        .select("*")
-        .eq("id", orgId)
-        .single();
-      setOrg(orgData);
-      if (orgData) {
-        setEditPlan(orgData.plan || "trial");
-        setEditActive(orgData.is_active);
-        setEditTrialEnd(orgData.trial_ends_at ? orgData.trial_ends_at.split("T")[0] : "");
-      }
 
-      if (orgData) {
-        const [profileRes, clientsRes, tripsRes, vendorsRes] = await Promise.all([
-          supabase.from("profiles").select("full_name, email, phone").eq("id", orgData.owner_id).single(),
-          supabase.from("clients").select("id", { count: "exact", head: true }).eq("org_id", orgId),
-          supabase.from("trips").select("id", { count: "exact", head: true }).eq("org_id", orgId),
-          supabase.from("vendors").select("id", { count: "exact", head: true }).eq("org_id", orgId),
-        ]);
-        setOwner(profileRes.data);
-        setCounts({
-          clients: clientsRes.count || 0,
-          trips: tripsRes.count || 0,
-          vendors: vendorsRes.count || 0,
-        });
-      }
-      setLoading(false);
-    };
-    fetchData();
-  }, [orgId]);
+  // Notes
+  const [notes, setNotes] = useState<OrgNote[]>([]);
+  const [showAddNote, setShowAddNote] = useState(false);
+  const [noteForm, setNoteForm] = useState({ content: "", comm_type: "other", subject: "" });
+  const [postingNote, setPostingNote] = useState(false);
+  const [noteSearch, setNoteSearch] = useState("");
+
+  const fetchData = async () => {
+    if (!orgId) return;
+    const { data: orgData } = await supabase
+      .from("organizations")
+      .select("*")
+      .eq("id", orgId)
+      .single();
+    setOrg(orgData);
+    if (orgData) {
+      setEditPlan(orgData.plan || "trial");
+      setEditActive(orgData.is_active);
+      setEditTrialEnd(orgData.trial_ends_at ? orgData.trial_ends_at.split("T")[0] : "");
+
+      const [profileRes, clientsRes, tripsRes, vendorsRes, notesRes] = await Promise.all([
+        supabase.from("profiles").select("full_name, email, phone").eq("id", orgData.owner_id).single(),
+        supabase.from("clients").select("id", { count: "exact", head: true }).eq("org_id", orgId),
+        supabase.from("trips").select("id", { count: "exact", head: true }).eq("org_id", orgId),
+        supabase.from("vendors").select("id", { count: "exact", head: true }).eq("org_id", orgId),
+        supabase.from("org_notes" as any).select("*").eq("org_id", orgId).order("created_at", { ascending: false }),
+      ]);
+      setOwner(profileRes.data);
+      setCounts({
+        clients: clientsRes.count || 0,
+        trips: tripsRes.count || 0,
+        vendors: vendorsRes.count || 0,
+      });
+      setNotes((notesRes.data as OrgNote[]) || []);
+    }
+    setLoading(false);
+  };
+
+  useEffect(() => { fetchData(); }, [orgId]);
 
   const handleSaveSubscription = async () => {
     if (!orgId) return;
@@ -60,13 +95,10 @@ const SuperAdminPlannerDetail = () => {
         is_active: editActive,
         trial_ends_at: editTrialEnd ? new Date(editTrialEnd + "T23:59:59Z").toISOString() : null,
       };
-      const { error } = await supabase
-        .from("organizations")
-        .update(updates)
-        .eq("id", orgId);
+      const { error } = await supabase.from("organizations").update(updates).eq("id", orgId);
       if (error) throw error;
       setOrg((prev: any) => prev ? { ...prev, ...updates } : prev);
-      toast.success("Subscription updated successfully");
+      toast.success("Subscription updated");
     } catch (e: any) {
       toast.error("Failed to update: " + (e.message || "Unknown error"));
     }
@@ -77,37 +109,21 @@ const SuperAdminPlannerDetail = () => {
     if (!org) return;
     setImpersonating(true);
     try {
-      // Save current super admin session for return
       const { data: { session: currentSession } } = await supabase.auth.getSession();
       if (currentSession) {
-        // Only store the short-lived access_token; never persist the refresh_token
-        sessionStorage.setItem(
-          "superadmin_return_session",
-          JSON.stringify({
-            access_token: currentSession.access_token,
-          })
-        );
+        sessionStorage.setItem("superadmin_return_session", JSON.stringify({ access_token: currentSession.access_token }));
       }
-
       const { data, error } = await supabase.functions.invoke("impersonate-user", {
         body: { target_user_id: org.owner_id },
       });
-
       if (error) throw error;
       if (data.error) throw new Error(data.error);
-
-      // Set the session returned by the edge function
       const { error: sessionError } = await supabase.auth.setSession({
         access_token: data.access_token,
         refresh_token: data.refresh_token,
       });
-
       if (sessionError) throw sessionError;
-
-      // Mark that we're impersonating
       sessionStorage.setItem("impersonating_as", data.email);
-
-      // Redirect to admin panel
       window.location.href = "/admin";
     } catch (e: any) {
       console.error("Impersonation failed:", e);
@@ -117,210 +133,436 @@ const SuperAdminPlannerDetail = () => {
     setImpersonating(false);
   };
 
-  if (loading) return <p className="text-[hsl(220,10%,50%)]">Loading…</p>;
+  const addNote = async () => {
+    if (!noteForm.content.trim() || !orgId || !user) return;
+    setPostingNote(true);
+    const { error } = await (supabase.from("org_notes" as any) as any).insert({
+      org_id: orgId,
+      user_id: user.id,
+      content: noteForm.content.trim(),
+      comm_type: noteForm.comm_type,
+      subject: noteForm.subject.trim() || null,
+    });
+    setPostingNote(false);
+    if (error) { toast.error("Failed to add note"); return; }
+    setNoteForm({ content: "", comm_type: "other", subject: "" });
+    setShowAddNote(false);
+    fetchData();
+  };
+
+  const deleteNote = async (id: string) => {
+    const { error } = await (supabase.from("org_notes" as any) as any).delete().eq("id", id);
+    if (error) { toast.error("Failed to delete note"); return; }
+    fetchData();
+  };
+
+  if (loading) return (
+    <div className="flex items-center justify-center h-64">
+      <Loader2 className="w-5 h-5 animate-spin text-[hsl(220,10%,50%)]" />
+    </div>
+  );
   if (!org) return <p className="text-red-400">Organization not found.</p>;
 
   const trialExpired = org.plan === "trial" && org.trial_ends_at && new Date(org.trial_ends_at) < new Date();
 
+  const planLabel = (() => {
+    if (trialExpired) return "Trial Expired";
+    if (org.plan === "beta_tester") return "Beta Tester";
+    if (org.plan === "complimentary") return "Complimentary";
+    if (org.plan === "trial") return "Trial";
+    const tier = PLAN_TIERS[org.plan as keyof typeof PLAN_TIERS];
+    return tier ? tier.name : org.plan;
+  })();
+
+  const planColor = trialExpired
+    ? "bg-red-500/20 text-red-400"
+    : org.plan === "trial"
+    ? "bg-yellow-500/20 text-yellow-400"
+    : org.plan === "beta_tester"
+    ? "bg-purple-500/20 text-purple-400"
+    : "bg-green-500/20 text-green-400";
+
   return (
     <div>
-      <Link to="/super-admin/subscriptions" className="text-[hsl(210,100%,55%)] text-sm flex items-center gap-1 mb-6 hover:text-[hsl(210,100%,70%)]">
-        <ArrowLeft className="w-4 h-4" /> Back to Subscriptions
-      </Link>
-
-      <div className="flex items-start justify-between mb-8">
-        <div className="flex items-start gap-4">
-          <div className="w-12 h-12 rounded-lg bg-[hsl(210,100%,55%,0.15)] flex items-center justify-center">
-            <Building2 className="w-6 h-6 text-[hsl(210,100%,55%)]" />
-          </div>
-          <div>
-            <h1 className="text-2xl font-semibold text-white">{org.name}</h1>
-            <p className="text-[hsl(220,10%,50%)] text-sm">
-              Joined {format(new Date(org.created_at), "MMMM d, yyyy")}
-            </p>
-          </div>
-        </div>
-        <button
-          onClick={handleImpersonate}
-          disabled={impersonating}
-          className="flex items-center gap-2 px-4 py-2.5 bg-[hsl(210,100%,55%)] hover:bg-[hsl(210,100%,45%)] text-white text-sm font-medium rounded-lg transition-colors disabled:opacity-50"
+      {/* Header */}
+      <div className="mb-6">
+        <Link
+          to="/super-admin/subscriptions"
+          className="text-xs font-medium text-[hsl(220,10%,50%)] hover:text-white inline-flex items-center gap-1 mb-3 transition-colors"
         >
-          {impersonating ? <Loader2 className="w-4 h-4 animate-spin" /> : <LogIn className="w-4 h-4" />}
-          Log In As User
-        </button>
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
-        {/* Owner Info */}
-        <div className="bg-[hsl(220,15%,15%)] border border-[hsl(220,15%,20%)] rounded-lg p-5">
-          <h3 className="text-xs uppercase tracking-wider text-[hsl(220,10%,50%)] font-semibold mb-3">Owner</h3>
-          <p className="text-white font-medium">{owner?.full_name || "—"}</p>
-          <p className="text-[hsl(220,10%,50%)] text-sm">{owner?.email || "—"}</p>
-          {owner?.phone && <p className="text-[hsl(220,10%,50%)] text-sm">{owner.phone}</p>}
-        </div>
-
-        {/* Subscription */}
-        <div className="bg-[hsl(220,15%,15%)] border border-[hsl(220,15%,20%)] rounded-lg p-5">
-          <h3 className="text-xs uppercase tracking-wider text-[hsl(220,10%,50%)] font-semibold mb-3">Subscription</h3>
-          <div className="flex items-center gap-2 mb-2">
-            <span className={`text-xs px-2 py-0.5 rounded font-semibold ${
-              trialExpired ? "bg-red-500/20 text-red-400" : org.plan === "trial" ? "bg-yellow-500/20 text-yellow-400" : org.plan === "beta_tester" ? "bg-purple-500/20 text-purple-400" : "bg-green-500/20 text-green-400"
-            }`}>
-              {trialExpired ? "Trial Expired" : org.plan === "beta_tester" ? "Beta Tester" : org.plan}
-            </span>
-            <span className={`text-xs px-2 py-0.5 rounded font-semibold ${org.is_active ? "bg-green-500/20 text-green-400" : "bg-red-500/20 text-red-400"}`}>
-              {org.is_active ? "Active" : "Inactive"}
-            </span>
-          </div>
-          {org.trial_ends_at && (
-            <p className="text-[hsl(220,10%,50%)] text-sm">
-              Trial ends: {format(new Date(org.trial_ends_at), "MMM d, yyyy")}
-            </p>
-          )}
-          {org.stripe_subscription_id && (
-            <p className="text-[hsl(220,10%,45%)] text-xs mt-1 font-mono">
-              {org.stripe_subscription_id}
-            </p>
-          )}
-        </div>
-
-        {/* Usage */}
-        <div className="bg-[hsl(220,15%,15%)] border border-[hsl(220,15%,20%)] rounded-lg p-5">
-          <h3 className="text-xs uppercase tracking-wider text-[hsl(220,10%,50%)] font-semibold mb-3">Usage</h3>
-          <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="text-[hsl(220,10%,60%)] text-sm flex items-center gap-2"><Users className="w-3.5 h-3.5" /> Contacts</span>
-              <span className="text-white font-semibold">{counts.clients}</span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-[hsl(220,10%,60%)] text-sm flex items-center gap-2"><CalendarCheck className="w-3.5 h-3.5" /> Events</span>
-              <span className="text-white font-semibold">{counts.trips}</span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-[hsl(220,10%,60%)] text-sm flex items-center gap-2"><CreditCard className="w-3.5 h-3.5" /> Vendors</span>
-              <span className="text-white font-semibold">{counts.vendors}</span>
-            </div>
-          </div>
+          <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg>
+          Subscriptions
+        </Link>
+        <div className="flex items-center justify-between">
+          <h1 className="text-xl font-semibold text-white truncate">{org.name}</h1>
+          <Button
+            onClick={handleImpersonate}
+            disabled={impersonating}
+            size="sm"
+            className="gap-1.5 bg-[hsl(210,100%,55%)] hover:bg-[hsl(210,100%,45%)] text-white"
+          >
+            {impersonating ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <LogIn className="w-3.5 h-3.5" />}
+            Log In As User
+          </Button>
         </div>
       </div>
 
-      {/* Manage Subscription */}
-      <div className="bg-[hsl(220,15%,15%)] border border-[hsl(220,15%,20%)] rounded-lg p-6 mb-8">
-        <h3 className="text-sm uppercase tracking-wider text-[hsl(220,10%,50%)] font-semibold mb-5">Manage Subscription</h3>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-          {/* Plan Select */}
-          <div>
-            <label className="text-[hsl(220,10%,55%)] text-xs font-medium mb-1.5 block">Plan</label>
-            <select
-              value={editPlan}
-              onChange={(e) => setEditPlan(e.target.value)}
-              className="w-full bg-[hsl(220,15%,12%)] border border-[hsl(220,15%,22%)] text-white text-sm rounded-lg px-3 py-2 focus:outline-none focus:border-[hsl(210,100%,55%)]"
-            >
-              <option value="trial">Trial</option>
-              <option value="package_one">Starter ($15.95/mo)</option>
-              <option value="package_two">Professional ($34.95/mo)</option>
-              <option value="package_three">Business ($49.95/mo)</option>
-              <option value="beta_tester">Beta Tester (Business Access)</option>
-              <option value="complimentary">Complimentary (Free)</option>
-            </select>
+      <div className="flex gap-6 items-start">
+        {/* Main Content */}
+        <div className="flex-1 min-w-0 space-y-6">
+
+          {/* Identity Card */}
+          <div className="rounded-xl border border-[hsl(220,15%,20%)] bg-[hsl(220,15%,13%)] p-6 space-y-5">
+            <div className="flex items-start justify-between gap-4">
+              <div className="flex-1 space-y-3">
+                <div className="flex items-center gap-3">
+                  <div className="w-12 h-12 rounded-xl bg-[hsl(210,100%,55%,0.15)] flex items-center justify-center">
+                    <Building2 className="w-6 h-6 text-[hsl(210,100%,55%)]" />
+                  </div>
+                  <div>
+                    <h2 className="text-lg font-semibold text-white">{org.name}</h2>
+                    <div className="flex items-center gap-2 mt-1">
+                      <span className={`text-xs px-2 py-0.5 rounded font-semibold ${planColor}`}>{planLabel}</span>
+                      <span className={`text-xs px-2 py-0.5 rounded font-semibold ${org.is_active ? "bg-green-500/20 text-green-400" : "bg-red-500/20 text-red-400"}`}>
+                        {org.is_active ? "Active" : "Inactive"}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-[hsl(220,10%,55%)]">
+                  {owner?.full_name && (
+                    <span className="flex items-center gap-1.5">
+                      <Users className="w-3.5 h-3.5" /> {owner.full_name}
+                    </span>
+                  )}
+                  {owner?.email && (
+                    <span className="flex items-center gap-1.5">
+                      <Mail className="w-3.5 h-3.5" /> {owner.email}
+                    </span>
+                  )}
+                  {owner?.phone && (
+                    <span className="flex items-center gap-1.5">
+                      <Phone className="w-3.5 h-3.5" /> {owner.phone}
+                    </span>
+                  )}
+                </div>
+
+                <p className="text-xs text-[hsl(220,10%,45%)]">
+                  Joined {format(new Date(org.created_at), "MMMM d, yyyy")}
+                  {org.stripe_subscription_id && <span className="ml-3 font-mono">{org.stripe_subscription_id}</span>}
+                </p>
+              </div>
+            </div>
+
+            {/* Action Buttons */}
+            <div className="flex items-center gap-2 pt-3 border-t border-[hsl(220,15%,20%)]">
+              {owner?.email && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => window.open(`mailto:${owner.email}`, "_blank")}
+                  className="gap-1.5 border-[hsl(220,15%,22%)] text-[hsl(220,10%,65%)] hover:text-white hover:bg-[hsl(220,15%,18%)]"
+                >
+                  <Mail className="w-3.5 h-3.5" /> Email
+                </Button>
+              )}
+              {owner?.phone && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => window.open(`tel:${owner.phone}`, "_blank")}
+                  className="gap-1.5 border-[hsl(220,15%,22%)] text-[hsl(220,10%,65%)] hover:text-white hover:bg-[hsl(220,15%,18%)]"
+                >
+                  <Phone className="w-3.5 h-3.5" /> Call
+                </Button>
+              )}
+            </div>
           </div>
 
-          {/* Active Toggle */}
-          <div>
-            <label className="text-[hsl(220,10%,55%)] text-xs font-medium mb-1.5 block">Status</label>
-            <select
-              value={editActive ? "active" : "inactive"}
-              onChange={(e) => setEditActive(e.target.value === "active")}
-              className="w-full bg-[hsl(220,15%,12%)] border border-[hsl(220,15%,22%)] text-white text-sm rounded-lg px-3 py-2 focus:outline-none focus:border-[hsl(210,100%,55%)]"
-            >
-              <option value="active">Active</option>
-              <option value="inactive">Inactive</option>
-            </select>
+          {/* Manage Subscription — front and center */}
+          <div className="rounded-xl border border-[hsl(220,15%,20%)] bg-[hsl(220,15%,13%)] p-6 space-y-5">
+            <div className="flex items-center gap-3">
+              <div className="w-8 h-8 rounded-lg bg-[hsl(210,100%,55%,0.15)] flex items-center justify-center">
+                <CreditCard className="w-4 h-4 text-[hsl(210,100%,55%)]" />
+              </div>
+              <div>
+                <p className="text-sm font-medium text-white">Manage Subscription</p>
+                <p className="text-xs text-[hsl(220,10%,50%)]">Change plan, status, and trial settings</p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div>
+                <label className="text-[hsl(220,10%,55%)] text-xs font-medium mb-1.5 block">Plan</label>
+                <select
+                  value={editPlan}
+                  onChange={(e) => setEditPlan(e.target.value)}
+                  className="w-full bg-[hsl(220,15%,10%)] border border-[hsl(220,15%,22%)] text-white text-sm rounded-lg px-3 py-2 focus:outline-none focus:border-[hsl(210,100%,55%)]"
+                >
+                  <option value="trial">Trial</option>
+                  <option value="package_one">Starter ($15.95/mo)</option>
+                  <option value="package_two">Professional ($34.95/mo)</option>
+                  <option value="package_three">Business ($49.95/mo)</option>
+                  <option value="beta_tester">Beta Tester (Business Access)</option>
+                  <option value="complimentary">Complimentary (Free)</option>
+                </select>
+              </div>
+              <div>
+                <label className="text-[hsl(220,10%,55%)] text-xs font-medium mb-1.5 block">Status</label>
+                <select
+                  value={editActive ? "active" : "inactive"}
+                  onChange={(e) => setEditActive(e.target.value === "active")}
+                  className="w-full bg-[hsl(220,15%,10%)] border border-[hsl(220,15%,22%)] text-white text-sm rounded-lg px-3 py-2 focus:outline-none focus:border-[hsl(210,100%,55%)]"
+                >
+                  <option value="active">Active</option>
+                  <option value="inactive">Inactive</option>
+                </select>
+              </div>
+              <div>
+                <label className="text-[hsl(220,10%,55%)] text-xs font-medium mb-1.5 block">Trial End Date</label>
+                <input
+                  type="date"
+                  value={editTrialEnd}
+                  onChange={(e) => setEditTrialEnd(e.target.value)}
+                  className="w-full bg-[hsl(220,15%,10%)] border border-[hsl(220,15%,22%)] text-white text-sm rounded-lg px-3 py-2 focus:outline-none focus:border-[hsl(210,100%,55%)]"
+                />
+              </div>
+              <div className="flex items-end gap-2">
+                <Button
+                  onClick={handleSaveSubscription}
+                  disabled={saving}
+                  size="sm"
+                  className="gap-1.5 bg-[hsl(210,100%,55%)] hover:bg-[hsl(210,100%,45%)] text-white"
+                >
+                  {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
+                  Save
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setEditPlan(org.plan);
+                    setEditActive(org.is_active);
+                    setEditTrialEnd(org.trial_ends_at ? org.trial_ends_at.split("T")[0] : "");
+                  }}
+                  className="gap-1.5 border-[hsl(220,15%,22%)] text-[hsl(220,10%,60%)] hover:text-white hover:bg-[hsl(220,15%,18%)]"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                </Button>
+              </div>
+            </div>
+
+            {/* Quick Actions */}
+            <div className="pt-4 border-t border-[hsl(220,15%,20%)] flex flex-wrap gap-2">
+              {[7, 14, 30, 60, 90].map((days) => (
+                <button
+                  key={days}
+                  onClick={() => {
+                    const base = editTrialEnd ? new Date(editTrialEnd) : new Date();
+                    const target = base < new Date() ? new Date() : base;
+                    target.setDate(target.getDate() + days);
+                    setEditTrialEnd(target.toISOString().split("T")[0]);
+                    if (editPlan !== "trial") setEditPlan("trial");
+                  }}
+                  className="text-xs px-3 py-1.5 bg-yellow-500/10 text-yellow-400 hover:bg-yellow-500/20 rounded-md transition-colors"
+                >
+                  +{days}d Trial
+                </button>
+              ))}
+              <button
+                onClick={() => { setEditPlan("complimentary"); setEditActive(true); setEditTrialEnd(""); }}
+                className="text-xs px-3 py-1.5 bg-green-500/10 text-green-400 hover:bg-green-500/20 rounded-md transition-colors"
+              >
+                Complimentary
+              </button>
+              <button
+                onClick={() => { setEditPlan("package_three"); setEditActive(true); setEditTrialEnd(""); }}
+                className="text-xs px-3 py-1.5 bg-[hsl(210,100%,55%,0.1)] text-[hsl(210,100%,55%)] hover:bg-[hsl(210,100%,55%,0.2)] rounded-md transition-colors"
+              >
+                Business Tier
+              </button>
+              <button
+                onClick={() => { setEditPlan("beta_tester"); setEditActive(true); setEditTrialEnd(""); }}
+                className="text-xs px-3 py-1.5 bg-purple-500/10 text-purple-400 hover:bg-purple-500/20 rounded-md transition-colors"
+              >
+                Beta Tester
+              </button>
+            </div>
           </div>
 
-          {/* Trial End Date */}
-          <div>
-            <label className="text-[hsl(220,10%,55%)] text-xs font-medium mb-1.5 block">Trial End Date</label>
-            <input
-              type="date"
-              value={editTrialEnd}
-              onChange={(e) => setEditTrialEnd(e.target.value)}
-              className="w-full bg-[hsl(220,15%,12%)] border border-[hsl(220,15%,22%)] text-white text-sm rounded-lg px-3 py-2 focus:outline-none focus:border-[hsl(210,100%,55%)]"
-            />
-          </div>
+          {/* Notes / Communication Log */}
+          <div className="rounded-xl border border-[hsl(220,15%,20%)] bg-[hsl(220,15%,13%)] p-6 space-y-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <div className="w-7 h-7 rounded-lg bg-blue-500/10 flex items-center justify-center">
+                  <FileText className="w-3.5 h-3.5 text-blue-400" />
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-white">Notes</p>
+                  <p className="text-xs text-[hsl(220,10%,50%)]">{notes.length} note{notes.length !== 1 ? "s" : ""}</p>
+                </div>
+              </div>
+              <Button
+                size="sm"
+                onClick={() => setShowAddNote(true)}
+                variant="outline"
+                className="gap-1.5 border-[hsl(220,15%,22%)] text-[hsl(220,10%,65%)] hover:text-white hover:bg-[hsl(220,15%,18%)]"
+              >
+                <Plus className="w-3.5 h-3.5" /> Add Note
+              </Button>
+            </div>
 
-          {/* Actions */}
-          <div className="flex items-end gap-2">
-            <button
-              onClick={handleSaveSubscription}
-              disabled={saving}
-              className="flex items-center gap-1.5 px-4 py-2 bg-[hsl(210,100%,55%)] hover:bg-[hsl(210,100%,45%)] text-white text-sm font-medium rounded-lg transition-colors disabled:opacity-50"
-            >
-              {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
-              Save
-            </button>
-            <button
-              onClick={() => {
-                setEditPlan(org.plan);
-                setEditActive(org.is_active);
-                setEditTrialEnd(org.trial_ends_at ? org.trial_ends_at.split("T")[0] : "");
-              }}
-              className="flex items-center gap-1.5 px-4 py-2 bg-[hsl(220,15%,20%)] hover:bg-[hsl(220,15%,25%)] text-[hsl(220,10%,60%)] text-sm rounded-lg transition-colors"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-              Reset
-            </button>
+            {/* Search */}
+            {notes.length > 0 && (
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[hsl(220,10%,45%)]" />
+                <Input
+                  placeholder="Search notes…"
+                  value={noteSearch}
+                  onChange={(e) => setNoteSearch(e.target.value)}
+                  className="pl-9 h-9 bg-[hsl(220,15%,10%)] border-[hsl(220,15%,22%)] text-white placeholder:text-[hsl(220,10%,40%)]"
+                />
+              </div>
+            )}
+
+            {/* Add note form */}
+            {showAddNote && (
+              <div className="rounded-lg border border-[hsl(220,15%,22%)] p-4 space-y-3 bg-[hsl(220,15%,10%)]">
+                <div className="flex gap-3">
+                  <Select value={noteForm.comm_type} onValueChange={(v) => setNoteForm({ ...noteForm, comm_type: v })}>
+                    <SelectTrigger className="w-[140px] h-9 bg-[hsl(220,15%,12%)] border-[hsl(220,15%,22%)] text-white">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {COMM_TYPES.map((t) => (
+                        <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <Input
+                    placeholder="Subject (optional)"
+                    value={noteForm.subject}
+                    onChange={(e) => setNoteForm({ ...noteForm, subject: e.target.value })}
+                    className="flex-1 h-9 bg-[hsl(220,15%,12%)] border-[hsl(220,15%,22%)] text-white placeholder:text-[hsl(220,10%,40%)]"
+                  />
+                </div>
+                <Textarea
+                  placeholder="Note details…"
+                  value={noteForm.content}
+                  onChange={(e) => setNoteForm({ ...noteForm, content: e.target.value })}
+                  rows={3}
+                  className="resize-none bg-[hsl(220,15%,12%)] border-[hsl(220,15%,22%)] text-white placeholder:text-[hsl(220,10%,40%)]"
+                />
+                <div className="flex gap-2 justify-end">
+                  <Button variant="outline" size="sm" onClick={() => setShowAddNote(false)} className="border-[hsl(220,15%,22%)] text-[hsl(220,10%,60%)]">Cancel</Button>
+                  <Button size="sm" onClick={addNote} disabled={postingNote || !noteForm.content.trim()} className="gap-1.5 bg-[hsl(210,100%,55%)] hover:bg-[hsl(210,100%,45%)] text-white">
+                    {postingNote ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />} Save Note
+                  </Button>
+                </div>
+              </div>
+            )}
+
+            {(() => {
+              const q = noteSearch.toLowerCase().trim();
+              const filtered = q ? notes.filter(n =>
+                n.content.toLowerCase().includes(q) ||
+                (n.subject && n.subject.toLowerCase().includes(q)) ||
+                n.comm_type.toLowerCase().includes(q)
+              ) : notes;
+
+              if (filtered.length === 0 && !showAddNote) {
+                return <p className="text-[hsl(220,10%,45%)] text-sm text-center py-6">{q ? "No notes match your search." : "No notes yet."}</p>;
+              }
+              return (
+                <div className="space-y-2">
+                  {filtered.map((n) => {
+                    const typeInfo = COMM_TYPES.find(t => t.value === n.comm_type) || COMM_TYPES[3];
+                    const Icon = typeInfo.icon;
+                    return (
+                      <div key={n.id} className="rounded-lg bg-[hsl(220,15%,10%)] px-4 py-3 group hover:bg-[hsl(220,15%,12%)] transition-colors">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="flex items-start gap-3 min-w-0">
+                            <Icon className="w-4 h-4 text-[hsl(220,10%,50%)] mt-0.5 shrink-0" />
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <span className="text-xs font-semibold tracking-wide uppercase text-[hsl(220,10%,50%)]">{typeInfo.label}</span>
+                                {n.subject && <span className="text-sm font-medium text-white">— {n.subject}</span>}
+                              </div>
+                              <p className="text-sm text-[hsl(220,10%,70%)] mt-1 whitespace-pre-wrap">{n.content}</p>
+                              <p className="text-xs text-[hsl(220,10%,40%)] mt-1">
+                                {new Date(n.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" })}
+                              </p>
+                            </div>
+                          </div>
+                          <button onClick={() => deleteNote(n.id)} className="opacity-0 group-hover:opacity-100 text-[hsl(220,10%,45%)] hover:text-red-400 transition-all">
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              );
+            })()}
           </div>
         </div>
 
-        {/* Quick Actions */}
-        <div className="mt-4 pt-4 border-t border-[hsl(220,15%,20%)] flex flex-wrap gap-2">
-          {/* Add days to trial */}
-          {[7, 14, 30, 60, 90].map((days) => (
-            <button
-              key={days}
-              onClick={() => {
-                const base = editTrialEnd ? new Date(editTrialEnd) : new Date();
-                const target = base < new Date() ? new Date() : base;
-                target.setDate(target.getDate() + days);
-                setEditTrialEnd(target.toISOString().split("T")[0]);
-                if (editPlan !== "trial") setEditPlan("trial");
-              }}
-              className="text-xs px-3 py-1.5 bg-yellow-500/10 text-yellow-400 hover:bg-yellow-500/20 rounded-md transition-colors"
-            >
-              +{days} Days Trial
-            </button>
-          ))}
-          <button
-            onClick={() => {
-              setEditPlan("complimentary");
-              setEditActive(true);
-              setEditTrialEnd("");
-            }}
-            className="text-xs px-3 py-1.5 bg-green-500/10 text-green-400 hover:bg-green-500/20 rounded-md transition-colors"
-          >
-            Grant Complimentary Access
-          </button>
-          <button
-            onClick={() => {
-              setEditPlan("package_three");
-              setEditActive(true);
-              setEditTrialEnd("");
-            }}
-            className="text-xs px-3 py-1.5 bg-[hsl(210,100%,55%,0.1)] text-[hsl(210,100%,55%)] hover:bg-[hsl(210,100%,55%,0.2)] rounded-md transition-colors"
-          >
-            Grant Business Tier
-          </button>
-          <button
-            onClick={() => {
-              setEditPlan("beta_tester");
-              setEditActive(true);
-              setEditTrialEnd("");
-            }}
-            className="text-xs px-3 py-1.5 bg-purple-500/10 text-purple-400 hover:bg-purple-500/20 rounded-md transition-colors"
-          >
-            Set as Beta Tester
-          </button>
+        {/* Sidebar */}
+        <div className="hidden lg:block w-72 space-y-4 shrink-0">
+          {/* Usage Stats */}
+          <div className="rounded-xl border border-[hsl(220,15%,20%)] bg-[hsl(220,15%,13%)] p-5 space-y-3">
+            <h3 className="text-xs uppercase tracking-wider text-[hsl(220,10%,50%)] font-semibold">Usage</h3>
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between">
+                <span className="text-[hsl(220,10%,60%)] text-sm flex items-center gap-2"><Users className="w-3.5 h-3.5" /> Contacts</span>
+                <span className="text-white font-semibold">{counts.clients}</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-[hsl(220,10%,60%)] text-sm flex items-center gap-2"><CalendarCheck className="w-3.5 h-3.5" /> Events</span>
+                <span className="text-white font-semibold">{counts.trips}</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-[hsl(220,10%,60%)] text-sm flex items-center gap-2"><Globe className="w-3.5 h-3.5" /> Vendors</span>
+                <span className="text-white font-semibold">{counts.vendors}</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Subscription Info */}
+          <div className="rounded-xl border border-[hsl(220,15%,20%)] bg-[hsl(220,15%,13%)] p-5 space-y-3">
+            <h3 className="text-xs uppercase tracking-wider text-[hsl(220,10%,50%)] font-semibold">Subscription</h3>
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-[hsl(220,10%,55%)] text-xs">Plan</span>
+                <span className={`text-xs px-2 py-0.5 rounded font-semibold ${planColor}`}>{planLabel}</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-[hsl(220,10%,55%)] text-xs">Status</span>
+                <span className={`text-xs px-2 py-0.5 rounded font-semibold ${org.is_active ? "bg-green-500/20 text-green-400" : "bg-red-500/20 text-red-400"}`}>
+                  {org.is_active ? "Active" : "Inactive"}
+                </span>
+              </div>
+              {org.trial_ends_at && (
+                <div className="flex items-center justify-between">
+                  <span className="text-[hsl(220,10%,55%)] text-xs">Trial Ends</span>
+                  <span className="text-white text-xs">{format(new Date(org.trial_ends_at), "MMM d, yyyy")}</span>
+                </div>
+              )}
+              <div className="flex items-center justify-between">
+                <span className="text-[hsl(220,10%,55%)] text-xs">Joined</span>
+                <span className="text-white text-xs">{format(new Date(org.created_at), "MMM d, yyyy")}</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Owner Info */}
+          <div className="rounded-xl border border-[hsl(220,15%,20%)] bg-[hsl(220,15%,13%)] p-5 space-y-3">
+            <h3 className="text-xs uppercase tracking-wider text-[hsl(220,10%,50%)] font-semibold">Owner</h3>
+            <p className="text-white text-sm font-medium">{owner?.full_name || "—"}</p>
+            <p className="text-[hsl(220,10%,50%)] text-xs break-all">{owner?.email || "—"}</p>
+            {owner?.phone && <p className="text-[hsl(220,10%,50%)] text-xs">{owner.phone}</p>}
+          </div>
         </div>
       </div>
     </div>
