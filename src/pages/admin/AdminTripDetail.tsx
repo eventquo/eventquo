@@ -618,20 +618,20 @@ const AdminTripDetail = () => {
   return (
     <div>
       <div className="flex items-center justify-between mb-4">
-        <Link to="/admin/events" className="text-sm text-muted-foreground hover:text-foreground flex items-center gap-1">
+        <Button variant="ghost" size="sm" onClick={() => navigate("/admin/events")} className="gap-1.5 text-muted-foreground hover:text-foreground">
           <ArrowLeft className="w-4 h-4" /> Back to Events
-        </Link>
+        </Button>
         <div className="flex items-center gap-2">
-          <Link to={`/admin/events/${tripId}/preview`} className="inline-flex items-center gap-2 h-9 px-3 rounded-md border border-input bg-background text-sm font-medium hover:bg-accent hover:text-accent-foreground transition-colors">
+          <Button variant="outline" size="sm" onClick={() => navigate(`/admin/events/${tripId}/preview`)} className="gap-2">
             <Eye className="w-4 h-4" /> Preview as Client
-          </Link>
+          </Button>
           <CardVisibilityToggle cards={EVENT_CARDS} hiddenCards={hiddenCards} onToggle={toggleCard} />
         </div>
       </div>
 
       {/* Cover Photo */}
       {isVisible("cover_photo") && (
-      <div className="relative mb-6 rounded-sm overflow-hidden border border-border group">
+      <div className="relative mb-6 rounded-xl overflow-hidden border bg-card group">
         {trip.cover_photo_url ? (
           <div className="relative h-48 bg-cover bg-center" style={{ backgroundImage: `url(${trip.cover_photo_url})` }}>
             <div className="absolute inset-0 bg-black/20 group-hover:bg-black/40 transition-colors" />
@@ -657,28 +657,37 @@ const AdminTripDetail = () => {
       </div>
       )}
 
+      <div className="flex gap-6 items-start">
+        {/* Main Content */}
+        <div className="flex-1 min-w-0 space-y-6">
+
       {/* Trip header */}
       {isVisible("event_header") && (
-      <div className="bg-background border border-border rounded-sm p-6 mb-6">
+      <div className="rounded-xl border bg-card p-6">
         <div className="flex items-start justify-between flex-wrap gap-4">
-          <div>
-            <h1 className="text-2xl font-serif font-medium text-foreground">{trip.name}</h1>
-            {trip.destination && <p className="text-sm text-muted-foreground mt-1 flex items-center gap-1"><MapPin className="w-3.5 h-3.5" /> {trip.destination}</p>}
-            {trip.package_type && <p className="text-xs text-accent font-sans mt-1">{trip.package_type}</p>}
-            {trip.notes && <p className="text-sm text-muted-foreground mt-2 italic">{trip.notes}</p>}
-            <div className="flex items-center gap-2 mt-3">
-              <Switch
-                checked={(trip as any).mgmt_fee_enabled ?? true}
-                onCheckedChange={async (checked) => {
-                  await supabase.from("trips").update({ mgmt_fee_enabled: checked } as any).eq("id", trip.id);
-                  setTrip({ ...trip, mgmt_fee_enabled: checked } as any);
-                  toast.success(checked ? "Management fees enabled" : "Management fees disabled");
-                }}
-              />
-              <label className="text-xs text-muted-foreground font-sans">Charge management fee</label>
+          <div className="flex items-start gap-4">
+            <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
+              <Calendar className="w-6 h-6 text-primary" />
+            </div>
+            <div>
+              <h1 className="text-2xl font-semibold text-foreground">{trip.name}</h1>
+              {trip.destination && <p className="text-sm text-muted-foreground mt-1 flex items-center gap-1"><MapPin className="w-3.5 h-3.5" /> {trip.destination}</p>}
+              {trip.package_type && <p className="text-xs text-primary font-medium mt-1">{trip.package_type}</p>}
+              {trip.notes && <p className="text-sm text-muted-foreground mt-2 italic">{trip.notes}</p>}
+              <div className="flex items-center gap-2 mt-3">
+                <Switch
+                  checked={(trip as any).mgmt_fee_enabled ?? true}
+                  onCheckedChange={async (checked) => {
+                    await supabase.from("trips").update({ mgmt_fee_enabled: checked } as any).eq("id", trip.id);
+                    setTrip({ ...trip, mgmt_fee_enabled: checked } as any);
+                    toast.success(checked ? "Management fees enabled" : "Management fees disabled");
+                  }}
+                />
+                <label className="text-xs text-muted-foreground font-sans">Charge management fee</label>
+              </div>
             </div>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 flex-wrap">
             <EventStatusSelect value={trip.status} onChange={(val) => updateStatus(val)} />
             {trip.status === "inquiry" && bookingLinks.length === 0 && (
               <Button size="sm" onClick={() => setShowBookingLink(true)} className="gap-2">
@@ -707,13 +716,13 @@ const AdminTripDetail = () => {
         </div>
 
         {/* Date & Countdown + Contact Info Row */}
-        <div className="mt-5 pt-5 border-t border-border grid sm:grid-cols-2 gap-5">
+        <div className="mt-5 pt-5 border-t grid sm:grid-cols-2 gap-5">
           <div className="flex items-start gap-4">
-            <div className="p-2.5 bg-accent/10 rounded-sm"><Calendar className="w-5 h-5 text-accent" /></div>
+            <div className="p-2.5 bg-primary/10 rounded-lg"><Calendar className="w-5 h-5 text-primary" /></div>
             <div>
               {trip.start_date ? (
                 <>
-                  <p className="text-base font-sans font-semibold text-foreground">
+                  <p className="text-base font-semibold text-foreground">
                     {new Date(trip.start_date + 'T00:00:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
                     {trip.end_date && ` — ${new Date(trip.end_date + 'T00:00:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}`}
                   </p>
@@ -723,13 +732,13 @@ const AdminTripDetail = () => {
                     const [sy, sm, sd] = trip.start_date!.split('-').map(Number);
                     const startUTC = Date.UTC(sy, sm - 1, sd);
                     const diffDays = Math.round((startUTC - todayUTC) / (1000 * 60 * 60 * 24));
-                    if (diffDays > 0) return <p className="text-sm font-sans font-semibold text-accent mt-0.5">{diffDays} day{diffDays !== 1 ? 's' : ''} away</p>;
-                    if (diffDays === 0) return <p className="text-sm font-sans font-semibold text-accent mt-0.5">Event starts today!</p>;
+                    if (diffDays > 0) return <p className="text-sm font-semibold text-primary mt-0.5">{diffDays} day{diffDays !== 1 ? 's' : ''} away</p>;
+                    if (diffDays === 0) return <p className="text-sm font-semibold text-primary mt-0.5">Event starts today!</p>;
                     const end = trip.end_date || trip.start_date!;
                     const [ey, em, ed] = end.split('-').map(Number);
                     const endUTC = Date.UTC(ey, em - 1, ed);
                     const endDiff = Math.round((endUTC - todayUTC) / (1000 * 60 * 60 * 24));
-                     if (endDiff >= 0) return <p className="text-sm font-sans font-semibold text-green-600 mt-0.5">Event in progress</p>;
+                     if (endDiff >= 0) return <p className="text-sm font-semibold text-green-600 mt-0.5">Event in progress</p>;
                      return <p className="text-sm text-muted-foreground mt-0.5">Event completed</p>;
                   })()}
                   {trip.end_date && (
@@ -745,10 +754,10 @@ const AdminTripDetail = () => {
           </div>
 
           <div className="flex items-start gap-4">
-            <div className="p-2.5 bg-accent/10 rounded-sm"><User className="w-5 h-5 text-accent" /></div>
+            <div className="p-2.5 bg-primary/10 rounded-lg"><User className="w-5 h-5 text-primary" /></div>
             <div className="flex-1 min-w-0">
               <div className="flex items-center justify-between mb-1">
-                <span className="text-xs font-sans font-semibold tracking-widest uppercase text-muted-foreground">Contacts</span>
+                <span className="text-xs font-semibold tracking-widest uppercase text-muted-foreground">Contacts</span>
                 <Button size="sm" variant="ghost" onClick={async () => {
                   const { data } = await supabase.from("clients").select("id, first_name, last_name, email, phone").order("first_name");
                   const existingIds = new Set([trip.client_id, ...associatedContacts.map(c => c.id)]);
@@ -758,8 +767,8 @@ const AdminTripDetail = () => {
               </div>
               {clientInfo && (
                 <div className="mb-2">
-                  <Link to={`/admin/clients/${clientInfo.id}`} className="text-sm font-sans font-semibold text-foreground hover:text-accent transition-colors">{clientInfo.first_name} {clientInfo.last_name}</Link>
-                  <span className="text-[10px] font-sans font-semibold tracking-widest uppercase text-muted-foreground ml-2">Primary</span>
+                  <Link to={`/admin/clients/${clientInfo.id}`} className="text-sm font-semibold text-foreground hover:text-primary transition-colors">{clientInfo.first_name} {clientInfo.last_name}</Link>
+                  <span className="text-[10px] font-semibold tracking-widest uppercase text-muted-foreground ml-2">Primary</span>
                   <div className="flex flex-wrap gap-x-4 gap-y-0.5">
                     {clientInfo.email && <a href={`mailto:${clientInfo.email}`} className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1"><Mail className="w-3 h-3" /> {clientInfo.email}</a>}
                     {clientInfo.phone && <a href={`tel:${clientInfo.phone}`} className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1"><Phone className="w-3 h-3" /> {formatPhone(clientInfo.phone)}</a>}
@@ -769,7 +778,7 @@ const AdminTripDetail = () => {
               {associatedContacts.map((contact) => (
                 <div key={contact.id} className="mb-2 group flex items-start justify-between">
                   <div>
-                    <Link to={`/admin/clients/${contact.id}`} className="text-sm font-sans font-semibold text-foreground hover:text-accent transition-colors">{contact.first_name} {contact.last_name}</Link>
+                    <Link to={`/admin/clients/${contact.id}`} className="text-sm font-semibold text-foreground hover:text-primary transition-colors">{contact.first_name} {contact.last_name}</Link>
                     <div className="flex flex-wrap gap-x-4 gap-y-0.5">
                       {contact.email && <a href={`mailto:${contact.email}`} className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1"><Mail className="w-3 h-3" /> {contact.email}</a>}
                       {contact.phone && <a href={`tel:${contact.phone}`} className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1"><Phone className="w-3 h-3" /> {formatPhone(contact.phone)}</a>}
@@ -791,7 +800,7 @@ const AdminTripDetail = () => {
       {/* Add Contact Dialog */}
       <Dialog open={showAddContact} onOpenChange={setShowAddContact}>
         <DialogContent className="sm:max-w-md">
-          <DialogHeader><DialogTitle className="font-serif text-xl">Add Contact to Event</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle className="text-xl font-semibold">Add Contact to Event</DialogTitle></DialogHeader>
           <div className="space-y-2 mt-2 max-h-[50vh] overflow-y-auto">
             {contactSearchResults.length === 0 ? (
               <p className="text-sm text-muted-foreground py-4 text-center">No other contacts available to add.</p>
@@ -803,8 +812,8 @@ const AdminTripDetail = () => {
                   .catch(e => console.error("Invite failed:", e));
                 toast.success(`${c.first_name} ${c.last_name} added`);
                 setShowAddContact(false); fetchData();
-              }} className="w-full text-left p-3 rounded-sm border border-border hover:border-accent/40 transition-all">
-                <span className="text-sm font-sans font-semibold text-foreground">{c.first_name} {c.last_name}</span>
+              }} className="w-full text-left p-3 rounded-lg border hover:border-primary/40 transition-all">
+                <span className="text-sm font-semibold text-foreground">{c.first_name} {c.last_name}</span>
                 {c.email && <span className="text-xs text-muted-foreground ml-2">{c.email}</span>}
               </button>
             ))}
