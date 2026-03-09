@@ -55,6 +55,7 @@ const ALL_COLUMNS: ColumnDef[] = [
 
 const GROUP_BY_OPTIONS: GroupByOption[] = [
   { key: "client_type", label: "Type" },
+  { key: "tags", label: "Tags" },
   { key: "location", label: "Location" },
   { key: "source", label: "Source" },
   { key: "has_portal_access", label: "Portal Access" },
@@ -316,6 +317,32 @@ const AdminClients = () => {
 
   const groupedData = useMemo(() => {
     if (!groupBy) return null;
+
+    // Tags require special handling: a contact can belong to multiple tags
+    if (groupBy === "tags") {
+      const tagNameMap = new Map(allTags.map(t => [t.id, t.name]));
+      const groups: Record<string, Client[]> = {};
+      for (const c of filtered) {
+        const tagIds = contactTagMap[c.id] || [];
+        if (tagIds.length === 0) {
+          const key = "No Tags";
+          if (!groups[key]) groups[key] = [];
+          groups[key].push(c);
+        } else {
+          for (const tagId of tagIds) {
+            const tagName = tagNameMap.get(tagId) || "Unknown Tag";
+            if (!groups[tagName]) groups[tagName] = [];
+            groups[tagName].push(c);
+          }
+        }
+      }
+      return Object.entries(groups).sort((a, b) => {
+        if (a[0] === "No Tags") return 1;
+        if (b[0] === "No Tags") return -1;
+        return a[0].localeCompare(b[0]);
+      });
+    }
+
     const groups: Record<string, Client[]> = {};
     for (const c of filtered) {
       const key = getGroupValue(c, groupBy);
@@ -323,7 +350,7 @@ const AdminClients = () => {
       groups[key].push(c);
     }
     return Object.entries(groups).sort((a, b) => a[0].localeCompare(b[0]));
-  }, [filtered, groupBy]);
+  }, [filtered, groupBy, contactTagMap, allTags]);
 
   // Selection helpers
   const toggleSelect = (id: string) => {
