@@ -364,57 +364,159 @@ async function runScheduledSteps(supabase: any, results: any, flowIdFilter: stri
 // ACTIONS
 // ───────────────────────────────────────────
 
-async function executeSendEmail(
+async function executeCreateEmailTodo(
   supabase: any,
   step: any,
   enrollment: any,
-  flow: any
+  flow: any,
+  runId: string
 ) {
-  if (!step.subject || !step.body) return;
-
-  // Get contact + org info for tokens and from-address
-  const [{ data: client }, { data: org }] = await Promise.all([
-    supabase
-      .from("clients")
-      .select("email, first_name, last_name")
-      .eq("id", enrollment.entity_id)
-      .single(),
-    supabase
-      .from("organizations")
-      .select("name, contact_email")
-      .eq("id", flow.org_id)
-      .single(),
-  ]);
+  // Get contact info for tokens
+  const { data: client } = await supabase
+    .from("clients")
+    .select("email, first_name, last_name")
+    .eq("id", enrollment.entity_id)
+    .single();
 
   if (!client?.email) return;
 
-  const subject = replaceTokens(step.subject, client);
-  const body = replaceTokens(step.body, client);
+  const subject = replaceTokens(step.subject || step.name || "Email", client);
+  const body = replaceTokens(step.body || "", client);
 
-  const resendKey = Deno.env.get("RESEND_API_KEY");
-  if (!resendKey) throw new Error("RESEND_API_KEY not set");
+  // Get org owner for created_by
+  const { data: orgData } = await supabase
+    .from("organizations")
+    .select("owner_id")
+    .eq("id", flow.org_id)
+    .single();
+  const createdBy = orgData?.owner_id || flow.org_id;
 
-  // Use org name and contact_email if set (fall back to noreply)
-  const fromName = org?.name || "Eventquo";
-  const fromEmail = "noreply@eventquo.com";
+  const { data: todo, error } = await supabase
+    .from("todos")
+    .insert({
+      title: `Email: ${subject}`,
+      description: `Send email to ${client.first_name} ${client.last_name}`,
+      org_id: flow.org_id,
+      created_by: createdBy,
+      client_id: enrollment.entity_id,
+      source: "flow",
+      flow_step_id: step.id,
+      priority: "medium",
+      status: "open",
+      action_type: "email",
+      action_subject: subject,
+      action_body: body,
+      action_recipient: client.email,
+    })
+    .select("id")
+    .single();
 
-  const res = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${resendKey}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      from: `${fromName} <${fromEmail}>`,
-      to: [client.email],
-      subject,
-      html: body,
-    }),
-  });
+  if (error) throw error;
 
-  if (!res.ok) {
-    const errText = await res.text();
-    throw new Error(`Resend error: ${errText}`);
+  if (todo) {
+    await supabase
+      .from("flow_step_runs")
+      .update({ created_todo_id: todo.id })
+      .eq("id", runId);
+  }
+}
+
+async function executeCreateSmsTodo(
+  supabase: any,
+  step: any,
+  enrollment: any,
+  flow: any,
+  runId: string
+) {
+  const { data: client } = await supabase
+    .from("clients")
+    .select("phone, first_name, last_name")
+    .eq("id", enrollment.entity_id)
+    .single();
+
+  const body = replaceTokens(step.body || step.subject || "", client || {});
+
+  const { data: orgData } = await supabase
+    .from("organizations")
+    .select("owner_id")
+    .eq("id", flow.org_id)
+    .single();
+  const createdBy = orgData?.owner_id || flow.org_id;
+
+  const { data: todo, error } = await supabase
+    .from("todos")
+    .insert({
+      title: `SMS: ${step.subject || step.name || "Send SMS"}`,
+      description: `Send SMS to ${client?.first_name || ""} ${client?.last_name || ""}`,
+      org_id: flow.org_id,
+      created_by: createdBy,
+      client_id: enrollment.entity_id,
+      source: "flow",
+      flow_step_id: step.id,
+      priority: "medium",
+      status: "open",
+      action_type: "sms",
+      action_body: body,
+      action_recipient: client?.phone || null,
+    })
+    .select("id")
+    .single();
+
+  if (error) throw error;
+
+  if (todo) {
+    await supabase
+      .from("flow_step_runs")
+      .update({ created_todo_id: todo.id })
+      .eq("id", runId);
+  }
+}
+
+async function executeCreatePhoneTodo(
+  supabase: any,
+  step: any,
+  enrollment: any,
+  flow: any,
+  runId: string
+) {
+  const { data: client } = await supabase
+    .from("clients")
+    .select("phone, first_name, last_name")
+    .eq("id", enrollment.entity_id)
+    .single();
+
+  const { data: orgData } = await supabase
+    .from("organizations")
+    .select("owner_id")
+    .eq("id", flow.org_id)
+    .single();
+  const createdBy = orgData?.owner_id || flow.org_id;
+
+  const { data: todo, error } = await supabase
+    .from("todos")
+    .insert({
+      title: `Call: ${step.subject || step.name || "Phone Contact"}`,
+      description: step.body ? replaceTokens(step.body, client || {}) : `Call ${client?.first_name || ""} ${client?.last_name || ""}`,
+      org_id: flow.org_id,
+      created_by: createdBy,
+      client_id: enrollment.entity_id,
+      source: "flow",
+      flow_step_id: step.id,
+      priority: "medium",
+      status: "open",
+      action_type: "phone",
+      action_recipient: client?.phone || null,
+    })
+    .select("id")
+    .single();
+
+  if (error) throw error;
+
+  if (todo) {
+    await supabase
+      .from("flow_step_runs")
+      .update({ created_todo_id: todo.id })
+      .eq("id", runId);
   }
 }
 
