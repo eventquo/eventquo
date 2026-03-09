@@ -365,6 +365,19 @@ const AdminClients = () => {
     if (allSelected) setSelectedIds(new Set());
     else setSelectedIds(new Set(filtered.map(c => c.id)));
   };
+  const toggleSelectGroup = (groupClients: Client[]) => {
+    const groupIds = groupClients.map(c => c.id);
+    const allGroupSelected = groupIds.every(id => selectedIds.has(id));
+    setSelectedIds(prev => {
+      const next = new Set(prev);
+      if (allGroupSelected) {
+        groupIds.forEach(id => next.delete(id));
+      } else {
+        groupIds.forEach(id => next.add(id));
+      }
+      return next;
+    });
+  };
 
   const selectedContacts = filtered.filter(c => selectedIds.has(c.id));
   const selectedEmails = selectedContacts.map(c => c.email).filter(Boolean) as string[];
