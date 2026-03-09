@@ -46,9 +46,10 @@ const AdminVendors = () => {
   const [vendorTagMap, setVendorTagMap] = useState<Record<string, string[]>>({});
 
   const fetchVendors = async () => {
+    if (!orgId) return;
     setLoading(true);
     const [{ data }, { data: tags }, { data: vt }] = await Promise.all([
-      supabase.from("vendors").select("*").order("name"),
+      supabase.from("vendors").select("*").eq("org_id", orgId).order("name"),
       supabase.from("tags" as any).select("id, name").order("name") as any,
       supabase.from("vendor_tags" as any).select("vendor_id, tag_id") as any,
     ]);
