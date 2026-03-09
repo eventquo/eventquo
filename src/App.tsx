@@ -170,7 +170,7 @@ const App = () => (
                 <Route index element={<SuperAdminOverview />} />
                 <Route path="planners" element={<SuperAdminPlanners />} />
                 <Route path="planners/:orgId" element={<SuperAdminPlannerDetail />} />
-                <Route path="leads" element={<SuperAdminLeads />} />
+                
                 <Route path="subscriptions" element={<SuperAdminSubscriptions />} />
                 <Route path="support" element={<SuperAdminSupport />} />
                 <Route path="memos" element={<SuperAdminMemos />} />
