@@ -1495,6 +1495,50 @@ export type Database = {
           },
         ]
       }
+      org_addons: {
+        Row: {
+          activated_at: string | null
+          addon_key: string
+          cancelled_at: string | null
+          created_at: string
+          id: string
+          is_active: boolean
+          org_id: string
+          stripe_subscription_id: string | null
+          updated_at: string
+        }
+        Insert: {
+          activated_at?: string | null
+          addon_key: string
+          cancelled_at?: string | null
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          org_id: string
+          stripe_subscription_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          activated_at?: string | null
+          addon_key?: string
+          cancelled_at?: string | null
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          org_id?: string
+          stripe_subscription_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "org_addons_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       org_fees: {
         Row: {
           created_at: string

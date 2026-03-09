@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import { useSearchParams } from "react-router-dom";
 import PaymentTermsSettings from "@/components/admin/PaymentTermsSettings";
-import { UserCog, Key, FileText, Percent, Building2, Users, ScrollText, ChevronLeft, Tag, CreditCard, Layers, Mail, Receipt } from "lucide-react";
+import { UserCog, Key, FileText, Percent, Building2, Users, ScrollText, ChevronLeft, Tag, CreditCard, Layers, Mail, Receipt, Puzzle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import AdminProfile from "./AdminProfile";
 import AdminBilling from "./AdminBilling";
@@ -15,6 +15,7 @@ import AgreementTemplatesSettings from "@/components/admin/AgreementTemplatesSet
 import TagSettings from "@/components/admin/TagSettings";
 import TypeSettings from "@/components/admin/TypeSettings";
 import EmailTemplatesSettings from "@/components/admin/EmailTemplatesSettings";
+import AddonsSettings from "@/components/admin/AddonsSettings";
 import UpgradeGate from "@/components/admin/UpgradeGate";
 
 interface SettingsSection {
@@ -39,6 +40,7 @@ const sections: SettingsSection[] = [
   { id: "tags", label: "Tags", description: "Create and manage tags for contacts & vendors", icon: Tag, component: TagSettings },
   { id: "types", label: "Types & Statuses", description: "Contact pipeline stages and event categories", icon: Layers, component: TypeSettings },
   { id: "email_templates", label: "Email Templates", description: "Reusable email templates with dynamic tokens", icon: Mail, component: EmailTemplatesSettings },
+  { id: "addons", label: "Add-ons", description: "Extend your plan with powerful extra features", icon: Puzzle, component: AddonsSettings },
 ];
 
 const AdminSettings = () => {
@@ -90,7 +92,7 @@ const AdminSettings = () => {
 
   // Group sections by category
   const accountSections = sections.filter(s => ["company", "team", "profile", "billing"].includes(s.id));
-  const billingSections = sections.filter(s => ["fees", "invoices", "stripe", "payment_terms"].includes(s.id));
+  const billingSections = sections.filter(s => ["fees", "invoices", "stripe", "payment_terms", "addons"].includes(s.id));
   const contentSections = sections.filter(s => ["agreements", "email_templates", "tags", "types"].includes(s.id));
 
   const renderGroup = (title: string, items: SettingsSection[]) => (

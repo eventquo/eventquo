@@ -1,0 +1,197 @@
+import { useState, useEffect } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
+import { toast } from "sonner";
+import { useSearchParams } from "react-router-dom";
+import { CheckCircle2, Loader2, Zap, ListChecks, ExternalLink } from "lucide-react";
+import AdminPageHeader from "@/components/admin/AdminPageHeader";
+
+interface AddonStatus {
+  active: boolean;
+  cancelled: boolean;
+  current_period_end: string | null;
+  subscription_id: string | null;
+}
+
+interface AddonDef {
+  key: string;
+  name: string;
+  description: string;
+  price: string;
+  icon: React.ElementType;
+  features: string[];
+}
+
+const AVAILABLE_ADDONS: AddonDef[] = [
+  {
+    key: "event_todos",
+    name: "Event To-Do List",
+    description: "Create event-specific tasks assigned to contacts associated with the event. Stay on top of everything that needs done and know who's responsible.",
+    price: "$5.99/mo",
+    icon: ListChecks,
+    features: [
+      "Create tasks linked to specific events",
+      "Assign tasks to event contacts",
+      "Track task status and due dates",
+      "Priority levels and overdue alerts",
+    ],
+  },
+];
+
+const AddonsSettings = () => {
+  const { subscription } = useAuth();
+  const [searchParams] = useSearchParams();
+  const [addonStatuses, setAddonStatuses] = useState<Record<string, AddonStatus>>({});
+  const [loading, setLoading] = useState(true);
+  const [actionLoading, setActionLoading] = useState<string | null>(null);
+
+  const fetchAddonStatus = async () => {
+    try {
+      const { data, error } = await supabase.functions.invoke("check-addon");
+      if (error) throw error;
+      setAddonStatuses(data?.addons || {});
+    } catch (e) {
+      console.error("Failed to check add-ons:", e);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchAddonStatus();
+  }, []);
+
+  useEffect(() => {
+    if (searchParams.get("addon_success") === "true") {
+      toast.success("Add-on activated successfully!");
+      fetchAddonStatus();
+    }
+  }, [searchParams]);
+
+  const handleSubscribe = async (addonKey: string) => {
+    setActionLoading(addonKey);
+    try {
+      const { data, error } = await supabase.functions.invoke("addon-checkout", {
+        body: { addonKey, action: "subscribe" },
+      });
+      if (error) throw error;
+      if (data?.url) window.open(data.url, "_blank");
+    } catch (e: any) {
+      toast.error(e.message || "Failed to start checkout");
+    }
+    setActionLoading(null);
+  };
+
+  const handleCancel = async (addonKey: string) => {
+    setActionLoading(addonKey);
+    try {
+      const { data, error } = await supabase.functions.invoke("addon-checkout", {
+        body: { addonKey, action: "cancel" },
+      });
+      if (error) throw error;
+      toast.success(data?.message || "Add-on cancelled");
+      await fetchAddonStatus();
+    } catch (e: any) {
+      toast.error(e.message || "Failed to cancel add-on");
+    }
+    setActionLoading(null);
+  };
+
+  return (
+    <div>
+      <AdminPageHeader title="Add-ons" backTo="/admin/settings" backLabel="Settings" />
+      <p className="text-sm text-muted-foreground mb-6">
+        Extend your plan with powerful add-on features billed separately from your base subscription.
+      </p>
+
+      <div className="space-y-4">
+        {AVAILABLE_ADDONS.map((addon) => {
+          const status = addonStatuses[addon.key];
+          const isActive = status?.active && !status?.cancelled;
+          const isCancelled = status?.active && status?.cancelled;
+          const IconComp = addon.icon;
+
+          return (
+            <div
+              key={addon.key}
+              className={`bg-background border rounded-sm p-6 ${
+                isActive ? "border-accent ring-1 ring-accent/20" : "border-border"
+              }`}
+            >
+              <div className="flex items-start gap-4">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-accent/10 text-accent">
+                  <IconComp className="h-5 w-5" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-3 mb-1">
+                    <h3 className="text-base font-serif font-medium text-foreground">{addon.name}</h3>
+                    {isActive && (
+                      <span className="text-[10px] font-sans font-bold tracking-widest uppercase px-2 py-0.5 rounded-full bg-accent/10 text-accent">
+                        Active
+                      </span>
+                    )}
+                    {isCancelled && (
+                      <span className="text-[10px] font-sans font-bold tracking-widest uppercase px-2 py-0.5 rounded-full bg-destructive/10 text-destructive">
+                        Cancelling
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-sm text-muted-foreground mb-4">{addon.description}</p>
+
+                  <ul className="space-y-1.5 mb-5">
+                    {addon.features.map((f) => (
+                      <li key={f} className="flex items-center gap-2 text-sm text-foreground">
+                        <CheckCircle2 className="w-3.5 h-3.5 text-accent shrink-0" />
+                        {f}
+                      </li>
+                    ))}
+                  </ul>
+
+                  <div className="flex items-center gap-4">
+                    <span className="text-lg font-serif font-semibold text-foreground">{addon.price}</span>
+
+                    {loading ? (
+                      <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
+                    ) : isActive ? (
+                      <button
+                        onClick={() => handleCancel(addon.key)}
+                        disabled={actionLoading === addon.key}
+                        className="px-4 py-2 border border-border text-xs font-sans font-semibold tracking-widest uppercase rounded-sm hover:bg-muted transition-colors disabled:opacity-50"
+                      >
+                        {actionLoading === addon.key ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        ) : (
+                          "Cancel Add-on"
+                        )}
+                      </button>
+                    ) : isCancelled ? (
+                      <p className="text-xs text-muted-foreground">
+                        Access until {status?.current_period_end ? new Date(status.current_period_end).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }) : "end of period"}
+                      </p>
+                    ) : (
+                      <button
+                        onClick={() => handleSubscribe(addon.key)}
+                        disabled={actionLoading === addon.key}
+                        className="px-5 py-2 bg-accent text-accent-foreground text-xs font-sans font-semibold tracking-widest uppercase rounded-sm hover:bg-accent/90 transition-colors disabled:opacity-50 flex items-center gap-2"
+                      >
+                        {actionLoading === addon.key ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        ) : (
+                          <>
+                            <Zap className="w-3.5 h-3.5" /> Add to Plan
+                          </>
+                        )}
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+};
+
+export default AddonsSettings;
