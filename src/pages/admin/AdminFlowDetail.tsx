@@ -272,31 +272,29 @@ const AdminFlowDetail = () => {
     setExpandedStep(newStep.id);
 
     // Reactivate completed enrollments and schedule this new step for them
-    if (flow.status === "live") {
-      const { data: completedEnrollments } = await (supabase.from("flow_enrollments") as any)
-        .select("id")
+    const { data: completedEnrollments } = await (supabase.from("flow_enrollments") as any)
+      .select("id")
+      .eq("flow_id", flowId)
+      .eq("status", "completed");
+
+    if (completedEnrollments && completedEnrollments.length > 0) {
+      // Reactivate enrollments
+      await (supabase.from("flow_enrollments") as any)
+        .update({ status: "active" })
         .eq("flow_id", flowId)
         .eq("status", "completed");
 
-      if (completedEnrollments && completedEnrollments.length > 0) {
-        // Reactivate enrollments
-        await (supabase.from("flow_enrollments") as any)
-          .update({ status: "active" })
-          .eq("flow_id", flowId)
-          .eq("status", "completed");
+      // Schedule the new step for each reactivated enrollment
+      const scheduledAt = new Date().toISOString();
+      const stepRuns = completedEnrollments.map((e: any) => ({
+        enrollment_id: e.id,
+        step_id: newStep.id,
+        scheduled_at: scheduledAt,
+        status: "scheduled",
+      }));
+      await (supabase.from("flow_step_runs") as any).insert(stepRuns);
 
-        // Schedule the new step for each reactivated enrollment
-        const scheduledAt = new Date().toISOString();
-        const stepRuns = completedEnrollments.map((e: any) => ({
-          enrollment_id: e.id,
-          step_id: newStep.id,
-          scheduled_at: scheduledAt,
-          status: "scheduled",
-        }));
-        await (supabase.from("flow_step_runs") as any).insert(stepRuns);
-
-        toast.success(`${completedEnrollments.length} completed enrollment${completedEnrollments.length !== 1 ? "s" : ""} reactivated for the new step`);
-      }
+      toast.success(`${completedEnrollments.length} completed enrollment${completedEnrollments.length !== 1 ? "s" : ""} reactivated for the new step`);
     }
   };
 
