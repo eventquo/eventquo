@@ -227,15 +227,7 @@ const AdminFlowDetail = () => {
                 className="w-full text-sm text-muted-foreground bg-transparent border-none outline-none focus:ring-0 placeholder:text-muted-foreground/30"
               />
             </div>
-            <div className="flex items-center gap-2 shrink-0">
-              <span className={cn("text-xs font-medium", flow.status === "live" ? "text-emerald-600" : "text-muted-foreground")}>
-                {flow.status === "live" ? "Live" : "Draft"}
-              </span>
-              <Switch
-                checked={flow.status === "live"}
-                onCheckedChange={(checked) => setFlow({ ...flow, status: checked ? "live" : "draft" })}
-              />
-            </div>
+          
           </div>
 
           {/* Trigger Row */}
