@@ -462,11 +462,11 @@ const AdminClients = () => {
           <button
             onClick={toggleSelectAll}
             title={allSelected ? "Deselect all" : "Select all"}
-            className={`w-8 h-8 rounded-full flex items-center justify-center transition-all mx-auto ${
+            className={`w-6 h-6 rounded-full flex items-center justify-center transition-all mx-auto ${
               allSelected ? "bg-primary text-primary-foreground" : "border-2 border-muted-foreground/30 text-muted-foreground hover:border-primary/50 hover:text-primary"
             }`}
           >
-            <Check className="w-4 h-4" />
+            <Check className="w-3 h-3" />
           </button>
         </th>
         {isCol("name") && (
