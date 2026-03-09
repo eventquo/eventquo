@@ -603,7 +603,8 @@ const AdminClients = () => {
         <th className="w-10"></th>
       </tr>
     </thead>
-  );
+    );
+  };
 
   return (
     <div>
