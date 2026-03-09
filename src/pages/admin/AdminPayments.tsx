@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ResponsiveDialog as Dialog, ResponsiveDialogContent as DialogContent, ResponsiveDialogHeader as DialogHeader, ResponsiveDialogTitle as DialogTitle } from "@/components/ui/responsive-dialog";
-import { Trash2, Plus, Loader2, DollarSign, CreditCard, Check, CheckCircle2, Pencil } from "lucide-react";
+import { Trash2, Plus, Loader2, DollarSign, CreditCard, Check, CheckCircle2, Pencil, Clock, ArrowDownRight } from "lucide-react";
 import { toast } from "sonner";
 import AddTripDialog from "@/components/admin/AddTripDialog";
 
