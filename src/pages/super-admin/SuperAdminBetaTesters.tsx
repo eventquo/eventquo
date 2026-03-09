@@ -818,13 +818,13 @@ const SuperAdminBetaTesters = () => {
                   >
                     {isSelected ? <Check className="w-4 h-4" /> : t.full_name.charAt(0)}
                   </button>
-                  <div onClick={() => setSelectedTester(t)}>
-                    <p className="text-sm font-medium text-white">{t.full_name}</p>
-                    <p className="text-xs text-[hsl(220,10%,50%)]">{t.email}</p>
-                    {t.company_name && <p className="text-[10px] text-[hsl(220,10%,40%)]">{t.company_name}</p>}
-                  </div>
-                </div>
-                <div className="flex items-center gap-3" onClick={() => setSelectedTester(t)}>
+                   <div>
+                     <p className="text-sm font-medium text-white">{t.full_name}</p>
+                     <p className="text-xs text-[hsl(220,10%,50%)]">{t.email}</p>
+                     {t.company_name && <p className="text-[10px] text-[hsl(220,10%,40%)]">{t.company_name}</p>}
+                   </div>
+                 </div>
+                 <div className="flex items-center gap-3">
                   <div className="text-right hidden sm:block">
                     <div className="flex items-center gap-1 text-xs text-[hsl(220,10%,50%)]">
                       <Bug className="w-3 h-3" /> {t.bug_count} bugs
