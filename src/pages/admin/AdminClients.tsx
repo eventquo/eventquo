@@ -20,7 +20,7 @@ import { cn } from "@/lib/utils";
 interface Client {
   id: string;
   first_name: string;
-  last_name: string;
+  last_name: string | null;
   email: string | null;
   phone: string | null;
   created_at: string;
@@ -220,7 +220,7 @@ const AdminClients = () => {
       if (q) {
         const matchesSearch =
           c.first_name.toLowerCase().includes(q) ||
-          c.last_name.toLowerCase().includes(q) ||
+          (c.last_name?.toLowerCase().includes(q) ?? false) ||
           (c.email?.toLowerCase().includes(q) ?? false) ||
           (c.phone?.includes(q) ?? false) ||
           (c.company_name?.toLowerCase().includes(q) ?? false) ||
@@ -228,7 +228,7 @@ const AdminClients = () => {
         if (!matchesSearch) return false;
       }
       if (filters.client_type && c.client_type !== filters.client_type) return false;
-      if (filters.name && !((`${c.first_name} ${c.last_name}`).toLowerCase().includes(filters.name.toLowerCase()))) return false;
+      if (filters.name && !((`${c.first_name} ${c.last_name || ''}`).toLowerCase().includes(filters.name.toLowerCase()))) return false;
       if (filters.email && !(c.email?.toLowerCase().includes(filters.email.toLowerCase()))) return false;
       if (filters.phone && !(c.phone?.includes(filters.phone))) return false;
       if (filters.has_portal_access === "true" && !c.has_portal_access) return false;
@@ -260,8 +260,8 @@ const AdminClients = () => {
         let bVal: any;
         switch (sort.key) {
           case "name":
-            aVal = `${a.first_name} ${a.last_name}`.toLowerCase();
-            bVal = `${b.first_name} ${b.last_name}`.toLowerCase();
+            aVal = `${a.first_name} ${a.last_name || ''}`.toLowerCase();
+            bVal = `${b.first_name} ${b.last_name || ''}`.toLowerCase();
             break;
           case "type":
             aVal = a.client_type;
@@ -342,7 +342,7 @@ const AdminClients = () => {
   const selectedContacts = filtered.filter(c => selectedIds.has(c.id));
   const selectedEmails = selectedContacts.map(c => c.email).filter(Boolean) as string[];
   const csvData = selectedContacts.map(c => ({
-    "First Name": c.first_name, "Last Name": c.last_name,
+    "First Name": c.first_name, "Last Name": c.last_name || '',
     "Email": c.email || "", "Phone": c.phone || "",
     "Type": TYPE_LABELS[c.client_type] || c.client_type,
     "Company": c.company_name || "", "Location": c.location || "",
@@ -380,7 +380,7 @@ const AdminClients = () => {
 
   const renderRow = (c: Client) => {
     const isSelected = selectedIds.has(c.id);
-    const initials = `${c.first_name.charAt(0)}${c.last_name.charAt(0)}`.toUpperCase();
+    const initials = `${c.first_name.charAt(0)}${(c.last_name || '').charAt(0)}`.toUpperCase();
     const typeConfig = clientTypes.find(t => t.key === c.client_type);
     const typeColor = typeConfig?.color || "#6b7280";
     const typeLabel = typeConfig?.label || TYPE_LABELS[c.client_type] || c.client_type;
@@ -399,7 +399,7 @@ const AdminClients = () => {
           <td className="px-4 py-3">
             <Link to={`/admin/clients/${c.id}`} className="font-sans font-medium text-foreground hover:text-accent transition-colors flex items-center gap-2">
               {!c.is_read && <span className="w-2 h-2 rounded-full bg-accent shrink-0" />}
-              {c.first_name} {c.last_name}
+              {c.first_name} {c.last_name || ''}
             </Link>
           </td>
         )}
