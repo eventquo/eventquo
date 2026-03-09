@@ -86,14 +86,16 @@ const AdminTrips = () => {
   });
 
   const fetchAll = async () => {
+    if (!orgId) return;
     setLoading(true);
     const [eventsRes, typesRes, blockedRes] = await Promise.all([
       supabase
         .from("trips")
         .select("id, name, destination, start_date, end_date, status, budget, package_type, event_type_id, clients(first_name, last_name), trip_clients(client_id, clients(first_name, last_name))")
+        .eq("org_id", orgId)
         .order("start_date", { ascending: false }),
-      supabase.from("event_types" as any).select("*").order("sort_order") as any,
-      supabase.from("blocked_dates" as any).select("*").order("start_date") as any,
+      supabase.from("event_types" as any).select("*").eq("org_id", orgId).order("sort_order") as any,
+      supabase.from("blocked_dates" as any).select("*").eq("org_id", orgId).order("start_date") as any,
     ]);
     setEvents((eventsRes.data as any[]) || []);
     setEventTypes((typesRes.data as EventType[]) || []);
@@ -101,7 +103,7 @@ const AdminTrips = () => {
     setLoading(false);
   };
 
-  useEffect(() => { fetchAll(); }, []);
+  useEffect(() => { if (!orgLoading && orgId) fetchAll(); }, [orgId, orgLoading]);
 
   const deleteEvent = async (id: string, e: React.MouseEvent) => {
     e.preventDefault();
