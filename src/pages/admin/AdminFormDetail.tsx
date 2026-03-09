@@ -219,7 +219,7 @@ const AdminFormDetail = () => {
   return (
     <div className="w-full">
       <AdminPageHeader
-        title={schema.name || "Form"}
+        title={form?.name || "Form"}
         backTo="/admin/forms"
         backLabel="Forms"
       />
