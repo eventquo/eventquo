@@ -26,6 +26,7 @@ import { useOrgAddons } from "@/hooks/useOrgAddons";
 const EVENT_CARDS = [
   { key: "cover_photo", label: "Cover Photo" },
   { key: "event_header", label: "Event Header" },
+  { key: "event_todos", label: "Event To-Do List" },
   { key: "event_budget", label: "Event Budget" },
   { key: "event_vendors", label: "Event Vendors" },
   { key: "day_planner", label: "Day Planner" },
