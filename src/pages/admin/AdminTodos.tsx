@@ -384,15 +384,15 @@ const AdminTodos = () => {
                               <button
                                 onClick={(e) => { e.stopPropagation(); toggleSelect(todo.id); }}
                                 className={cn(
-                                  "w-7 h-7 rounded-full border-2 flex items-center justify-center transition-all",
+                                  "w-8 h-8 rounded-full flex items-center justify-center text-xs font-semibold transition-all shrink-0",
                                   isSelected
-                                    ? "bg-primary border-primary text-primary-foreground"
+                                    ? "bg-primary text-primary-foreground"
                                     : isDone
-                                      ? "bg-primary border-primary text-primary-foreground"
-                                      : "border-border hover:border-primary/60"
+                                      ? "bg-primary text-primary-foreground"
+                                      : "border-2 border-muted-foreground/30 text-transparent hover:border-primary/50"
                                 )}
                               >
-                                {(isSelected || isDone) && <Check className="w-3.5 h-3.5" />}
+                                {(isSelected || isDone) ? <Check className="w-4 h-4" /> : null}
                               </button>
                             </td>
                             <td className="px-4 py-3">
