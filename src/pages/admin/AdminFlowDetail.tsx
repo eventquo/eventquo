@@ -10,8 +10,9 @@ import { Badge } from "@/components/ui/badge";
 import {
   ArrowLeft, Plus, Trash2, Mail, Phone, MessageSquare, CheckSquare, Loader2,
   Tag, X, ChevronDown, ZapOff, LayoutTemplate, PenLine, Users, Zap,
-  AlertCircle, ListTodo, Layers, Lock
+  AlertCircle, ListTodo, Layers, Lock, GitBranch, Filter
 } from "lucide-react";
+import StepFilterEditor, { StepConditions } from "@/components/admin/StepFilterEditor";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import RichTextEditor from "@/components/admin/RichTextEditor";
@@ -50,6 +51,7 @@ interface FlowStep {
   subject: string | null;
   body: string | null;
   is_batch: boolean;
+  conditions: StepConditions | null;
 }
 
 interface TagRow {
@@ -99,6 +101,7 @@ const AdminFlowDetail = () => {
   const [steps, setSteps] = useState<FlowStep[]>([]);
   const [tags, setTags] = useState<TagRow[]>([]);
   const [templates, setTemplates] = useState<MessageTemplate[]>([]);
+  const [orgForms, setOrgForms] = useState<{ id: string; name: string }[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [expandedStep, setExpandedStep] = useState<string | null>(null);
@@ -113,17 +116,19 @@ const AdminFlowDetail = () => {
 
   const fetchData = async () => {
     if (!flowId) return;
-    const [{ data: flowData }, { data: stepsData }, { data: tagsData }, { data: templatesData }, { data: runCounts }] = await Promise.all([
+    const [{ data: flowData }, { data: stepsData }, { data: tagsData }, { data: templatesData }, { data: runCounts }, { data: formsData }] = await Promise.all([
       (supabase.from("flows") as any).select("*").eq("id", flowId).single(),
       (supabase.from("flow_steps") as any).select("*").eq("flow_id", flowId).order("sort_order"),
       (supabase.from("tags") as any).select("id, name, color").order("name"),
       (supabase.from("message_templates") as any).select("id, name, body").order("name"),
       (supabase.from("flow_step_runs") as any).select("step_id, status"),
+      (supabase.from("forms") as any).select("id, name").eq("is_active", true).order("name"),
     ]);
     if (flowData) setFlow(flowData as Flow);
     if (stepsData) setSteps(stepsData as FlowStep[]);
     if (tagsData) setTags((tagsData as TagRow[]) || []);
     if (templatesData) setTemplates((templatesData as MessageTemplate[]) || []);
+    if (formsData) setOrgForms(formsData as { id: string; name: string }[]);
 
     // Build step counts from run data
     const counts: Record<string, { completed: number; scheduled: number; failed: number; skipped: number }> = {};
@@ -615,6 +620,12 @@ const AdminFlowDetail = () => {
                               {step.delay_days === 0
                                 ? "Immediately"
                                 : `After ${step.delay_days} day${step.delay_days !== 1 ? "s" : ""} at ${step.delay_time?.slice(0, 5) || "09:00"}`}
+                              {step.conditions?.filters?.length ? (
+                                <span className="inline-flex items-center gap-1 ml-2 text-primary">
+                                  <GitBranch className="w-3 h-3 inline" />
+                                  {step.conditions.filters.length} condition{step.conditions.filters.length !== 1 ? "s" : ""}
+                                </span>
+                              ) : null}
                             </p>
                             {/* Step run counts */}
                             {(() => {
@@ -720,6 +731,15 @@ const AdminFlowDetail = () => {
                                 <p className="text-[10px] text-primary font-medium">⚡ Runs immediately</p>
                               )}
                             </div>
+
+                            {/* ── Step Conditions/Filters ── */}
+                            <StepFilterEditor
+                              conditions={step.conditions as StepConditions | null}
+                              onChange={(c) => handleUpdateStep(step.id, { conditions: c })}
+                              tags={tags}
+                              contactTypes={CONTACT_STATUSES}
+                              forms={orgForms}
+                            />
 
                             {/* ── EMAIL step ── */}
                             {step.action_type === "email" && (

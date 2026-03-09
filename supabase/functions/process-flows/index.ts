@@ -281,8 +281,109 @@ async function checkStopConditions(
 }
 
 // ───────────────────────────────────────────
-// STEP RUNNER: execute due step runs
+// STEP CONDITIONS: check if step should run
 // ───────────────────────────────────────────
+interface StepFilter {
+  type: "has_tag" | "missing_tag" | "type_equals" | "type_not_equals" | "has_open_event" | "form_submitted" | "form_not_submitted";
+  value: string;
+}
+
+interface StepConditions {
+  filters: StepFilter[];
+  logic: "and" | "or";
+  on_fail: "skip" | "stop";
+}
+
+async function checkStepConditions(
+  supabase: any,
+  step: any,
+  entityId: string,
+  entityType: string
+): Promise<{ pass: boolean; on_fail: "skip" | "stop" }> {
+  const conditions: StepConditions | null = step.conditions;
+  
+  // No conditions = always pass
+  if (!conditions || !conditions.filters || conditions.filters.length === 0) {
+    return { pass: true, on_fail: "skip" };
+  }
+
+  // Only handle contact entity for now
+  if (entityType !== "contact") {
+    return { pass: true, on_fail: "skip" };
+  }
+
+  const results: boolean[] = [];
+
+  for (const filter of conditions.filters) {
+    let passed = false;
+
+    if (filter.type === "has_tag") {
+      const { data } = await supabase
+        .from("contact_tags")
+        .select("id")
+        .eq("client_id", entityId)
+        .eq("tag_id", filter.value)
+        .limit(1);
+      passed = data && data.length > 0;
+    } else if (filter.type === "missing_tag") {
+      const { data } = await supabase
+        .from("contact_tags")
+        .select("id")
+        .eq("client_id", entityId)
+        .eq("tag_id", filter.value)
+        .limit(1);
+      passed = !data || data.length === 0;
+    } else if (filter.type === "type_equals") {
+      const { data: client } = await supabase
+        .from("clients")
+        .select("client_type")
+        .eq("id", entityId)
+        .single();
+      passed = client?.client_type === filter.value;
+    } else if (filter.type === "type_not_equals") {
+      const { data: client } = await supabase
+        .from("clients")
+        .select("client_type")
+        .eq("id", entityId)
+        .single();
+      passed = client?.client_type !== filter.value;
+    } else if (filter.type === "has_open_event") {
+      const { data } = await supabase
+        .from("trips")
+        .select("id")
+        .eq("client_id", entityId)
+        .in("status", ["inquiry", "proposal", "confirmed"])
+        .limit(1);
+      passed = data && data.length > 0;
+    } else if (filter.type === "form_submitted") {
+      const { data } = await supabase
+        .from("form_submissions")
+        .select("id")
+        .eq("client_id", entityId)
+        .eq("form_id", filter.value)
+        .limit(1);
+      passed = data && data.length > 0;
+    } else if (filter.type === "form_not_submitted") {
+      const { data } = await supabase
+        .from("form_submissions")
+        .select("id")
+        .eq("client_id", entityId)
+        .eq("form_id", filter.value)
+        .limit(1);
+      passed = !data || data.length === 0;
+    }
+
+    results.push(passed);
+  }
+
+  // Evaluate logic
+  const pass = conditions.logic === "and"
+    ? results.every((r) => r)
+    : results.some((r) => r);
+
+  return { pass, on_fail: conditions.on_fail || "skip" };
+}
+
 async function runScheduledSteps(supabase: any, results: any, flowIdFilter: string | null = null) {
   const now = new Date().toISOString();
 
@@ -292,7 +393,7 @@ async function runScheduledSteps(supabase: any, results: any, flowIdFilter: stri
       id, enrollment_id, step_id, scheduled_at,
       flow_steps!inner(
         id, action_type, name, subject, body, is_batch, sort_order,
-        flow_id, delay_days, delay_time,
+        flow_id, delay_days, delay_time, conditions,
         flows!inner(id, org_id, conditions, trigger_entity, status)
       ),
       flow_enrollments!inner(id, entity_id, entity_type, flow_id, status)
@@ -338,6 +439,35 @@ async function runScheduledSteps(supabase: any, results: any, flowIdFilter: stri
           .update({ status: "skipped", completed_at: now })
           .eq("id", run.id);
 
+        continue;
+      }
+
+      // Check step-specific conditions (if/then filters)
+      const stepCondResult = await checkStepConditions(
+        supabase,
+        step,
+        enrollment.entity_id,
+        enrollment.entity_type
+      );
+
+      if (!stepCondResult.pass) {
+        if (stepCondResult.on_fail === "stop") {
+          // Exit the enrollment entirely
+          await supabase
+            .from("flow_enrollments")
+            .update({ status: "exited", exit_reason: "step_condition_failed" })
+            .eq("id", enrollment.id);
+        }
+        // Skip this step run
+        await supabase
+          .from("flow_step_runs")
+          .update({ status: "skipped", completed_at: now })
+          .eq("id", run.id);
+
+        // If on_fail is "skip", still schedule the next step
+        if (stepCondResult.on_fail === "skip") {
+          await scheduleNextStep(supabase, step, enrollment);
+        }
         continue;
       }
 
