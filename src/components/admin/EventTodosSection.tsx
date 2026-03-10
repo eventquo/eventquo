@@ -281,6 +281,18 @@ const EventTodosSection = ({ tripId, clientId, primaryContact, associatedContact
         ...(noDue.length ? [{ label: "No due date", tasks: noDue }] : []),
       ];
     }
+    if (groupMode === "priority") {
+      const order = ["urgent", "high", "medium", "low"];
+      const groups: Record<string, EventTodo[]> = {};
+      tasks.forEach(t => {
+        const p = t.priority || "low";
+        if (!groups[p]) groups[p] = [];
+        groups[p].push(t);
+      });
+      return order
+        .filter(p => groups[p]?.length)
+        .map(p => ({ label: p.charAt(0).toUpperCase() + p.slice(1), tasks: groups[p] }));
+    }
     return [{ label: "", tasks }];
   };
 
