@@ -449,9 +449,12 @@ const AdminClientDetail = () => {
                     <h1 className="text-xl font-semibold text-foreground">
                       {client.first_name} {client.last_name}
                     </h1>
-                    <Badge variant="secondary" className="text-xs mt-1">
+                    <span
+                      className="text-xs font-semibold tracking-widest uppercase px-2 py-0.5 rounded-full mt-1 inline-block"
+                      style={{ backgroundColor: `${typeColor}20`, color: typeColor }}
+                    >
                       {typeLabel}
-                    </Badge>
+                    </span>
                   </div>
                 </div>
                 
