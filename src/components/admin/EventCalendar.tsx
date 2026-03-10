@@ -147,10 +147,13 @@ const EventCalendar = ({ events, eventTypes, blockedDates, selectedTypeFilter, s
               >
                 {dayEvents.length > 0 ? (
                   <span
-                    className="w-5 h-5 rounded-full flex items-center justify-center text-white"
-                    style={{ backgroundColor: dayEvents[0].color }}
+                    className="w-5 h-5 rounded-full flex items-center justify-center"
+                    style={{
+                      backgroundColor: dayEvents[0].isBooked ? dayEvents[0].color : `${dayEvents[0].color}40`,
+                      color: dayEvents[0].isBooked ? "white" : dayEvents[0].color,
+                    }}
                   >
-                    <span className="relative z-10 leading-none">{format(day, "d")}</span>
+                    <span className="relative z-10 leading-none font-semibold">{format(day, "d")}</span>
                   </span>
                 ) : (
                   <span className={cn("leading-none", today && "w-5 h-5 rounded-full bg-primary/10 flex items-center justify-center")}>
