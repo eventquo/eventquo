@@ -3,7 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
 import { useSearchParams } from "react-router-dom";
-import { CheckCircle2, Loader2, Zap, ListChecks, ExternalLink } from "lucide-react";
+import { CheckCircle2, Loader2, Zap, ListChecks, LayoutGrid, ExternalLink } from "lucide-react";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
 
 interface AddonStatus {
@@ -34,6 +34,19 @@ const AVAILABLE_ADDONS: AddonDef[] = [
       "Assign tasks to event contacts",
       "Track task status and due dates",
       "Priority levels and overdue alerts",
+    ],
+  },
+  {
+    key: "event_seating",
+    name: "Event Seating",
+    description: "Interactive floor plan designer with drag-and-drop seating, guest sync, color-coded meal tracking, and professional PDF export.",
+    price: "$7.99/mo",
+    icon: LayoutGrid,
+    features: [
+      "To-scale floor plan canvas with calibration",
+      "Drag-and-drop guest seating assignments",
+      "Color-coded meal & dietary indicators",
+      "PDF export for on-site use",
     ],
   },
 ];
