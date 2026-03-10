@@ -17,7 +17,7 @@ interface TableItem {
   label: string;
   x: number;
   y: number;
-  shape: "round" | "rect" | "highboy";
+  shape: "round" | "rect" | "highboy" | "triangle";
   radius?: number;
   w?: number;
   h?: number;
@@ -84,7 +84,7 @@ const ASSET_CATEGORIES = [
       { key: "shape-rect", label: "Rectangle", shape: "rect" as const, w: 60, h: 40, seats: 0, icon: Square },
       { key: "shape-circle", label: "Circle", shape: "round" as const, radius: 24, seats: 0, icon: Circle },
       { key: "shape-line", label: "Line / Wall", shape: "rect" as const, w: 120, h: 4, seats: 0, icon: Minus },
-      { key: "shape-triangle", label: "Triangle", shape: "round" as const, radius: 24, seats: 0, icon: Triangle },
+      { key: "shape-triangle", label: "Triangle", shape: "triangle" as const, radius: 24, seats: 0, icon: Triangle },
     ],
   },
   {
@@ -135,7 +135,7 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
       x: plan.width / 2,
       y: plan.height / 2,
       shape: isSquareHighboy ? "rect" : asset.shape,
-      radius: (!isSquareHighboy && (asset.shape === "round" || asset.shape === "highboy")) ? asset.radius : undefined,
+      radius: (!isSquareHighboy && (asset.shape === "round" || asset.shape === "highboy" || asset.shape === "triangle")) ? asset.radius : undefined,
       w: (asset.shape === "rect" || isSquareHighboy) ? (isSquareHighboy ? 24 : asset.w) : undefined,
       h: (asset.shape === "rect" || isSquareHighboy) ? (isSquareHighboy ? 24 : asset.h) : undefined,
       seats: asset.seats,
@@ -214,7 +214,7 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
     const seatEls: React.ReactNode[] = [];
     const seatR = 5;
 
-    if (table.shape === "round" || table.shape === "highboy") {
+    if (table.shape === "round" || table.shape === "highboy" || table.shape === "triangle") {
       // Circular layout for round tables
       const dist = (table.radius || 35) + 12;
       for (let i = 0; i < table.seats; i++) {
@@ -270,7 +270,7 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
   const renderClearance = (table: TableItem) => {
     if (!showClearance) return null;
     const buffer = 36; // 3ft = 36 inches
-    if (table.shape === "round" || table.shape === "highboy") {
+    if (table.shape === "round" || table.shape === "highboy" || table.shape === "triangle") {
       return (
         <circle
           r={(table.radius || 30) + buffer}
@@ -473,7 +473,18 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
                   >
                     {renderClearance(table)}
                     {renderSeats(table)}
-                    {table.shape === "round" || table.shape === "highboy" ? (
+                    {table.shape === "triangle" ? (
+                      <polygon
+                        points={(() => {
+                          const r = table.radius || 24;
+                          return `0,${-r} ${r},${r} ${-r},${r}`;
+                        })()}
+                        fill={table.color + "18"}
+                        stroke={isSelected ? "hsl(var(--primary))" : table.color}
+                        strokeWidth={isSelected ? 2.5 : 1.5}
+                        strokeLinejoin="round"
+                      />
+                    ) : table.shape === "round" || table.shape === "highboy" ? (
                       <circle
                         r={table.radius || 30}
                         fill={table.color + "18"}
@@ -567,7 +578,7 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
                     </div>
                   )}
 
-                  {(selected.shape === "round" || selected.shape === "highboy") && (
+                  {(selected.shape === "round" || selected.shape === "highboy" || selected.shape === "triangle") && (
                     <div>
                       <label className="text-[11px] text-muted-foreground mb-1 block">Radius</label>
                       <Input
