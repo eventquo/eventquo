@@ -473,7 +473,49 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
                   >
                     {renderClearance(table)}
                     {renderSeats(table)}
-                    {table.shape === "triangle" ? (
+                    {/* Bush / greenery - organic shape */}
+                    {["bush-round", "bush-large", "bush-small", "tree"].includes(table.category) ? (() => {
+                      const r = table.radius || 18;
+                      const stroke = isSelected ? "hsl(var(--primary))" : table.color;
+                      const sw = isSelected ? 2.5 : 1.5;
+                      if (table.category === "bush-large") {
+                        // Hedge: rounded rect with bumpy top
+                        const hw = (table.w || 72) / 2;
+                        const hh = (table.h || 18) / 2;
+                        return (
+                          <g>
+                            <rect x={-hw} y={-hh} width={hw * 2} height={hh * 2} rx={hh} fill={table.color + "30"} stroke={stroke} strokeWidth={sw} />
+                            {/* Bumps along top */}
+                            {Array.from({ length: Math.max(3, Math.floor(hw / 12)) }).map((_, i, arr) => {
+                              const cx = -hw + (hw * 2) / (arr.length + 1) * (i + 1);
+                              return <circle key={i} cx={cx} cy={-hh + 2} r={hh * 0.7} fill={table.color + "25"} stroke="none" />;
+                            })}
+                          </g>
+                        );
+                      }
+                      if (table.category === "tree") {
+                        // Tree: trunk + canopy cluster
+                        return (
+                          <g>
+                            <rect x={-3} y={r * 0.2} width={6} height={r * 0.6} rx={2} fill="#8B6914" stroke="#6B4F12" strokeWidth={1} />
+                            <circle cx={0} cy={-r * 0.15} r={r * 0.7} fill={table.color + "40"} stroke={stroke} strokeWidth={sw} />
+                            <circle cx={-r * 0.4} cy={r * 0.1} r={r * 0.5} fill={table.color + "35"} stroke="none" />
+                            <circle cx={r * 0.4} cy={r * 0.1} r={r * 0.5} fill={table.color + "35"} stroke="none" />
+                            <circle cx={0} cy={-r * 0.45} r={r * 0.45} fill={table.color + "30"} stroke="none" />
+                          </g>
+                        );
+                      }
+                      // Round bush / small shrub: cluster of overlapping circles
+                      return (
+                        <g>
+                          <circle cx={0} cy={0} r={r} fill={table.color + "35"} stroke={stroke} strokeWidth={sw} />
+                          <circle cx={-r * 0.45} cy={-r * 0.3} r={r * 0.55} fill={table.color + "25"} stroke="none" />
+                          <circle cx={r * 0.45} cy={-r * 0.25} r={r * 0.5} fill={table.color + "25"} stroke="none" />
+                          <circle cx={r * 0.3} cy={r * 0.4} r={r * 0.45} fill={table.color + "20"} stroke="none" />
+                          <circle cx={-r * 0.3} cy={r * 0.35} r={r * 0.5} fill={table.color + "20"} stroke="none" />
+                        </g>
+                      );
+                    })() : table.shape === "triangle" ? (
                       <polygon
                         points={(() => {
                           const r = table.radius || 24;
