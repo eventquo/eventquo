@@ -1,21 +1,29 @@
-import { useState, useRef, useCallback, useEffect } from "react";
+import { useState, useRef, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { ArrowLeft, Save, Plus, Trash2, Circle, Square, RotateCw, Loader2 } from "lucide-react";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Separator } from "@/components/ui/separator";
+import {
+  ArrowLeft, Save, Trash2, RotateCw, Loader2, Grid3X3,
+  Circle, Square, RectangleHorizontal, Armchair, Music, UtensilsCrossed,
+  Wine, Theater, Sofa, ZoomIn, ZoomOut, Eye, EyeOff,
+} from "lucide-react";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
+/* ─── Types ─── */
 interface TableItem {
   id: string;
   label: string;
   x: number;
   y: number;
-  shape: "round" | "rect";
+  shape: "round" | "rect" | "highboy";
   radius?: number;
   w?: number;
   h?: number;
   seats: number;
   rotation: number;
   color: string;
+  category: string;
 }
 
 interface SeatingPlanBuilderProps {
@@ -24,125 +32,289 @@ interface SeatingPlanBuilderProps {
   onSave: (canvasData: any) => Promise<void>;
 }
 
+/* ─── Constants ─── */
 const TABLE_COLORS = [
   "hsl(var(--accent))",
+  "#4f6d7a",
   "#6366f1",
-  "#f59e0b",
   "#10b981",
+  "#f59e0b",
   "#ef4444",
   "#8b5cf6",
   "#ec4899",
-  "#06b6d4",
 ];
 
+const ASSET_CATEGORIES = [
+  {
+    label: "Tables",
+    items: [
+      { key: "round-60", label: '60" Round', shape: "round" as const, radius: 30, seats: 8, icon: Circle },
+      { key: "round-72", label: '72" Round', shape: "round" as const, radius: 36, seats: 10, icon: Circle },
+      { key: "rect-6", label: "6ft Rect", shape: "rect" as const, w: 72, h: 30, seats: 6, icon: RectangleHorizontal },
+      { key: "rect-8", label: "8ft Rect", shape: "rect" as const, w: 96, h: 30, seats: 8, icon: RectangleHorizontal },
+      { key: "highboy", label: "High-top", shape: "highboy" as const, radius: 15, seats: 0, icon: Square },
+    ],
+  },
+  {
+    label: "Seating",
+    items: [
+      { key: "chair", label: "Chair", shape: "rect" as const, w: 18, h: 18, seats: 0, icon: Armchair },
+      { key: "lounge", label: "Lounge Set", shape: "rect" as const, w: 72, h: 36, seats: 0, icon: Sofa },
+      { key: "bench", label: "Bench", shape: "rect" as const, w: 60, h: 18, seats: 0, icon: RectangleHorizontal },
+    ],
+  },
+  {
+    label: "Structural",
+    items: [
+      { key: "stage", label: "Stage", shape: "rect" as const, w: 144, h: 96, seats: 0, icon: Theater },
+      { key: "dancefloor", label: "Dance Floor", shape: "rect" as const, w: 144, h: 144, seats: 0, icon: Music },
+      { key: "bar", label: "Bar", shape: "rect" as const, w: 96, h: 30, seats: 0, icon: Wine },
+      { key: "dj-booth", label: "DJ Booth", shape: "rect" as const, w: 48, h: 30, seats: 0, icon: Music },
+      { key: "buffet", label: "Buffet Line", shape: "rect" as const, w: 120, h: 30, seats: 0, icon: UtensilsCrossed },
+    ],
+  },
+];
+
+const GRID_SCALES = [
+  { label: "1 ft", value: 12 },
+  { label: "5 ft", value: 60 },
+  { label: "10 ft", value: 120 },
+];
+
+/* ─── Component ─── */
 const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) => {
   const [tables, setTables] = useState<TableItem[]>(plan.canvas_data?.tables || []);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [planName, setPlanName] = useState(plan.name);
+  const [gridSize, setGridSize] = useState(60); // default 5ft
+  const [showGrid, setShowGrid] = useState(true);
+  const [showClearance, setShowClearance] = useState(false);
+  const [zoom, setZoom] = useState(1);
   const canvasRef = useRef<SVGSVGElement>(null);
   const dragRef = useRef<{ id: string; offsetX: number; offsetY: number } | null>(null);
 
-  const selected = tables.find(t => t.id === selectedId);
+  const selected = tables.find((t) => t.id === selectedId);
 
-  const addTable = (shape: "round" | "rect") => {
-    const newTable: TableItem = {
+  /* ─── Actions ─── */
+  const snapToGrid = (v: number) => Math.round(v / gridSize) * gridSize;
+
+  const addAsset = (asset: (typeof ASSET_CATEGORIES)[0]["items"][0]) => {
+    const newItem: TableItem = {
       id: crypto.randomUUID(),
-      label: `Table ${tables.length + 1}`,
+      label: asset.label,
       x: plan.width / 2,
       y: plan.height / 2,
-      shape,
-      radius: shape === "round" ? 35 : undefined,
-      w: shape === "rect" ? 80 : undefined,
-      h: shape === "rect" ? 50 : undefined,
-      seats: shape === "round" ? 8 : 6,
+      shape: asset.shape,
+      radius: asset.shape === "round" || asset.shape === "highboy" ? asset.radius : undefined,
+      w: asset.shape === "rect" ? asset.w : undefined,
+      h: asset.shape === "rect" ? asset.h : undefined,
+      seats: asset.seats,
       rotation: 0,
       color: TABLE_COLORS[tables.length % TABLE_COLORS.length],
+      category: asset.key,
     };
-    setTables(prev => [...prev, newTable]);
-    setSelectedId(newTable.id);
+    setTables((prev) => [...prev, newItem]);
+    setSelectedId(newItem.id);
   };
 
   const updateTable = (id: string, updates: Partial<TableItem>) => {
-    setTables(prev => prev.map(t => t.id === id ? { ...t, ...updates } : t));
+    setTables((prev) => prev.map((t) => (t.id === id ? { ...t, ...updates } : t)));
   };
 
   const deleteSelected = () => {
     if (!selectedId) return;
-    setTables(prev => prev.filter(t => t.id !== selectedId));
+    setTables((prev) => prev.filter((t) => t.id !== selectedId));
     setSelectedId(null);
   };
 
   const handleSave = async () => {
     setSaving(true);
-    await onSave({ tables });
+    await onSave({ tables, _name: planName });
     setSaving(false);
   };
 
-  // SVG drag handling
-  const getSVGPoint = useCallback((e: React.MouseEvent) => {
-    const svg = canvasRef.current;
-    if (!svg) return { x: 0, y: 0 };
-    const rect = svg.getBoundingClientRect();
-    const scaleX = plan.width / rect.width;
-    const scaleY = plan.height / rect.height;
-    return { x: (e.clientX - rect.left) * scaleX, y: (e.clientY - rect.top) * scaleY };
-  }, [plan.width, plan.height]);
+  /* ─── SVG Drag ─── */
+  const getSVGPoint = useCallback(
+    (e: React.MouseEvent) => {
+      const svg = canvasRef.current;
+      if (!svg) return { x: 0, y: 0 };
+      const rect = svg.getBoundingClientRect();
+      const scaleX = plan.width / rect.width;
+      const scaleY = plan.height / rect.height;
+      return {
+        x: (e.clientX - rect.left) * scaleX,
+        y: (e.clientY - rect.top) * scaleY,
+      };
+    },
+    [plan.width, plan.height]
+  );
 
-  const onPointerDown = useCallback((e: React.PointerEvent, table: TableItem) => {
-    e.stopPropagation();
-    const pt = getSVGPoint(e as any);
-    dragRef.current = { id: table.id, offsetX: pt.x - table.x, offsetY: pt.y - table.y };
-    setSelectedId(table.id);
-    (e.target as Element).setPointerCapture(e.pointerId);
-  }, [getSVGPoint]);
+  const onPointerDown = useCallback(
+    (e: React.PointerEvent, table: TableItem) => {
+      e.stopPropagation();
+      const pt = getSVGPoint(e as any);
+      dragRef.current = { id: table.id, offsetX: pt.x - table.x, offsetY: pt.y - table.y };
+      setSelectedId(table.id);
+      (e.target as Element).setPointerCapture(e.pointerId);
+    },
+    [getSVGPoint]
+  );
 
-  const onPointerMove = useCallback((e: React.PointerEvent) => {
-    if (!dragRef.current) return;
-    const pt = getSVGPoint(e as any);
-    const x = Math.max(0, Math.min(plan.width, pt.x - dragRef.current.offsetX));
-    const y = Math.max(0, Math.min(plan.height, pt.y - dragRef.current.offsetY));
-    updateTable(dragRef.current.id, { x, y });
-  }, [getSVGPoint, plan.width, plan.height]);
+  const onPointerMove = useCallback(
+    (e: React.PointerEvent) => {
+      if (!dragRef.current) return;
+      const pt = getSVGPoint(e as any);
+      const rawX = pt.x - dragRef.current.offsetX;
+      const rawY = pt.y - dragRef.current.offsetY;
+      const x = Math.max(0, Math.min(plan.width, snapToGrid(rawX)));
+      const y = Math.max(0, Math.min(plan.height, snapToGrid(rawY)));
+      updateTable(dragRef.current.id, { x, y });
+    },
+    [getSVGPoint, plan.width, plan.height, gridSize]
+  );
 
-  const onPointerUp = useCallback(() => { dragRef.current = null; }, []);
+  const onPointerUp = useCallback(() => {
+    dragRef.current = null;
+  }, []);
 
+  /* ─── Seat Rendering ─── */
   const renderSeats = (table: TableItem) => {
+    if (table.seats <= 0) return null;
     const seats = [];
-    const count = table.seats;
-    for (let i = 0; i < count; i++) {
-      const angle = (2 * Math.PI * i) / count - Math.PI / 2;
-      const dist = table.shape === "round" ? (table.radius || 35) + 14 : Math.max(table.w || 80, table.h || 50) / 2 + 14;
-      const sx = Math.cos(angle) * dist;
-      const sy = Math.sin(angle) * dist;
+    for (let i = 0; i < table.seats; i++) {
+      const angle = (2 * Math.PI * i) / table.seats - Math.PI / 2;
+      const dist =
+        table.shape === "round" || table.shape === "highboy"
+          ? (table.radius || 35) + 12
+          : Math.max(table.w || 80, table.h || 50) / 2 + 12;
       seats.push(
-        <circle key={i} cx={sx} cy={sy} r={6} fill="hsl(var(--muted))" stroke="hsl(var(--border))" strokeWidth={1.5} />
+        <circle
+          key={i}
+          cx={Math.cos(angle) * dist}
+          cy={Math.sin(angle) * dist}
+          r={5}
+          fill="hsl(var(--muted))"
+          stroke="hsl(var(--border))"
+          strokeWidth={1}
+        />
       );
     }
     return seats;
   };
 
+  /* ─── Clearance Ring ─── */
+  const renderClearance = (table: TableItem) => {
+    if (!showClearance) return null;
+    const buffer = 36; // 3ft = 36 inches
+    if (table.shape === "round" || table.shape === "highboy") {
+      return (
+        <circle
+          r={(table.radius || 30) + buffer}
+          fill="none"
+          stroke="hsl(var(--destructive) / 0.25)"
+          strokeWidth={1}
+          strokeDasharray="6 4"
+        />
+      );
+    }
+    const w = (table.w || 80) + buffer * 2;
+    const h = (table.h || 50) + buffer * 2;
+    return (
+      <rect
+        x={-w / 2}
+        y={-h / 2}
+        width={w}
+        height={h}
+        rx={6}
+        fill="none"
+        stroke="hsl(var(--destructive) / 0.25)"
+        strokeWidth={1}
+        strokeDasharray="6 4"
+      />
+    );
+  };
+
+  /* ─── Render ─── */
   return (
-    <div className="space-y-4">
-      {/* Header */}
-      <div className="flex items-center justify-between gap-3 flex-wrap">
-        <div className="flex items-center gap-2">
+    <div className="fixed inset-0 z-50 bg-background flex flex-col">
+      {/* ── Top toolbar ── */}
+      <div className="h-14 border-b border-border flex items-center justify-between px-4 shrink-0 bg-background">
+        <div className="flex items-center gap-3">
           <Button size="sm" variant="ghost" onClick={onClose}>
             <ArrowLeft className="w-4 h-4 mr-1" /> Back
           </Button>
+          <Separator orientation="vertical" className="h-6" />
           <Input
-            className="h-8 w-48 text-sm font-medium"
+            className="h-8 w-52 text-sm font-medium border-transparent hover:border-border focus:border-border transition-colors"
             value={planName}
             onChange={(e) => setPlanName(e.target.value)}
           />
         </div>
+
         <div className="flex items-center gap-2">
-          <Button size="sm" variant="outline" onClick={() => addTable("round")}>
-            <Circle className="w-3.5 h-3.5 mr-1" /> Round Table
-          </Button>
-          <Button size="sm" variant="outline" onClick={() => addTable("rect")}>
-            <Square className="w-3.5 h-3.5 mr-1" /> Rect Table
-          </Button>
+          {/* Grid controls */}
+          <div className="flex items-center gap-1 mr-2">
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  size="icon"
+                  variant={showGrid ? "secondary" : "ghost"}
+                  className="h-8 w-8"
+                  onClick={() => setShowGrid(!showGrid)}
+                >
+                  <Grid3X3 className="w-3.5 h-3.5" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>Toggle Grid</TooltipContent>
+            </Tooltip>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  size="icon"
+                  variant={showClearance ? "secondary" : "ghost"}
+                  className="h-8 w-8"
+                  onClick={() => setShowClearance(!showClearance)}
+                >
+                  {showClearance ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>Safety Clearance (3ft)</TooltipContent>
+            </Tooltip>
+          </div>
+
+          <Separator orientation="vertical" className="h-6" />
+
+          {/* Grid scale */}
+          <div className="flex items-center gap-1 mx-2">
+            {GRID_SCALES.map((s) => (
+              <Button
+                key={s.value}
+                size="sm"
+                variant={gridSize === s.value ? "secondary" : "ghost"}
+                className="h-7 text-xs px-2"
+                onClick={() => setGridSize(s.value)}
+              >
+                {s.label}
+              </Button>
+            ))}
+          </div>
+
+          <Separator orientation="vertical" className="h-6" />
+
+          {/* Zoom */}
+          <div className="flex items-center gap-1 mx-2">
+            <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => setZoom((z) => Math.max(0.25, z - 0.25))}>
+              <ZoomOut className="w-3.5 h-3.5" />
+            </Button>
+            <span className="text-xs text-muted-foreground w-10 text-center tabular-nums">{Math.round(zoom * 100)}%</span>
+            <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => setZoom((z) => Math.min(3, z + 0.25))}>
+              <ZoomIn className="w-3.5 h-3.5" />
+            </Button>
+          </div>
+
+          <Separator orientation="vertical" className="h-6" />
+
           <Button size="sm" onClick={handleSave} disabled={saving}>
             {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin mr-1" /> : <Save className="w-3.5 h-3.5 mr-1" />}
             Save
@@ -150,130 +322,279 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
         </div>
       </div>
 
-      <div className="flex gap-4">
-        {/* Canvas */}
-        <div className="flex-1 border rounded-lg bg-muted/10 overflow-hidden" style={{ aspectRatio: `${plan.width}/${plan.height}` }}>
-          <svg
-            ref={canvasRef}
-            viewBox={`0 0 ${plan.width} ${plan.height}`}
-            className="w-full h-full cursor-crosshair"
-            onPointerMove={onPointerMove}
-            onPointerUp={onPointerUp}
-            onClick={() => setSelectedId(null)}
-          >
-            {/* Grid */}
-            <defs>
-              <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
-                <path d="M 40 0 L 0 0 0 40" fill="none" stroke="hsl(var(--border))" strokeWidth="0.5" opacity="0.5" />
-              </pattern>
-            </defs>
-            <rect width="100%" height="100%" fill="url(#grid)" />
-
-            {tables.map((table) => {
-              const isSelected = table.id === selectedId;
-              return (
-                <g
-                  key={table.id}
-                  transform={`translate(${table.x}, ${table.y}) rotate(${table.rotation})`}
-                  onPointerDown={(e) => onPointerDown(e, table)}
-                  style={{ cursor: "grab" }}
-                >
-                  {renderSeats(table)}
-                  {table.shape === "round" ? (
-                    <circle
-                      r={table.radius || 35}
-                      fill={table.color + "22"}
-                      stroke={isSelected ? "hsl(var(--primary))" : table.color}
-                      strokeWidth={isSelected ? 3 : 2}
-                    />
-                  ) : (
-                    <rect
-                      x={-((table.w || 80) / 2)}
-                      y={-((table.h || 50) / 2)}
-                      width={table.w || 80}
-                      height={table.h || 50}
-                      rx={4}
-                      fill={table.color + "22"}
-                      stroke={isSelected ? "hsl(var(--primary))" : table.color}
-                      strokeWidth={isSelected ? 3 : 2}
-                    />
-                  )}
-                  <text
-                    textAnchor="middle"
-                    dominantBaseline="central"
-                    fontSize={11}
-                    fontWeight={600}
-                    fill="hsl(var(--foreground))"
-                    style={{ pointerEvents: "none", userSelect: "none" }}
-                  >
-                    {table.label}
-                  </text>
-                </g>
-              );
-            })}
-          </svg>
+      {/* ── Main Area ── */}
+      <div className="flex flex-1 min-h-0">
+        {/* ── Left Sidebar: Asset Library ── */}
+        <div className="w-56 border-r border-border bg-muted/20 shrink-0 flex flex-col">
+          <div className="px-3 pt-3 pb-2">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Asset Library</p>
+          </div>
+          <ScrollArea className="flex-1">
+            <div className="px-3 pb-4 space-y-4">
+              {ASSET_CATEGORIES.map((cat) => (
+                <div key={cat.label}>
+                  <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/60 mb-2">
+                    {cat.label}
+                  </p>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {cat.items.map((item) => (
+                      <button
+                        key={item.key}
+                        className="flex flex-col items-center gap-1 p-2 rounded-md border border-border/50 bg-background hover:border-accent hover:bg-accent/5 transition-all text-center cursor-grab active:cursor-grabbing"
+                        onClick={() => addAsset(item)}
+                      >
+                        <item.icon className="w-4 h-4 text-muted-foreground" />
+                        <span className="text-[10px] text-muted-foreground leading-tight">{item.label}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </ScrollArea>
         </div>
 
-        {/* Properties Panel */}
-        <div className="w-56 shrink-0 space-y-3">
-          <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Properties</p>
-          {selected ? (
-            <div className="space-y-3">
-              <div>
-                <label className="text-[11px] text-muted-foreground mb-1 block">Label</label>
-                <Input className="h-8 text-sm" value={selected.label} onChange={(e) => updateTable(selected.id, { label: e.target.value })} />
-              </div>
-              <div>
-                <label className="text-[11px] text-muted-foreground mb-1 block">Seats</label>
-                <Input className="h-8 text-sm" type="number" min={1} max={20} value={selected.seats} onChange={(e) => updateTable(selected.id, { seats: parseInt(e.target.value) || 1 })} />
-              </div>
-              {selected.shape === "round" && (
-                <div>
-                  <label className="text-[11px] text-muted-foreground mb-1 block">Radius</label>
-                  <Input className="h-8 text-sm" type="number" min={20} max={100} value={selected.radius || 35} onChange={(e) => updateTable(selected.id, { radius: parseInt(e.target.value) || 35 })} />
-                </div>
+        {/* ── Canvas ── */}
+        <div className="flex-1 overflow-auto bg-muted/10 flex items-center justify-center p-6">
+          <div
+            style={{
+              width: plan.width * zoom,
+              height: plan.height * zoom,
+              minWidth: plan.width * zoom,
+              minHeight: plan.height * zoom,
+            }}
+            className="border border-border rounded-lg shadow-sm bg-background relative"
+          >
+            <svg
+              ref={canvasRef}
+              viewBox={`0 0 ${plan.width} ${plan.height}`}
+              className="w-full h-full cursor-crosshair"
+              onPointerMove={onPointerMove}
+              onPointerUp={onPointerUp}
+              onClick={() => setSelectedId(null)}
+            >
+              {/* Grid */}
+              {showGrid && (
+                <>
+                  <defs>
+                    <pattern id="grid" width={gridSize} height={gridSize} patternUnits="userSpaceOnUse">
+                      <path
+                        d={`M ${gridSize} 0 L 0 0 0 ${gridSize}`}
+                        fill="none"
+                        stroke="hsl(var(--border))"
+                        strokeWidth="0.5"
+                        opacity="0.4"
+                      />
+                    </pattern>
+                  </defs>
+                  <rect width="100%" height="100%" fill="url(#grid)" />
+                </>
               )}
-              {selected.shape === "rect" && (
-                <div className="grid grid-cols-2 gap-2">
+
+              {/* Objects */}
+              {tables.map((table) => {
+                const isSelected = table.id === selectedId;
+                return (
+                  <g
+                    key={table.id}
+                    transform={`translate(${table.x}, ${table.y}) rotate(${table.rotation})`}
+                    onPointerDown={(e) => onPointerDown(e, table)}
+                    style={{ cursor: "grab" }}
+                  >
+                    {renderClearance(table)}
+                    {renderSeats(table)}
+                    {table.shape === "round" || table.shape === "highboy" ? (
+                      <circle
+                        r={table.radius || 30}
+                        fill={table.color + "18"}
+                        stroke={isSelected ? "hsl(var(--primary))" : table.color}
+                        strokeWidth={isSelected ? 2.5 : 1.5}
+                      />
+                    ) : (
+                      <rect
+                        x={-((table.w || 80) / 2)}
+                        y={-((table.h || 50) / 2)}
+                        width={table.w || 80}
+                        height={table.h || 50}
+                        rx={3}
+                        fill={table.color + "18"}
+                        stroke={isSelected ? "hsl(var(--primary))" : table.color}
+                        strokeWidth={isSelected ? 2.5 : 1.5}
+                      />
+                    )}
+                    <text
+                      textAnchor="middle"
+                      dominantBaseline="central"
+                      fontSize={10}
+                      fontWeight={500}
+                      fill="hsl(var(--foreground))"
+                      style={{ pointerEvents: "none", userSelect: "none" }}
+                    >
+                      {table.label}
+                    </text>
+                  </g>
+                );
+              })}
+            </svg>
+          </div>
+        </div>
+
+        {/* ── Right Sidebar: Inspector ── */}
+        <div className="w-60 border-l border-border bg-muted/20 shrink-0 flex flex-col">
+          <div className="px-4 pt-3 pb-2">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Inspector</p>
+          </div>
+          <ScrollArea className="flex-1">
+            <div className="px-4 pb-4">
+              {selected ? (
+                <div className="space-y-4">
                   <div>
-                    <label className="text-[11px] text-muted-foreground mb-1 block">Width</label>
-                    <Input className="h-8 text-sm" type="number" min={30} value={selected.w || 80} onChange={(e) => updateTable(selected.id, { w: parseInt(e.target.value) || 80 })} />
+                    <label className="text-[11px] text-muted-foreground mb-1 block">Label</label>
+                    <Input
+                      className="h-8 text-sm"
+                      value={selected.label}
+                      onChange={(e) => updateTable(selected.id, { label: e.target.value })}
+                    />
                   </div>
+
+                  {selected.seats > 0 && (
+                    <div>
+                      <label className="text-[11px] text-muted-foreground mb-1 block">Seats</label>
+                      <Input
+                        className="h-8 text-sm"
+                        type="number"
+                        min={1}
+                        max={20}
+                        value={selected.seats}
+                        onChange={(e) => updateTable(selected.id, { seats: parseInt(e.target.value) || 1 })}
+                      />
+                    </div>
+                  )}
+
+                  {(selected.shape === "round" || selected.shape === "highboy") && (
+                    <div>
+                      <label className="text-[11px] text-muted-foreground mb-1 block">Radius</label>
+                      <Input
+                        className="h-8 text-sm"
+                        type="number"
+                        min={10}
+                        max={200}
+                        value={selected.radius || 30}
+                        onChange={(e) => updateTable(selected.id, { radius: parseInt(e.target.value) || 30 })}
+                      />
+                    </div>
+                  )}
+
+                  {selected.shape === "rect" && (
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <label className="text-[11px] text-muted-foreground mb-1 block">Width</label>
+                        <Input
+                          className="h-8 text-sm"
+                          type="number"
+                          min={10}
+                          value={selected.w || 80}
+                          onChange={(e) => updateTable(selected.id, { w: parseInt(e.target.value) || 80 })}
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[11px] text-muted-foreground mb-1 block">Height</label>
+                        <Input
+                          className="h-8 text-sm"
+                          type="number"
+                          min={10}
+                          value={selected.h || 50}
+                          onChange={(e) => updateTable(selected.id, { h: parseInt(e.target.value) || 50 })}
+                        />
+                      </div>
+                    </div>
+                  )}
+
                   <div>
-                    <label className="text-[11px] text-muted-foreground mb-1 block">Height</label>
-                    <Input className="h-8 text-sm" type="number" min={30} value={selected.h || 50} onChange={(e) => updateTable(selected.id, { h: parseInt(e.target.value) || 50 })} />
+                    <label className="text-[11px] text-muted-foreground mb-1 block">Rotation</label>
+                    <div className="flex gap-2">
+                      <Input
+                        className="h-8 text-sm flex-1"
+                        type="number"
+                        step={15}
+                        value={selected.rotation}
+                        onChange={(e) => updateTable(selected.id, { rotation: parseInt(e.target.value) || 0 })}
+                      />
+                      <Button
+                        size="icon"
+                        variant="outline"
+                        className="h-8 w-8"
+                        onClick={() => updateTable(selected.id, { rotation: (selected.rotation + 45) % 360 })}
+                      >
+                        <RotateCw className="w-3.5 h-3.5" />
+                      </Button>
+                    </div>
                   </div>
-                </div>
-              )}
-              <div>
-                <label className="text-[11px] text-muted-foreground mb-1 block">Rotation</label>
-                <div className="flex gap-2">
-                  <Input className="h-8 text-sm flex-1" type="number" step={15} value={selected.rotation} onChange={(e) => updateTable(selected.id, { rotation: parseInt(e.target.value) || 0 })} />
-                  <Button size="icon" variant="outline" className="h-8 w-8" onClick={() => updateTable(selected.id, { rotation: (selected.rotation + 45) % 360 })}>
-                    <RotateCw className="w-3.5 h-3.5" />
+
+                  <div>
+                    <label className="text-[11px] text-muted-foreground mb-1 block">Position</label>
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <label className="text-[9px] text-muted-foreground/60 mb-0.5 block">X</label>
+                        <Input
+                          className="h-8 text-sm"
+                          type="number"
+                          value={Math.round(selected.x)}
+                          onChange={(e) => updateTable(selected.id, { x: parseInt(e.target.value) || 0 })}
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[9px] text-muted-foreground/60 mb-0.5 block">Y</label>
+                        <Input
+                          className="h-8 text-sm"
+                          type="number"
+                          value={Math.round(selected.y)}
+                          onChange={(e) => updateTable(selected.id, { y: parseInt(e.target.value) || 0 })}
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="text-[11px] text-muted-foreground mb-1.5 block">Color</label>
+                    <div className="flex gap-1.5 flex-wrap">
+                      {TABLE_COLORS.map((c) => (
+                        <button
+                          key={c}
+                          className={`w-6 h-6 rounded-full border-2 transition-all ${
+                            selected.color === c ? "border-foreground scale-110" : "border-transparent"
+                          }`}
+                          style={{ backgroundColor: c }}
+                          onClick={() => updateTable(selected.id, { color: c })}
+                        />
+                      ))}
+                    </div>
+                  </div>
+
+                  <Separator />
+
+                  <Button size="sm" variant="destructive" className="w-full" onClick={deleteSelected}>
+                    <Trash2 className="w-3.5 h-3.5 mr-1" /> Delete
                   </Button>
                 </div>
-              </div>
-              <div>
-                <label className="text-[11px] text-muted-foreground mb-1 block">Color</label>
-                <div className="flex gap-1.5 flex-wrap">
-                  {TABLE_COLORS.map((c) => (
-                    <button
-                      key={c}
-                      className={`w-6 h-6 rounded-full border-2 transition-all ${selected.color === c ? "border-foreground scale-110" : "border-transparent"}`}
-                      style={{ backgroundColor: c }}
-                      onClick={() => updateTable(selected.id, { color: c })}
-                    />
-                  ))}
+              ) : (
+                <div className="text-center py-8">
+                  <p className="text-xs text-muted-foreground">
+                    Select an element on the canvas to edit its properties.
+                  </p>
                 </div>
-              </div>
-              <Button size="sm" variant="destructive" className="w-full mt-2" onClick={deleteSelected}>
-                <Trash2 className="w-3.5 h-3.5 mr-1" /> Delete Table
-              </Button>
+              )}
             </div>
-          ) : (
-            <p className="text-xs text-muted-foreground">Select a table to edit its properties, or add a new table using the buttons above.</p>
-          )}
+          </ScrollArea>
+
+          {/* Stats footer */}
+          <div className="border-t border-border px-4 py-2.5">
+            <div className="flex justify-between text-[10px] text-muted-foreground">
+              <span>{tables.filter((t) => t.seats > 0).length} tables</span>
+              <span>{tables.filter((t) => t.seats <= 0).length} objects</span>
+              <span>{tables.reduce((a, t) => a + t.seats, 0)} seats</span>
+            </div>
+          </div>
         </div>
       </div>
     </div>

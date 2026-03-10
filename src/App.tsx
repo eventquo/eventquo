@@ -43,6 +43,7 @@ import AdminTodos from "./pages/admin/AdminTodos";
 import AdminTodoDetail from "./pages/admin/AdminTodoDetail";
 import AdminFlows from "./pages/admin/AdminFlows";
 import AdminFlowDetail from "./pages/admin/AdminFlowDetail";
+import AdminFloorPlan from "./pages/admin/AdminFloorPlan";
 import SuperAdminLayout from "./components/super-admin/SuperAdminLayout";
 import SuperAdminOverview from "./pages/super-admin/SuperAdminOverview";
 import SuperAdminPlannerDetail from "./pages/super-admin/SuperAdminPlannerDetail";
@@ -143,6 +144,9 @@ const App = () => (
                 <Route index element={<StaffDashboard />} />
                 <Route path="events/:tripId" element={<StaffEventDetail />} />
               </Route>
+
+              {/* Full-screen floor plan builder (outside layout) */}
+              <Route path="/admin/events/:tripId/floor-plan/:planId" element={<AdminFloorPlan />} />
 
               {/* Admin CRM */}
               <Route path="/admin" element={<AdminLayout />}>
