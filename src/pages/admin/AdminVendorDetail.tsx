@@ -5,9 +5,10 @@ import { supabase } from "@/integrations/supabase/client";
 import { formatPhone } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ResponsiveDialog as Dialog, ResponsiveDialogContent as DialogContent, ResponsiveDialogHeader as DialogHeader, ResponsiveDialogTitle as DialogTitle } from "@/components/ui/responsive-dialog";
-import { ArrowLeft, Pencil, Trash2, Star, MessageSquare, Globe, Phone, Mail, MapPin, Clock, HandHeart, ShieldCheck, Plus, Send, Loader2, Eye } from "lucide-react";
+import { ArrowLeft, Pencil, Trash2, Star, MessageSquare, Globe, Phone, Mail, MapPin, Clock, HandHeart, ShieldCheck, Plus, Send, Loader2, Eye, FileText, Paperclip, X, Braces, Save } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
@@ -16,6 +17,8 @@ import { Badge } from "@/components/ui/badge";
 import TagPicker from "@/components/admin/TagPicker";
 import { useCardPreferences } from "@/hooks/useCardPreferences";
 import CardVisibilityToggle from "@/components/admin/CardVisibilityToggle";
+import RichTextEditor from "@/components/admin/RichTextEditor";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
 const VENDOR_CARDS = [
   { key: "vendor_header", label: "Vendor Header" },
