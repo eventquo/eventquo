@@ -36,19 +36,6 @@ const AVAILABLE_ADDONS: AddonDef[] = [
       "Priority levels and overdue alerts",
     ],
   },
-  {
-    key: "event_seating",
-    name: "Event Seating",
-    description: "Interactive floor plan designer with drag-and-drop seating, guest sync, color-coded meal tracking, and professional PDF export.",
-    price: "$7.99/mo",
-    icon: LayoutGrid,
-    features: [
-      "To-scale floor plan canvas with calibration",
-      "Drag-and-drop guest seating assignments",
-      "Color-coded meal & dietary indicators",
-      "PDF export for on-site use",
-    ],
-  },
 ];
 
 const AddonsSettings = () => {
