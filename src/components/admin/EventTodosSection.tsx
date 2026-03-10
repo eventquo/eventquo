@@ -91,7 +91,7 @@ function priorityDotColor(p: string) {
   return p === "urgent" ? "bg-destructive" : p === "high" ? "bg-orange-500" : p === "medium" ? "bg-accent" : "bg-muted-foreground/40";
 }
 
-type GroupMode = "none" | "category" | "due_date";
+type GroupMode = "none" | "category" | "due_date" | "priority";
 
 /* ── Component ── */
 const EventTodosSection = ({ tripId, clientId, primaryContact, associatedContacts, eventVendors, plannerName }: EventTodosSectionProps) => {
@@ -280,6 +280,18 @@ const EventTodosSection = ({ tripId, clientId, primaryContact, associatedContact
         ...(upcoming.length ? [{ label: "Upcoming", tasks: upcoming }] : []),
         ...(noDue.length ? [{ label: "No due date", tasks: noDue }] : []),
       ];
+    }
+    if (groupMode === "priority") {
+      const order = ["urgent", "high", "medium", "low"];
+      const groups: Record<string, EventTodo[]> = {};
+      tasks.forEach(t => {
+        const p = t.priority || "low";
+        if (!groups[p]) groups[p] = [];
+        groups[p].push(t);
+      });
+      return order
+        .filter(p => groups[p]?.length)
+        .map(p => ({ label: p.charAt(0).toUpperCase() + p.slice(1), tasks: groups[p] }));
     }
     return [{ label: "", tasks }];
   };
@@ -487,6 +499,14 @@ const EventTodosSection = ({ tripId, clientId, primaryContact, associatedContact
                   )}
                 >
                   <CalendarDays className="w-3 h-3" /> Due Date
+                </button>
+                <button
+                  onClick={() => setGroupMode(groupMode === "priority" ? "none" : "priority")}
+                  className={cn("inline-flex items-center gap-1 text-xs px-2.5 py-1.5 rounded-lg border transition-all",
+                    groupMode === "priority" ? "border-primary bg-primary/5 text-primary font-medium" : "border-border text-muted-foreground hover:text-foreground"
+                  )}
+                >
+                  <AlertTriangle className="w-3 h-3" /> Priority
                 </button>
                 <button
                   onClick={() => setShowColorSettings(!showColorSettings)}
