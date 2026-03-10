@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { formatPhone } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ResponsiveDialog as Dialog, ResponsiveDialogContent as DialogContent, ResponsiveDialogHeader as DialogHeader, ResponsiveDialogTitle as DialogTitle } from "@/components/ui/responsive-dialog";
 import { ArrowLeft, Pencil, Trash2, Star, MessageSquare, Globe, Phone, Mail, MapPin, Clock, HandHeart, ShieldCheck, Plus, Send, Loader2 } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
@@ -56,6 +57,7 @@ const AdminVendorDetail = () => {
   const [showEdit, setShowEdit] = useState(false);
   const [form, setForm] = useState({ name: "", category: "", phone: "", email: "", website: "", notes: "", address: "", latitude: "", longitude: "", hours: "", google_rating: "", vendor_type: "service" });
   const [saving, setSaving] = useState(false);
+  const [vendorCategories, setVendorCategories] = useState<{id: string; name: string; icon: string; color: string}[]>([]);
 
   // Communications
   const [comms, setComms] = useState<VendorComm[]>([]);
@@ -76,7 +78,12 @@ const AdminVendorDetail = () => {
     setComms((data as VendorComm[]) || []);
   };
 
-  useEffect(() => { fetchVendor(); fetchComms(); }, [vendorId]);
+  const fetchCategories = async () => {
+    const { data } = await supabase.from("vendor_categories").select("id, name, icon, color").order("sort_order");
+    setVendorCategories((data as any[]) || []);
+  };
+
+  useEffect(() => { fetchVendor(); fetchComms(); fetchCategories(); }, [vendorId]);
 
   const openEdit = () => {
     if (!vendor) return;
@@ -444,7 +451,23 @@ const AdminVendorDetail = () => {
               <Input placeholder="Latitude" type="number" step="any" value={form.latitude} onChange={(e) => setForm({ ...form, latitude: e.target.value })} />
               <Input placeholder="Longitude" type="number" step="any" value={form.longitude} onChange={(e) => setForm({ ...form, longitude: e.target.value })} />
             </div>
-            <Input placeholder="Category" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} />
+            {vendorCategories.length > 0 ? (
+              <div>
+                <label className="text-xs text-muted-foreground mb-1 block">Category</label>
+                <Select value={form.category} onValueChange={(v) => setForm({ ...form, category: v })}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select category" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {vendorCategories.map((cat) => (
+                      <SelectItem key={cat.id} value={cat.name}>{cat.name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            ) : (
+              <Input placeholder="Category" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} />
+            )}
             <div>
               <label className="text-xs text-muted-foreground mb-1 block">Vendor Type</label>
               <div className="flex gap-2">
