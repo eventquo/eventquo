@@ -35,10 +35,12 @@ interface EventTodo {
 
 interface ContactOption { id: string; first_name: string; last_name: string | null; }
 interface VendorOption { id: string; name: string; }
+interface PrimaryContact { id: string; first_name: string; last_name: string | null; }
 
 interface EventTodosSectionProps {
   tripId: string;
   clientId: string;
+  primaryContact?: PrimaryContact | null;
   associatedContacts: ContactOption[];
   eventVendors: VendorOption[];
   plannerName?: string;
@@ -79,7 +81,7 @@ function getInitials(name: string): string {
 }
 
 /* ── Component ── */
-const EventTodosSection = ({ tripId, clientId, associatedContacts, eventVendors, plannerName }: EventTodosSectionProps) => {
+const EventTodosSection = ({ tripId, clientId, primaryContact, associatedContacts, eventVendors, plannerName }: EventTodosSectionProps) => {
   const { user } = useAuth();
   const [todos, setTodos] = useState<EventTodo[]>([]);
   const [loading, setLoading] = useState(true);
@@ -108,7 +110,7 @@ const EventTodosSection = ({ tripId, clientId, associatedContacts, eventVendors,
   const [newDescription, setNewDescription] = useState("");
 
   const allContacts: ContactOption[] = [
-    ...(clientId ? [{ id: clientId, first_name: "Primary", last_name: "Contact" } as ContactOption] : []),
+    ...(primaryContact ? [primaryContact] : []),
     ...associatedContacts.filter(c => c.id !== clientId),
   ];
 
