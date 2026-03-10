@@ -484,7 +484,7 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
                         const hh = (table.h || 18) / 2;
                         return (
                           <g>
-                            <rect x={-hw} y={-hh} width={hw * 2} height={hh * 2} rx={hh} fill={table.color + "30"} stroke={stroke} strokeWidth={sw} />
+                            <rect x={-hw} y={-hh} width={hw * 2} height={hh * 2} rx={hh} fill={table.color + "30"} stroke="none" />
                             {/* Bumps along top */}
                             {Array.from({ length: Math.max(3, Math.floor(hw / 12)) }).map((_, i, arr) => {
                               const cx = -hw + (hw * 2) / (arr.length + 1) * (i + 1);
