@@ -49,9 +49,33 @@ const AddonsSettings = () => {
     try {
       const { data, error } = await supabase.functions.invoke("check-addon");
       if (error) throw error;
-      setAddonStatuses(data?.addons || {});
+      if (data?.addons && Object.keys(data.addons).length > 0) {
+        setAddonStatuses(data.addons);
+        setLoading(false);
+        return;
+      }
     } catch (e) {
-      console.error("Failed to check add-ons:", e);
+      console.error("Failed to check add-ons via edge function:", e);
+    }
+
+    // Fallback: check org_addons table directly
+    try {
+      const { data: orgAddonRows } = await (supabase.from("org_addons" as any) as any)
+        .select("addon_key, is_active, cancelled_at, stripe_subscription_id")
+        .eq("is_active", true);
+
+      const fallback: Record<string, AddonStatus> = {};
+      (orgAddonRows || []).forEach((row: any) => {
+        fallback[row.addon_key] = {
+          active: row.is_active,
+          cancelled: !!row.cancelled_at,
+          current_period_end: null,
+          subscription_id: row.stripe_subscription_id,
+        };
+      });
+      setAddonStatuses(fallback);
+    } catch (e2) {
+      console.error("Fallback org_addons check failed:", e2);
     } finally {
       setLoading(false);
     }
