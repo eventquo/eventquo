@@ -33,6 +33,7 @@ const EVENT_CARDS = [
   { key: "day_planner", label: "Day Planner" },
   { key: "agreements", label: "Agreements" },
   { key: "forms", label: "Forms" },
+  { key: "event_seating", label: "Event Seating" },
   { key: "event_files", label: "Event Files" },
   { key: "management_fee", label: "Management Fee" },
   { key: "event_updates", label: "Event Updates" },
