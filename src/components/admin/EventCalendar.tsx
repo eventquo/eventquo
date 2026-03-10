@@ -54,6 +54,42 @@ const EventCalendar = ({ events, eventTypes, blockedDates, selectedTypeFilter, s
     setCurrentDate(prev => addMonths(prev, dir * (isMobile ? 1 : 3)));
   };
 
+  // Track which events are multi-day for connected backgrounds
+  const multiDaySpans = useMemo(() => {
+    const spans: Record<string, { eventId: string; color: string; isBooked: boolean; isFirst: boolean; isLast: boolean }[]> = {};
+    let filtered = selectedTypeFilter
+      ? events.filter(e => e.event_type_id === selectedTypeFilter)
+      : events;
+    if (selectedStatusFilter) {
+      filtered = filtered.filter(e => e.status === selectedStatusFilter);
+    }
+
+    filtered.forEach(event => {
+      if (!event.start_date) return;
+      if (event.status === "cancelled" || event.status === "lost") return;
+      const start = parseISO(event.start_date);
+      const end = event.end_date ? parseISO(event.end_date) : start;
+      if (start.getTime() === end.getTime()) return; // single-day, skip
+      const days = eachDayOfInterval({ start, end });
+      const et = eventTypes.find(t => t.id === event.event_type_id);
+      const typeColor = et?.color || "#c9a96e";
+      const isBooked = event.status === "booked";
+
+      days.forEach((day, idx) => {
+        const key = format(day, "yyyy-MM-dd");
+        if (!spans[key]) spans[key] = [];
+        spans[key].push({
+          eventId: event.id,
+          color: typeColor,
+          isBooked,
+          isFirst: idx === 0,
+          isLast: idx === days.length - 1,
+        });
+      });
+    });
+    return spans;
+  }, [events, eventTypes, selectedTypeFilter, selectedStatusFilter]);
+
   const dateEventMap = useMemo(() => {
     const map: Record<string, { event: EventData; color: string; typeName: string; isBooked: boolean }[]> = {};
     let filtered = selectedTypeFilter
@@ -66,7 +102,6 @@ const EventCalendar = ({ events, eventTypes, blockedDates, selectedTypeFilter, s
 
     filtered.forEach(event => {
       if (!event.start_date) return;
-      // Skip cancelled/lost — no background at all
       if (event.status === "cancelled" || event.status === "lost") return;
 
       const start = parseISO(event.start_date);
