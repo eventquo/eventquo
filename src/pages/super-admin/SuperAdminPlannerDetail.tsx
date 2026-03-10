@@ -688,7 +688,7 @@ const SuperAdminPlannerDetail = () => {
         <div className="hidden lg:block w-72 space-y-4 shrink-0">
           {/* Monthly Value */}
           {(() => {
-            const ADDON_PRICES: Record<string, number> = { event_todos: 5.99 };
+            const ADDON_PRICES: Record<string, number> = { event_todos: 5.99, event_seating: 7.99 };
             const tier = PLAN_TIERS[org.plan as keyof typeof PLAN_TIERS];
             const basePlanPrice = tier ? tier.price : 0;
             const isComplimentary = org.plan === "complimentary" || org.plan === "beta_tester";

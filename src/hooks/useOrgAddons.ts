@@ -26,7 +26,7 @@ export const useOrgAddons = () => {
         if (error) {
           console.error("org_addons query error:", error);
         }
-        const map: AddonStatuses = { event_todos: false };
+        const map: AddonStatuses = { event_todos: false, event_seating: false };
         (data || []).forEach((row: any) => {
           if (row.is_active) map[row.addon_key] = true;
         });
