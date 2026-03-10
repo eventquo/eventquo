@@ -21,6 +21,7 @@ import ClientProfile from "./pages/client/ClientProfile";
 import ClientAgreements from "./pages/client/ClientAgreements";
 import ClientForms from "./pages/client/ClientForms";
 import ClientMessages from "./pages/client/ClientMessages";
+import ClientTodos from "./pages/client/ClientTodos";
 import AdminLayout from "./components/admin/AdminLayout";
 import AdminClients from "./pages/admin/AdminClients";
 import AdminClientDetail from "./pages/admin/AdminClientDetail";
