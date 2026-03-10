@@ -2257,6 +2257,57 @@ export type Database = {
           },
         ]
       }
+      seating_plans: {
+        Row: {
+          canvas_data: Json
+          created_at: string
+          height: number
+          id: string
+          name: string
+          org_id: string
+          trip_id: string
+          updated_at: string
+          width: number
+        }
+        Insert: {
+          canvas_data?: Json
+          created_at?: string
+          height?: number
+          id?: string
+          name?: string
+          org_id: string
+          trip_id: string
+          updated_at?: string
+          width?: number
+        }
+        Update: {
+          canvas_data?: Json
+          created_at?: string
+          height?: number
+          id?: string
+          name?: string
+          org_id?: string
+          trip_id?: string
+          updated_at?: string
+          width?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "seating_plans_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "seating_plans_trip_id_fkey"
+            columns: ["trip_id"]
+            isOneToOne: false
+            referencedRelation: "trips"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       staff_assignments: {
         Row: {
           block_id: string

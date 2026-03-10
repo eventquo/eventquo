@@ -22,6 +22,7 @@ import { EventStatusSelect } from "@/components/admin/EventStatusBadge";
 import CreateBookingLinkDialog from "@/components/admin/CreateBookingLinkDialog";
 import EventTodosSection from "@/components/admin/EventTodosSection";
 import { useOrgAddons } from "@/hooks/useOrgAddons";
+import SeatingPlanSection from "@/components/admin/SeatingPlanSection";
 
 const EVENT_CARDS = [
   { key: "cover_photo", label: "Cover Photo" },
@@ -32,6 +33,7 @@ const EVENT_CARDS = [
   { key: "day_planner", label: "Day Planner" },
   { key: "agreements", label: "Agreements" },
   { key: "forms", label: "Forms" },
+  { key: "event_seating", label: "Event Seating" },
   { key: "event_files", label: "Event Files" },
   { key: "management_fee", label: "Management Fee" },
   { key: "event_updates", label: "Event Updates" },
@@ -857,6 +859,13 @@ const AdminTripDetail = () => {
           eventVendors={tripVendorOptions}
           plannerName={plannerName}
         />
+      </div>
+      )}
+
+      {/* Event Seating (add-on) */}
+      {orgAddons.event_seating && isVisible("event_seating") && (
+      <div className="rounded-xl border bg-card p-6">
+        <SeatingPlanSection tripId={tripId!} />
       </div>
       )}
 
