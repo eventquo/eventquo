@@ -1208,8 +1208,10 @@ export type Database = {
           description: string | null
           fields: Json
           font_family: string | null
+          form_max_width: number
           form_padding: number | null
           form_type: string
+          form_width_type: string
           id: string
           input_border_radius: number | null
           is_active: boolean
@@ -1218,6 +1220,7 @@ export type Database = {
           org_id: string | null
           submit_button_text: string
           success_message: string
+          transparent_background: boolean
           updated_at: string
         }
         Insert: {
@@ -1230,8 +1233,10 @@ export type Database = {
           description?: string | null
           fields?: Json
           font_family?: string | null
+          form_max_width?: number
           form_padding?: number | null
           form_type?: string
+          form_width_type?: string
           id?: string
           input_border_radius?: number | null
           is_active?: boolean
@@ -1240,6 +1245,7 @@ export type Database = {
           org_id?: string | null
           submit_button_text?: string
           success_message?: string
+          transparent_background?: boolean
           updated_at?: string
         }
         Update: {
@@ -1252,8 +1258,10 @@ export type Database = {
           description?: string | null
           fields?: Json
           font_family?: string | null
+          form_max_width?: number
           form_padding?: number | null
           form_type?: string
+          form_width_type?: string
           id?: string
           input_border_radius?: number | null
           is_active?: boolean
@@ -1262,6 +1270,7 @@ export type Database = {
           org_id?: string | null
           submit_button_text?: string
           success_message?: string
+          transparent_background?: boolean
           updated_at?: string
         }
         Relationships: [

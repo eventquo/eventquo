@@ -50,13 +50,16 @@ const PublicForm = () => {
   const logoUrl = org?.logo_url || "";
   const orgName = org?.name || "";
   const fontFamily = form.font_family || defaultFont;
-  const bgColor = form.background_color || "#f0ebe4";
+  const isTransparent = form.transparent_background ?? false;
+  const bgColor = isTransparent ? "transparent" : (form.background_color || "#f0ebe4");
   const radius = form.border_radius ?? 12;
   const buttonStyle = form.button_style || "filled";
   const buttonColor = form.button_color || brandColor;
   const inputRadius = form.input_border_radius ?? 6;
   const padding = form.form_padding ?? 36;
   const labelStyle = form.label_style || "above";
+  const widthType = form.form_width_type || "fixed";
+  const maxWidth = widthType === "full" ? "100%" : (form.form_max_width ?? 640);
 
   const buttonBaseStyle: React.CSSProperties = {
     width: "100%", padding: 12, fontSize: 14, fontWeight: 600,
@@ -80,7 +83,7 @@ const PublicForm = () => {
         </Helmet>
       )}
       <div style={{ minHeight: "100vh", display: "flex", alignItems: "flex-start", justifyContent: "center", padding: "40px 16px", background: bgColor, fontFamily }}>
-        <div style={{ maxWidth: 640, width: "100%", borderRadius: radius, overflow: "hidden", boxShadow: "0 4px 24px rgba(0,0,0,0.08)" }}>
+        <div style={{ maxWidth: typeof maxWidth === "number" ? maxWidth : undefined, width: "100%", borderRadius: radius, overflow: "hidden", boxShadow: isTransparent ? "none" : "0 4px 24px rgba(0,0,0,0.08)" }}>
           {headerImage ? (
             <div style={{ width: "100%", height: 200, background: `url('${headerImage}') center/cover no-repeat`, borderRadius: `${radius}px ${radius}px 0 0` }} />
           ) : (

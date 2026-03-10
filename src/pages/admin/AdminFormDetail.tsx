@@ -44,6 +44,9 @@ interface FormData {
   button_color: string | null;
   form_padding: number | null;
   label_style: string;
+  form_width_type: string;
+  form_max_width: number;
+  transparent_background: boolean;
 }
 
 const AdminFormDetail = () => {
@@ -89,6 +92,9 @@ const AdminFormDetail = () => {
         button_color: data.button_color || null,
         form_padding: data.form_padding ?? null,
         label_style: data.label_style || "above",
+        form_width_type: (data as any).form_width_type || "fixed",
+        form_max_width: (data as any).form_max_width ?? 640,
+        transparent_background: (data as any).transparent_background ?? false,
       } as FormData;
       setForm(fd);
 
@@ -128,6 +134,9 @@ const AdminFormDetail = () => {
       button_color: form.button_color,
       form_padding: form.form_padding,
       label_style: form.label_style,
+      form_width_type: form.form_width_type,
+      form_max_width: form.form_max_width,
+      transparent_background: form.transparent_background,
     }).eq("id", form.id);
     setSaving(false);
     toast.success("Form saved");
@@ -421,6 +430,32 @@ const AdminFormDetail = () => {
                 <label className="block text-xs text-muted-foreground mb-1">Form Padding (px)</label>
                 <input type="number" min={8} max={64} value={form.form_padding ?? 36} onChange={(e) => setForm({ ...form, form_padding: parseInt(e.target.value) || 36 })} className={inputClass} />
               </div>
+              {/* Form Width */}
+              <div>
+                <label className="block text-xs text-muted-foreground mb-1">Form Width</label>
+                <Select value={form.form_width_type} onValueChange={(v) => setForm({ ...form, form_width_type: v })}>
+                  <SelectTrigger className="h-9 text-sm"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="fixed">Fixed Width (px)</SelectItem>
+                    <SelectItem value="full">Full Page</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              {/* Max Width */}
+              {form.form_width_type === "fixed" && (
+                <div>
+                  <label className="block text-xs text-muted-foreground mb-1">Max Width (px)</label>
+                  <input type="number" min={320} max={1200} value={form.form_max_width} onChange={(e) => setForm({ ...form, form_max_width: parseInt(e.target.value) || 640 })} className={inputClass} />
+                </div>
+              )}
+            </div>
+            {/* Transparent Background */}
+            <div className="flex items-center justify-between pt-2">
+              <div>
+                <p className="text-sm font-medium text-foreground">Transparent Background</p>
+                <p className="text-xs text-muted-foreground">For seamless embedding into external websites</p>
+              </div>
+              <Switch checked={form.transparent_background} onCheckedChange={(v) => setForm({ ...form, transparent_background: v })} />
             </div>
           </div>
         </div>
@@ -974,7 +1009,8 @@ const FormPreview = ({ form, schema }: { form: FormData; schema: FormSchema }) =
   const padding = form.form_padding ?? 36;
   const labelStyle = form.label_style || "above";
   const fontFamily = form.font_family || undefined;
-  const bgColor = form.background_color || "#f0ebe4";
+  const bgColor = form.transparent_background ? "transparent" : (form.background_color || "#f0ebe4");
+  const maxWidth = form.form_width_type === "full" ? "100%" : form.form_max_width;
 
   const buttonBaseStyle: React.CSSProperties = {
     width: "100%", padding: 12, fontSize: 14, fontWeight: 600,
@@ -987,7 +1023,7 @@ const FormPreview = ({ form, schema }: { form: FormData; schema: FormSchema }) =
   };
 
   return (
-    <div style={{ background: bgColor, borderRadius: radius, overflow: "hidden", fontFamily }}>
+    <div style={{ background: bgColor, borderRadius: radius, overflow: "hidden", fontFamily, maxWidth, margin: "0 auto" }}>
       <div style={{ width: "100%", height: 12, background: brandColor, borderRadius: `${radius}px ${radius}px 0 0` }} />
       <div style={{ background: "#fff", padding, fontFamily }}>
         <h2 style={{ fontSize: 20, fontWeight: 700, color: "#1a2238", marginBottom: 6, fontFamily }}>{form.name}</h2>
