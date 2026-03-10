@@ -552,6 +552,32 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
                           <circle cx={-r * 0.3} cy={r * 0.35} r={r * 0.5} fill={table.color + "20"} stroke="none" />
                         </g>
                       );
+                    })() : table.shape === "ceremony-chairs" ? (() => {
+                      const rows = table.chairRows || 5;
+                      const cols = table.chairCols || 8;
+                      const cs = 18; // chair size
+                      const gap = 4;
+                      const totalW = cols * cs + (cols - 1) * gap;
+                      const totalH = rows * cs + (rows - 1) * gap;
+                      const chairs: React.ReactNode[] = [];
+                      for (let r = 0; r < rows; r++) {
+                        for (let c = 0; c < cols; c++) {
+                          chairs.push(
+                            <rect
+                              key={`${r}-${c}`}
+                              x={-totalW / 2 + c * (cs + gap)}
+                              y={-totalH / 2 + r * (cs + gap)}
+                              width={cs}
+                              height={cs}
+                              rx={2}
+                              fill={table.color + "25"}
+                              stroke={isSelected ? "hsl(var(--primary))" : table.color}
+                              strokeWidth={isSelected ? 1.5 : 0.8}
+                            />
+                          );
+                        }
+                      }
+                      return <g>{chairs}</g>;
                     })() : table.shape === "triangle" ? (
                       <polygon
                         points={(() => {
