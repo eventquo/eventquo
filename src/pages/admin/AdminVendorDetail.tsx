@@ -334,9 +334,14 @@ const AdminVendorDetail = () => {
                 </Button>
               )}
               {vendor.phone && (
-                <Button variant="outline" size="sm" onClick={() => window.open(`tel:${vendor.phone}`, "_blank")} className="gap-1.5">
-                  <Phone className="w-3.5 h-3.5" /> Call
-                </Button>
+                <>
+                  <Button variant="outline" size="sm" onClick={() => openCompose("sms")} className="gap-1.5">
+                    <MessageSquare className="w-3.5 h-3.5" /> Text
+                  </Button>
+                  <Button variant="outline" size="sm" onClick={() => window.open(`tel:${vendor.phone}`, "_blank")} className="gap-1.5">
+                    <Phone className="w-3.5 h-3.5" /> Call
+                  </Button>
+                </>
               )}
               {vendor.website && (
                 <Button variant="outline" size="sm" onClick={() => window.open(vendor.website!, "_blank")} className="gap-1.5">
