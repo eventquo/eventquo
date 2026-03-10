@@ -437,6 +437,23 @@ const EventTodosSection = ({ tripId, clientId, primaryContact, associatedContact
             })}
           </div>
         )}
+
+        {/* View all link */}
+        {(active.length > 3 || completed.length > 0 || overdueCount > 0) && (
+          <button
+            onClick={() => setPanelOpen(true)}
+            className="mt-3 w-full flex items-center justify-between text-xs text-muted-foreground hover:text-foreground transition-colors py-1.5 px-1"
+          >
+            <span className="flex items-center gap-3">
+              {active.length > 3 && <span>+{active.length - 3} more</span>}
+              {overdueCount > 0 && <span className="text-destructive font-medium">{overdueCount} overdue</span>}
+              {completed.length > 0 && <span>{completed.length} done</span>}
+            </span>
+            <span className="flex items-center gap-1 font-medium text-primary">
+              View all <ArrowRight className="w-3 h-3" />
+            </span>
+          </button>
+        )}
       </div>
 
       {/* ── Full Task Panel ── */}
