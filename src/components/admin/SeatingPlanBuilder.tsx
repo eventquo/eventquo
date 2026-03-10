@@ -17,7 +17,7 @@ interface TableItem {
   label: string;
   x: number;
   y: number;
-  shape: "round" | "rect" | "highboy" | "triangle";
+  shape: "round" | "rect" | "highboy" | "triangle" | "ceremony-chairs";
   radius?: number;
   w?: number;
   h?: number;
@@ -27,6 +27,8 @@ interface TableItem {
   category: string;
   headLeft?: boolean;
   headRight?: boolean;
+  chairRows?: number;
+  chairCols?: number;
 }
 
 interface SeatingPlanBuilderProps {
@@ -130,26 +132,21 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
   const addAsset = (asset: any) => {
     // Ceremony chairs: generate a row of individual chair rects
     if (asset.key === "ceremony-chairs") {
-      const count = parseInt(prompt("How many chairs in this row?") || "0", 10);
-      if (!count || count < 1) return;
-      const chairSize = 24; // 2ft = 24 inches
-      const gap = 2;
-      const startX = plan.width / 2 - ((count - 1) * (chairSize + gap)) / 2;
-      const y = plan.height / 2;
-      const newChairs: TableItem[] = Array.from({ length: count }, (_, i) => ({
+      const newItem: TableItem = {
         id: crypto.randomUUID(),
-        label: `Chair ${i + 1}`,
-        x: startX + i * (chairSize + gap),
-        y,
-        shape: "rect" as const,
-        w: chairSize,
-        h: chairSize,
+        label: "Ceremony Chairs",
+        x: plan.width / 2,
+        y: plan.height / 2,
+        shape: "ceremony-chairs",
         seats: 0,
         rotation: 0,
-        color: TABLE_COLORS[0],
-        category: "ceremony-chair",
-      }));
-      setTables((prev) => [...prev, ...newChairs]);
+        color: TABLE_COLORS[tables.length % TABLE_COLORS.length],
+        category: "ceremony-chairs",
+        chairRows: 5,
+        chairCols: 8,
+      };
+      setTables((prev) => [...prev, newItem]);
+      setSelectedId(newItem.id);
       return;
     }
 
@@ -555,6 +552,32 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
                           <circle cx={-r * 0.3} cy={r * 0.35} r={r * 0.5} fill={table.color + "20"} stroke="none" />
                         </g>
                       );
+                    })() : table.shape === "ceremony-chairs" ? (() => {
+                      const rows = table.chairRows || 5;
+                      const cols = table.chairCols || 8;
+                      const cs = 18; // chair size
+                      const gap = 4;
+                      const totalW = cols * cs + (cols - 1) * gap;
+                      const totalH = rows * cs + (rows - 1) * gap;
+                      const chairs: React.ReactNode[] = [];
+                      for (let r = 0; r < rows; r++) {
+                        for (let c = 0; c < cols; c++) {
+                          chairs.push(
+                            <rect
+                              key={`${r}-${c}`}
+                              x={-totalW / 2 + c * (cs + gap)}
+                              y={-totalH / 2 + r * (cs + gap)}
+                              width={cs}
+                              height={cs}
+                              rx={2}
+                              fill={table.color + "25"}
+                              stroke={isSelected ? "hsl(var(--primary))" : table.color}
+                              strokeWidth={isSelected ? 1.5 : 0.8}
+                            />
+                          );
+                        }
+                      }
+                      return <g>{chairs}</g>;
                     })() : table.shape === "triangle" ? (
                       <polygon
                         points={(() => {
@@ -619,6 +642,33 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
                       onChange={(e) => updateTable(selected.id, { label: e.target.value })}
                     />
                   </div>
+
+                  {selected.shape === "ceremony-chairs" && (
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <label className="text-[11px] text-muted-foreground mb-1 block">Rows</label>
+                        <Input
+                          className="h-8 text-sm"
+                          type="number"
+                          min={1}
+                          max={50}
+                          value={selected.chairRows || 5}
+                          onChange={(e) => updateTable(selected.id, { chairRows: parseInt(e.target.value) || 1 })}
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[11px] text-muted-foreground mb-1 block">Chairs / Row</label>
+                        <Input
+                          className="h-8 text-sm"
+                          type="number"
+                          min={1}
+                          max={50}
+                          value={selected.chairCols || 8}
+                          onChange={(e) => updateTable(selected.id, { chairCols: parseInt(e.target.value) || 1 })}
+                        />
+                      </div>
+                    </div>
+                  )}
 
                   {selected.seats > 0 && (
                     <div>
@@ -781,7 +831,7 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
             <div className="flex justify-between text-[10px] text-muted-foreground">
               <span>{tables.filter((t) => t.seats > 0).length} tables</span>
               <span>{tables.filter((t) => t.seats <= 0).length} objects</span>
-              <span>{tables.reduce((a, t) => a + t.seats + (t.headLeft ? 1 : 0) + (t.headRight ? 1 : 0), 0)} seats</span>
+              <span>{tables.reduce((a, t) => a + t.seats + (t.headLeft ? 1 : 0) + (t.headRight ? 1 : 0) + (t.shape === "ceremony-chairs" ? (t.chairRows || 5) * (t.chairCols || 8) : 0), 0)} seats</span>
             </div>
           </div>
         </div>
