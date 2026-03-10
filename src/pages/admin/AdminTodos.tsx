@@ -432,7 +432,7 @@ const AdminTodos = () => {
                               </td>
                             )}
                             <td className="px-4 py-3">
-                              <div className="flex items-center gap-2">
+                              <div className="flex items-center gap-2 flex-wrap">
                                 {isOverdue && <AlertTriangle className="w-4 h-4 text-destructive shrink-0" />}
                                 <span className={cn(
                                   "font-medium",
@@ -440,6 +440,16 @@ const AdminTodos = () => {
                                 )}>
                                   {todo.title}
                                 </span>
+                                {todo._source === "event_todo" && todo._trip_name && (
+                                  <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-accent/10 text-accent">
+                                    {todo._trip_name}
+                                  </span>
+                                )}
+                                {todo._category && todo._category !== "General" && todo._category !== "general" && (
+                                  <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-muted text-muted-foreground">
+                                    {todo._category}
+                                  </span>
+                                )}
                                 {todo.batch_count && todo.batch_count > 1 && (
                                   <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-muted text-muted-foreground">
                                     {todo.batch_count} contacts
