@@ -145,6 +145,9 @@ const App = () => (
                 <Route path="events/:tripId" element={<StaffEventDetail />} />
               </Route>
 
+              {/* Full-screen floor plan builder (outside layout) */}
+              <Route path="/admin/events/:tripId/floor-plan/:planId" element={<AdminFloorPlan />} />
+
               {/* Admin CRM */}
               <Route path="/admin" element={<AdminLayout />}>
                 <Route index element={<AdminDashboard />} />
