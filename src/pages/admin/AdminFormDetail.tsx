@@ -430,6 +430,32 @@ const AdminFormDetail = () => {
                 <label className="block text-xs text-muted-foreground mb-1">Form Padding (px)</label>
                 <input type="number" min={8} max={64} value={form.form_padding ?? 36} onChange={(e) => setForm({ ...form, form_padding: parseInt(e.target.value) || 36 })} className={inputClass} />
               </div>
+              {/* Form Width */}
+              <div>
+                <label className="block text-xs text-muted-foreground mb-1">Form Width</label>
+                <Select value={form.form_width_type} onValueChange={(v) => setForm({ ...form, form_width_type: v })}>
+                  <SelectTrigger className="h-9 text-sm"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="fixed">Fixed Width (px)</SelectItem>
+                    <SelectItem value="full">Full Page</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              {/* Max Width */}
+              {form.form_width_type === "fixed" && (
+                <div>
+                  <label className="block text-xs text-muted-foreground mb-1">Max Width (px)</label>
+                  <input type="number" min={320} max={1200} value={form.form_max_width} onChange={(e) => setForm({ ...form, form_max_width: parseInt(e.target.value) || 640 })} className={inputClass} />
+                </div>
+              )}
+            </div>
+            {/* Transparent Background */}
+            <div className="flex items-center justify-between pt-2">
+              <div>
+                <p className="text-sm font-medium text-foreground">Transparent Background</p>
+                <p className="text-xs text-muted-foreground">For seamless embedding into external websites</p>
+              </div>
+              <Switch checked={form.transparent_background} onCheckedChange={(v) => setForm({ ...form, transparent_background: v })} />
             </div>
           </div>
         </div>
