@@ -26,6 +26,10 @@ interface Todo {
   created_at: string;
   updated_at: string;
   batch_count?: number;
+  _source?: "event_todo";
+  _real_id?: string;
+  _trip_name?: string;
+  _category?: string;
 }
 
 interface ClientOption {
