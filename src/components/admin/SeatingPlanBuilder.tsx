@@ -135,7 +135,7 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
       x: plan.width / 2,
       y: plan.height / 2,
       shape: isSquareHighboy ? "rect" : asset.shape,
-      radius: (!isSquareHighboy && (asset.shape === "round" || asset.shape === "highboy")) ? asset.radius : undefined,
+      radius: (!isSquareHighboy && (asset.shape === "round" || asset.shape === "highboy" || asset.shape === "triangle")) ? asset.radius : undefined,
       w: (asset.shape === "rect" || isSquareHighboy) ? (isSquareHighboy ? 24 : asset.w) : undefined,
       h: (asset.shape === "rect" || isSquareHighboy) ? (isSquareHighboy ? 24 : asset.h) : undefined,
       seats: asset.seats,
