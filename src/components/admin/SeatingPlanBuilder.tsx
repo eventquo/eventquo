@@ -24,6 +24,8 @@ interface TableItem {
   rotation: number;
   color: string;
   category: string;
+  headLeft?: boolean;
+  headRight?: boolean;
 }
 
 interface SeatingPlanBuilderProps {
@@ -183,26 +185,59 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
   /* ─── Seat Rendering ─── */
   const renderSeats = (table: TableItem) => {
     if (table.seats <= 0) return null;
-    const seats = [];
-    for (let i = 0; i < table.seats; i++) {
-      const angle = (2 * Math.PI * i) / table.seats - Math.PI / 2;
-      const dist =
-        table.shape === "round" || table.shape === "highboy"
-          ? (table.radius || 35) + 12
-          : Math.max(table.w || 80, table.h || 50) / 2 + 12;
-      seats.push(
-        <circle
-          key={i}
-          cx={Math.cos(angle) * dist}
-          cy={Math.sin(angle) * dist}
-          r={5}
-          fill="hsl(var(--muted))"
-          stroke="hsl(var(--border))"
-          strokeWidth={1}
-        />
-      );
+    const seatEls: React.ReactNode[] = [];
+    const seatR = 5;
+
+    if (table.shape === "round" || table.shape === "highboy") {
+      // Circular layout for round tables
+      const dist = (table.radius || 35) + 12;
+      for (let i = 0; i < table.seats; i++) {
+        const angle = (2 * Math.PI * i) / table.seats - Math.PI / 2;
+        seatEls.push(
+          <circle key={i} cx={Math.cos(angle) * dist} cy={Math.sin(angle) * dist} r={seatR}
+            fill="hsl(var(--muted))" stroke="hsl(var(--border))" strokeWidth={1} />
+        );
+      }
+    } else {
+      // Rectangular: seats along the two long sides only
+      const tw = table.w || 80;
+      const th = table.h || 50;
+      const seatSpacing = 14;
+      const perSide = Math.ceil(table.seats / 2);
+      const usableW = tw - 12; // padding from edges
+      const gap = Math.min(seatSpacing, usableW / Math.max(perSide, 1));
+      const startX = -((perSide - 1) * gap) / 2;
+
+      let seatIdx = 0;
+      // Top side
+      for (let i = 0; i < perSide && seatIdx < table.seats; i++, seatIdx++) {
+        seatEls.push(
+          <circle key={`t${i}`} cx={startX + i * gap} cy={-(th / 2 + 10)} r={seatR}
+            fill="hsl(var(--muted))" stroke="hsl(var(--border))" strokeWidth={1} />
+        );
+      }
+      // Bottom side
+      for (let i = 0; i < perSide && seatIdx < table.seats; i++, seatIdx++) {
+        seatEls.push(
+          <circle key={`b${i}`} cx={startX + i * gap} cy={th / 2 + 10} r={seatR}
+            fill="hsl(var(--muted))" stroke="hsl(var(--border))" strokeWidth={1} />
+        );
+      }
+      // Head seats (ends)
+      if (table.headLeft) {
+        seatEls.push(
+          <circle key="hl" cx={-(tw / 2 + 10)} cy={0} r={seatR}
+            fill="hsl(var(--accent))" stroke="hsl(var(--border))" strokeWidth={1} />
+        );
+      }
+      if (table.headRight) {
+        seatEls.push(
+          <circle key="hr" cx={tw / 2 + 10} cy={0} r={seatR}
+            fill="hsl(var(--accent))" stroke="hsl(var(--border))" strokeWidth={1} />
+        );
+      }
     }
-    return seats;
+    return seatEls;
   };
 
   /* ─── Clearance Ring ─── */
@@ -468,7 +503,7 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
 
                   {selected.seats > 0 && (
                     <div>
-                      <label className="text-[11px] text-muted-foreground mb-1 block">Seats</label>
+                      <label className="text-[11px] text-muted-foreground mb-1 block">Seats (per long side)</label>
                       <Input
                         className="h-8 text-sm"
                         type="number"
@@ -477,6 +512,32 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
                         value={selected.seats}
                         onChange={(e) => updateTable(selected.id, { seats: parseInt(e.target.value) || 1 })}
                       />
+                    </div>
+                  )}
+
+                  {selected.shape === "rect" && selected.seats > 0 && (
+                    <div>
+                      <label className="text-[11px] text-muted-foreground mb-1.5 block">Head Seats (ends)</label>
+                      <div className="flex gap-3">
+                        <label className="flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={!!selected.headLeft}
+                            onChange={(e) => updateTable(selected.id, { headLeft: e.target.checked })}
+                            className="rounded border-border"
+                          />
+                          Left
+                        </label>
+                        <label className="flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={!!selected.headRight}
+                            onChange={(e) => updateTable(selected.id, { headRight: e.target.checked })}
+                            className="rounded border-border"
+                          />
+                          Right
+                        </label>
+                      </div>
                     </div>
                   )}
 
@@ -601,7 +662,7 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
             <div className="flex justify-between text-[10px] text-muted-foreground">
               <span>{tables.filter((t) => t.seats > 0).length} tables</span>
               <span>{tables.filter((t) => t.seats <= 0).length} objects</span>
-              <span>{tables.reduce((a, t) => a + t.seats, 0)} seats</span>
+              <span>{tables.reduce((a, t) => a + t.seats + (t.headLeft ? 1 : 0) + (t.headRight ? 1 : 0), 0)} seats</span>
             </div>
           </div>
         </div>
