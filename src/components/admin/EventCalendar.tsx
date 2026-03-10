@@ -54,6 +54,42 @@ const EventCalendar = ({ events, eventTypes, blockedDates, selectedTypeFilter, s
     setCurrentDate(prev => addMonths(prev, dir * (isMobile ? 1 : 3)));
   };
 
+  // Track which events are multi-day for connected backgrounds
+  const multiDaySpans = useMemo(() => {
+    const spans: Record<string, { eventId: string; color: string; isBooked: boolean; isFirst: boolean; isLast: boolean }[]> = {};
+    let filtered = selectedTypeFilter
+      ? events.filter(e => e.event_type_id === selectedTypeFilter)
+      : events;
+    if (selectedStatusFilter) {
+      filtered = filtered.filter(e => e.status === selectedStatusFilter);
+    }
+
+    filtered.forEach(event => {
+      if (!event.start_date) return;
+      if (event.status === "cancelled" || event.status === "lost") return;
+      const start = parseISO(event.start_date);
+      const end = event.end_date ? parseISO(event.end_date) : start;
+      if (start.getTime() === end.getTime()) return; // single-day, skip
+      const days = eachDayOfInterval({ start, end });
+      const et = eventTypes.find(t => t.id === event.event_type_id);
+      const typeColor = et?.color || "#c9a96e";
+      const isBooked = event.status === "booked";
+
+      days.forEach((day, idx) => {
+        const key = format(day, "yyyy-MM-dd");
+        if (!spans[key]) spans[key] = [];
+        spans[key].push({
+          eventId: event.id,
+          color: typeColor,
+          isBooked,
+          isFirst: idx === 0,
+          isLast: idx === days.length - 1,
+        });
+      });
+    });
+    return spans;
+  }, [events, eventTypes, selectedTypeFilter, selectedStatusFilter]);
+
   const dateEventMap = useMemo(() => {
     const map: Record<string, { event: EventData; color: string; typeName: string; isBooked: boolean }[]> = {};
     let filtered = selectedTypeFilter
@@ -66,7 +102,6 @@ const EventCalendar = ({ events, eventTypes, blockedDates, selectedTypeFilter, s
 
     filtered.forEach(event => {
       if (!event.start_date) return;
-      // Skip cancelled/lost — no background at all
       if (event.status === "cancelled" || event.status === "lost") return;
 
       const start = parseISO(event.start_date);
@@ -124,8 +159,16 @@ const EventCalendar = ({ events, eventTypes, blockedDates, selectedTypeFilter, s
 
             const key = format(day, "yyyy-MM-dd");
             const dayEvents = dateEventMap[key] || [];
+            const daySpans = multiDaySpans[key] || [];
             const blocked = isBlocked(day);
             const today = isToday(day);
+            const dayOfWeek = day.getDay(); // 0=Sun, 6=Sat
+
+            // Determine multi-day strip styling for the primary span
+            const primarySpan = daySpans[0];
+            const hasStrip = !!primarySpan;
+            const isStripStart = primarySpan?.isFirst || dayOfWeek === 0; // start or first col of row
+            const isStripEnd = primarySpan?.isLast || dayOfWeek === 6; // end or last col of row
 
             const dayContent = (
               <button
@@ -145,31 +188,47 @@ const EventCalendar = ({ events, eventTypes, blockedDates, selectedTypeFilter, s
                   dayEvents.length === 0 && !blocked && "hover:bg-muted/40",
                 )}
               >
+                {/* Multi-day connected strip background */}
+                {hasStrip && (
+                  <div
+                    className="absolute inset-y-1 sm:inset-y-1.5"
+                    style={{
+                      left: isStripStart ? '50%' : 0,
+                      right: isStripEnd ? '50%' : 0,
+                      backgroundColor: `${primarySpan.color}18`,
+                      borderTopLeftRadius: isStripStart ? 9999 : 0,
+                      borderBottomLeftRadius: isStripStart ? 9999 : 0,
+                      borderTopRightRadius: isStripEnd ? 9999 : 0,
+                      borderBottomRightRadius: isStripEnd ? 9999 : 0,
+                    }}
+                  />
+                )}
+
                 {dayEvents.length > 0 ? (
                   <span
-                    className="w-5 h-5 rounded-full flex items-center justify-center"
+                    className="relative z-10 w-5 h-5 rounded-full flex items-center justify-center"
                     style={{
                       backgroundColor: dayEvents[0].isBooked ? dayEvents[0].color : `${dayEvents[0].color}40`,
                       color: dayEvents[0].isBooked ? "white" : dayEvents[0].color,
                     }}
                   >
-                    <span className="relative z-10 leading-none font-semibold">{format(day, "d")}</span>
+                    <span className="leading-none font-semibold">{format(day, "d")}</span>
                   </span>
                 ) : (
-                  <span className={cn("leading-none", today && "w-5 h-5 rounded-full bg-primary/10 flex items-center justify-center")}>
+                  <span className={cn("relative z-10 leading-none", today && "w-5 h-5 rounded-full bg-primary/10 flex items-center justify-center")}>
                     {format(day, "d")}
                   </span>
                 )}
 
                 {dayEvents.length > 1 && (
                   <span
-                    className="absolute bottom-0 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full"
+                    className="absolute bottom-0 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full z-10"
                     style={{ backgroundColor: dayEvents[1].color }}
                   />
                 )}
 
                 {blocked && (
-                  <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                  <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-10">
                     <div className="w-4 h-[1px] bg-destructive/50 rotate-45" />
                   </div>
                 )}
