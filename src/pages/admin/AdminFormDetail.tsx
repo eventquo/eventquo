@@ -274,8 +274,8 @@ const AdminFormDetail = () => {
           </Button>
           {isExternal && (
             <>
-              <Button variant="outline" size="sm" onClick={() => { setShowLink(!showLink); setShowEmbed(false); }} className="gap-2">
-                <Link2 className="w-4 h-4" /> Link
+              <Button variant="outline" size="sm" onClick={() => { copyLink(); setShowLink(!showLink); setShowEmbed(false); }} className="gap-2">
+                <Link2 className="w-4 h-4" /> {linkCopied ? "Copied!" : "Link"}
               </Button>
               <Button variant="outline" size="sm" onClick={() => { setShowEmbed(!showEmbed); setShowLink(false); }} className="gap-2">
                 <Code className="w-4 h-4" /> Embed
