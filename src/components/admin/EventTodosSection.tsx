@@ -488,23 +488,23 @@ const EventTodosSection = ({ tripId, clientId, primaryContact, associatedContact
 
             {/* Color settings */}
             {showColorSettings && (
-              <div className="bg-muted rounded-lg p-4 space-y-3">
-                <p className="text-xs font-medium text-foreground">Contact Colors</p>
+              <div className="rounded-xl border bg-card p-4 space-y-3">
+                <p className="text-xs font-semibold text-foreground uppercase tracking-wider">Contact Colors</p>
                 {allContacts.map(c => {
                   const name = `${c.first_name} ${c.last_name || ""}`.trim();
                   const currentColor = getContactColor(c.id);
                   return (
                     <div key={c.id} className="flex items-center gap-3">
-                      <span className={cn("w-6 h-6 rounded-full inline-flex items-center justify-center text-[10px] text-white font-bold", currentColor)}>
+                      <span className={cn("w-7 h-7 rounded-full inline-flex items-center justify-center text-[11px] text-white font-semibold shadow-sm", currentColor)}>
                         {getInitials(name)}
                       </span>
-                      <span className="text-sm text-foreground flex-1">{name}</span>
-                      <div className="flex gap-1">
+                      <span className="text-sm text-foreground flex-1 font-medium">{name}</span>
+                      <div className="flex gap-1.5">
                         {COLOR_OPTIONS.map(opt => (
                           <button
                             key={opt.value}
                             onClick={() => saveColors({ ...contactColors, [c.id]: opt.value })}
-                            className={cn("w-5 h-5 rounded-full border-2 transition-all", opt.value, currentColor === opt.value ? "border-foreground scale-110" : "border-transparent opacity-60 hover:opacity-100")}
+                            className={cn("w-5 h-5 rounded-full border-2 transition-all", opt.value, currentColor === opt.value ? "border-foreground scale-110 shadow-sm" : "border-transparent opacity-50 hover:opacity-100 hover:scale-105")}
                             title={opt.label}
                           />
                         ))}
