@@ -686,6 +686,51 @@ const SuperAdminPlannerDetail = () => {
 
         {/* Sidebar */}
         <div className="hidden lg:block w-72 space-y-4 shrink-0">
+          {/* Monthly Value */}
+          {(() => {
+            const ADDON_PRICES: Record<string, number> = { event_todos: 5.99 };
+            const tier = PLAN_TIERS[org.plan as keyof typeof PLAN_TIERS];
+            const basePlanPrice = tier ? tier.price : 0;
+            const isComplimentary = org.plan === "complimentary" || org.plan === "beta_tester";
+            const isTrial = org.plan === "trial";
+            const activeAddonKeys = Object.entries(orgAddons).filter(([, active]) => active).map(([key]) => key);
+            const addonsTotal = activeAddonKeys.reduce((sum, key) => sum + (ADDON_PRICES[key] || 0), 0);
+            const subtotal = basePlanPrice + addonsTotal;
+            const discount = isComplimentary ? subtotal : 0;
+            const monthlyValue = subtotal - discount;
+
+            return (
+              <div className="rounded-xl border border-[hsl(220,15%,20%)] bg-[hsl(220,15%,13%)] p-5 space-y-3">
+                <h3 className="text-xs uppercase tracking-wider text-[hsl(220,10%,50%)] font-semibold">Monthly Value</h3>
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[hsl(220,10%,55%)] text-xs">Plan ({tier ? tier.name : isTrial ? "Trial" : org.plan})</span>
+                    <span className="text-white text-xs font-medium">${basePlanPrice.toFixed(2)}</span>
+                  </div>
+                  {activeAddonKeys.length > 0 && activeAddonKeys.map((key) => (
+                    <div key={key} className="flex items-center justify-between">
+                      <span className="text-[hsl(220,10%,55%)] text-xs">+ {key.replace(/_/g, " ")}</span>
+                      <span className="text-white text-xs font-medium">${(ADDON_PRICES[key] || 0).toFixed(2)}</span>
+                    </div>
+                  ))}
+                  {isComplimentary && (
+                    <div className="flex items-center justify-between">
+                      <span className="text-green-400 text-xs">Discount (100%)</span>
+                      <span className="text-green-400 text-xs font-medium">-${discount.toFixed(2)}</span>
+                    </div>
+                  )}
+                  <div className="border-t border-[hsl(220,15%,20%)] pt-2 mt-2 flex items-center justify-between">
+                    <span className="text-[hsl(220,10%,70%)] text-sm font-semibold">Total</span>
+                    <span className={`text-lg font-bold ${monthlyValue === 0 ? "text-green-400" : "text-white"}`}>
+                      ${monthlyValue.toFixed(2)}
+                      <span className="text-[hsl(220,10%,45%)] text-xs font-normal">/mo</span>
+                    </span>
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
+
           {/* Usage Stats */}
           <div className="rounded-xl border border-[hsl(220,15%,20%)] bg-[hsl(220,15%,13%)] p-5 space-y-3">
             <h3 className="text-xs uppercase tracking-wider text-[hsl(220,10%,50%)] font-semibold">Usage</h3>
