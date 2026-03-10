@@ -84,7 +84,7 @@ const ASSET_CATEGORIES = [
       { key: "shape-rect", label: "Rectangle", shape: "rect" as const, w: 60, h: 40, seats: 0, icon: Square },
       { key: "shape-circle", label: "Circle", shape: "round" as const, radius: 24, seats: 0, icon: Circle },
       { key: "shape-line", label: "Line / Wall", shape: "rect" as const, w: 120, h: 4, seats: 0, icon: Minus },
-      { key: "shape-triangle", label: "Triangle", shape: "round" as const, radius: 24, seats: 0, icon: Triangle },
+      { key: "shape-triangle", label: "Triangle", shape: "triangle" as const, radius: 24, seats: 0, icon: Triangle },
     ],
   },
   {
