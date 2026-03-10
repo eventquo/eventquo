@@ -81,7 +81,7 @@ function getInitials(name: string): string {
 }
 
 /* ── Component ── */
-const EventTodosSection = ({ tripId, clientId, associatedContacts, eventVendors, plannerName }: EventTodosSectionProps) => {
+const EventTodosSection = ({ tripId, clientId, primaryContact, associatedContacts, eventVendors, plannerName }: EventTodosSectionProps) => {
   const { user } = useAuth();
   const [todos, setTodos] = useState<EventTodo[]>([]);
   const [loading, setLoading] = useState(true);
