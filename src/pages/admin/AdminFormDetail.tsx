@@ -266,7 +266,7 @@ const AdminFormDetail = () => {
         </div>
         <div className="flex items-center gap-2 shrink-0">
           <span className="text-xs text-muted-foreground">{submissionCount} submissions</span>
-          <Button variant="outline" size="sm" onClick={() => setShowSettings(!showSettings)} className="gap-2">
+          <Button variant="outline" size="sm" onClick={() => { setShowSettings(!showSettings); setShowLink(false); setShowEmbed(false); }} className="gap-2">
             <Settings className="w-4 h-4" /> Settings
           </Button>
           <Button variant="outline" size="sm" onClick={() => setShowPreview(!showPreview)} className="gap-2">
@@ -274,10 +274,10 @@ const AdminFormDetail = () => {
           </Button>
           {isExternal && (
             <>
-              <Button variant="outline" size="sm" onClick={() => { copyLink(); setShowLink(!showLink); setShowEmbed(false); }} className="gap-2">
+              <Button variant="outline" size="sm" onClick={() => { copyLink(); setShowLink(!showLink); setShowEmbed(false); setShowSettings(false); }} className="gap-2">
                 <Link2 className="w-4 h-4" /> {linkCopied ? "Copied!" : "Link"}
               </Button>
-              <Button variant="outline" size="sm" onClick={() => { setShowEmbed(!showEmbed); setShowLink(false); }} className="gap-2">
+              <Button variant="outline" size="sm" onClick={() => { setShowEmbed(!showEmbed); setShowLink(false); setShowSettings(false); }} className="gap-2">
                 <Code className="w-4 h-4" /> Embed
               </Button>
             </>
