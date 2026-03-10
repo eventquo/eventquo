@@ -6,7 +6,7 @@ import {
   ArrowLeft, Save, Trash2, RotateCw, Loader2, Grid3X3,
   Circle, Square, RectangleHorizontal, Armchair, Music, UtensilsCrossed,
   Wine, Theater, Sofa, ZoomIn, ZoomOut, Eye, EyeOff, Camera, Lightbulb, Rows3,
-  Triangle, Minus, TreePine, Flower2, Shrub, TreeDeciduous,
+  Triangle, Minus, TreePine, Flower2, Shrub, TreeDeciduous, Bath,
 } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -76,6 +76,7 @@ const ASSET_CATEGORIES = [
       { key: "buffet", label: "Buffet Line", shape: "rect" as const, w: 120, h: 30, seats: 0, icon: UtensilsCrossed },
       { key: "photo-booth", label: "Photo Booth", shape: "rect" as const, w: 60, h: 48, seats: 0, icon: Camera },
       { key: "lighting", label: "Lighting", shape: "round" as const, radius: 8, seats: 0, icon: Lightbulb },
+      { key: "washroom", label: "Washrooms", shape: "rect" as const, w: 60, h: 48, seats: 0, icon: Bath },
     ],
   },
   {
