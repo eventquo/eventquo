@@ -131,6 +131,16 @@ const AdminTodos = () => {
 
   const handleToggleComplete = async (e: React.MouseEvent, todo: Todo) => {
     e.stopPropagation();
+    if (todo._source === "event_todo" && todo._real_id) {
+      const newStatus = todo.status === "done" ? "open" : "done";
+      const { error } = await supabase.from("event_todos").update({
+        status: newStatus,
+        completed_at: newStatus === "done" ? new Date().toISOString() : null,
+      }).eq("id", todo._real_id);
+      if (error) { toast.error("Failed to update"); return; }
+      fetchData();
+      return;
+    }
     const newStatus = todo.status === "done" ? "open" : "done";
     const payload: any = {
       status: newStatus,
