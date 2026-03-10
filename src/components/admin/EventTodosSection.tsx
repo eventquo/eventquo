@@ -501,6 +501,14 @@ const EventTodosSection = ({ tripId, clientId, primaryContact, associatedContact
                   <CalendarDays className="w-3 h-3" /> Due Date
                 </button>
                 <button
+                  onClick={() => setGroupMode(groupMode === "priority" ? "none" : "priority")}
+                  className={cn("inline-flex items-center gap-1 text-xs px-2.5 py-1.5 rounded-lg border transition-all",
+                    groupMode === "priority" ? "border-primary bg-primary/5 text-primary font-medium" : "border-border text-muted-foreground hover:text-foreground"
+                  )}
+                >
+                  <AlertTriangle className="w-3 h-3" /> Priority
+                </button>
+                <button
                   onClick={() => setShowColorSettings(!showColorSettings)}
                   className="text-xs text-muted-foreground hover:text-foreground transition-colors px-2 py-1.5"
                 >
