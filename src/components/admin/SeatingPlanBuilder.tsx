@@ -123,8 +123,12 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
   /* ─── Actions ─── */
   const snapToGrid = (v: number) => Math.round(v / gridSize) * gridSize;
 
+  const GREENERY_KEYS = ["bush-round", "bush-large", "bush-small", "tree"];
+  const GREENERY_COLOR = "#22c55e";
+
   const addAsset = (asset: any) => {
     const isSquareHighboy = asset.key === "highboy-sq";
+    const isGreenery = GREENERY_KEYS.includes(asset.key);
     const newItem: TableItem = {
       id: crypto.randomUUID(),
       label: asset.label,
@@ -136,7 +140,7 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
       h: (asset.shape === "rect" || isSquareHighboy) ? (isSquareHighboy ? 24 : asset.h) : undefined,
       seats: asset.seats,
       rotation: 0,
-      color: TABLE_COLORS[tables.length % TABLE_COLORS.length],
+      color: isGreenery ? GREENERY_COLOR : TABLE_COLORS[tables.length % TABLE_COLORS.length],
       category: asset.key,
     };
     setTables((prev) => [...prev, newItem]);
