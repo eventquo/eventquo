@@ -168,7 +168,103 @@ const AdminVendorDetail = () => {
     fetchComms();
   };
 
-  if (!vendor) return (
+  const openCompose = async (mode: "email" | "sms") => {
+    setComposeMode(mode);
+    setComposeSubject("");
+    setComposeBody("");
+    setComposeFile(null);
+    setShowTemplates(false);
+    const { data } = await (supabase.from("message_templates" as any).select("id, name, body").order("name") as any);
+    setMsgTemplates((data as MsgTemplate[]) || []);
+  };
+
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      if (file.size > 10 * 1024 * 1024) { toast.error("File must be under 10MB"); return; }
+      setComposeFile(file);
+    }
+  };
+
+  const htmlToPlain = (html: string) => {
+    const div = document.createElement("div");
+    div.innerHTML = html;
+    return div.textContent || div.innerText || "";
+  };
+
+  const handleComposeSend = async () => {
+    if (!vendor || !user || !vendorId) return;
+    setComposeSending(true);
+
+    // Upload file if present
+    let fileUrl: string | null = null;
+    let fileName: string | null = null;
+    if (composeFile) {
+      setUploadingFile(true);
+      const ext = composeFile.name.split(".").pop();
+      const path = `vendor-${vendorId}/${Date.now()}.${ext}`;
+      const { error: uploadErr } = await supabase.storage.from("comm-attachments").upload(path, composeFile);
+      if (uploadErr) { toast.error("File upload failed"); setUploadingFile(false); setComposeSending(false); return; }
+      const { data: urlData } = supabase.storage.from("comm-attachments").getPublicUrl(path);
+      fileUrl = urlData.publicUrl;
+      fileName = composeFile.name;
+      setUploadingFile(false);
+    }
+
+    const plainBody = htmlToPlain(composeBody);
+
+    if (composeMode === "email" && vendor.email) {
+      const { copyAndOpenMailto } = await import("@/lib/clipboard-email");
+      await copyAndOpenMailto({ to: vendor.email, subject: composeSubject, htmlBody: composeBody });
+      toast.success("Formatted email copied — paste into your email body");
+    } else if (composeMode === "sms" && vendor.phone) {
+      const smsBody = plainBody ? `?body=${encodeURIComponent(plainBody)}` : "";
+      window.open(`sms:${vendor.phone}${smsBody}`, "_blank");
+    }
+
+    // Log as vendor communication
+    const noteContent = composeMode === "email"
+      ? `${composeSubject ? `Subject: ${composeSubject}\n\n` : ""}${composeBody}`
+      : composeBody;
+
+    if (noteContent.trim() || fileUrl) {
+      await supabase.from("vendor_communications").insert({
+        vendor_id: vendorId,
+        user_id: user.id,
+        comm_type: (composeMode === "email" ? "email" : "text") as any,
+        subject: composeMode === "email" ? (composeSubject.trim() || null) : null,
+        notes: (plainBody || (fileName ? `Attached: ${fileName}` : "")).trim() || null,
+      });
+      fetchComms();
+    }
+
+    setComposeSending(false);
+    setComposeMode(null);
+    toast.success(`${composeMode === "email" ? "Email" : "SMS"} opened & logged`);
+  };
+
+  const applyTemplate = (tpl: MsgTemplate) => {
+    setComposeBody(tpl.body);
+    setShowTemplates(false);
+  };
+
+  const handleSaveAsTemplate = async () => {
+    if (!saveTemplateName.trim() || !composeBody.trim()) return;
+    setSavingTemplate(true);
+    const { error } = await (supabase.from("message_templates" as any) as any).insert({
+      name: saveTemplateName.trim(),
+      body: composeBody,
+      channel: composeMode === "email" ? "email" : "sms",
+    });
+    setSavingTemplate(false);
+    if (error) { toast.error("Failed to save template"); return; }
+    toast.success("Saved as template");
+    setShowSaveTemplate(false);
+    setSaveTemplateName("");
+    const { data } = await (supabase.from("message_templates" as any).select("id, name, body").order("name") as any);
+    setMsgTemplates((data as MsgTemplate[]) || []);
+  };
+
     <div className="flex items-center justify-center h-64">
       <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
     </div>
