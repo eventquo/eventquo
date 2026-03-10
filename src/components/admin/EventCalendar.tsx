@@ -56,27 +56,35 @@ const EventCalendar = ({ events, eventTypes, blockedDates, selectedTypeFilter, s
 
   const dateEventMap = useMemo(() => {
     const map: Record<string, { event: EventData; color: string; typeName: string }[]> = {};
-    const filtered = selectedTypeFilter
+    let filtered = selectedTypeFilter
       ? events.filter(e => e.event_type_id === selectedTypeFilter)
       : events;
 
+    if (selectedStatusFilter) {
+      filtered = filtered.filter(e => e.status === selectedStatusFilter);
+    }
+
     filtered.forEach(event => {
       if (!event.start_date) return;
+      // Skip cancelled/lost — no background at all
+      if (event.status === "cancelled" || event.status === "lost") return;
+
       const start = parseISO(event.start_date);
       const end = event.end_date ? parseISO(event.end_date) : start;
       const days = eachDayOfInterval({ start, end });
       const et = eventTypes.find(t => t.id === event.event_type_id);
       const typeColor = et?.color || "#c9a96e";
       const typeName = et?.name || "";
+      const isBooked = event.status === "booked";
 
       days.forEach(day => {
         const key = format(day, "yyyy-MM-dd");
         if (!map[key]) map[key] = [];
-        map[key].push({ event, color: typeColor, typeName });
+        map[key].push({ event, color: typeColor, typeName, isBooked });
       });
     });
     return map;
-  }, [events, eventTypes, selectedTypeFilter]);
+  }, [events, eventTypes, selectedTypeFilter, selectedStatusFilter]);
 
   const isBlocked = (date: Date) =>
     blockedDates.some(bd => isWithinInterval(date, { start: parseISO(bd.start_date), end: parseISO(bd.end_date) }));
