@@ -402,15 +402,16 @@ const EventTodosSection = ({ tripId, clientId, primaryContact, associatedContact
         )}
 
         {previewTasks.length > 0 && (
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             {previewTasks.map(todo => {
               const isOverdue = todo.due_date && new Date(todo.due_date + "T23:59:59") < new Date();
+              const assigneeInfo = getAssigneeInfo(todo);
               return (
                 <div
                   key={todo.id}
                   className={cn(
-                    "flex items-center gap-2.5 rounded-md px-3 py-2 text-sm cursor-pointer hover:bg-muted/80 transition-colors",
-                    isOverdue ? "bg-destructive/5" : "bg-muted"
+                    "flex items-center gap-3 rounded-xl border px-4 py-3 cursor-pointer transition-all hover:shadow-sm",
+                    isOverdue ? "border-destructive/30 bg-destructive/5" : "border-border bg-card hover:border-primary/20"
                   )}
                   onClick={() => setPanelOpen(true)}
                 >
@@ -418,34 +419,23 @@ const EventTodosSection = ({ tripId, clientId, primaryContact, associatedContact
                     onClick={e => { e.stopPropagation(); toggleComplete(todo); }}
                     className="shrink-0"
                   >
-                    <Circle className="w-3.5 h-3.5 text-muted-foreground hover:text-green-500 transition-colors" />
+                    <div className="w-4.5 h-4.5 rounded-full border-2 border-muted-foreground/30 hover:border-green-500 hover:bg-green-500/10 transition-all w-[18px] h-[18px]" />
                   </button>
-                  <span className="flex-1 truncate text-foreground font-medium">{todo.title}</span>
-                  <AssigneeAvatar todo={todo} />
-                  <span className={cn("text-[10px] font-semibold tracking-widest uppercase shrink-0", priorityColor(todo.priority))}>
-                    {todo.priority}
-                  </span>
-                  {isOverdue && <AlertTriangle className="w-3 h-3 text-destructive shrink-0" />}
+                  <span className="flex-1 truncate text-sm text-foreground font-medium">{todo.title}</span>
+                  {assigneeInfo && (
+                    <span
+                      title={assigneeInfo.name}
+                      className={cn("w-6 h-6 rounded-full inline-flex items-center justify-center text-[10px] text-white font-semibold shrink-0 shadow-sm", assigneeInfo.colorClass)}
+                    >
+                      {assigneeInfo.initials}
+                    </span>
+                  )}
+                  <PriorityDot priority={todo.priority} />
+                  {isOverdue && <AlertTriangle className="w-3.5 h-3.5 text-destructive shrink-0" />}
                 </div>
               );
             })}
           </div>
-        )}
-
-        {(active.length > 3 || completed.length > 0 || overdueCount > 0) && (
-          <button
-            onClick={() => setPanelOpen(true)}
-            className="mt-3 w-full flex items-center justify-between text-xs text-muted-foreground hover:text-foreground transition-colors py-1.5"
-          >
-            <span className="flex items-center gap-3">
-              {active.length > 3 && <span>+{active.length - 3} more task{active.length - 3 !== 1 ? "s" : ""}</span>}
-              {overdueCount > 0 && <span className="text-destructive font-medium">{overdueCount} overdue</span>}
-              {completed.length > 0 && <span>{completed.length} completed</span>}
-            </span>
-            <span className="flex items-center gap-1 font-medium">
-              View all <ArrowRight className="w-3 h-3" />
-            </span>
-          </button>
         )}
       </div>
 
