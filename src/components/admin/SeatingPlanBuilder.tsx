@@ -498,7 +498,7 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
                         return (
                           <g>
                             <rect x={-3} y={r * 0.2} width={6} height={r * 0.6} rx={2} fill="#8B6914" stroke="#6B4F12" strokeWidth={1} />
-                            <circle cx={0} cy={-r * 0.15} r={r * 0.7} fill={table.color + "40"} stroke={stroke} strokeWidth={sw} />
+                            <circle cx={0} cy={-r * 0.15} r={r * 0.7} fill={table.color + "40"} stroke="none" />
                             <circle cx={-r * 0.4} cy={r * 0.1} r={r * 0.5} fill={table.color + "35"} stroke="none" />
                             <circle cx={r * 0.4} cy={r * 0.1} r={r * 0.5} fill={table.color + "35"} stroke="none" />
                             <circle cx={0} cy={-r * 0.45} r={r * 0.45} fill={table.color + "30"} stroke="none" />
