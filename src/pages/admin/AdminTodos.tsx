@@ -406,7 +406,10 @@ const AdminTodos = () => {
                         return (
                           <tr
                             key={todo.id}
-                            onClick={() => navigate(`/admin/todos/${todo.id}`)}
+                            onClick={() => {
+                              if (todo._source === "event_todo") return; // event todos don't have a detail page in admin todos
+                              navigate(`/admin/todos/${todo.id}`);
+                            }}
                             className={cn(
                               "border-b border-border last:border-0 hover:bg-muted/50 transition-colors cursor-pointer",
                               isSelected && "bg-primary/5",
