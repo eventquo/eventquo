@@ -214,7 +214,7 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
     const seatEls: React.ReactNode[] = [];
     const seatR = 5;
 
-    if (table.shape === "round" || table.shape === "highboy") {
+    if (table.shape === "round" || table.shape === "highboy" || table.shape === "triangle") {
       // Circular layout for round tables
       const dist = (table.radius || 35) + 12;
       for (let i = 0; i < table.seats; i++) {
