@@ -3,7 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import {
   CheckCircle2, Loader2, AlertTriangle, CalendarDays,
-  FolderOpen, Tag, User, ChevronDown, ChevronUp,
+  FolderOpen, ChevronDown, ChevronUp, User,
 } from "lucide-react";
 import { format, isToday, isTomorrow, isPast, startOfDay } from "date-fns";
 import { cn } from "@/lib/utils";
@@ -19,6 +19,10 @@ interface ClientTodo {
   completed_at: string | null;
   trip_id: string;
   trip_name?: string;
+  assigned_client_id: string | null;
+  assigned_type: string;
+  assigned_vendor_id: string | null;
+  assignee_name?: string;
 }
 
 type GroupMode = "none" | "category" | "due_date" | "priority";
@@ -37,26 +41,28 @@ const ClientTodos = () => {
   const [loading, setLoading] = useState(true);
   const [groupMode, setGroupMode] = useState<GroupMode>("none");
   const [showCompleted, setShowCompleted] = useState(false);
+  const [showOnlyMine, setShowOnlyMine] = useState(false);
+  const [myClientId, setMyClientId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!user) return;
-    const fetch = async () => {
+    const fetchTodos = async () => {
       setLoading(true);
-      // Get client id for current user
-      const { data: clientId } = await supabase.rpc("get_client_id_for_user");
-      if (!clientId) { setLoading(false); return; }
 
-      // Fetch todos assigned to this client
+      // Get current user's client id
+      const { data: clientId } = await supabase.rpc("get_client_id_for_user");
+      setMyClientId(clientId);
+
+      // Fetch ALL todos on trips this user is associated with (RLS handles scoping)
       const { data } = await supabase
         .from("event_todos")
-        .select("id, title, description, priority, due_date, category, status, completed_at, trip_id")
-        .eq("assigned_client_id", clientId)
+        .select("id, title, description, priority, due_date, category, status, completed_at, trip_id, assigned_client_id, assigned_type, assigned_vendor_id")
         .order("due_date", { ascending: true, nullsFirst: false });
 
       const items = (data || []) as ClientTodo[];
 
-      // Fetch trip names
       if (items.length > 0) {
+        // Fetch trip names
         const tripIds = [...new Set(items.map(t => t.trip_id))];
         const { data: trips } = await supabase
           .from("trips")
@@ -64,17 +70,45 @@ const ClientTodos = () => {
           .in("id", tripIds);
         const tripMap: Record<string, string> = {};
         (trips || []).forEach((t: any) => { tripMap[t.id] = t.name; });
-        items.forEach(t => { t.trip_name = tripMap[t.trip_id] || "Event"; });
+
+        // Fetch assignee names (clients)
+        const clientIds = [...new Set(items.filter(t => t.assigned_client_id).map(t => t.assigned_client_id!))];
+        const clientMap: Record<string, string> = {};
+        if (clientIds.length > 0) {
+          const { data: clients } = await supabase
+            .from("clients")
+            .select("id, first_name, last_name")
+            .in("id", clientIds);
+          (clients || []).forEach((c: any) => {
+            clientMap[c.id] = [c.first_name, c.last_name].filter(Boolean).join(" ");
+          });
+        }
+
+        items.forEach(t => {
+          t.trip_name = tripMap[t.trip_id] || "Event";
+          if (t.assigned_client_id && clientMap[t.assigned_client_id]) {
+            t.assignee_name = clientMap[t.assigned_client_id];
+          } else if (t.assigned_type === "planner") {
+            t.assignee_name = "Planner";
+          }
+        });
       }
 
       setTodos(items);
       setLoading(false);
     };
-    fetch();
+    fetchTodos();
   }, [user]);
 
-  const activeTodos = useMemo(() => todos.filter(t => t.status !== "done"), [todos]);
-  const completedTodos = useMemo(() => todos.filter(t => t.status === "done"), [todos]);
+  const filteredTodos = useMemo(() => {
+    if (showOnlyMine && myClientId) {
+      return todos.filter(t => t.assigned_client_id === myClientId);
+    }
+    return todos;
+  }, [todos, showOnlyMine, myClientId]);
+
+  const activeTodos = useMemo(() => filteredTodos.filter(t => t.status !== "done"), [filteredTodos]);
+  const completedTodos = useMemo(() => filteredTodos.filter(t => t.status === "done"), [filteredTodos]);
 
   const groupTasks = (tasks: ClientTodo[]): { label: string; tasks: ClientTodo[] }[] => {
     if (groupMode === "category") {
@@ -127,15 +161,18 @@ const ClientTodos = () => {
 
   const TodoRow = ({ todo, isDone = false }: { todo: ClientTodo; isDone?: boolean }) => {
     const isOverdue = !isDone && todo.due_date && new Date(todo.due_date + "T23:59:59") < new Date();
+    const isMyTask = myClientId && todo.assigned_client_id === myClientId;
 
     return (
       <div
         className={cn(
           "flex items-start gap-3 rounded-xl border px-4 py-3 transition-all",
-          isDone ? "border-border/50 bg-muted/30" : isOverdue ? "border-destructive/30 bg-destructive/5" : "border-border bg-card"
+          isDone ? "border-border/50 bg-muted/30" :
+          isOverdue ? "border-destructive/30 bg-destructive/5" :
+          isMyTask ? "border-primary/20 bg-primary/5" :
+          "border-border bg-card"
         )}
       >
-        {/* Status icon */}
         <div className="pt-0.5">
           {isDone ? (
             <CheckCircle2 className="w-5 h-5 text-green-500" />
@@ -144,13 +181,17 @@ const ClientTodos = () => {
           )}
         </div>
 
-        {/* Content */}
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2">
             <PriorityDot priority={todo.priority} />
             <span className={cn("text-sm font-medium truncate", isDone && "line-through text-muted-foreground")}>
               {todo.title}
             </span>
+            {isMyTask && !isDone && (
+              <span className="text-[10px] font-semibold text-primary bg-primary/10 rounded-full px-1.5 py-0.5 shrink-0">
+                You
+              </span>
+            )}
           </div>
           {todo.description && (
             <p className="text-xs text-muted-foreground mt-0.5 line-clamp-1">{todo.description}</p>
@@ -159,6 +200,11 @@ const ClientTodos = () => {
             {todo.trip_name && (
               <span className="text-[10px] font-medium text-muted-foreground bg-muted rounded-full px-2 py-0.5">
                 {todo.trip_name}
+              </span>
+            )}
+            {todo.assignee_name && !isMyTask && (
+              <span className="text-[10px] font-medium text-muted-foreground bg-muted rounded-full px-2 py-0.5 inline-flex items-center gap-0.5">
+                <User className="w-2.5 h-2.5" /> {todo.assignee_name}
               </span>
             )}
             {todo.category && todo.category !== "General" && groupMode !== "category" && (
@@ -187,10 +233,12 @@ const ClientTodos = () => {
     );
   };
 
+  const myTaskCount = myClientId ? todos.filter(t => t.assigned_client_id === myClientId && t.status !== "done").length : 0;
+
   return (
     <div className="max-w-3xl">
       <h1 className="text-2xl font-serif font-bold text-foreground mb-1">My To-Dos</h1>
-      <p className="text-sm text-muted-foreground mb-6">Tasks assigned to you across all your events.</p>
+      <p className="text-sm text-muted-foreground mb-6">All tasks across your events. Keep track of what needs to be done.</p>
 
       {loading ? (
         <div className="flex items-center gap-2 text-muted-foreground text-sm py-8">
@@ -198,57 +246,89 @@ const ClientTodos = () => {
         </div>
       ) : todos.length === 0 ? (
         <div className="bg-background border border-border rounded-sm p-8 text-center">
-          <p className="text-muted-foreground font-sans">No tasks assigned to you yet.</p>
+          <p className="text-muted-foreground font-sans">No tasks on your events yet.</p>
         </div>
       ) : (
         <>
-          {/* Grouping toolbar */}
-          <div className="flex items-center gap-2 mb-4 flex-wrap">
-            <span className="text-xs text-muted-foreground font-medium mr-1">Group by:</span>
-            {(["category", "due_date", "priority"] as const).map(mode => {
-              const labels: Record<string, { label: string; icon: React.ReactNode }> = {
-                category: { label: "Category", icon: <FolderOpen className="w-3 h-3" /> },
-                due_date: { label: "Due Date", icon: <CalendarDays className="w-3 h-3" /> },
-                priority: { label: "Priority", icon: <AlertTriangle className="w-3 h-3" /> },
-              };
-              const { label, icon } = labels[mode];
-              return (
-                <button
-                  key={mode}
-                  onClick={() => setGroupMode(groupMode === mode ? "none" : mode)}
-                  className={cn(
-                    "inline-flex items-center gap-1 text-xs px-2.5 py-1.5 rounded-lg border transition-all",
-                    groupMode === mode
-                      ? "border-primary bg-primary/5 text-primary font-medium"
-                      : "border-border text-muted-foreground hover:text-foreground"
-                  )}
-                >
-                  {icon} {label}
-                </button>
-              );
-            })}
+          {/* Toolbar */}
+          <div className="flex items-center justify-between gap-2 mb-4 flex-wrap">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-xs text-muted-foreground font-medium mr-1">Group by:</span>
+              {(["category", "due_date", "priority"] as const).map(mode => {
+                const labels: Record<string, { label: string; icon: React.ReactNode }> = {
+                  category: { label: "Category", icon: <FolderOpen className="w-3 h-3" /> },
+                  due_date: { label: "Due Date", icon: <CalendarDays className="w-3 h-3" /> },
+                  priority: { label: "Priority", icon: <AlertTriangle className="w-3 h-3" /> },
+                };
+                const { label, icon } = labels[mode];
+                return (
+                  <button
+                    key={mode}
+                    onClick={() => setGroupMode(groupMode === mode ? "none" : mode)}
+                    className={cn(
+                      "inline-flex items-center gap-1 text-xs px-2.5 py-1.5 rounded-lg border transition-all",
+                      groupMode === mode
+                        ? "border-primary bg-primary/5 text-primary font-medium"
+                        : "border-border text-muted-foreground hover:text-foreground"
+                    )}
+                  >
+                    {icon} {label}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* My Tasks toggle */}
+            <button
+              onClick={() => setShowOnlyMine(!showOnlyMine)}
+              className={cn(
+                "inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg border transition-all",
+                showOnlyMine
+                  ? "border-primary bg-primary/5 text-primary font-medium"
+                  : "border-border text-muted-foreground hover:text-foreground"
+              )}
+            >
+              <User className="w-3 h-3" />
+              My Tasks
+              {myTaskCount > 0 && (
+                <span className={cn(
+                  "text-[10px] rounded-full px-1.5 py-0.5 font-semibold",
+                  showOnlyMine ? "bg-primary/20 text-primary" : "bg-muted text-muted-foreground"
+                )}>
+                  {myTaskCount}
+                </span>
+              )}
+            </button>
           </div>
 
           {/* Active tasks */}
-          <div className="space-y-4">
-            {grouped.map((group, gi) => (
-              <div key={gi}>
-                {group.label && (
-                  <h3 className="text-xs font-sans font-semibold tracking-widest uppercase text-muted-foreground mb-2 flex items-center gap-2">
-                    {group.label}
-                    <span className="text-[10px] bg-muted rounded-full px-1.5 py-0.5 normal-case tracking-normal font-medium">
-                      {group.tasks.length}
-                    </span>
-                  </h3>
-                )}
-                <div className="space-y-2">
-                  {group.tasks.map(todo => (
-                    <TodoRow key={todo.id} todo={todo} />
-                  ))}
+          {activeTodos.length === 0 ? (
+            <div className="bg-background border border-border rounded-sm p-6 text-center">
+              <p className="text-sm text-muted-foreground">
+                {showOnlyMine ? "No active tasks assigned to you." : "All tasks are complete!"}
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {grouped.map((group, gi) => (
+                <div key={gi}>
+                  {group.label && (
+                    <h3 className="text-xs font-sans font-semibold tracking-widest uppercase text-muted-foreground mb-2 flex items-center gap-2">
+                      {group.label}
+                      <span className="text-[10px] bg-muted rounded-full px-1.5 py-0.5 normal-case tracking-normal font-medium">
+                        {group.tasks.length}
+                      </span>
+                    </h3>
+                  )}
+                  <div className="space-y-2">
+                    {group.tasks.map(todo => (
+                      <TodoRow key={todo.id} todo={todo} />
+                    ))}
+                  </div>
                 </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
 
           {/* Completed tasks */}
           {completedTodos.length > 0 && (
