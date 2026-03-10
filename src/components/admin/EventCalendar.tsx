@@ -35,6 +35,7 @@ interface EventCalendarProps {
   eventTypes: EventTypeData[];
   blockedDates: BlockedDateData[];
   selectedTypeFilter: string | null;
+  selectedStatusFilter: string | null;
   onDateClick?: (date: Date) => void;
   onBlockDate?: (date: Date) => void;
 }
