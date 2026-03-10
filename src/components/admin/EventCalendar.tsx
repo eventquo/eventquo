@@ -42,7 +42,7 @@ interface EventCalendarProps {
 
 const WEEKDAYS = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
 
-const EventCalendar = ({ events, eventTypes, blockedDates, selectedTypeFilter, onDateClick, onBlockDate }: EventCalendarProps) => {
+const EventCalendar = ({ events, eventTypes, blockedDates, selectedTypeFilter, selectedStatusFilter, onDateClick, onBlockDate }: EventCalendarProps) => {
   const [currentDate, setCurrentDate] = useState(new Date());
   const navigate = useNavigate();
 
