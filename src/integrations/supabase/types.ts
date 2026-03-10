@@ -768,6 +768,8 @@ export type Database = {
       event_todos: {
         Row: {
           assigned_client_id: string | null
+          assigned_type: string
+          assigned_vendor_id: string | null
           completed_at: string | null
           created_at: string
           created_by: string
@@ -783,6 +785,8 @@ export type Database = {
         }
         Insert: {
           assigned_client_id?: string | null
+          assigned_type?: string
+          assigned_vendor_id?: string | null
           completed_at?: string | null
           created_at?: string
           created_by: string
@@ -798,6 +802,8 @@ export type Database = {
         }
         Update: {
           assigned_client_id?: string | null
+          assigned_type?: string
+          assigned_vendor_id?: string | null
           completed_at?: string | null
           created_at?: string
           created_by?: string
@@ -817,6 +823,13 @@ export type Database = {
             columns: ["assigned_client_id"]
             isOneToOne: false
             referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "event_todos_assigned_vendor_id_fkey"
+            columns: ["assigned_vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendors"
             referencedColumns: ["id"]
           },
           {

@@ -103,6 +103,8 @@ const AdminTripDetail = () => {
   const [associatedContacts, setAssociatedContacts] = useState<ClientInfo[]>([]);
   const [showAddContact, setShowAddContact] = useState(false);
   const [contactSearchResults, setContactSearchResults] = useState<ClientInfo[]>([]);
+  const [plannerName, setPlannerName] = useState<string>("");
+  const [tripVendorOptions, setTripVendorOptions] = useState<{ id: string; name: string }[]>([]);
   
   const [vendors, setVendors] = useState<Vendor[]>([]);
   const [showEditTrip, setShowEditTrip] = useState(false);
@@ -193,10 +195,29 @@ const AdminTripDetail = () => {
       const { data: bl } = await (supabase.from("booking_links" as any).select("*").eq("trip_id", tripId).order("created_at", { ascending: false }) as any);
       setBookingLinks(bl || []);
     }
+
+    // Fetch trip vendors for todo assignment
+    if (tripId) {
+      const { data: tv } = await supabase
+        .from("trip_vendors")
+        .select("vendor_id, vendors:vendor_id(id, name)")
+        .eq("trip_id", tripId);
+      setTripVendorOptions((tv || []).map((r: any) => r.vendors).filter(Boolean));
+    }
   };
 
 
   useEffect(() => { fetchData(); }, [tripId]);
+
+  // Fetch planner name
+  useEffect(() => {
+    if (!user) return;
+    supabase.from("profiles").select("full_name, first_name, last_name").eq("id", user.id).single().then(({ data }) => {
+      if (data) {
+        setPlannerName(data.full_name || [data.first_name, data.last_name].filter(Boolean).join(" ") || "Planner");
+      }
+    });
+  }, [user]);
 
   // Fetch card info when trip loads
   useEffect(() => {
@@ -832,6 +853,8 @@ const AdminTripDetail = () => {
           tripId={tripId!}
           clientId={trip.client_id}
           associatedContacts={associatedContacts}
+          eventVendors={tripVendorOptions}
+          plannerName={plannerName}
         />
       </div>
       )}
