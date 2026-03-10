@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { formatPhone } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ResponsiveDialog as Dialog, ResponsiveDialogContent as DialogContent, ResponsiveDialogHeader as DialogHeader, ResponsiveDialogTitle as DialogTitle } from "@/components/ui/responsive-dialog";
 import { ArrowLeft, Pencil, Trash2, Star, MessageSquare, Globe, Phone, Mail, MapPin, Clock, HandHeart, ShieldCheck, Plus, Send, Loader2 } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
