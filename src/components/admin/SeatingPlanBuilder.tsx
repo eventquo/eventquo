@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback } from "react";
+import { useState, useRef, useCallback, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
@@ -128,6 +128,31 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
   const GREENERY_COLOR = "#22c55e";
 
   const addAsset = (asset: any) => {
+    // Ceremony chairs: generate a row of individual chair rects
+    if (asset.key === "ceremony-chairs") {
+      const count = parseInt(prompt("How many chairs in this row?") || "0", 10);
+      if (!count || count < 1) return;
+      const chairSize = 24; // 2ft = 24 inches
+      const gap = 2;
+      const startX = plan.width / 2 - ((count - 1) * (chairSize + gap)) / 2;
+      const y = plan.height / 2;
+      const newChairs: TableItem[] = Array.from({ length: count }, (_, i) => ({
+        id: crypto.randomUUID(),
+        label: `Chair ${i + 1}`,
+        x: startX + i * (chairSize + gap),
+        y,
+        shape: "rect" as const,
+        w: chairSize,
+        h: chairSize,
+        seats: 0,
+        rotation: 0,
+        color: TABLE_COLORS[0],
+        category: "ceremony-chair",
+      }));
+      setTables((prev) => [...prev, ...newChairs]);
+      return;
+    }
+
     const isSquareHighboy = asset.key === "highboy-sq";
     const isGreenery = GREENERY_KEYS.includes(asset.key);
     const newItem: TableItem = {
@@ -152,11 +177,25 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
     setTables((prev) => prev.map((t) => (t.id === id ? { ...t, ...updates } : t)));
   };
 
-  const deleteSelected = () => {
+  const deleteSelected = useCallback(() => {
     if (!selectedId) return;
     setTables((prev) => prev.filter((t) => t.id !== selectedId));
     setSelectedId(null);
-  };
+  }, [selectedId]);
+
+  // Keyboard delete
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      if (e.key === "Delete" || e.key === "Backspace") {
+        // Don't delete if user is typing in an input
+        const tag = (e.target as HTMLElement)?.tagName;
+        if (tag === "INPUT" || tag === "TEXTAREA") return;
+        deleteSelected();
+      }
+    };
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
+  }, [deleteSelected]);
 
   const handleSave = async () => {
     setSaving(true);
