@@ -862,6 +862,13 @@ const AdminTripDetail = () => {
       </div>
       )}
 
+      {/* Event Seating (add-on) */}
+      {orgAddons.event_seating && isVisible("event_seating") && (
+      <div className="rounded-xl border bg-card p-6">
+        <SeatingPlanSection tripId={tripId!} />
+      </div>
+      )}
+
       {/* Event Budget */}
       {isVisible("event_budget") && (eventBudgetTotal > 0 || (trip.budget != null && trip.budget > 0)) && (
         <div className="rounded-xl border bg-card p-5">
