@@ -132,26 +132,21 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
   const addAsset = (asset: any) => {
     // Ceremony chairs: generate a row of individual chair rects
     if (asset.key === "ceremony-chairs") {
-      const count = parseInt(prompt("How many chairs in this row?") || "0", 10);
-      if (!count || count < 1) return;
-      const chairSize = 24; // 2ft = 24 inches
-      const gap = 2;
-      const startX = plan.width / 2 - ((count - 1) * (chairSize + gap)) / 2;
-      const y = plan.height / 2;
-      const newChairs: TableItem[] = Array.from({ length: count }, (_, i) => ({
+      const newItem: TableItem = {
         id: crypto.randomUUID(),
-        label: `Chair ${i + 1}`,
-        x: startX + i * (chairSize + gap),
-        y,
-        shape: "rect" as const,
-        w: chairSize,
-        h: chairSize,
+        label: "Ceremony Chairs",
+        x: plan.width / 2,
+        y: plan.height / 2,
+        shape: "ceremony-chairs",
         seats: 0,
         rotation: 0,
-        color: TABLE_COLORS[0],
-        category: "ceremony-chair",
-      }));
-      setTables((prev) => [...prev, ...newChairs]);
+        color: TABLE_COLORS[tables.length % TABLE_COLORS.length],
+        category: "ceremony-chairs",
+        chairRows: 5,
+        chairCols: 8,
+      };
+      setTables((prev) => [...prev, newItem]);
+      setSelectedId(newItem.id);
       return;
     }
 
