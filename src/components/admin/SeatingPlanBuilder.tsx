@@ -152,11 +152,25 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
     setTables((prev) => prev.map((t) => (t.id === id ? { ...t, ...updates } : t)));
   };
 
-  const deleteSelected = () => {
+  const deleteSelected = useCallback(() => {
     if (!selectedId) return;
     setTables((prev) => prev.filter((t) => t.id !== selectedId));
     setSelectedId(null);
-  };
+  }, [selectedId]);
+
+  // Keyboard delete
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      if (e.key === "Delete" || e.key === "Backspace") {
+        // Don't delete if user is typing in an input
+        const tag = (e.target as HTMLElement)?.tagName;
+        if (tag === "INPUT" || tag === "TEXTAREA") return;
+        deleteSelected();
+      }
+    };
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
+  }, [deleteSelected]);
 
   const handleSave = async () => {
     setSaving(true);
