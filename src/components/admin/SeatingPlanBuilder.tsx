@@ -17,7 +17,7 @@ interface TableItem {
   label: string;
   x: number;
   y: number;
-  shape: "round" | "rect" | "highboy" | "triangle";
+  shape: "round" | "rect" | "highboy" | "triangle" | "ceremony-chairs";
   radius?: number;
   w?: number;
   h?: number;
@@ -27,6 +27,8 @@ interface TableItem {
   category: string;
   headLeft?: boolean;
   headRight?: boolean;
+  chairRows?: number;
+  chairCols?: number;
 }
 
 interface SeatingPlanBuilderProps {
