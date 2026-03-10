@@ -83,7 +83,7 @@ const PublicForm = () => {
         </Helmet>
       )}
       <div style={{ minHeight: "100vh", display: "flex", alignItems: "flex-start", justifyContent: "center", padding: "40px 16px", background: bgColor, fontFamily }}>
-        <div style={{ maxWidth: 640, width: "100%", borderRadius: radius, overflow: "hidden", boxShadow: "0 4px 24px rgba(0,0,0,0.08)" }}>
+        <div style={{ maxWidth: typeof maxWidth === "number" ? maxWidth : undefined, width: "100%", borderRadius: radius, overflow: "hidden", boxShadow: isTransparent ? "none" : "0 4px 24px rgba(0,0,0,0.08)" }}>
           {headerImage ? (
             <div style={{ width: "100%", height: 200, background: `url('${headerImage}') center/cover no-repeat`, borderRadius: `${radius}px ${radius}px 0 0` }} />
           ) : (

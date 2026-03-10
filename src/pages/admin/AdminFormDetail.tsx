@@ -1009,7 +1009,8 @@ const FormPreview = ({ form, schema }: { form: FormData; schema: FormSchema }) =
   const padding = form.form_padding ?? 36;
   const labelStyle = form.label_style || "above";
   const fontFamily = form.font_family || undefined;
-  const bgColor = form.background_color || "#f0ebe4";
+  const bgColor = form.transparent_background ? "transparent" : (form.background_color || "#f0ebe4");
+  const maxWidth = form.form_width_type === "full" ? "100%" : form.form_max_width;
 
   const buttonBaseStyle: React.CSSProperties = {
     width: "100%", padding: 12, fontSize: 14, fontWeight: 600,
@@ -1022,7 +1023,7 @@ const FormPreview = ({ form, schema }: { form: FormData; schema: FormSchema }) =
   };
 
   return (
-    <div style={{ background: bgColor, borderRadius: radius, overflow: "hidden", fontFamily }}>
+    <div style={{ background: bgColor, borderRadius: radius, overflow: "hidden", fontFamily, maxWidth, margin: "0 auto" }}>
       <div style={{ width: "100%", height: 12, background: brandColor, borderRadius: `${radius}px ${radius}px 0 0` }} />
       <div style={{ background: "#fff", padding, fontFamily }}>
         <h2 style={{ fontSize: 20, fontWeight: 700, color: "#1a2238", marginBottom: 6, fontFamily }}>{form.name}</h2>
