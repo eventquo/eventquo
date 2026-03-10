@@ -17,6 +17,7 @@ import logoFallback from "@/assets/logo-eventquo-white.png";
 
 const navItems = [
   { to: "/portal", icon: CalendarCheck, label: "My Events", end: true },
+  { to: "/portal/todos", icon: ListChecks, label: "My To-Dos" },
   { to: "/portal/forms", icon: ClipboardList, label: "My Forms" },
   { to: "/portal/invoices", icon: Receipt, label: "My Invoices" },
   { to: "/portal/agreements", icon: FileText, label: "My Agreements" },
