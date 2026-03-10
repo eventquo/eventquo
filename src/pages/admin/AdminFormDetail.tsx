@@ -24,6 +24,7 @@ import {
   FIELD_TYPES, isStaticField, getInputFields, getAllFields, isFieldVisible,
   FieldType, VisibilityRule, VisibilityCondition,
 } from "@/lib/form-types";
+import FormRenderer from "@/components/FormRenderer";
 
 interface FormData {
   id: string;
@@ -577,7 +578,7 @@ const AdminFormDetail = () => {
             <ResponsiveDialogTitle>Form Preview</ResponsiveDialogTitle>
           </ResponsiveDialogHeader>
           <div className="max-h-[70vh] overflow-y-auto px-1">
-            <FormPreview schema={schema} brandColor={form.brand_color} submitText={form.submit_button_text} />
+            <FormPreview form={form} schema={schema} />
           </div>
         </ResponsiveDialogContent>
       </ResponsiveDialog>
@@ -962,66 +963,48 @@ const VisibilityEditor = ({ field, allFields, onUpdate }: { field: FormField; al
 };
 
 // ─── Form Preview ───
-const FormPreview = ({ schema, brandColor, submitText }: { schema: FormSchema; brandColor: string; submitText: string }) => {
+const FormPreview = ({ form, schema }: { form: FormData; schema: FormSchema }) => {
   const [values, setValues] = useState<Record<string, string>>({});
-  const allFields = getAllFields(schema);
-  const inputFields = getInputFields(schema);
-  const filledCount = inputFields.filter((f) => (values[f.id] || "").trim() !== "").length;
-  const progress = inputFields.length > 0 ? (filledCount / inputFields.length) * 100 : 0;
+
+  const brandColor = form.brand_color || "#c9a96e";
+  const radius = form.border_radius ?? 12;
+  const buttonStyle = form.button_style || "filled";
+  const buttonColor = form.button_color || brandColor;
+  const inputRadius = form.input_border_radius ?? 6;
+  const padding = form.form_padding ?? 36;
+  const labelStyle = form.label_style || "above";
+  const fontFamily = form.font_family || undefined;
+  const bgColor = form.background_color || "#f0ebe4";
+
+  const buttonBaseStyle: React.CSSProperties = {
+    width: "100%", padding: 12, fontSize: 14, fontWeight: 600,
+    cursor: "pointer", transition: "opacity 0.2s", marginTop: 16, fontFamily,
+  };
+  const buttonStyles: Record<string, React.CSSProperties> = {
+    filled: { ...buttonBaseStyle, background: buttonColor, color: "#fff", border: "none", borderRadius: radius / 1.5 },
+    outline: { ...buttonBaseStyle, background: "transparent", color: buttonColor, border: `2px solid ${buttonColor}`, borderRadius: radius / 1.5 },
+    rounded: { ...buttonBaseStyle, background: buttonColor, color: "#fff", border: "none", borderRadius: 999 },
+  };
 
   return (
-    <div className="space-y-4">
-      <div className="max-w-lg mx-auto space-y-4">
-        {schema.settings.progressBar && schema.settings.progressType === "fields" && (
-          <div className="space-y-1">
-            <div className="flex justify-between text-[10px] text-muted-foreground">
-              <span>{filledCount} of {inputFields.length} fields</span>
-              <span>{Math.round(progress)}%</span>
-            </div>
-            <div className="h-2 bg-muted rounded-full overflow-hidden">
-              <div className="h-full rounded-full transition-all duration-300" style={{ width: `${progress}%`, backgroundColor: brandColor }} />
-            </div>
-          </div>
-        )}
-
-        {schema.rows.map((row) => {
-          const visibleFields = row.fields.filter((f) => isFieldVisible(f, values, allFields));
-          if (visibleFields.length === 0) return null;
-
-          return (
-            <div key={row.id} style={row.columns > 1 ? { display: "grid", gridTemplateColumns: `repeat(${row.columns}, 1fr)`, gap: 12 } : undefined}>
-              {visibleFields.map((field) => (
-                <PreviewField key={field.id} field={field} value={values[field.id] || ""} onChange={(v) => setValues({ ...values, [field.id]: v })} />
-              ))}
-            </div>
-          );
-        })}
-        <button type="button" className="w-full py-2.5 rounded-lg text-sm font-semibold text-white" style={{ backgroundColor: brandColor }}>{submitText}</button>
+    <div style={{ background: bgColor, borderRadius: radius, overflow: "hidden", fontFamily }}>
+      <div style={{ width: "100%", height: 12, background: brandColor, borderRadius: `${radius}px ${radius}px 0 0` }} />
+      <div style={{ background: "#fff", padding, fontFamily }}>
+        <h2 style={{ fontSize: 20, fontWeight: 700, color: "#1a2238", marginBottom: 6, fontFamily }}>{form.name}</h2>
+        {form.description && <p style={{ fontSize: 14, color: "#555", marginBottom: 20, lineHeight: 1.5, fontFamily }}>{form.description}</p>}
+        {!form.description && <div style={{ marginBottom: 16 }} />}
+        <FormRenderer
+          rawFields={{ ...schema }}
+          values={values}
+          onChange={setValues}
+          brandColor={brandColor}
+          labelStyle={labelStyle as any}
+          inputBorderRadius={inputRadius}
+        />
+        <button type="button" style={buttonStyles[buttonStyle] || buttonStyles.filled}>
+          {form.submit_button_text}
+        </button>
       </div>
-    </div>
-  );
-};
-
-const PreviewField = ({ field, value, onChange }: { field: FormField; value: string; onChange: (v: string) => void }) => {
-  const inputClass = "w-full px-3 py-2 border border-border rounded-sm text-sm font-sans bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-accent";
-
-  if (field.type === "heading") return <h3 className="text-lg font-serif font-semibold text-foreground pt-2">{field.label}</h3>;
-  if (field.type === "paragraph") return <p className="text-sm text-muted-foreground">{field.label}</p>;
-  if (field.type === "divider") return <hr className="border-border" />;
-
-  return (
-    <div>
-      <label className="block text-sm font-medium text-foreground mb-1">{field.label} {field.required && <span className="text-destructive">*</span>}</label>
-      {field.type === "textarea" ? (
-        <textarea placeholder={field.placeholder} value={value} onChange={(e) => onChange(e.target.value)} className={`${inputClass} min-h-[80px]`} />
-      ) : field.type === "select" ? (
-        <select value={value} onChange={(e) => onChange(e.target.value)} className={inputClass}>
-          <option value="">Select…</option>
-          {(field.options || []).filter(Boolean).map((opt) => <option key={opt} value={opt}>{opt}</option>)}
-        </select>
-      ) : (
-        <input type={field.type} placeholder={field.placeholder} value={value} onChange={(e) => onChange(e.target.value)} className={inputClass} />
-      )}
     </div>
   );
 };
