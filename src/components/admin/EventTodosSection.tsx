@@ -226,15 +226,21 @@ const EventTodosSection = ({ tripId, clientId, primaryContact, associatedContact
     );
   }
 
+  /* ── Priority dot ── */
+  const PriorityDot = ({ priority }: { priority: string }) => {
+    const dotColor = priority === "urgent" ? "bg-destructive" : priority === "high" ? "bg-orange-500" : priority === "medium" ? "bg-accent" : "bg-muted-foreground/40";
+    return <span className={cn("w-2 h-2 rounded-full shrink-0", dotColor)} title={priority} />;
+  };
+
   /* ── Assignee avatar pill ── */
   const AssigneeAvatar = ({ todo, size = "sm" }: { todo: EventTodo; size?: "sm" | "md" }) => {
     const info = getAssigneeInfo(todo);
     if (!info) return null;
-    const dim = size === "sm" ? "w-5 h-5 text-[9px]" : "w-6 h-6 text-[10px]";
+    const dim = size === "sm" ? "w-6 h-6 text-[10px]" : "w-7 h-7 text-[11px]";
     return (
       <span
         title={info.name}
-        className={cn(dim, "rounded-full inline-flex items-center justify-center text-white font-bold shrink-0 leading-none", info.colorClass)}
+        className={cn(dim, "rounded-full inline-flex items-center justify-center text-white font-semibold shrink-0 leading-none shadow-sm", info.colorClass)}
       >
         {info.initials}
       </span>
@@ -244,60 +250,80 @@ const EventTodosSection = ({ tripId, clientId, primaryContact, associatedContact
   /* ── Todo row (panel) ── */
   const renderTodoRow = (todo: EventTodo, isDone = false) => {
     const isOverdue = !isDone && todo.due_date && new Date(todo.due_date + "T23:59:59") < new Date();
+    const assigneeInfo = getAssigneeInfo(todo);
 
     return (
       <div
         key={todo.id}
         className={cn(
-          "flex items-start gap-3 rounded-lg px-3 py-2.5 group transition-colors",
-          isDone ? "bg-muted/50 opacity-60" : isOverdue ? "bg-destructive/5 border border-destructive/20" : "bg-muted"
+          "flex items-center gap-3 rounded-xl border px-4 py-3 group transition-all hover:shadow-sm",
+          isDone
+            ? "border-border/50 bg-muted/30"
+            : isOverdue
+              ? "border-destructive/30 bg-destructive/5"
+              : "border-border bg-card hover:border-primary/20"
         )}
       >
-        <button onClick={() => toggleComplete(todo)} className="mt-0.5 shrink-0" title={isDone ? "Reopen" : "Mark complete"}>
-          {isDone
-            ? <CheckCircle2 className="w-4 h-4 text-green-500" />
-            : <Circle className="w-4 h-4 text-muted-foreground hover:text-green-500 transition-colors" />
-          }
+        {/* Checkbox */}
+        <button onClick={() => toggleComplete(todo)} className="shrink-0" title={isDone ? "Reopen" : "Mark complete"}>
+          {isDone ? (
+            <CheckCircle2 className="w-5 h-5 text-green-500" />
+          ) : (
+            <div className="w-5 h-5 rounded-full border-2 border-muted-foreground/30 hover:border-green-500 hover:bg-green-500/10 transition-all" />
+          )}
         </button>
+
+        {/* Content */}
         <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2 flex-wrap">
-            <span className={cn("text-sm font-medium", isDone ? "text-muted-foreground line-through" : "text-foreground")}>{todo.title}</span>
-            {!isDone && (
-              <span className={cn("text-[10px] font-semibold tracking-widest uppercase", priorityColor(todo.priority))}>
-                {todo.priority}
-              </span>
-            )}
+          <div className="flex items-center gap-2">
+            <span className={cn("text-sm font-medium truncate", isDone ? "text-muted-foreground line-through" : "text-foreground")}>
+              {todo.title}
+            </span>
+            {!isDone && <PriorityDot priority={todo.priority} />}
             {isOverdue && (
-              <span className="text-[10px] font-semibold tracking-widest uppercase text-destructive flex items-center gap-0.5">
-                <AlertTriangle className="w-3 h-3" /> Overdue
+              <span className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-destructive bg-destructive/10 rounded-full px-1.5 py-0.5">
+                <AlertTriangle className="w-2.5 h-2.5" /> Late
               </span>
             )}
           </div>
-          {todo.description && !isDone && <p className="text-xs text-muted-foreground mt-0.5">{todo.description}</p>}
-          <div className="flex items-center gap-3 mt-1 flex-wrap">
-            <AssigneeAvatar todo={todo} size="md" />
-            {getAssigneeInfo(todo) && (
-              <span className="text-xs text-muted-foreground">{getAssigneeInfo(todo)!.name}</span>
-            )}
-            {isDone && todo.completed_at && (
-              <span className="text-xs text-muted-foreground">
-                Completed {format(new Date(todo.completed_at), "MMM d, yyyy")}
-              </span>
-            )}
-            {!isDone && todo.due_date && (
-              <span className={cn("text-xs", isOverdue ? "text-destructive" : "text-muted-foreground")}>
-                Due {format(new Date(todo.due_date + "T00:00:00"), "MMM d, yyyy")}
-              </span>
-            )}
-          </div>
+          {todo.description && !isDone && (
+            <p className="text-xs text-muted-foreground mt-0.5 truncate">{todo.description}</p>
+          )}
+          {(assigneeInfo || todo.due_date || (isDone && todo.completed_at)) && (
+            <div className="flex items-center gap-2 mt-1.5">
+              {assigneeInfo && !isDone && (
+                <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground bg-muted rounded-full pl-0.5 pr-2 py-0.5">
+                  <span className={cn("w-4 h-4 rounded-full inline-flex items-center justify-center text-[8px] text-white font-semibold", assigneeInfo.colorClass)}>
+                    {assigneeInfo.initials}
+                  </span>
+                  {assigneeInfo.name}
+                </span>
+              )}
+              {isDone && todo.completed_at && (
+                <span className="text-[11px] text-muted-foreground">
+                  Completed {format(new Date(todo.completed_at), "MMM d")}
+                </span>
+              )}
+              {!isDone && todo.due_date && (
+                <span className={cn("text-[11px]", isOverdue ? "text-destructive font-medium" : "text-muted-foreground")}>
+                  Due {format(new Date(todo.due_date + "T00:00:00"), "MMM d")}
+                </span>
+              )}
+            </div>
+          )}
         </div>
-        <button
-          onClick={() => deleteTodo(todo.id)}
-          className="shrink-0 opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-destructive transition-all"
-          title="Delete"
-        >
-          <Trash2 className="w-3.5 h-3.5" />
-        </button>
+
+        {/* Right side: avatar + delete */}
+        <div className="flex items-center gap-2 shrink-0">
+          {!isDone && <AssigneeAvatar todo={todo} />}
+          <button
+            onClick={() => deleteTodo(todo.id)}
+            className="opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-destructive transition-all p-1 rounded-md hover:bg-destructive/10"
+            title="Delete"
+          >
+            <Trash2 className="w-3.5 h-3.5" />
+          </button>
+        </div>
       </div>
     );
   };
@@ -376,15 +402,16 @@ const EventTodosSection = ({ tripId, clientId, primaryContact, associatedContact
         )}
 
         {previewTasks.length > 0 && (
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             {previewTasks.map(todo => {
               const isOverdue = todo.due_date && new Date(todo.due_date + "T23:59:59") < new Date();
+              const assigneeInfo = getAssigneeInfo(todo);
               return (
                 <div
                   key={todo.id}
                   className={cn(
-                    "flex items-center gap-2.5 rounded-md px-3 py-2 text-sm cursor-pointer hover:bg-muted/80 transition-colors",
-                    isOverdue ? "bg-destructive/5" : "bg-muted"
+                    "flex items-center gap-3 rounded-xl border px-4 py-3 cursor-pointer transition-all hover:shadow-sm",
+                    isOverdue ? "border-destructive/30 bg-destructive/5" : "border-border bg-card hover:border-primary/20"
                   )}
                   onClick={() => setPanelOpen(true)}
                 >
@@ -392,31 +419,37 @@ const EventTodosSection = ({ tripId, clientId, primaryContact, associatedContact
                     onClick={e => { e.stopPropagation(); toggleComplete(todo); }}
                     className="shrink-0"
                   >
-                    <Circle className="w-3.5 h-3.5 text-muted-foreground hover:text-green-500 transition-colors" />
+                    <div className="w-4.5 h-4.5 rounded-full border-2 border-muted-foreground/30 hover:border-green-500 hover:bg-green-500/10 transition-all w-[18px] h-[18px]" />
                   </button>
-                  <span className="flex-1 truncate text-foreground font-medium">{todo.title}</span>
-                  <AssigneeAvatar todo={todo} />
-                  <span className={cn("text-[10px] font-semibold tracking-widest uppercase shrink-0", priorityColor(todo.priority))}>
-                    {todo.priority}
-                  </span>
-                  {isOverdue && <AlertTriangle className="w-3 h-3 text-destructive shrink-0" />}
+                  <span className="flex-1 truncate text-sm text-foreground font-medium">{todo.title}</span>
+                  {assigneeInfo && (
+                    <span
+                      title={assigneeInfo.name}
+                      className={cn("w-6 h-6 rounded-full inline-flex items-center justify-center text-[10px] text-white font-semibold shrink-0 shadow-sm", assigneeInfo.colorClass)}
+                    >
+                      {assigneeInfo.initials}
+                    </span>
+                  )}
+                  <PriorityDot priority={todo.priority} />
+                  {isOverdue && <AlertTriangle className="w-3.5 h-3.5 text-destructive shrink-0" />}
                 </div>
               );
             })}
           </div>
         )}
 
+        {/* View all link */}
         {(active.length > 3 || completed.length > 0 || overdueCount > 0) && (
           <button
             onClick={() => setPanelOpen(true)}
-            className="mt-3 w-full flex items-center justify-between text-xs text-muted-foreground hover:text-foreground transition-colors py-1.5"
+            className="mt-3 w-full flex items-center justify-between text-xs text-muted-foreground hover:text-foreground transition-colors py-1.5 px-1"
           >
             <span className="flex items-center gap-3">
-              {active.length > 3 && <span>+{active.length - 3} more task{active.length - 3 !== 1 ? "s" : ""}</span>}
+              {active.length > 3 && <span>+{active.length - 3} more</span>}
               {overdueCount > 0 && <span className="text-destructive font-medium">{overdueCount} overdue</span>}
-              {completed.length > 0 && <span>{completed.length} completed</span>}
+              {completed.length > 0 && <span>{completed.length} done</span>}
             </span>
-            <span className="flex items-center gap-1 font-medium">
+            <span className="flex items-center gap-1 font-medium text-primary">
               View all <ArrowRight className="w-3 h-3" />
             </span>
           </button>
@@ -455,23 +488,23 @@ const EventTodosSection = ({ tripId, clientId, primaryContact, associatedContact
 
             {/* Color settings */}
             {showColorSettings && (
-              <div className="bg-muted rounded-lg p-4 space-y-3">
-                <p className="text-xs font-medium text-foreground">Contact Colors</p>
+              <div className="rounded-xl border bg-card p-4 space-y-3">
+                <p className="text-xs font-semibold text-foreground uppercase tracking-wider">Contact Colors</p>
                 {allContacts.map(c => {
                   const name = `${c.first_name} ${c.last_name || ""}`.trim();
                   const currentColor = getContactColor(c.id);
                   return (
                     <div key={c.id} className="flex items-center gap-3">
-                      <span className={cn("w-6 h-6 rounded-full inline-flex items-center justify-center text-[10px] text-white font-bold", currentColor)}>
+                      <span className={cn("w-7 h-7 rounded-full inline-flex items-center justify-center text-[11px] text-white font-semibold shadow-sm", currentColor)}>
                         {getInitials(name)}
                       </span>
-                      <span className="text-sm text-foreground flex-1">{name}</span>
-                      <div className="flex gap-1">
+                      <span className="text-sm text-foreground flex-1 font-medium">{name}</span>
+                      <div className="flex gap-1.5">
                         {COLOR_OPTIONS.map(opt => (
                           <button
                             key={opt.value}
                             onClick={() => saveColors({ ...contactColors, [c.id]: opt.value })}
-                            className={cn("w-5 h-5 rounded-full border-2 transition-all", opt.value, currentColor === opt.value ? "border-foreground scale-110" : "border-transparent opacity-60 hover:opacity-100")}
+                            className={cn("w-5 h-5 rounded-full border-2 transition-all", opt.value, currentColor === opt.value ? "border-foreground scale-110 shadow-sm" : "border-transparent opacity-50 hover:opacity-100 hover:scale-105")}
                             title={opt.label}
                           />
                         ))}
@@ -484,30 +517,32 @@ const EventTodosSection = ({ tripId, clientId, primaryContact, associatedContact
 
             {/* Add form */}
             {showAddForm && (
-              <div className="bg-muted rounded-lg p-4 space-y-3">
+              <div className="rounded-xl border border-primary/20 bg-card p-4 space-y-3 shadow-sm">
                 <Input
-                  placeholder="Task title…"
+                  placeholder="What needs to be done?"
                   value={newTitle}
                   onChange={e => setNewTitle(e.target.value)}
                   onKeyDown={e => e.key === "Enter" && handleAdd()}
+                  className="border-0 bg-muted/50 focus-visible:ring-1 font-medium"
                   autoFocus
                 />
                 <Input
-                  placeholder="Description (optional)"
+                  placeholder="Add a note (optional)"
                   value={newDescription}
                   onChange={e => setNewDescription(e.target.value)}
+                  className="border-0 bg-muted/50 focus-visible:ring-1 text-sm"
                 />
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <Select value={newPriority} onValueChange={setNewPriority}>
-                    <SelectTrigger className="text-sm"><SelectValue placeholder="Priority" /></SelectTrigger>
+                    <SelectTrigger className="text-sm bg-muted/50 border-0"><SelectValue placeholder="Priority" /></SelectTrigger>
                     <SelectContent>
                       {PRIORITIES.map(p => <SelectItem key={p.value} value={p.value}>{p.label}</SelectItem>)}
                     </SelectContent>
                   </Select>
-                  <Input type="date" value={newDueDate} onChange={e => setNewDueDate(e.target.value)} placeholder="Due date" />
+                  <Input type="date" value={newDueDate} onChange={e => setNewDueDate(e.target.value)} className="bg-muted/50 border-0" />
                   <AssigneeSelect />
                 </div>
-                <div className="flex justify-end gap-2">
+                <div className="flex justify-end gap-2 pt-1">
                   <Button variant="ghost" size="sm" onClick={() => setShowAddForm(false)}>Cancel</Button>
                   <Button size="sm" onClick={handleAdd} disabled={!newTitle.trim() || saving}>
                     {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : "Add Task"}
