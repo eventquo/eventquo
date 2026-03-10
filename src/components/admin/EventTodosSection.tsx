@@ -107,8 +107,9 @@ const EventTodosSection = ({ tripId, clientId, associatedContacts, eventVendors,
   const [newAssignee, setNewAssignee] = useState(""); // format: "contact:id", "vendor:id", "planner"
   const [newDescription, setNewDescription] = useState("");
 
+  const primaryContact = associatedContacts.find(c => c.id === clientId) || null;
   const allContacts: ContactOption[] = [
-    ...(clientId ? [{ id: clientId, first_name: "Primary", last_name: "Contact" } as ContactOption] : []),
+    ...(primaryContact ? [primaryContact] : clientId ? [{ id: clientId, first_name: "Primary", last_name: "Contact" } as ContactOption] : []),
     ...associatedContacts.filter(c => c.id !== clientId),
   ];
 
