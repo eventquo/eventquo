@@ -209,6 +209,16 @@ const AdminTripDetail = () => {
 
   useEffect(() => { fetchData(); }, [tripId]);
 
+  // Fetch planner name
+  useEffect(() => {
+    if (!user) return;
+    supabase.from("profiles").select("full_name, first_name, last_name").eq("id", user.id).single().then(({ data }) => {
+      if (data) {
+        setPlannerName(data.full_name || [data.first_name, data.last_name].filter(Boolean).join(" ") || "Planner");
+      }
+    });
+  }, [user]);
+
   // Fetch card info when trip loads
   useEffect(() => {
     if (trip?.client_id) {
