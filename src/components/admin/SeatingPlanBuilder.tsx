@@ -101,16 +101,17 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
   /* ─── Actions ─── */
   const snapToGrid = (v: number) => Math.round(v / gridSize) * gridSize;
 
-  const addAsset = (asset: (typeof ASSET_CATEGORIES)[0]["items"][0]) => {
+  const addAsset = (asset: any) => {
+    const isSquareHighboy = asset.key === "highboy-sq";
     const newItem: TableItem = {
       id: crypto.randomUUID(),
       label: asset.label,
       x: plan.width / 2,
       y: plan.height / 2,
-      shape: asset.shape,
-      radius: asset.shape === "round" || asset.shape === "highboy" ? asset.radius : undefined,
-      w: asset.shape === "rect" ? asset.w : undefined,
-      h: asset.shape === "rect" ? asset.h : undefined,
+      shape: isSquareHighboy ? "rect" : asset.shape,
+      radius: (!isSquareHighboy && (asset.shape === "round" || asset.shape === "highboy")) ? asset.radius : undefined,
+      w: (asset.shape === "rect" || isSquareHighboy) ? (isSquareHighboy ? 24 : asset.w) : undefined,
+      h: (asset.shape === "rect" || isSquareHighboy) ? (isSquareHighboy ? 24 : asset.h) : undefined,
       seats: asset.seats,
       rotation: 0,
       color: TABLE_COLORS[tables.length % TABLE_COLORS.length],
