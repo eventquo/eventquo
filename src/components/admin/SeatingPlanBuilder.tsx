@@ -508,7 +508,7 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
                       // Round bush / small shrub: cluster of overlapping circles
                       return (
                         <g>
-                          <circle cx={0} cy={0} r={r} fill={table.color + "35"} stroke={stroke} strokeWidth={sw} />
+                          <circle cx={0} cy={0} r={r} fill={table.color + "35"} stroke="none" />
                           <circle cx={-r * 0.45} cy={-r * 0.3} r={r * 0.55} fill={table.color + "25"} stroke="none" />
                           <circle cx={r * 0.45} cy={-r * 0.25} r={r * 0.5} fill={table.color + "25"} stroke="none" />
                           <circle cx={r * 0.3} cy={r * 0.4} r={r * 0.45} fill={table.color + "20"} stroke="none" />
