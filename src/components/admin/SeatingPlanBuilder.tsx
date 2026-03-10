@@ -270,7 +270,7 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
   const renderClearance = (table: TableItem) => {
     if (!showClearance) return null;
     const buffer = 36; // 3ft = 36 inches
-    if (table.shape === "round" || table.shape === "highboy") {
+    if (table.shape === "round" || table.shape === "highboy" || table.shape === "triangle") {
       return (
         <circle
           r={(table.radius || 30) + buffer}
