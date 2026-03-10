@@ -503,7 +503,7 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
 
                   {selected.seats > 0 && (
                     <div>
-                      <label className="text-[11px] text-muted-foreground mb-1 block">Seats</label>
+                      <label className="text-[11px] text-muted-foreground mb-1 block">Seats (per long side)</label>
                       <Input
                         className="h-8 text-sm"
                         type="number"
@@ -512,6 +512,32 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
                         value={selected.seats}
                         onChange={(e) => updateTable(selected.id, { seats: parseInt(e.target.value) || 1 })}
                       />
+                    </div>
+                  )}
+
+                  {selected.shape === "rect" && selected.seats > 0 && (
+                    <div>
+                      <label className="text-[11px] text-muted-foreground mb-1.5 block">Head Seats (ends)</label>
+                      <div className="flex gap-3">
+                        <label className="flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={!!selected.headLeft}
+                            onChange={(e) => updateTable(selected.id, { headLeft: e.target.checked })}
+                            className="rounded border-border"
+                          />
+                          Left
+                        </label>
+                        <label className="flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={!!selected.headRight}
+                            onChange={(e) => updateTable(selected.id, { headRight: e.target.checked })}
+                            className="rounded border-border"
+                          />
+                          Right
+                        </label>
+                      </div>
                     </div>
                   )}
 
