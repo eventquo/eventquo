@@ -195,6 +195,15 @@ const AdminTripDetail = () => {
       const { data: bl } = await (supabase.from("booking_links" as any).select("*").eq("trip_id", tripId).order("created_at", { ascending: false }) as any);
       setBookingLinks(bl || []);
     }
+
+    // Fetch trip vendors for todo assignment
+    if (tripId) {
+      const { data: tv } = await supabase
+        .from("trip_vendors")
+        .select("vendor_id, vendors:vendor_id(id, name)")
+        .eq("trip_id", tripId);
+      setTripVendorOptions((tv || []).map((r: any) => r.vendors).filter(Boolean));
+    }
   };
 
 
