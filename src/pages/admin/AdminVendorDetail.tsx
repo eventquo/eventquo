@@ -329,7 +329,7 @@ const AdminVendorDetail = () => {
             {/* Action Buttons Row */}
             <div className="flex items-center gap-2 pt-3 border-t border-border">
               {vendor.email && (
-                <Button variant="outline" size="sm" onClick={() => window.open(`mailto:${vendor.email}`, "_blank")} className="gap-1.5">
+                <Button variant="outline" size="sm" onClick={() => openCompose("email")} className="gap-1.5">
                   <Mail className="w-3.5 h-3.5" /> Email
                 </Button>
               )}
