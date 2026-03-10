@@ -93,7 +93,7 @@ const AdminClientDetail = () => {
   const [showEdit, setShowEdit] = useState(false);
   const [editForm, setEditForm] = useState({ first_name: "", last_name: "", email: "", phone: "", notes: "", client_type: "lead", source: "" });
   const [saving, setSaving] = useState(false);
-  const { hiddenCards, toggleCard, isVisible } = useCardPreferences("client_detail", CLIENT_CARDS);
+  const [clientTypes, setClientTypes] = useState<{ value: string; label: string; color: string }[]>([]);
   const [notes, setNotes] = useState<ClientNote[]>([]);
   const [showNotes, setShowNotes] = useState(false);
   const [showAddNote, setShowAddNote] = useState(false);
