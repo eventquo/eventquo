@@ -517,30 +517,32 @@ const EventTodosSection = ({ tripId, clientId, primaryContact, associatedContact
 
             {/* Add form */}
             {showAddForm && (
-              <div className="bg-muted rounded-lg p-4 space-y-3">
+              <div className="rounded-xl border border-primary/20 bg-card p-4 space-y-3 shadow-sm">
                 <Input
-                  placeholder="Task title…"
+                  placeholder="What needs to be done?"
                   value={newTitle}
                   onChange={e => setNewTitle(e.target.value)}
                   onKeyDown={e => e.key === "Enter" && handleAdd()}
+                  className="border-0 bg-muted/50 focus-visible:ring-1 font-medium"
                   autoFocus
                 />
                 <Input
-                  placeholder="Description (optional)"
+                  placeholder="Add a note (optional)"
                   value={newDescription}
                   onChange={e => setNewDescription(e.target.value)}
+                  className="border-0 bg-muted/50 focus-visible:ring-1 text-sm"
                 />
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <Select value={newPriority} onValueChange={setNewPriority}>
-                    <SelectTrigger className="text-sm"><SelectValue placeholder="Priority" /></SelectTrigger>
+                    <SelectTrigger className="text-sm bg-muted/50 border-0"><SelectValue placeholder="Priority" /></SelectTrigger>
                     <SelectContent>
                       {PRIORITIES.map(p => <SelectItem key={p.value} value={p.value}>{p.label}</SelectItem>)}
                     </SelectContent>
                   </Select>
-                  <Input type="date" value={newDueDate} onChange={e => setNewDueDate(e.target.value)} placeholder="Due date" />
+                  <Input type="date" value={newDueDate} onChange={e => setNewDueDate(e.target.value)} className="bg-muted/50 border-0" />
                   <AssigneeSelect />
                 </div>
-                <div className="flex justify-end gap-2">
+                <div className="flex justify-end gap-2 pt-1">
                   <Button variant="ghost" size="sm" onClick={() => setShowAddForm(false)}>Cancel</Button>
                   <Button size="sm" onClick={handleAdd} disabled={!newTitle.trim() || saving}>
                     {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : "Add Task"}
