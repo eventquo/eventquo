@@ -2,8 +2,8 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import {
-  CheckCircle2, Circle, Clock, Plus, AlertTriangle,
-  Loader2, Trash2, ChevronDown, ChevronUp, User, ListChecks, ArrowRight,
+  CheckCircle2, Circle, Plus, AlertTriangle,
+  Loader2, Trash2, ChevronDown, ChevronUp, ListChecks, ArrowRight,
 } from "lucide-react";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
@@ -18,6 +18,7 @@ import {
   ResponsiveDialogTitle as DialogTitle,
 } from "@/components/ui/responsive-dialog";
 
+/* ── Types ── */
 interface EventTodo {
   id: string;
   title: string;
@@ -27,31 +28,58 @@ interface EventTodo {
   due_date: string | null;
   completed_at: string | null;
   assigned_client_id: string | null;
+  assigned_type: string;
+  assigned_vendor_id: string | null;
   created_at: string;
 }
 
-interface ContactOption {
-  id: string;
-  first_name: string;
-  last_name: string | null;
-}
+interface ContactOption { id: string; first_name: string; last_name: string | null; }
+interface VendorOption { id: string; name: string; }
 
 interface EventTodosSectionProps {
   tripId: string;
   clientId: string;
   associatedContacts: ContactOption[];
+  eventVendors: VendorOption[];
+  plannerName?: string;
 }
 
+/* ── Constants ── */
 const PRIORITIES = [
   { value: "low", label: "Low", color: "text-muted-foreground" },
   { value: "medium", label: "Medium", color: "text-accent" },
   { value: "high", label: "High", color: "text-orange-500" },
   { value: "urgent", label: "Urgent", color: "text-destructive" },
 ];
-
 const PRIORITY_ORDER: Record<string, number> = { urgent: 0, high: 1, medium: 2, low: 3 };
 
-const EventTodosSection = ({ tripId, clientId, associatedContacts }: EventTodosSectionProps) => {
+const DEFAULT_CONTACT_COLORS = [
+  "bg-sky-500", "bg-violet-500", "bg-rose-500", "bg-emerald-500",
+  "bg-amber-500", "bg-pink-500", "bg-teal-500", "bg-indigo-500",
+];
+const VENDOR_COLOR = "bg-orange-500";
+const PLANNER_COLOR = "bg-primary";
+
+const COLOR_OPTIONS = [
+  { value: "bg-sky-500", label: "Sky" },
+  { value: "bg-violet-500", label: "Violet" },
+  { value: "bg-rose-500", label: "Rose" },
+  { value: "bg-emerald-500", label: "Emerald" },
+  { value: "bg-amber-500", label: "Amber" },
+  { value: "bg-pink-500", label: "Pink" },
+  { value: "bg-teal-500", label: "Teal" },
+  { value: "bg-indigo-500", label: "Indigo" },
+  { value: "bg-red-500", label: "Red" },
+  { value: "bg-blue-500", label: "Blue" },
+];
+
+/* ── Helpers ── */
+function getInitials(name: string): string {
+  return name.split(" ").filter(Boolean).map(w => w[0]).join("").toUpperCase().slice(0, 2);
+}
+
+/* ── Component ── */
+const EventTodosSection = ({ tripId, clientId, associatedContacts, eventVendors, plannerName }: EventTodosSectionProps) => {
   const { user } = useAuth();
   const [todos, setTodos] = useState<EventTodo[]>([]);
   const [loading, setLoading] = useState(true);
@@ -59,17 +87,36 @@ const EventTodosSection = ({ tripId, clientId, associatedContacts }: EventTodosS
   const [showCompleted, setShowCompleted] = useState(false);
   const [showAddForm, setShowAddForm] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [showColorSettings, setShowColorSettings] = useState(false);
 
+  // Contact color overrides stored in localStorage per trip
+  const colorKey = `event_todo_colors_${tripId}`;
+  const [contactColors, setContactColors] = useState<Record<string, string>>(() => {
+    try { return JSON.parse(localStorage.getItem(colorKey) || "{}"); } catch { return {}; }
+  });
+
+  const saveColors = (colors: Record<string, string>) => {
+    setContactColors(colors);
+    localStorage.setItem(colorKey, JSON.stringify(colors));
+  };
+
+  // New task form
   const [newTitle, setNewTitle] = useState("");
   const [newPriority, setNewPriority] = useState("medium");
   const [newDueDate, setNewDueDate] = useState("");
-  const [newAssignee, setNewAssignee] = useState("");
+  const [newAssignee, setNewAssignee] = useState(""); // format: "contact:id", "vendor:id", "planner"
   const [newDescription, setNewDescription] = useState("");
 
   const allContacts: ContactOption[] = [
     ...(clientId ? [{ id: clientId, first_name: "Primary", last_name: "Contact" } as ContactOption] : []),
-    ...associatedContacts.filter((c) => c.id !== clientId),
+    ...associatedContacts.filter(c => c.id !== clientId),
   ];
+
+  const getContactColor = (contactId: string): string => {
+    if (contactColors[contactId]) return contactColors[contactId];
+    const idx = allContacts.findIndex(c => c.id === contactId);
+    return DEFAULT_CONTACT_COLORS[idx % DEFAULT_CONTACT_COLORS.length];
+  };
 
   const fetchTodos = async () => {
     const { data } = await (supabase.from("event_todos" as any) as any)
@@ -85,13 +132,30 @@ const EventTodosSection = ({ tripId, clientId, associatedContacts }: EventTodosS
   const handleAdd = async () => {
     if (!newTitle.trim() || !user) return;
     setSaving(true);
+
+    let assigned_type = "contact";
+    let assigned_client_id: string | null = null;
+    let assigned_vendor_id: string | null = null;
+
+    if (newAssignee.startsWith("contact:")) {
+      assigned_type = "contact";
+      assigned_client_id = newAssignee.replace("contact:", "");
+    } else if (newAssignee.startsWith("vendor:")) {
+      assigned_type = "vendor";
+      assigned_vendor_id = newAssignee.replace("vendor:", "");
+    } else if (newAssignee === "planner") {
+      assigned_type = "planner";
+    }
+
     const { error } = await (supabase.from("event_todos" as any) as any).insert({
       trip_id: tripId,
       title: newTitle.trim(),
       description: newDescription.trim() || null,
       priority: newPriority,
       due_date: newDueDate || null,
-      assigned_client_id: newAssignee || null,
+      assigned_client_id: assigned_client_id,
+      assigned_vendor_id: assigned_vendor_id,
+      assigned_type: assigned_type,
       created_by: user.id,
     });
     setSaving(false);
@@ -117,18 +181,31 @@ const EventTodosSection = ({ tripId, clientId, associatedContacts }: EventTodosS
     fetchTodos();
   };
 
-  const getContactName = (cid: string | null) => {
-    if (!cid) return null;
-    const contact = allContacts.find((c) => c.id === cid);
-    return contact ? `${contact.first_name} ${contact.last_name || ""}`.trim() : null;
+  /* ── Assignee resolution ── */
+  const getAssigneeInfo = (todo: EventTodo): { name: string; initials: string; colorClass: string } | null => {
+    if (todo.assigned_type === "planner") {
+      const name = plannerName || "Planner";
+      return { name, initials: getInitials(name), colorClass: PLANNER_COLOR };
+    }
+    if (todo.assigned_type === "vendor" && todo.assigned_vendor_id) {
+      const vendor = eventVendors.find(v => v.id === todo.assigned_vendor_id);
+      const name = vendor?.name || "Vendor";
+      return { name, initials: getInitials(name), colorClass: VENDOR_COLOR };
+    }
+    // Default: contact
+    if (todo.assigned_client_id) {
+      const contact = allContacts.find(c => c.id === todo.assigned_client_id);
+      const name = contact ? `${contact.first_name} ${contact.last_name || ""}`.trim() : "Contact";
+      return { name, initials: getInitials(name), colorClass: getContactColor(todo.assigned_client_id) };
+    }
+    return null;
   };
 
-  const priorityColor = (p: string) => PRIORITIES.find((pr) => pr.value === p)?.color || "text-muted-foreground";
+  const priorityColor = (p: string) => PRIORITIES.find(pr => pr.value === p)?.color || "text-muted-foreground";
 
-  const active = todos.filter((t) => t.status === "open" || t.status === "in_progress");
-  const completed = todos.filter((t) => t.status === "done" || t.status === "cancelled");
+  const active = todos.filter(t => t.status === "open" || t.status === "in_progress");
+  const completed = todos.filter(t => t.status === "done" || t.status === "cancelled");
 
-  // Top tasks for the summary card: overdue first, then by priority
   const importantTasks = [...active].sort((a, b) => {
     const aOverdue = a.due_date && new Date(a.due_date + "T23:59:59") < new Date() ? 0 : 1;
     const bOverdue = b.due_date && new Date(b.due_date + "T23:59:59") < new Date() ? 0 : 1;
@@ -136,7 +213,7 @@ const EventTodosSection = ({ tripId, clientId, associatedContacts }: EventTodosS
     return (PRIORITY_ORDER[a.priority] ?? 3) - (PRIORITY_ORDER[b.priority] ?? 3);
   });
 
-  const overdueCount = active.filter((t) => t.due_date && new Date(t.due_date + "T23:59:59") < new Date()).length;
+  const overdueCount = active.filter(t => t.due_date && new Date(t.due_date + "T23:59:59") < new Date()).length;
   const previewTasks = importantTasks.slice(0, 3);
 
   if (loading) {
@@ -147,9 +224,24 @@ const EventTodosSection = ({ tripId, clientId, associatedContacts }: EventTodosS
     );
   }
 
+  /* ── Assignee avatar pill ── */
+  const AssigneeAvatar = ({ todo, size = "sm" }: { todo: EventTodo; size?: "sm" | "md" }) => {
+    const info = getAssigneeInfo(todo);
+    if (!info) return null;
+    const dim = size === "sm" ? "w-5 h-5 text-[9px]" : "w-6 h-6 text-[10px]";
+    return (
+      <span
+        title={info.name}
+        className={cn(dim, "rounded-full inline-flex items-center justify-center text-white font-bold shrink-0 leading-none", info.colorClass)}
+      >
+        {info.initials}
+      </span>
+    );
+  };
+
+  /* ── Todo row (panel) ── */
   const renderTodoRow = (todo: EventTodo, isDone = false) => {
     const isOverdue = !isDone && todo.due_date && new Date(todo.due_date + "T23:59:59") < new Date();
-    const assigneeName = getContactName(todo.assigned_client_id);
 
     return (
       <div
@@ -181,10 +273,9 @@ const EventTodosSection = ({ tripId, clientId, associatedContacts }: EventTodosS
           </div>
           {todo.description && !isDone && <p className="text-xs text-muted-foreground mt-0.5">{todo.description}</p>}
           <div className="flex items-center gap-3 mt-1 flex-wrap">
-            {assigneeName && (
-              <span className="text-xs text-muted-foreground flex items-center gap-1">
-                <User className="w-3 h-3" /> {assigneeName}
-              </span>
+            <AssigneeAvatar todo={todo} size="md" />
+            {getAssigneeInfo(todo) && (
+              <span className="text-xs text-muted-foreground">{getAssigneeInfo(todo)!.name}</span>
             )}
             {isDone && todo.completed_at && (
               <span className="text-xs text-muted-foreground">
@@ -209,9 +300,58 @@ const EventTodosSection = ({ tripId, clientId, associatedContacts }: EventTodosS
     );
   };
 
+  /* ── Assign select options ── */
+  const AssigneeSelect = () => (
+    <Select value={newAssignee} onValueChange={setNewAssignee}>
+      <SelectTrigger className="text-sm"><SelectValue placeholder="Assign to…" /></SelectTrigger>
+      <SelectContent>
+        <SelectItem value="unassigned">Unassigned</SelectItem>
+        <SelectItem value="planner">
+          <span className="flex items-center gap-2">
+            <span className={cn("w-4 h-4 rounded-full inline-flex items-center justify-center text-[8px] text-white font-bold", PLANNER_COLOR)}>
+              {getInitials(plannerName || "P")}
+            </span>
+            {plannerName || "Planner"} (Me)
+          </span>
+        </SelectItem>
+        {allContacts.length > 0 && (
+          <>
+            {allContacts.map(c => {
+              const name = `${c.first_name} ${c.last_name || ""}`.trim();
+              return (
+                <SelectItem key={`contact:${c.id}`} value={`contact:${c.id}`}>
+                  <span className="flex items-center gap-2">
+                    <span className={cn("w-4 h-4 rounded-full inline-flex items-center justify-center text-[8px] text-white font-bold", getContactColor(c.id))}>
+                      {getInitials(name)}
+                    </span>
+                    {name}
+                  </span>
+                </SelectItem>
+              );
+            })}
+          </>
+        )}
+        {eventVendors.length > 0 && (
+          <>
+            {eventVendors.map(v => (
+              <SelectItem key={`vendor:${v.id}`} value={`vendor:${v.id}`}>
+                <span className="flex items-center gap-2">
+                  <span className={cn("w-4 h-4 rounded-full inline-flex items-center justify-center text-[8px] text-white font-bold", VENDOR_COLOR)}>
+                    {getInitials(v.name)}
+                  </span>
+                  {v.name}
+                </span>
+              </SelectItem>
+            ))}
+          </>
+        )}
+      </SelectContent>
+    </Select>
+  );
+
   return (
     <>
-      {/* ---- Summary Card ---- */}
+      {/* ── Summary Card ── */}
       <div>
         <div className="flex items-center justify-between mb-3">
           <h2 className="text-lg font-serif font-medium text-foreground flex items-center gap-2">
@@ -229,14 +369,13 @@ const EventTodosSection = ({ tripId, clientId, associatedContacts }: EventTodosS
           </div>
         </div>
 
-        {/* Quick preview of important tasks */}
         {active.length === 0 && completed.length === 0 && (
           <p className="text-muted-foreground text-sm py-2">No tasks yet. Add a task to get started.</p>
         )}
 
         {previewTasks.length > 0 && (
           <div className="space-y-1.5">
-            {previewTasks.map((todo) => {
+            {previewTasks.map(todo => {
               const isOverdue = todo.due_date && new Date(todo.due_date + "T23:59:59") < new Date();
               return (
                 <div
@@ -248,12 +387,13 @@ const EventTodosSection = ({ tripId, clientId, associatedContacts }: EventTodosS
                   onClick={() => setPanelOpen(true)}
                 >
                   <button
-                    onClick={(e) => { e.stopPropagation(); toggleComplete(todo); }}
+                    onClick={e => { e.stopPropagation(); toggleComplete(todo); }}
                     className="shrink-0"
                   >
                     <Circle className="w-3.5 h-3.5 text-muted-foreground hover:text-green-500 transition-colors" />
                   </button>
                   <span className="flex-1 truncate text-foreground font-medium">{todo.title}</span>
+                  <AssigneeAvatar todo={todo} />
                   <span className={cn("text-[10px] font-semibold tracking-widest uppercase shrink-0", priorityColor(todo.priority))}>
                     {todo.priority}
                   </span>
@@ -264,7 +404,6 @@ const EventTodosSection = ({ tripId, clientId, associatedContacts }: EventTodosS
           </div>
         )}
 
-        {/* Summary bar */}
         {(active.length > 3 || completed.length > 0 || overdueCount > 0) && (
           <button
             onClick={() => setPanelOpen(true)}
@@ -282,7 +421,7 @@ const EventTodosSection = ({ tripId, clientId, associatedContacts }: EventTodosS
         )}
       </div>
 
-      {/* ---- Full Task Panel ---- */}
+      {/* ── Full Task Panel ── */}
       <Dialog open={panelOpen} onOpenChange={setPanelOpen}>
         <DialogContent className="sm:max-w-2xl">
           <DialogHeader>
@@ -297,8 +436,14 @@ const EventTodosSection = ({ tripId, clientId, associatedContacts }: EventTodosS
           </DialogHeader>
 
           <div className="px-6 pb-6 space-y-4 overflow-y-auto max-h-[calc(100vh-10rem)]">
-            {/* Add form */}
-            <div className="flex justify-end">
+            {/* Actions */}
+            <div className="flex justify-between items-center">
+              <button
+                onClick={() => setShowColorSettings(!showColorSettings)}
+                className="text-xs text-muted-foreground hover:text-foreground transition-colors"
+              >
+                {showColorSettings ? "Hide" : "Contact colors"}
+              </button>
               {!showAddForm && (
                 <Button variant="outline" size="sm" onClick={() => setShowAddForm(true)} className="gap-1.5 text-xs">
                   <Plus className="w-3.5 h-3.5" /> Add Task
@@ -306,37 +451,59 @@ const EventTodosSection = ({ tripId, clientId, associatedContacts }: EventTodosS
               )}
             </div>
 
+            {/* Color settings */}
+            {showColorSettings && (
+              <div className="bg-muted rounded-lg p-4 space-y-3">
+                <p className="text-xs font-medium text-foreground">Contact Colors</p>
+                {allContacts.map(c => {
+                  const name = `${c.first_name} ${c.last_name || ""}`.trim();
+                  const currentColor = getContactColor(c.id);
+                  return (
+                    <div key={c.id} className="flex items-center gap-3">
+                      <span className={cn("w-6 h-6 rounded-full inline-flex items-center justify-center text-[10px] text-white font-bold", currentColor)}>
+                        {getInitials(name)}
+                      </span>
+                      <span className="text-sm text-foreground flex-1">{name}</span>
+                      <div className="flex gap-1">
+                        {COLOR_OPTIONS.map(opt => (
+                          <button
+                            key={opt.value}
+                            onClick={() => saveColors({ ...contactColors, [c.id]: opt.value })}
+                            className={cn("w-5 h-5 rounded-full border-2 transition-all", opt.value, currentColor === opt.value ? "border-foreground scale-110" : "border-transparent opacity-60 hover:opacity-100")}
+                            title={opt.label}
+                          />
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Add form */}
             {showAddForm && (
               <div className="bg-muted rounded-lg p-4 space-y-3">
                 <Input
                   placeholder="Task title…"
                   value={newTitle}
-                  onChange={(e) => setNewTitle(e.target.value)}
-                  onKeyDown={(e) => e.key === "Enter" && handleAdd()}
+                  onChange={e => setNewTitle(e.target.value)}
+                  onKeyDown={e => e.key === "Enter" && handleAdd()}
                   autoFocus
                 />
                 <Input
                   placeholder="Description (optional)"
                   value={newDescription}
-                  onChange={(e) => setNewDescription(e.target.value)}
+                  onChange={e => setNewDescription(e.target.value)}
                 />
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <Select value={newPriority} onValueChange={setNewPriority}>
                     <SelectTrigger className="text-sm"><SelectValue placeholder="Priority" /></SelectTrigger>
                     <SelectContent>
-                      {PRIORITIES.map((p) => <SelectItem key={p.value} value={p.value}>{p.label}</SelectItem>)}
+                      {PRIORITIES.map(p => <SelectItem key={p.value} value={p.value}>{p.label}</SelectItem>)}
                     </SelectContent>
                   </Select>
-                  <Input type="date" value={newDueDate} onChange={(e) => setNewDueDate(e.target.value)} placeholder="Due date" />
-                  <Select value={newAssignee} onValueChange={setNewAssignee}>
-                    <SelectTrigger className="text-sm"><SelectValue placeholder="Assign to…" /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="unassigned">Unassigned</SelectItem>
-                      {allContacts.map((c) => (
-                        <SelectItem key={c.id} value={c.id}>{c.first_name} {c.last_name || ""}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <Input type="date" value={newDueDate} onChange={e => setNewDueDate(e.target.value)} placeholder="Due date" />
+                  <AssigneeSelect />
                 </div>
                 <div className="flex justify-end gap-2">
                   <Button variant="ghost" size="sm" onClick={() => setShowAddForm(false)}>Cancel</Button>
@@ -354,7 +521,7 @@ const EventTodosSection = ({ tripId, clientId, associatedContacts }: EventTodosS
 
             {active.length > 0 && (
               <div className="space-y-2">
-                {importantTasks.map((todo) => renderTodoRow(todo))}
+                {importantTasks.map(todo => renderTodoRow(todo))}
               </div>
             )}
 
@@ -370,7 +537,7 @@ const EventTodosSection = ({ tripId, clientId, associatedContacts }: EventTodosS
                 </button>
                 {showCompleted && (
                   <div className="space-y-2">
-                    {completed.map((todo) => renderTodoRow(todo, true))}
+                    {completed.map(todo => renderTodoRow(todo, true))}
                   </div>
                 )}
               </div>
