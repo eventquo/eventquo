@@ -17,7 +17,7 @@ interface TableItem {
   label: string;
   x: number;
   y: number;
-  shape: "round" | "rect" | "highboy";
+  shape: "round" | "rect" | "highboy" | "triangle";
   radius?: number;
   w?: number;
   h?: number;
