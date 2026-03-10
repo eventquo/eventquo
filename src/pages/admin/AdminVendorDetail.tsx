@@ -265,6 +265,7 @@ const AdminVendorDetail = () => {
     setMsgTemplates((data as MsgTemplate[]) || []);
   };
 
+  if (!vendor) return (
     <div className="flex items-center justify-center h-64">
       <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
     </div>
