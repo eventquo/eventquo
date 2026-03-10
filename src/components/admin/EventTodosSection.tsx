@@ -91,7 +91,7 @@ function priorityDotColor(p: string) {
   return p === "urgent" ? "bg-destructive" : p === "high" ? "bg-orange-500" : p === "medium" ? "bg-accent" : "bg-muted-foreground/40";
 }
 
-type GroupMode = "none" | "category" | "due_date";
+type GroupMode = "none" | "category" | "due_date" | "priority";
 
 /* ── Component ── */
 const EventTodosSection = ({ tripId, clientId, primaryContact, associatedContacts, eventVendors, plannerName }: EventTodosSectionProps) => {
