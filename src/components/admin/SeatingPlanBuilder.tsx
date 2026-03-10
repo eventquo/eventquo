@@ -185,26 +185,59 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
   /* ─── Seat Rendering ─── */
   const renderSeats = (table: TableItem) => {
     if (table.seats <= 0) return null;
-    const seats = [];
-    for (let i = 0; i < table.seats; i++) {
-      const angle = (2 * Math.PI * i) / table.seats - Math.PI / 2;
-      const dist =
-        table.shape === "round" || table.shape === "highboy"
-          ? (table.radius || 35) + 12
-          : Math.max(table.w || 80, table.h || 50) / 2 + 12;
-      seats.push(
-        <circle
-          key={i}
-          cx={Math.cos(angle) * dist}
-          cy={Math.sin(angle) * dist}
-          r={5}
-          fill="hsl(var(--muted))"
-          stroke="hsl(var(--border))"
-          strokeWidth={1}
-        />
-      );
+    const seatEls: React.ReactNode[] = [];
+    const seatR = 5;
+
+    if (table.shape === "round" || table.shape === "highboy") {
+      // Circular layout for round tables
+      const dist = (table.radius || 35) + 12;
+      for (let i = 0; i < table.seats; i++) {
+        const angle = (2 * Math.PI * i) / table.seats - Math.PI / 2;
+        seatEls.push(
+          <circle key={i} cx={Math.cos(angle) * dist} cy={Math.sin(angle) * dist} r={seatR}
+            fill="hsl(var(--muted))" stroke="hsl(var(--border))" strokeWidth={1} />
+        );
+      }
+    } else {
+      // Rectangular: seats along the two long sides only
+      const tw = table.w || 80;
+      const th = table.h || 50;
+      const seatSpacing = 14;
+      const perSide = Math.ceil(table.seats / 2);
+      const usableW = tw - 12; // padding from edges
+      const gap = Math.min(seatSpacing, usableW / Math.max(perSide, 1));
+      const startX = -((perSide - 1) * gap) / 2;
+
+      let seatIdx = 0;
+      // Top side
+      for (let i = 0; i < perSide && seatIdx < table.seats; i++, seatIdx++) {
+        seatEls.push(
+          <circle key={`t${i}`} cx={startX + i * gap} cy={-(th / 2 + 10)} r={seatR}
+            fill="hsl(var(--muted))" stroke="hsl(var(--border))" strokeWidth={1} />
+        );
+      }
+      // Bottom side
+      for (let i = 0; i < perSide && seatIdx < table.seats; i++, seatIdx++) {
+        seatEls.push(
+          <circle key={`b${i}`} cx={startX + i * gap} cy={th / 2 + 10} r={seatR}
+            fill="hsl(var(--muted))" stroke="hsl(var(--border))" strokeWidth={1} />
+        );
+      }
+      // Head seats (ends)
+      if (table.headLeft) {
+        seatEls.push(
+          <circle key="hl" cx={-(tw / 2 + 10)} cy={0} r={seatR}
+            fill="hsl(var(--accent))" stroke="hsl(var(--border))" strokeWidth={1} />
+        );
+      }
+      if (table.headRight) {
+        seatEls.push(
+          <circle key="hr" cx={tw / 2 + 10} cy={0} r={seatR}
+            fill="hsl(var(--accent))" stroke="hsl(var(--border))" strokeWidth={1} />
+        );
+      }
     }
-    return seats;
+    return seatEls;
   };
 
   /* ─── Clearance Ring ─── */
