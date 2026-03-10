@@ -92,7 +92,7 @@ const EventCalendar = ({ events, eventTypes, blockedDates, selectedTypeFilter, s
   const getBlockedLabel = (date: Date) =>
     blockedDates.find(bd => isWithinInterval(date, { start: parseISO(bd.start_date), end: parseISO(bd.end_date) }))?.label || "Blocked";
 
-  const handleDayClick = (dayEvents: { event: EventData; color: string }[]) => {
+  const handleDayClick = (dayEvents: { event: EventData; color: string; isBooked: boolean }[]) => {
     if (dayEvents.length === 1) {
       navigate(`/admin/events/${dayEvents[0].event.id}`);
     }
