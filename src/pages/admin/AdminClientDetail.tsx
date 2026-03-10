@@ -411,7 +411,9 @@ const AdminClientDetail = () => {
     setMsgTemplates((data as MsgTemplate[]) || []);
   };
 
-  const typeLabel = CLIENT_TYPES.find(t => t.value === client?.client_type)?.label || client?.client_type;
+  const typeConfig = clientTypes.find(t => t.value === client?.client_type);
+  const typeLabel = typeConfig?.label || client?.client_type;
+  const typeColor = typeConfig?.color || "#6b7280";
 
   if (!client) return (
     <div className="flex items-center justify-center h-64">
