@@ -398,7 +398,8 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
                   <g
                     key={table.id}
                     transform={`translate(${table.x}, ${table.y}) rotate(${table.rotation})`}
-                    onPointerDown={(e) => onPointerDown(e, table)}
+                  onPointerDown={(e) => onPointerDown(e, table)}
+                    onClick={(e) => e.stopPropagation()}
                     style={{ cursor: "grab" }}
                   >
                     {renderClearance(table)}
