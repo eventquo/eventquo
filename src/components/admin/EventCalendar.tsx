@@ -35,13 +35,14 @@ interface EventCalendarProps {
   eventTypes: EventTypeData[];
   blockedDates: BlockedDateData[];
   selectedTypeFilter: string | null;
+  selectedStatusFilter: string | null;
   onDateClick?: (date: Date) => void;
   onBlockDate?: (date: Date) => void;
 }
 
 const WEEKDAYS = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
 
-const EventCalendar = ({ events, eventTypes, blockedDates, selectedTypeFilter, onDateClick, onBlockDate }: EventCalendarProps) => {
+const EventCalendar = ({ events, eventTypes, blockedDates, selectedTypeFilter, selectedStatusFilter, onDateClick, onBlockDate }: EventCalendarProps) => {
   const [currentDate, setCurrentDate] = useState(new Date());
   const navigate = useNavigate();
 
@@ -54,28 +55,36 @@ const EventCalendar = ({ events, eventTypes, blockedDates, selectedTypeFilter, o
   };
 
   const dateEventMap = useMemo(() => {
-    const map: Record<string, { event: EventData; color: string; typeName: string }[]> = {};
-    const filtered = selectedTypeFilter
+    const map: Record<string, { event: EventData; color: string; typeName: string; isBooked: boolean }[]> = {};
+    let filtered = selectedTypeFilter
       ? events.filter(e => e.event_type_id === selectedTypeFilter)
       : events;
 
+    if (selectedStatusFilter) {
+      filtered = filtered.filter(e => e.status === selectedStatusFilter);
+    }
+
     filtered.forEach(event => {
       if (!event.start_date) return;
+      // Skip cancelled/lost — no background at all
+      if (event.status === "cancelled" || event.status === "lost") return;
+
       const start = parseISO(event.start_date);
       const end = event.end_date ? parseISO(event.end_date) : start;
       const days = eachDayOfInterval({ start, end });
       const et = eventTypes.find(t => t.id === event.event_type_id);
       const typeColor = et?.color || "#c9a96e";
       const typeName = et?.name || "";
+      const isBooked = event.status === "booked";
 
       days.forEach(day => {
         const key = format(day, "yyyy-MM-dd");
         if (!map[key]) map[key] = [];
-        map[key].push({ event, color: typeColor, typeName });
+        map[key].push({ event, color: typeColor, typeName, isBooked });
       });
     });
     return map;
-  }, [events, eventTypes, selectedTypeFilter]);
+  }, [events, eventTypes, selectedTypeFilter, selectedStatusFilter]);
 
   const isBlocked = (date: Date) =>
     blockedDates.some(bd => isWithinInterval(date, { start: parseISO(bd.start_date), end: parseISO(bd.end_date) }));
@@ -83,7 +92,7 @@ const EventCalendar = ({ events, eventTypes, blockedDates, selectedTypeFilter, o
   const getBlockedLabel = (date: Date) =>
     blockedDates.find(bd => isWithinInterval(date, { start: parseISO(bd.start_date), end: parseISO(bd.end_date) }))?.label || "Blocked";
 
-  const handleDayClick = (dayEvents: { event: EventData; color: string }[]) => {
+  const handleDayClick = (dayEvents: { event: EventData; color: string; isBooked: boolean }[]) => {
     if (dayEvents.length === 1) {
       navigate(`/admin/events/${dayEvents[0].event.id}`);
     }
@@ -138,10 +147,13 @@ const EventCalendar = ({ events, eventTypes, blockedDates, selectedTypeFilter, o
               >
                 {dayEvents.length > 0 ? (
                   <span
-                    className="w-5 h-5 rounded-full flex items-center justify-center text-white"
-                    style={{ backgroundColor: dayEvents[0].color }}
+                    className="w-5 h-5 rounded-full flex items-center justify-center"
+                    style={{
+                      backgroundColor: dayEvents[0].isBooked ? dayEvents[0].color : `${dayEvents[0].color}40`,
+                      color: dayEvents[0].isBooked ? "white" : dayEvents[0].color,
+                    }}
                   >
-                    <span className="relative z-10 leading-none">{format(day, "d")}</span>
+                    <span className="relative z-10 leading-none font-semibold">{format(day, "d")}</span>
                   </span>
                 ) : (
                   <span className={cn("leading-none", today && "w-5 h-5 rounded-full bg-primary/10 flex items-center justify-center")}>
