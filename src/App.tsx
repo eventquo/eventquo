@@ -120,6 +120,7 @@ const App = () => (
               {/* Client portal */}
               <Route path="/portal" element={<ClientLayout />}>
                 <Route index element={<ClientEvents />} />
+                <Route path="todos" element={<ClientTodos />} />
                 <Route path="forms" element={<ClientForms />} />
                 <Route path="invoices" element={<ClientInvoices />} />
                 <Route path="agreements" element={<ClientAgreements />} />
