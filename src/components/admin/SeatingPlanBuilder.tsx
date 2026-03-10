@@ -473,7 +473,18 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
                   >
                     {renderClearance(table)}
                     {renderSeats(table)}
-                    {table.shape === "round" || table.shape === "highboy" ? (
+                    {table.shape === "triangle" ? (
+                      <polygon
+                        points={(() => {
+                          const r = table.radius || 24;
+                          return `0,${-r} ${r},${r} ${-r},${r}`;
+                        })()}
+                        fill={table.color + "18"}
+                        stroke={isSelected ? "hsl(var(--primary))" : table.color}
+                        strokeWidth={isSelected ? 2.5 : 1.5}
+                        strokeLinejoin="round"
+                      />
+                    ) : table.shape === "round" || table.shape === "highboy" ? (
                       <circle
                         r={table.radius || 30}
                         fill={table.color + "18"}
