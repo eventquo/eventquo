@@ -93,6 +93,7 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
   const [zoom, setZoom] = useState(1);
   const canvasRef = useRef<SVGSVGElement>(null);
   const dragRef = useRef<{ id: string; offsetX: number; offsetY: number } | null>(null);
+  const justSelectedRef = useRef(false);
 
   const selected = tables.find((t) => t.id === selectedId);
 
@@ -156,6 +157,7 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
       const pt = getSVGPoint(e as any);
       dragRef.current = { id: table.id, offsetX: pt.x - table.x, offsetY: pt.y - table.y };
       setSelectedId(table.id);
+      justSelectedRef.current = true;
       (e.target as Element).setPointerCapture(e.pointerId);
     },
     [getSVGPoint]
@@ -371,7 +373,13 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
               className="w-full h-full cursor-crosshair"
               onPointerMove={onPointerMove}
               onPointerUp={onPointerUp}
-              onClick={() => setSelectedId(null)}
+              onClick={() => {
+                if (justSelectedRef.current) {
+                  justSelectedRef.current = false;
+                  return;
+                }
+                setSelectedId(null);
+              }}
             >
               {/* Grid */}
               {showGrid && (
