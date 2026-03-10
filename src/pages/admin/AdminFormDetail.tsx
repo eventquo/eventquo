@@ -92,6 +92,9 @@ const AdminFormDetail = () => {
         button_color: data.button_color || null,
         form_padding: data.form_padding ?? null,
         label_style: data.label_style || "above",
+        form_width_type: (data as any).form_width_type || "fixed",
+        form_max_width: (data as any).form_max_width ?? 640,
+        transparent_background: (data as any).transparent_background ?? false,
       } as FormData;
       setForm(fd);
 
