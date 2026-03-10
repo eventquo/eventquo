@@ -50,11 +50,10 @@ const ASSET_CATEGORIES = [
   {
     label: "Tables",
     items: [
-      { key: "round-60", label: '60" Round', shape: "round" as const, radius: 30, seats: 8, icon: Circle },
-      { key: "round-72", label: '72" Round', shape: "round" as const, radius: 36, seats: 10, icon: Circle },
-      { key: "rect-6", label: "6ft Rect", shape: "rect" as const, w: 72, h: 30, seats: 6, icon: RectangleHorizontal },
-      { key: "rect-8", label: "8ft Rect", shape: "rect" as const, w: 96, h: 30, seats: 8, icon: RectangleHorizontal },
-      { key: "highboy", label: "High-top", shape: "highboy" as const, radius: 15, seats: 0, icon: Square },
+      { key: "round", label: "Round Table", shape: "round" as const, radius: 30, seats: 8, icon: Circle },
+      { key: "rect", label: "Rect Table", shape: "rect" as const, w: 72, h: 30, seats: 6, icon: RectangleHorizontal },
+      { key: "highboy-sq", label: "Square High-top", shape: "highboy" as const, radius: 15, seats: 0, icon: Square, isSquare: true },
+      { key: "highboy-ci", label: "Circle High-top", shape: "highboy" as const, radius: 15, seats: 0, icon: Circle },
     ],
   },
   {
@@ -102,16 +101,17 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
   /* ─── Actions ─── */
   const snapToGrid = (v: number) => Math.round(v / gridSize) * gridSize;
 
-  const addAsset = (asset: (typeof ASSET_CATEGORIES)[0]["items"][0]) => {
+  const addAsset = (asset: any) => {
+    const isSquareHighboy = asset.key === "highboy-sq";
     const newItem: TableItem = {
       id: crypto.randomUUID(),
       label: asset.label,
       x: plan.width / 2,
       y: plan.height / 2,
-      shape: asset.shape,
-      radius: asset.shape === "round" || asset.shape === "highboy" ? asset.radius : undefined,
-      w: asset.shape === "rect" ? asset.w : undefined,
-      h: asset.shape === "rect" ? asset.h : undefined,
+      shape: isSquareHighboy ? "rect" : asset.shape,
+      radius: (!isSquareHighboy && (asset.shape === "round" || asset.shape === "highboy")) ? asset.radius : undefined,
+      w: (asset.shape === "rect" || isSquareHighboy) ? (isSquareHighboy ? 24 : asset.w) : undefined,
+      h: (asset.shape === "rect" || isSquareHighboy) ? (isSquareHighboy ? 24 : asset.h) : undefined,
       seats: asset.seats,
       rotation: 0,
       color: TABLE_COLORS[tables.length % TABLE_COLORS.length],
