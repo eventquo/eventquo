@@ -44,6 +44,9 @@ interface FormData {
   button_color: string | null;
   form_padding: number | null;
   label_style: string;
+  form_width_type: string;
+  form_max_width: number;
+  transparent_background: boolean;
 }
 
 const AdminFormDetail = () => {
