@@ -653,6 +653,167 @@ const AdminVendorDetail = () => {
           </form>
         </DialogContent>
       </Dialog>
+
+      {/* Compose Email/SMS Dialog */}
+      {composeMode && (
+        <Dialog open={!!composeMode} onOpenChange={(open) => !open && setComposeMode(null)}>
+          <DialogContent className="sm:max-w-2xl">
+            <DialogHeader>
+              <DialogTitle className="font-serif text-xl flex items-center gap-2">
+                {composeMode === "email" ? <Mail className="w-5 h-5" /> : <MessageSquare className="w-5 h-5" />}
+                {composeMode === "email" ? "Compose Email" : "Compose Text Message"}
+              </DialogTitle>
+            </DialogHeader>
+            <div className="flex flex-col flex-1 min-h-0 py-4 gap-4">
+              {/* Recipient */}
+              <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-muted/50 border border-border shrink-0">
+                <Mail className="w-4 h-4 text-muted-foreground shrink-0" />
+                <span className="text-sm text-muted-foreground">
+                  To: <span className="font-medium text-foreground">
+                    {composeMode === "email" ? vendor.email : formatPhone(vendor.phone)}
+                  </span>
+                </span>
+              </div>
+
+              {/* Subject (email only) */}
+              {composeMode === "email" && (
+                <div className="space-y-1.5 shrink-0">
+                  <label className="text-xs font-medium text-muted-foreground">Subject</label>
+                  <Input
+                    placeholder="Email subject…"
+                    value={composeSubject}
+                    onChange={(e) => setComposeSubject(e.target.value)}
+                  />
+                </div>
+              )}
+
+              {/* Template toolbar */}
+              <div className="shrink-0 flex items-center gap-3 flex-wrap">
+                <Popover open={showTemplates} onOpenChange={setShowTemplates}>
+                  <PopoverTrigger asChild>
+                    <button className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1.5 transition-colors">
+                      <FileText className="w-3 h-3" />
+                      {msgTemplates.length > 0 ? "Use template" : "No templates"}
+                    </button>
+                  </PopoverTrigger>
+                  {msgTemplates.length > 0 && (
+                    <PopoverContent className="w-56 p-1.5" align="start" side="bottom">
+                      <div className="max-h-48 overflow-y-auto space-y-0.5">
+                        {msgTemplates.map(tpl => (
+                          <button
+                            key={tpl.id}
+                            onClick={() => applyTemplate(tpl)}
+                            className="w-full text-left px-2.5 py-1.5 text-xs hover:bg-muted rounded-md transition-colors truncate text-foreground"
+                          >
+                            {tpl.name}
+                          </button>
+                        ))}
+                      </div>
+                    </PopoverContent>
+                  )}
+                </Popover>
+
+                <span className="text-border">|</span>
+
+                <button
+                  onClick={() => setShowSaveTemplate(!showSaveTemplate)}
+                  disabled={!composeBody.trim()}
+                  className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1.5 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  <Save className="w-3 h-3" />
+                  Save as template
+                </button>
+              </div>
+
+              {/* Save template inline form */}
+              {showSaveTemplate && (
+                <div className="shrink-0 flex items-center gap-2">
+                  <Input
+                    placeholder="Template name…"
+                    value={saveTemplateName}
+                    onChange={(e) => setSaveTemplateName(e.target.value)}
+                    className="h-8 text-xs flex-1"
+                    autoFocus
+                  />
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="h-8 text-xs gap-1"
+                    disabled={!saveTemplateName.trim() || savingTemplate}
+                    onClick={handleSaveAsTemplate}
+                  >
+                    {savingTemplate ? <Loader2 className="w-3 h-3 animate-spin" /> : <Save className="w-3 h-3" />}
+                    Save
+                  </Button>
+                </div>
+              )}
+
+              {/* Body — rich text for email, textarea for SMS */}
+              <div className="flex flex-col flex-1 min-h-0 space-y-1.5">
+                <label className="text-xs font-medium text-muted-foreground shrink-0">Message</label>
+                {composeMode === "email" ? (
+                  <div className="flex-1 min-h-0 [&_.border]:h-full [&_.border]:flex [&_.border]:flex-col [&_.ProseMirror]:flex-1">
+                    <RichTextEditor
+                      content={composeBody}
+                      onChange={setComposeBody}
+                      placeholder="Compose your email…"
+                      compact
+                    />
+                  </div>
+                ) : (
+                  <Textarea
+                    placeholder="Write your text message…"
+                    value={composeBody}
+                    onChange={(e) => setComposeBody(e.target.value)}
+                    rows={4}
+                  />
+                )}
+              </div>
+
+              {/* File attachment */}
+              <div className="shrink-0">
+                {composeFile ? (
+                  <div className="flex items-center gap-2 bg-muted/50 border border-border rounded-md px-3 py-2">
+                    <Paperclip className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+                    <span className="text-sm text-foreground truncate flex-1">{composeFile.name}</span>
+                    <span className="text-[10px] text-muted-foreground shrink-0">{(composeFile.size / 1024).toFixed(0)} KB</span>
+                    <button onClick={() => setComposeFile(null)} className="text-muted-foreground hover:text-destructive shrink-0">
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                ) : (
+                  <label className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1.5 cursor-pointer transition-colors">
+                    <Paperclip className="w-3 h-3" /> Attach a file
+                    <input type="file" className="hidden" onChange={handleFileSelect} />
+                  </label>
+                )}
+              </div>
+
+              {/* Footer */}
+              <div className="shrink-0 space-y-3 pt-2 border-t border-border">
+                <div className="flex items-start gap-2.5 rounded-lg border border-border bg-muted/60 px-3 py-2.5">
+                  <Mail className="w-4 h-4 text-primary shrink-0 mt-0.5" />
+                  <div className="text-xs text-muted-foreground leading-relaxed">
+                    <span className="font-medium text-foreground">Heads up:</span> This will open your default {composeMode === "email" ? "email client" : "messaging app"} with the message pre-filled. A copy will also be saved to the vendor's communication log.
+                  </div>
+                </div>
+                <div className="flex gap-3 justify-end">
+                  <Button variant="outline" size="sm" onClick={() => setComposeMode(null)}>Cancel</Button>
+                  <Button
+                    size="sm"
+                    onClick={handleComposeSend}
+                    disabled={composeSending || !composeBody.trim()}
+                    className="gap-1.5"
+                  >
+                    {composeSending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
+                    Open in {composeMode === "email" ? "Email" : "Messages"} & Log
+                  </Button>
+                </div>
+              </div>
+            </div>
+          </DialogContent>
+        </Dialog>
+      )}
     </>
   );
 };
