@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams, useOutletContext } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { MapPin, Calendar, Building2 } from "lucide-react";
@@ -15,8 +15,15 @@ interface VendorEvent {
   item_count: number;
 }
 
+interface VendorOutletContext {
+  isPreview?: boolean;
+  previewVendorId?: string | null;
+}
+
 const VendorEvents = () => {
   const { user } = useAuth();
+  const context = useOutletContext<VendorOutletContext>() || {};
+  const { isPreview, previewVendorId } = context;
   const [events, setEvents] = useState<VendorEvent[]>([]);
   const [fetching, setFetching] = useState(true);
   const [vendorName, setVendorName] = useState("");
@@ -25,18 +32,28 @@ const VendorEvents = () => {
   useEffect(() => {
     if (!user) return;
     const fetchEvents = async () => {
-      const { data: vendorRecords } = await supabase
-        .from("vendors")
-        .select("id, name")
-        .eq("user_id", user.id);
+      let vendorIds: string[] = [];
 
-      if (!vendorRecords || vendorRecords.length === 0) {
-        setFetching(false);
-        return;
+      if (isPreview && previewVendorId) {
+        // Preview mode: fetch by vendor ID directly
+        const { data: vendorRecord } = await supabase
+          .from("vendors")
+          .select("id, name")
+          .eq("id", previewVendorId)
+          .maybeSingle();
+        if (!vendorRecord) { setFetching(false); return; }
+        setVendorName((vendorRecord as any).name);
+        vendorIds = [(vendorRecord as any).id];
+      } else {
+        // Normal mode: fetch by user_id
+        const { data: vendorRecords } = await supabase
+          .from("vendors")
+          .select("id, name")
+          .eq("user_id", user.id);
+        if (!vendorRecords || vendorRecords.length === 0) { setFetching(false); return; }
+        setVendorName(vendorRecords[0].name);
+        vendorIds = vendorRecords.map((v) => v.id);
       }
-
-      setVendorName(vendorRecords[0].name);
-      const vendorIds = vendorRecords.map((v) => v.id);
 
       const { data: items } = await supabase
         .from("itinerary_items")
@@ -91,7 +108,7 @@ const VendorEvents = () => {
       setFetching(false);
     };
     fetchEvents();
-  }, [user]);
+  }, [user, isPreview, previewVendorId]);
 
   const now = new Date();
   const upcoming = events.filter(
@@ -100,6 +117,8 @@ const VendorEvents = () => {
   const past = events.filter(
     (e) => e.status === "complete" || (e.start_date && new Date(e.start_date) < now)
   );
+
+  const previewQuery = isPreview ? `?preview=true&vendorId=${previewVendorId}` : "";
 
   return (
     <div className="max-w-4xl">
@@ -131,7 +150,7 @@ const VendorEvents = () => {
               {upcoming.map((event) => {
                 const isDraft = event.status === "draft";
                 const Wrapper = isDraft ? "div" : Link;
-                const wrapperProps = isDraft ? {} : { to: `/vendor-portal/events/${event.trip_id}` };
+                const wrapperProps = isDraft ? {} : { to: `/vendor-portal/events/${event.trip_id}${previewQuery}` };
                 return (
                   <Wrapper
                     key={event.trip_id}
@@ -180,7 +199,7 @@ const VendorEvents = () => {
                   {past.map((event) => (
                     <Link
                       key={event.trip_id}
-                      to={`/vendor-portal/events/${event.trip_id}`}
+                      to={`/vendor-portal/events/${event.trip_id}${previewQuery}`}
                       className="bg-background border border-border rounded-sm p-6 hover:border-accent transition-colors block opacity-75"
                     >
                       <h3 className="text-lg font-serif font-medium text-foreground mb-1">{event.trip_name}</h3>

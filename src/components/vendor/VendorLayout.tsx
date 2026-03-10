@@ -1,7 +1,7 @@
 import FullPageLoader from "@/components/FullPageLoader";
-import { Link, Outlet, useLocation, Navigate } from "react-router-dom";
+import { Link, Outlet, useLocation, Navigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
-import { CalendarCheck, LogOut, UserCog, ChevronDown, MessageCircle } from "lucide-react";
+import { CalendarCheck, LogOut, ChevronDown, MessageCircle } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -23,12 +23,41 @@ const VendorLayout = () => {
   const navigate = useNavigate();
   const { user, role, loading, signOut } = useAuth();
   const location = useLocation();
+  const [searchParams] = useSearchParams();
+  const isPreview = searchParams.get("preview") === "true" && (role === "admin" || role === "super_admin");
+  const previewVendorId = isPreview ? searchParams.get("vendorId") : null;
   const [profileName, setProfileName] = useState<string | null>(null);
   const [profileEmail, setProfileEmail] = useState<string | null>(null);
   const [orgLogoUrl, setOrgLogoUrl] = useState<string | null>(null);
 
   useEffect(() => {
     if (!user) return;
+
+    if (isPreview && previewVendorId) {
+      supabase
+        .from("vendors")
+        .select("name, email, org_id")
+        .eq("id", previewVendorId)
+        .maybeSingle()
+        .then(({ data }) => {
+          if (data) {
+            setProfileName((data as any).name || null);
+            setProfileEmail((data as any).email || null);
+            if ((data as any).org_id) {
+              supabase
+                .from("organizations")
+                .select("logo_url")
+                .eq("id", (data as any).org_id)
+                .maybeSingle()
+                .then(({ data: org }) => {
+                  if (org?.logo_url) setOrgLogoUrl(org.logo_url);
+                });
+            }
+          }
+        });
+      return;
+    }
+
     supabase
       .from("profiles")
       .select("full_name, first_name, last_name, email")
@@ -46,7 +75,6 @@ const VendorLayout = () => {
           setProfileEmail(user.email || null);
         }
       });
-    // Fetch org logo via vendor -> org
     const fetchOrgLogo = async () => {
       const { data: vendor } = await supabase
         .from("vendors")
@@ -63,22 +91,35 @@ const VendorLayout = () => {
       }
     };
     fetchOrgLogo();
-  }, [user]);
+  }, [user, isPreview, previewVendorId]);
 
   if (loading) return <FullPageLoader />;
   if (!user) return <Navigate to="/auth" replace />;
-  if (role === "admin") return <Navigate to="/admin" replace />;
-  if (role === "super_admin") return <Navigate to="/super-admin" replace />;
-  if (role === "client") return <Navigate to="/portal" replace />;
+  if (!isPreview) {
+    if (role === "admin") return <Navigate to="/admin" replace />;
+    if (role === "super_admin") return <Navigate to="/super-admin" replace />;
+    if (role === "client") return <Navigate to="/portal" replace />;
+  }
 
   const initials = (profileName || profileEmail || "?").charAt(0).toUpperCase();
+  const previewQuery = isPreview ? `?preview=true&vendorId=${previewVendorId}` : "";
 
   return (
     <div className="min-h-screen bg-muted">
-      {/* Hero Header */}
+      {isPreview && (
+        <div className="bg-accent text-accent-foreground px-4 py-2 text-center text-sm font-sans font-medium flex items-center justify-center gap-3">
+          <span>Vendor Portal Preview Mode</span>
+          <Link
+            to="/admin"
+            className="underline text-accent-foreground/80 hover:text-accent-foreground"
+          >
+            Back to Admin
+          </Link>
+        </div>
+      )}
+
       <header className="relative bg-primary">
         <div className="relative z-10 container mx-auto px-4 sm:px-6">
-          {/* Top row: logo + user badge */}
           <div className="flex items-center justify-between pt-6 pb-4">
             <img src={orgLogoUrl || logoFallback} alt="Logo" className="h-8 sm:h-10" />
 
@@ -105,15 +146,20 @@ const VendorLayout = () => {
                   </button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-48">
-                  <DropdownMenuItem onClick={signOut}>
-                    <LogOut className="w-4 h-4 mr-2" /> Sign Out
-                  </DropdownMenuItem>
+                  {isPreview ? (
+                    <DropdownMenuItem onClick={() => navigate("/admin")}>
+                      <LogOut className="w-4 h-4 mr-2" /> Back to Admin
+                    </DropdownMenuItem>
+                  ) : (
+                    <DropdownMenuItem onClick={signOut}>
+                      <LogOut className="w-4 h-4 mr-2" /> Sign Out
+                    </DropdownMenuItem>
+                  )}
                 </DropdownMenuContent>
               </DropdownMenu>
             </div>
           </div>
 
-          {/* Navigation tabs */}
           <nav className="flex gap-1 pb-0 -mb-px">
             {navItems.map((item) => {
               const active = item.end
@@ -122,7 +168,7 @@ const VendorLayout = () => {
               return (
                 <Link
                   key={item.to}
-                  to={item.to}
+                  to={isPreview ? `${item.to}${previewQuery}` : item.to}
                   className={`flex items-center gap-2 px-4 py-2.5 text-sm font-sans font-medium rounded-t-md transition-colors ${
                     active
                       ? "bg-muted text-foreground"
@@ -138,9 +184,8 @@ const VendorLayout = () => {
         </div>
       </header>
 
-      {/* Main content */}
       <main className="container mx-auto px-4 sm:px-6 py-6 lg:py-8">
-        <Outlet />
+        <Outlet context={{ isPreview, previewVendorId }} />
       </main>
     </div>
   );

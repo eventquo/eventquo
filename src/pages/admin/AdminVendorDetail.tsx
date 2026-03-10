@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ResponsiveDialog as Dialog, ResponsiveDialogContent as DialogContent, ResponsiveDialogHeader as DialogHeader, ResponsiveDialogTitle as DialogTitle } from "@/components/ui/responsive-dialog";
-import { ArrowLeft, Pencil, Trash2, Star, MessageSquare, Globe, Phone, Mail, MapPin, Clock, HandHeart, ShieldCheck, Plus, Send, Loader2 } from "lucide-react";
+import { ArrowLeft, Pencil, Trash2, Star, MessageSquare, Globe, Phone, Mail, MapPin, Clock, HandHeart, ShieldCheck, Plus, Send, Loader2, Eye } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
@@ -277,6 +277,17 @@ const AdminVendorDetail = () => {
                 }}
               />
             </div>
+            {(vendor as any).has_portal_access && (
+              <div className="pt-3 border-t border-border">
+                <Link
+                  to={`/vendor-portal?preview=true&vendorId=${vendorId}`}
+                  className="inline-flex items-center gap-2 text-sm text-primary hover:underline"
+                >
+                  <Eye className="w-3.5 h-3.5" />
+                  Preview Portal as this Vendor
+                </Link>
+              </div>
+            )}
           </div>
           )}
 

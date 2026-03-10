@@ -1,5 +1,5 @@
 import { useEffect, useState, useMemo } from "react";
-import { useParams, Link, Navigate } from "react-router-dom";
+import { useParams, Link, Navigate, useSearchParams } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -90,6 +90,9 @@ const useCountdown = (targetDate: string | null) => {
 const VendorEventDetail = () => {
   const { tripId } = useParams();
   const { user, role, loading } = useAuth();
+  const [searchParams] = useSearchParams();
+  const isPreview = searchParams.get("preview") === "true" && (role === "admin" || role === "super_admin");
+  const previewVendorId = isPreview ? searchParams.get("vendorId") : null;
   const [trip, setTrip] = useState<Trip | null>(null);
   const [items, setItems] = useState<ItineraryItem[]>([]);
   const [itemNotes, setItemNotes] = useState<Record<string, ItemNote[]>>({});
@@ -101,12 +104,17 @@ const VendorEventDetail = () => {
   const countdown = useCountdown(trip?.start_date ?? null);
 
   useEffect(() => {
-    if (!user || !tripId || role !== "vendor") return;
+    if (!user || !tripId) return;
+    if (!isPreview && role !== "vendor") return;
     const fetchAll = async () => {
-      // Get vendor IDs for this user
-      const { data: vRecords } = await supabase.from("vendors").select("id").eq("user_id", user.id);
-      const vIds = (vRecords || []).map((v) => v.id);
-      setVendorIds(vIds);
+      // Get vendor IDs
+      if (isPreview && previewVendorId) {
+        setVendorIds([previewVendorId]);
+      } else {
+        const { data: vRecords } = await supabase.from("vendors").select("id").eq("user_id", user.id);
+        const vIds = (vRecords || []).map((v) => v.id);
+        setVendorIds(vIds);
+      }
 
       // Fetch trip
       const { data: t } = await supabase.from("trips").select("id, name, destination, start_date, end_date, status, org_id, cover_photo_url").eq("id", tripId).maybeSingle();
@@ -151,7 +159,7 @@ const VendorEventDetail = () => {
       setFetching(false);
     };
     fetchAll();
-  }, [user, tripId, role]);
+  }, [user, tripId, role, isPreview, previewVendorId]);
 
   if (loading || fetching) return (
     <div className="min-h-screen flex items-center justify-center bg-cream">
@@ -159,7 +167,7 @@ const VendorEventDetail = () => {
     </div>
   );
   if (!user) return <Navigate to="/auth" replace />;
-  if (role !== "vendor") return <Navigate to="/dashboard" replace />;
+  if (!isPreview && role !== "vendor") return <Navigate to="/dashboard" replace />;
   if (!trip) return (
     <div className="min-h-screen flex items-center justify-center bg-cream">
       <p className="text-muted-foreground">Event not found.</p>
