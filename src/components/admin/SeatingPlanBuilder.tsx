@@ -831,7 +831,7 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
             <div className="flex justify-between text-[10px] text-muted-foreground">
               <span>{tables.filter((t) => t.seats > 0).length} tables</span>
               <span>{tables.filter((t) => t.seats <= 0).length} objects</span>
-              <span>{tables.reduce((a, t) => a + t.seats + (t.headLeft ? 1 : 0) + (t.headRight ? 1 : 0), 0)} seats</span>
+              <span>{tables.reduce((a, t) => a + t.seats + (t.headLeft ? 1 : 0) + (t.headRight ? 1 : 0) + (t.shape === "ceremony-chairs" ? (t.chairRows || 5) * (t.chairCols || 8) : 0), 0)} seats</span>
             </div>
           </div>
         </div>
