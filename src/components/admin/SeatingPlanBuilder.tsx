@@ -157,6 +157,7 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
       const pt = getSVGPoint(e as any);
       dragRef.current = { id: table.id, offsetX: pt.x - table.x, offsetY: pt.y - table.y };
       setSelectedId(table.id);
+      justSelectedRef.current = true;
       (e.target as Element).setPointerCapture(e.pointerId);
     },
     [getSVGPoint]
