@@ -78,7 +78,12 @@ const AdminVendorDetail = () => {
     setComms((data as VendorComm[]) || []);
   };
 
-  useEffect(() => { fetchVendor(); fetchComms(); }, [vendorId]);
+  const fetchCategories = async () => {
+    const { data } = await supabase.from("vendor_categories").select("id, name, icon, color").order("sort_order");
+    setVendorCategories((data as any[]) || []);
+  };
+
+  useEffect(() => { fetchVendor(); fetchComms(); fetchCategories(); }, [vendorId]);
 
   const openEdit = () => {
     if (!vendor) return;
