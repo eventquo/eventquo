@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Plus, Pencil, Trash2, Palette, Users, Calendar } from "lucide-react";
+import { Plus, Pencil, Trash2, Palette, Users, Calendar, Package } from "lucide-react";
 import { toast } from "sonner";
 import {
   ResponsiveDialog as Dialog,
@@ -11,12 +11,14 @@ import {
   ResponsiveDialogTitle as DialogTitle,
 } from "@/components/ui/responsive-dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { icons } from "lucide-react";
 
 interface TypeRow {
   id: string;
   key?: string;
   name?: string;
   label?: string;
+  icon?: string;
   color: string;
   sort_order: number;
 }
@@ -34,25 +36,47 @@ const DEFAULT_CLIENT_TYPES = [
   { key: "past", label: "Past", color: "#6b7280" },
 ];
 
+// Common vendor-related icons
+const VENDOR_ICON_OPTIONS = [
+  "package", "utensils", "camera", "music", "palette", "flower-2", "car", "plane",
+  "hotel", "cake", "wine", "scissors", "mic", "video", "printer", "shirt",
+  "heart", "star", "gift", "sparkles", "tent", "map-pin", "store", "truck",
+  "headphones", "lamp", "armchair", "party-popper", "glasses", "gem",
+  "hand-heart", "building-2", "trees", "mountain", "umbrella", "wand-2",
+];
+
+const LucideIcon = ({ name, ...props }: { name: string; className?: string; style?: React.CSSProperties }) => {
+  const pascalName = name
+    .split("-")
+    .map((s) => s.charAt(0).toUpperCase() + s.slice(1))
+    .join("");
+  const IconComponent = (icons as any)[pascalName];
+  if (!IconComponent) return <Package {...props} />;
+  return <IconComponent {...props} />;
+};
+
 const TypeSettings = () => {
   const [eventTypes, setEventTypes] = useState<TypeRow[]>([]);
   const [clientTypes, setClientTypes] = useState<TypeRow[]>([]);
+  const [vendorCategories, setVendorCategories] = useState<TypeRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<TypeRow | null>(null);
-  const [formMode, setFormMode] = useState<"event" | "client">("event");
-  const [form, setForm] = useState({ name: "", key: "", color: "#3b82f6" });
+  const [formMode, setFormMode] = useState<"event" | "client" | "vendor">("event");
+  const [form, setForm] = useState({ name: "", key: "", color: "#3b82f6", icon: "package" });
   const [saving, setSaving] = useState(false);
   const [activeTab, setActiveTab] = useState("client");
 
   const fetchTypes = async () => {
     setLoading(true);
-    const [{ data: eventData }, { data: clientData }] = await Promise.all([
+    const [{ data: eventData }, { data: clientData }, { data: vendorData }] = await Promise.all([
       (supabase.from("event_types" as any).select("*").order("sort_order").order("name") as any),
       (supabase.from("client_types" as any).select("*").order("sort_order").order("label") as any),
+      (supabase.from("vendor_categories" as any).select("*").order("sort_order").order("name") as any),
     ]);
     setEventTypes((eventData as TypeRow[]) || []);
     setClientTypes((clientData as TypeRow[]) || []);
+    setVendorCategories((vendorData as TypeRow[]) || []);
     setLoading(false);
   };
 
@@ -70,20 +94,21 @@ const TypeSettings = () => {
     fetchTypes();
   };
 
-  const openAdd = (mode: "event" | "client") => {
+  const openAdd = (mode: "event" | "client" | "vendor") => {
     setEditing(null);
     setFormMode(mode);
-    setForm({ name: "", key: "", color: "#3b82f6" });
+    setForm({ name: "", key: "", color: "#3b82f6", icon: "package" });
     setShowForm(true);
   };
 
-  const openEdit = (t: TypeRow, mode: "event" | "client") => {
+  const openEdit = (t: TypeRow, mode: "event" | "client" | "vendor") => {
     setEditing(t);
     setFormMode(mode);
     setForm({
-      name: mode === "event" ? (t.name || "") : (t.label || ""),
+      name: mode === "event" ? (t.name || "") : mode === "vendor" ? (t.name || "") : (t.label || ""),
       key: t.key || "",
       color: t.color,
+      icon: t.icon || "package",
     });
     setShowForm(true);
   };
@@ -99,6 +124,14 @@ const TypeSettings = () => {
       } else {
         await (supabase.from("event_types" as any).insert({ name: form.name.trim(), color: form.color, sort_order: eventTypes.length } as any) as any);
         toast.success("Event type created");
+      }
+    } else if (formMode === "vendor") {
+      if (editing) {
+        await (supabase.from("vendor_categories" as any).update({ name: form.name.trim(), color: form.color, icon: form.icon } as any).eq("id", editing.id) as any);
+        toast.success("Vendor category updated");
+      } else {
+        await (supabase.from("vendor_categories" as any).insert({ name: form.name.trim(), color: form.color, icon: form.icon, sort_order: vendorCategories.length } as any) as any);
+        toast.success("Vendor category created");
       }
     } else {
       // Client type
@@ -122,14 +155,18 @@ const TypeSettings = () => {
     fetchTypes();
   };
 
-  const handleDelete = async (id: string, mode: "event" | "client") => {
+  const handleDelete = async (id: string, mode: "event" | "client" | "vendor") => {
     const msg = mode === "event"
       ? "Delete this event type? Events using it will become uncategorized."
+      : mode === "vendor"
+      ? "Delete this vendor category? Vendors using it will become uncategorized."
       : "Delete this contact status? Contacts using it will keep their current status text.";
     if (!window.confirm(msg)) return;
 
     if (mode === "event") {
       await (supabase.from("event_types" as any).delete().eq("id", id) as any);
+    } else if (mode === "vendor") {
+      await (supabase.from("vendor_categories" as any).delete().eq("id", id) as any);
     } else {
       await (supabase.from("client_types" as any).delete().eq("id", id) as any);
     }
@@ -137,7 +174,7 @@ const TypeSettings = () => {
     fetchTypes();
   };
 
-  const renderTypeList = (types: TypeRow[], mode: "event" | "client", emptyIcon: React.ReactNode, emptyText: string) => {
+  const renderTypeList = (types: TypeRow[], mode: "event" | "client" | "vendor", emptyIcon: React.ReactNode, emptyText: string) => {
     if (types.length === 0) {
       return (
         <div className="border border-dashed border-border rounded-lg p-8 text-center">
@@ -157,9 +194,15 @@ const TypeSettings = () => {
         {types.map((t) => (
           <div key={t.id} className="flex items-center justify-between p-3 border border-border rounded-lg bg-card">
             <div className="flex items-center gap-3">
-              <span className="w-4 h-4 rounded-full shrink-0" style={{ backgroundColor: t.color }} />
+              {mode === "vendor" ? (
+                <span className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0" style={{ backgroundColor: `${t.color}20`, color: t.color }}>
+                  <LucideIcon name={t.icon || "package"} className="w-4 h-4" />
+                </span>
+              ) : (
+                <span className="w-4 h-4 rounded-full shrink-0" style={{ backgroundColor: t.color }} />
+              )}
               <div>
-                <span className="text-sm font-medium text-foreground">{mode === "event" ? t.name : t.label}</span>
+                <span className="text-sm font-medium text-foreground">{mode === "event" ? t.name : mode === "vendor" ? t.name : t.label}</span>
                 {mode === "client" && t.key && (
                   <span className="text-[10px] text-muted-foreground ml-2 font-mono bg-muted px-1.5 py-0.5 rounded">{t.key}</span>
                 )}
@@ -183,7 +226,7 @@ const TypeSettings = () => {
     <div>
       <div className="mb-6">
         <h2 className="text-lg font-serif font-medium text-foreground">Types & Statuses</h2>
-        <p className="text-sm text-muted-foreground">Customize categories for your events and contact pipeline stages.</p>
+        <p className="text-sm text-muted-foreground">Customize categories for your events, contacts, and vendors.</p>
       </div>
 
       {loading ? (
@@ -196,6 +239,9 @@ const TypeSettings = () => {
             </TabsTrigger>
             <TabsTrigger value="event" className="gap-1.5">
               <Calendar className="w-3.5 h-3.5" /> Event Types
+            </TabsTrigger>
+            <TabsTrigger value="vendor" className="gap-1.5">
+              <Package className="w-3.5 h-3.5" /> Vendor Categories
             </TabsTrigger>
           </TabsList>
 
@@ -230,6 +276,22 @@ const TypeSettings = () => {
               "No event types yet. Create one to categorize your events."
             )}
           </TabsContent>
+
+          <TabsContent value="vendor">
+            <div className="flex items-center justify-between mb-4">
+              <div>
+                <h3 className="text-sm font-medium text-foreground">Vendor Categories</h3>
+                <p className="text-xs text-muted-foreground">Categories with icons for your vendor list (e.g., Florist, Photographer, DJ).</p>
+              </div>
+              <Button onClick={() => openAdd("vendor")} size="sm"><Plus className="w-4 h-4 mr-1.5" /> Add Category</Button>
+            </div>
+            {renderTypeList(
+              vendorCategories,
+              "vendor",
+              <Package className="w-8 h-8 text-muted-foreground mx-auto mb-2" />,
+              "No vendor categories yet. Create one to categorize your vendors."
+            )}
+          </TabsContent>
         </Tabs>
       )}
 
@@ -238,21 +300,44 @@ const TypeSettings = () => {
           <DialogHeader>
             <DialogTitle>
               {editing
-                ? (formMode === "event" ? "Edit Event Type" : "Edit Contact Status")
-                : (formMode === "event" ? "New Event Type" : "New Contact Status")}
+                ? (formMode === "event" ? "Edit Event Type" : formMode === "vendor" ? "Edit Vendor Category" : "Edit Contact Status")
+                : (formMode === "event" ? "New Event Type" : formMode === "vendor" ? "New Vendor Category" : "New Contact Status")}
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-4 pt-2">
             <div>
               <label className="text-sm font-medium text-foreground mb-1.5 block">
-                {formMode === "event" ? "Name" : "Label"}
+                {formMode === "event" ? "Name" : formMode === "vendor" ? "Name" : "Label"}
               </label>
               <Input
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
-                placeholder={formMode === "event" ? "e.g. Wedding, Corporate, Social" : "e.g. Lead, Booked, Current, Past"}
+                placeholder={formMode === "event" ? "e.g. Wedding, Corporate, Social" : formMode === "vendor" ? "e.g. Florist, Photographer, DJ" : "e.g. Lead, Booked, Current, Past"}
               />
             </div>
+
+            {formMode === "vendor" && (
+              <div>
+                <label className="text-sm font-medium text-foreground mb-1.5 block">Icon</label>
+                <div className="grid grid-cols-9 gap-1.5 max-h-[160px] overflow-y-auto p-1">
+                  {VENDOR_ICON_OPTIONS.map((iconName) => (
+                    <button
+                      key={iconName}
+                      type="button"
+                      onClick={() => setForm({ ...form, icon: iconName })}
+                      className={`w-9 h-9 rounded-lg flex items-center justify-center transition-all border ${
+                        form.icon === iconName
+                          ? "border-primary bg-primary/10 text-primary scale-110"
+                          : "border-transparent text-muted-foreground hover:bg-muted hover:text-foreground"
+                      }`}
+                    >
+                      <LucideIcon name={iconName} className="w-4 h-4" />
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
             <div>
               <label className="text-sm font-medium text-foreground mb-1.5 block">Color</label>
               <div className="flex flex-wrap gap-2">
@@ -271,7 +356,13 @@ const TypeSettings = () => {
               </div>
               <div className="flex items-center gap-2 mt-2">
                 <span className="text-xs text-muted-foreground">Custom:</span>
-                <input type="color" value={form.color} onChange={(e) => setForm({ ...form, color: e.target.value })} className="w-8 h-8 rounded cursor-pointer" />
+                <input type="color" value={form.color} onChange={(e) => setForm({ ...form, color: e.target.value })} className="w-8 h-8 rounded cursor-pointer border-0" />
+                <Input
+                  value={form.color}
+                  onChange={(e) => setForm({ ...form, color: e.target.value })}
+                  className="w-24 h-8 text-xs font-mono"
+                  placeholder="#hex"
+                />
               </div>
             </div>
             <div className="flex justify-end gap-2 pt-2">
