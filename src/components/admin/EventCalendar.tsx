@@ -159,8 +159,10 @@ const EventCalendar = ({ events, eventTypes, blockedDates, selectedTypeFilter, s
 
             const key = format(day, "yyyy-MM-dd");
             const dayEvents = dateEventMap[key] || [];
+            const daySpans = multiDaySpans[key] || [];
             const blocked = isBlocked(day);
             const today = isToday(day);
+            const dayOfWeek = day.getDay(); // 0=Sun, 6=Sat
 
             const dayContent = (
               <button
