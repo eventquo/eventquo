@@ -5,9 +5,10 @@ import { supabase } from "@/integrations/supabase/client";
 import { formatPhone } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ResponsiveDialog as Dialog, ResponsiveDialogContent as DialogContent, ResponsiveDialogHeader as DialogHeader, ResponsiveDialogTitle as DialogTitle } from "@/components/ui/responsive-dialog";
-import { ArrowLeft, Pencil, Trash2, Star, MessageSquare, Globe, Phone, Mail, MapPin, Clock, HandHeart, ShieldCheck, Plus, Send, Loader2, Eye } from "lucide-react";
+import { ArrowLeft, Pencil, Trash2, Star, MessageSquare, Globe, Phone, Mail, MapPin, Clock, HandHeart, ShieldCheck, Plus, Send, Loader2, Eye, FileText, Paperclip, X, Braces, Save } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
@@ -16,6 +17,8 @@ import { Badge } from "@/components/ui/badge";
 import TagPicker from "@/components/admin/TagPicker";
 import { useCardPreferences } from "@/hooks/useCardPreferences";
 import CardVisibilityToggle from "@/components/admin/CardVisibilityToggle";
+import RichTextEditor from "@/components/admin/RichTextEditor";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
 const VENDOR_CARDS = [
   { key: "vendor_header", label: "Vendor Header" },
@@ -63,6 +66,22 @@ const AdminVendorDetail = () => {
   const [comms, setComms] = useState<VendorComm[]>([]);
   const [showAddComm, setShowAddComm] = useState(false);
   const [commForm, setCommForm] = useState({ comm_type: "email", subject: "", notes: "" });
+
+  // Compose dialog state
+  const [composeMode, setComposeMode] = useState<"email" | "sms" | null>(null);
+  const [composeSubject, setComposeSubject] = useState("");
+  const [composeBody, setComposeBody] = useState("");
+  const [composeSending, setComposeSending] = useState(false);
+  const [composeFile, setComposeFile] = useState<File | null>(null);
+  const [uploadingFile, setUploadingFile] = useState(false);
+
+  // Message templates
+  interface MsgTemplate { id: string; name: string; body: string; }
+  const [msgTemplates, setMsgTemplates] = useState<MsgTemplate[]>([]);
+  const [showTemplates, setShowTemplates] = useState(false);
+  const [saveTemplateName, setSaveTemplateName] = useState("");
+  const [savingTemplate, setSavingTemplate] = useState(false);
+  const [showSaveTemplate, setShowSaveTemplate] = useState(false);
 
   const { hiddenCards, toggleCard, isVisible } = useCardPreferences("vendor_detail", VENDOR_CARDS);
 
@@ -149,6 +168,103 @@ const AdminVendorDetail = () => {
     fetchComms();
   };
 
+  const openCompose = async (mode: "email" | "sms") => {
+    setComposeMode(mode);
+    setComposeSubject("");
+    setComposeBody("");
+    setComposeFile(null);
+    setShowTemplates(false);
+    const { data } = await (supabase.from("message_templates" as any).select("id, name, body").order("name") as any);
+    setMsgTemplates((data as MsgTemplate[]) || []);
+  };
+
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      if (file.size > 10 * 1024 * 1024) { toast.error("File must be under 10MB"); return; }
+      setComposeFile(file);
+    }
+  };
+
+  const htmlToPlain = (html: string) => {
+    const div = document.createElement("div");
+    div.innerHTML = html;
+    return div.textContent || div.innerText || "";
+  };
+
+  const handleComposeSend = async () => {
+    if (!vendor || !user || !vendorId) return;
+    setComposeSending(true);
+
+    // Upload file if present
+    let fileUrl: string | null = null;
+    let fileName: string | null = null;
+    if (composeFile) {
+      setUploadingFile(true);
+      const ext = composeFile.name.split(".").pop();
+      const path = `vendor-${vendorId}/${Date.now()}.${ext}`;
+      const { error: uploadErr } = await supabase.storage.from("comm-attachments").upload(path, composeFile);
+      if (uploadErr) { toast.error("File upload failed"); setUploadingFile(false); setComposeSending(false); return; }
+      const { data: urlData } = supabase.storage.from("comm-attachments").getPublicUrl(path);
+      fileUrl = urlData.publicUrl;
+      fileName = composeFile.name;
+      setUploadingFile(false);
+    }
+
+    const plainBody = htmlToPlain(composeBody);
+
+    if (composeMode === "email" && vendor.email) {
+      const { copyAndOpenMailto } = await import("@/lib/clipboard-email");
+      await copyAndOpenMailto({ to: vendor.email, subject: composeSubject, htmlBody: composeBody });
+      toast.success("Formatted email copied — paste into your email body");
+    } else if (composeMode === "sms" && vendor.phone) {
+      const smsBody = plainBody ? `?body=${encodeURIComponent(plainBody)}` : "";
+      window.open(`sms:${vendor.phone}${smsBody}`, "_blank");
+    }
+
+    // Log as vendor communication
+    const noteContent = composeMode === "email"
+      ? `${composeSubject ? `Subject: ${composeSubject}\n\n` : ""}${composeBody}`
+      : composeBody;
+
+    if (noteContent.trim() || fileUrl) {
+      await supabase.from("vendor_communications").insert({
+        vendor_id: vendorId,
+        user_id: user.id,
+        comm_type: (composeMode === "email" ? "email" : "text") as any,
+        subject: composeMode === "email" ? (composeSubject.trim() || null) : null,
+        notes: (plainBody || (fileName ? `Attached: ${fileName}` : "")).trim() || null,
+      });
+      fetchComms();
+    }
+
+    setComposeSending(false);
+    setComposeMode(null);
+    toast.success(`${composeMode === "email" ? "Email" : "SMS"} opened & logged`);
+  };
+
+  const applyTemplate = (tpl: MsgTemplate) => {
+    setComposeBody(tpl.body);
+    setShowTemplates(false);
+  };
+
+  const handleSaveAsTemplate = async () => {
+    if (!saveTemplateName.trim() || !composeBody.trim()) return;
+    setSavingTemplate(true);
+    const { error } = await (supabase.from("message_templates" as any) as any).insert({
+      name: saveTemplateName.trim(),
+      body: composeBody,
+      channel: composeMode === "email" ? "email" : "sms",
+    });
+    setSavingTemplate(false);
+    if (error) { toast.error("Failed to save template"); return; }
+    toast.success("Saved as template");
+    setShowSaveTemplate(false);
+    setSaveTemplateName("");
+    const { data } = await (supabase.from("message_templates" as any).select("id, name, body").order("name") as any);
+    setMsgTemplates((data as MsgTemplate[]) || []);
+  };
+
   if (!vendor) return (
     <div className="flex items-center justify-center h-64">
       <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
@@ -213,14 +329,19 @@ const AdminVendorDetail = () => {
             {/* Action Buttons Row */}
             <div className="flex items-center gap-2 pt-3 border-t border-border">
               {vendor.email && (
-                <Button variant="outline" size="sm" onClick={() => window.open(`mailto:${vendor.email}`, "_blank")} className="gap-1.5">
+                <Button variant="outline" size="sm" onClick={() => openCompose("email")} className="gap-1.5">
                   <Mail className="w-3.5 h-3.5" /> Email
                 </Button>
               )}
               {vendor.phone && (
-                <Button variant="outline" size="sm" onClick={() => window.open(`tel:${vendor.phone}`, "_blank")} className="gap-1.5">
-                  <Phone className="w-3.5 h-3.5" /> Call
-                </Button>
+                <>
+                  <Button variant="outline" size="sm" onClick={() => openCompose("sms")} className="gap-1.5">
+                    <MessageSquare className="w-3.5 h-3.5" /> Text
+                  </Button>
+                  <Button variant="outline" size="sm" onClick={() => window.open(`tel:${vendor.phone}`, "_blank")} className="gap-1.5">
+                    <Phone className="w-3.5 h-3.5" /> Call
+                  </Button>
+                </>
               )}
               {vendor.website && (
                 <Button variant="outline" size="sm" onClick={() => window.open(vendor.website!, "_blank")} className="gap-1.5">
@@ -326,13 +447,13 @@ const AdminVendorDetail = () => {
             {(vendor.email || vendor.phone) && (
               <div className="flex items-center gap-2 pt-3 border-t border-border">
                 {vendor.email && (
-                  <Button variant="outline" size="sm" onClick={() => window.open(`mailto:${vendor.email}`, "_blank")} className="gap-1.5">
+                  <Button variant="outline" size="sm" onClick={() => openCompose("email")} className="gap-1.5">
                     <Mail className="w-3.5 h-3.5" /> Email
                   </Button>
                 )}
                 {vendor.phone && (
                   <>
-                    <Button variant="outline" size="sm" onClick={() => window.open(`sms:${vendor.phone}`, "_blank")} className="gap-1.5">
+                    <Button variant="outline" size="sm" onClick={() => openCompose("sms")} className="gap-1.5">
                       <MessageSquare className="w-3.5 h-3.5" /> Text
                     </Button>
                     <Button variant="outline" size="sm" onClick={() => window.open(`tel:${vendor.phone}`, "_blank")} className="gap-1.5">
@@ -537,6 +658,167 @@ const AdminVendorDetail = () => {
           </form>
         </DialogContent>
       </Dialog>
+
+      {/* Compose Email/SMS Dialog */}
+      {composeMode && (
+        <Dialog open={!!composeMode} onOpenChange={(open) => !open && setComposeMode(null)}>
+          <DialogContent className="sm:max-w-2xl">
+            <DialogHeader>
+              <DialogTitle className="font-serif text-xl flex items-center gap-2">
+                {composeMode === "email" ? <Mail className="w-5 h-5" /> : <MessageSquare className="w-5 h-5" />}
+                {composeMode === "email" ? "Compose Email" : "Compose Text Message"}
+              </DialogTitle>
+            </DialogHeader>
+            <div className="flex flex-col flex-1 min-h-0 py-4 gap-4">
+              {/* Recipient */}
+              <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-muted/50 border border-border shrink-0">
+                <Mail className="w-4 h-4 text-muted-foreground shrink-0" />
+                <span className="text-sm text-muted-foreground">
+                  To: <span className="font-medium text-foreground">
+                    {composeMode === "email" ? vendor.email : formatPhone(vendor.phone)}
+                  </span>
+                </span>
+              </div>
+
+              {/* Subject (email only) */}
+              {composeMode === "email" && (
+                <div className="space-y-1.5 shrink-0">
+                  <label className="text-xs font-medium text-muted-foreground">Subject</label>
+                  <Input
+                    placeholder="Email subject…"
+                    value={composeSubject}
+                    onChange={(e) => setComposeSubject(e.target.value)}
+                  />
+                </div>
+              )}
+
+              {/* Template toolbar */}
+              <div className="shrink-0 flex items-center gap-3 flex-wrap">
+                <Popover open={showTemplates} onOpenChange={setShowTemplates}>
+                  <PopoverTrigger asChild>
+                    <button className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1.5 transition-colors">
+                      <FileText className="w-3 h-3" />
+                      {msgTemplates.length > 0 ? "Use template" : "No templates"}
+                    </button>
+                  </PopoverTrigger>
+                  {msgTemplates.length > 0 && (
+                    <PopoverContent className="w-56 p-1.5" align="start" side="bottom">
+                      <div className="max-h-48 overflow-y-auto space-y-0.5">
+                        {msgTemplates.map(tpl => (
+                          <button
+                            key={tpl.id}
+                            onClick={() => applyTemplate(tpl)}
+                            className="w-full text-left px-2.5 py-1.5 text-xs hover:bg-muted rounded-md transition-colors truncate text-foreground"
+                          >
+                            {tpl.name}
+                          </button>
+                        ))}
+                      </div>
+                    </PopoverContent>
+                  )}
+                </Popover>
+
+                <span className="text-border">|</span>
+
+                <button
+                  onClick={() => setShowSaveTemplate(!showSaveTemplate)}
+                  disabled={!composeBody.trim()}
+                  className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1.5 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  <Save className="w-3 h-3" />
+                  Save as template
+                </button>
+              </div>
+
+              {/* Save template inline form */}
+              {showSaveTemplate && (
+                <div className="shrink-0 flex items-center gap-2">
+                  <Input
+                    placeholder="Template name…"
+                    value={saveTemplateName}
+                    onChange={(e) => setSaveTemplateName(e.target.value)}
+                    className="h-8 text-xs flex-1"
+                    autoFocus
+                  />
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="h-8 text-xs gap-1"
+                    disabled={!saveTemplateName.trim() || savingTemplate}
+                    onClick={handleSaveAsTemplate}
+                  >
+                    {savingTemplate ? <Loader2 className="w-3 h-3 animate-spin" /> : <Save className="w-3 h-3" />}
+                    Save
+                  </Button>
+                </div>
+              )}
+
+              {/* Body — rich text for email, textarea for SMS */}
+              <div className="flex flex-col flex-1 min-h-0 space-y-1.5">
+                <label className="text-xs font-medium text-muted-foreground shrink-0">Message</label>
+                {composeMode === "email" ? (
+                  <div className="flex-1 min-h-0 [&_.border]:h-full [&_.border]:flex [&_.border]:flex-col [&_.ProseMirror]:flex-1">
+                    <RichTextEditor
+                      content={composeBody}
+                      onChange={setComposeBody}
+                      placeholder="Compose your email…"
+                      compact
+                    />
+                  </div>
+                ) : (
+                  <Textarea
+                    placeholder="Write your text message…"
+                    value={composeBody}
+                    onChange={(e) => setComposeBody(e.target.value)}
+                    rows={4}
+                  />
+                )}
+              </div>
+
+              {/* File attachment */}
+              <div className="shrink-0">
+                {composeFile ? (
+                  <div className="flex items-center gap-2 bg-muted/50 border border-border rounded-md px-3 py-2">
+                    <Paperclip className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+                    <span className="text-sm text-foreground truncate flex-1">{composeFile.name}</span>
+                    <span className="text-[10px] text-muted-foreground shrink-0">{(composeFile.size / 1024).toFixed(0)} KB</span>
+                    <button onClick={() => setComposeFile(null)} className="text-muted-foreground hover:text-destructive shrink-0">
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                ) : (
+                  <label className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1.5 cursor-pointer transition-colors">
+                    <Paperclip className="w-3 h-3" /> Attach a file
+                    <input type="file" className="hidden" onChange={handleFileSelect} />
+                  </label>
+                )}
+              </div>
+
+              {/* Footer */}
+              <div className="shrink-0 space-y-3 pt-2 border-t border-border">
+                <div className="flex items-start gap-2.5 rounded-lg border border-border bg-muted/60 px-3 py-2.5">
+                  <Mail className="w-4 h-4 text-primary shrink-0 mt-0.5" />
+                  <div className="text-xs text-muted-foreground leading-relaxed">
+                    <span className="font-medium text-foreground">Heads up:</span> This will open your default {composeMode === "email" ? "email client" : "messaging app"} with the message pre-filled. A copy will also be saved to the vendor's communication log.
+                  </div>
+                </div>
+                <div className="flex gap-3 justify-end">
+                  <Button variant="outline" size="sm" onClick={() => setComposeMode(null)}>Cancel</Button>
+                  <Button
+                    size="sm"
+                    onClick={handleComposeSend}
+                    disabled={composeSending || !composeBody.trim()}
+                    className="gap-1.5"
+                  >
+                    {composeSending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
+                    Open in {composeMode === "email" ? "Email" : "Messages"} & Log
+                  </Button>
+                </div>
+              </div>
+            </div>
+          </DialogContent>
+        </Dialog>
+      )}
     </>
   );
 };
