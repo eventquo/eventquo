@@ -24,6 +24,8 @@ interface TableItem {
   rotation: number;
   color: string;
   category: string;
+  headLeft?: boolean;
+  headRight?: boolean;
 }
 
 interface SeatingPlanBuilderProps {
