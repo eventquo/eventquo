@@ -153,17 +153,22 @@ const AddonsSettings = () => {
                     {loading ? (
                       <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
                     ) : isActive ? (
-                      <button
-                        onClick={() => handleCancel(addon.key)}
-                        disabled={actionLoading === addon.key}
-                        className="px-4 py-2 border border-border text-xs font-sans font-semibold tracking-widest uppercase rounded-sm hover:bg-muted transition-colors disabled:opacity-50"
-                      >
-                        {actionLoading === addon.key ? (
-                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                        ) : (
-                          "Cancel Add-on"
-                        )}
-                      </button>
+                      <div className="flex items-center gap-3">
+                        <span className="px-4 py-2 bg-accent/10 text-accent text-xs font-sans font-semibold tracking-widest uppercase rounded-sm flex items-center gap-2">
+                          <CheckCircle2 className="w-3.5 h-3.5" /> Added to Plan
+                        </span>
+                        <button
+                          onClick={() => handleCancel(addon.key)}
+                          disabled={actionLoading === addon.key}
+                          className="text-[11px] text-muted-foreground hover:text-destructive underline underline-offset-2 transition-colors disabled:opacity-50"
+                        >
+                          {actionLoading === addon.key ? (
+                            <Loader2 className="w-3 h-3 animate-spin" />
+                          ) : (
+                            "Remove from plan"
+                          )}
+                        </button>
+                      </div>
                     ) : isCancelled ? (
                       <p className="text-xs text-muted-foreground">
                         Access until {status?.current_period_end ? new Date(status.current_period_end).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }) : "end of period"}
