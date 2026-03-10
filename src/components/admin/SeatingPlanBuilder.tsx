@@ -578,7 +578,7 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
                     </div>
                   )}
 
-                  {(selected.shape === "round" || selected.shape === "highboy") && (
+                  {(selected.shape === "round" || selected.shape === "highboy" || selected.shape === "triangle") && (
                     <div>
                       <label className="text-[11px] text-muted-foreground mb-1 block">Radius</label>
                       <Input
