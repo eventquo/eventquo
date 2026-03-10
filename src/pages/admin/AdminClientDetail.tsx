@@ -36,12 +36,12 @@ const CLIENT_CARDS = [
   { key: "events", label: "Events" },
 ];
 
-const CLIENT_TYPES = [
-  { value: "lead", label: "Lead" },
-  { value: "booked", label: "Booked" },
-  { value: "current", label: "Current Contact" },
-  { value: "past", label: "Past Contact" },
-] as const;
+const FALLBACK_CLIENT_TYPES = [
+  { value: "lead", label: "Lead", color: "#3b82f6" },
+  { value: "booked", label: "Booked", color: "#22c55e" },
+  { value: "current", label: "Current Contact", color: "#8b5cf6" },
+  { value: "past", label: "Past Contact", color: "#6b7280" },
+];
 
 interface Client {
   id: string;
