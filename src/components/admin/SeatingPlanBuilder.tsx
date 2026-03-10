@@ -373,7 +373,13 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
               className="w-full h-full cursor-crosshair"
               onPointerMove={onPointerMove}
               onPointerUp={onPointerUp}
-              onClick={() => setSelectedId(null)}
+              onClick={() => {
+                if (justSelectedRef.current) {
+                  justSelectedRef.current = false;
+                  return;
+                }
+                setSelectedId(null);
+              }}
             >
               {/* Grid */}
               {showGrid && (
