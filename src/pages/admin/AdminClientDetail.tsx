@@ -36,12 +36,12 @@ const CLIENT_CARDS = [
   { key: "events", label: "Events" },
 ];
 
-const CLIENT_TYPES = [
-  { value: "lead", label: "Lead" },
-  { value: "booked", label: "Booked" },
-  { value: "current", label: "Current Contact" },
-  { value: "past", label: "Past Contact" },
-] as const;
+const FALLBACK_CLIENT_TYPES = [
+  { value: "lead", label: "Lead", color: "#3b82f6" },
+  { value: "booked", label: "Booked", color: "#22c55e" },
+  { value: "current", label: "Current Contact", color: "#8b5cf6" },
+  { value: "past", label: "Past Contact", color: "#6b7280" },
+];
 
 interface Client {
   id: string;
@@ -94,6 +94,7 @@ const AdminClientDetail = () => {
   const [editForm, setEditForm] = useState({ first_name: "", last_name: "", email: "", phone: "", notes: "", client_type: "lead", source: "" });
   const [saving, setSaving] = useState(false);
   const { hiddenCards, toggleCard, isVisible } = useCardPreferences("client_detail", CLIENT_CARDS);
+  const [clientTypes, setClientTypes] = useState<{ value: string; label: string; color: string }[]>([]);
   const [notes, setNotes] = useState<ClientNote[]>([]);
   const [showNotes, setShowNotes] = useState(false);
   const [showAddNote, setShowAddNote] = useState(false);
@@ -137,6 +138,14 @@ const AdminClientDetail = () => {
   const [flowEnrollments, setFlowEnrollments] = useState<FlowEnrollment[]>([]);
   const [removingEnrollment, setRemovingEnrollment] = useState<string | null>(null);
   const fetchData = async () => {
+    if (!clientId) return;
+    // Fetch client types from DB
+    const { data: dbTypes } = await (supabase.from("client_types" as any).select("key, label, color").order("sort_order") as any);
+    if (dbTypes && dbTypes.length > 0) {
+      setClientTypes(dbTypes.map((t: any) => ({ value: t.key, label: t.label, color: t.color })));
+    } else {
+      setClientTypes(FALLBACK_CLIENT_TYPES);
+    }
     if (!clientId) return;
     const { data: c } = await supabase.from("clients").select("*").eq("id", clientId).maybeSingle();
     if (c) {
@@ -403,7 +412,9 @@ const AdminClientDetail = () => {
     setMsgTemplates((data as MsgTemplate[]) || []);
   };
 
-  const typeLabel = CLIENT_TYPES.find(t => t.value === client?.client_type)?.label || client?.client_type;
+  const typeConfig = clientTypes.find(t => t.value === client?.client_type);
+  const typeLabel = typeConfig?.label || client?.client_type;
+  const typeColor = typeConfig?.color || "#6b7280";
 
   if (!client) return (
     <div className="flex items-center justify-center h-64">
@@ -438,9 +449,12 @@ const AdminClientDetail = () => {
                     <h1 className="text-xl font-semibold text-foreground">
                       {client.first_name} {client.last_name}
                     </h1>
-                    <Badge variant="secondary" className="text-xs mt-1">
+                    <span
+                      className="text-xs font-semibold tracking-widest uppercase px-2 py-0.5 rounded-full mt-1 inline-block"
+                      style={{ backgroundColor: `${typeColor}20`, color: typeColor }}
+                    >
                       {typeLabel}
-                    </Badge>
+                    </span>
                   </div>
                 </div>
                 
@@ -1194,7 +1208,7 @@ const AdminClientDetail = () => {
                 <SelectValue placeholder="Client type" />
               </SelectTrigger>
               <SelectContent>
-                {CLIENT_TYPES.map((t) => (
+                {clientTypes.map((t) => (
                   <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>
                 ))}
               </SelectContent>
