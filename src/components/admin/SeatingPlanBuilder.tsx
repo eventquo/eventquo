@@ -668,7 +668,7 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
                         />
                       </div>
                     </div>
-                  )
+                  )}
 
                   {selected.seats > 0 && (
                     <div>
