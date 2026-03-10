@@ -577,7 +577,7 @@ const AdminFormDetail = () => {
             <ResponsiveDialogTitle>Form Preview</ResponsiveDialogTitle>
           </ResponsiveDialogHeader>
           <div className="max-h-[70vh] overflow-y-auto px-1">
-            <FormPreview schema={schema} brandColor={form.brand_color} submitText={form.submit_button_text} />
+            <FormPreview form={form} schema={schema} />
           </div>
         </ResponsiveDialogContent>
       </ResponsiveDialog>
