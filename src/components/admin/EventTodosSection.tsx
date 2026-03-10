@@ -35,10 +35,12 @@ interface EventTodo {
 
 interface ContactOption { id: string; first_name: string; last_name: string | null; }
 interface VendorOption { id: string; name: string; }
+interface PrimaryContact { id: string; first_name: string; last_name: string | null; }
 
 interface EventTodosSectionProps {
   tripId: string;
   clientId: string;
+  primaryContact?: PrimaryContact | null;
   associatedContacts: ContactOption[];
   eventVendors: VendorOption[];
   plannerName?: string;
