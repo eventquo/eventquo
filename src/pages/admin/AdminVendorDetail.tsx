@@ -435,7 +435,7 @@ const AdminVendorDetail = () => {
 
       {/* Edit Vendor Dialog */}
       <Dialog open={showEdit} onOpenChange={setShowEdit}>
-        <DialogContent className="max-w-md max-h-[85vh] overflow-y-auto">
+        <DialogContent>
           <DialogHeader><DialogTitle className="font-serif">Edit Vendor</DialogTitle></DialogHeader>
           <form onSubmit={handleSave} className="space-y-3">
             <Input placeholder="Name *" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
