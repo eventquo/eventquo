@@ -67,6 +67,22 @@ const AdminVendorDetail = () => {
   const [showAddComm, setShowAddComm] = useState(false);
   const [commForm, setCommForm] = useState({ comm_type: "email", subject: "", notes: "" });
 
+  // Compose dialog state
+  const [composeMode, setComposeMode] = useState<"email" | "sms" | null>(null);
+  const [composeSubject, setComposeSubject] = useState("");
+  const [composeBody, setComposeBody] = useState("");
+  const [composeSending, setComposeSending] = useState(false);
+  const [composeFile, setComposeFile] = useState<File | null>(null);
+  const [uploadingFile, setUploadingFile] = useState(false);
+
+  // Message templates
+  interface MsgTemplate { id: string; name: string; body: string; }
+  const [msgTemplates, setMsgTemplates] = useState<MsgTemplate[]>([]);
+  const [showTemplates, setShowTemplates] = useState(false);
+  const [saveTemplateName, setSaveTemplateName] = useState("");
+  const [savingTemplate, setSavingTemplate] = useState(false);
+  const [showSaveTemplate, setShowSaveTemplate] = useState(false);
+
   const { hiddenCards, toggleCard, isVisible } = useCardPreferences("vendor_detail", VENDOR_CARDS);
 
   const fetchVendor = async () => {
