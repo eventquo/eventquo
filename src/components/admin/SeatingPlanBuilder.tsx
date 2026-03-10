@@ -78,6 +78,24 @@ const ASSET_CATEGORIES = [
       { key: "lighting", label: "Lighting", shape: "round" as const, radius: 8, seats: 0, icon: Lightbulb },
     ],
   },
+  {
+    label: "Shapes",
+    items: [
+      { key: "shape-rect", label: "Rectangle", shape: "rect" as const, w: 60, h: 40, seats: 0, icon: Square },
+      { key: "shape-circle", label: "Circle", shape: "round" as const, radius: 24, seats: 0, icon: Circle },
+      { key: "shape-line", label: "Line / Wall", shape: "rect" as const, w: 120, h: 4, seats: 0, icon: Minus },
+      { key: "shape-triangle", label: "Triangle", shape: "round" as const, radius: 24, seats: 0, icon: Triangle },
+    ],
+  },
+  {
+    label: "Greenery",
+    items: [
+      { key: "bush-round", label: "Round Bush", shape: "round" as const, radius: 18, seats: 0, icon: TreeDeciduous },
+      { key: "bush-large", label: "Large Hedge", shape: "rect" as const, w: 72, h: 18, seats: 0, icon: Shrub },
+      { key: "bush-small", label: "Small Shrub", shape: "round" as const, radius: 10, seats: 0, icon: Flower2 },
+      { key: "tree", label: "Tree", shape: "round" as const, radius: 24, seats: 0, icon: TreePine },
+    ],
+  },
 ];
 
 const GRID_SCALES = [
