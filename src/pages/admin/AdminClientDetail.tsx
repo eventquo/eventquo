@@ -138,6 +138,14 @@ const AdminClientDetail = () => {
   const [removingEnrollment, setRemovingEnrollment] = useState<string | null>(null);
   const fetchData = async () => {
     if (!clientId) return;
+    // Fetch client types from DB
+    const { data: dbTypes } = await (supabase.from("client_types" as any).select("key, label, color").order("sort_order") as any);
+    if (dbTypes && dbTypes.length > 0) {
+      setClientTypes(dbTypes.map((t: any) => ({ value: t.key, label: t.label, color: t.color })));
+    } else {
+      setClientTypes(FALLBACK_CLIENT_TYPES);
+    }
+    if (!clientId) return;
     const { data: c } = await supabase.from("clients").select("*").eq("id", clientId).maybeSingle();
     if (c) {
       setClient(c as unknown as Client);
