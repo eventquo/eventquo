@@ -24,6 +24,7 @@ import {
   FIELD_TYPES, isStaticField, getInputFields, getAllFields, isFieldVisible,
   FieldType, VisibilityRule, VisibilityCondition,
 } from "@/lib/form-types";
+import FormRenderer from "@/components/FormRenderer";
 
 interface FormData {
   id: string;
