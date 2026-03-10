@@ -26,6 +26,10 @@ interface Todo {
   created_at: string;
   updated_at: string;
   batch_count?: number;
+  _source?: "event_todo";
+  _real_id?: string;
+  _trip_name?: string;
+  _category?: string;
 }
 
 interface ClientOption {
@@ -66,14 +70,50 @@ const AdminTodos = () => {
 
   const fetchData = async () => {
     const { data: orgId } = await supabase.rpc("get_user_org_id");
-    const [{ data: todoData }, { data: clientData }, { data: orgRoles }] = await Promise.all([
+    const [{ data: todoData }, { data: clientData }, { data: orgRoles }, { data: eventTodoData }] = await Promise.all([
       supabase.from("todos" as any).select("*").order("created_at", { ascending: false }),
       supabase.from("clients").select("id, first_name, last_name").order("first_name"),
       orgId
         ? supabase.from("user_roles").select("user_id").eq("org_id", orgId).in("role", ["admin", "staff"] as any[])
         : Promise.resolve({ data: [] }),
+      // Fetch event todos assigned to "planner"
+      supabase.from("event_todos")
+        .select("id, title, description, priority, status, due_date, category, completed_at, created_at, updated_at, created_by, trip_id, assigned_type")
+        .eq("assigned_type", "planner")
+        .order("created_at", { ascending: false }),
     ]);
-    setTodos((todoData as any[]) || []);
+
+    // Get trip names for event todos
+    const rawEventTodos = (eventTodoData || []) as any[];
+    let tripMap: Record<string, string> = {};
+    if (rawEventTodos.length > 0) {
+      const tripIds = [...new Set(rawEventTodos.map((t: any) => t.trip_id))];
+      const { data: trips } = await supabase.from("trips").select("id, name").in("id", tripIds);
+      (trips || []).forEach((t: any) => { tripMap[t.id] = t.name; });
+    }
+
+    // Map event_todos to the Todo interface shape
+    const mappedEventTodos: Todo[] = rawEventTodos.map((et: any) => ({
+      id: `event_todo:${et.id}`,
+      _real_id: et.id,
+      title: et.title,
+      description: et.description,
+      priority: et.priority,
+      status: et.status === "open" ? "open" : et.status === "done" ? "done" : et.status,
+      due_date: et.due_date,
+      assigned_to: null,
+      client_id: null,
+      completion_notes: null,
+      created_by: et.created_by,
+      completed_at: et.completed_at,
+      created_at: et.created_at,
+      updated_at: et.updated_at,
+      _source: "event_todo" as const,
+      _trip_name: tripMap[et.trip_id] || "Event",
+      _category: et.category,
+    }));
+
+    setTodos([...((todoData as any[]) || []), ...mappedEventTodos]);
     setClients((clientData as ClientOption[]) || []);
     const orgUserIds = [...new Set((orgRoles || []).map((r: any) => r.user_id))];
     if (orgUserIds.length > 0) {
@@ -91,6 +131,16 @@ const AdminTodos = () => {
 
   const handleToggleComplete = async (e: React.MouseEvent, todo: Todo) => {
     e.stopPropagation();
+    if (todo._source === "event_todo" && todo._real_id) {
+      const newStatus = todo.status === "done" ? "open" : "done";
+      const { error } = await supabase.from("event_todos").update({
+        status: newStatus,
+        completed_at: newStatus === "done" ? new Date().toISOString() : null,
+      }).eq("id", todo._real_id);
+      if (error) { toast.error("Failed to update"); return; }
+      fetchData();
+      return;
+    }
     const newStatus = todo.status === "done" ? "open" : "done";
     const payload: any = {
       status: newStatus,
@@ -356,7 +406,10 @@ const AdminTodos = () => {
                         return (
                           <tr
                             key={todo.id}
-                            onClick={() => navigate(`/admin/todos/${todo.id}`)}
+                            onClick={() => {
+                              if (todo._source === "event_todo") return; // event todos don't have a detail page in admin todos
+                              navigate(`/admin/todos/${todo.id}`);
+                            }}
                             className={cn(
                               "border-b border-border last:border-0 hover:bg-muted/50 transition-colors cursor-pointer",
                               isSelected && "bg-primary/5",
@@ -379,7 +432,7 @@ const AdminTodos = () => {
                               </td>
                             )}
                             <td className="px-4 py-3">
-                              <div className="flex items-center gap-2">
+                              <div className="flex items-center gap-2 flex-wrap">
                                 {isOverdue && <AlertTriangle className="w-4 h-4 text-destructive shrink-0" />}
                                 <span className={cn(
                                   "font-medium",
@@ -387,6 +440,16 @@ const AdminTodos = () => {
                                 )}>
                                   {todo.title}
                                 </span>
+                                {todo._source === "event_todo" && todo._trip_name && (
+                                  <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-accent/10 text-accent">
+                                    {todo._trip_name}
+                                  </span>
+                                )}
+                                {todo._category && todo._category !== "General" && todo._category !== "general" && (
+                                  <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-muted text-muted-foreground">
+                                    {todo._category}
+                                  </span>
+                                )}
                                 {todo.batch_count && todo.batch_count > 1 && (
                                   <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-muted text-muted-foreground">
                                     {todo.batch_count} contacts
