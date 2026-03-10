@@ -5,7 +5,7 @@ import { Separator } from "@/components/ui/separator";
 import {
   ArrowLeft, Save, Trash2, RotateCw, Loader2, Grid3X3,
   Circle, Square, RectangleHorizontal, Armchair, Music, UtensilsCrossed,
-  Wine, Theater, Sofa, ZoomIn, ZoomOut, Eye, EyeOff,
+  Wine, Theater, Sofa, ZoomIn, ZoomOut, Eye, EyeOff, Camera, Lightbulb, Rows3,
 } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -60,6 +60,7 @@ const ASSET_CATEGORIES = [
     label: "Seating",
     items: [
       { key: "chair", label: "Chair", shape: "rect" as const, w: 18, h: 18, seats: 0, icon: Armchair },
+      { key: "ceremony-chairs", label: "Ceremony Chairs", shape: "rect" as const, w: 120, h: 18, seats: 0, icon: Rows3 },
       { key: "lounge", label: "Lounge Set", shape: "rect" as const, w: 72, h: 36, seats: 0, icon: Sofa },
       { key: "bench", label: "Bench", shape: "rect" as const, w: 60, h: 18, seats: 0, icon: RectangleHorizontal },
     ],
@@ -72,6 +73,8 @@ const ASSET_CATEGORIES = [
       { key: "bar", label: "Bar", shape: "rect" as const, w: 96, h: 30, seats: 0, icon: Wine },
       { key: "dj-booth", label: "DJ Booth", shape: "rect" as const, w: 48, h: 30, seats: 0, icon: Music },
       { key: "buffet", label: "Buffet Line", shape: "rect" as const, w: 120, h: 30, seats: 0, icon: UtensilsCrossed },
+      { key: "photo-booth", label: "Photo Booth", shape: "rect" as const, w: 60, h: 48, seats: 0, icon: Camera },
+      { key: "lighting", label: "Lighting", shape: "round" as const, radius: 8, seats: 0, icon: Lightbulb },
     ],
   },
 ];
