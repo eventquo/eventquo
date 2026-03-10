@@ -1205,7 +1205,7 @@ const AdminClientDetail = () => {
                 <SelectValue placeholder="Client type" />
               </SelectTrigger>
               <SelectContent>
-                {CLIENT_TYPES.map((t) => (
+                {clientTypes.map((t) => (
                   <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>
                 ))}
               </SelectContent>
