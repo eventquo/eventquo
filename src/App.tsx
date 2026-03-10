@@ -21,6 +21,7 @@ import ClientProfile from "./pages/client/ClientProfile";
 import ClientAgreements from "./pages/client/ClientAgreements";
 import ClientForms from "./pages/client/ClientForms";
 import ClientMessages from "./pages/client/ClientMessages";
+import ClientTodos from "./pages/client/ClientTodos";
 import AdminLayout from "./components/admin/AdminLayout";
 import AdminClients from "./pages/admin/AdminClients";
 import AdminClientDetail from "./pages/admin/AdminClientDetail";
@@ -119,6 +120,7 @@ const App = () => (
               {/* Client portal */}
               <Route path="/portal" element={<ClientLayout />}>
                 <Route index element={<ClientEvents />} />
+                <Route path="todos" element={<ClientTodos />} />
                 <Route path="forms" element={<ClientForms />} />
                 <Route path="invoices" element={<ClientInvoices />} />
                 <Route path="agreements" element={<ClientAgreements />} />
