@@ -226,15 +226,21 @@ const EventTodosSection = ({ tripId, clientId, primaryContact, associatedContact
     );
   }
 
+  /* ── Priority dot ── */
+  const PriorityDot = ({ priority }: { priority: string }) => {
+    const dotColor = priority === "urgent" ? "bg-destructive" : priority === "high" ? "bg-orange-500" : priority === "medium" ? "bg-accent" : "bg-muted-foreground/40";
+    return <span className={cn("w-2 h-2 rounded-full shrink-0", dotColor)} title={priority} />;
+  };
+
   /* ── Assignee avatar pill ── */
   const AssigneeAvatar = ({ todo, size = "sm" }: { todo: EventTodo; size?: "sm" | "md" }) => {
     const info = getAssigneeInfo(todo);
     if (!info) return null;
-    const dim = size === "sm" ? "w-5 h-5 text-[9px]" : "w-6 h-6 text-[10px]";
+    const dim = size === "sm" ? "w-6 h-6 text-[10px]" : "w-7 h-7 text-[11px]";
     return (
       <span
         title={info.name}
-        className={cn(dim, "rounded-full inline-flex items-center justify-center text-white font-bold shrink-0 leading-none", info.colorClass)}
+        className={cn(dim, "rounded-full inline-flex items-center justify-center text-white font-semibold shrink-0 leading-none shadow-sm", info.colorClass)}
       >
         {info.initials}
       </span>
@@ -244,60 +250,80 @@ const EventTodosSection = ({ tripId, clientId, primaryContact, associatedContact
   /* ── Todo row (panel) ── */
   const renderTodoRow = (todo: EventTodo, isDone = false) => {
     const isOverdue = !isDone && todo.due_date && new Date(todo.due_date + "T23:59:59") < new Date();
+    const assigneeInfo = getAssigneeInfo(todo);
 
     return (
       <div
         key={todo.id}
         className={cn(
-          "flex items-start gap-3 rounded-lg px-3 py-2.5 group transition-colors",
-          isDone ? "bg-muted/50 opacity-60" : isOverdue ? "bg-destructive/5 border border-destructive/20" : "bg-muted"
+          "flex items-center gap-3 rounded-xl border px-4 py-3 group transition-all hover:shadow-sm",
+          isDone
+            ? "border-border/50 bg-muted/30"
+            : isOverdue
+              ? "border-destructive/30 bg-destructive/5"
+              : "border-border bg-card hover:border-primary/20"
         )}
       >
-        <button onClick={() => toggleComplete(todo)} className="mt-0.5 shrink-0" title={isDone ? "Reopen" : "Mark complete"}>
-          {isDone
-            ? <CheckCircle2 className="w-4 h-4 text-green-500" />
-            : <Circle className="w-4 h-4 text-muted-foreground hover:text-green-500 transition-colors" />
-          }
+        {/* Checkbox */}
+        <button onClick={() => toggleComplete(todo)} className="shrink-0" title={isDone ? "Reopen" : "Mark complete"}>
+          {isDone ? (
+            <CheckCircle2 className="w-5 h-5 text-green-500" />
+          ) : (
+            <div className="w-5 h-5 rounded-full border-2 border-muted-foreground/30 hover:border-green-500 hover:bg-green-500/10 transition-all" />
+          )}
         </button>
+
+        {/* Content */}
         <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2 flex-wrap">
-            <span className={cn("text-sm font-medium", isDone ? "text-muted-foreground line-through" : "text-foreground")}>{todo.title}</span>
-            {!isDone && (
-              <span className={cn("text-[10px] font-semibold tracking-widest uppercase", priorityColor(todo.priority))}>
-                {todo.priority}
-              </span>
-            )}
+          <div className="flex items-center gap-2">
+            <span className={cn("text-sm font-medium truncate", isDone ? "text-muted-foreground line-through" : "text-foreground")}>
+              {todo.title}
+            </span>
+            {!isDone && <PriorityDot priority={todo.priority} />}
             {isOverdue && (
-              <span className="text-[10px] font-semibold tracking-widest uppercase text-destructive flex items-center gap-0.5">
-                <AlertTriangle className="w-3 h-3" /> Overdue
+              <span className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-destructive bg-destructive/10 rounded-full px-1.5 py-0.5">
+                <AlertTriangle className="w-2.5 h-2.5" /> Late
               </span>
             )}
           </div>
-          {todo.description && !isDone && <p className="text-xs text-muted-foreground mt-0.5">{todo.description}</p>}
-          <div className="flex items-center gap-3 mt-1 flex-wrap">
-            <AssigneeAvatar todo={todo} size="md" />
-            {getAssigneeInfo(todo) && (
-              <span className="text-xs text-muted-foreground">{getAssigneeInfo(todo)!.name}</span>
-            )}
-            {isDone && todo.completed_at && (
-              <span className="text-xs text-muted-foreground">
-                Completed {format(new Date(todo.completed_at), "MMM d, yyyy")}
-              </span>
-            )}
-            {!isDone && todo.due_date && (
-              <span className={cn("text-xs", isOverdue ? "text-destructive" : "text-muted-foreground")}>
-                Due {format(new Date(todo.due_date + "T00:00:00"), "MMM d, yyyy")}
-              </span>
-            )}
-          </div>
+          {todo.description && !isDone && (
+            <p className="text-xs text-muted-foreground mt-0.5 truncate">{todo.description}</p>
+          )}
+          {(assigneeInfo || todo.due_date || (isDone && todo.completed_at)) && (
+            <div className="flex items-center gap-2 mt-1.5">
+              {assigneeInfo && !isDone && (
+                <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground bg-muted rounded-full pl-0.5 pr-2 py-0.5">
+                  <span className={cn("w-4 h-4 rounded-full inline-flex items-center justify-center text-[8px] text-white font-semibold", assigneeInfo.colorClass)}>
+                    {assigneeInfo.initials}
+                  </span>
+                  {assigneeInfo.name}
+                </span>
+              )}
+              {isDone && todo.completed_at && (
+                <span className="text-[11px] text-muted-foreground">
+                  Completed {format(new Date(todo.completed_at), "MMM d")}
+                </span>
+              )}
+              {!isDone && todo.due_date && (
+                <span className={cn("text-[11px]", isOverdue ? "text-destructive font-medium" : "text-muted-foreground")}>
+                  Due {format(new Date(todo.due_date + "T00:00:00"), "MMM d")}
+                </span>
+              )}
+            </div>
+          )}
         </div>
-        <button
-          onClick={() => deleteTodo(todo.id)}
-          className="shrink-0 opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-destructive transition-all"
-          title="Delete"
-        >
-          <Trash2 className="w-3.5 h-3.5" />
-        </button>
+
+        {/* Right side: avatar + delete */}
+        <div className="flex items-center gap-2 shrink-0">
+          {!isDone && <AssigneeAvatar todo={todo} />}
+          <button
+            onClick={() => deleteTodo(todo.id)}
+            className="opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-destructive transition-all p-1 rounded-md hover:bg-destructive/10"
+            title="Delete"
+          >
+            <Trash2 className="w-3.5 h-3.5" />
+          </button>
+        </div>
       </div>
     );
   };
