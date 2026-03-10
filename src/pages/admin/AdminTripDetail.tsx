@@ -852,6 +852,7 @@ const AdminTripDetail = () => {
         <EventTodosSection
           tripId={tripId!}
           clientId={trip.client_id}
+          primaryContact={clientInfo}
           associatedContacts={associatedContacts}
           eventVendors={tripVendorOptions}
           plannerName={plannerName}
