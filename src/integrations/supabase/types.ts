@@ -765,11 +765,54 @@ export type Database = {
         }
         Relationships: []
       }
+      event_todo_notes: {
+        Row: {
+          content: string
+          created_at: string
+          id: string
+          org_id: string
+          todo_id: string
+          user_id: string
+        }
+        Insert: {
+          content: string
+          created_at?: string
+          id?: string
+          org_id: string
+          todo_id: string
+          user_id: string
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          id?: string
+          org_id?: string
+          todo_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "event_todo_notes_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "event_todo_notes_todo_id_fkey"
+            columns: ["todo_id"]
+            isOneToOne: false
+            referencedRelation: "event_todos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       event_todos: {
         Row: {
           assigned_client_id: string | null
           assigned_type: string
           assigned_vendor_id: string | null
+          category: string
           completed_at: string | null
           created_at: string
           created_by: string
@@ -787,6 +830,7 @@ export type Database = {
           assigned_client_id?: string | null
           assigned_type?: string
           assigned_vendor_id?: string | null
+          category?: string
           completed_at?: string | null
           created_at?: string
           created_by: string
@@ -804,6 +848,7 @@ export type Database = {
           assigned_client_id?: string | null
           assigned_type?: string
           assigned_vendor_id?: string | null
+          category?: string
           completed_at?: string | null
           created_at?: string
           created_by?: string
