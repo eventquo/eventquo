@@ -360,10 +360,28 @@ const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMa
             </p>
             <div
               onClick={() => { isPickingFile.current = true; fileRef.current?.click(); }}
+              onDragOver={(e) => { e.preventDefault(); e.stopPropagation(); e.currentTarget.classList.add("border-accent", "bg-accent/5"); }}
+              onDragLeave={(e) => { e.preventDefault(); e.stopPropagation(); e.currentTarget.classList.remove("border-accent", "bg-accent/5"); }}
+              onDrop={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                e.currentTarget.classList.remove("border-accent", "bg-accent/5");
+                const file = e.dataTransfer.files?.[0];
+                if (file && (file.type === "text/csv" || file.name.endsWith(".csv"))) {
+                  const dt = new DataTransfer();
+                  dt.items.add(file);
+                  if (fileRef.current) {
+                    fileRef.current.files = dt.files;
+                    fileRef.current.dispatchEvent(new Event("change", { bubbles: true }));
+                  }
+                } else {
+                  toast.error("Please drop a CSV file");
+                }
+              }}
               className="border-2 border-dashed border-border rounded-sm p-8 flex flex-col items-center gap-3 cursor-pointer hover:border-accent/50 transition-colors"
             >
               <Upload className="w-8 h-8 text-muted-foreground" />
-              <p className="text-sm font-sans text-muted-foreground">Click to select a CSV file</p>
+              <p className="text-sm font-sans text-muted-foreground">Click or drag a CSV file here</p>
             </div>
             <input ref={fileRef} type="file" accept=".csv,text/csv" className="hidden" onChange={handleFile} />
           </div>

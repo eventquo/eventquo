@@ -786,6 +786,8 @@ const AdminClients = () => {
           { dbColumn: "last_name", label: "Last Name" },
           { dbColumn: "email", label: "Email" },
           { dbColumn: "phone", label: "Phone" },
+          { dbColumn: "company_name", label: "Company Name" },
+          { dbColumn: "location", label: "Location" },
           { dbColumn: "source", label: "Source" },
           { dbColumn: "notes", label: "Notes" },
         ]}
