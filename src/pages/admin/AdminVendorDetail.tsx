@@ -277,6 +277,17 @@ const AdminVendorDetail = () => {
                 }}
               />
             </div>
+            {(vendor as any).has_portal_access && (
+              <div className="pt-3 border-t border-border">
+                <Link
+                  to={`/vendor-portal?preview=true&vendorId=${vendorId}`}
+                  className="inline-flex items-center gap-2 text-sm text-primary hover:underline"
+                >
+                  <Eye className="w-3.5 h-3.5" />
+                  Preview Portal as this Vendor
+                </Link>
+              </div>
+            )}
           </div>
           )}
 
