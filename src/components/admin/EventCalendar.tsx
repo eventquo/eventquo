@@ -55,7 +55,7 @@ const EventCalendar = ({ events, eventTypes, blockedDates, selectedTypeFilter, s
   };
 
   const dateEventMap = useMemo(() => {
-    const map: Record<string, { event: EventData; color: string; typeName: string }[]> = {};
+    const map: Record<string, { event: EventData; color: string; typeName: string; isBooked: boolean }[]> = {};
     let filtered = selectedTypeFilter
       ? events.filter(e => e.event_type_id === selectedTypeFilter)
       : events;
