@@ -5,7 +5,7 @@ import { Separator } from "@/components/ui/separator";
 import {
   ArrowLeft, Save, Trash2, RotateCw, Loader2, Grid3X3,
   Circle, Square, RectangleHorizontal, Armchair, Music, UtensilsCrossed,
-  Wine, Theater, Sofa, ZoomIn, ZoomOut, Eye, EyeOff,
+  Wine, Theater, Sofa, ZoomIn, ZoomOut, Eye, EyeOff, Camera, Lightbulb, Rows3,
 } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
