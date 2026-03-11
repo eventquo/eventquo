@@ -202,7 +202,19 @@ const EmailInbox = () => {
                   </Badge>
                 )}
               </h2>
-              <div className="flex rounded-lg border border-border overflow-hidden">
+              <div className="flex items-center gap-2">
+                {hasConnectedInbox && (
+                  <Button
+                    variant="default"
+                    size="sm"
+                    className="h-7 text-xs gap-1"
+                    onClick={() => { setShowComposer(!showComposer); setSelectedEmail(null); }}
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    Compose
+                  </Button>
+                )}
+                <div className="flex rounded-lg border border-border overflow-hidden">
                 <button
                   onClick={() => { setDirectionFilter("inbound"); setSelectedEmail(null); }}
                   className={`px-3 py-1 text-xs font-medium flex items-center gap-1 transition-colors ${
