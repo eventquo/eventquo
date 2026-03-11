@@ -278,6 +278,54 @@ const EmailSyncSettings = () => {
           </CardContent>
         </Card>
       )}
+
+      {/* Email Tracking Setup */}
+      {!loading && activeAccounts.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base flex items-center gap-2">
+              <Eye className="h-4 w-4" />
+              Email Tracking
+            </CardTitle>
+            <CardDescription>
+              Track when recipients open your emails and click links. This requires a webhook to be registered with your email provider.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {webhookStatus === "checking" ? (
+              <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                Checking tracking status…
+              </div>
+            ) : webhookStatus === "active" ? (
+              <div className="flex items-center gap-2 text-sm">
+                <CheckCircle2 className="h-4 w-4 text-green-500" />
+                <span className="text-foreground font-medium">Tracking is active</span>
+                <span className="text-muted-foreground">— Open and click events are being recorded.</span>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                <p className="text-sm text-muted-foreground">
+                  Email tracking is not yet configured. Click below to enable open and click tracking for all emails sent through your connected inbox.
+                </p>
+                <Button
+                  onClick={registerWebhook}
+                  disabled={registeringWebhook}
+                  size="sm"
+                  className="gap-2"
+                >
+                  {registeringWebhook ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Eye className="h-3.5 w-3.5" />
+                  )}
+                  Enable Email Tracking
+                </Button>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 };
