@@ -246,6 +246,49 @@ const About = () => {
           </div>
         </section>
 
+        {/* Events Module Screenshot */}
+        <section className="py-20 md:py-28 bg-muted">
+          <div className="container mx-auto px-6 max-w-6xl">
+            <div className="grid lg:grid-cols-2 gap-12 items-center">
+              <motion.div
+                className="rounded-lg overflow-hidden shadow-2xl border border-border order-2 lg:order-1"
+                initial={{ opacity: 0, x: -30 }}
+                whileInView={{ opacity: 1, x: 0 }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.8 }}
+              >
+                <img
+                  src={screenshotEvents}
+                  alt="EventQuo events module with calendar view, event type filtering, and upcoming events list"
+                  className="w-full h-auto"
+                  loading="lazy"
+                />
+              </motion.div>
+              <motion.div
+                className="order-1 lg:order-2"
+                initial="hidden"
+                whileInView="visible"
+                viewport={{ once: true }}
+                custom={0}
+                variants={fadeUp}
+              >
+                <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3">
+                  Event Calendar
+                </p>
+                <h2 className="text-3xl md:text-4xl font-serif font-light text-foreground mb-6">
+                  See Your Schedule at a Glance
+                </h2>
+                <p className="text-muted-foreground font-sans leading-relaxed mb-4">
+                  View all your events on a color-coded calendar with multi-month visibility. Filter by event type, search instantly, and block off unavailable dates.
+                </p>
+                <p className="text-muted-foreground font-sans leading-relaxed">
+                  Upcoming and recent events are listed below the calendar with status badges, contacts, and locations — so you always know what's next.
+                </p>
+              </motion.div>
+            </div>
+          </div>
+        </section>
+
         {/* Client Portal Screenshot */}
         <section className="py-20 md:py-28 bg-muted">
           <div className="container mx-auto px-6 max-w-6xl">
