@@ -56,6 +56,7 @@ const AdminLayout = () => {
   const [profileEmail, setProfileEmail] = useState<string | null>(null);
   const [orgLogoUrl, setOrgLogoUrl] = useState<string | null>(null);
   const bugReportTrigger = useRef<(() => void) | null>(null);
+  const { hasConnectedInbox } = useConnectedInbox();
 
   const toggleCollapsed = () => {
     setCollapsed((prev) => {
