@@ -20,6 +20,7 @@ import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useEffect, useCallback } from "react";
+import { toast } from "sonner";
 
 interface TokenOption {
   token: string;
