@@ -23,9 +23,8 @@ Deno.serve(async (req) => {
     const NYLAS_CLIENT_ID = Deno.env.get("NYLAS_CLIENT_ID");
 
     if (!NYLAS_API_KEY || !NYLAS_CLIENT_ID) {
-      return new Response(redirectHtml("error", "Nylas not configured"), {
-        headers: { "Content-Type": "text/html" },
-      });
+      const appUrl = Deno.env.get("APP_URL") || "https://eventquo.lovable.app";
+      return Response.redirect(`${appUrl}/email-callback?status=error&message=${encodeURIComponent("Nylas not configured")}`, 302);
     }
 
     const CALLBACK_URL = `${Deno.env.get("SUPABASE_URL")}/functions/v1/email-oauth-callback`;
