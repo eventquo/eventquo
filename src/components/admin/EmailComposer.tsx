@@ -60,6 +60,7 @@ const EmailComposer = ({
       setTo(defaultTo);
       setCc("");
       setSubject("");
+      setPreviewText("");
       setBody("");
       onSent?.();
     } catch (err) {
