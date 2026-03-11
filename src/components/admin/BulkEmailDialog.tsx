@@ -138,6 +138,7 @@ const BulkEmailDialog = ({
               bcc: emails,
               subject,
               body,
+              preview_text: previewText || undefined,
             },
           });
           if (error) throw error;
