@@ -382,31 +382,56 @@ const AdminClientDetail = () => {
     const plainBody = htmlToPlain(composeBody);
 
     if (composeMode === "email" && client.email) {
-      const { copyAndOpenMailto } = await import("@/lib/clipboard-email");
-      await copyAndOpenMailto({ to: client.email, subject: composeSubject, htmlBody: composeBody });
-      toast.success("Formatted email copied — paste into your email body");
+      if (hasConnectedInbox) {
+        // Send via unified API through edge function
+        try {
+          const { error } = await supabase.functions.invoke("send-email", {
+            body: {
+              to: [client.email],
+              subject: composeSubject,
+              body: composeBody,
+              client_id: clientId,
+            },
+          });
+          if (error) throw error;
+          toast.success("Email sent via connected inbox");
+        } catch (err) {
+          console.error("Send email error:", err);
+          toast.error("Failed to send email via connected inbox");
+          setComposeSending(false);
+          return;
+        }
+      } else {
+        // Fallback: open default email client
+        const { copyAndOpenMailto } = await import("@/lib/clipboard-email");
+        await copyAndOpenMailto({ to: client.email, subject: composeSubject, htmlBody: composeBody });
+        toast.success("Formatted email copied — paste into your email body");
+      }
     } else if (composeMode === "sms" && client.phone) {
       const smsBody = plainBody ? `?body=${encodeURIComponent(plainBody)}` : "";
       window.open(`sms:${client.phone}${smsBody}`, "_blank");
     }
 
-    // Log as note (preserve HTML)
-    const noteContent = composeMode === "email"
-      ? `${composeSubject ? `Subject: ${composeSubject}\n\n` : ""}${composeBody}`
-      : composeBody;
+    // Log as note only for non-connected flows (connected inbox stores in emails table automatically)
+    if (!hasConnectedInbox || composeMode !== "email") {
+      const noteContent = composeMode === "email"
+        ? `${composeSubject ? `Subject: ${composeSubject}\n\n` : ""}${composeBody}`
+        : composeBody;
 
-    if (noteContent.trim() || fileUrl) {
-      await supabase.from("client_comments").insert({
-        client_id: clientId,
-        user_id: user.id,
-        content: noteContent.trim() || (fileName ? `Attached: ${fileName}` : ""),
-        comm_type: (composeMode === "email" ? "email" : "text") as any,
-        subject: composeMode === "email" ? (composeSubject.trim() || null) : null,
-        file_name: fileName,
-        file_url: fileUrl,
-      } as any);
-      fetchData();
+      if (noteContent.trim() || fileUrl) {
+        await supabase.from("client_comments").insert({
+          client_id: clientId,
+          user_id: user.id,
+          content: noteContent.trim() || (fileName ? `Attached: ${fileName}` : ""),
+          comm_type: (composeMode === "email" ? "email" : "text") as any,
+          subject: composeMode === "email" ? (composeSubject.trim() || null) : null,
+          file_name: fileName,
+          file_url: fileUrl,
+        } as any);
+      }
     }
+
+    fetchData();
 
     // Apply tag if selected
     if (composeTagId && clientId) {
@@ -415,7 +440,8 @@ const AdminClientDetail = () => {
 
     setComposeSending(false);
     setComposeMode(null);
-    toast.success(`${composeMode === "email" ? "Email" : "SMS"} opened & logged as note${composeTagId ? " + tag applied" : ""}`);
+    const action = hasConnectedInbox && composeMode === "email" ? "sent" : "opened & logged as note";
+    toast.success(`${composeMode === "email" ? "Email" : "SMS"} ${action}${composeTagId ? " + tag applied" : ""}`);
   };
 
   const applyTemplate = (tpl: MsgTemplate) => {
