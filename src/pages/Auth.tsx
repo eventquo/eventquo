@@ -112,7 +112,7 @@ const Auth = () => {
         <meta name="robots" content="noindex" />
       </Helmet>
       <Navbar />
-      <main className="pt-28 pb-24 min-h-screen bg-cream">
+      <main className="pt-28 pb-24 min-h-screen bg-cream light">
         <div className="container mx-auto px-6 max-w-md">
           <motion.div
             className="bg-background border border-border rounded-sm p-8 shadow-sm"
