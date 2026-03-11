@@ -14,6 +14,7 @@ interface Email {
   body: string | null;
   sender: string;
   recipient: string;
+  cc: string | null;
   direction: string;
   opens_count: number;
   clicks_count: number;
@@ -147,12 +148,14 @@ const EmailThreadView = ({ clientId, tripId, contactEmail }: EmailThreadViewProp
 };
 
 const EmailRow = ({ email }: { email: Email }) => {
+  const [expanded, setExpanded] = useState(false);
   const isOutbound = email.direction === "outbound";
   const timestamp = email.sent_at || email.received_at || email.created_at;
 
   return (
     <div
-      className={`rounded-lg border border-border p-3 text-sm transition-colors hover:bg-accent/30 ${
+      onClick={() => setExpanded(!expanded)}
+      className={`rounded-lg border border-border p-3 text-sm transition-colors hover:bg-accent/30 cursor-pointer ${
         isOutbound ? "ml-4 border-l-primary/30 border-l-2" : "mr-4"
       }`}
     >
@@ -169,9 +172,11 @@ const EmailRow = ({ email }: { email: Email }) => {
             </span>
           </div>
           <p className="font-medium text-foreground truncate">{email.subject || "(no subject)"}</p>
-          <p className="text-xs text-muted-foreground mt-0.5 line-clamp-2">
-            {stripHtml(email.body || "")}
-          </p>
+          {!expanded && (
+            <p className="text-xs text-muted-foreground mt-0.5 line-clamp-2">
+              {stripHtml(email.body || "")}
+            </p>
+          )}
         </div>
 
         <div className="flex flex-col items-end gap-1 shrink-0">
@@ -243,6 +248,18 @@ const EmailRow = ({ email }: { email: Email }) => {
           )}
         </div>
       </div>
+
+      {expanded && (
+        <div className="mt-3 pt-3 border-t border-border">
+          {email.cc && (
+            <p className="text-xs text-muted-foreground mb-2">CC: {email.cc}</p>
+          )}
+          <div
+            className="text-sm text-foreground prose prose-sm max-w-none dark:prose-invert"
+            dangerouslySetInnerHTML={{ __html: email.body || "<em>No content</em>" }}
+          />
+        </div>
+      )}
     </div>
   );
 };
