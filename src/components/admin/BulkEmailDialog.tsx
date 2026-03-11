@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { Mail, Send, Loader2, FileText, Save, Braces, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Progress } from "@/components/ui/progress";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import RichTextEditor from "@/components/admin/RichTextEditor";
@@ -50,6 +51,8 @@ const BulkEmailDialog = ({
   const [previewText, setPreviewText] = useState("");
   const [body, setBody] = useState("");
   const [sending, setSending] = useState(false);
+  const [sendProgress, setSendProgress] = useState(0);
+  const [sendTotal, setSendTotal] = useState(0);
   const [templates, setTemplates] = useState<MsgTemplate[]>([]);
   const [showTemplates, setShowTemplates] = useState(false);
   const [saveTemplateName, setSaveTemplateName] = useState("");
@@ -99,6 +102,8 @@ const BulkEmailDialog = ({
           // Send individual personalized emails per contact
           let successCount = 0;
           let failCount = 0;
+          setSendProgress(0);
+          setSendTotal(selectedIds.length);
           for (let i = 0; i < selectedIds.length; i++) {
             const clientId = selectedIds[i];
             const email = selectedEmails[i];
@@ -118,6 +123,7 @@ const BulkEmailDialog = ({
             } catch {
               failCount++;
             }
+            setSendProgress(i + 1);
           }
 
           if (applyTagId && selectedIds.length > 0) {
@@ -381,19 +387,29 @@ const BulkEmailDialog = ({
                 )}
               </p>
             </div>
-            <div className="flex gap-3 justify-end">
-              <Button variant="outline" onClick={() => onOpenChange(false)}>
-                Cancel
-              </Button>
-              <Button
-                onClick={handleSend}
-                disabled={sending || !body.trim() || emails.length === 0}
-                className="gap-2"
-              >
-                {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
-                {hasConnectedInbox ? "Send Email" : "Send & Log"}
-              </Button>
-            </div>
+            {sending && sendTotal > 0 ? (
+              <div className="w-full space-y-2">
+                <div className="flex items-center justify-between text-xs text-muted-foreground">
+                  <span>Sending personalized emails…</span>
+                  <span className="font-medium text-foreground">{sendProgress} / {sendTotal}</span>
+                </div>
+                <Progress value={(sendProgress / sendTotal) * 100} className="h-2" />
+              </div>
+            ) : (
+              <div className="flex gap-3 justify-end">
+                <Button variant="outline" onClick={() => onOpenChange(false)}>
+                  Cancel
+                </Button>
+                <Button
+                  onClick={handleSend}
+                  disabled={sending || !body.trim() || emails.length === 0}
+                  className="gap-2"
+                >
+                  {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+                  {hasConnectedInbox ? "Send Email" : "Send & Log"}
+                </Button>
+              </div>
+            )}
           </div>
         </div>
       </ResponsiveDialogContent>
