@@ -57,6 +57,7 @@ const EmailActivityLog = () => {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<ActivityType>("all");
+  const [dateRange, setDateRange] = useState<DateRange>("all");
 
   const fetchData = useCallback(async () => {
     if (!user) return;
