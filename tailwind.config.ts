@@ -70,6 +70,7 @@ export default {
         "icon-rose": "hsl(var(--icon-rose))",
         "icon-mint": "hsl(var(--icon-mint))",
         "icon-blush": "hsl(var(--icon-blush))",
+        "icon-bpurple": "hsl(var(--icon-bpurple))",
         sidebar: {
           DEFAULT: "hsl(var(--sidebar-background))",
           foreground: "hsl(var(--sidebar-foreground))",
