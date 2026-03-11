@@ -3,7 +3,7 @@ import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import UpgradeGate from "@/components/admin/UpgradeGate";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { Send, Loader2, MessageSquareText, Trash2, ArrowLeft, LifeBuoy, Settings } from "lucide-react";
+import { Send, Loader2, MessageSquareText, Trash2, ArrowLeft, LifeBuoy, Settings, Inbox } from "lucide-react";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import SupportChat from "@/components/admin/SupportChat";
@@ -11,6 +11,7 @@ import WidgetConfigurator from "@/components/admin/WidgetConfigurator";
 import { useTypingIndicator } from "@/hooks/useTypingIndicator";
 import TypingIndicator from "@/components/chat/TypingIndicator";
 import ReadReceipt from "@/components/chat/ReadReceipt";
+import EmailInbox from "@/components/admin/EmailInbox";
 
 interface Client {
   id: string;
@@ -365,6 +366,9 @@ const AdminMessages = () => {
               </span>
             )}
           </TabsTrigger>
+          <TabsTrigger value="email" className="flex items-center gap-2 text-sm">
+            <Inbox className="w-4 h-4" /> Email
+          </TabsTrigger>
           <TabsTrigger value="support" className="flex items-center gap-2 text-sm">
             <LifeBuoy className="w-4 h-4" /> Support
             {unreadSupport > 0 && (
@@ -379,6 +383,9 @@ const AdminMessages = () => {
         </TabsList>
         <TabsContent value="clients" className="flex-1 mt-0 min-h-0">
           <ClientChat />
+        </TabsContent>
+        <TabsContent value="email" className="flex-1 mt-0 min-h-0">
+          <EmailInbox />
         </TabsContent>
         <TabsContent value="support" className="flex-1 mt-0 min-h-0">
           <SupportChat />

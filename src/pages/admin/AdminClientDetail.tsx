@@ -7,9 +7,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ResponsiveDialog as Dialog, ResponsiveDialogContent as DialogContent, ResponsiveDialogHeader as DialogHeader, ResponsiveDialogTitle as DialogTitle } from "@/components/ui/responsive-dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent as AlertContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle as AlertTitle } from "@/components/ui/alert-dialog";
-import { Plus, ArrowLeft, MapPin, Calendar, Pencil, Loader2, Send, Phone, Mail, MessageSquare, FileText, Trash2, CreditCard, Eye, ShieldCheck, Search, Paperclip, X, Braces, Save, User, Users, Zap, XCircle } from "lucide-react";
+import { Plus, ArrowLeft, MapPin, Calendar, Pencil, Loader2, Send, Phone, Mail, MessageSquare, FileText, Trash2, CreditCard, Eye, ShieldCheck, Search, Paperclip, X, Braces, Save, User, Users, Zap, XCircle, MousePointerClick } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
 import { formatPhone } from "@/lib/utils";
@@ -102,6 +103,27 @@ const AdminClientDetail = () => {
   const [postingNote, setPostingNote] = useState(false);
   const [noteSearch, setNoteSearch] = useState("");
 
+  // Connected inbox state
+  const [hasConnectedInbox, setHasConnectedInbox] = useState(false);
+
+  // Synced emails for this client (merged into notes timeline)
+  interface SyncedEmail {
+    id: string;
+    subject: string | null;
+    body: string | null;
+    sender: string;
+    recipient: string;
+    direction: string;
+    opens_count: number;
+    clicks_count: number;
+    last_opened_at: string | null;
+    last_clicked_at: string | null;
+    sent_at: string | null;
+    received_at: string | null;
+    created_at: string;
+  }
+  const [syncedEmails, setSyncedEmails] = useState<SyncedEmail[]>([]);
+
   // Compose dialog state
   const [composeMode, setComposeMode] = useState<"email" | "sms" | null>(null);
   const [composeSubject, setComposeSubject] = useState("");
@@ -186,6 +208,22 @@ const AdminClientDetail = () => {
         flow_name: e.flows?.name || "Unknown Flow",
       }))
     );
+
+    // Check for connected email accounts
+    const { data: emailAccounts } = await supabase
+      .from("connected_email_accounts")
+      .select("id")
+      .eq("is_active", true)
+      .limit(1);
+    setHasConnectedInbox(!!(emailAccounts && emailAccounts.length > 0));
+
+    // Fetch synced emails for this client
+    const { data: emailsData } = await supabase
+      .from("emails")
+      .select("id, subject, body, sender, recipient, direction, opens_count, clicks_count, last_opened_at, last_clicked_at, sent_at, received_at, created_at")
+      .eq("client_id", clientId)
+      .order("created_at", { ascending: false });
+    setSyncedEmails((emailsData as SyncedEmail[]) || []);
   };
 
   const fetchCardInfo = async (cId: string) => {
@@ -344,31 +382,56 @@ const AdminClientDetail = () => {
     const plainBody = htmlToPlain(composeBody);
 
     if (composeMode === "email" && client.email) {
-      const { copyAndOpenMailto } = await import("@/lib/clipboard-email");
-      await copyAndOpenMailto({ to: client.email, subject: composeSubject, htmlBody: composeBody });
-      toast.success("Formatted email copied — paste into your email body");
+      if (hasConnectedInbox) {
+        // Send via unified API through edge function
+        try {
+          const { error } = await supabase.functions.invoke("send-email", {
+            body: {
+              to: [client.email],
+              subject: composeSubject,
+              body: composeBody,
+              client_id: clientId,
+            },
+          });
+          if (error) throw error;
+          toast.success("Email sent via connected inbox");
+        } catch (err) {
+          console.error("Send email error:", err);
+          toast.error("Failed to send email via connected inbox");
+          setComposeSending(false);
+          return;
+        }
+      } else {
+        // Fallback: open default email client
+        const { copyAndOpenMailto } = await import("@/lib/clipboard-email");
+        await copyAndOpenMailto({ to: client.email, subject: composeSubject, htmlBody: composeBody });
+        toast.success("Formatted email copied — paste into your email body");
+      }
     } else if (composeMode === "sms" && client.phone) {
       const smsBody = plainBody ? `?body=${encodeURIComponent(plainBody)}` : "";
       window.open(`sms:${client.phone}${smsBody}`, "_blank");
     }
 
-    // Log as note (preserve HTML)
-    const noteContent = composeMode === "email"
-      ? `${composeSubject ? `Subject: ${composeSubject}\n\n` : ""}${composeBody}`
-      : composeBody;
+    // Log as note only for non-connected flows (connected inbox stores in emails table automatically)
+    if (!hasConnectedInbox || composeMode !== "email") {
+      const noteContent = composeMode === "email"
+        ? `${composeSubject ? `Subject: ${composeSubject}\n\n` : ""}${composeBody}`
+        : composeBody;
 
-    if (noteContent.trim() || fileUrl) {
-      await supabase.from("client_comments").insert({
-        client_id: clientId,
-        user_id: user.id,
-        content: noteContent.trim() || (fileName ? `Attached: ${fileName}` : ""),
-        comm_type: (composeMode === "email" ? "email" : "text") as any,
-        subject: composeMode === "email" ? (composeSubject.trim() || null) : null,
-        file_name: fileName,
-        file_url: fileUrl,
-      } as any);
-      fetchData();
+      if (noteContent.trim() || fileUrl) {
+        await supabase.from("client_comments").insert({
+          client_id: clientId,
+          user_id: user.id,
+          content: noteContent.trim() || (fileName ? `Attached: ${fileName}` : ""),
+          comm_type: (composeMode === "email" ? "email" : "text") as any,
+          subject: composeMode === "email" ? (composeSubject.trim() || null) : null,
+          file_name: fileName,
+          file_url: fileUrl,
+        } as any);
+      }
     }
+
+    fetchData();
 
     // Apply tag if selected
     if (composeTagId && clientId) {
@@ -377,7 +440,8 @@ const AdminClientDetail = () => {
 
     setComposeSending(false);
     setComposeMode(null);
-    toast.success(`${composeMode === "email" ? "Email" : "SMS"} opened & logged as note${composeTagId ? " + tag applied" : ""}`);
+    const action = hasConnectedInbox && composeMode === "email" ? "sent" : "opened & logged as note";
+    toast.success(`${composeMode === "email" ? "Email" : "SMS"} ${action}${composeTagId ? " + tag applied" : ""}`);
   };
 
   const applyTemplate = (tpl: MsgTemplate) => {
@@ -624,44 +688,140 @@ const AdminClientDetail = () => {
 
             {(() => {
               const q = noteSearch.toLowerCase().trim();
-              const filtered = q ? notes.filter(n =>
-                n.content.toLowerCase().includes(q) ||
-                (n.subject && n.subject.toLowerCase().includes(q)) ||
-                n.comm_type.toLowerCase().includes(q)
-              ) : notes;
 
-              if (filtered.length === 0 && !showAddNote) {
+              // Build unified timeline: notes + synced emails
+              type TimelineItem =
+                | { type: "note"; data: ClientNote; timestamp: string }
+                | { type: "email"; data: SyncedEmail; timestamp: string };
+
+              const noteItems: TimelineItem[] = notes
+                .filter(n => !q || n.content.toLowerCase().includes(q) || (n.subject && n.subject.toLowerCase().includes(q)) || n.comm_type.toLowerCase().includes(q))
+                .map(n => ({ type: "note" as const, data: n, timestamp: n.created_at }));
+
+              const emailItems: TimelineItem[] = syncedEmails
+                .filter(e => !q || (e.subject && e.subject.toLowerCase().includes(q)) || (e.body && e.body.toLowerCase().includes(q)) || e.sender.toLowerCase().includes(q) || e.recipient.toLowerCase().includes(q))
+                .map(e => ({ type: "email" as const, data: e, timestamp: e.sent_at || e.received_at || e.created_at }));
+
+              const timeline = [...noteItems, ...emailItems].sort(
+                (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
+              );
+
+              if (timeline.length === 0 && !showAddNote) {
                 return <p className="text-muted-foreground text-sm text-center py-6">{q ? "No notes match your search." : "No notes yet."}</p>;
               }
+
+              const stripHtml = (html: string) => html.replace(/<[^>]*>/g, "").replace(/&nbsp;/g, " ").trim();
+
               return (
                 <div className="space-y-2">
-                  {filtered.map((n) => {
-                    const typeInfo = COMM_TYPES.find(t => t.value === n.comm_type) || COMM_TYPES[3];
-                    const Icon = typeInfo.icon;
+                  {timeline.map((item) => {
+                    if (item.type === "note") {
+                      const n = item.data;
+                      const typeInfo = COMM_TYPES.find(t => t.value === n.comm_type) || COMM_TYPES[3];
+                      const Icon = typeInfo.icon;
+                      return (
+                        <div key={`note-${n.id}`} className="rounded-lg bg-muted/50 px-4 py-3 group hover:bg-muted transition-colors">
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="flex items-start gap-3 min-w-0">
+                              <Icon className="w-4 h-4 text-muted-foreground mt-0.5 shrink-0" />
+                              <div className="min-w-0">
+                                <div className="flex items-center gap-2 flex-wrap">
+                                  <span className="text-xs font-semibold tracking-wide uppercase text-muted-foreground">{typeInfo.label}</span>
+                                  {n.subject && <span className="text-sm font-medium text-foreground">— {n.subject}</span>}
+                                </div>
+                                <p className="text-sm text-foreground mt-1 whitespace-pre-wrap">{n.content}</p>
+                                {n.file_name && n.file_url && (
+                                  <a href={n.file_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 mt-1.5 text-xs text-primary hover:text-primary/80 transition-colors">
+                                    <Paperclip className="w-3 h-3" /> {n.file_name}
+                                  </a>
+                                )}
+                                <p className="text-xs text-muted-foreground mt-1">
+                                  {new Date(n.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" })}
+                                </p>
+                              </div>
+                            </div>
+                            <button onClick={() => deleteNote(n.id)} className="opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-destructive transition-all">
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    }
+
+                    // Synced email item
+                    const e = item.data;
+                    const isOutbound = e.direction === "outbound";
                     return (
-                      <div key={n.id} className="rounded-lg bg-muted/50 px-4 py-3 group hover:bg-muted transition-colors">
+                      <div key={`email-${e.id}`} className={`rounded-lg bg-muted/50 px-4 py-3 group hover:bg-muted transition-colors ${isOutbound ? "border-l-2 border-l-primary/40" : ""}`}>
                         <div className="flex items-start justify-between gap-2">
                           <div className="flex items-start gap-3 min-w-0">
-                            <Icon className="w-4 h-4 text-muted-foreground mt-0.5 shrink-0" />
+                            {isOutbound ? (
+                              <Send className="w-4 h-4 text-primary mt-0.5 shrink-0" />
+                            ) : (
+                              <Mail className="w-4 h-4 text-muted-foreground mt-0.5 shrink-0" />
+                            )}
                             <div className="min-w-0">
                               <div className="flex items-center gap-2 flex-wrap">
-                                <span className="text-xs font-semibold tracking-wide uppercase text-muted-foreground">{typeInfo.label}</span>
-                                {n.subject && <span className="text-sm font-medium text-foreground">— {n.subject}</span>}
+                                <span className="text-xs font-semibold tracking-wide uppercase text-muted-foreground">
+                                  {isOutbound ? "Sent Email" : "Received Email"}
+                                </span>
+                                {e.subject && <span className="text-sm font-medium text-foreground">— {e.subject}</span>}
                               </div>
-                              <p className="text-sm text-foreground mt-1 whitespace-pre-wrap">{n.content}</p>
-                              {n.file_name && n.file_url && (
-                                <a href={n.file_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 mt-1.5 text-xs text-primary hover:text-primary/80 transition-colors">
-                                  <Paperclip className="w-3 h-3" /> {n.file_name}
-                                </a>
-                              )}
+                              <p className="text-xs text-muted-foreground mt-0.5">
+                                {isOutbound ? `To: ${e.recipient}` : `From: ${e.sender}`}
+                              </p>
+                              <p className="text-sm text-foreground mt-1 line-clamp-3 whitespace-pre-wrap">
+                                {stripHtml(e.body || "")}
+                              </p>
                               <p className="text-xs text-muted-foreground mt-1">
-                                {new Date(n.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" })}
+                                {new Date(item.timestamp).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" })}
                               </p>
                             </div>
                           </div>
-                          <button onClick={() => deleteNote(n.id)} className="opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-destructive transition-all">
-                            <Trash2 className="w-4 h-4" />
-                          </button>
+
+                          {/* Tracking indicators for outbound emails */}
+                          {isOutbound && (
+                            <TooltipProvider>
+                              <div className="flex items-center gap-2 shrink-0">
+                                {e.opens_count > 0 ? (
+                                  <Tooltip>
+                                    <TooltipTrigger>
+                                      <div className="flex items-center gap-0.5 text-emerald-600">
+                                        <Eye className="w-3.5 h-3.5" />
+                                        <span className="text-[10px] font-semibold">{e.opens_count}</span>
+                                      </div>
+                                    </TooltipTrigger>
+                                    <TooltipContent side="left" className="text-xs">
+                                      Opened {e.opens_count} time{e.opens_count !== 1 ? "s" : ""}
+                                      {e.last_opened_at && <span className="block text-muted-foreground">Last: {new Date(e.last_opened_at).toLocaleString()}</span>}
+                                    </TooltipContent>
+                                  </Tooltip>
+                                ) : (
+                                  <Tooltip>
+                                    <TooltipTrigger>
+                                      <Eye className="w-3.5 h-3.5 text-muted-foreground/40" />
+                                    </TooltipTrigger>
+                                    <TooltipContent side="left" className="text-xs">Not opened yet</TooltipContent>
+                                  </Tooltip>
+                                )}
+
+                                {e.clicks_count > 0 && (
+                                  <Tooltip>
+                                    <TooltipTrigger>
+                                      <div className="flex items-center gap-0.5 text-blue-600">
+                                        <MousePointerClick className="w-3.5 h-3.5" />
+                                        <span className="text-[10px] font-semibold">{e.clicks_count}</span>
+                                      </div>
+                                    </TooltipTrigger>
+                                    <TooltipContent side="left" className="text-xs">
+                                      {e.clicks_count} link click{e.clicks_count !== 1 ? "s" : ""}
+                                      {e.last_clicked_at && <span className="block text-muted-foreground">Last: {new Date(e.last_clicked_at).toLocaleString()}</span>}
+                                    </TooltipContent>
+                                  </Tooltip>
+                                )}
+                              </div>
+                            </TooltipProvider>
+                          )}
                         </div>
                       </div>
                     );
@@ -1147,13 +1307,31 @@ const AdminClientDetail = () => {
 
               {/* Footer */}
               <div className="shrink-0 space-y-3 pt-2 border-t border-border">
-                <div className="flex items-start gap-2.5 rounded-lg border border-border bg-muted/60 px-3 py-2.5">
-                  <Mail className="w-4 h-4 text-primary shrink-0 mt-0.5" />
-                  <div className="text-xs text-muted-foreground leading-relaxed">
-                    <span className="font-medium text-foreground">Heads up:</span> This will open your default {composeMode === "email" ? "email client" : "messaging app"} with the message pre-filled. A copy will also be saved as a note on this contact's timeline.
-                    {composeFile && composeMode === "email" && " You'll need to manually attach the file in your email client."}
+                {composeMode === "email" && (
+                  <div className="flex items-start gap-2.5 rounded-lg border border-border bg-muted/60 px-3 py-2.5">
+                    <Mail className="w-4 h-4 text-primary shrink-0 mt-0.5" />
+                    <div className="text-xs text-muted-foreground leading-relaxed">
+                      {hasConnectedInbox ? (
+                        <>
+                          <span className="font-medium text-foreground">Connected inbox:</span> This email will be sent directly via your linked account with open & click tracking. It will appear in this contact's timeline.
+                        </>
+                      ) : (
+                        <>
+                          <span className="font-medium text-foreground">Heads up:</span> This will open your default email client with the message pre-filled. A copy will also be saved as a note on this contact's timeline.
+                          {composeFile && " You'll need to manually attach the file in your email client."}
+                        </>
+                      )}
+                    </div>
                   </div>
-                </div>
+                )}
+                {composeMode === "sms" && (
+                  <div className="flex items-start gap-2.5 rounded-lg border border-border bg-muted/60 px-3 py-2.5">
+                    <MessageSquare className="w-4 h-4 text-primary shrink-0 mt-0.5" />
+                    <div className="text-xs text-muted-foreground leading-relaxed">
+                      <span className="font-medium text-foreground">Heads up:</span> This will open your default messaging app with the message pre-filled. A copy will also be saved as a note.
+                    </div>
+                  </div>
+                )}
                 <div className="flex gap-3 justify-end">
                   <Button variant="outline" size="sm" onClick={() => setComposeMode(null)}>Cancel</Button>
                   <Button
@@ -1163,7 +1341,7 @@ const AdminClientDetail = () => {
                     className="gap-1.5"
                   >
                     {composeSending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
-                    Open in {composeMode === "email" ? "Email" : "Messages"} & Log Note
+                    {hasConnectedInbox && composeMode === "email" ? "Send Email" : `Open in ${composeMode === "email" ? "Email" : "Messages"} & Log Note`}
                   </Button>
                 </div>
               </div>
