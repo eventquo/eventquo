@@ -319,7 +319,15 @@ const BulkEmailDialog = ({
             <div className="flex items-start gap-2.5 rounded-lg bg-muted/40 px-3.5 py-3">
               <Mail className="w-4 h-4 text-primary shrink-0 mt-0.5" />
               <p className="text-xs text-muted-foreground leading-relaxed">
-                <span className="font-medium text-foreground">Batch mode:</span> All {emails.length} recipients in BCC. Tokens like {`{{first_name}}`} won't personalize. Use single-contact email for personalization.
+                {hasConnectedInbox ? (
+                  <>
+                    <span className="font-medium text-foreground">Connected inbox:</span> This email will be sent directly via your linked account to {emails.length} recipients in BCC with open &amp; click tracking.
+                  </>
+                ) : (
+                  <>
+                    <span className="font-medium text-foreground">Batch mode:</span> All {emails.length} recipients in BCC. Tokens like {`{{first_name}}`} won't personalize. Use single-contact email for personalization.
+                  </>
+                )}
               </p>
             </div>
             <div className="flex gap-3 justify-end">
@@ -332,7 +340,7 @@ const BulkEmailDialog = ({
                 className="gap-2"
               >
                 {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
-                Send & Log
+                {hasConnectedInbox ? "Send Email" : "Send & Log"}
               </Button>
             </div>
           </div>
