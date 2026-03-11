@@ -525,7 +525,7 @@ async function executeCreateEmailTodo(
   // Get contact info for tokens
   const { data: client } = await supabase
     .from("clients")
-    .select("email, first_name, last_name")
+    .select("email, first_name, last_name, phone, company_name")
     .eq("id", enrollment.entity_id)
     .single();
 
@@ -542,18 +542,93 @@ async function executeCreateEmailTodo(
     .single();
   const createdBy = orgData?.owner_id || flow.org_id;
 
+  // Check if org owner has a connected email account — if so, auto-send
+  let autoSent = false;
+  if (createdBy) {
+    const { data: connectedAccount } = await supabase
+      .from("connected_email_accounts")
+      .select("id, email_address, refresh_token, account_id")
+      .eq("user_id", createdBy)
+      .eq("is_active", true)
+      .limit(1);
+
+    if (connectedAccount && connectedAccount.length > 0) {
+      const emailAccount = connectedAccount[0];
+      const grantId = emailAccount.refresh_token || emailAccount.account_id;
+      const NYLAS_API_KEY = Deno.env.get("NYLAS_API_KEY");
+
+      if (NYLAS_API_KEY && grantId) {
+        try {
+          // Send via Nylas
+          const sendRes = await fetch(`https://api.us.nylas.com/v3/grants/${grantId}/messages/send`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${NYLAS_API_KEY}`,
+              Accept: "application/json",
+            },
+            body: JSON.stringify({
+              subject,
+              body,
+              to: [{ email: client.email.trim() }],
+              tracking_options: { opens: true, links: true, thread_replies: true },
+            }),
+          });
+
+          const sendData = await sendRes.json();
+
+          if (sendRes.ok) {
+            autoSent = true;
+
+            // Store sent email in emails table
+            await supabase.from("emails").insert({
+              user_id: createdBy,
+              account_id: emailAccount.id,
+              external_message_id: sendData.data?.id || sendData.id || null,
+              thread_id: sendData.data?.thread_id || null,
+              subject,
+              body,
+              sender: emailAccount.email_address || "",
+              recipient: client.email,
+              direction: "outbound",
+              client_id: enrollment.entity_id,
+              sent_at: new Date().toISOString(),
+            });
+
+            // Log as note on the contact
+            await supabase.from("client_comments").insert({
+              client_id: enrollment.entity_id,
+              user_id: createdBy,
+              content: `${subject ? `Subject: ${subject}\n\n` : ""}${body}`.trim(),
+              comm_type: "email",
+              subject: subject || null,
+            });
+          } else {
+            console.error("Flow auto-send failed:", sendData);
+          }
+        } catch (e: any) {
+          console.error("Flow auto-send error:", e.message);
+        }
+      }
+    }
+  }
+
+  // Create todo — if auto-sent, mark as completed; otherwise leave open for manual send
   const { data: todo, error } = await supabase
     .from("todos")
     .insert({
       title: `Email: ${subject}`,
-      description: `Send email to ${client.first_name} ${client.last_name}`,
+      description: autoSent
+        ? `✅ Auto-sent to ${client.first_name || ""} ${client.last_name || ""} via connected inbox`
+        : `Send email to ${client.first_name || ""} ${client.last_name || ""}`,
       org_id: flow.org_id,
       created_by: createdBy,
       client_id: enrollment.entity_id,
       source: "flow",
       flow_step_id: step.id,
       priority: "medium",
-      status: "open",
+      status: autoSent ? "done" : "open",
+      completed_at: autoSent ? new Date().toISOString() : null,
       action_type: "email",
       action_subject: subject,
       action_body: body,
