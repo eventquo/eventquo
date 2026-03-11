@@ -41,6 +41,7 @@ const EmailInbox = () => {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [selectedEmail, setSelectedEmail] = useState<Email | null>(null);
+  const [directionFilter, setDirectionFilter] = useState<"inbound" | "outbound">("inbound");
 
   const fetchEmails = useCallback(async () => {
     if (!user) return;
