@@ -41,6 +41,7 @@ const EmailInbox = () => {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [selectedEmail, setSelectedEmail] = useState<Email | null>(null);
+  const [directionFilter, setDirectionFilter] = useState<"inbound" | "outbound">("inbound");
 
   const fetchEmails = useCallback(async () => {
     if (!user) return;
@@ -84,14 +85,15 @@ const EmailInbox = () => {
   const stripHtml = (html: string) => html.replace(/<[^>]*>/g, "").replace(/&nbsp;/g, " ").trim();
 
   const q = search.toLowerCase().trim();
-  const filtered = q
-    ? emails.filter(e =>
-        (e.subject && e.subject.toLowerCase().includes(q)) ||
-        (e.body && stripHtml(e.body).toLowerCase().includes(q)) ||
-        e.sender.toLowerCase().includes(q) ||
-        e.recipient.toLowerCase().includes(q)
-      )
-    : emails;
+  const filtered = emails
+    .filter(e => e.direction === directionFilter)
+    .filter(e =>
+      !q ||
+      (e.subject && e.subject.toLowerCase().includes(q)) ||
+      (e.body && stripHtml(e.body).toLowerCase().includes(q)) ||
+      e.sender.toLowerCase().includes(q) ||
+      e.recipient.toLowerCase().includes(q)
+    );
 
   const showList = !isMobile || !selectedEmail;
   const showDetail = !isMobile || !!selectedEmail;
@@ -110,15 +112,39 @@ const EmailInbox = () => {
       {showList && (
         <div className={`${isMobile ? "w-full" : "w-96"} border-r flex flex-col`}>
           <div className="px-4 py-3 border-b space-y-2">
-            <h2 className="text-xs font-semibold tracking-widest uppercase text-muted-foreground flex items-center gap-2">
-              <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-primary/10">
-                <Inbox className="w-4 h-4 text-primary" />
-              </span>
-              Email Inbox
-              {emails.length > 0 && (
-                <Badge variant="secondary" className="text-xs ml-1">{emails.length}</Badge>
-              )}
-            </h2>
+            <div className="flex items-center justify-between">
+              <h2 className="text-xs font-semibold tracking-widest uppercase text-muted-foreground flex items-center gap-2">
+                <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-primary/10">
+                  <Inbox className="w-4 h-4 text-primary" />
+                </span>
+                Email Inbox
+                {filtered.length > 0 && (
+                  <Badge variant="secondary" className="text-xs ml-1">{filtered.length}</Badge>
+                )}
+              </h2>
+              <div className="flex rounded-lg border border-border overflow-hidden">
+                <button
+                  onClick={() => { setDirectionFilter("inbound"); setSelectedEmail(null); }}
+                  className={`px-3 py-1 text-xs font-medium flex items-center gap-1 transition-colors ${
+                    directionFilter === "inbound"
+                      ? "bg-primary text-primary-foreground"
+                      : "bg-card text-muted-foreground hover:bg-muted"
+                  }`}
+                >
+                  <Mail className="w-3 h-3" /> Received
+                </button>
+                <button
+                  onClick={() => { setDirectionFilter("outbound"); setSelectedEmail(null); }}
+                  className={`px-3 py-1 text-xs font-medium flex items-center gap-1 transition-colors ${
+                    directionFilter === "outbound"
+                      ? "bg-primary text-primary-foreground"
+                      : "bg-card text-muted-foreground hover:bg-muted"
+                  }`}
+                >
+                  <Send className="w-3 h-3" /> Sent
+                </button>
+              </div>
+            </div>
             <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
               <Input
