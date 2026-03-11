@@ -49,7 +49,14 @@ Deno.serve(async (req) => {
       case "message.created":
       case "message.received":
       case "email.received": {
-        const accountId = eventData.account_id || eventData.grant_id;
+        const accountId =
+          eventData.account_id ||
+          eventData.grant_id ||
+          eventData.object?.grant_id ||
+          eventData.object?.account_id ||
+          payload.grant_id ||
+          payload.object?.grant_id;
+
 
         // Find the connected account to get the user_id
         const { data: account } = await supabaseAdmin
@@ -67,7 +74,8 @@ Deno.serve(async (req) => {
         }
 
         const emailAccount = account[0];
-        const message = eventData.message || eventData;
+        const message = eventData.message || eventData.object || eventData;
+
 
         // Try to match sender/recipient to a CRM contact
         const senderEmail = extractEmail(message.from || message.sender);
@@ -127,7 +135,7 @@ Deno.serve(async (req) => {
       case "message.opened":
       case "tracking.message_opened":
       case "email.opened": {
-        const messageId = eventData.message_id || eventData.id || eventData.message?.id;
+        const messageId = eventData.message_id || eventData.id || eventData.message?.id || eventData.object?.id;
         if (!messageId) break;
 
         const { data: emails } = await supabaseAdmin
@@ -152,7 +160,7 @@ Deno.serve(async (req) => {
       case "message.link_clicked":
       case "tracking.link_clicked":
       case "email.link_clicked": {
-        const msgId = eventData.message_id || eventData.id || eventData.message?.id;
+        const msgId = eventData.message_id || eventData.id || eventData.message?.id || eventData.object?.id;
         if (!msgId) break;
 
         const { data: emails } = await supabaseAdmin
@@ -167,6 +175,29 @@ Deno.serve(async (req) => {
             .update({
               clicks_count: (emails[0].clicks_count || 0) + 1,
               last_clicked_at: new Date().toISOString(),
+            })
+            .eq("id", emails[0].id);
+        }
+        break;
+      }
+
+      // ── Bounce detected ──
+      case "message.bounce_detected":
+      case "email.bounced": {
+        const bouncedMessageId = eventData.message_id || eventData.id || eventData.message?.id || eventData.object?.id;
+        if (!bouncedMessageId) break;
+
+        const { data: emails } = await supabaseAdmin
+          .from("emails")
+          .select("id, body")
+          .eq("external_message_id", bouncedMessageId)
+          .limit(1);
+
+        if (emails && emails.length > 0) {
+          await supabaseAdmin
+            .from("emails")
+            .update({
+              body: `${emails[0].body || ""}\n\n[Bounce detected ${new Date().toISOString()}]`,
             })
             .eq("id", emails[0].id);
         }
