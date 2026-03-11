@@ -228,7 +228,7 @@ const Auth = () => {
                   <button
                     type="submit"
                     disabled={submitting || (mode === "signup" && !acceptedTerms) || checkingEmail}
-                    className="w-full py-3 bg-primary text-primary-foreground font-sans font-semibold text-xs tracking-widest uppercase rounded-sm hover:bg-navy-light transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
+                    className="w-full py-3 bg-[#131919] text-[#e2dad4] font-sans font-semibold text-xs tracking-widest uppercase rounded-sm hover:bg-navy-light transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
                   >
                     {(submitting || checkingEmail) && <Loader2 className="w-4 h-4 animate-spin" />}
                     {mode === "login"
