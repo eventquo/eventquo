@@ -7,8 +7,10 @@ import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { Mail, Send, Eye, MousePointerClick, Loader2, Search, Inbox, ArrowLeft, CheckCheck } from "lucide-react";
+import { Mail, Send, Eye, MousePointerClick, Loader2, Search, Inbox, ArrowLeft, CheckCheck, Plus } from "lucide-react";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { useConnectedInbox } from "@/hooks/useConnectedInbox";
+import EmailComposer from "./EmailComposer";
 
 interface Email {
   id: string;
