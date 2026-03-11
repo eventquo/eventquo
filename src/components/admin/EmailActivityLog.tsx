@@ -140,6 +140,8 @@ const EmailActivityLog = () => {
     return events;
   }, [emails, clients]);
 
+  const q = search.toLowerCase().trim();
+
   // Date range cutoff
   const dateCutoff = useMemo(() => {
     const now = new Date();
