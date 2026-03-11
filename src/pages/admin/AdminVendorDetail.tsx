@@ -245,6 +245,7 @@ const AdminVendorDetail = () => {
 
   const applyTemplate = (tpl: MsgTemplate) => {
     setComposeBody(tpl.body);
+    if (tpl.subject) setComposeSubject(tpl.subject);
     setShowTemplates(false);
   };
 
