@@ -108,6 +108,7 @@ const BulkEmailDialog = ({
                   to: [email],
                   subject,
                   body,
+                  preview_text: previewText || undefined,
                   client_id: clientId,
                 },
               });
