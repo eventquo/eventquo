@@ -235,6 +235,7 @@ const EmailInbox = () => {
                 >
                   <Send className="w-3 h-3" /> Sent
                 </button>
+                </div>
               </div>
             </div>
             <div className="relative">
