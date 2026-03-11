@@ -22,7 +22,7 @@ import { useConnectedInbox } from "@/hooks/useConnectedInbox";
 const allNavItems = [
   { to: "/admin", icon: LayoutDashboard, label: "Dashboard", end: true },
   { to: "/admin/todos", icon: CheckSquare, label: "To Do" },
-  { to: "/admin/inbox", icon: Mail, label: "Inbox", minTier: "package_two" },
+  { to: "/admin/inbox", icon: Mail, label: "Inbox", minTier: "package_two", requiresInbox: true },
   { to: "/admin/messages", icon: MessageCircle, label: "Messages", notifyKey: "messages" as const, minTier: "package_two" },
   { to: "/admin/clients", icon: Users, label: "Contacts", notifyKey: "clients" as const },
   { to: "/admin/vendors", icon: Building2, label: "Vendors" },
