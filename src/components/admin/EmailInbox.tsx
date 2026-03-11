@@ -41,6 +41,7 @@ interface Client {
 const EmailInbox = () => {
   const { user } = useAuth();
   const isMobile = useIsMobile();
+  const { hasConnectedInbox } = useConnectedInbox();
   const [emails, setEmails] = useState<Email[]>([]);
   const [clients, setClients] = useState<Map<string, Client>>(new Map());
   const [loading, setLoading] = useState(true);
@@ -48,6 +49,7 @@ const EmailInbox = () => {
   const [selectedEmail, setSelectedEmail] = useState<Email | null>(null);
   const [directionFilter, setDirectionFilter] = useState<"inbound" | "outbound">("inbound");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [showComposer, setShowComposer] = useState(false);
 
   const fetchEmails = useCallback(async () => {
     if (!user) return;
