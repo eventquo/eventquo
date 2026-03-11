@@ -163,18 +163,6 @@ const ContactForm = () => {
                   />
                 </div>
 
-                <div className="space-y-1.5">
-                  <label className="text-[11px] font-sans font-semibold tracking-wider uppercase text-muted-foreground">
-                    Phone <span className="text-muted-foreground/50 font-normal normal-case">(optional)</span>
-                  </label>
-                  <Input
-                    type="tel"
-                    value={form.phone}
-                    onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                    maxLength={20}
-                    className="h-11 text-base md:text-sm"
-                  />
-                </div>
 
                 <div className="space-y-1.5">
                   <label className="text-[11px] font-sans font-semibold tracking-wider uppercase text-muted-foreground">
