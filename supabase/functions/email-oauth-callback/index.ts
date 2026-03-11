@@ -161,4 +161,3 @@ function redirectHtml(status: string, message: string): string {
 </body>
 </html>`;
 }
-}
