@@ -7,7 +7,8 @@ import {
   Circle, Square, RectangleHorizontal, Armchair, Music, UtensilsCrossed,
   Wine, Theater, Sofa, ZoomIn, ZoomOut, Eye, EyeOff, Camera, Lightbulb, Rows3,
   Triangle, Minus, TreePine, Flower2, Shrub, TreeDeciduous, Bath,
-  Upload, ImageIcon, Settings2, Download, Users, ChevronDown, ChevronRight,
+  Upload, Settings2, Download, Users, ChevronDown, ChevronRight,
+  Pen, MousePointer,
 } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -23,7 +24,7 @@ interface TableItem {
   label: string;
   x: number;
   y: number;
-  shape: "round" | "rect" | "highboy" | "triangle" | "ceremony-chairs";
+  shape: "round" | "rect" | "highboy" | "triangle" | "ceremony-chairs" | "polygon";
   radius?: number;
   w?: number;
   h?: number;
@@ -35,11 +36,15 @@ interface TableItem {
   headRight?: boolean;
   chairRows?: number;
   chairCols?: number;
-  seatNames?: Record<number, string>; // seat index -> guest name
+  curvature?: number; // 0 = flat, 1 = max arc
+  seatNames?: Record<number, string>;
   sideTop?: boolean;
   sideBottom?: boolean;
   sideLeft?: boolean;
   sideRight?: boolean;
+  points?: { x: number; y: number }[]; // polygon vertices (relative to x,y)
+  fillColor?: string;
+  strokeColor?: string;
 }
 
 interface SeatingPlanBuilderProps {
@@ -121,6 +126,14 @@ const GRID_SCALES = [
 const GREENERY_KEYS = ["bush-round", "bush-large", "bush-small", "tree"];
 const GREENERY_COLOR = "#22c55e";
 
+/* ─── Rounded-back chair SVG path ─── */
+const CHAIR_PATH = (size: number) => {
+  const s = size;
+  const half = s / 2;
+  // Flat front (bottom), rounded back (top arc)
+  return `M ${-half} ${half} L ${half} ${half} L ${half} ${-half * 0.3} Q ${half} ${-half} 0 ${-half * 1.1} Q ${-half} ${-half} ${-half} ${-half * 0.3} Z`;
+};
+
 /* ─── Component ─── */
 const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) => {
   const [tables, setTables] = useState<TableItem[]>(plan.canvas_data?.tables || []);
@@ -148,13 +161,17 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
   // Accordion state
   const [openCategories, setOpenCategories] = useState<Record<string, boolean>>({ Tables: true });
 
+  // Drawing mode
+  const [drawingMode, setDrawingMode] = useState(false);
+  const [drawingPoints, setDrawingPoints] = useState<{ x: number; y: number }[]>([]);
+
   const canvasRef = useRef<SVGSVGElement>(null);
   const dragRef = useRef<{ id: string; offsetX: number; offsetY: number } | null>(null);
   const justSelectedRef = useRef(false);
   const bgInputRef = useRef<HTMLInputElement>(null);
 
   const selected = tables.find((t) => t.id === selectedId);
-  const seatedTables = tables.filter((t) => t.seats > 0);
+  const seatedTables = tables.filter((t) => t.seats > 0 || t.shape === "ceremony-chairs");
 
   /* ─── Accordion toggle ─── */
   const toggleCategory = (label: string) => {
@@ -164,13 +181,12 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
   /* ─── Actions ─── */
   const snapToGrid = (v: number) => Math.round(v / gridSize) * gridSize;
 
-  const addAsset = (asset: any) => {
+  const addAssetAt = (asset: any, x: number, y: number) => {
     if (asset.key === "ceremony-chairs") {
       const newItem: TableItem = {
         id: crypto.randomUUID(),
         label: "Ceremony Chairs",
-        x: canvasWidth / 2,
-        y: canvasHeight / 2,
+        x, y,
         shape: "ceremony-chairs",
         seats: 0,
         rotation: 0,
@@ -178,6 +194,7 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
         category: "ceremony-chairs",
         chairRows: 5,
         chairCols: 8,
+        curvature: 0,
       };
       setTables((prev) => [...prev, newItem]);
       setSelectedId(newItem.id);
@@ -189,8 +206,7 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
     const newItem: TableItem = {
       id: crypto.randomUUID(),
       label: asset.label,
-      x: canvasWidth / 2,
-      y: canvasHeight / 2,
+      x, y,
       shape: isSquareHighboy ? "rect" : asset.shape,
       radius: (!isSquareHighboy && (asset.shape === "round" || asset.shape === "highboy" || asset.shape === "triangle")) ? asset.radius : undefined,
       w: (asset.shape === "rect" || isSquareHighboy) ? (isSquareHighboy ? 24 : asset.w) : undefined,
@@ -205,6 +221,10 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
     };
     setTables((prev) => [...prev, newItem]);
     setSelectedId(newItem.id);
+  };
+
+  const addAsset = (asset: any) => {
+    addAssetAt(asset, canvasWidth / 2, canvasHeight / 2);
   };
 
   const updateTable = (id: string, updates: Partial<TableItem>) => {
@@ -224,10 +244,13 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
         if (tag === "INPUT" || tag === "TEXTAREA") return;
         deleteSelected();
       }
+      if (e.key === "Escape" && drawingMode) {
+        finishDrawing();
+      }
     };
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
-  }, [deleteSelected]);
+  }, [deleteSelected, drawingMode, drawingPoints]);
 
   const handleSave = async () => {
     setSaving(true);
@@ -267,7 +290,6 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
     const svgEl = canvasRef.current;
     if (!svgEl) return;
 
-    // Build asset legend
     const assetCounts: Record<string, number> = {};
     tables.forEach((t) => {
       const key = t.label;
@@ -275,11 +297,10 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
     });
 
     const totalSeats = tables.reduce(
-      (a, t) => a + t.seats + (t.headLeft ? 1 : 0) + (t.headRight ? 1 : 0) + (t.shape === "ceremony-chairs" ? (t.chairRows || 5) * (t.chairCols || 8) : 0),
+      (a, t) => a + getTableSeatCount(t),
       0
     );
 
-    // Clone SVG for export
     const clone = svgEl.cloneNode(true) as SVGSVGElement;
     clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
 
@@ -300,11 +321,9 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
       c.height = canvasH;
       const ctx = c.getContext("2d")!;
 
-      // White background
       ctx.fillStyle = "#fff";
       ctx.fillRect(0, 0, canvasW, canvasH);
 
-      // Header
       ctx.fillStyle = "#131919";
       ctx.fillRect(0, 0, canvasW, 80);
       ctx.fillStyle = "#e2dad4";
@@ -313,10 +332,8 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
       ctx.font = "16px sans-serif";
       ctx.fillText(`${totalSeats} total seats`, canvasW - 200, 50);
 
-      // Draw SVG
       ctx.drawImage(img, 0, padding, canvasWidth * scale, canvasHeight * scale);
 
-      // Legend
       const legendY = padding + canvasHeight * scale + 20;
       ctx.fillStyle = "#131919";
       ctx.font = "bold 18px sans-serif";
@@ -326,10 +343,10 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
       ctx.fillStyle = "#555";
       let col = 0;
       let row = 0;
-      Object.entries(assetCounts).forEach(([name, count], i) => {
-        const x = 30 + col * 280;
-        const y = legendY + 30 + row * 24;
-        ctx.fillText(`${name}: ${count}`, x, y);
+      Object.entries(assetCounts).forEach(([name, count]) => {
+        const lx = 30 + col * 280;
+        const ly = legendY + 30 + row * 24;
+        ctx.fillText(`${name}: ${count}`, lx, ly);
         col++;
         if (col >= 3) { col = 0; row++; }
       });
@@ -349,9 +366,9 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
     img.src = svgUrl;
   };
 
-  /* ─── SVG Drag ─── */
+  /* ─── SVG coordinate helper ─── */
   const getSVGPoint = useCallback(
-    (e: React.MouseEvent) => {
+    (e: React.MouseEvent | MouseEvent) => {
       const svg = canvasRef.current;
       if (!svg) return { x: 0, y: 0 };
       const rect = svg.getBoundingClientRect();
@@ -365,8 +382,40 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
     [canvasWidth, canvasHeight]
   );
 
+  /* ─── Drag & Drop from sidebar ─── */
+  const handleDragStart = (e: React.DragEvent, assetKey: string) => {
+    e.dataTransfer.setData("application/floor-plan-asset", assetKey);
+    e.dataTransfer.effectAllowed = "copy";
+  };
+
+  const handleCanvasDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    const assetKey = e.dataTransfer.getData("application/floor-plan-asset");
+    if (!assetKey) return;
+
+    // Find asset definition
+    let asset: any = null;
+    for (const cat of ASSET_CATEGORIES) {
+      asset = cat.items.find((i) => i.key === assetKey);
+      if (asset) break;
+    }
+    if (!asset) return;
+
+    const pt = getSVGPoint(e as any);
+    const sx = snapToGrid(pt.x);
+    const sy = snapToGrid(pt.y);
+    addAssetAt(asset, sx, sy);
+  };
+
+  const handleCanvasDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "copy";
+  };
+
+  /* ─── SVG Drag (move existing items) ─── */
   const onPointerDown = useCallback(
     (e: React.PointerEvent, table: TableItem) => {
+      if (drawingMode) return;
       e.stopPropagation();
       e.preventDefault();
       const pt = getSVGPoint(e as any);
@@ -374,7 +423,7 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
       setSelectedId(table.id);
       justSelectedRef.current = true;
     },
-    [getSVGPoint]
+    [getSVGPoint, drawingMode]
   );
 
   const onPointerMove = useCallback(
@@ -394,20 +443,83 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
     dragRef.current = null;
   }, []);
 
-  /* ─── Seat Rendering (with asymmetric sides) ─── */
+  /* ─── Custom Shape Drawing ─── */
+  const finishDrawing = useCallback(() => {
+    if (drawingPoints.length >= 3) {
+      // Calculate centroid
+      const cx = drawingPoints.reduce((s, p) => s + p.x, 0) / drawingPoints.length;
+      const cy = drawingPoints.reduce((s, p) => s + p.y, 0) / drawingPoints.length;
+      const relPoints = drawingPoints.map((p) => ({ x: p.x - cx, y: p.y - cy }));
+
+      const newItem: TableItem = {
+        id: crypto.randomUUID(),
+        label: "Custom Shape",
+        x: cx, y: cy,
+        shape: "polygon",
+        seats: 0,
+        rotation: 0,
+        color: TABLE_COLORS[tables.length % TABLE_COLORS.length],
+        category: "custom-polygon",
+        points: relPoints,
+        fillColor: TABLE_COLORS[0] + "18",
+        strokeColor: TABLE_COLORS[0],
+      };
+      setTables((prev) => [...prev, newItem]);
+      setSelectedId(newItem.id);
+    }
+    setDrawingPoints([]);
+    setDrawingMode(false);
+  }, [drawingPoints, tables.length]);
+
+  const handleCanvasClick = (e: React.MouseEvent) => {
+    if (drawingMode) {
+      const pt = getSVGPoint(e);
+      const sx = snapToGrid(pt.x);
+      const sy = snapToGrid(pt.y);
+      setDrawingPoints((prev) => [...prev, { x: sx, y: sy }]);
+      return;
+    }
+    if (justSelectedRef.current) {
+      justSelectedRef.current = false;
+      return;
+    }
+    setSelectedId(null);
+  };
+
+  const handleCanvasDoubleClick = () => {
+    if (drawingMode && drawingPoints.length >= 3) {
+      finishDrawing();
+    }
+  };
+
+  /* ─── Rounded-back chair seat rendering ─── */
+  const renderChairSeat = (cx: number, cy: number, rotation: number, key: string, isHighlight = false) => {
+    const size = 10;
+    return (
+      <g key={key} transform={`translate(${cx}, ${cy}) rotate(${rotation})`}>
+        <path
+          d={CHAIR_PATH(size)}
+          fill={isHighlight ? "hsl(var(--accent) / 0.4)" : "hsl(var(--muted))"}
+          stroke="hsl(var(--border))"
+          strokeWidth={0.8}
+        />
+      </g>
+    );
+  };
+
+  /* ─── Seat Rendering (with asymmetric sides + rounded chairs) ─── */
   const renderSeats = (table: TableItem) => {
     if (table.seats <= 0) return null;
     const seatEls: React.ReactNode[] = [];
-    const seatR = 5;
 
     if (table.shape === "round" || table.shape === "highboy" || table.shape === "triangle") {
       const dist = (table.radius || 35) + 12;
       for (let i = 0; i < table.seats; i++) {
         const angle = (2 * Math.PI * i) / table.seats - Math.PI / 2;
-        seatEls.push(
-          <circle key={i} cx={Math.cos(angle) * dist} cy={Math.sin(angle) * dist} r={seatR}
-            fill="hsl(var(--muted))" stroke="hsl(var(--border))" strokeWidth={1} />
-        );
+        const cx = Math.cos(angle) * dist;
+        const cy = Math.sin(angle) * dist;
+        const rotDeg = (angle * 180) / Math.PI + 90; // face center
+        seatEls.push(renderChairSeat(cx, cy, rotDeg, `s${i}`));
       }
     } else {
       const tw = table.w || 80;
@@ -417,7 +529,6 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
       const showTop = table.sideTop !== false;
       const showBottom = table.sideBottom !== false;
 
-      // Calculate seats per visible side
       const activeSides = (showTop ? 1 : 0) + (showBottom ? 1 : 0);
       const perSide = activeSides > 0 ? Math.ceil(table.seats / activeSides) : 0;
 
@@ -428,32 +539,19 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
       let seatIdx = 0;
       if (showTop) {
         for (let i = 0; i < perSide && seatIdx < table.seats; i++, seatIdx++) {
-          seatEls.push(
-            <circle key={`t${i}`} cx={startX + i * gap} cy={-(th / 2 + 10)} r={seatR}
-              fill="hsl(var(--muted))" stroke="hsl(var(--border))" strokeWidth={1} />
-          );
+          seatEls.push(renderChairSeat(startX + i * gap, -(th / 2 + 10), 180, `t${i}`));
         }
       }
       if (showBottom) {
         for (let i = 0; i < perSide && seatIdx < table.seats; i++, seatIdx++) {
-          seatEls.push(
-            <circle key={`b${i}`} cx={startX + i * gap} cy={th / 2 + 10} r={seatR}
-              fill="hsl(var(--muted))" stroke="hsl(var(--border))" strokeWidth={1} />
-          );
+          seatEls.push(renderChairSeat(startX + i * gap, th / 2 + 10, 0, `b${i}`));
         }
       }
-      // Head seats (ends)
       if (table.headLeft) {
-        seatEls.push(
-          <circle key="hl" cx={-(tw / 2 + 10)} cy={0} r={seatR}
-            fill="hsl(var(--accent))" stroke="hsl(var(--border))" strokeWidth={1} />
-        );
+        seatEls.push(renderChairSeat(-(tw / 2 + 10), 0, 90, "hl", true));
       }
       if (table.headRight) {
-        seatEls.push(
-          <circle key="hr" cx={tw / 2 + 10} cy={0} r={seatR}
-            fill="hsl(var(--accent))" stroke="hsl(var(--border))" strokeWidth={1} />
-        );
+        seatEls.push(renderChairSeat(tw / 2 + 10, 0, -90, "hr", true));
       }
     }
     return seatEls;
@@ -474,6 +572,7 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
         />
       );
     }
+    if (table.shape === "polygon") return null;
     const w = (table.w || 80) + buffer * 2;
     const h = (table.h || 50) + buffer * 2;
     return (
@@ -484,10 +583,82 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
     );
   };
 
+  /* ─── Ceremony chairs with curvature ─── */
+  const renderCeremonyChairs = (table: TableItem, isSelected: boolean) => {
+    const rows = table.chairRows || 5;
+    const cols = table.chairCols || 8;
+    const cs = 18;
+    const gap = 4;
+    const curvature = table.curvature || 0;
+    const chairs: React.ReactNode[] = [];
+
+    if (curvature <= 0) {
+      // Flat grid
+      const totalW = cols * cs + (cols - 1) * gap;
+      const totalH = rows * cs + (rows - 1) * gap;
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const cx = -totalW / 2 + c * (cs + gap) + cs / 2;
+          const cy = -totalH / 2 + r * (cs + gap) + cs / 2;
+          chairs.push(
+            <g key={`${r}-${c}`} transform={`translate(${cx}, ${cy})`}>
+              <path
+                d={CHAIR_PATH(cs * 0.75)}
+                fill={table.color + "25"}
+                stroke={isSelected ? "hsl(var(--primary))" : table.color}
+                strokeWidth={isSelected ? 1.5 : 0.8}
+              />
+            </g>
+          );
+        }
+      }
+    } else {
+      // Arc layout: each row is a concentric arc
+      const baseRadius = 80 + (1 - curvature) * 200; // tighter curve = smaller radius
+      const arcSpan = Math.PI * (0.3 + curvature * 0.5); // how wide the arc spans
+
+      for (let r = 0; r < rows; r++) {
+        const rowRadius = baseRadius + r * (cs + gap);
+        for (let c = 0; c < cols; c++) {
+          // Distribute chairs evenly along the arc
+          const t = cols > 1 ? c / (cols - 1) : 0.5;
+          const angle = -arcSpan / 2 + t * arcSpan + Math.PI / 2; // start from top
+          const cx = Math.cos(angle) * rowRadius;
+          const cy = Math.sin(angle) * rowRadius - baseRadius; // offset so center row is at origin
+          const rotDeg = (angle * 180) / Math.PI - 90; // face center
+          chairs.push(
+            <g key={`${r}-${c}`} transform={`translate(${cx}, ${cy}) rotate(${rotDeg})`}>
+              <path
+                d={CHAIR_PATH(cs * 0.75)}
+                fill={table.color + "25"}
+                stroke={isSelected ? "hsl(var(--primary))" : table.color}
+                strokeWidth={isSelected ? 1.5 : 0.8}
+              />
+            </g>
+          );
+        }
+      }
+    }
+    return <g>{chairs}</g>;
+  };
+
   /* ─── Get total seat count for a table ─── */
   const getTableSeatCount = (t: TableItem) => {
     if (t.shape === "ceremony-chairs") return (t.chairRows || 5) * (t.chairCols || 8);
     return t.seats + (t.headLeft ? 1 : 0) + (t.headRight ? 1 : 0);
+  };
+
+  /* ─── Render chair asset (standalone) ─── */
+  const renderStandaloneChair = (table: TableItem, isSelected: boolean) => {
+    const s = (table.w || 18) * 0.75;
+    return (
+      <path
+        d={CHAIR_PATH(s)}
+        fill={table.color + "25"}
+        stroke={isSelected ? "hsl(var(--primary))" : table.color}
+        strokeWidth={isSelected ? 2.5 : 1.5}
+      />
+    );
   };
 
   /* ─── Render ─── */
@@ -508,6 +679,31 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
         </div>
 
         <div className="flex items-center gap-2">
+          {/* Drawing mode toggle */}
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                size="icon"
+                variant={drawingMode ? "default" : "ghost"}
+                className="h-8 w-8"
+                onClick={() => {
+                  if (drawingMode) {
+                    finishDrawing();
+                  } else {
+                    setDrawingMode(true);
+                    setDrawingPoints([]);
+                    setSelectedId(null);
+                  }
+                }}
+              >
+                {drawingMode ? <MousePointer className="w-3.5 h-3.5" /> : <Pen className="w-3.5 h-3.5" />}
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>{drawingMode ? "Finish Drawing (Esc)" : "Draw Custom Shape"}</TooltipContent>
+          </Tooltip>
+
+          <Separator orientation="vertical" className="h-6" />
+
           {/* Grid controls */}
           <div className="flex items-center gap-1 mr-2">
             <Tooltip>
@@ -577,6 +773,25 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
           </Button>
         </div>
       </div>
+
+      {/* Drawing mode banner */}
+      {drawingMode && (
+        <div className="bg-primary/10 border-b border-primary/20 px-4 py-2 flex items-center justify-between shrink-0">
+          <div className="flex items-center gap-2">
+            <Pen className="w-4 h-4 text-primary" />
+            <span className="text-sm text-primary font-medium">Drawing Mode</span>
+            <span className="text-xs text-muted-foreground">Click to place points. Double-click or press Esc to finish ({drawingPoints.length} points placed)</span>
+          </div>
+          <div className="flex gap-2">
+            <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => { setDrawingPoints([]); setDrawingMode(false); }}>
+              Cancel
+            </Button>
+            <Button size="sm" className="h-7 text-xs" onClick={finishDrawing} disabled={drawingPoints.length < 3}>
+              Finish Shape
+            </Button>
+          </div>
+        </div>
+      )}
 
       {/* Venue Settings Panel */}
       {showVenueSettings && (
@@ -665,6 +880,8 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
                             <button
                               key={item.key}
                               className="flex flex-col items-center gap-1 p-2 rounded-md border border-border/50 bg-background hover:border-accent hover:bg-accent/5 transition-all text-center cursor-grab active:cursor-grabbing"
+                              draggable
+                              onDragStart={(e) => handleDragStart(e, item.key)}
                               onClick={() => addAsset(item)}
                             >
                               <item.icon className="w-4 h-4 text-muted-foreground" />
@@ -731,7 +948,11 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
         </div>
 
         {/* ── Canvas ── */}
-        <div className="flex-1 overflow-auto bg-muted/10 flex items-center justify-center p-6">
+        <div
+          className="flex-1 overflow-auto bg-muted/10 flex items-center justify-center p-6"
+          onDrop={handleCanvasDrop}
+          onDragOver={handleCanvasDragOver}
+        >
           <div
             style={{
               width: canvasWidth * zoom,
@@ -744,16 +965,11 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
             <svg
               ref={canvasRef}
               viewBox={`0 0 ${canvasWidth} ${canvasHeight}`}
-              className="w-full h-full cursor-crosshair"
+              className={`w-full h-full ${drawingMode ? "cursor-crosshair" : "cursor-default"}`}
               onPointerMove={onPointerMove}
               onPointerUp={onPointerUp}
-              onClick={() => {
-                if (justSelectedRef.current) {
-                  justSelectedRef.current = false;
-                  return;
-                }
-                setSelectedId(null);
-              }}
+              onClick={handleCanvasClick}
+              onDoubleClick={handleCanvasDoubleClick}
             >
               {/* Background Image */}
               {bgImageUrl && (
@@ -780,7 +996,6 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
                         opacity="0.35"
                       />
                     </pattern>
-                    {/* Major gridlines every 5 cells */}
                     <pattern id="grid-major" width={gridSize * 5} height={gridSize * 5} patternUnits="userSpaceOnUse">
                       <path
                         d={`M ${gridSize * 5} 0 L 0 0 0 ${gridSize * 5}`}
@@ -796,6 +1011,44 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
                 </>
               )}
 
+              {/* Drawing preview */}
+              {drawingMode && drawingPoints.length > 0 && (
+                <g>
+                  {/* Lines between points */}
+                  <polyline
+                    points={drawingPoints.map((p) => `${p.x},${p.y}`).join(" ")}
+                    fill="none"
+                    stroke="hsl(var(--primary))"
+                    strokeWidth={2}
+                    strokeDasharray="6 3"
+                  />
+                  {/* Close line preview */}
+                  {drawingPoints.length >= 3 && (
+                    <line
+                      x1={drawingPoints[drawingPoints.length - 1].x}
+                      y1={drawingPoints[drawingPoints.length - 1].y}
+                      x2={drawingPoints[0].x}
+                      y2={drawingPoints[0].y}
+                      stroke="hsl(var(--primary) / 0.3)"
+                      strokeWidth={1}
+                      strokeDasharray="4 4"
+                    />
+                  )}
+                  {/* Vertex dots */}
+                  {drawingPoints.map((p, i) => (
+                    <circle
+                      key={i}
+                      cx={p.x}
+                      cy={p.y}
+                      r={4}
+                      fill="hsl(var(--primary))"
+                      stroke="hsl(var(--background))"
+                      strokeWidth={2}
+                    />
+                  ))}
+                </g>
+              )}
+
               {/* Objects */}
               {tables.map((table) => {
                 const isSelected = table.id === selectedId;
@@ -805,7 +1058,7 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
                     transform={`translate(${table.x}, ${table.y}) rotate(${table.rotation})`}
                     onPointerDown={(e) => onPointerDown(e, table)}
                     onClick={(e) => e.stopPropagation()}
-                    style={{ cursor: "grab" }}
+                    style={{ cursor: drawingMode ? "crosshair" : "grab" }}
                   >
                     {renderClearance(table)}
                     {renderSeats(table)}
@@ -845,33 +1098,23 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
                           <circle cx={-r * 0.3} cy={r * 0.35} r={r * 0.5} fill={table.color + "20"} stroke="none" />
                         </g>
                       );
-                    })() : table.shape === "ceremony-chairs" ? (() => {
-                      const rows = table.chairRows || 5;
-                      const cols = table.chairCols || 8;
-                      const cs = 18;
-                      const gap = 4;
-                      const totalW = cols * cs + (cols - 1) * gap;
-                      const totalH = rows * cs + (rows - 1) * gap;
-                      const chairs: React.ReactNode[] = [];
-                      for (let r = 0; r < rows; r++) {
-                        for (let c = 0; c < cols; c++) {
-                          chairs.push(
-                            <rect
-                              key={`${r}-${c}`}
-                              x={-totalW / 2 + c * (cs + gap)}
-                              y={-totalH / 2 + r * (cs + gap)}
-                              width={cs}
-                              height={cs}
-                              rx={2}
-                              fill={table.color + "25"}
-                              stroke={isSelected ? "hsl(var(--primary))" : table.color}
-                              strokeWidth={isSelected ? 1.5 : 0.8}
-                            />
-                          );
-                        }
-                      }
-                      return <g>{chairs}</g>;
-                    })() : table.shape === "triangle" ? (
+                    })() : table.shape === "ceremony-chairs" ? (
+                      renderCeremonyChairs(table, isSelected)
+                    ) : table.shape === "polygon" ? (() => {
+                      const pts = table.points || [];
+                      if (pts.length < 3) return null;
+                      return (
+                        <polygon
+                          points={pts.map((p) => `${p.x},${p.y}`).join(" ")}
+                          fill={table.fillColor || table.color + "18"}
+                          stroke={isSelected ? "hsl(var(--primary))" : (table.strokeColor || table.color)}
+                          strokeWidth={isSelected ? 2.5 : 1.5}
+                          strokeLinejoin="round"
+                        />
+                      );
+                    })() : table.category === "chair" ? (
+                      renderStandaloneChair(table, isSelected)
+                    ) : table.shape === "triangle" ? (
                       <polygon
                         points={(() => {
                           const r = table.radius || 24;
@@ -937,22 +1180,39 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
                   </div>
 
                   {selected.shape === "ceremony-chairs" && (
-                    <div className="grid grid-cols-2 gap-2">
-                      <div>
-                        <label className="text-[11px] text-muted-foreground mb-1 block">Rows</label>
-                        <Input className="h-8 text-sm" type="number" min={1} max={50}
-                          value={selected.chairRows || 5}
-                          onChange={(e) => updateTable(selected.id, { chairRows: parseInt(e.target.value) || 1 })}
-                        />
+                    <>
+                      <div className="grid grid-cols-2 gap-2">
+                        <div>
+                          <label className="text-[11px] text-muted-foreground mb-1 block">Rows</label>
+                          <Input className="h-8 text-sm" type="number" min={1} max={50}
+                            value={selected.chairRows || 5}
+                            onChange={(e) => updateTable(selected.id, { chairRows: parseInt(e.target.value) || 1 })}
+                          />
+                        </div>
+                        <div>
+                          <label className="text-[11px] text-muted-foreground mb-1 block">Chairs / Row</label>
+                          <Input className="h-8 text-sm" type="number" min={1} max={50}
+                            value={selected.chairCols || 8}
+                            onChange={(e) => updateTable(selected.id, { chairCols: parseInt(e.target.value) || 1 })}
+                          />
+                        </div>
                       </div>
                       <div>
-                        <label className="text-[11px] text-muted-foreground mb-1 block">Chairs / Row</label>
-                        <Input className="h-8 text-sm" type="number" min={1} max={50}
-                          value={selected.chairCols || 8}
-                          onChange={(e) => updateTable(selected.id, { chairCols: parseInt(e.target.value) || 1 })}
-                        />
+                        <label className="text-[11px] text-muted-foreground mb-1 block">Curvature</label>
+                        <div className="flex items-center gap-2">
+                          <Slider
+                            value={[(selected.curvature || 0) * 100]}
+                            onValueChange={([v]) => updateTable(selected.id, { curvature: v / 100 })}
+                            min={0}
+                            max={100}
+                            step={5}
+                            className="flex-1"
+                          />
+                          <span className="text-[10px] text-muted-foreground w-8 tabular-nums">{Math.round((selected.curvature || 0) * 100)}%</span>
+                        </div>
+                        <p className="text-[9px] text-muted-foreground/60 mt-1">0% = flat rows, 100% = tight arc</p>
                       </div>
-                    </div>
+                    </>
                   )}
 
                   {selected.seats > 0 && (
@@ -1029,6 +1289,14 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
                     </div>
                   )}
 
+                  {/* Polygon shape info */}
+                  {selected.shape === "polygon" && (
+                    <div>
+                      <label className="text-[11px] text-muted-foreground mb-1 block">Vertices</label>
+                      <p className="text-xs text-muted-foreground">{selected.points?.length || 0} points</p>
+                    </div>
+                  )}
+
                   <div>
                     <label className="text-[11px] text-muted-foreground mb-1 block">Rotation</label>
                     <div className="flex gap-2">
@@ -1097,7 +1365,7 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
           <div className="border-t border-border px-4 py-2.5">
             <div className="flex justify-between text-[10px] text-muted-foreground">
               <span>{tables.filter((t) => t.seats > 0).length} tables</span>
-              <span>{tables.filter((t) => t.seats <= 0).length} objects</span>
+              <span>{tables.filter((t) => t.seats <= 0 && t.shape !== "ceremony-chairs").length} objects</span>
               <span>{tables.reduce((a, t) => a + getTableSeatCount(t), 0)} seats</span>
             </div>
           </div>
