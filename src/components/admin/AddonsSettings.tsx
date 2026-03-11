@@ -123,7 +123,9 @@ const AddonsSettings = () => {
 
   return (
     <div>
-      <AdminPageHeader title="Add-ons" backTo="/admin/settings" backLabel="Settings" />
+      <div className="mb-6">
+        <h1 className="text-xl font-semibold text-foreground">Add-ons</h1>
+      </div>
       <p className="text-sm text-muted-foreground mb-8">
         Extend your plan with powerful add-on features billed separately from your base subscription.
       </p>
