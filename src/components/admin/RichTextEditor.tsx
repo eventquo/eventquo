@@ -308,9 +308,9 @@ const RichTextEditor = ({ content, onChange, placeholder, tokens, onInsertToken,
                 <button
                   type="button"
                   onMouseDown={(e) => e.preventDefault()}
-                  className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md border border-border bg-background shadow-sm text-foreground hover:bg-accent hover:text-accent-foreground transition-colors"
+                  className="flex items-center gap-1 px-2 py-1 text-[11px] font-medium rounded border border-border bg-muted/50 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
                 >
-                  Insert Token <ChevronDown className="w-3.5 h-3.5 text-muted-foreground" />
+                  Token <ChevronDown className="w-3 h-3" />
                 </button>
               </DropdownMenuTrigger>
               <DropdownMenuContent
