@@ -177,7 +177,7 @@ const AdminLayout = () => {
   const shouldEnforceTiers = role !== "super_admin" || isImpersonating;
   const currentTierLevel = subscription.tier ? (TIER_LEVEL[subscription.tier] ?? 0) : 0;
 
-  const navItems = allNavItems;
+  const navItems = allNavItems.filter(item => !('requiresInbox' in item && item.requiresInbox) || hasConnectedInbox);
 
   const NavItem = ({ item }: { item: typeof allNavItems[number] }) => {
     const active = item.end
