@@ -124,11 +124,11 @@ const AddonsSettings = () => {
   return (
     <div>
       <AdminPageHeader title="Add-ons" backTo="/admin/settings" backLabel="Settings" />
-      <p className="text-sm text-muted-foreground mb-6">
+      <p className="text-sm text-muted-foreground mb-8">
         Extend your plan with powerful add-on features billed separately from your base subscription.
       </p>
 
-      <div className="space-y-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {AVAILABLE_ADDONS.map((addon) => {
           const status = addonStatuses[addon.key];
           const isActive = status?.active && !status?.cancelled;
@@ -138,7 +138,7 @@ const AddonsSettings = () => {
           return (
             <div
               key={addon.key}
-              className={`bg-background border rounded-sm p-6 ${
+              className={`bg-background border rounded-xl p-6 ${
                 isActive ? "border-accent ring-1 ring-accent/20" : "border-border"
               }`}
             >
