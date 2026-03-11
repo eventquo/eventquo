@@ -45,13 +45,13 @@ const EmailTemplatesSettings = () => {
   useEffect(() => { fetchTemplates(); }, []);
 
   const openCreate = (initialBody?: string) => {
-    setForm({ name: "", body: initialBody || "" });
+    setForm({ name: "", subject: "", body: initialBody || "" });
     setEditingId(null);
     setShowEditor(true);
   };
 
   const openEdit = (t: Template) => {
-    setForm({ name: t.name, body: t.body });
+    setForm({ name: t.name, subject: t.subject || "", body: t.body });
     setEditingId(t.id);
     setShowEditor(true);
   };
