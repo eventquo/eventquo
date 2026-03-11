@@ -161,6 +161,7 @@ const BulkEmailDialog = ({
 
   const applyTemplate = (tpl: MsgTemplate) => {
     setBody(tpl.body);
+    if (tpl.subject) setSubject(tpl.subject);
     setShowTemplates(false);
   };
 
