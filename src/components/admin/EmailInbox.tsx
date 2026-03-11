@@ -85,14 +85,15 @@ const EmailInbox = () => {
   const stripHtml = (html: string) => html.replace(/<[^>]*>/g, "").replace(/&nbsp;/g, " ").trim();
 
   const q = search.toLowerCase().trim();
-  const filtered = q
-    ? emails.filter(e =>
-        (e.subject && e.subject.toLowerCase().includes(q)) ||
-        (e.body && stripHtml(e.body).toLowerCase().includes(q)) ||
-        e.sender.toLowerCase().includes(q) ||
-        e.recipient.toLowerCase().includes(q)
-      )
-    : emails;
+  const filtered = emails
+    .filter(e => e.direction === directionFilter)
+    .filter(e =>
+      !q ||
+      (e.subject && e.subject.toLowerCase().includes(q)) ||
+      (e.body && stripHtml(e.body).toLowerCase().includes(q)) ||
+      e.sender.toLowerCase().includes(q) ||
+      e.recipient.toLowerCase().includes(q)
+    );
 
   const showList = !isMobile || !selectedEmail;
   const showDetail = !isMobile || !!selectedEmail;
