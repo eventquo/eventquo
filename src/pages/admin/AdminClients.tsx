@@ -5,6 +5,10 @@ import { supabase } from "@/integrations/supabase/client";
 import { useOrgId } from "@/hooks/useOrgId";
 import { formatPhone } from "@/lib/utils";
 import { Plus, Search, Trash2, Upload, Filter, Check, ArrowUp, ArrowDown, Users, UserCheck, Sparkles, Shield } from "lucide-react";
+import SectionTabBar, { type SectionTab } from "@/components/admin/SectionTabBar";
+import SectionAnalyticsPlaceholder from "@/components/admin/SectionAnalyticsPlaceholder";
+import SectionActivityPlaceholder from "@/components/admin/SectionActivityPlaceholder";
+import SectionSettingsPlaceholder from "@/components/admin/SectionSettingsPlaceholder";
 import { useAuth } from "@/hooks/useAuth";
 import { usePlanLimits } from "@/hooks/usePlanLimits";
 import { Button } from "@/components/ui/button";
@@ -97,6 +101,7 @@ const AdminClients = () => {
   const { orgId, loading: orgLoading } = useOrgId();
   const { user } = useAuth();
   const { contactCount, contactLimit, isOverContactLimit } = usePlanLimits();
+  const [sectionTab, setSectionTab] = useState<SectionTab>("main");
   const [clients, setClients] = useState<Client[]>([]);
   const [search, setSearch] = useState("");
   const [showAdd, setShowAdd] = useState(false);
@@ -612,6 +617,11 @@ const AdminClients = () => {
 
   return (
     <div>
+      <SectionTabBar activeTab={sectionTab} onTabChange={setSectionTab} mainLabel="Contacts" mainIcon={Users} />
+      {sectionTab === "analytics" && <SectionAnalyticsPlaceholder section="Contacts" />}
+      {sectionTab === "activity" && <SectionActivityPlaceholder section="Contacts" />}
+      {sectionTab === "settings" && <SectionSettingsPlaceholder section="Contacts" />}
+      {sectionTab === "main" && <>
       <AdminPageHeader title="Contacts">
           <Button 
             onClick={() => setShowFilters(true)} 
@@ -809,6 +819,7 @@ const AdminClients = () => {
         filters={filters}
         onFiltersChange={setFilters}
       />
+      </>}
     </div>
   );
 };

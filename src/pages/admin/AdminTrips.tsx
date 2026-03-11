@@ -5,6 +5,10 @@ import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useOrgId } from "@/hooks/useOrgId";
 import { MapPin, Calendar, Search, Trash2, Plus, Filter, Ban, ChevronUp, ChevronDown } from "lucide-react";
+import SectionTabBar, { type SectionTab } from "@/components/admin/SectionTabBar";
+import SectionAnalyticsPlaceholder from "@/components/admin/SectionAnalyticsPlaceholder";
+import SectionActivityPlaceholder from "@/components/admin/SectionActivityPlaceholder";
+import SectionSettingsPlaceholder from "@/components/admin/SectionSettingsPlaceholder";
 import { usePlanLimits } from "@/hooks/usePlanLimits";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -69,6 +73,7 @@ const FILTER_FIELDS: FilterFieldConfig[] = [
 const AdminTrips = () => {
   const { orgId, loading: orgLoading } = useOrgId();
   const { eventCount, eventLimit, isOverEventLimit } = usePlanLimits();
+  const [sectionTab, setSectionTab] = useState<SectionTab>("main");
   const [events, setEvents] = useState<EventRow[]>([]);
   const [eventTypes, setEventTypes] = useState<EventType[]>([]);
   const [blockedDates, setBlockedDates] = useState<BlockedDate[]>([]);
@@ -183,6 +188,11 @@ const AdminTrips = () => {
 
   return (
     <div>
+      <SectionTabBar activeTab={sectionTab} onTabChange={setSectionTab} mainLabel="Events" mainIcon={Calendar} />
+      {sectionTab === "analytics" && <SectionAnalyticsPlaceholder section="Events" />}
+      {sectionTab === "activity" && <SectionActivityPlaceholder section="Events" />}
+      {sectionTab === "settings" && <SectionSettingsPlaceholder section="Events" />}
+      {sectionTab === "main" && <>
       <AdminPageHeader title="All Events">
           <Button onClick={() => handleBlockDate(new Date())} size="sm" variant="outline" className="gap-2">
             <Ban className="w-4 h-4" /> Block Dates
@@ -373,6 +383,7 @@ const AdminTrips = () => {
         initialDate={blockInitialDate}
         onCreated={fetchAll}
       />
+      </>}
     </div>
   );
 };

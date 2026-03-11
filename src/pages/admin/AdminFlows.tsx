@@ -7,6 +7,10 @@ import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Plus, Workflow, Users, Building2, Calendar, UserPlus, ArrowRight, Zap, CheckCircle2, Clock, CircleDot, Trash2 } from "lucide-react";
+import SectionTabBar, { type SectionTab } from "@/components/admin/SectionTabBar";
+import SectionAnalyticsPlaceholder from "@/components/admin/SectionAnalyticsPlaceholder";
+import SectionActivityPlaceholder from "@/components/admin/SectionActivityPlaceholder";
+import SectionSettingsPlaceholder from "@/components/admin/SectionSettingsPlaceholder";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -49,6 +53,7 @@ const ENTITY_CONFIG: Record<string, { icon: React.ElementType; label: string; co
 const AdminFlows = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const [sectionTab, setSectionTab] = useState<SectionTab>("main");
   const [flows, setFlows] = useState<Flow[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeFilter, setActiveFilter] = useState<string | null>(null);
@@ -128,6 +133,11 @@ const AdminFlows = () => {
   return (
     <UpgradeGate minTier="package_two" featureName="Task Flows">
     <div>
+      <SectionTabBar activeTab={sectionTab} onTabChange={setSectionTab} mainLabel="Flows" mainIcon={Workflow} />
+      {sectionTab === "analytics" && <SectionAnalyticsPlaceholder section="Task Flows" />}
+      {sectionTab === "activity" && <SectionActivityPlaceholder section="Task Flows" />}
+      {sectionTab === "settings" && <SectionSettingsPlaceholder section="Task Flows" />}
+      {sectionTab === "main" && <>
       {/* Header */}
       <AdminPageHeader title="Task Flows" subtitle="Automate follow-ups and reminders">
         <Button onClick={handleCreateFlow} className="gap-2 shrink-0">
@@ -289,6 +299,7 @@ const AdminFlows = () => {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+      </>}
     </div>
     </UpgradeGate>
   );

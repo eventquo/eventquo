@@ -8,6 +8,10 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Link } from "react-router-dom";
 import { Plus, Search, Trash2, Star, Upload, MapPin, HandHeart, Filter, Users, Building2, Check, ArrowUp, ArrowDown, Package } from "lucide-react";
+import SectionTabBar, { type SectionTab } from "@/components/admin/SectionTabBar";
+import SectionAnalyticsPlaceholder from "@/components/admin/SectionAnalyticsPlaceholder";
+import SectionActivityPlaceholder from "@/components/admin/SectionActivityPlaceholder";
+import SectionSettingsPlaceholder from "@/components/admin/SectionSettingsPlaceholder";
 import { usePlanLimits } from "@/hooks/usePlanLimits";
 import { useAuth } from "@/hooks/useAuth";
 import {
@@ -83,6 +87,7 @@ const AdminVendors = () => {
   const { orgId, loading: orgLoading } = useOrgId();
   const { user } = useAuth();
   const { contactCount, contactLimit, isOverContactLimit } = usePlanLimits();
+  const [sectionTab, setSectionTab] = useState<SectionTab>("main");
   const [vendors, setVendors] = useState<Vendor[]>([]);
   const [search, setSearch] = useState("");
   const [showAdd, setShowAdd] = useState(false);
@@ -555,6 +560,11 @@ const AdminVendors = () => {
 
   return (
     <div>
+      <SectionTabBar activeTab={sectionTab} onTabChange={setSectionTab} mainLabel="Vendors" mainIcon={Building2} />
+      {sectionTab === "analytics" && <SectionAnalyticsPlaceholder section="Vendors" />}
+      {sectionTab === "activity" && <SectionActivityPlaceholder section="Vendors" />}
+      {sectionTab === "settings" && <SectionSettingsPlaceholder section="Vendors" />}
+      {sectionTab === "main" && <>
       <AdminPageHeader title="Vendors">
         <Button onClick={() => setShowFilters(true)} size="sm" variant="ghost" className="gap-2 relative text-muted-foreground hover:text-foreground hover:bg-muted/50">
           <Filter className="w-4 h-4" /> Filters
@@ -793,6 +803,7 @@ const AdminVendors = () => {
         filters={filters}
         onFiltersChange={setFilters}
       />
+      </>}
     </div>
   );
 };
