@@ -166,7 +166,26 @@ const EmailInbox = () => {
   const allFilteredSelected = filtered.length > 0 && filtered.every(e => selectedIds.has(e.id));
 
   return (
-    <div className="h-full flex overflow-hidden rounded-xl border bg-card">
+    <div className="h-full flex flex-col overflow-hidden rounded-xl border bg-card">
+      {/* Compose Panel */}
+      {showComposer && (
+        <div className="border-b p-4 bg-muted/30">
+          <div className="flex items-center justify-between mb-3">
+            <h3 className="text-sm font-semibold text-foreground">New Email</h3>
+            <Button variant="ghost" size="sm" onClick={() => setShowComposer(false)} className="h-7 text-xs">
+              Cancel
+            </Button>
+          </div>
+          <EmailComposer
+            defaultTo=""
+            onSent={() => {
+              fetchEmails();
+              setShowComposer(false);
+            }}
+          />
+        </div>
+      )}
+      <div className="flex-1 flex overflow-hidden min-h-0">
       {/* Email List */}
       {showList && (
         <div className={`${isMobile ? "w-full" : "w-96"} border-r flex flex-col`}>
