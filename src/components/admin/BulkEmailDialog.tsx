@@ -8,6 +8,7 @@ import { EMAIL_TOKENS } from "@/components/admin/EmailTemplatesSettings";
 import { supabase } from "@/integrations/supabase/client";
 import EmailTagApply, { applyTagToContacts } from "@/components/admin/EmailTagApply";
 import { toast } from "sonner";
+import { useConnectedInbox } from "@/hooks/useConnectedInbox";
 import {
   ResponsiveDialog,
   ResponsiveDialogContent,
