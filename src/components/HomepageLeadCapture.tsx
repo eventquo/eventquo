@@ -6,6 +6,7 @@ import { Loader2, CheckCircle, Gift } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { trackEvent } from "@/lib/fbpixel";
 import { toast } from "sonner";
+import { logFormAttempt } from "@/lib/logFormAttempt";
 
 const HomepageLeadCapture = () => {
   const [form, setForm] = useState({ first_name: "", email: "" });
@@ -29,8 +30,10 @@ const HomepageLeadCapture = () => {
       if (error) throw error;
       setSubmitted(true);
       trackEvent("Lead", { content_name: "Homepage Lead Magnet" });
-    } catch {
+      logFormAttempt({ form_name: "Homepage Lead Magnet", form_data: { email: form.email }, status: "success" });
+    } catch (err: any) {
       toast.error("Something went wrong. Please try again.");
+      logFormAttempt({ form_name: "Homepage Lead Magnet", form_data: { email: form.email }, status: "error", error_message: err?.message || "Unknown error" });
     }
     setSaving(false);
   };

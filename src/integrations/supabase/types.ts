@@ -1300,6 +1300,39 @@ export type Database = {
         }
         Relationships: []
       }
+      form_attempts: {
+        Row: {
+          created_at: string
+          error_message: string | null
+          form_data: Json | null
+          form_name: string
+          id: string
+          page_url: string | null
+          status: string
+          user_agent: string | null
+        }
+        Insert: {
+          created_at?: string
+          error_message?: string | null
+          form_data?: Json | null
+          form_name: string
+          id?: string
+          page_url?: string | null
+          status?: string
+          user_agent?: string | null
+        }
+        Update: {
+          created_at?: string
+          error_message?: string | null
+          form_data?: Json | null
+          form_name?: string
+          id?: string
+          page_url?: string | null
+          status?: string
+          user_agent?: string | null
+        }
+        Relationships: []
+      }
       form_submissions: {
         Row: {
           client_id: string | null

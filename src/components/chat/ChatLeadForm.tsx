@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { trackEvent } from "@/lib/fbpixel";
 import { Loader2 } from "lucide-react";
+import { logFormAttempt } from "@/lib/logFormAttempt";
 
 interface ChatLeadFormProps {
   onSessionStart: (clientId: string, firstName: string) => void;
@@ -40,9 +41,11 @@ const ChatLeadForm = ({ onSessionStart }: ChatLeadFormProps) => {
       sessionStorage.setItem("guest_chat_session_token", data.session_token);
       sessionStorage.setItem("guest_chat_client_name", firstName.trim());
       trackEvent("Lead", { content_name: "Chat Widget" });
+      logFormAttempt({ form_name: "Chat Lead Form", form_data: { email: email.trim() }, status: "success" });
       onSessionStart(data.client_id, firstName.trim());
     } catch (err: any) {
       setError(err.message);
+      logFormAttempt({ form_name: "Chat Lead Form", form_data: { email: email.trim() }, status: "error", error_message: err.message });
     } finally {
       setSubmitting(false);
     }
