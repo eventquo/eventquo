@@ -377,7 +377,7 @@ const AdminMessages = () => {
               </span>
             )}
           </TabsTrigger>
-          <TabsTrigger value="widget" className="flex items-center gap-2 text-sm">
+          <TabsTrigger value="widget" className="hidden sm:flex items-center gap-2 text-sm">
             <Settings className="w-4 h-4" /> Chat Widget
           </TabsTrigger>
         </TabsList>
