@@ -29,7 +29,7 @@ const AdminPageHeader = ({ title, subtitle, children, backTo, backLabel }: Admin
           {backLabel || "Back"}
         </Link>
       )}
-      <div className="flex items-center justify-between w-full gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between w-full gap-2 sm:gap-4">
         <div className="min-w-0">
           <h1 className={isDetail ? "text-xl font-semibold text-foreground truncate" : "text-2xl font-semibold text-foreground truncate"}>
             {title}
