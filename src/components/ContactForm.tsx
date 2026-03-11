@@ -4,7 +4,7 @@ import { motion } from "framer-motion";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
-import { Loader2, CheckCircle, Mail, Phone, ArrowRight, Sparkles, Users, Calendar, MessageCircle } from "lucide-react";
+import { Loader2, CheckCircle, Mail, ArrowRight, Sparkles, Users, Calendar, MessageCircle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 
