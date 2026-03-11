@@ -46,6 +46,16 @@
     --cream: 30 21% 93%;
     --warm-white: 30 15% 97%;
 
+    /* Complementary icon palette */
+    --icon-champagne: 26 19% 86%;
+    --icon-sage: 126 19% 86%;
+    --icon-sky: 206 19% 86%;
+    --icon-lavender: 296 18% 86%;
+    --icon-taupe: 26 24% 69%;
+    --icon-rose: 346 19% 86%;
+    --icon-mint: 126 24% 69%;
+    --icon-blush: 350 19% 86%;
+
     --sidebar-background: 0 0% 98%;
     --sidebar-foreground: 240 5.3% 26.1%;
     --sidebar-primary: 240 5.9% 10%;

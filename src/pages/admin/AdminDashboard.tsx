@@ -103,10 +103,10 @@ const AdminDashboard = () => {
   if (!stats) return null;
 
   const statCards = [
-    { label: "Total Revenue", value: `$${stats.totalRevenue.toLocaleString()}`, icon: DollarSign, to: "/admin/payments", color: "bg-primary" },
-    { label: "Total Contacts", value: stats.totalClients, icon: Users, to: "/admin/clients", color: "bg-primary" },
-    { label: "Active Events", value: stats.activeEvents, icon: CalendarCheck, to: "/admin/events", color: "bg-primary" },
-    { label: "Pending Payments", value: stats.pendingPayments, icon: CreditCard, to: "/admin/payments", color: "bg-destructive" },
+    { label: "Total Revenue", value: `$${stats.totalRevenue.toLocaleString()}`, icon: DollarSign, to: "/admin/payments", iconBg: "bg-icon-champagne", iconColor: "text-icon-taupe" },
+    { label: "Total Contacts", value: stats.totalClients, icon: Users, to: "/admin/clients", iconBg: "bg-icon-sage", iconColor: "text-icon-mint" },
+    { label: "Active Events", value: stats.activeEvents, icon: CalendarCheck, to: "/admin/events", iconBg: "bg-icon-sky", iconColor: "text-primary" },
+    { label: "Pending Payments", value: stats.pendingPayments, icon: CreditCard, to: "/admin/payments", iconBg: "bg-icon-rose", iconColor: "text-destructive" },
   ];
 
   const quickLinks = [
@@ -130,8 +130,8 @@ const AdminDashboard = () => {
             {statCards.map((s) => (
               <Link key={s.label} to={s.to} className="rounded-xl border bg-card p-5 hover:shadow-md transition-shadow group">
                 <div className="flex items-center justify-between mb-3">
-                  <div className={`w-10 h-10 rounded-xl ${s.color} flex items-center justify-center`}>
-                    <s.icon className="w-5 h-5 text-primary-foreground" />
+                  <div className={`w-10 h-10 rounded-xl ${s.iconBg} flex items-center justify-center`}>
+                    <s.icon className={`w-5 h-5 ${s.iconColor}`} />
                   </div>
                   <ArrowRight className="w-4 h-4 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
                 </div>
@@ -149,7 +149,7 @@ const AdminDashboard = () => {
         return (
           <div className="rounded-xl border bg-card p-5">
             <h3 className="text-xs font-semibold tracking-widest uppercase text-muted-foreground mb-4 flex items-center gap-2">
-              <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-primary/10"><DollarSign className="w-4 h-4 text-primary" /></span> Monthly Earnings
+              <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-icon-champagne"><DollarSign className="w-4 h-4 text-icon-taupe" /></span> Monthly Earnings
             </h3>
             <div className="h-48">
               <ResponsiveContainer width="100%" height="100%">
@@ -171,7 +171,7 @@ const AdminDashboard = () => {
         return (
           <div className="rounded-xl border bg-card p-5">
             <h3 className="text-xs font-semibold tracking-widest uppercase text-muted-foreground mb-3 flex items-center gap-2">
-              <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-primary/10"><TrendingUp className="w-4 h-4 text-primary" /></span> Contact Pipeline
+              <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-icon-lavender"><TrendingUp className="w-4 h-4 text-primary" /></span> Contact Pipeline
             </h3>
             <div className="space-y-2">
               {[
@@ -195,7 +195,7 @@ const AdminDashboard = () => {
         return (
           <div className="rounded-xl border bg-card p-5">
             <h3 className="text-xs font-semibold tracking-widest uppercase text-muted-foreground mb-3 flex items-center gap-2">
-              <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-primary/10"><Calendar className="w-4 h-4 text-primary" /></span> Upcoming Events
+              <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-icon-sky"><Calendar className="w-4 h-4 text-primary" /></span> Upcoming Events
             </h3>
             {stats.upcomingEvents.length === 0 ? (
               <p className="text-sm text-muted-foreground">No upcoming events.</p>
