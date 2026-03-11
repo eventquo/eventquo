@@ -575,9 +575,9 @@ const AdminVendors = () => {
       {/* Stat cards */}
       <div className="grid grid-cols-3 gap-4 mb-6">
         {[
-          { label: "Total Vendors", value: vendors.length, icon: Users, filterKey: null, filterVal: null },
-          { label: "Services", value: vendors.filter(v => v.vendor_type === "service").length, icon: HandHeart, filterKey: "vendor_type", filterVal: "service" },
-          { label: "Locations", value: vendors.filter(v => v.vendor_type === "location").length, icon: Building2, filterKey: "vendor_type", filterVal: "location" },
+          { label: "Total Vendors", value: vendors.length, icon: Users, filterKey: null, filterVal: null, iconBg: "bg-icon-sky", iconColor: "text-primary" },
+          { label: "Services", value: vendors.filter(v => v.vendor_type === "service").length, icon: HandHeart, filterKey: "vendor_type", filterVal: "service", iconBg: "bg-icon-rose", iconColor: "text-primary" },
+          { label: "Locations", value: vendors.filter(v => v.vendor_type === "location").length, icon: Building2, filterKey: "vendor_type", filterVal: "location", iconBg: "bg-icon-champagne", iconColor: "text-icon-taupe" },
         ].map((stat) => {
           const isActive = stat.filterKey ? filters[stat.filterKey] === stat.filterVal : !filters.vendor_type;
           return (
@@ -599,8 +599,8 @@ const AdminVendors = () => {
               className={cn("rounded-xl border bg-card p-5 text-left transition-all hover:shadow-md group", isActive && "border-primary/40 bg-primary/5")}
             >
               <div className="flex items-center justify-between mb-3">
-                <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center">
-                  <stat.icon className="w-5 h-5 text-primary-foreground" />
+                <div className={`w-10 h-10 rounded-xl ${stat.iconBg} flex items-center justify-center`}>
+                  <stat.icon className={`w-5 h-5 ${stat.iconColor}`} />
                 </div>
               </div>
               <p className="text-2xl font-semibold text-foreground">{stat.value}</p>

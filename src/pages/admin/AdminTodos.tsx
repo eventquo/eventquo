@@ -282,10 +282,10 @@ const AdminTodos = () => {
   };
 
   const statCards = [
-    { label: "Active", value: activeTodos.length, icon: ListTodo, onClick: () => setFilterStatus("active") },
-    { label: "Due Today", value: dueTodayTodos.length, icon: CalendarCheck, onClick: () => setFilterStatus("active") },
-    { label: "Overdue", value: overdueTodos.length, icon: AlertTriangle, onClick: () => setFilterStatus("active"), accent: overdueTodos.length > 0 },
-    { label: "Completed", value: completedTodos.length, icon: CheckCircle2, onClick: () => setFilterStatus("done") },
+    { label: "Active", value: activeTodos.length, icon: ListTodo, onClick: () => setFilterStatus("active"), iconBg: "bg-icon-sky", iconColor: "text-primary" },
+    { label: "Due Today", value: dueTodayTodos.length, icon: CalendarCheck, onClick: () => setFilterStatus("active"), iconBg: "bg-icon-champagne", iconColor: "text-icon-taupe" },
+    { label: "Overdue", value: overdueTodos.length, icon: AlertTriangle, onClick: () => setFilterStatus("active"), accent: overdueTodos.length > 0, iconBg: "bg-icon-rose", iconColor: "text-destructive" },
+    { label: "Completed", value: completedTodos.length, icon: CheckCircle2, onClick: () => setFilterStatus("done"), iconBg: "bg-icon-sage", iconColor: "text-icon-mint" },
   ];
 
   if (loading) return <p className="text-muted-foreground text-sm">Loading…</p>;
@@ -333,8 +333,8 @@ const AdminTodos = () => {
             className="rounded-xl border bg-card p-5 text-left transition-all hover:shadow-md group"
           >
             <div className="flex items-center justify-between mb-3">
-              <div className={cn("w-10 h-10 rounded-xl flex items-center justify-center", card.accent ? "bg-destructive" : "bg-primary")}>
-                <card.icon className="w-5 h-5 text-primary-foreground" />
+              <div className={cn("w-10 h-10 rounded-xl flex items-center justify-center", card.accent ? "bg-destructive" : card.iconBg)}>
+                <card.icon className={cn("w-5 h-5", card.accent ? "text-primary-foreground" : card.iconColor)} />
               </div>
             </div>
             <p className={cn("text-2xl font-semibold tabular-nums", card.accent && "text-destructive")}>{card.value}</p>
