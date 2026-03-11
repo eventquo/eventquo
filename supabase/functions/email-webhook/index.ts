@@ -49,7 +49,14 @@ Deno.serve(async (req) => {
       case "message.created":
       case "message.received":
       case "email.received": {
-        const accountId = eventData.account_id || eventData.grant_id;
+        const accountId =
+          eventData.account_id ||
+          eventData.grant_id ||
+          eventData.object?.grant_id ||
+          eventData.object?.account_id ||
+          payload.grant_id ||
+          payload.object?.grant_id;
+
 
         // Find the connected account to get the user_id
         const { data: account } = await supabaseAdmin
