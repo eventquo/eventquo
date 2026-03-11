@@ -7,6 +7,10 @@ import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Plus, Workflow, Users, Building2, Calendar, UserPlus, ArrowRight, Zap, CheckCircle2, Clock, CircleDot, Trash2 } from "lucide-react";
+import SectionTabBar, { type SectionTab } from "@/components/admin/SectionTabBar";
+import SectionAnalyticsPlaceholder from "@/components/admin/SectionAnalyticsPlaceholder";
+import SectionActivityPlaceholder from "@/components/admin/SectionActivityPlaceholder";
+import SectionSettingsPlaceholder from "@/components/admin/SectionSettingsPlaceholder";
 import {
   AlertDialog,
   AlertDialogAction,

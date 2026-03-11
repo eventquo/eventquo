@@ -8,6 +8,10 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ResponsiveDialog as Dialog, ResponsiveDialogContent as DialogContent, ResponsiveDialogHeader as DialogHeader, ResponsiveDialogTitle as DialogTitle } from "@/components/ui/responsive-dialog";
 import { Trash2, Plus, Loader2, DollarSign, CreditCard, Check, CheckCircle2, Pencil, Clock, ArrowDownRight } from "lucide-react";
+import SectionTabBar, { type SectionTab } from "@/components/admin/SectionTabBar";
+import SectionAnalyticsPlaceholder from "@/components/admin/SectionAnalyticsPlaceholder";
+import SectionActivityPlaceholder from "@/components/admin/SectionActivityPlaceholder";
+import SectionSettingsPlaceholder from "@/components/admin/SectionSettingsPlaceholder";
 import { toast } from "sonner";
 import AddTripDialog from "@/components/admin/AddTripDialog";
 
