@@ -233,7 +233,7 @@ const EmailSyncSettings = () => {
                 className="flex items-center justify-between rounded-lg border border-border p-3"
               >
                 <div className="flex items-center gap-3">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-md bg-primary/10 text-primary">
+                  <div className={`flex h-9 w-9 items-center justify-center rounded-md ${account.provider_name === 'google' || account.provider_name === 'gmail' ? 'bg-icon-bpurple/10 text-icon-bpurple' : 'bg-primary/10 text-primary'}`}>
                     <Mail className="h-4 w-4" />
                   </div>
                   <div>
@@ -241,7 +241,10 @@ const EmailSyncSettings = () => {
                       <p className="text-sm font-medium">
                         {account.email_address || account.display_name || account.account_id}
                       </p>
-                      <Badge variant="secondary" className="text-xs capitalize">
+                      <Badge 
+                        variant="secondary" 
+                        className={`text-xs capitalize ${account.provider_name === 'google' || account.provider_name === 'gmail' ? 'bg-icon-bpurple/10 text-icon-bpurple border-icon-bpurple/20' : ''}`}
+                      >
                         {account.provider_name}
                       </Badge>
                       <CheckCircle2 className="h-3.5 w-3.5 text-green-500" />
