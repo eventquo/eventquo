@@ -288,6 +288,47 @@ const About = () => {
           </div>
         </section>
 
+        {/* Contacts Screenshot */}
+        <section className="py-20 md:py-28 bg-background">
+          <div className="container mx-auto px-6 max-w-6xl">
+            <div className="grid lg:grid-cols-2 gap-12 items-center">
+              <motion.div
+                initial="hidden"
+                whileInView="visible"
+                viewport={{ once: true }}
+                custom={0}
+                variants={fadeUp}
+              >
+                <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3">
+                  Contact Management
+                </p>
+                <h2 className="text-3xl md:text-4xl font-serif font-light text-foreground mb-6">
+                  Your Contacts, Organized
+                </h2>
+                <p className="text-muted-foreground font-sans leading-relaxed mb-4">
+                  Track every lead, booked client, and past customer in a powerful, filterable table. See contact details, source, type, and company at a glance.
+                </p>
+                <p className="text-muted-foreground font-sans leading-relaxed">
+                  Sort, group, and filter your pipeline — then take action with bulk emails, tags, and one-click portal invites.
+                </p>
+              </motion.div>
+              <motion.div
+                className="rounded-lg overflow-hidden shadow-2xl border border-border"
+                initial={{ opacity: 0, x: 30 }}
+                whileInView={{ opacity: 1, x: 0 }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.8 }}
+              >
+                <img
+                  src={screenshotContacts}
+                  alt="EventQuo contacts page showing a filterable table of leads and clients with type, email, phone, and source columns"
+                  className="w-full h-auto"
+                  loading="lazy"
+                />
+              </motion.div>
+            </div>
+          </div>
+        </section>
         {/* CTA */}
         <section className="py-20 bg-primary text-center">
           <div className="container mx-auto px-6">
