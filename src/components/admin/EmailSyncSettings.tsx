@@ -59,7 +59,7 @@ const EmailSyncSettings = () => {
     return () => window.removeEventListener("message", handleMessage);
   }, [user]);
 
-  const connectInbox = async (provider: "google" | "microsoft") => {
+  const connectInbox = async (provider: "google" | "microsoft" | "imap") => {
     try {
       setConnecting(true);
       const { data, error } = await supabase.functions.invoke("email-oauth-start", {
