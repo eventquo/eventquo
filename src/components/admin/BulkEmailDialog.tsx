@@ -123,6 +123,7 @@ const BulkEmailDialog = ({
             } catch {
               failCount++;
             }
+            setSendProgress(i + 1);
           }
 
           if (applyTagId && selectedIds.length > 0) {
