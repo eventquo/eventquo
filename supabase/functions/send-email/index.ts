@@ -107,6 +107,14 @@ Deno.serve(async (req) => {
     const resolvedSubject = replaceTokens(subject, clientData);
     const resolvedBody = replaceTokens(body, clientData);
 
+    // Inject preview text as hidden preheader if provided
+    const resolvedPreview = replaceTokens(preview_text || "", clientData);
+    let finalBody = resolvedBody;
+    if (resolvedPreview) {
+      const preheader = `<div style="display:none;font-size:1px;color:#ffffff;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;">${resolvedPreview}</div>`;
+      finalBody = preheader + resolvedBody;
+    }
+
     // Build Nylas v3 message payload
     const toArray = to ? (Array.isArray(to) ? to : [to]) : [];
     const messagePayload: Record<string, unknown> = {
