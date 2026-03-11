@@ -40,7 +40,7 @@ Deno.serve(async (req) => {
 
     // Get config from request
     const { provider } = await req.json();
-    if (!provider || !["google", "microsoft"].includes(provider)) {
+    if (!provider || !["google", "microsoft", "imap"].includes(provider)) {
       return new Response(JSON.stringify({ error: "Invalid provider" }), {
         status: 400,
         headers: { ...corsHeaders, "Content-Type": "application/json" },

@@ -162,6 +162,15 @@ const EmailSyncSettings = () => {
               </svg>
               Connect Outlook
             </Button>
+            <Button
+              onClick={() => connectInbox("imap")}
+              disabled={connecting}
+              variant="outline"
+              className="gap-2"
+            >
+              <Mail className="h-4 w-4" />
+              Connect via IMAP
+            </Button>
           </div>
           {connecting && (
             <p className="text-sm text-muted-foreground mt-3 flex items-center gap-2">
