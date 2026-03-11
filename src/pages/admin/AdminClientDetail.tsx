@@ -98,6 +98,7 @@ const AdminClientDetail = () => {
   const [clientTypes, setClientTypes] = useState<{ value: string; label: string; color: string }[]>([]);
   const [notes, setNotes] = useState<ClientNote[]>([]);
   const [showNotes, setShowNotes] = useState(false);
+  const [notesExpanded, setNotesExpanded] = useState(false);
   const [showAddNote, setShowAddNote] = useState(false);
   const [noteForm, setNoteForm] = useState({ content: "", comm_type: "other", subject: "" });
   const [postingNote, setPostingNote] = useState(false);
