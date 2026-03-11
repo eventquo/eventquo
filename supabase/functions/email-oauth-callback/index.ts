@@ -15,9 +15,8 @@ Deno.serve(async (req) => {
     const { user_id, provider } = state;
 
     if (!user_id || !provider) {
-      return new Response(redirectHtml("error", "Invalid state"), {
-        headers: { "Content-Type": "text/html" },
-      });
+      const appUrl = Deno.env.get("APP_URL") || "https://eventquo.lovable.app";
+      return Response.redirect(`${appUrl}/email-callback?status=error&message=${encodeURIComponent("Invalid state")}`, 302);
     }
 
     const NYLAS_API_KEY = Deno.env.get("NYLAS_API_KEY");
