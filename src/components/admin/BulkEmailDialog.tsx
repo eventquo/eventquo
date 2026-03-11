@@ -245,6 +245,18 @@ const BulkEmailDialog = ({
             />
           </div>
 
+          {/* Preview Text */}
+          {hasConnectedInbox && (
+            <div className="shrink-0">
+              <Label className="text-xs font-medium text-muted-foreground mb-1.5 block">Preview Text</Label>
+              <Input
+                placeholder="Text shown in inbox before opening…"
+                value={previewText}
+                onChange={(e) => setPreviewText(e.target.value)}
+              />
+            </div>
+          )}
+
           {/* Quick actions bar */}
           <div className="shrink-0 flex items-center gap-2 flex-wrap">
             <Popover open={showTemplates} onOpenChange={setShowTemplates}>
