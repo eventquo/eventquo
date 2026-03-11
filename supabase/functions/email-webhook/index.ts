@@ -141,7 +141,8 @@ Deno.serve(async (req) => {
       case "message.opened":
       case "tracking.message_opened":
       case "email.opened": {
-        const messageId = eventData.message_id || eventData.id || eventData.message?.id || eventData.object?.id;
+        const messageId = eventData.message_id || eventData.id || eventData.message?.id || eventData.object?.id || eventData.object?.message_id;
+        console.log("message.opened - messageId:", messageId, "eventData keys:", Object.keys(eventData), "object keys:", eventData.object ? Object.keys(eventData.object) : "no object");
         if (!messageId) break;
 
         const { data: emails } = await supabaseAdmin
