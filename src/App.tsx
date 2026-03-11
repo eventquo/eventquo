@@ -116,6 +116,7 @@ const App = () => (
               <Route path="/known-issues" element={<KnownIssues />} />
               <Route path="/book/:token" element={<BookingWizard />} />
               <Route path="/signup-confirm" element={<SignupConfirm />} />
+              <Route path="/email-callback" element={<EmailCallback />} />
 
               {/* Dashboard redirect */}
               <Route path="/dashboard" element={<Dashboard />} />
