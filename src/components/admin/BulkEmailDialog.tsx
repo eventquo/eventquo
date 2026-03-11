@@ -84,8 +84,9 @@ const BulkEmailDialog = ({
     return div.textContent || div.innerText || "";
   };
 
-  const insertToken = (token: string) => {
-    setBody((prev) => prev + token);
+  const copyToken = (token: string) => {
+    navigator.clipboard.writeText(token);
+    toast.success(`${token} copied to clipboard`);
   };
 
   const handleSend = async () => {
