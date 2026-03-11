@@ -459,6 +459,7 @@ const EmailInbox = () => {
           )}
         </div>
       )}
+      </div>
     </div>
   );
 };
