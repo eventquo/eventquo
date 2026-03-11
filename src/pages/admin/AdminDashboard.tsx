@@ -249,6 +249,9 @@ const AdminDashboard = () => {
           </div>
         );
 
+      case "email_activity":
+        return <EmailActivityWidget />;
+
       case "quick_links":
         return (
           <div>
