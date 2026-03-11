@@ -3,7 +3,7 @@ import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import UpgradeGate from "@/components/admin/UpgradeGate";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { Send, Loader2, MessageSquareText, Trash2, ArrowLeft, LifeBuoy, Settings, Inbox } from "lucide-react";
+import { Send, Loader2, MessageSquareText, Trash2, ArrowLeft, LifeBuoy, Settings } from "lucide-react";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import SupportChat from "@/components/admin/SupportChat";
