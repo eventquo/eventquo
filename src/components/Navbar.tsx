@@ -3,7 +3,7 @@ import { Link, useLocation } from "react-router-dom";
 import { Menu, X, LogOut } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import logoWhite from "@/assets/logo-eventquo-white.png";
-import logoColor from "@/assets/logo-color.png";
+import logoColor from "@/assets/logo-dark-long.png";
 
 const Navbar = () => {
   const [open, setOpen] = useState(false);
