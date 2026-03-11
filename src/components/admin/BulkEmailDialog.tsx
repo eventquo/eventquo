@@ -47,6 +47,7 @@ const BulkEmailDialog = ({
   onComplete,
 }: BulkEmailDialogProps) => {
   const [subject, setSubject] = useState("");
+  const [previewText, setPreviewText] = useState("");
   const [body, setBody] = useState("");
   const [sending, setSending] = useState(false);
   const [templates, setTemplates] = useState<MsgTemplate[]>([]);
