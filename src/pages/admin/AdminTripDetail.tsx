@@ -870,7 +870,7 @@ const AdminTripDetail = () => {
       )}
 
       {/* Event Budget */}
-      {isVisible("event_budget") && (eventBudgetTotal > 0 || (trip.budget != null && trip.budget > 0)) && (
+      {isVisible("event_budget") && (
         <div className="rounded-xl border bg-card p-5">
           {(() => {
             const budget = trip.budget || 0;
