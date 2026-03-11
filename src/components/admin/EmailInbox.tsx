@@ -7,8 +7,10 @@ import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { Mail, Send, Eye, MousePointerClick, Loader2, Search, Inbox, ArrowLeft, CheckCheck } from "lucide-react";
+import { Mail, Send, Eye, MousePointerClick, Loader2, Search, Inbox, ArrowLeft, CheckCheck, Plus } from "lucide-react";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { useConnectedInbox } from "@/hooks/useConnectedInbox";
+import EmailComposer from "./EmailComposer";
 
 interface Email {
   id: string;
@@ -39,6 +41,7 @@ interface Client {
 const EmailInbox = () => {
   const { user } = useAuth();
   const isMobile = useIsMobile();
+  const { hasConnectedInbox } = useConnectedInbox();
   const [emails, setEmails] = useState<Email[]>([]);
   const [clients, setClients] = useState<Map<string, Client>>(new Map());
   const [loading, setLoading] = useState(true);
@@ -46,6 +49,7 @@ const EmailInbox = () => {
   const [selectedEmail, setSelectedEmail] = useState<Email | null>(null);
   const [directionFilter, setDirectionFilter] = useState<"inbound" | "outbound">("inbound");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [showComposer, setShowComposer] = useState(false);
 
   const fetchEmails = useCallback(async () => {
     if (!user) return;
@@ -162,7 +166,26 @@ const EmailInbox = () => {
   const allFilteredSelected = filtered.length > 0 && filtered.every(e => selectedIds.has(e.id));
 
   return (
-    <div className="h-full flex overflow-hidden rounded-xl border bg-card">
+    <div className="h-full flex flex-col overflow-hidden rounded-xl border bg-card">
+      {/* Compose Panel */}
+      {showComposer && (
+        <div className="border-b p-4 bg-muted/30">
+          <div className="flex items-center justify-between mb-3">
+            <h3 className="text-sm font-semibold text-foreground">New Email</h3>
+            <Button variant="ghost" size="sm" onClick={() => setShowComposer(false)} className="h-7 text-xs">
+              Cancel
+            </Button>
+          </div>
+          <EmailComposer
+            defaultTo=""
+            onSent={() => {
+              fetchEmails();
+              setShowComposer(false);
+            }}
+          />
+        </div>
+      )}
+      <div className="flex-1 flex overflow-hidden min-h-0">
       {/* Email List */}
       {showList && (
         <div className={`${isMobile ? "w-full" : "w-96"} border-r flex flex-col`}>
@@ -179,7 +202,19 @@ const EmailInbox = () => {
                   </Badge>
                 )}
               </h2>
-              <div className="flex rounded-lg border border-border overflow-hidden">
+              <div className="flex items-center gap-2">
+                {hasConnectedInbox && (
+                  <Button
+                    variant="default"
+                    size="sm"
+                    className="h-7 text-xs gap-1"
+                    onClick={() => { setShowComposer(!showComposer); setSelectedEmail(null); }}
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    Compose
+                  </Button>
+                )}
+                <div className="flex rounded-lg border border-border overflow-hidden">
                 <button
                   onClick={() => { setDirectionFilter("inbound"); setSelectedEmail(null); }}
                   className={`px-3 py-1 text-xs font-medium flex items-center gap-1 transition-colors ${
@@ -200,6 +235,7 @@ const EmailInbox = () => {
                 >
                   <Send className="w-3 h-3" /> Sent
                 </button>
+                </div>
               </div>
             </div>
             <div className="relative">
@@ -436,6 +472,7 @@ const EmailInbox = () => {
           )}
         </div>
       )}
+      </div>
     </div>
   );
 };

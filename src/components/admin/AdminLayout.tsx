@@ -4,7 +4,7 @@ import { useAuth } from "@/hooks/useAuth";
 import logoWhite from "@/assets/logo-eventquo-white.png";
 import logoMark from "@/assets/logo-mark-white.png";
 import {
-  Users, CalendarCheck, Building2, CreditCard, LogOut, Menu, LayoutDashboard, MessageCircle, UserPlus, Settings, FileText, ChevronUp, Bug, Shield, CheckSquare, Workflow, PanelLeftClose, PanelLeft, Lock,
+  Users, CalendarCheck, Building2, CreditCard, LogOut, Menu, LayoutDashboard, MessageCircle, UserPlus, Settings, FileText, ChevronUp, Bug, Shield, CheckSquare, Workflow, PanelLeftClose, PanelLeft, Lock, Mail,
 } from "lucide-react";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
@@ -21,14 +21,15 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 const allNavItems = [
   { to: "/admin", icon: LayoutDashboard, label: "Dashboard", end: true },
   { to: "/admin/todos", icon: CheckSquare, label: "To Do" },
-  { to: "/admin/flows", icon: Workflow, label: "Task Flows", minTier: "package_two" },
+  { to: "/admin/inbox", icon: Mail, label: "Inbox", minTier: "package_two" },
+  { to: "/admin/messages", icon: MessageCircle, label: "Messages", notifyKey: "messages" as const, minTier: "package_two" },
   { to: "/admin/clients", icon: Users, label: "Contacts", notifyKey: "clients" as const },
   { to: "/admin/vendors", icon: Building2, label: "Vendors" },
   { to: "/admin/events", icon: CalendarCheck, label: "Events" },
+  { to: "/admin/flows", icon: Workflow, label: "Task Flows", minTier: "package_two" },
   { to: "/admin/staff", icon: UserPlus, label: "Staff", minTier: "package_three" },
   { to: "/admin/forms", icon: FileText, label: "Forms", minTier: "package_two" },
   { to: "/admin/payments", icon: CreditCard, label: "Payments", minTier: "package_two" },
-  { to: "/admin/messages", icon: MessageCircle, label: "Communication", notifyKey: "messages" as const, minTier: "package_two" },
 ];
 
 const COLLAPSED_KEY = "eq-sidebar-collapsed";
