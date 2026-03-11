@@ -595,14 +595,7 @@ async function executeCreateEmailTodo(
               sent_at: new Date().toISOString(),
             });
 
-            // Log as note on the contact
-            await supabase.from("client_comments").insert({
-              client_id: enrollment.entity_id,
-              user_id: createdBy,
-              content: `${subject ? `Subject: ${subject}\n\n` : ""}${body}`.trim(),
-              comm_type: "email",
-              subject: subject || null,
-            });
+            // Email already logged in the emails table above — no separate client_comments note needed
           } else {
             console.error("Flow auto-send failed:", sendData);
           }
