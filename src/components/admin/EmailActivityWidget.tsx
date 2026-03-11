@@ -1,7 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Mail, Send, Inbox, MousePointerClick, Eye } from "lucide-react";
+
+type FilterType = "all" | "sent" | "received" | "opened" | "clicked";
 
 interface EmailActivity {
   id: string;
@@ -17,10 +19,19 @@ interface EmailActivity {
   client_id: string | null;
 }
 
+const FILTERS: { value: FilterType; label: string }[] = [
+  { value: "all", label: "All" },
+  { value: "sent", label: "Sent" },
+  { value: "received", label: "Received" },
+  { value: "opened", label: "Opened" },
+  { value: "clicked", label: "Clicked" },
+];
+
 const EmailActivityWidget = () => {
   const [emails, setEmails] = useState<EmailActivity[]>([]);
   const [loading, setLoading] = useState(true);
   const [hasInbox, setHasInbox] = useState(false);
+  const [filter, setFilter] = useState<FilterType>("all");
 
   useEffect(() => {
     (async () => {
@@ -46,12 +57,23 @@ const EmailActivityWidget = () => {
         .select("id, subject, recipient, sender, direction, sent_at, received_at, created_at, opens_count, clicks_count, client_id")
         .eq("user_id", user.id)
         .order("created_at", { ascending: false })
-        .limit(10);
+        .limit(50);
 
       setEmails((data as EmailActivity[]) || []);
       setLoading(false);
     })();
   }, []);
+
+  const filtered = useMemo(() => {
+    let list = emails;
+    switch (filter) {
+      case "sent": list = emails.filter(e => e.direction === "outbound"); break;
+      case "received": list = emails.filter(e => e.direction === "inbound"); break;
+      case "opened": list = emails.filter(e => e.opens_count > 0); break;
+      case "clicked": list = emails.filter(e => e.clicks_count > 0); break;
+    }
+    return list.slice(0, 10);
+  }, [emails, filter]);
 
   if (!hasInbox) return null;
 
@@ -67,13 +89,30 @@ const EmailActivityWidget = () => {
         <Link to="/admin/inbox" className="text-xs text-primary hover:underline">View Inbox →</Link>
       </div>
 
+      {/* Filter chips */}
+      <div className="flex items-center gap-1.5 mb-3 flex-wrap">
+        {FILTERS.map(f => (
+          <button
+            key={f.value}
+            onClick={() => setFilter(f.value)}
+            className={`px-2.5 py-1 rounded-full text-[11px] font-medium transition-colors ${
+              filter === f.value
+                ? "bg-primary text-primary-foreground"
+                : "bg-muted text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            {f.label}
+          </button>
+        ))}
+      </div>
+
       {loading ? (
         <p className="text-sm text-muted-foreground">Loading…</p>
-      ) : emails.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No email activity yet.</p>
+      ) : filtered.length === 0 ? (
+        <p className="text-sm text-muted-foreground">No {filter === "all" ? "" : filter + " "}email activity yet.</p>
       ) : (
         <div className="space-y-1">
-          {emails.map((e) => {
+          {filtered.map((e) => {
             const isOutbound = e.direction === "outbound";
             const timestamp = e.sent_at || e.received_at || e.created_at;
             const displayDate = new Date(timestamp).toLocaleDateString("en-US", { month: "short", day: "numeric" });
@@ -97,7 +136,6 @@ const EmailActivityWidget = () => {
                   </p>
                 </div>
 
-                {/* Engagement indicators */}
                 {isOutbound && (e.opens_count > 0 || e.clicks_count > 0) && (
                   <div className="flex items-center gap-1.5 shrink-0">
                     {e.opens_count > 0 && (
