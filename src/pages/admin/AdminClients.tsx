@@ -618,8 +618,8 @@ const AdminClients = () => {
 
   return (
     <div>
-      {sectionTab === "analytics" && <SectionAnalyticsPlaceholder section="Contacts" />}
-      {sectionTab === "activity" && <SectionActivityPlaceholder section="Contacts" />}
+      {sectionTab === "analytics" && <ContactsAnalytics />}
+      {sectionTab === "activity" && <ContactsActivity />}
       {sectionTab === "settings" && <SectionSettingsPlaceholder section="Contacts" />}
       {sectionTab === "main" && <>
       <AdminPageHeader

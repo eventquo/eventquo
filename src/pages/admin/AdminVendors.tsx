@@ -560,8 +560,8 @@ const AdminVendors = () => {
 
   return (
     <div>
-      {sectionTab === "analytics" && <SectionAnalyticsPlaceholder section="Vendors" />}
-      {sectionTab === "activity" && <SectionActivityPlaceholder section="Vendors" />}
+      {sectionTab === "analytics" && <VendorsAnalytics />}
+      {sectionTab === "activity" && <VendorsActivity />}
       {sectionTab === "settings" && <SectionSettingsPlaceholder section="Vendors" />}
       {sectionTab === "main" && <>
       <AdminPageHeader

@@ -188,8 +188,8 @@ const AdminTrips = () => {
 
   return (
     <div>
-      {sectionTab === "analytics" && <SectionAnalyticsPlaceholder section="Events" />}
-      {sectionTab === "activity" && <SectionActivityPlaceholder section="Events" />}
+      {sectionTab === "analytics" && <EventsAnalytics />}
+      {sectionTab === "activity" && <EventsActivity />}
       {sectionTab === "settings" && <SectionSettingsPlaceholder section="Events" />}
       {sectionTab === "main" && <>
       <AdminPageHeader

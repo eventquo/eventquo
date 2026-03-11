@@ -133,8 +133,8 @@ const AdminFlows = () => {
   return (
     <UpgradeGate minTier="package_two" featureName="Task Flows">
     <div>
-      {sectionTab === "analytics" && <SectionAnalyticsPlaceholder section="Task Flows" />}
-      {sectionTab === "activity" && <SectionActivityPlaceholder section="Task Flows" />}
+      {sectionTab === "analytics" && <FlowsAnalytics />}
+      {sectionTab === "activity" && <FlowsActivity />}
       {sectionTab === "settings" && <SectionSettingsPlaceholder section="Task Flows" />}
       {sectionTab === "main" && <>
       {/* Header */}

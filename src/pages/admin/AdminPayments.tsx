@@ -349,8 +349,8 @@ const AdminPayments = () => {
   return (
     <UpgradeGate minTier="package_two" featureName="Payments & Invoicing">
     <div>
-      {sectionTab === "analytics" && <SectionAnalyticsPlaceholder section="Payments" />}
-      {sectionTab === "activity" && <SectionActivityPlaceholder section="Payments" />}
+      {sectionTab === "analytics" && <PaymentsAnalytics />}
+      {sectionTab === "activity" && <PaymentsActivity />}
       {sectionTab === "settings" && <SectionSettingsPlaceholder section="Payments" />}
       {sectionTab === "main" && <>
       <AdminPageHeader
