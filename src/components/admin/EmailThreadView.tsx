@@ -14,6 +14,7 @@ interface Email {
   body: string | null;
   sender: string;
   recipient: string;
+  cc: string | null;
   direction: string;
   opens_count: number;
   clicks_count: number;
