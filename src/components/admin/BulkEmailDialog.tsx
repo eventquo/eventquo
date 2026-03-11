@@ -102,6 +102,8 @@ const BulkEmailDialog = ({
           // Send individual personalized emails per contact
           let successCount = 0;
           let failCount = 0;
+          setSendProgress(0);
+          setSendTotal(selectedIds.length);
           for (let i = 0; i < selectedIds.length; i++) {
             const clientId = selectedIds[i];
             const email = selectedEmails[i];
