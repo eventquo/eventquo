@@ -4,7 +4,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Mail, MailPlus, Trash2, RefreshCw, CheckCircle2 } from "lucide-react";
+import { Mail, MailPlus, Trash2, RefreshCw, CheckCircle2, Eye, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
 interface ConnectedAccount {
@@ -23,6 +23,8 @@ const EmailSyncSettings = () => {
   const [accounts, setAccounts] = useState<ConnectedAccount[]>([]);
   const [loading, setLoading] = useState(true);
   const [connecting, setConnecting] = useState(false);
+  const [webhookStatus, setWebhookStatus] = useState<"unknown" | "checking" | "active" | "inactive">("unknown");
+  const [registeringWebhook, setRegisteringWebhook] = useState(false);
 
   const fetchAccounts = async () => {
     if (!user) return;
@@ -112,6 +114,42 @@ const EmailSyncSettings = () => {
   };
 
   const activeAccounts = accounts.filter((a) => a.is_active);
+
+  const checkWebhookStatus = async () => {
+    setWebhookStatus("checking");
+    try {
+      const { data, error } = await supabase.functions.invoke("setup-email-webhook", {
+        body: { action: "status" },
+      });
+      if (error) throw error;
+      setWebhookStatus(data?.webhook_configured ? "active" : "inactive");
+    } catch {
+      setWebhookStatus("inactive");
+    }
+  };
+
+  const registerWebhook = async () => {
+    setRegisteringWebhook(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("setup-email-webhook", {
+        body: { action: "register" },
+      });
+      if (error) throw error;
+      toast.success("Email tracking webhook registered successfully!");
+      setWebhookStatus("active");
+    } catch (err) {
+      console.error("Register webhook error:", err);
+      toast.error("Failed to register tracking webhook");
+    } finally {
+      setRegisteringWebhook(false);
+    }
+  };
+
+  useEffect(() => {
+    if (activeAccounts.length > 0) {
+      checkWebhookStatus();
+    }
+  }, [activeAccounts.length]);
 
   return (
     <div className="space-y-6">
@@ -237,6 +275,54 @@ const EmailSyncSettings = () => {
                 </Button>
               </div>
             ))}
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Email Tracking Setup */}
+      {!loading && activeAccounts.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base flex items-center gap-2">
+              <Eye className="h-4 w-4" />
+              Email Tracking
+            </CardTitle>
+            <CardDescription>
+              Track when recipients open your emails and click links. This requires a webhook to be registered with your email provider.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {webhookStatus === "checking" ? (
+              <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                Checking tracking status…
+              </div>
+            ) : webhookStatus === "active" ? (
+              <div className="flex items-center gap-2 text-sm">
+                <CheckCircle2 className="h-4 w-4 text-green-500" />
+                <span className="text-foreground font-medium">Tracking is active</span>
+                <span className="text-muted-foreground">— Open and click events are being recorded.</span>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                <p className="text-sm text-muted-foreground">
+                  Email tracking is not yet configured. Click below to enable open and click tracking for all emails sent through your connected inbox.
+                </p>
+                <Button
+                  onClick={registerWebhook}
+                  disabled={registeringWebhook}
+                  size="sm"
+                  className="gap-2"
+                >
+                  {registeringWebhook ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Eye className="h-3.5 w-3.5" />
+                  )}
+                  Enable Email Tracking
+                </Button>
+              </div>
+            )}
           </CardContent>
         </Card>
       )}

@@ -11,6 +11,19 @@ Deno.serve(async (req) => {
     return new Response(null, { headers: corsHeaders });
   }
 
+  // Nylas webhook verification challenge (GET request with ?challenge=xxx)
+  if (req.method === "GET") {
+    const url = new URL(req.url);
+    const challenge = url.searchParams.get("challenge");
+    if (challenge) {
+      return new Response(challenge, {
+        status: 200,
+        headers: { ...corsHeaders, "Content-Type": "text/plain" },
+      });
+    }
+    return new Response("OK", { headers: corsHeaders });
+  }
+
   try {
     // Optional: verify webhook signature from unified API
     const webhookSecret = Deno.env.get("EMAIL_WEBHOOK_SECRET");
