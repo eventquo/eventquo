@@ -73,7 +73,7 @@ const Navbar = () => {
                 Sign In
               </Link>
               <Link
-                to="/auth"
+                to="/auth?tab=signup"
                 className="ml-2 px-6 py-2.5 bg-accent text-accent-foreground text-xs font-sans font-semibold tracking-widest uppercase rounded-sm hover:bg-accent/90 transition-colors"
               >
                 Start Free Trial
@@ -119,7 +119,7 @@ const Navbar = () => {
             </div>
           ) : (
             <Link
-              to="/auth"
+              to="/auth?tab=signup"
               onClick={() => setOpen(false)}
               className="block text-center px-6 py-2.5 bg-accent text-accent-foreground text-xs font-sans font-semibold tracking-widest uppercase rounded-sm"
             >

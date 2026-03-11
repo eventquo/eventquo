@@ -49,7 +49,7 @@ const HeroSection = () => {
           transition={{ duration: 0.8, delay: 0.8 }}
         >
           <Link
-            to="/auth"
+            to="/auth?tab=signup"
             className="px-10 py-4 bg-accent text-accent-foreground font-sans font-semibold text-sm tracking-widest uppercase rounded-sm hover:bg-gold-dark transition-colors flex items-center justify-center gap-2"
           >
             Start Free Trial <ArrowRight className="w-4 h-4" />
