@@ -4,7 +4,7 @@ import { motion } from "framer-motion";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
-import { Loader2, CheckCircle, Mail, Phone, ArrowRight, Sparkles, Users, Calendar, MessageCircle } from "lucide-react";
+import { Loader2, CheckCircle, Mail, ArrowRight, Sparkles, Users, Calendar, MessageCircle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 
@@ -105,15 +105,6 @@ const ContactForm = () => {
                 </div>
                 hello@eventquo.com
               </a>
-              <a
-                href="tel:+17785551234"
-                className="flex items-center gap-3 text-sm font-sans text-muted-foreground hover:text-foreground transition-colors group"
-              >
-                <div className="w-9 h-9 rounded-full border border-border flex items-center justify-center group-hover:border-accent transition-colors">
-                  <Phone className="w-4 h-4" />
-                </div>
-                +1 (778) 555-1234
-              </a>
             </div>
           </motion.div>
 
@@ -172,18 +163,6 @@ const ContactForm = () => {
                   />
                 </div>
 
-                <div className="space-y-1.5">
-                  <label className="text-[11px] font-sans font-semibold tracking-wider uppercase text-muted-foreground">
-                    Phone <span className="text-muted-foreground/50 font-normal normal-case">(optional)</span>
-                  </label>
-                  <Input
-                    type="tel"
-                    value={form.phone}
-                    onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                    maxLength={20}
-                    className="h-11 text-base md:text-sm"
-                  />
-                </div>
 
                 <div className="space-y-1.5">
                   <label className="text-[11px] font-sans font-semibold tracking-wider uppercase text-muted-foreground">
