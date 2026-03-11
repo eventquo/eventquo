@@ -1,0 +1,188 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers":
+    "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
+};
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") {
+    return new Response(null, { headers: corsHeaders });
+  }
+
+  try {
+    // Optional: verify webhook signature from unified API
+    const webhookSecret = Deno.env.get("EMAIL_WEBHOOK_SECRET");
+    if (webhookSecret) {
+      const signature = req.headers.get("x-webhook-signature") || req.headers.get("x-api-signature");
+      // Add signature verification logic for your specific unified API provider
+    }
+
+    const payload = await req.json();
+    const supabaseAdmin = createClient(
+      Deno.env.get("SUPABASE_URL")!,
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
+    );
+
+    // Determine event type — adapt field names to your unified API provider
+    const eventType = payload.type || payload.event || payload.event_type;
+    const eventData = payload.data || payload;
+
+    console.log(`Webhook received: ${eventType}`, JSON.stringify(payload).substring(0, 200));
+
+    switch (eventType) {
+      // ── New inbound email ──
+      case "message.created":
+      case "message.received":
+      case "email.received": {
+        const accountId = eventData.account_id || eventData.grant_id;
+
+        // Find the connected account to get the user_id
+        const { data: account } = await supabaseAdmin
+          .from("connected_email_accounts")
+          .select("id, user_id, email_address")
+          .eq("account_id", accountId)
+          .eq("is_active", true)
+          .limit(1);
+
+        if (!account || account.length === 0) {
+          console.warn("No matching account for webhook:", accountId);
+          return new Response(JSON.stringify({ received: true, skipped: true }), {
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+          });
+        }
+
+        const emailAccount = account[0];
+        const message = eventData.message || eventData;
+
+        // Try to match sender/recipient to a CRM contact
+        const senderEmail = extractEmail(message.from || message.sender);
+        const recipientEmail = extractEmail(message.to?.[0]?.email || message.to || message.recipient);
+
+        let clientId: string | null = null;
+        const contactEmail = senderEmail !== emailAccount.email_address ? senderEmail : recipientEmail;
+        if (contactEmail) {
+          const { data: client } = await supabaseAdmin
+            .from("clients")
+            .select("id")
+            .eq("email", contactEmail)
+            .limit(1);
+          if (client && client.length > 0) {
+            clientId = client[0].id;
+          }
+        }
+
+        // Check for duplicate
+        const externalId = message.id || message.message_id;
+        if (externalId) {
+          const { data: existing } = await supabaseAdmin
+            .from("emails")
+            .select("id")
+            .eq("external_message_id", externalId)
+            .limit(1);
+          if (existing && existing.length > 0) {
+            return new Response(JSON.stringify({ received: true, duplicate: true }), {
+              headers: { ...corsHeaders, "Content-Type": "application/json" },
+            });
+          }
+        }
+
+        const direction = senderEmail === emailAccount.email_address ? "outbound" : "inbound";
+
+        await supabaseAdmin.from("emails").insert({
+          user_id: emailAccount.user_id,
+          account_id: emailAccount.id,
+          external_message_id: externalId || null,
+          thread_id: message.thread_id || null,
+          subject: message.subject || "(no subject)",
+          body: message.body || message.snippet || "",
+          sender: senderEmail || "",
+          recipient: recipientEmail || "",
+          cc: message.cc ? (Array.isArray(message.cc) ? message.cc.map((c: any) => c.email || c).join(", ") : message.cc) : null,
+          direction,
+          client_id: clientId,
+          received_at: message.date || message.received_at || new Date().toISOString(),
+          sent_at: direction === "outbound" ? (message.date || new Date().toISOString()) : null,
+        });
+
+        break;
+      }
+
+      // ── Email opened ──
+      case "message.opened":
+      case "tracking.message_opened":
+      case "email.opened": {
+        const messageId = eventData.message_id || eventData.id || eventData.message?.id;
+        if (!messageId) break;
+
+        const { data: emails } = await supabaseAdmin
+          .from("emails")
+          .select("id, opens_count")
+          .eq("external_message_id", messageId)
+          .limit(1);
+
+        if (emails && emails.length > 0) {
+          await supabaseAdmin
+            .from("emails")
+            .update({
+              opens_count: (emails[0].opens_count || 0) + 1,
+              last_opened_at: new Date().toISOString(),
+            })
+            .eq("id", emails[0].id);
+        }
+        break;
+      }
+
+      // ── Link clicked ──
+      case "message.link_clicked":
+      case "tracking.link_clicked":
+      case "email.link_clicked": {
+        const msgId = eventData.message_id || eventData.id || eventData.message?.id;
+        if (!msgId) break;
+
+        const { data: emails } = await supabaseAdmin
+          .from("emails")
+          .select("id, clicks_count")
+          .eq("external_message_id", msgId)
+          .limit(1);
+
+        if (emails && emails.length > 0) {
+          await supabaseAdmin
+            .from("emails")
+            .update({
+              clicks_count: (emails[0].clicks_count || 0) + 1,
+              last_clicked_at: new Date().toISOString(),
+            })
+            .eq("id", emails[0].id);
+        }
+        break;
+      }
+
+      default:
+        console.log("Unhandled webhook event type:", eventType);
+    }
+
+    return new Response(JSON.stringify({ received: true }), {
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  } catch (err) {
+    console.error("email-webhook error:", err);
+    return new Response(JSON.stringify({ error: "Webhook processing failed" }), {
+      status: 500,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  }
+});
+
+function extractEmail(input: unknown): string {
+  if (!input) return "";
+  if (typeof input === "string") {
+    const match = input.match(/<([^>]+)>/);
+    return match ? match[1] : input;
+  }
+  if (typeof input === "object" && input !== null) {
+    return (input as any).email || (input as any).address || "";
+  }
+  return "";
+}
