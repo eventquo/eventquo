@@ -10,7 +10,7 @@ const AdminInbox = () => {
 
   return (
     <UpgradeGate minTier="package_two" featureName="Email Inbox">
-      <div className="h-full flex flex-col -mx-3 sm:-mx-6 lg:-mx-8 -mt-3 sm:-mt-6 lg:-mt-8 -mb-3 sm:-mb-6 lg:-mb-8">
+      <div className="h-full flex flex-col -mx-3 sm:-mx-6 lg:-mx-8 -mb-3 sm:-mb-6 lg:-mb-8">
         <div className="bg-card border-b px-3 sm:px-6 lg:px-8 py-3 flex items-center justify-between min-h-[56px]">
           <h1 className="text-lg font-semibold text-foreground">Inbox</h1>
           <div className="flex rounded-lg border border-border overflow-hidden">
