@@ -819,6 +819,7 @@ const AdminClients = () => {
         filters={filters}
         onFiltersChange={setFilters}
       />
+      </>}
     </div>
   );
 };
