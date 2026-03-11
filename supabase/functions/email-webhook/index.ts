@@ -42,20 +42,26 @@ Deno.serve(async (req) => {
     const eventType = payload.type || payload.event || payload.event_type;
     const eventData = payload.data || payload;
 
-    console.log(`Webhook received: ${eventType}`, JSON.stringify(payload).substring(0, 200));
+    console.log(`Webhook received: ${eventType}`, JSON.stringify(payload).substring(0, 500));
+
+    // Nylas v3 CloudEvents format: grant_id can be at multiple levels
+    const extractGrantId = (data: any, root: any): string | undefined => {
+      return data?.grant_id
+        || data?.object?.grant_id
+        || data?.account_id
+        || data?.object?.account_id
+        || root?.grant_id
+        || root?.object?.grant_id;
+    };
 
     switch (eventType) {
       // ── New inbound email ──
       case "message.created":
       case "message.received":
       case "email.received": {
-        const accountId =
-          eventData.account_id ||
-          eventData.grant_id ||
-          eventData.object?.grant_id ||
-          eventData.object?.account_id ||
-          payload.grant_id ||
-          payload.object?.grant_id;
+        const accountId = extractGrantId(eventData, payload);
+
+        console.log("Extracted accountId:", accountId, "eventData keys:", Object.keys(eventData));
 
 
         // Find the connected account to get the user_id
@@ -135,7 +141,8 @@ Deno.serve(async (req) => {
       case "message.opened":
       case "tracking.message_opened":
       case "email.opened": {
-        const messageId = eventData.message_id || eventData.id || eventData.message?.id || eventData.object?.id;
+        const messageId = eventData.message_id || eventData.id || eventData.message?.id || eventData.object?.id || eventData.object?.message_id;
+        console.log("message.opened - messageId:", messageId, "eventData keys:", Object.keys(eventData), "object keys:", eventData.object ? Object.keys(eventData.object) : "no object");
         if (!messageId) break;
 
         const { data: emails } = await supabaseAdmin
