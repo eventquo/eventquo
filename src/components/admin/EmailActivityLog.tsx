@@ -1,0 +1,303 @@
+import { useState, useEffect, useCallback, useMemo } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
+import { Link } from "react-router-dom";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import {
+  Mail, Send, Eye, MousePointerClick, Loader2, Search,
+  ArrowUpRight, Clock, Filter,
+} from "lucide-react";
+
+type ActivityType = "all" | "sent" | "received" | "opened" | "clicked";
+
+interface EmailRow {
+  id: string;
+  subject: string | null;
+  sender: string;
+  recipient: string;
+  direction: string;
+  opens_count: number;
+  clicks_count: number;
+  last_opened_at: string | null;
+  last_clicked_at: string | null;
+  sent_at: string | null;
+  received_at: string | null;
+  created_at: string;
+  client_id: string | null;
+}
+
+interface Client {
+  id: string;
+  first_name: string;
+  last_name: string;
+}
+
+interface ActivityEvent {
+  id: string;
+  type: "sent" | "received" | "opened" | "clicked";
+  email: EmailRow;
+  timestamp: string;
+  client?: Client;
+}
+
+const FILTER_OPTIONS: { value: ActivityType; label: string; icon: React.ReactNode }[] = [
+  { value: "all", label: "All", icon: <Clock className="w-3 h-3" /> },
+  { value: "sent", label: "Sent", icon: <Send className="w-3 h-3" /> },
+  { value: "received", label: "Received", icon: <Mail className="w-3 h-3" /> },
+  { value: "opened", label: "Opened", icon: <Eye className="w-3 h-3" /> },
+  { value: "clicked", label: "Clicked", icon: <MousePointerClick className="w-3 h-3" /> },
+];
+
+const EmailActivityLog = () => {
+  const { user } = useAuth();
+  const [emails, setEmails] = useState<EmailRow[]>([]);
+  const [clients, setClients] = useState<Map<string, Client>>(new Map());
+  const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState("");
+  const [filter, setFilter] = useState<ActivityType>("all");
+
+  const fetchData = useCallback(async () => {
+    if (!user) return;
+    const { data, error } = await supabase
+      .from("emails")
+      .select("id, subject, sender, recipient, direction, opens_count, clicks_count, last_opened_at, last_clicked_at, sent_at, received_at, created_at, client_id")
+      .eq("user_id", user.id)
+      .order("created_at", { ascending: false })
+      .limit(500);
+
+    if (error) {
+      console.error("Activity log fetch error:", error);
+      setLoading(false);
+      return;
+    }
+
+    const rows = (data || []) as EmailRow[];
+    setEmails(rows);
+
+    const clientIds = [...new Set(rows.map(e => e.client_id).filter(Boolean))] as string[];
+    if (clientIds.length > 0) {
+      const { data: cd } = await supabase
+        .from("clients")
+        .select("id, first_name, last_name")
+        .in("id", clientIds);
+      if (cd) setClients(new Map(cd.map(c => [c.id, c as Client])));
+    }
+    setLoading(false);
+  }, [user]);
+
+  useEffect(() => { fetchData(); }, [fetchData]);
+
+  // Build activity events from emails
+  const activities = useMemo(() => {
+    const events: ActivityEvent[] = [];
+
+    for (const email of emails) {
+      const client = email.client_id ? clients.get(email.client_id) : undefined;
+
+      if (email.direction === "outbound") {
+        events.push({
+          id: `${email.id}-sent`,
+          type: "sent",
+          email,
+          timestamp: email.sent_at || email.created_at,
+          client,
+        });
+      } else {
+        events.push({
+          id: `${email.id}-received`,
+          type: "received",
+          email,
+          timestamp: email.received_at || email.created_at,
+          client,
+        });
+      }
+
+      if (email.opens_count > 0 && email.last_opened_at) {
+        events.push({
+          id: `${email.id}-opened`,
+          type: "opened",
+          email,
+          timestamp: email.last_opened_at,
+          client,
+        });
+      }
+
+      if (email.clicks_count > 0 && email.last_clicked_at) {
+        events.push({
+          id: `${email.id}-clicked`,
+          type: "clicked",
+          email,
+          timestamp: email.last_clicked_at,
+          client,
+        });
+      }
+    }
+
+    events.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+    return events;
+  }, [emails, clients]);
+
+  const q = search.toLowerCase().trim();
+
+  const filtered = useMemo(() => {
+    let list = activities;
+
+    if (filter !== "all") {
+      list = list.filter(a => a.type === filter);
+    }
+
+    if (q) {
+      list = list.filter(a =>
+        (a.email.subject && a.email.subject.toLowerCase().includes(q)) ||
+        a.email.sender.toLowerCase().includes(q) ||
+        a.email.recipient.toLowerCase().includes(q) ||
+        (a.client && `${a.client.first_name} ${a.client.last_name}`.toLowerCase().includes(q))
+      );
+    }
+
+    return list;
+  }, [activities, filter, q]);
+
+  const typeConfig = {
+    sent: { icon: <Send className="w-3.5 h-3.5" />, label: "Sent", color: "text-primary", bg: "bg-primary/10" },
+    received: { icon: <Mail className="w-3.5 h-3.5" />, label: "Received", color: "text-blue-600", bg: "bg-blue-100 dark:bg-blue-950/30" },
+    opened: { icon: <Eye className="w-3.5 h-3.5" />, label: "Opened", color: "text-emerald-600", bg: "bg-emerald-100 dark:bg-emerald-950/30" },
+    clicked: { icon: <MousePointerClick className="w-3.5 h-3.5" />, label: "Clicked", color: "text-amber-600", bg: "bg-amber-100 dark:bg-amber-950/30" },
+  };
+
+  const formatTime = (ts: string) => {
+    const d = new Date(ts);
+    const now = new Date();
+    const diffMs = now.getTime() - d.getTime();
+    const diffMins = Math.floor(diffMs / 60000);
+    if (diffMins < 1) return "Just now";
+    if (diffMins < 60) return `${diffMins}m ago`;
+    const diffHrs = Math.floor(diffMins / 60);
+    if (diffHrs < 24) return `${diffHrs}h ago`;
+    const diffDays = Math.floor(diffHrs / 24);
+    if (diffDays < 7) return `${diffDays}d ago`;
+    return d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center py-12">
+        <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="h-full flex flex-col overflow-hidden">
+      {/* Filters */}
+      <div className="px-4 py-3 border-b space-y-2">
+        <div className="flex items-center gap-2 flex-wrap">
+          {FILTER_OPTIONS.map(opt => (
+            <button
+              key={opt.value}
+              onClick={() => setFilter(opt.value)}
+              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium transition-colors ${
+                filter === opt.value
+                  ? "bg-primary text-primary-foreground"
+                  : "bg-muted text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              {opt.icon}
+              {opt.label}
+            </button>
+          ))}
+        </div>
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
+          <Input
+            placeholder="Search activity…"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="pl-9 h-8 text-sm"
+          />
+        </div>
+      </div>
+
+      {/* Activity list */}
+      <div className="flex-1 overflow-y-auto">
+        {filtered.length === 0 ? (
+          <div className="flex flex-col items-center justify-center py-12 text-muted-foreground">
+            <Clock className="w-8 h-8 mb-2 opacity-40" />
+            <p className="text-sm">{q ? "No activity matches your search" : "No email activity yet"}</p>
+          </div>
+        ) : (
+          <div className="divide-y">
+            {filtered.map((activity) => {
+              const cfg = typeConfig[activity.type];
+              return (
+                <div
+                  key={activity.id}
+                  className="flex items-start gap-3 px-4 py-3 hover:bg-muted/50 transition-colors"
+                >
+                  {/* Icon */}
+                  <div className={`mt-0.5 flex items-center justify-center w-7 h-7 rounded-full shrink-0 ${cfg.bg} ${cfg.color}`}>
+                    {cfg.icon}
+                  </div>
+
+                  {/* Content */}
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2 mb-0.5">
+                      <Badge variant="outline" className={`text-[10px] px-1.5 py-0 ${cfg.color} border-current/20`}>
+                        {cfg.label}
+                      </Badge>
+                      <span className="text-[10px] text-muted-foreground">
+                        {formatTime(activity.timestamp)}
+                      </span>
+                    </div>
+                    <p className="text-sm font-medium text-foreground truncate">
+                      {activity.email.subject || "(no subject)"}
+                    </p>
+                    <p className="text-xs text-muted-foreground truncate">
+                      {activity.type === "sent" || activity.type === "opened" || activity.type === "clicked"
+                        ? `To: ${activity.email.recipient}`
+                        : `From: ${activity.email.sender}`}
+                    </p>
+                    {activity.client && (
+                      <Link
+                        to={`/admin/clients/${activity.email.client_id}`}
+                        className="text-[11px] text-primary hover:underline inline-flex items-center gap-0.5 mt-0.5"
+                      >
+                        {activity.client.first_name} {activity.client.last_name}
+                        <ArrowUpRight className="w-2.5 h-2.5" />
+                      </Link>
+                    )}
+
+                    {/* Extra engagement info for opened/clicked */}
+                    {(activity.type === "opened" || activity.type === "clicked") && (
+                      <div className="flex items-center gap-2 mt-1">
+                        {activity.email.opens_count > 0 && (
+                          <span className="text-[10px] text-emerald-600 flex items-center gap-0.5">
+                            <Eye className="w-2.5 h-2.5" /> {activity.email.opens_count} open{activity.email.opens_count !== 1 ? "s" : ""}
+                          </span>
+                        )}
+                        {activity.email.clicks_count > 0 && (
+                          <span className="text-[10px] text-amber-600 flex items-center gap-0.5">
+                            <MousePointerClick className="w-2.5 h-2.5" /> {activity.email.clicks_count} click{activity.email.clicks_count !== 1 ? "s" : ""}
+                          </span>
+                        )}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Timestamp */}
+                  <span className="text-[10px] text-muted-foreground whitespace-nowrap shrink-0 mt-1">
+                    {new Date(activity.timestamp).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+export default EmailActivityLog;
