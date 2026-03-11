@@ -4,8 +4,10 @@ import { useAuth } from "@/hooks/useAuth";
 import { Link } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { Mail, Send, Eye, MousePointerClick, Loader2, Search, Inbox, ArrowLeft } from "lucide-react";
+import { Mail, Send, Eye, MousePointerClick, Loader2, Search, Inbox, ArrowLeft, CheckCheck } from "lucide-react";
 import { useIsMobile } from "@/hooks/use-mobile";
 
 interface Email {
@@ -24,6 +26,7 @@ interface Email {
   created_at: string;
   client_id: string | null;
   thread_id: string | null;
+  is_read: boolean;
 }
 
 interface Client {
@@ -42,6 +45,7 @@ const EmailInbox = () => {
   const [search, setSearch] = useState("");
   const [selectedEmail, setSelectedEmail] = useState<Email | null>(null);
   const [directionFilter, setDirectionFilter] = useState<"inbound" | "outbound">("inbound");
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 
   const fetchEmails = useCallback(async () => {
     if (!user) return;
@@ -58,7 +62,6 @@ const EmailInbox = () => {
       const emailData = (data as Email[]) || [];
       setEmails(emailData);
 
-      // Fetch associated clients
       const clientIds = [...new Set(emailData.map(e => e.client_id).filter(Boolean))] as string[];
       if (clientIds.length > 0) {
         const { data: clientData } = await supabase
@@ -95,6 +98,56 @@ const EmailInbox = () => {
       e.recipient.toLowerCase().includes(q)
     );
 
+  const unreadCount = directionFilter === "inbound"
+    ? filtered.filter(e => !e.is_read).length
+    : 0;
+
+  const markAsRead = async (emailId: string) => {
+    setEmails(prev => prev.map(e => e.id === emailId ? { ...e, is_read: true } : e));
+    await supabase.from("emails").update({ is_read: true } as any).eq("id", emailId);
+  };
+
+  const handleSelectEmail = (email: Email) => {
+    setSelectedEmail(email);
+    if (!email.is_read && email.direction === "inbound") {
+      markAsRead(email.id);
+    }
+  };
+
+  const handleMarkSelectedAsRead = async () => {
+    const ids = Array.from(selectedIds);
+    if (ids.length === 0) return;
+    setEmails(prev => prev.map(e => ids.includes(e.id) ? { ...e, is_read: true } : e));
+    setSelectedIds(new Set());
+    for (let i = 0; i < ids.length; i += 50) {
+      const batch = ids.slice(i, i + 50);
+      await supabase.from("emails").update({ is_read: true } as any).in("id", batch);
+    }
+  };
+
+  const toggleSelectAll = () => {
+    const filteredIds = filtered.map(e => e.id);
+    const allSelected = filteredIds.every(id => selectedIds.has(id));
+    if (allSelected) {
+      setSelectedIds(new Set());
+    } else {
+      setSelectedIds(new Set(filteredIds));
+    }
+  };
+
+  const toggleSelect = (id: string) => {
+    setSelectedIds(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      return next;
+    });
+  };
+
+  // Clear selection when switching tabs
+  useEffect(() => {
+    setSelectedIds(new Set());
+  }, [directionFilter]);
+
   const showList = !isMobile || !selectedEmail;
   const showDetail = !isMobile || !!selectedEmail;
 
@@ -105,6 +158,8 @@ const EmailInbox = () => {
       </div>
     );
   }
+
+  const allFilteredSelected = filtered.length > 0 && filtered.every(e => selectedIds.has(e.id));
 
   return (
     <div className="h-full flex overflow-hidden rounded-xl border bg-card">
@@ -118,8 +173,10 @@ const EmailInbox = () => {
                   <Inbox className="w-4 h-4 text-primary" />
                 </span>
                 Email Inbox
-                {filtered.length > 0 && (
-                  <Badge variant="secondary" className="text-xs ml-1">{filtered.length}</Badge>
+                {directionFilter === "inbound" && unreadCount > 0 && (
+                  <Badge variant="destructive" className="text-[10px] px-1.5 py-0 min-w-[18px] h-[18px] flex items-center justify-center">
+                    {unreadCount}
+                  </Badge>
                 )}
               </h2>
               <div className="flex rounded-lg border border-border overflow-hidden">
@@ -154,6 +211,33 @@ const EmailInbox = () => {
                 className="pl-9 h-8 text-sm"
               />
             </div>
+
+            {/* Select all & bulk actions (inbound only) */}
+            {directionFilter === "inbound" && filtered.length > 0 && (
+              <div className="flex items-center justify-between pt-1">
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <Checkbox
+                    checked={allFilteredSelected}
+                    onCheckedChange={toggleSelectAll}
+                    className="h-3.5 w-3.5"
+                  />
+                  <span className="text-[11px] text-muted-foreground">
+                    {selectedIds.size > 0 ? `${selectedIds.size} selected` : "Select all"}
+                  </span>
+                </label>
+                {selectedIds.size > 0 && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-6 text-[11px] gap-1 px-2 text-muted-foreground hover:text-foreground"
+                    onClick={handleMarkSelectedAsRead}
+                  >
+                    <CheckCheck className="w-3 h-3" />
+                    Mark as read
+                  </Button>
+                )}
+              </div>
+            )}
           </div>
           <div className="flex-1 overflow-y-auto">
             {filtered.length === 0 ? (
@@ -165,80 +249,100 @@ const EmailInbox = () => {
             ) : (
               filtered.map((email) => {
                 const isOutbound = email.direction === "outbound";
+                const isUnread = !isOutbound && !email.is_read;
                 const client = email.client_id ? clients.get(email.client_id) : null;
                 const timestamp = email.sent_at || email.received_at || email.created_at;
+                const isChecked = selectedIds.has(email.id);
 
                 return (
-                  <button
+                  <div
                     key={email.id}
-                    onClick={() => setSelectedEmail(email)}
-                    className={`w-full text-left px-4 py-3 border-b hover:bg-muted/50 transition-colors ${
+                    className={`flex items-start gap-0 border-b hover:bg-muted/50 transition-colors ${
                       selectedEmail?.id === email.id ? "bg-muted" : ""
-                    }`}
+                    } ${isUnread ? "bg-primary/5" : ""}`}
                   >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-1.5 mb-0.5">
-                          {isOutbound ? (
-                            <Send className="w-3 h-3 text-primary shrink-0" />
-                          ) : (
-                            <Mail className="w-3 h-3 text-muted-foreground shrink-0" />
+                    {/* Checkbox for inbound */}
+                    {directionFilter === "inbound" && (
+                      <div className="flex items-center justify-center pl-3 pt-4 shrink-0">
+                        <Checkbox
+                          checked={isChecked}
+                          onCheckedChange={() => toggleSelect(email.id)}
+                          className="h-3.5 w-3.5"
+                          onClick={(e) => e.stopPropagation()}
+                        />
+                      </div>
+                    )}
+                    <button
+                      onClick={() => handleSelectEmail(email)}
+                      className="w-full text-left px-3 py-3 min-w-0"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-1.5 mb-0.5">
+                            {isUnread && (
+                              <span className="w-2 h-2 rounded-full bg-primary shrink-0" />
+                            )}
+                            {isOutbound ? (
+                              <Send className="w-3 h-3 text-primary shrink-0" />
+                            ) : (
+                              <Mail className="w-3 h-3 text-muted-foreground shrink-0" />
+                            )}
+                            <span className={`text-sm truncate ${isUnread ? "font-semibold text-foreground" : "font-medium text-foreground"}`}>
+                              {isOutbound ? email.recipient : email.sender}
+                            </span>
+                          </div>
+                          {client && (
+                            <p className="text-[10px] text-primary truncate">
+                              {client.first_name} {client.last_name}
+                            </p>
                           )}
-                          <span className="text-sm font-medium text-foreground truncate">
-                            {isOutbound ? email.recipient : email.sender}
-                          </span>
-                        </div>
-                        {client && (
-                          <p className="text-[10px] text-primary truncate">
-                            {client.first_name} {client.last_name}
+                          <p className={`text-sm truncate mt-0.5 ${isUnread ? "font-semibold text-foreground" : "font-medium text-foreground"}`}>
+                            {email.subject || "(no subject)"}
                           </p>
-                        )}
-                        <p className="text-sm text-foreground truncate font-medium mt-0.5">
-                          {email.subject || "(no subject)"}
-                        </p>
-                        <p className="text-xs text-muted-foreground truncate mt-0.5">
-                          {stripHtml(email.body || "").substring(0, 80)}
-                        </p>
+                          <p className="text-xs text-muted-foreground truncate mt-0.5">
+                            {stripHtml(email.body || "").substring(0, 80)}
+                          </p>
+                        </div>
+                        <div className="flex flex-col items-end gap-1 shrink-0">
+                          <span className="text-[10px] text-muted-foreground whitespace-nowrap">
+                            {new Date(timestamp).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
+                          </span>
+                          {isOutbound && (
+                            <TooltipProvider>
+                              <div className="flex items-center gap-1">
+                                {email.opens_count > 0 && (
+                                  <Tooltip>
+                                    <TooltipTrigger>
+                                      <div className="flex items-center gap-0.5 text-emerald-600">
+                                        <Eye className="w-3 h-3" />
+                                        <span className="text-[10px] font-medium">{email.opens_count}</span>
+                                      </div>
+                                    </TooltipTrigger>
+                                    <TooltipContent side="left" className="text-xs">
+                                      Opened {email.opens_count} time{email.opens_count !== 1 ? "s" : ""}
+                                    </TooltipContent>
+                                  </Tooltip>
+                                )}
+                                {email.clicks_count > 0 && (
+                                  <Tooltip>
+                                    <TooltipTrigger>
+                                      <div className="flex items-center gap-0.5 text-blue-600">
+                                        <MousePointerClick className="w-3 h-3" />
+                                        <span className="text-[10px] font-medium">{email.clicks_count}</span>
+                                      </div>
+                                    </TooltipTrigger>
+                                    <TooltipContent side="left" className="text-xs">
+                                      {email.clicks_count} link click{email.clicks_count !== 1 ? "s" : ""}
+                                    </TooltipContent>
+                                  </Tooltip>
+                                )}
+                              </div>
+                            </TooltipProvider>
+                          )}
+                        </div>
                       </div>
-                      <div className="flex flex-col items-end gap-1 shrink-0">
-                        <span className="text-[10px] text-muted-foreground whitespace-nowrap">
-                          {new Date(timestamp).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
-                        </span>
-                        {isOutbound && (
-                          <TooltipProvider>
-                            <div className="flex items-center gap-1">
-                              {email.opens_count > 0 && (
-                                <Tooltip>
-                                  <TooltipTrigger>
-                                    <div className="flex items-center gap-0.5 text-emerald-600">
-                                      <Eye className="w-3 h-3" />
-                                      <span className="text-[10px] font-medium">{email.opens_count}</span>
-                                    </div>
-                                  </TooltipTrigger>
-                                  <TooltipContent side="left" className="text-xs">
-                                    Opened {email.opens_count} time{email.opens_count !== 1 ? "s" : ""}
-                                  </TooltipContent>
-                                </Tooltip>
-                              )}
-                              {email.clicks_count > 0 && (
-                                <Tooltip>
-                                  <TooltipTrigger>
-                                    <div className="flex items-center gap-0.5 text-blue-600">
-                                      <MousePointerClick className="w-3 h-3" />
-                                      <span className="text-[10px] font-medium">{email.clicks_count}</span>
-                                    </div>
-                                  </TooltipTrigger>
-                                  <TooltipContent side="left" className="text-xs">
-                                    {email.clicks_count} link click{email.clicks_count !== 1 ? "s" : ""}
-                                  </TooltipContent>
-                                </Tooltip>
-                              )}
-                            </div>
-                          </TooltipProvider>
-                        )}
-                      </div>
-                    </div>
-                  </button>
+                    </button>
+                  </div>
                 );
               })
             )}
