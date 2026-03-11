@@ -119,6 +119,16 @@ const EmailComposer = ({
         </div>
 
         <div>
+          <Label className="text-xs text-muted-foreground">Preview Text</Label>
+          <Input
+            value={previewText}
+            onChange={(e) => setPreviewText(e.target.value)}
+            placeholder="Text shown in inbox before opening…"
+            className="h-8 text-sm"
+          />
+        </div>
+
+        <div>
           <Label className="text-xs text-muted-foreground">Body</Label>
           <Textarea
             value={body}
