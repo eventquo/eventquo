@@ -87,32 +87,75 @@ const BulkEmailDialog = ({
     if (!body.trim()) return;
     setSending(true);
 
-    const { copyAndOpenMailto } = await import("@/lib/clipboard-email");
-    await copyAndOpenMailto({ bcc: emails, subject, htmlBody: body });
-    toast.success("Formatted email copied — paste into your email body");
+    if (hasConnectedInbox) {
+      // Send via connected inbox through edge function
+      try {
+        const { error } = await supabase.functions.invoke("send-email", {
+          body: {
+            bcc: emails,
+            subject,
+            body,
+          },
+        });
+        if (error) throw error;
 
-    const noteContent = `${subject ? `Subject: ${subject}\n\n` : ""}${htmlToPlain(body)}`;
-    const inserts = selectedIds.map(clientId => ({
-      client_id: clientId,
-      user_id: userId,
-      content: noteContent.trim(),
-      comm_type: "email" as const,
-      subject: subject.trim() || null,
-    }));
+        // Log as note on each contact
+        const noteContent = `${subject ? `Subject: ${subject}\n\n` : ""}${body}`;
+        const inserts = selectedIds.map(clientId => ({
+          client_id: clientId,
+          user_id: userId,
+          content: noteContent.trim(),
+          comm_type: "email" as const,
+          subject: subject.trim() || null,
+        }));
 
-    for (let i = 0; i < inserts.length; i += 50) {
-      const batch = inserts.slice(i, i + 50);
-      await supabase.from("client_comments").insert(batch as any);
+        for (let i = 0; i < inserts.length; i += 50) {
+          const batch = inserts.slice(i, i + 50);
+          await supabase.from("client_comments").insert(batch as any);
+        }
+
+        if (applyTagId && selectedIds.length > 0) {
+          await applyTagToContacts(applyTagId, selectedIds);
+        }
+
+        setSending(false);
+        onOpenChange(false);
+        toast.success(`Email sent via connected inbox & logged on ${selectedIds.length} contacts${applyTagId ? " + tag applied" : ""}`);
+        onComplete?.();
+      } catch (err) {
+        console.error("Bulk send error:", err);
+        toast.error("Failed to send email via connected inbox");
+        setSending(false);
+      }
+    } else {
+      // Fallback: open default email client
+      const { copyAndOpenMailto } = await import("@/lib/clipboard-email");
+      await copyAndOpenMailto({ bcc: emails, subject, htmlBody: body });
+      toast.success("Formatted email copied — paste into your email body");
+
+      const noteContent = `${subject ? `Subject: ${subject}\n\n` : ""}${htmlToPlain(body)}`;
+      const inserts = selectedIds.map(clientId => ({
+        client_id: clientId,
+        user_id: userId,
+        content: noteContent.trim(),
+        comm_type: "email" as const,
+        subject: subject.trim() || null,
+      }));
+
+      for (let i = 0; i < inserts.length; i += 50) {
+        const batch = inserts.slice(i, i + 50);
+        await supabase.from("client_comments").insert(batch as any);
+      }
+
+      if (applyTagId && selectedIds.length > 0) {
+        await applyTagToContacts(applyTagId, selectedIds);
+      }
+
+      setSending(false);
+      onOpenChange(false);
+      toast.success(`Email opened & logged as note on ${selectedIds.length} contacts${applyTagId ? " + tag applied" : ""}`);
+      onComplete?.();
     }
-
-    if (applyTagId && selectedIds.length > 0) {
-      await applyTagToContacts(applyTagId, selectedIds);
-    }
-
-    setSending(false);
-    onOpenChange(false);
-    toast.success(`Email opened & logged as note on ${selectedIds.length} contacts${applyTagId ? " + tag applied" : ""}`);
-    onComplete?.();
   };
 
   const applyTemplate = (tpl: MsgTemplate) => {
