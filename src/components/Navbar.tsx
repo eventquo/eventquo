@@ -119,7 +119,7 @@ const Navbar = () => {
             </div>
           ) : (
             <Link
-              to="/auth"
+              to="/auth?tab=signup"
               onClick={() => setOpen(false)}
               className="block text-center px-6 py-2.5 bg-accent text-accent-foreground text-xs font-sans font-semibold tracking-widest uppercase rounded-sm"
             >
