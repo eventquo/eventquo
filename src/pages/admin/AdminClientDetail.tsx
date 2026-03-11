@@ -208,6 +208,22 @@ const AdminClientDetail = () => {
         flow_name: e.flows?.name || "Unknown Flow",
       }))
     );
+
+    // Check for connected email accounts
+    const { data: emailAccounts } = await supabase
+      .from("connected_email_accounts")
+      .select("id")
+      .eq("is_active", true)
+      .limit(1);
+    setHasConnectedInbox(!!(emailAccounts && emailAccounts.length > 0));
+
+    // Fetch synced emails for this client
+    const { data: emailsData } = await supabase
+      .from("emails")
+      .select("id, subject, body, sender, recipient, direction, opens_count, clicks_count, last_opened_at, last_clicked_at, sent_at, received_at, created_at")
+      .eq("client_id", clientId)
+      .order("created_at", { ascending: false });
+    setSyncedEmails((emailsData as SyncedEmail[]) || []);
   };
 
   const fetchCardInfo = async (cId: string) => {
