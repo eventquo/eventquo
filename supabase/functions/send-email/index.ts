@@ -76,12 +76,15 @@ Deno.serve(async (req) => {
     }
 
     // Build Nylas v3 message payload
-    const toArray = Array.isArray(to) ? to : [to];
+    const toArray = to ? (Array.isArray(to) ? to : [to]) : [];
     const messagePayload: Record<string, unknown> = {
       subject,
       body,
-      to: toArray.map((e: string) => ({ email: e.trim() })),
     };
+
+    if (toArray.length > 0) {
+      messagePayload.to = toArray.map((e: string) => ({ email: e.trim() }));
+    }
 
     if (cc) {
       const ccArray = Array.isArray(cc) ? cc : [cc];
