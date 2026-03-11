@@ -116,19 +116,6 @@ const BulkEmailDialog = ({
             }
           }
 
-          // Log as note on each contact
-          const noteContent = `${subject ? `Subject: ${subject}\n\n` : ""}${body}`;
-          const inserts = selectedIds.map(clientId => ({
-            client_id: clientId,
-            user_id: userId,
-            content: noteContent.trim(),
-            comm_type: "email" as const,
-            subject: subject.trim() || null,
-          }));
-          for (let i = 0; i < inserts.length; i += 50) {
-            await supabase.from("client_comments").insert(inserts.slice(i, i + 50) as any);
-          }
-
           if (applyTagId && selectedIds.length > 0) {
             await applyTagToContacts(applyTagId, selectedIds);
           }
