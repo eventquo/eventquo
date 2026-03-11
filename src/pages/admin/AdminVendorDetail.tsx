@@ -76,7 +76,7 @@ const AdminVendorDetail = () => {
   const [uploadingFile, setUploadingFile] = useState(false);
 
   // Message templates
-  interface MsgTemplate { id: string; name: string; body: string; }
+  interface MsgTemplate { id: string; name: string; subject: string | null; body: string; }
   const [msgTemplates, setMsgTemplates] = useState<MsgTemplate[]>([]);
   const [showTemplates, setShowTemplates] = useState(false);
   const [saveTemplateName, setSaveTemplateName] = useState("");
