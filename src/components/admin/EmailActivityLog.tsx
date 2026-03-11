@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 
 type ActivityType = "all" | "sent" | "received" | "opened" | "clicked";
-
+type DateRange = "today" | "7d" | "30d" | "all";
 interface EmailRow {
   id: string;
   subject: string | null;
@@ -57,6 +57,7 @@ const EmailActivityLog = () => {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<ActivityType>("all");
+  const [dateRange, setDateRange] = useState<DateRange>("all");
 
   const fetchData = useCallback(async () => {
     if (!user) return;
@@ -141,13 +142,26 @@ const EmailActivityLog = () => {
 
   const q = search.toLowerCase().trim();
 
-  const filtered = useMemo(() => {
-    let list = activities;
+  // Date range cutoff
+  const dateCutoff = useMemo(() => {
+    const now = new Date();
+    switch (dateRange) {
+      case "today": {
+        const start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        return start.getTime();
+      }
+      case "7d": return now.getTime() - 7 * 24 * 60 * 60 * 1000;
+      case "30d": return now.getTime() - 30 * 24 * 60 * 60 * 1000;
+      default: return 0;
+    }
+  }, [dateRange]);
 
+  // Type-filtered (before date, for total count)
+  const typeFiltered = useMemo(() => {
+    let list = activities;
     if (filter !== "all") {
       list = list.filter(a => a.type === filter);
     }
-
     if (q) {
       list = list.filter(a =>
         (a.email.subject && a.email.subject.toLowerCase().includes(q)) ||
@@ -156,9 +170,23 @@ const EmailActivityLog = () => {
         (a.client && `${a.client.first_name} ${a.client.last_name}`.toLowerCase().includes(q))
       );
     }
-
     return list;
   }, [activities, filter, q]);
+
+  // Final filtered with date
+  const filtered = useMemo(() => {
+    if (dateRange === "all") return typeFiltered;
+    return typeFiltered.filter(a => new Date(a.timestamp).getTime() >= dateCutoff);
+  }, [typeFiltered, dateRange, dateCutoff]);
+
+  const dateRangeLabel = dateRange === "today" ? "today" : dateRange === "7d" ? "last 7 days" : dateRange === "30d" ? "last 30 days" : "";
+
+  const DATE_OPTIONS: { value: DateRange; label: string }[] = [
+    { value: "all", label: "All time" },
+    { value: "today", label: "Today" },
+    { value: "7d", label: "7 days" },
+    { value: "30d", label: "30 days" },
+  ];
 
   const typeConfig = {
     sent: { icon: <Send className="w-3.5 h-3.5" />, label: "Sent", color: "text-primary", bg: "bg-primary/10" },
@@ -193,30 +221,56 @@ const EmailActivityLog = () => {
     <div className="h-full flex flex-col overflow-hidden">
       {/* Filters */}
       <div className="px-4 py-3 border-b space-y-2">
-        <div className="flex items-center gap-2 flex-wrap">
-          {FILTER_OPTIONS.map(opt => (
-            <button
-              key={opt.value}
-              onClick={() => setFilter(opt.value)}
-              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium transition-colors ${
-                filter === opt.value
-                  ? "bg-primary text-primary-foreground"
-                  : "bg-muted text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              {opt.icon}
-              {opt.label}
-            </button>
-          ))}
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <div className="flex items-center gap-2 flex-wrap">
+            {FILTER_OPTIONS.map(opt => (
+              <button
+                key={opt.value}
+                onClick={() => setFilter(opt.value)}
+                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium transition-colors ${
+                  filter === opt.value
+                    ? "bg-primary text-primary-foreground"
+                    : "bg-muted text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                {opt.icon}
+                {opt.label}
+              </button>
+            ))}
+          </div>
+          <div className="flex items-center gap-1.5">
+            {DATE_OPTIONS.map(opt => (
+              <button
+                key={opt.value}
+                onClick={() => setDateRange(opt.value)}
+                className={`px-2 py-1 rounded-md text-[11px] font-medium transition-colors ${
+                  dateRange === opt.value
+                    ? "bg-primary text-primary-foreground"
+                    : "text-muted-foreground hover:text-foreground hover:bg-muted"
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
         </div>
-        <div className="relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
-          <Input
-            placeholder="Search activity…"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="pl-9 h-8 text-sm"
-          />
+        <div className="flex items-center gap-2">
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
+            <Input
+              placeholder="Search activity…"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="pl-9 h-8 text-sm"
+            />
+          </div>
+          <span className="text-xs text-muted-foreground whitespace-nowrap shrink-0">
+            {dateRange !== "all" ? (
+              <><span className="font-semibold text-foreground">{filtered.length}</span> / {typeFiltered.length} {dateRangeLabel}</>
+            ) : (
+              <><span className="font-semibold text-foreground">{filtered.length}</span> activities</>
+            )}
+          </span>
         </div>
       </div>
 
