@@ -28,7 +28,7 @@ const allNavItems = [
   { to: "/admin/staff", icon: UserPlus, label: "Staff", minTier: "package_three" },
   { to: "/admin/forms", icon: FileText, label: "Forms", minTier: "package_two" },
   { to: "/admin/payments", icon: CreditCard, label: "Payments", minTier: "package_two" },
-  { to: "/admin/messages", icon: MessageCircle, label: "Messages", notifyKey: "messages" as const, minTier: "package_two" },
+  { to: "/admin/messages", icon: MessageCircle, label: "Communication", notifyKey: "messages" as const, minTier: "package_two" },
 ];
 
 const COLLAPSED_KEY = "eq-sidebar-collapsed";
