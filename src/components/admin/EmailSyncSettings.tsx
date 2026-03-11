@@ -115,6 +115,42 @@ const EmailSyncSettings = () => {
 
   const activeAccounts = accounts.filter((a) => a.is_active);
 
+  const checkWebhookStatus = async () => {
+    setWebhookStatus("checking");
+    try {
+      const { data, error } = await supabase.functions.invoke("setup-email-webhook", {
+        body: { action: "status" },
+      });
+      if (error) throw error;
+      setWebhookStatus(data?.webhook_configured ? "active" : "inactive");
+    } catch {
+      setWebhookStatus("inactive");
+    }
+  };
+
+  const registerWebhook = async () => {
+    setRegisteringWebhook(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("setup-email-webhook", {
+        body: { action: "register" },
+      });
+      if (error) throw error;
+      toast.success("Email tracking webhook registered successfully!");
+      setWebhookStatus("active");
+    } catch (err) {
+      console.error("Register webhook error:", err);
+      toast.error("Failed to register tracking webhook");
+    } finally {
+      setRegisteringWebhook(false);
+    }
+  };
+
+  useEffect(() => {
+    if (activeAccounts.length > 0) {
+      checkWebhookStatus();
+    }
+  }, [activeAccounts.length]);
+
   return (
     <div className="space-y-6">
       <div>
