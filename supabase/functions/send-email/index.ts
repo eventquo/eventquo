@@ -62,36 +62,43 @@ Deno.serve(async (req) => {
     }
 
     const emailAccount = account[0];
-    const UNIFIED_API_BASE = Deno.env.get("EMAIL_API_BASE_URL") || "https://api.unified-email-provider.com";
+    const grantId = emailAccount.refresh_token || emailAccount.account_id; // grant_id stored here
+    const NYLAS_API_KEY = Deno.env.get("NYLAS_API_KEY");
 
-    // Build the message payload for the unified API
+    if (!NYLAS_API_KEY) {
+      return new Response(JSON.stringify({ error: "Nylas API key not configured" }), {
+        status: 500,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    // Build Nylas v3 message payload
+    const toArray = Array.isArray(to) ? to : [to];
     const messagePayload: Record<string, unknown> = {
       subject,
       body,
-      to: Array.isArray(to) ? to.map((e: string) => ({ email: e })) : [{ email: to }],
-      tracking: {
-        opens: true,
-        links: true,
-        thread_replies: true,
-      },
+      to: toArray.map((e: string) => ({ email: e.trim() })),
     };
 
     if (cc) {
-      messagePayload.cc = Array.isArray(cc) ? cc.map((e: string) => ({ email: e })) : [{ email: cc }];
+      const ccArray = Array.isArray(cc) ? cc : [cc];
+      messagePayload.cc = ccArray.map((e: string) => ({ email: e.trim() }));
     }
     if (bcc) {
-      messagePayload.bcc = Array.isArray(bcc) ? bcc.map((e: string) => ({ email: e })) : [{ email: bcc }];
+      const bccArray = Array.isArray(bcc) ? bcc : [bcc];
+      messagePayload.bcc = bccArray.map((e: string) => ({ email: e.trim() }));
     }
     if (reply_to_message_id) {
       messagePayload.reply_to_message_id = reply_to_message_id;
     }
 
-    // Send via unified API
-    const sendRes = await fetch(`${UNIFIED_API_BASE}/v1/messages/send`, {
+    // Send via Nylas v3 API
+    const sendRes = await fetch(`https://api.us.nylas.com/v3/grants/${grantId}/messages/send`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        Authorization: `Bearer ${emailAccount.access_token}`,
+        Authorization: `Bearer ${NYLAS_API_KEY}`,
+        Accept: "application/json",
       },
       body: JSON.stringify(messagePayload),
     });
@@ -99,7 +106,7 @@ Deno.serve(async (req) => {
     const sendData = await sendRes.json();
 
     if (!sendRes.ok) {
-      console.error("Send email failed:", sendData);
+      console.error("Nylas send email failed:", sendData);
       return new Response(JSON.stringify({ error: "Failed to send email", details: sendData }), {
         status: 500,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -112,15 +119,15 @@ Deno.serve(async (req) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
     );
 
-    const recipientStr = Array.isArray(to) ? to.join(", ") : to;
+    const recipientStr = toArray.join(", ");
 
     const { data: emailRecord, error: insertError } = await supabaseAdmin
       .from("emails")
       .insert({
         user_id: userId,
         account_id: emailAccount.id,
-        external_message_id: sendData.id || sendData.message_id || null,
-        thread_id: thread_id || sendData.thread_id || null,
+        external_message_id: sendData.data?.id || sendData.id || null,
+        thread_id: thread_id || sendData.data?.thread_id || null,
         subject,
         body,
         sender: emailAccount.email_address || "",
@@ -140,7 +147,7 @@ Deno.serve(async (req) => {
     }
 
     return new Response(
-      JSON.stringify({ success: true, message_id: sendData.id, email: emailRecord }),
+      JSON.stringify({ success: true, message_id: sendData.data?.id || sendData.id, email: emailRecord }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   } catch (err) {

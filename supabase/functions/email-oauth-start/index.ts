@@ -12,7 +12,6 @@ Deno.serve(async (req) => {
   }
 
   try {
-    // Authenticate user
     const authHeader = req.headers.get("Authorization");
     if (!authHeader?.startsWith("Bearer ")) {
       return new Response(JSON.stringify({ error: "Unauthorized" }), {
@@ -38,7 +37,6 @@ Deno.serve(async (req) => {
 
     const userId = claimsData.claims.sub;
 
-    // Get config from request
     const { provider } = await req.json();
     if (!provider || !["google", "microsoft", "imap"].includes(provider)) {
       return new Response(JSON.stringify({ error: "Invalid provider" }), {
@@ -47,21 +45,33 @@ Deno.serve(async (req) => {
       });
     }
 
-    // These would be set to your unified API provider's values
-    const UNIFIED_API_BASE = Deno.env.get("EMAIL_API_BASE_URL") || "https://api.unified-email-provider.com";
-    const UNIFIED_API_KEY = Deno.env.get("EMAIL_API_KEY") || "";
+    const NYLAS_CLIENT_ID = Deno.env.get("NYLAS_CLIENT_ID");
+    if (!NYLAS_CLIENT_ID) {
+      return new Response(JSON.stringify({ error: "Nylas client ID not configured" }), {
+        status: 500,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     const CALLBACK_URL = `${Deno.env.get("SUPABASE_URL")}/functions/v1/email-oauth-callback`;
 
-    // Build the OAuth redirect URL for the unified API
-    const authUrl = `${UNIFIED_API_BASE}/v1/connect/auth?` +
-      new URLSearchParams({
-        client_id: UNIFIED_API_KEY,
-        provider: provider,
-        redirect_uri: CALLBACK_URL,
-        response_type: "code",
-        state: JSON.stringify({ user_id: userId, provider }),
-        scopes: "email.read,email.send,email.modify",
-      }).toString();
+    // Map our provider names to Nylas provider values
+    const nylasProvider = provider === "microsoft" ? "microsoft" : provider === "google" ? "google" : undefined;
+
+    const params: Record<string, string> = {
+      client_id: NYLAS_CLIENT_ID,
+      redirect_uri: CALLBACK_URL,
+      response_type: "code",
+      state: JSON.stringify({ user_id: userId, provider }),
+      access_type: "online",
+    };
+
+    // Only add provider param for Google/Microsoft; IMAP uses default
+    if (nylasProvider) {
+      params.provider = nylasProvider;
+    }
+
+    const authUrl = `https://api.us.nylas.com/v3/connect/auth?${new URLSearchParams(params).toString()}`;
 
     return new Response(JSON.stringify({ auth_url: authUrl }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },

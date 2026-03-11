@@ -1,16 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
-};
-
 Deno.serve(async (req) => {
-  if (req.method === "OPTIONS") {
-    return new Response(null, { headers: corsHeaders });
-  }
-
   try {
     const url = new URL(req.url);
     const code = url.searchParams.get("code");
@@ -31,38 +21,39 @@ Deno.serve(async (req) => {
       });
     }
 
-    const UNIFIED_API_BASE = Deno.env.get("EMAIL_API_BASE_URL") || "https://api.unified-email-provider.com";
-    const UNIFIED_API_KEY = Deno.env.get("EMAIL_API_KEY") || "";
-    const UNIFIED_API_SECRET = Deno.env.get("EMAIL_API_SECRET") || "";
+    const NYLAS_API_KEY = Deno.env.get("NYLAS_API_KEY");
+    const NYLAS_CLIENT_ID = Deno.env.get("NYLAS_CLIENT_ID");
 
-    // Exchange code for tokens via unified API
-    const tokenRes = await fetch(`${UNIFIED_API_BASE}/v1/connect/token`, {
+    if (!NYLAS_API_KEY || !NYLAS_CLIENT_ID) {
+      return new Response(redirectHtml("error", "Nylas not configured"), {
+        headers: { "Content-Type": "text/html" },
+      });
+    }
+
+    const CALLBACK_URL = `${Deno.env.get("SUPABASE_URL")}/functions/v1/email-oauth-callback`;
+
+    // Exchange authorization code for a grant via Nylas v3
+    const tokenRes = await fetch("https://api.us.nylas.com/v3/connect/token", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        Authorization: `Basic ${btoa(UNIFIED_API_KEY + ":" + UNIFIED_API_SECRET)}`,
+        Authorization: `Basic ${btoa(`${NYLAS_CLIENT_ID}:${NYLAS_API_KEY}`)}`,
       },
       body: JSON.stringify({
         code,
         grant_type: "authorization_code",
-        redirect_uri: `${Deno.env.get("SUPABASE_URL")}/functions/v1/email-oauth-callback`,
+        redirect_uri: CALLBACK_URL,
       }),
     });
 
     const tokenData = await tokenRes.json();
 
-    if (!tokenRes.ok || !tokenData.access_token) {
-      console.error("Token exchange failed:", tokenData);
+    if (!tokenRes.ok || !tokenData.grant_id) {
+      console.error("Nylas token exchange failed:", tokenData);
       return new Response(redirectHtml("error", "Token exchange failed"), {
         headers: { "Content-Type": "text/html" },
       });
     }
-
-    // Fetch account info from unified API
-    const accountRes = await fetch(`${UNIFIED_API_BASE}/v1/accounts/me`, {
-      headers: { Authorization: `Bearer ${tokenData.access_token}` },
-    });
-    const accountData = await accountRes.json();
 
     // Save to database using service role
     const supabaseAdmin = createClient(
@@ -70,18 +61,17 @@ Deno.serve(async (req) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
     );
 
-    // Upsert connected account
     const { error: upsertError } = await supabaseAdmin
       .from("connected_email_accounts")
       .upsert(
         {
           user_id,
-          account_id: tokenData.account_id || accountData.id || tokenData.grant_id,
+          account_id: tokenData.grant_id,
           provider_name: provider,
-          access_token: tokenData.access_token,
-          refresh_token: tokenData.refresh_token || null,
-          email_address: accountData.email || accountData.email_address || null,
-          display_name: accountData.name || accountData.display_name || null,
+          access_token: tokenData.access_token || NYLAS_API_KEY,
+          refresh_token: tokenData.grant_id, // Store grant_id for future API calls
+          email_address: tokenData.email || null,
+          display_name: tokenData.email || null,
           is_active: true,
           last_sync_at: new Date().toISOString(),
         },
@@ -107,7 +97,6 @@ Deno.serve(async (req) => {
 });
 
 function redirectHtml(status: string, message: string): string {
-  // Redirect back to app settings with status
   const appUrl = Deno.env.get("APP_URL") || "https://eventquo.lovable.app";
   return `<!DOCTYPE html>
 <html>
