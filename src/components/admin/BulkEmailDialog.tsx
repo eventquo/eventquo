@@ -62,6 +62,7 @@ const BulkEmailDialog = ({
     if (open) {
       setSubject("");
       setBody("");
+      setPreviewText("");
       setShowTemplates(false);
       setShowSaveTemplate(false);
       setSaveTemplateName("");
