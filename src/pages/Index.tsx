@@ -195,7 +195,7 @@ const Index = () => {
                       ))}
                     </ul>
                     <Link
-                      to="/auth"
+                      to="/auth?tab=signup"
                       className={`block text-center py-3 font-sans font-semibold text-xs tracking-widest uppercase rounded-sm transition-colors ${
                         td.popular
                           ? "bg-accent text-accent-foreground hover:bg-gold-dark"
