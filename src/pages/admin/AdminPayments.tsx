@@ -353,15 +353,15 @@ const AdminPayments = () => {
       {/* Stat Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
         {[
-          { label: "Total Revenue", value: `$${payments.filter(p => p.status === "paid").reduce((s, p) => s + Number(p.amount || 0), 0).toLocaleString()}`, icon: DollarSign },
-          { label: "Pending", value: payments.filter(p => p.status === "pending").length, icon: Clock },
-          { label: "Paid", value: payments.filter(p => p.status === "paid").length, icon: CheckCircle2 },
-          { label: "Refunded", value: payments.filter(p => p.status === "refunded").length, icon: ArrowDownRight },
+          { label: "Total Revenue", value: `$${payments.filter(p => p.status === "paid").reduce((s, p) => s + Number(p.amount || 0), 0).toLocaleString()}`, icon: DollarSign, iconBg: "bg-icon-champagne", iconColor: "text-icon-taupe" },
+          { label: "Pending", value: payments.filter(p => p.status === "pending").length, icon: Clock, iconBg: "bg-icon-sky", iconColor: "text-primary" },
+          { label: "Paid", value: payments.filter(p => p.status === "paid").length, icon: CheckCircle2, iconBg: "bg-icon-sage", iconColor: "text-icon-mint" },
+          { label: "Refunded", value: payments.filter(p => p.status === "refunded").length, icon: ArrowDownRight, iconBg: "bg-icon-rose", iconColor: "text-destructive" },
         ].map((stat) => (
           <div key={stat.label} className="rounded-xl border bg-card p-5 transition-all hover:shadow-md">
             <div className="flex items-center justify-between mb-3">
-              <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center">
-                <stat.icon className="w-5 h-5 text-primary-foreground" />
+              <div className={`w-10 h-10 rounded-xl ${stat.iconBg} flex items-center justify-center`}>
+                <stat.icon className={`w-5 h-5 ${stat.iconColor}`} />
               </div>
             </div>
             <p className="text-2xl font-semibold text-foreground">{stat.value}</p>
