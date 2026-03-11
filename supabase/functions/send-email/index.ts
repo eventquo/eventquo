@@ -119,7 +119,7 @@ Deno.serve(async (req) => {
     const toArray = to ? (Array.isArray(to) ? to : [to]) : [];
     const messagePayload: Record<string, unknown> = {
       subject: resolvedSubject,
-      body: resolvedBody,
+      body: finalBody,
       tracking_options: {
         opens: true,
         links: true,
