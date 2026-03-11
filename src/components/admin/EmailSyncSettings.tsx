@@ -4,7 +4,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Mail, MailPlus, Trash2, RefreshCw, CheckCircle2 } from "lucide-react";
+import { Mail, MailPlus, Trash2, RefreshCw, CheckCircle2, Eye, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
 interface ConnectedAccount {
