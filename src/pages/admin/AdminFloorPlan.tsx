@@ -42,9 +42,12 @@ const AdminFloorPlan = () => {
       plan={plan}
       onClose={() => navigate(`/admin/events/${tripId}`)}
       onSave={async (canvasData) => {
+        const updates: any = { canvas_data: canvasData, name: canvasData._name };
+        if (canvasData.canvasWidth) updates.width = canvasData.canvasWidth;
+        if (canvasData.canvasHeight) updates.height = canvasData.canvasHeight;
         await (supabase
           .from("seating_plans" as any)
-          .update({ canvas_data: canvasData, name: canvasData._name })
+          .update(updates)
           .eq("id", plan.id) as any);
         toast.success("Floor plan saved");
       }}
