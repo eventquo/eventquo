@@ -200,20 +200,6 @@ const EmailSyncSettings = () => {
               Connect Gmail
             </Button>
 
-            <Button
-              variant="outline"
-              onClick={() => connectInbox("microsoft")}
-              disabled={connecting}
-              className="gap-2"
-            >
-              <svg className="h-4 w-4" viewBox="0 0 23 23">
-                <path fill="#f35325" d="M1 1h10v10H1z" />
-                <path fill="#81bc06" d="M12 1h10v10H12z" />
-                <path fill="#05a6f0" d="M1 12h10v10H1z" />
-                <path fill="#ffba08" d="M12 12h10v10H12z" />
-              </svg>
-              Connect Office 365
-            </Button>
 
             <Button
               variant="outline"
