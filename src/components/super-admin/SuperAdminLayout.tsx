@@ -14,6 +14,7 @@ const navItems = [
   { to: "/super-admin/memos", icon: Megaphone, label: "Memos", color: "bg-orange-500" },
   { to: "/super-admin/beta-testers", icon: FlaskConical, label: "Beta Testers", color: "bg-cyan-500" },
   { to: "/super-admin/bugs", icon: Bug, label: "Bugs & Suggestions", color: "bg-red-500" },
+  { to: "/super-admin/form-attempts", icon: FileText, label: "Form Pulse", color: "bg-teal-500" },
   { to: "/super-admin/team", icon: ShieldCheck, label: "Super Admins", color: "bg-indigo-500" },
 ];
 

@@ -185,6 +185,7 @@ const App = () => (
                 <Route path="beta-testers" element={<SuperAdminBetaTesters />} />
                 <Route path="bugs" element={<SuperAdminBugReports />} />
                 <Route path="team" element={<SuperAdminTeam />} />
+                <Route path="form-attempts" element={<SuperAdminFormAttempts />} />
               </Route>
 
               <Route path="*" element={<NotFound />} />
