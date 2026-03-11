@@ -80,12 +80,6 @@ Deno.serve(async (req) => {
     const messagePayload: Record<string, unknown> = {
       subject,
       body,
-      tracking_options: {
-        opens: true,
-        links: true,
-        thread_replies: true,
-        label: "EventQuo Tracking",
-      },
     };
 
     if (toArray.length > 0) {
