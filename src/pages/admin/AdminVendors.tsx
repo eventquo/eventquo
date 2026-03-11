@@ -803,6 +803,7 @@ const AdminVendors = () => {
         filters={filters}
         onFiltersChange={setFilters}
       />
+      </>}
     </div>
   );
 };

@@ -383,6 +383,7 @@ const AdminTrips = () => {
         initialDate={blockInitialDate}
         onCreated={fetchAll}
       />
+      </>}
     </div>
   );
 };

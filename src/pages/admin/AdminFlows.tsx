@@ -299,6 +299,7 @@ const AdminFlows = () => {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+      </>}
     </div>
     </UpgradeGate>
   );
