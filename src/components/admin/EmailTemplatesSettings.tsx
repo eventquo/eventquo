@@ -145,13 +145,19 @@ const EmailTemplatesSettings = () => {
             <SheetTitle className="font-serif text-xl">{editingId ? "Edit Template" : "New Template"}</SheetTitle>
           </SheetHeader>
           <form onSubmit={handleSave} className="flex flex-col flex-1 min-h-0">
-            <div className="px-6 pt-4 shrink-0">
+            <div className="px-6 pt-4 shrink-0 space-y-3">
               <Input
                 placeholder="Template name *"
                 required
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
                 className="text-base"
+              />
+              <Input
+                placeholder="Default subject line (optional)"
+                value={form.subject}
+                onChange={(e) => setForm({ ...form, subject: e.target.value })}
+                className="text-sm"
               />
             </div>
 
