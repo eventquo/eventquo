@@ -23,6 +23,8 @@ const EmailSyncSettings = () => {
   const [accounts, setAccounts] = useState<ConnectedAccount[]>([]);
   const [loading, setLoading] = useState(true);
   const [connecting, setConnecting] = useState(false);
+  const [webhookStatus, setWebhookStatus] = useState<"unknown" | "checking" | "active" | "inactive">("unknown");
+  const [registeringWebhook, setRegisteringWebhook] = useState(false);
 
   const fetchAccounts = async () => {
     if (!user) return;
