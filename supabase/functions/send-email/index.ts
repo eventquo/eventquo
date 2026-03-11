@@ -48,7 +48,7 @@ Deno.serve(async (req) => {
 
     const userId = claimsData.claims.sub;
 
-    const { to, cc, bcc, subject, body, client_id, trip_id, thread_id, reply_to_message_id } = await req.json();
+    const { to, cc, bcc, subject, body, client_id, trip_id, thread_id, reply_to_message_id, attachments } = await req.json();
 
     const hasRecipients = (to && (Array.isArray(to) ? to.length > 0 : true)) ||
                           (bcc && (Array.isArray(bcc) ? bcc.length > 0 : true));
@@ -135,16 +135,53 @@ Deno.serve(async (req) => {
       messagePayload.reply_to_message_id = reply_to_message_id;
     }
 
-    // Send via Nylas v3 API
-    const sendRes = await fetch(`https://api.us.nylas.com/v3/grants/${grantId}/messages/send`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${NYLAS_API_KEY}`,
-        Accept: "application/json",
-      },
-      body: JSON.stringify(messagePayload),
-    });
+    // Handle attachments: if provided, use multipart/form-data for Nylas
+    const hasAttachments = attachments && Array.isArray(attachments) && attachments.length > 0;
+    let sendRes: Response;
+
+    if (hasAttachments) {
+      // Nylas v3 requires multipart/form-data for attachments
+      const formData = new FormData();
+      formData.append("message", JSON.stringify(messagePayload));
+
+      // Fetch each attachment and add to form
+      for (const att of attachments) {
+        try {
+          const fileRes = await fetch(att.url);
+          if (!fileRes.ok) {
+            console.error(`Failed to fetch attachment: ${att.url}`);
+            continue;
+          }
+          const blob = await fileRes.blob();
+          const file = new File([blob], att.filename || "attachment", {
+            type: att.content_type || blob.type || "application/octet-stream",
+          });
+          formData.append("file", file);
+        } catch (fetchErr) {
+          console.error(`Error fetching attachment ${att.filename}:`, fetchErr);
+        }
+      }
+
+      sendRes = await fetch(`https://api.us.nylas.com/v3/grants/${grantId}/messages/send`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${NYLAS_API_KEY}`,
+          Accept: "application/json",
+        },
+        body: formData,
+      });
+    } else {
+      // No attachments: use JSON
+      sendRes = await fetch(`https://api.us.nylas.com/v3/grants/${grantId}/messages/send`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${NYLAS_API_KEY}`,
+          Accept: "application/json",
+        },
+        body: JSON.stringify(messagePayload),
+      });
+    }
 
     const sendData = await sendRes.json();
 
