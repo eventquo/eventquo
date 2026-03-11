@@ -617,6 +617,12 @@ const AdminClients = () => {
 
   return (
     <div>
+      <AdminPageHeader title="Contacts" />
+      <SectionTabBar activeTab={sectionTab} onTabChange={setSectionTab} mainLabel="Contacts" mainIcon={Users} />
+      {sectionTab === "analytics" && <SectionAnalyticsPlaceholder section="Contacts" />}
+      {sectionTab === "activity" && <SectionActivityPlaceholder section="Contacts" />}
+      {sectionTab === "settings" && <SectionSettingsPlaceholder section="Contacts" />}
+      {sectionTab === "main" && <div>
       <AdminPageHeader title="Contacts">
           <Button 
             onClick={() => setShowFilters(true)} 
