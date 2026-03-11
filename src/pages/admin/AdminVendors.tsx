@@ -560,6 +560,11 @@ const AdminVendors = () => {
 
   return (
     <div>
+      <SectionTabBar activeTab={sectionTab} onTabChange={setSectionTab} mainLabel="Vendors" mainIcon={Building2} />
+      {sectionTab === "analytics" && <SectionAnalyticsPlaceholder section="Vendors" />}
+      {sectionTab === "activity" && <SectionActivityPlaceholder section="Vendors" />}
+      {sectionTab === "settings" && <SectionSettingsPlaceholder section="Vendors" />}
+      {sectionTab === "main" && <>
       <AdminPageHeader title="Vendors">
         <Button onClick={() => setShowFilters(true)} size="sm" variant="ghost" className="gap-2 relative text-muted-foreground hover:text-foreground hover:bg-muted/50">
           <Filter className="w-4 h-4" /> Filters
