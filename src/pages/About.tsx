@@ -7,6 +7,7 @@ import Footer from "@/components/Footer";
 import screenshotDashboard from "@/assets/screenshot-admin-dashboard.png";
 import screenshotClientPortal from "@/assets/screenshot-client-portal.png";
 import screenshotAdminEvent from "@/assets/screenshot-admin-event.png";
+import screenshotContacts from "@/assets/screenshot-contacts.png";
 
 const fadeUp = {
   hidden: { opacity: 0, y: 30 },
