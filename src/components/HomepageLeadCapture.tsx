@@ -6,6 +6,7 @@ import { Loader2, CheckCircle, Gift } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { trackEvent } from "@/lib/fbpixel";
 import { toast } from "sonner";
+import { logFormAttempt } from "@/lib/logFormAttempt";
 
 const HomepageLeadCapture = () => {
   const [form, setForm] = useState({ first_name: "", email: "" });
