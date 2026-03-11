@@ -140,7 +140,7 @@ Deno.serve(async (req) => {
           }
         }
 
-        const direction = senderEmail === emailAccount.email_address ? "outbound" : "inbound";
+        // direction already computed above
 
         await supabaseAdmin.from("emails").insert({
           user_id: emailAccount.user_id,
