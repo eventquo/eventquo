@@ -133,6 +133,11 @@ const AdminFlows = () => {
   return (
     <UpgradeGate minTier="package_two" featureName="Task Flows">
     <div>
+      <SectionTabBar activeTab={sectionTab} onTabChange={setSectionTab} mainLabel="Flows" mainIcon={Workflow} />
+      {sectionTab === "analytics" && <SectionAnalyticsPlaceholder section="Task Flows" />}
+      {sectionTab === "activity" && <SectionActivityPlaceholder section="Task Flows" />}
+      {sectionTab === "settings" && <SectionSettingsPlaceholder section="Task Flows" />}
+      {sectionTab === "main" && <>
       {/* Header */}
       <AdminPageHeader title="Task Flows" subtitle="Automate follow-ups and reminders">
         <Button onClick={handleCreateFlow} className="gap-2 shrink-0">
