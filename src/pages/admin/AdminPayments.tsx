@@ -52,6 +52,7 @@ interface InvoiceLineItem {
 }
 
 const AdminPayments = () => {
+  const [sectionTab, setSectionTab] = useState<SectionTab>("main");
   const [payments, setPayments] = useState<PaymentRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [markingPaid, setMarkingPaid] = useState<string | null>(null);

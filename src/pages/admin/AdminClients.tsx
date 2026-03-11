@@ -101,6 +101,7 @@ const AdminClients = () => {
   const { orgId, loading: orgLoading } = useOrgId();
   const { user } = useAuth();
   const { contactCount, contactLimit, isOverContactLimit } = usePlanLimits();
+  const [sectionTab, setSectionTab] = useState<SectionTab>("main");
   const [clients, setClients] = useState<Client[]>([]);
   const [search, setSearch] = useState("");
   const [showAdd, setShowAdd] = useState(false);

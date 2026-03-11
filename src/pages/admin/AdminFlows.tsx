@@ -53,6 +53,7 @@ const ENTITY_CONFIG: Record<string, { icon: React.ElementType; label: string; co
 const AdminFlows = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const [sectionTab, setSectionTab] = useState<SectionTab>("main");
   const [flows, setFlows] = useState<Flow[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeFilter, setActiveFilter] = useState<string | null>(null);
