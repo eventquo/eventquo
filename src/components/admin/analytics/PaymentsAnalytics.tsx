@@ -28,8 +28,7 @@ const PaymentsAnalytics = () => {
 
   useEffect(() => {
     if (!orgId) return;
-    supabase
-      .from("payments")
+    (supabase.from("payments") as any)
       .select("id, amount, currency, status, created_at")
       .eq("org_id", orgId)
       .order("created_at", { ascending: false })

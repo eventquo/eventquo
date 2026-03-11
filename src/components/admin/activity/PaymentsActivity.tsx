@@ -3,8 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import SectionActivityFeed, { type ActivityItem } from "./SectionActivityFeed";
 
 const fetchPaymentActivity = async (orgId: string): Promise<ActivityItem[]> => {
-  const { data } = await supabase
-    .from("payments")
+  const { data } = await (supabase.from("payments") as any)
     .select("id, amount, currency, status, package_type, created_at, updated_at, clients(first_name, last_name), trips(name)")
     .eq("org_id", orgId)
     .order("updated_at", { ascending: false })
