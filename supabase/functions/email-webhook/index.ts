@@ -104,6 +104,7 @@ Deno.serve(async (req) => {
           client_id: clientId,
           received_at: message.date || message.received_at || new Date().toISOString(),
           sent_at: direction === "outbound" ? (message.date || new Date().toISOString()) : null,
+          is_read: direction === "outbound",
         });
 
         break;
