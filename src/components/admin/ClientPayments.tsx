@@ -370,12 +370,12 @@ const ClientPayments = ({ clientId }: { clientId: string }) => {
 
       {/* Invoice Dialog */}
       <Dialog open={showDialog} onOpenChange={(open) => { setShowDialog(open); if (!open) setEditingId(null); }}>
-        <DialogContent className="sm:max-w-lg max-h-[85vh] overflow-y-auto">
+        <DialogContent>
           <DialogHeader>
             <DialogTitle className="font-serif text-xl">{editingId ? "Edit Invoice" : "Create Invoice"}</DialogTitle>
           </DialogHeader>
 
-          <div className="space-y-5 mt-2">
+          <div className="flex-1 overflow-y-auto space-y-5 px-6 -mx-6">
             {/* Event Selection */}
             <div>
               <label className="text-xs font-sans font-semibold tracking-widest uppercase text-muted-foreground mb-2 block">Event</label>
