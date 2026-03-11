@@ -112,12 +112,11 @@ Deno.serve(async (req) => {
     const messagePayload: Record<string, unknown> = {
       subject: resolvedSubject,
       body: resolvedBody,
-      // Tracking disabled temporarily to allow webhook reactivation
-      // tracking_options: {
-      //   opens: true,
-      //   links: true,
-      //   thread_replies: true,
-      // },
+      tracking_options: {
+        opens: true,
+        links: true,
+        thread_replies: true,
+      },
     };
 
     if (toArray.length > 0) {
