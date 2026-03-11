@@ -105,15 +105,6 @@ const ContactForm = () => {
                 </div>
                 hello@eventquo.com
               </a>
-              <a
-                href="tel:+17785551234"
-                className="flex items-center gap-3 text-sm font-sans text-muted-foreground hover:text-foreground transition-colors group"
-              >
-                <div className="w-9 h-9 rounded-full border border-border flex items-center justify-center group-hover:border-accent transition-colors">
-                  <Phone className="w-4 h-4" />
-                </div>
-                +1 (778) 555-1234
-              </a>
             </div>
           </motion.div>
 
