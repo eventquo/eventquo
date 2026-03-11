@@ -8,7 +8,6 @@ import { Plus, Search, Trash2, Upload, Filter, Check, ArrowUp, ArrowDown, Users,
 import SectionTabBar, { type SectionTab } from "@/components/admin/SectionTabBar";
 import ContactsAnalytics from "@/components/admin/analytics/ContactsAnalytics";
 import ContactsActivity from "@/components/admin/activity/ContactsActivity";
-import SectionActivityPlaceholder from "@/components/admin/SectionActivityPlaceholder";
 import SectionSettingsPlaceholder from "@/components/admin/SectionSettingsPlaceholder";
 import { useAuth } from "@/hooks/useAuth";
 import { usePlanLimits } from "@/hooks/usePlanLimits";
