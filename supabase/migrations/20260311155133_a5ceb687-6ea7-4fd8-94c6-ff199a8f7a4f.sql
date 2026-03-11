@@ -1,0 +1,2 @@
+ALTER TABLE public.connected_email_accounts
+ADD CONSTRAINT connected_email_accounts_user_id_account_id_key UNIQUE (user_id, account_id);
