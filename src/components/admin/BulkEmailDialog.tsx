@@ -387,19 +387,29 @@ const BulkEmailDialog = ({
                 )}
               </p>
             </div>
-            <div className="flex gap-3 justify-end">
-              <Button variant="outline" onClick={() => onOpenChange(false)}>
-                Cancel
-              </Button>
-              <Button
-                onClick={handleSend}
-                disabled={sending || !body.trim() || emails.length === 0}
-                className="gap-2"
-              >
-                {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
-                {hasConnectedInbox ? "Send Email" : "Send & Log"}
-              </Button>
-            </div>
+            {sending && sendTotal > 0 ? (
+              <div className="w-full space-y-2">
+                <div className="flex items-center justify-between text-xs text-muted-foreground">
+                  <span>Sending personalized emails…</span>
+                  <span className="font-medium text-foreground">{sendProgress} / {sendTotal}</span>
+                </div>
+                <Progress value={(sendProgress / sendTotal) * 100} className="h-2" />
+              </div>
+            ) : (
+              <div className="flex gap-3 justify-end">
+                <Button variant="outline" onClick={() => onOpenChange(false)}>
+                  Cancel
+                </Button>
+                <Button
+                  onClick={handleSend}
+                  disabled={sending || !body.trim() || emails.length === 0}
+                  className="gap-2"
+                >
+                  {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+                  {hasConnectedInbox ? "Send Email" : "Send & Log"}
+                </Button>
+              </div>
+            )}
           </div>
         </div>
       </ResponsiveDialogContent>
