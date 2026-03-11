@@ -47,9 +47,8 @@ Deno.serve(async (req) => {
 
     if (!tokenRes.ok || !tokenData.grant_id) {
       console.error("Nylas token exchange failed:", tokenData);
-      return new Response(redirectHtml("error", "Token exchange failed"), {
-        headers: { "Content-Type": "text/html" },
-      });
+      const appUrl = Deno.env.get("APP_URL") || "https://eventquo.lovable.app";
+      return Response.redirect(`${appUrl}/email-callback?status=error&message=${encodeURIComponent("Token exchange failed")}`, 302);
     }
 
     // Save to database using service role
