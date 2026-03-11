@@ -316,7 +316,13 @@ const RichTextEditor = ({ content, onChange, placeholder, tokens, onInsertToken,
                 {tokens.map((t) => (
                   <DropdownMenuItem
                     key={t.token}
-                    onClick={() => onInsertToken(t.token)}
+                    onClick={() => {
+                      if (editor) {
+                        editor.chain().focus().insertContent(t.token).run();
+                      } else if (onInsertToken) {
+                        onInsertToken(t.token);
+                      }
+                    }}
                     className="font-mono text-xs gap-2"
                   >
                     <span className="text-muted-foreground">{t.token}</span>
