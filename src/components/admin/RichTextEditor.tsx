@@ -300,7 +300,7 @@ const RichTextEditor = ({ content, onChange, placeholder, tokens, onInsertToken,
           <Minus className="w-3.5 h-3.5" />
         </ToolbarButton>
 
-        {tokens && tokens.length > 0 && onInsertToken && (
+        {tokens && tokens.length > 0 && (
           <>
             <div className="flex-1" />
             <DropdownMenu>
