@@ -7,9 +7,8 @@ Deno.serve(async (req) => {
     const stateRaw = url.searchParams.get("state");
 
     if (!code || !stateRaw) {
-      return new Response(redirectHtml("error", "Missing code or state"), {
-        headers: { "Content-Type": "text/html" },
-      });
+      const appUrl = Deno.env.get("APP_URL") || "https://eventquo.lovable.app";
+      return Response.redirect(`${appUrl}/email-callback?status=error&message=${encodeURIComponent("Missing code or state")}`, 302);
     }
 
     const state = JSON.parse(stateRaw);
