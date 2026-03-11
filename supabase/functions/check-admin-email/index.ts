@@ -22,9 +22,13 @@ Deno.serve(async (req) => {
     const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const adminClient = createClient(supabaseUrl, serviceRoleKey);
 
-    // Look up user by email
-    const { data: { users } } = await adminClient.auth.admin.listUsers();
-    const user = users?.find((u: any) => u.email?.toLowerCase() === email.toLowerCase().trim());
+    // Look up user by email in profiles table (avoids listUsers pagination issues)
+    const { data: profile } = await adminClient
+      .from("profiles")
+      .select("id")
+      .eq("email", email.toLowerCase().trim())
+      .maybeSingle();
+    const user = profile ? { id: profile.id } : null;
 
     if (!user) {
       return new Response(JSON.stringify({ is_super_admin: false }), {
