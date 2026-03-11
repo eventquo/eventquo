@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { X, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
+import { logFormAttempt } from "@/lib/logFormAttempt";
 
 const LeadCapturePopup = () => {
   const { user, loading } = useAuth();
