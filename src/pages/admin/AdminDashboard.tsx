@@ -103,10 +103,10 @@ const AdminDashboard = () => {
   if (!stats) return null;
 
   const statCards = [
-    { label: "Total Revenue", value: `$${stats.totalRevenue.toLocaleString()}`, icon: DollarSign, to: "/admin/payments", color: "bg-primary" },
-    { label: "Total Contacts", value: stats.totalClients, icon: Users, to: "/admin/clients", color: "bg-primary" },
-    { label: "Active Events", value: stats.activeEvents, icon: CalendarCheck, to: "/admin/events", color: "bg-primary" },
-    { label: "Pending Payments", value: stats.pendingPayments, icon: CreditCard, to: "/admin/payments", color: "bg-destructive" },
+    { label: "Total Revenue", value: `$${stats.totalRevenue.toLocaleString()}`, icon: DollarSign, to: "/admin/payments", iconBg: "bg-icon-champagne", iconColor: "text-icon-taupe" },
+    { label: "Total Contacts", value: stats.totalClients, icon: Users, to: "/admin/clients", iconBg: "bg-icon-sage", iconColor: "text-icon-mint" },
+    { label: "Active Events", value: stats.activeEvents, icon: CalendarCheck, to: "/admin/events", iconBg: "bg-icon-sky", iconColor: "text-primary" },
+    { label: "Pending Payments", value: stats.pendingPayments, icon: CreditCard, to: "/admin/payments", iconBg: "bg-icon-rose", iconColor: "text-destructive" },
   ];
 
   const quickLinks = [
