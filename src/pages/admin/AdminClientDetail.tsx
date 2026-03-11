@@ -688,44 +688,140 @@ const AdminClientDetail = () => {
 
             {(() => {
               const q = noteSearch.toLowerCase().trim();
-              const filtered = q ? notes.filter(n =>
-                n.content.toLowerCase().includes(q) ||
-                (n.subject && n.subject.toLowerCase().includes(q)) ||
-                n.comm_type.toLowerCase().includes(q)
-              ) : notes;
 
-              if (filtered.length === 0 && !showAddNote) {
+              // Build unified timeline: notes + synced emails
+              type TimelineItem =
+                | { type: "note"; data: ClientNote; timestamp: string }
+                | { type: "email"; data: SyncedEmail; timestamp: string };
+
+              const noteItems: TimelineItem[] = notes
+                .filter(n => !q || n.content.toLowerCase().includes(q) || (n.subject && n.subject.toLowerCase().includes(q)) || n.comm_type.toLowerCase().includes(q))
+                .map(n => ({ type: "note" as const, data: n, timestamp: n.created_at }));
+
+              const emailItems: TimelineItem[] = syncedEmails
+                .filter(e => !q || (e.subject && e.subject.toLowerCase().includes(q)) || (e.body && e.body.toLowerCase().includes(q)) || e.sender.toLowerCase().includes(q) || e.recipient.toLowerCase().includes(q))
+                .map(e => ({ type: "email" as const, data: e, timestamp: e.sent_at || e.received_at || e.created_at }));
+
+              const timeline = [...noteItems, ...emailItems].sort(
+                (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
+              );
+
+              if (timeline.length === 0 && !showAddNote) {
                 return <p className="text-muted-foreground text-sm text-center py-6">{q ? "No notes match your search." : "No notes yet."}</p>;
               }
+
+              const stripHtml = (html: string) => html.replace(/<[^>]*>/g, "").replace(/&nbsp;/g, " ").trim();
+
               return (
                 <div className="space-y-2">
-                  {filtered.map((n) => {
-                    const typeInfo = COMM_TYPES.find(t => t.value === n.comm_type) || COMM_TYPES[3];
-                    const Icon = typeInfo.icon;
+                  {timeline.map((item) => {
+                    if (item.type === "note") {
+                      const n = item.data;
+                      const typeInfo = COMM_TYPES.find(t => t.value === n.comm_type) || COMM_TYPES[3];
+                      const Icon = typeInfo.icon;
+                      return (
+                        <div key={`note-${n.id}`} className="rounded-lg bg-muted/50 px-4 py-3 group hover:bg-muted transition-colors">
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="flex items-start gap-3 min-w-0">
+                              <Icon className="w-4 h-4 text-muted-foreground mt-0.5 shrink-0" />
+                              <div className="min-w-0">
+                                <div className="flex items-center gap-2 flex-wrap">
+                                  <span className="text-xs font-semibold tracking-wide uppercase text-muted-foreground">{typeInfo.label}</span>
+                                  {n.subject && <span className="text-sm font-medium text-foreground">— {n.subject}</span>}
+                                </div>
+                                <p className="text-sm text-foreground mt-1 whitespace-pre-wrap">{n.content}</p>
+                                {n.file_name && n.file_url && (
+                                  <a href={n.file_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 mt-1.5 text-xs text-primary hover:text-primary/80 transition-colors">
+                                    <Paperclip className="w-3 h-3" /> {n.file_name}
+                                  </a>
+                                )}
+                                <p className="text-xs text-muted-foreground mt-1">
+                                  {new Date(n.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" })}
+                                </p>
+                              </div>
+                            </div>
+                            <button onClick={() => deleteNote(n.id)} className="opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-destructive transition-all">
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    }
+
+                    // Synced email item
+                    const e = item.data;
+                    const isOutbound = e.direction === "outbound";
                     return (
-                      <div key={n.id} className="rounded-lg bg-muted/50 px-4 py-3 group hover:bg-muted transition-colors">
+                      <div key={`email-${e.id}`} className={`rounded-lg bg-muted/50 px-4 py-3 group hover:bg-muted transition-colors ${isOutbound ? "border-l-2 border-l-primary/40" : ""}`}>
                         <div className="flex items-start justify-between gap-2">
                           <div className="flex items-start gap-3 min-w-0">
-                            <Icon className="w-4 h-4 text-muted-foreground mt-0.5 shrink-0" />
+                            {isOutbound ? (
+                              <Send className="w-4 h-4 text-primary mt-0.5 shrink-0" />
+                            ) : (
+                              <Mail className="w-4 h-4 text-muted-foreground mt-0.5 shrink-0" />
+                            )}
                             <div className="min-w-0">
                               <div className="flex items-center gap-2 flex-wrap">
-                                <span className="text-xs font-semibold tracking-wide uppercase text-muted-foreground">{typeInfo.label}</span>
-                                {n.subject && <span className="text-sm font-medium text-foreground">— {n.subject}</span>}
+                                <span className="text-xs font-semibold tracking-wide uppercase text-muted-foreground">
+                                  {isOutbound ? "Sent Email" : "Received Email"}
+                                </span>
+                                {e.subject && <span className="text-sm font-medium text-foreground">— {e.subject}</span>}
                               </div>
-                              <p className="text-sm text-foreground mt-1 whitespace-pre-wrap">{n.content}</p>
-                              {n.file_name && n.file_url && (
-                                <a href={n.file_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 mt-1.5 text-xs text-primary hover:text-primary/80 transition-colors">
-                                  <Paperclip className="w-3 h-3" /> {n.file_name}
-                                </a>
-                              )}
+                              <p className="text-xs text-muted-foreground mt-0.5">
+                                {isOutbound ? `To: ${e.recipient}` : `From: ${e.sender}`}
+                              </p>
+                              <p className="text-sm text-foreground mt-1 line-clamp-3 whitespace-pre-wrap">
+                                {stripHtml(e.body || "")}
+                              </p>
                               <p className="text-xs text-muted-foreground mt-1">
-                                {new Date(n.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" })}
+                                {new Date(item.timestamp).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" })}
                               </p>
                             </div>
                           </div>
-                          <button onClick={() => deleteNote(n.id)} className="opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-destructive transition-all">
-                            <Trash2 className="w-4 h-4" />
-                          </button>
+
+                          {/* Tracking indicators for outbound emails */}
+                          {isOutbound && (
+                            <TooltipProvider>
+                              <div className="flex items-center gap-2 shrink-0">
+                                {e.opens_count > 0 ? (
+                                  <Tooltip>
+                                    <TooltipTrigger>
+                                      <div className="flex items-center gap-0.5 text-emerald-600">
+                                        <Eye className="w-3.5 h-3.5" />
+                                        <span className="text-[10px] font-semibold">{e.opens_count}</span>
+                                      </div>
+                                    </TooltipTrigger>
+                                    <TooltipContent side="left" className="text-xs">
+                                      Opened {e.opens_count} time{e.opens_count !== 1 ? "s" : ""}
+                                      {e.last_opened_at && <span className="block text-muted-foreground">Last: {new Date(e.last_opened_at).toLocaleString()}</span>}
+                                    </TooltipContent>
+                                  </Tooltip>
+                                ) : (
+                                  <Tooltip>
+                                    <TooltipTrigger>
+                                      <Eye className="w-3.5 h-3.5 text-muted-foreground/40" />
+                                    </TooltipTrigger>
+                                    <TooltipContent side="left" className="text-xs">Not opened yet</TooltipContent>
+                                  </Tooltip>
+                                )}
+
+                                {e.clicks_count > 0 && (
+                                  <Tooltip>
+                                    <TooltipTrigger>
+                                      <div className="flex items-center gap-0.5 text-blue-600">
+                                        <MousePointerClick className="w-3.5 h-3.5" />
+                                        <span className="text-[10px] font-semibold">{e.clicks_count}</span>
+                                      </div>
+                                    </TooltipTrigger>
+                                    <TooltipContent side="left" className="text-xs">
+                                      {e.clicks_count} link click{e.clicks_count !== 1 ? "s" : ""}
+                                      {e.last_clicked_at && <span className="block text-muted-foreground">Last: {new Date(e.last_clicked_at).toLocaleString()}</span>}
+                                    </TooltipContent>
+                                  </Tooltip>
+                                )}
+                              </div>
+                            </TooltipProvider>
+                          )}
                         </div>
                       </div>
                     );
