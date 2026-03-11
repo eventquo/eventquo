@@ -138,7 +138,7 @@ const AddonsSettings = () => {
           return (
             <div
               key={addon.key}
-              className={`bg-background border rounded-sm p-6 ${
+              className={`bg-background border rounded-xl p-6 ${
                 isActive ? "border-accent ring-1 ring-accent/20" : "border-border"
               }`}
             >
