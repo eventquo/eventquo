@@ -489,13 +489,13 @@ const AdminPayments = () => {
 
       {/* Create Invoice Dialog */}
       <Dialog open={showInvoiceDialog} onOpenChange={(open) => { setShowInvoiceDialog(open); if (!open) setEditingPaymentId(null); }}>
-        <DialogContent className="sm:max-w-lg max-h-[85vh] overflow-y-auto">
+        <DialogContent>
           <DialogHeader>
             <DialogTitle className="font-serif text-xl">{editingPaymentId ? "Edit Invoice" : "Create Invoice"}</DialogTitle>
-            <p className="text-sm text-muted-foreground mt-1">{editingPaymentId ? "Update the invoice details below." : "Select a contact and event to build the invoice."}</p>
           </DialogHeader>
 
-          <div className="space-y-5 mt-2">
+          <div className="flex-1 overflow-y-auto space-y-5 px-6 -mx-6">
+            <p className="text-sm text-muted-foreground">{editingPaymentId ? "Update the invoice details below." : "Select a contact and event to build the invoice."}</p>
             {/* Contact Selection */}
             <div>
               <label className="text-xs font-sans font-semibold tracking-widest uppercase text-muted-foreground mb-2 block">Contact *</label>
@@ -649,24 +649,27 @@ const AdminPayments = () => {
             </div>
 
 
-            {/* Total & Submit */}
-            {invoiceTotal > 0 && selectedClientId && selectedTripId && (
-              <div className="pt-4 border-t border-border">
-                <div className="flex items-center justify-between mb-1">
-                  <span className="text-sm font-sans font-semibold text-foreground">Total</span>
-                  <span className="text-lg font-semibold text-accent">${invoiceTotal.toFixed(2)} CAD</span>
-                </div>
-                <p className="text-xs text-muted-foreground mb-4 truncate">{invoiceDescription}</p>
-                <Button
-                  disabled={creatingInvoice || invoiceTotal <= 0 || !selectedClientId || !selectedTripId}
-                  onClick={handleCreateInvoice}
-                  className="w-full bg-accent text-accent-foreground hover:bg-accent/90 font-sans font-semibold text-xs tracking-widest uppercase gap-2"
-                >
-                  {creatingInvoice ? <Loader2 className="w-4 h-4 animate-spin" /> : <DollarSign className="w-4 h-4" />}
-                  {creatingInvoice ? "Processing…" : editingPaymentId ? `Update Invoice — $${invoiceTotal.toFixed(2)} CAD` : `Create Invoice — $${invoiceTotal.toFixed(2)} CAD`}
-                </Button>
+          </div>
+
+          {/* Sticky footer */}
+          <div className="border-t border-border pt-4 -mx-6 px-6">
+            {invoiceTotal > 0 && (
+              <div className="flex items-center justify-between mb-3">
+                <span className="text-sm font-sans font-semibold text-foreground">Total</span>
+                <span className="text-lg font-semibold text-accent">${invoiceTotal.toFixed(2)} CAD</span>
               </div>
             )}
+            {invoiceDescription && invoiceTotal > 0 && (
+              <p className="text-xs text-muted-foreground mb-3 truncate">{invoiceDescription}</p>
+            )}
+            <Button
+              disabled={creatingInvoice || invoiceTotal <= 0 || !selectedClientId || !selectedTripId}
+              onClick={handleCreateInvoice}
+              className="w-full bg-accent text-accent-foreground hover:bg-accent/90 font-sans font-semibold text-xs tracking-widest uppercase gap-2"
+            >
+              {creatingInvoice ? <Loader2 className="w-4 h-4 animate-spin" /> : <DollarSign className="w-4 h-4" />}
+              {creatingInvoice ? "Processing…" : editingPaymentId ? `Update Invoice — $${invoiceTotal.toFixed(2)} CAD` : `Create Invoice — $${invoiceTotal.toFixed(2)} CAD`}
+            </Button>
           </div>
         </DialogContent>
       </Dialog>
