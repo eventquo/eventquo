@@ -373,12 +373,18 @@ const BulkEmailDialog = ({
               <Mail className="w-4 h-4 text-primary shrink-0 mt-0.5" />
               <p className="text-xs text-muted-foreground leading-relaxed">
                 {hasConnectedInbox ? (
-                  <>
-                    <span className="font-medium text-foreground">Connected inbox:</span> This email will be sent directly via your linked account to {emails.length} recipients in BCC with open &amp; click tracking.
-                  </>
+                  hasTokens ? (
+                    <>
+                      <span className="font-medium text-foreground">Personalized send:</span> Each of the {emails.length} recipients will receive an individual email with tokens replaced. This may take a moment.
+                    </>
+                  ) : (
+                    <>
+                      <span className="font-medium text-foreground">Connected inbox:</span> This email will be sent directly via your linked account to {emails.length} recipients in BCC with open &amp; click tracking.
+                    </>
+                  )
                 ) : (
                   <>
-                    <span className="font-medium text-foreground">Batch mode:</span> All {emails.length} recipients in BCC. Tokens like {`{{first_name}}`} won't personalize. Use single-contact email for personalization.
+                    <span className="font-medium text-foreground">Batch mode:</span> All {emails.length} recipients in BCC. Tokens like {`{{first_name}}`} won't personalize in mailto mode.
                   </>
                 )}
               </p>
