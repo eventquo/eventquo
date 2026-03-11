@@ -188,6 +188,11 @@ const AdminTrips = () => {
 
   return (
     <div>
+      <SectionTabBar activeTab={sectionTab} onTabChange={setSectionTab} mainLabel="Events" mainIcon={Calendar} />
+      {sectionTab === "analytics" && <SectionAnalyticsPlaceholder section="Events" />}
+      {sectionTab === "activity" && <SectionActivityPlaceholder section="Events" />}
+      {sectionTab === "settings" && <SectionSettingsPlaceholder section="Events" />}
+      {sectionTab === "main" && <>
       <AdminPageHeader title="All Events">
           <Button onClick={() => handleBlockDate(new Date())} size="sm" variant="outline" className="gap-2">
             <Ban className="w-4 h-4" /> Block Dates
