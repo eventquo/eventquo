@@ -353,7 +353,7 @@ const AdminMessages = () => {
     <UpgradeGate minTier="package_two" featureName="Messages & Chat">
     <div className="h-full flex flex-col -mx-3 sm:-mx-6 lg:-mx-8 -mb-3 sm:-mb-6 lg:-mb-8">
       <div className="px-3 sm:px-6 lg:px-8">
-        <AdminPageHeader title="Messages" />
+        <AdminPageHeader title="Communication" />
       </div>
 
       <Tabs defaultValue="clients" className="flex-1 flex flex-col min-h-0 px-3 sm:px-6 lg:px-8">
