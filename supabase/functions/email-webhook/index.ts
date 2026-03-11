@@ -100,8 +100,8 @@ Deno.serve(async (req) => {
           }
         }
 
-        // Check for duplicate
-        const externalId = message.id || message.message_id;
+        // Check for duplicate — use object's message_id, not the CloudEvents envelope id
+        const externalId = message.message_id || (eventData.object ? message.id : null);
         if (externalId) {
           const { data: existing } = await supabaseAdmin
             .from("emails")
