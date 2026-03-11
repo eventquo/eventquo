@@ -199,29 +199,6 @@ const EmailSyncSettings = () => {
               </svg>
               Connect Gmail
             </Button>
-            <Button
-              onClick={() => connectInbox("microsoft")}
-              disabled={connecting}
-              variant="outline"
-              className="gap-2"
-            >
-              <svg className="h-4 w-4" viewBox="0 0 23 23">
-                <rect x="1" y="1" width="10" height="10" fill="#F25022" />
-                <rect x="12" y="1" width="10" height="10" fill="#7FBA00" />
-                <rect x="1" y="12" width="10" height="10" fill="#00A4EF" />
-                <rect x="12" y="12" width="10" height="10" fill="#FFB900" />
-              </svg>
-              Connect Outlook
-            </Button>
-            <Button
-              onClick={() => connectInbox("imap")}
-              disabled={connecting}
-              variant="outline"
-              className="gap-2"
-            >
-              <Mail className="h-4 w-4" />
-              Connect via IMAP
-            </Button>
           </div>
           {connecting && (
             <p className="text-sm text-muted-foreground mt-3 flex items-center gap-2">
