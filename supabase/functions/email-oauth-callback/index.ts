@@ -76,9 +76,8 @@ Deno.serve(async (req) => {
 
     if (upsertError) {
       console.error("DB upsert error:", upsertError);
-      return new Response(redirectHtml("error", "Failed to save account"), {
-        headers: { "Content-Type": "text/html" },
-      });
+      const appUrl = Deno.env.get("APP_URL") || "https://eventquo.lovable.app";
+      return Response.redirect(`${appUrl}/email-callback?status=error&message=${encodeURIComponent("Failed to save account")}`, 302);
     }
 
     const appUrl = Deno.env.get("APP_URL") || "https://eventquo.lovable.app";
