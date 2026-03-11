@@ -141,9 +141,13 @@ Deno.serve(async (req) => {
       case "message.opened":
       case "tracking.message_opened":
       case "email.opened": {
-        const messageId = eventData.message_id || eventData.id || eventData.message?.id || eventData.object?.id || eventData.object?.message_id;
-        console.log("message.opened - messageId:", messageId, "eventData keys:", Object.keys(eventData), "object keys:", eventData.object ? Object.keys(eventData.object) : "no object");
-        if (!messageId) break;
+        // Nylas v3 CloudEvents: message ID is in data.object.id, NOT data.id (which is the webhook event ID)
+        const messageId = eventData.object?.message_id || eventData.object?.id || eventData.message_id || eventData.message?.id;
+        console.log("message.opened - messageId:", messageId, "eventData keys:", Object.keys(eventData));
+        if (!messageId) {
+          console.warn("message.opened - no messageId found in payload");
+          break;
+        }
 
         const { data: emails } = await supabaseAdmin
           .from("emails")
@@ -151,14 +155,17 @@ Deno.serve(async (req) => {
           .eq("external_message_id", messageId)
           .limit(1);
 
+        console.log("message.opened - DB lookup result:", emails?.length, "for messageId:", messageId);
+
         if (emails && emails.length > 0) {
-          await supabaseAdmin
+          const { error: updateErr } = await supabaseAdmin
             .from("emails")
             .update({
               opens_count: (emails[0].opens_count || 0) + 1,
               last_opened_at: new Date().toISOString(),
             })
             .eq("id", emails[0].id);
+          console.log("message.opened - update result:", updateErr ? updateErr.message : "success");
         }
         break;
       }
