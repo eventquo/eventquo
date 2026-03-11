@@ -27,7 +27,8 @@ const DEFAULT_LAYOUT: DashboardCardLayout[] = [
   { key: "contact_pipeline", colSpan: 1, order: 4, visible: true },
   { key: "upcoming_events", colSpan: 3, order: 5, visible: true },
   { key: "recent_contacts", colSpan: 4, order: 6, visible: true },
-  { key: "quick_links", colSpan: 4, order: 7, visible: true },
+  { key: "email_activity", colSpan: 4, order: 7, visible: true },
+  { key: "quick_links", colSpan: 4, order: 8, visible: true },
 ];
 
 export function useDashboardLayout() {
