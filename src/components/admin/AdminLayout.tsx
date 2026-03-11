@@ -17,11 +17,12 @@ import BugReportButton from "@/components/admin/BugReportButton";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { useConnectedInbox } from "@/hooks/useConnectedInbox";
 
 const allNavItems = [
   { to: "/admin", icon: LayoutDashboard, label: "Dashboard", end: true },
   { to: "/admin/todos", icon: CheckSquare, label: "To Do" },
-  { to: "/admin/inbox", icon: Mail, label: "Inbox", minTier: "package_two" },
+  { to: "/admin/inbox", icon: Mail, label: "Inbox", minTier: "package_two", requiresInbox: true },
   { to: "/admin/messages", icon: MessageCircle, label: "Messages", notifyKey: "messages" as const, minTier: "package_two" },
   { to: "/admin/clients", icon: Users, label: "Contacts", notifyKey: "clients" as const },
   { to: "/admin/vendors", icon: Building2, label: "Vendors" },
@@ -55,6 +56,7 @@ const AdminLayout = () => {
   const [profileEmail, setProfileEmail] = useState<string | null>(null);
   const [orgLogoUrl, setOrgLogoUrl] = useState<string | null>(null);
   const bugReportTrigger = useRef<(() => void) | null>(null);
+  const { hasConnectedInbox } = useConnectedInbox();
 
   const toggleCollapsed = () => {
     setCollapsed((prev) => {
@@ -175,7 +177,7 @@ const AdminLayout = () => {
   const shouldEnforceTiers = role !== "super_admin" || isImpersonating;
   const currentTierLevel = subscription.tier ? (TIER_LEVEL[subscription.tier] ?? 0) : 0;
 
-  const navItems = allNavItems;
+  const navItems = allNavItems.filter(item => !('requiresInbox' in item && item.requiresInbox) || hasConnectedInbox);
 
   const NavItem = ({ item }: { item: typeof allNavItems[number] }) => {
     const active = item.end
