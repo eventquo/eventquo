@@ -296,7 +296,7 @@ const BulkEmailDialog = ({
                   {EMAIL_TOKENS.map(t => (
                     <button
                       key={t.token}
-                      onClick={() => insertToken(t.token)}
+                      onClick={() => copyToken(t.token)}
                       className="w-full text-left px-2.5 py-1.5 text-xs hover:bg-muted rounded-md transition-colors text-foreground flex items-center justify-between gap-2"
                     >
                       <span>{t.label}</span>

@@ -327,11 +327,8 @@ const RichTextEditor = ({ content, onChange, placeholder, tokens, onInsertToken,
                     key={t.token}
                     onMouseDown={(e) => e.preventDefault()}
                     onSelect={() => {
-                      if (editor) {
-                        editor.chain().focus().insertContent(t.token).run();
-                      } else if (onInsertToken) {
-                        onInsertToken(t.token);
-                      }
+                      navigator.clipboard.writeText(t.token);
+                      toast.success(`${t.token} copied to clipboard`);
                     }}
                     className="flex items-center justify-between px-2 py-1.5 text-sm rounded-sm cursor-pointer hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground"
                   >
