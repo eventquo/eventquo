@@ -1275,6 +1275,7 @@ const AdminClientDetail = () => {
                       content={composeBody}
                       onChange={setComposeBody}
                       placeholder="Compose your email…"
+                      tokens={EMAIL_TOKENS}
                       compact
                     />
                   </div>
