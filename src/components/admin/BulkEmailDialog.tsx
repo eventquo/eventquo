@@ -170,6 +170,7 @@ const BulkEmailDialog = ({
     setSavingTemplate(true);
     const { error } = await (supabase.from("message_templates" as any) as any).insert({
       name: saveTemplateName.trim(),
+      subject: subject.trim() || null,
       body: body,
       channel: "email",
     });
