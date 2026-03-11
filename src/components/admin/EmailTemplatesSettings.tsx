@@ -63,6 +63,7 @@ const EmailTemplatesSettings = () => {
     if (editingId) {
       const { error } = await (supabase.from("message_templates" as any) as any).update({
         name: form.name.trim(),
+        subject: form.subject.trim() || null,
         body: form.body,
       }).eq("id", editingId);
       if (error) { toast.error("Failed to update template"); setSaving(false); return; }
@@ -70,6 +71,7 @@ const EmailTemplatesSettings = () => {
     } else {
       const { error } = await (supabase.from("message_templates" as any) as any).insert({
         name: form.name.trim(),
+        subject: form.subject.trim() || null,
         body: form.body,
         channel: "email",
       });
