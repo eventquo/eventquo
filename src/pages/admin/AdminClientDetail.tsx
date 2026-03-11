@@ -1226,30 +1226,6 @@ const AdminClientDetail = () => {
                   )}
                 </Popover>
 
-                {composeMode === "email" && (
-                  <Popover>
-                    <PopoverTrigger asChild>
-                      <button className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1.5 transition-colors">
-                        <Braces className="w-3 h-3" />
-                        Insert token
-                      </button>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-52 p-1.5" align="start" side="bottom">
-                      <div className="max-h-48 overflow-y-auto space-y-0.5">
-                        {EMAIL_TOKENS.map(t => (
-                          <button
-                            key={t.token}
-                            onClick={() => insertToken(t.token)}
-                            className="w-full text-left px-2.5 py-1.5 text-xs hover:bg-muted rounded-md transition-colors text-foreground flex items-center justify-between gap-2"
-                          >
-                            <span>{t.label}</span>
-                            <span className="text-muted-foreground font-mono text-[10px]">{t.token}</span>
-                          </button>
-                        ))}
-                      </div>
-                    </PopoverContent>
-                  </Popover>
-                )}
 
                 <span className="text-border">|</span>
 
@@ -1299,6 +1275,7 @@ const AdminClientDetail = () => {
                       content={composeBody}
                       onChange={setComposeBody}
                       placeholder="Compose your email…"
+                      tokens={EMAIL_TOKENS}
                       compact
                     />
                   </div>

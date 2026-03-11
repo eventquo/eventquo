@@ -300,7 +300,7 @@ const RichTextEditor = ({ content, onChange, placeholder, tokens, onInsertToken,
           <Minus className="w-3.5 h-3.5" />
         </ToolbarButton>
 
-        {tokens && tokens.length > 0 && onInsertToken && (
+        {tokens && tokens.length > 0 && (
           <>
             <div className="flex-1" />
             <DropdownMenu>
@@ -316,7 +316,13 @@ const RichTextEditor = ({ content, onChange, placeholder, tokens, onInsertToken,
                 {tokens.map((t) => (
                   <DropdownMenuItem
                     key={t.token}
-                    onClick={() => onInsertToken(t.token)}
+                    onClick={() => {
+                      if (editor) {
+                        editor.chain().focus().insertContent(t.token).run();
+                      } else if (onInsertToken) {
+                        onInsertToken(t.token);
+                      }
+                    }}
                     className="font-mono text-xs gap-2"
                   >
                     <span className="text-muted-foreground">{t.token}</span>
