@@ -318,7 +318,7 @@ const SuperAdminLeads = () => {
     setShowTemplates(false);
     setShowSaveTemplate(false);
     setSaveTemplateName("");
-    const { data } = await (supabase.from("message_templates" as any).select("id, name, body").order("name") as any);
+    const { data } = await (supabase.from("message_templates" as any).select("id, name, subject, body").order("name") as any);
     setMsgTemplates((data as MsgTemplate[]) || []);
   };
 
