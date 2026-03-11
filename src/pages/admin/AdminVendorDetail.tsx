@@ -254,6 +254,7 @@ const AdminVendorDetail = () => {
     setSavingTemplate(true);
     const { error } = await (supabase.from("message_templates" as any) as any).insert({
       name: saveTemplateName.trim(),
+      subject: composeSubject.trim() || null,
       body: composeBody,
       channel: composeMode === "email" ? "email" : "sms",
     });
