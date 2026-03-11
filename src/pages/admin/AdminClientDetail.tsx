@@ -729,9 +729,12 @@ const AdminClientDetail = () => {
 
               const stripHtml = (html: string) => html.replace(/<[^>]*>/g, "").replace(/&nbsp;/g, " ").trim();
 
+              const visibleTimeline = notesExpanded ? timeline : timeline.slice(0, 2);
+              const hiddenCount = timeline.length - 2;
+
               return (
                 <div className="space-y-2">
-                  {timeline.map((item) => {
+                  {visibleTimeline.map((item) => {
                     if (item.type === "note") {
                       const n = item.data;
                       const typeInfo = COMM_TYPES.find(t => t.value === n.comm_type) || COMM_TYPES[3];
@@ -845,6 +848,23 @@ const AdminClientDetail = () => {
                       </div>
                     );
                   })}
+
+                  {!notesExpanded && hiddenCount > 0 && (
+                    <button
+                      onClick={() => setNotesExpanded(true)}
+                      className="w-full text-center py-2 text-sm text-primary hover:text-primary/80 font-medium transition-colors"
+                    >
+                      Show {hiddenCount} more {hiddenCount === 1 ? "entry" : "entries"}
+                    </button>
+                  )}
+                  {notesExpanded && timeline.length > 2 && (
+                    <button
+                      onClick={() => setNotesExpanded(false)}
+                      className="w-full text-center py-2 text-sm text-muted-foreground hover:text-foreground font-medium transition-colors"
+                    >
+                      Show less
+                    </button>
+                  )}
                 </div>
               );
             })()}
