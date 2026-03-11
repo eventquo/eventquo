@@ -59,7 +59,7 @@ const SECTION_ICONS = {
   beta: { icon: Bug, color: "bg-purple-500" },
 };
 
-interface MsgTemplate { id: string; name: string; body: string; }
+interface MsgTemplate { id: string; name: string; subject: string | null; body: string; }
 
 const SuperAdminBetaTesters = () => {
   const { user } = useAuth();
