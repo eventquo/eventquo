@@ -174,7 +174,7 @@ Deno.serve(async (req) => {
       case "message.link_clicked":
       case "tracking.link_clicked":
       case "email.link_clicked": {
-        const msgId = eventData.message_id || eventData.id || eventData.message?.id || eventData.object?.id;
+        const msgId = eventData.object?.message_id || eventData.object?.id || eventData.message_id || eventData.message?.id;
         if (!msgId) break;
 
         const { data: emails } = await supabaseAdmin
@@ -198,7 +198,7 @@ Deno.serve(async (req) => {
       // ── Bounce detected ──
       case "message.bounce_detected":
       case "email.bounced": {
-        const bouncedMessageId = eventData.message_id || eventData.id || eventData.message?.id || eventData.object?.id;
+        const bouncedMessageId = eventData.object?.message_id || eventData.object?.id || eventData.message_id || eventData.message?.id;
         if (!bouncedMessageId) break;
 
         const { data: emails } = await supabaseAdmin
