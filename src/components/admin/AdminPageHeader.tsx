@@ -8,9 +8,10 @@ interface AdminPageHeaderProps {
   children?: ReactNode;
   backTo?: string;
   backLabel?: string;
+  tabs?: ReactNode;
 }
 
-const AdminPageHeader = ({ title, subtitle, children, backTo, backLabel }: AdminPageHeaderProps) => {
+const AdminPageHeader = ({ title, subtitle, children, backTo, backLabel, tabs }: AdminPageHeaderProps) => {
   const isDetail = !!backTo;
 
   return (
@@ -36,6 +37,7 @@ const AdminPageHeader = ({ title, subtitle, children, backTo, backLabel }: Admin
           </h1>
           {subtitle && <p className="text-sm text-muted-foreground mt-0.5 truncate">{subtitle}</p>}
         </div>
+        {tabs && <div className="hidden lg:flex items-center">{tabs}</div>}
         {children && <div className="flex items-center gap-2 flex-wrap shrink-0">{children}</div>}
       </div>
     </div>
