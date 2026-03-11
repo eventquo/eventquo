@@ -156,7 +156,14 @@ function redirectHtml(status: string, message: string): string {
   </div>
   <script>
     window.opener?.postMessage({ type: 'email-oauth-${status}', message: '${message}' }, '*');
-    setTimeout(() => { window.location.href = '${appUrl}/admin/settings?section=email_sync'; }, 2000);
+    // Auto-close popup after brief display; fallback redirect if not a popup
+    setTimeout(() => {
+      if (window.opener) {
+        window.close();
+      } else {
+        window.location.href = '${appUrl}/admin/settings?section=email_sync';
+      }
+    }, 2000);
   </script>
 </body>
 </html>`;

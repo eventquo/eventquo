@@ -74,7 +74,20 @@ const EmailSyncSettings = () => {
       if (!popup) {
         toast.error("Popup blocked. Please allow popups for this site.");
         setConnecting(false);
+        return;
       }
+
+      // Poll for popup close — fallback if postMessage doesn't work cross-origin
+      const pollTimer = setInterval(() => {
+        if (popup.closed) {
+          clearInterval(pollTimer);
+          // Give a moment for any postMessage to arrive, then refresh
+          setTimeout(() => {
+            setConnecting(false);
+            fetchAccounts();
+          }, 1000);
+        }
+      }, 500);
     } catch (err) {
       console.error("Connect inbox error:", err);
       toast.error("Failed to start email connection");
