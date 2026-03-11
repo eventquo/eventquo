@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { trackEvent } from "@/lib/fbpixel";
 import { Loader2 } from "lucide-react";
+import { logFormAttempt } from "@/lib/logFormAttempt";
 
 interface ChatLeadFormProps {
   onSessionStart: (clientId: string, firstName: string) => void;
