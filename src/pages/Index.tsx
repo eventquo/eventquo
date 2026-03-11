@@ -221,7 +221,7 @@ const Index = () => {
               Join hundreds of event planners who save hours every week with EventQuo.
             </p>
             <Link
-              to="/auth"
+              to="/auth?tab=signup"
               className="inline-block px-10 py-4 bg-accent text-accent-foreground font-sans font-semibold text-sm tracking-widest uppercase rounded-sm hover:bg-gold-dark transition-colors"
             >
               Start Your Free Trial
