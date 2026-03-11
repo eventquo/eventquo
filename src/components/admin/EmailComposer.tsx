@@ -45,6 +45,7 @@ const EmailComposer = ({
           to: to.split(",").map((e) => e.trim()).filter(Boolean),
           cc: cc ? cc.split(",").map((e) => e.trim()).filter(Boolean) : undefined,
           subject,
+          preview_text: previewText || undefined,
           body,
           client_id: clientId || undefined,
           trip_id: tripId || undefined,
