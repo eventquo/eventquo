@@ -6,6 +6,17 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
+function replaceTokens(text: string, client: Record<string, unknown> | null): string {
+  if (!client || !text) return text;
+  return text
+    .replace(/\{\{first_name\}\}/gi, (client.first_name as string) || "")
+    .replace(/\{\{last_name\}\}/gi, (client.last_name as string) || "")
+    .replace(/\{\{email\}\}/gi, (client.email as string) || "")
+    .replace(/\{\{phone\}\}/gi, (client.phone as string) || "")
+    .replace(/\{\{company_name\}\}/gi, (client.company_name as string) || "")
+    .replace(/\{\{today_date\}\}/gi, new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" }));
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
@@ -65,7 +76,7 @@ Deno.serve(async (req) => {
     }
 
     const emailAccount = account[0];
-    const grantId = emailAccount.refresh_token || emailAccount.account_id; // grant_id stored here
+    const grantId = emailAccount.refresh_token || emailAccount.account_id;
     const NYLAS_API_KEY = Deno.env.get("NYLAS_API_KEY");
 
     if (!NYLAS_API_KEY) {
@@ -75,11 +86,32 @@ Deno.serve(async (req) => {
       });
     }
 
+    // Look up client data for token replacement
+    const supabaseAdmin = createClient(
+      Deno.env.get("SUPABASE_URL")!,
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
+    );
+
+    let clientData: Record<string, unknown> | null = null;
+
+    if (client_id) {
+      const { data: cd } = await supabaseAdmin
+        .from("clients")
+        .select("first_name, last_name, email, phone, company_name")
+        .eq("id", client_id)
+        .single();
+      clientData = cd;
+    }
+
+    // Replace tokens in subject and body
+    const resolvedSubject = replaceTokens(subject, clientData);
+    const resolvedBody = replaceTokens(body, clientData);
+
     // Build Nylas v3 message payload
     const toArray = to ? (Array.isArray(to) ? to : [to]) : [];
     const messagePayload: Record<string, unknown> = {
-      subject,
-      body,
+      subject: resolvedSubject,
+      body: resolvedBody,
       tracking_options: {
         opens: true,
         links: true,
@@ -125,11 +157,6 @@ Deno.serve(async (req) => {
     }
 
     // Store sent email in database
-    const supabaseAdmin = createClient(
-      Deno.env.get("SUPABASE_URL")!,
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
-    );
-
     const recipientStr = toArray.join(", ");
 
     const { data: emailRecord, error: insertError } = await supabaseAdmin
@@ -139,8 +166,8 @@ Deno.serve(async (req) => {
         account_id: emailAccount.id,
         external_message_id: sendData.data?.id || sendData.id || null,
         thread_id: thread_id || sendData.data?.thread_id || null,
-        subject,
-        body,
+        subject: resolvedSubject,
+        body: resolvedBody,
         sender: emailAccount.email_address || "",
         recipient: recipientStr,
         cc: cc ? (Array.isArray(cc) ? cc.join(", ") : cc) : null,
