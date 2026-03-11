@@ -30,8 +30,10 @@ const HomepageLeadCapture = () => {
       if (error) throw error;
       setSubmitted(true);
       trackEvent("Lead", { content_name: "Homepage Lead Magnet" });
-    } catch {
+      logFormAttempt({ form_name: "Homepage Lead Magnet", form_data: { email: form.email }, status: "success" });
+    } catch (err: any) {
       toast.error("Something went wrong. Please try again.");
+      logFormAttempt({ form_name: "Homepage Lead Magnet", form_data: { email: form.email }, status: "error", error_message: err?.message || "Unknown error" });
     }
     setSaving(false);
   };

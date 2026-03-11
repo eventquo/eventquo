@@ -29,8 +29,10 @@ const ContactForm = () => {
       if (error) throw error;
       setSubmitted(true);
       trackEvent("Lead", { content_name: "Contact Form" });
-    } catch {
+      logFormAttempt({ form_name: "Contact Form", form_data: { email: form.email }, status: "success" });
+    } catch (err: any) {
       toast.error("Something went wrong. Please try again.");
+      logFormAttempt({ form_name: "Contact Form", form_data: { email: form.email }, status: "error", error_message: err?.message || "Unknown error" });
     }
     setSaving(false);
   };

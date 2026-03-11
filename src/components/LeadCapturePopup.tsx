@@ -65,9 +65,11 @@ const LeadCapturePopup = () => {
 
       trackEvent("Lead", { content_name: "Exit-Intent Popup" });
       toast.success("You're subscribed! Check your inbox for your 50% discount.");
+      logFormAttempt({ form_name: "Exit-Intent Popup", form_data: { email: form.email }, status: "success" });
       handleClose();
-    } catch {
+    } catch (err: any) {
       toast.error("Something went wrong. Please try again.");
+      logFormAttempt({ form_name: "Exit-Intent Popup", form_data: { email: form.email }, status: "error", error_message: err?.message || "Unknown error" });
     } finally {
       setSubmitting(false);
     }
