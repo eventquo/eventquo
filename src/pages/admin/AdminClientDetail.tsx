@@ -385,13 +385,24 @@ const AdminClientDetail = () => {
       if (hasConnectedInbox) {
         // Send via unified API through edge function
         try {
+          const sendPayload: Record<string, unknown> = {
+            to: [client.email],
+            subject: composeSubject,
+            body: composeBody,
+            client_id: clientId,
+          };
+
+          // Include attachment if present
+          if (fileUrl && fileName) {
+            sendPayload.attachments = [{
+              url: fileUrl,
+              filename: fileName,
+              content_type: composeFile?.type || "application/octet-stream",
+            }];
+          }
+
           const { error } = await supabase.functions.invoke("send-email", {
-            body: {
-              to: [client.email],
-              subject: composeSubject,
-              body: composeBody,
-              client_id: clientId,
-            },
+            body: sendPayload,
           });
           if (error) throw error;
           toast.success("Email sent via connected inbox");
@@ -400,6 +411,19 @@ const AdminClientDetail = () => {
           toast.error("Failed to send email via connected inbox");
           setComposeSending(false);
           return;
+        }
+
+        // Log attachment info as a note even for connected inbox (email body is in emails table, but attachment link isn't)
+        if (fileUrl && fileName) {
+          await supabase.from("client_comments").insert({
+            client_id: clientId,
+            user_id: user.id,
+            content: `Attached: ${fileName}`,
+            comm_type: "email" as any,
+            subject: composeSubject.trim() || null,
+            file_name: fileName,
+            file_url: fileUrl,
+          } as any);
         }
       } else {
         // Fallback: open default email client
@@ -412,7 +436,7 @@ const AdminClientDetail = () => {
       window.open(`sms:${client.phone}${smsBody}`, "_blank");
     }
 
-    // Log as note only for non-connected flows (connected inbox stores in emails table automatically)
+    // Log as note for non-connected flows (connected inbox stores email body in emails table)
     if (!hasConnectedInbox || composeMode !== "email") {
       const noteContent = composeMode === "email"
         ? `${composeSubject ? `Subject: ${composeSubject}\n\n` : ""}${composeBody}`
