@@ -1307,13 +1307,31 @@ const AdminClientDetail = () => {
 
               {/* Footer */}
               <div className="shrink-0 space-y-3 pt-2 border-t border-border">
-                <div className="flex items-start gap-2.5 rounded-lg border border-border bg-muted/60 px-3 py-2.5">
-                  <Mail className="w-4 h-4 text-primary shrink-0 mt-0.5" />
-                  <div className="text-xs text-muted-foreground leading-relaxed">
-                    <span className="font-medium text-foreground">Heads up:</span> This will open your default {composeMode === "email" ? "email client" : "messaging app"} with the message pre-filled. A copy will also be saved as a note on this contact's timeline.
-                    {composeFile && composeMode === "email" && " You'll need to manually attach the file in your email client."}
+                {composeMode === "email" && (
+                  <div className="flex items-start gap-2.5 rounded-lg border border-border bg-muted/60 px-3 py-2.5">
+                    <Mail className="w-4 h-4 text-primary shrink-0 mt-0.5" />
+                    <div className="text-xs text-muted-foreground leading-relaxed">
+                      {hasConnectedInbox ? (
+                        <>
+                          <span className="font-medium text-foreground">Connected inbox:</span> This email will be sent directly via your linked account with open & click tracking. It will appear in this contact's timeline.
+                        </>
+                      ) : (
+                        <>
+                          <span className="font-medium text-foreground">Heads up:</span> This will open your default email client with the message pre-filled. A copy will also be saved as a note on this contact's timeline.
+                          {composeFile && " You'll need to manually attach the file in your email client."}
+                        </>
+                      )}
+                    </div>
                   </div>
-                </div>
+                )}
+                {composeMode === "sms" && (
+                  <div className="flex items-start gap-2.5 rounded-lg border border-border bg-muted/60 px-3 py-2.5">
+                    <MessageSquare className="w-4 h-4 text-primary shrink-0 mt-0.5" />
+                    <div className="text-xs text-muted-foreground leading-relaxed">
+                      <span className="font-medium text-foreground">Heads up:</span> This will open your default messaging app with the message pre-filled. A copy will also be saved as a note.
+                    </div>
+                  </div>
+                )}
                 <div className="flex gap-3 justify-end">
                   <Button variant="outline" size="sm" onClick={() => setComposeMode(null)}>Cancel</Button>
                   <Button
@@ -1323,7 +1341,7 @@ const AdminClientDetail = () => {
                     className="gap-1.5"
                   >
                     {composeSending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
-                    Open in {composeMode === "email" ? "Email" : "Messages"} & Log Note
+                    {hasConnectedInbox && composeMode === "email" ? "Send Email" : `Open in ${composeMode === "email" ? "Email" : "Messages"} & Log Note`}
                   </Button>
                 </div>
               </div>
