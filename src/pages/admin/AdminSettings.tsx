@@ -41,7 +41,7 @@ const sections: SettingsSection[] = [
   { id: "tags", label: "Tags", description: "Create and manage tags for contacts & vendors", icon: Tag, component: TagSettings },
   { id: "types", label: "Types & Statuses", description: "Contact pipeline stages and event categories", icon: Layers, component: TypeSettings },
   { id: "email_templates", label: "Email Templates", description: "Reusable email templates with dynamic tokens", icon: Mail, component: EmailTemplatesSettings },
-  { id: "email_sync", label: "Email Sync", description: "Connect Gmail or Outlook for 2-way email sync", icon: Inbox, component: EmailSyncSettings },
+  { id: "email_sync", label: "Email Sync", description: "Connect Gmail or Outlook for 2-way email sync", icon: Inbox, component: EmailSyncSettings, minTier: "package_two" },
   { id: "addons", label: "Add-ons", description: "Extend your plan with powerful extra features", icon: Puzzle, component: AddonsSettings },
 ];
 
