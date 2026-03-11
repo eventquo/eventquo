@@ -17,7 +17,7 @@ const AdminPageHeader = ({ title, subtitle, children, backTo, backLabel }: Admin
     <div
       className={
         "bg-background border-b mb-6 -mx-3 sm:-mx-6 lg:-mx-8 px-3 sm:px-6 lg:px-8 flex flex-col justify-center " +
-        (isDetail ? "py-4" : "h-16")
+        (isDetail ? "py-4" : "py-3 sm:py-0 sm:min-h-16")
       }
     >
       {backTo && (
