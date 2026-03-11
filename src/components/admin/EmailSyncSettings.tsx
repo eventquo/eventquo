@@ -117,7 +117,7 @@ const EmailSyncSettings = () => {
             Connect Inbox
           </CardTitle>
           <CardDescription>
-            Link your Gmail or Outlook account to sync emails with your CRM contacts.
+            Link your Gmail, Outlook, or any IMAP-compatible inbox to sync emails with your CRM contacts.
           </CardDescription>
         </CardHeader>
         <CardContent>
