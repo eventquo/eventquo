@@ -736,10 +736,12 @@ const AdminClientDetail = () => {
                       const typeInfo = COMM_TYPES.find(t => t.value === n.comm_type) || COMM_TYPES[3];
                       const Icon = typeInfo.icon;
                       return (
-                        <div key={`note-${n.id}`} className="rounded-lg bg-muted/50 px-4 py-3 group hover:bg-muted transition-colors">
+                        <div key={`note-${n.id}`} className="rounded-lg px-4 py-3 group hover:brightness-95 transition-all border-l-[3px]" style={{ backgroundColor: `hsl(${typeInfo.accent} / 0.15)`, borderLeftColor: `hsl(${typeInfo.accent})` }}>
                           <div className="flex items-start justify-between gap-2">
                             <div className="flex items-start gap-3 min-w-0">
-                              <Icon className="w-4 h-4 text-muted-foreground mt-0.5 shrink-0" />
+                              <div className="w-7 h-7 rounded-full flex items-center justify-center shrink-0 mt-0.5" style={{ backgroundColor: `hsl(${typeInfo.accent} / 0.3)` }}>
+                                <Icon className={`w-3.5 h-3.5 ${typeInfo.textClass}`} />
+                              </div>
                               <div className="min-w-0">
                                 <div className="flex items-center gap-2 flex-wrap">
                                   <span className="text-xs font-semibold tracking-wide uppercase text-muted-foreground">{typeInfo.label}</span>
