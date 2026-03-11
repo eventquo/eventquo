@@ -40,6 +40,7 @@ const featureRows: FeatureRow[] = [
   { label: "Custom Forms", values: [false, true, true] },
   { label: "Payments & Invoicing", values: [false, true, true] },
   { label: "Client Messaging", values: [false, true, true] },
+  { label: "Email Sync", values: [false, true, true] },
   { label: "Custom Branding", values: [false, false, true] },
   { label: "Team Seats", values: ["1", "2", "5"], addon: "$10/seat" },
 ];
