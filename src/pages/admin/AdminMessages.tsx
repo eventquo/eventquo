@@ -12,9 +12,6 @@ import { useTypingIndicator } from "@/hooks/useTypingIndicator";
 import TypingIndicator from "@/components/chat/TypingIndicator";
 import ReadReceipt from "@/components/chat/ReadReceipt";
 import EmailInbox from "@/components/admin/EmailInbox";
-import { useTypingIndicator } from "@/hooks/useTypingIndicator";
-import TypingIndicator from "@/components/chat/TypingIndicator";
-import ReadReceipt from "@/components/chat/ReadReceipt";
 
 interface Client {
   id: string;
