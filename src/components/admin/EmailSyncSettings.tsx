@@ -59,7 +59,7 @@ const EmailSyncSettings = () => {
     return () => window.removeEventListener("message", handleMessage);
   }, [user]);
 
-  const connectInbox = async (provider: "google" | "microsoft") => {
+  const connectInbox = async (provider: "google" | "microsoft" | "imap") => {
     try {
       setConnecting(true);
       const { data, error } = await supabase.functions.invoke("email-oauth-start", {
@@ -117,7 +117,7 @@ const EmailSyncSettings = () => {
             Connect Inbox
           </CardTitle>
           <CardDescription>
-            Link your Gmail or Outlook account to sync emails with your CRM contacts.
+            Link your Gmail, Outlook, or any IMAP-compatible inbox to sync emails with your CRM contacts.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -161,6 +161,15 @@ const EmailSyncSettings = () => {
                 <rect x="12" y="12" width="10" height="10" fill="#FFB900" />
               </svg>
               Connect Outlook
+            </Button>
+            <Button
+              onClick={() => connectInbox("imap")}
+              disabled={connecting}
+              variant="outline"
+              className="gap-2"
+            >
+              <Mail className="h-4 w-4" />
+              Connect via IMAP
             </Button>
           </div>
           {connecting && (
