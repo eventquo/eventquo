@@ -74,6 +74,8 @@ const BulkEmailDialog = ({
 
   const emails = selectedEmails.filter(Boolean);
 
+  const hasTokens = /\{\{[a-z_]+\}\}/i.test(body) || /\{\{[a-z_]+\}\}/i.test(subject);
+
   const htmlToPlain = (html: string) => {
     const div = document.createElement("div");
     div.innerHTML = html;
@@ -89,40 +91,88 @@ const BulkEmailDialog = ({
     setSending(true);
 
     if (hasConnectedInbox) {
-      // Send via connected inbox through edge function
       try {
-        const { error } = await supabase.functions.invoke("send-email", {
-          body: {
-            bcc: emails,
-            subject,
-            body,
-          },
-        });
-        if (error) throw error;
+        if (hasTokens) {
+          // Send individual personalized emails per contact
+          let successCount = 0;
+          let failCount = 0;
+          for (let i = 0; i < selectedIds.length; i++) {
+            const clientId = selectedIds[i];
+            const email = selectedEmails[i];
+            if (!email) continue;
+            try {
+              const { error } = await supabase.functions.invoke("send-email", {
+                body: {
+                  to: [email],
+                  subject,
+                  body,
+                  client_id: clientId,
+                },
+              });
+              if (error) throw error;
+              successCount++;
+            } catch {
+              failCount++;
+            }
+          }
 
-        // Log as note on each contact
-        const noteContent = `${subject ? `Subject: ${subject}\n\n` : ""}${body}`;
-        const inserts = selectedIds.map(clientId => ({
-          client_id: clientId,
-          user_id: userId,
-          content: noteContent.trim(),
-          comm_type: "email" as const,
-          subject: subject.trim() || null,
-        }));
+          // Log as note on each contact
+          const noteContent = `${subject ? `Subject: ${subject}\n\n` : ""}${body}`;
+          const inserts = selectedIds.map(clientId => ({
+            client_id: clientId,
+            user_id: userId,
+            content: noteContent.trim(),
+            comm_type: "email" as const,
+            subject: subject.trim() || null,
+          }));
+          for (let i = 0; i < inserts.length; i += 50) {
+            await supabase.from("client_comments").insert(inserts.slice(i, i + 50) as any);
+          }
 
-        for (let i = 0; i < inserts.length; i += 50) {
-          const batch = inserts.slice(i, i + 50);
-          await supabase.from("client_comments").insert(batch as any);
+          if (applyTagId && selectedIds.length > 0) {
+            await applyTagToContacts(applyTagId, selectedIds);
+          }
+
+          setSending(false);
+          onOpenChange(false);
+          if (failCount > 0) {
+            toast.warning(`Sent ${successCount} personalized emails, ${failCount} failed${applyTagId ? " + tag applied" : ""}`);
+          } else {
+            toast.success(`Sent ${successCount} personalized emails${applyTagId ? " + tag applied" : ""}`);
+          }
+          onComplete?.();
+        } else {
+          // Send single BCC email (no tokens)
+          const { error } = await supabase.functions.invoke("send-email", {
+            body: {
+              bcc: emails,
+              subject,
+              body,
+            },
+          });
+          if (error) throw error;
+
+          const noteContent = `${subject ? `Subject: ${subject}\n\n` : ""}${body}`;
+          const inserts = selectedIds.map(clientId => ({
+            client_id: clientId,
+            user_id: userId,
+            content: noteContent.trim(),
+            comm_type: "email" as const,
+            subject: subject.trim() || null,
+          }));
+          for (let i = 0; i < inserts.length; i += 50) {
+            await supabase.from("client_comments").insert(inserts.slice(i, i + 50) as any);
+          }
+
+          if (applyTagId && selectedIds.length > 0) {
+            await applyTagToContacts(applyTagId, selectedIds);
+          }
+
+          setSending(false);
+          onOpenChange(false);
+          toast.success(`Email sent via connected inbox & logged on ${selectedIds.length} contacts${applyTagId ? " + tag applied" : ""}`);
+          onComplete?.();
         }
-
-        if (applyTagId && selectedIds.length > 0) {
-          await applyTagToContacts(applyTagId, selectedIds);
-        }
-
-        setSending(false);
-        onOpenChange(false);
-        toast.success(`Email sent via connected inbox & logged on ${selectedIds.length} contacts${applyTagId ? " + tag applied" : ""}`);
-        onComplete?.();
       } catch (err) {
         console.error("Bulk send error:", err);
         toast.error("Failed to send email via connected inbox");
@@ -323,12 +373,18 @@ const BulkEmailDialog = ({
               <Mail className="w-4 h-4 text-primary shrink-0 mt-0.5" />
               <p className="text-xs text-muted-foreground leading-relaxed">
                 {hasConnectedInbox ? (
-                  <>
-                    <span className="font-medium text-foreground">Connected inbox:</span> This email will be sent directly via your linked account to {emails.length} recipients in BCC with open &amp; click tracking.
-                  </>
+                  hasTokens ? (
+                    <>
+                      <span className="font-medium text-foreground">Personalized send:</span> Each of the {emails.length} recipients will receive an individual email with tokens replaced. This may take a moment.
+                    </>
+                  ) : (
+                    <>
+                      <span className="font-medium text-foreground">Connected inbox:</span> This email will be sent directly via your linked account to {emails.length} recipients in BCC with open &amp; click tracking.
+                    </>
+                  )
                 ) : (
                   <>
-                    <span className="font-medium text-foreground">Batch mode:</span> All {emails.length} recipients in BCC. Tokens like {`{{first_name}}`} won't personalize. Use single-contact email for personalization.
+                    <span className="font-medium text-foreground">Batch mode:</span> All {emails.length} recipients in BCC. Tokens like {`{{first_name}}`} won't personalize in mailto mode.
                   </>
                 )}
               </p>
