@@ -822,6 +822,7 @@ export type Database = {
           direction: string
           external_message_id: string | null
           id: string
+          is_read: boolean
           last_clicked_at: string | null
           last_opened_at: string | null
           opens_count: number
@@ -846,6 +847,7 @@ export type Database = {
           direction?: string
           external_message_id?: string | null
           id?: string
+          is_read?: boolean
           last_clicked_at?: string | null
           last_opened_at?: string | null
           opens_count?: number
@@ -870,6 +872,7 @@ export type Database = {
           direction?: string
           external_message_id?: string | null
           id?: string
+          is_read?: boolean
           last_clicked_at?: string | null
           last_opened_at?: string | null
           opens_count?: number
