@@ -11,7 +11,7 @@ interface AdminPageHeaderProps {
   tabs?: ReactNode;
 }
 
-const AdminPageHeader = ({ title, subtitle, children, backTo, backLabel }: AdminPageHeaderProps) => {
+const AdminPageHeader = ({ title, subtitle, children, backTo, backLabel, tabs }: AdminPageHeaderProps) => {
   const isDetail = !!backTo;
 
   return (
