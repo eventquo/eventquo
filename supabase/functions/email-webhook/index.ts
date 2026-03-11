@@ -74,7 +74,8 @@ Deno.serve(async (req) => {
         }
 
         const emailAccount = account[0];
-        const message = eventData.message || eventData;
+        const message = eventData.message || eventData.object || eventData;
+
 
         // Try to match sender/recipient to a CRM contact
         const senderEmail = extractEmail(message.from || message.sender);
