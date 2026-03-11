@@ -705,6 +705,51 @@ export type Database = {
           },
         ]
       }
+      connected_email_accounts: {
+        Row: {
+          access_token: string
+          account_id: string
+          created_at: string
+          display_name: string | null
+          email_address: string | null
+          id: string
+          is_active: boolean
+          last_sync_at: string | null
+          provider_name: string
+          refresh_token: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          access_token: string
+          account_id: string
+          created_at?: string
+          display_name?: string | null
+          email_address?: string | null
+          id?: string
+          is_active?: boolean
+          last_sync_at?: string | null
+          provider_name: string
+          refresh_token?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          access_token?: string
+          account_id?: string
+          created_at?: string
+          display_name?: string | null
+          email_address?: string | null
+          id?: string
+          is_active?: boolean
+          last_sync_at?: string | null
+          provider_name?: string
+          refresh_token?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       contact_tags: {
         Row: {
           client_id: string
@@ -764,6 +809,103 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      emails: {
+        Row: {
+          account_id: string | null
+          bcc: string | null
+          body: string | null
+          cc: string | null
+          clicks_count: number
+          client_id: string | null
+          created_at: string
+          direction: string
+          external_message_id: string | null
+          id: string
+          last_clicked_at: string | null
+          last_opened_at: string | null
+          opens_count: number
+          received_at: string | null
+          recipient: string
+          sender: string
+          sent_at: string | null
+          subject: string | null
+          thread_id: string | null
+          trip_id: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          account_id?: string | null
+          bcc?: string | null
+          body?: string | null
+          cc?: string | null
+          clicks_count?: number
+          client_id?: string | null
+          created_at?: string
+          direction?: string
+          external_message_id?: string | null
+          id?: string
+          last_clicked_at?: string | null
+          last_opened_at?: string | null
+          opens_count?: number
+          received_at?: string | null
+          recipient: string
+          sender: string
+          sent_at?: string | null
+          subject?: string | null
+          thread_id?: string | null
+          trip_id?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          account_id?: string | null
+          bcc?: string | null
+          body?: string | null
+          cc?: string | null
+          clicks_count?: number
+          client_id?: string | null
+          created_at?: string
+          direction?: string
+          external_message_id?: string | null
+          id?: string
+          last_clicked_at?: string | null
+          last_opened_at?: string | null
+          opens_count?: number
+          received_at?: string | null
+          recipient?: string
+          sender?: string
+          sent_at?: string | null
+          subject?: string | null
+          thread_id?: string | null
+          trip_id?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "emails_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "connected_email_accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "emails_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "emails_trip_id_fkey"
+            columns: ["trip_id"]
+            isOneToOne: false
+            referencedRelation: "trips"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       event_todo_notes: {
         Row: {
