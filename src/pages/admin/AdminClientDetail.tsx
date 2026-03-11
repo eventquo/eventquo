@@ -352,7 +352,7 @@ const AdminClientDetail = () => {
   };
 
   const handleComposeSendClick = () => {
-    if (composeFile && composeMode === "email") {
+    if (composeFile && composeMode === "email" && !hasConnectedInbox) {
       setShowAttachmentWarning(true);
       return;
     }
