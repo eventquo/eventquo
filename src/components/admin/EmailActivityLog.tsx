@@ -90,6 +90,18 @@ const EmailActivityLog = () => {
 
   useEffect(() => { fetchData(); }, [fetchData]);
 
+  // Realtime subscription for live updates
+  useEffect(() => {
+    const channel = supabase
+      .channel('email-activity-log')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'emails' }, () => {
+        fetchData();
+      })
+      .subscribe();
+
+    return () => { supabase.removeChannel(channel); };
+  }, [fetchData]);
+
   // Calculate total sent count (all outbound emails)
   const totalSent = useMemo(() => {
     return emails.filter(e => e.direction === "outbound").length;

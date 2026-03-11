@@ -34,9 +34,12 @@ const EmailActivityWidget = () => {
   const [filter, setFilter] = useState<FilterType>("all");
 
   useEffect(() => {
-    (async () => {
+    let userId: string | null = null;
+
+    const fetchData = async () => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) { setLoading(false); return; }
+      userId = user.id;
 
       const { data: accounts } = await supabase
         .from("connected_email_accounts")
@@ -61,7 +64,19 @@ const EmailActivityWidget = () => {
 
       setEmails((data as EmailActivity[]) || []);
       setLoading(false);
-    })();
+    };
+
+    fetchData();
+
+    const channel = supabase
+      .channel('email-activity-widget')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'emails' }, (payload) => {
+        // Refetch on any change
+        if (userId) fetchData();
+      })
+      .subscribe();
+
+    return () => { supabase.removeChannel(channel); };
   }, []);
 
   const filtered = useMemo(() => {
