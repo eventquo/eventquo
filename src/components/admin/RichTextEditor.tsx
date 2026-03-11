@@ -330,7 +330,7 @@ const RichTextEditor = ({ content, onChange, placeholder, tokens, onInsertToken,
       </div>
 
       {/* Editor area */}
-      <div className={compact ? "" : "bg-muted/20 p-4 md:p-8"}>
+      <div className={`overflow-y-auto flex-1 ${compact ? "" : "bg-muted/20 p-4 md:p-8"}`}>
         <div className={compact ? "" : "bg-background shadow-md mx-auto max-w-[800px] min-h-[600px] rounded-lg border border-border/50"}>
           <EditorContent editor={editor} />
         </div>
