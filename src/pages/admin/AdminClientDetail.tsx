@@ -774,7 +774,7 @@ const AdminClientDetail = () => {
                     const e = item.data;
                     const isOutbound = e.direction === "outbound";
                     return (
-                      <div key={`email-${e.id}`} className={`rounded-lg bg-muted/50 px-4 py-3 group hover:bg-muted transition-colors ${isOutbound ? "border-l-2 border-l-primary/40" : ""}`}>
+                      <div key={`email-${e.id}`} className={`rounded-lg px-4 py-3 group hover:brightness-95 transition-all border-l-[3px] ${isOutbound ? "bg-icon-lavender/15 border-icon-lavender" : "bg-muted/50 border-transparent"}`}>
                         <div className="flex items-start justify-between gap-2">
                           <div className="flex items-start gap-3 min-w-0">
                             {isOutbound ? (
