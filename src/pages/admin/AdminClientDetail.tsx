@@ -103,6 +103,27 @@ const AdminClientDetail = () => {
   const [postingNote, setPostingNote] = useState(false);
   const [noteSearch, setNoteSearch] = useState("");
 
+  // Connected inbox state
+  const [hasConnectedInbox, setHasConnectedInbox] = useState(false);
+
+  // Synced emails for this client (merged into notes timeline)
+  interface SyncedEmail {
+    id: string;
+    subject: string | null;
+    body: string | null;
+    sender: string;
+    recipient: string;
+    direction: string;
+    opens_count: number;
+    clicks_count: number;
+    last_opened_at: string | null;
+    last_clicked_at: string | null;
+    sent_at: string | null;
+    received_at: string | null;
+    created_at: string;
+  }
+  const [syncedEmails, setSyncedEmails] = useState<SyncedEmail[]>([]);
+
   // Compose dialog state
   const [composeMode, setComposeMode] = useState<"email" | "sms" | null>(null);
   const [composeSubject, setComposeSubject] = useState("");
