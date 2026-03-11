@@ -140,15 +140,26 @@ const EmailActivityLog = () => {
     return events;
   }, [emails, clients]);
 
-  const q = search.toLowerCase().trim();
+  // Date range cutoff
+  const dateCutoff = useMemo(() => {
+    const now = new Date();
+    switch (dateRange) {
+      case "today": {
+        const start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        return start.getTime();
+      }
+      case "7d": return now.getTime() - 7 * 24 * 60 * 60 * 1000;
+      case "30d": return now.getTime() - 30 * 24 * 60 * 60 * 1000;
+      default: return 0;
+    }
+  }, [dateRange]);
 
-  const filtered = useMemo(() => {
+  // Type-filtered (before date, for total count)
+  const typeFiltered = useMemo(() => {
     let list = activities;
-
     if (filter !== "all") {
       list = list.filter(a => a.type === filter);
     }
-
     if (q) {
       list = list.filter(a =>
         (a.email.subject && a.email.subject.toLowerCase().includes(q)) ||
@@ -157,9 +168,23 @@ const EmailActivityLog = () => {
         (a.client && `${a.client.first_name} ${a.client.last_name}`.toLowerCase().includes(q))
       );
     }
-
     return list;
   }, [activities, filter, q]);
+
+  // Final filtered with date
+  const filtered = useMemo(() => {
+    if (dateRange === "all") return typeFiltered;
+    return typeFiltered.filter(a => new Date(a.timestamp).getTime() >= dateCutoff);
+  }, [typeFiltered, dateRange, dateCutoff]);
+
+  const dateRangeLabel = dateRange === "today" ? "today" : dateRange === "7d" ? "last 7 days" : dateRange === "30d" ? "last 30 days" : "";
+
+  const DATE_OPTIONS: { value: DateRange; label: string }[] = [
+    { value: "all", label: "All time" },
+    { value: "today", label: "Today" },
+    { value: "7d", label: "7 days" },
+    { value: "30d", label: "30 days" },
+  ];
 
   const typeConfig = {
     sent: { icon: <Send className="w-3.5 h-3.5" />, label: "Sent", color: "text-primary", bg: "bg-primary/10" },
