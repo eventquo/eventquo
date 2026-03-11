@@ -6,8 +6,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useOrgId } from "@/hooks/useOrgId";
 import { MapPin, Calendar, Search, Trash2, Plus, Filter, Ban, ChevronUp, ChevronDown } from "lucide-react";
 import SectionTabBar, { type SectionTab } from "@/components/admin/SectionTabBar";
-import SectionAnalyticsPlaceholder from "@/components/admin/SectionAnalyticsPlaceholder";
-import SectionActivityPlaceholder from "@/components/admin/SectionActivityPlaceholder";
+import EventsAnalytics from "@/components/admin/analytics/EventsAnalytics";
+import EventsActivity from "@/components/admin/activity/EventsActivity";
 import SectionSettingsPlaceholder from "@/components/admin/SectionSettingsPlaceholder";
 import { usePlanLimits } from "@/hooks/usePlanLimits";
 import { Input } from "@/components/ui/input";
@@ -188,8 +188,8 @@ const AdminTrips = () => {
 
   return (
     <div>
-      {sectionTab === "analytics" && <SectionAnalyticsPlaceholder section="Events" />}
-      {sectionTab === "activity" && <SectionActivityPlaceholder section="Events" />}
+      {sectionTab === "analytics" && <EventsAnalytics />}
+      {sectionTab === "activity" && <EventsActivity />}
       {sectionTab === "settings" && <SectionSettingsPlaceholder section="Events" />}
       {sectionTab === "main" && <>
       <AdminPageHeader

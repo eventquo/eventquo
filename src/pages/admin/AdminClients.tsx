@@ -6,8 +6,8 @@ import { useOrgId } from "@/hooks/useOrgId";
 import { formatPhone } from "@/lib/utils";
 import { Plus, Search, Trash2, Upload, Filter, Check, ArrowUp, ArrowDown, Users, UserCheck, Sparkles, Shield } from "lucide-react";
 import SectionTabBar, { type SectionTab } from "@/components/admin/SectionTabBar";
-import SectionAnalyticsPlaceholder from "@/components/admin/SectionAnalyticsPlaceholder";
-import SectionActivityPlaceholder from "@/components/admin/SectionActivityPlaceholder";
+import ContactsAnalytics from "@/components/admin/analytics/ContactsAnalytics";
+import ContactsActivity from "@/components/admin/activity/ContactsActivity";
 import SectionSettingsPlaceholder from "@/components/admin/SectionSettingsPlaceholder";
 import { useAuth } from "@/hooks/useAuth";
 import { usePlanLimits } from "@/hooks/usePlanLimits";
@@ -617,8 +617,8 @@ const AdminClients = () => {
 
   return (
     <div>
-      {sectionTab === "analytics" && <SectionAnalyticsPlaceholder section="Contacts" />}
-      {sectionTab === "activity" && <SectionActivityPlaceholder section="Contacts" />}
+      {sectionTab === "analytics" && <ContactsAnalytics />}
+      {sectionTab === "activity" && <ContactsActivity />}
       {sectionTab === "settings" && <SectionSettingsPlaceholder section="Contacts" />}
       {sectionTab === "main" && <>
       <AdminPageHeader

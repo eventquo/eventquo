@@ -9,8 +9,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Link } from "react-router-dom";
 import { Plus, Search, Trash2, Star, Upload, MapPin, HandHeart, Filter, Users, Building2, Check, ArrowUp, ArrowDown, Package } from "lucide-react";
 import SectionTabBar, { type SectionTab } from "@/components/admin/SectionTabBar";
-import SectionAnalyticsPlaceholder from "@/components/admin/SectionAnalyticsPlaceholder";
-import SectionActivityPlaceholder from "@/components/admin/SectionActivityPlaceholder";
+import VendorsAnalytics from "@/components/admin/analytics/VendorsAnalytics";
+import VendorsActivity from "@/components/admin/activity/VendorsActivity";
 import SectionSettingsPlaceholder from "@/components/admin/SectionSettingsPlaceholder";
 import { usePlanLimits } from "@/hooks/usePlanLimits";
 import { useAuth } from "@/hooks/useAuth";
@@ -560,8 +560,8 @@ const AdminVendors = () => {
 
   return (
     <div>
-      {sectionTab === "analytics" && <SectionAnalyticsPlaceholder section="Vendors" />}
-      {sectionTab === "activity" && <SectionActivityPlaceholder section="Vendors" />}
+      {sectionTab === "analytics" && <VendorsAnalytics />}
+      {sectionTab === "activity" && <VendorsActivity />}
       {sectionTab === "settings" && <SectionSettingsPlaceholder section="Vendors" />}
       {sectionTab === "main" && <>
       <AdminPageHeader

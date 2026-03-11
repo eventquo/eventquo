@@ -9,8 +9,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { ResponsiveDialog as Dialog, ResponsiveDialogContent as DialogContent, ResponsiveDialogHeader as DialogHeader, ResponsiveDialogTitle as DialogTitle } from "@/components/ui/responsive-dialog";
 import { Trash2, Plus, Loader2, DollarSign, CreditCard, Check, CheckCircle2, Pencil, Clock, ArrowDownRight } from "lucide-react";
 import SectionTabBar, { type SectionTab } from "@/components/admin/SectionTabBar";
-import SectionAnalyticsPlaceholder from "@/components/admin/SectionAnalyticsPlaceholder";
-import SectionActivityPlaceholder from "@/components/admin/SectionActivityPlaceholder";
+import PaymentsAnalytics from "@/components/admin/analytics/PaymentsAnalytics";
+import PaymentsActivity from "@/components/admin/activity/PaymentsActivity";
 import SectionSettingsPlaceholder from "@/components/admin/SectionSettingsPlaceholder";
 import { toast } from "sonner";
 import AddTripDialog from "@/components/admin/AddTripDialog";
@@ -349,8 +349,8 @@ const AdminPayments = () => {
   return (
     <UpgradeGate minTier="package_two" featureName="Payments & Invoicing">
     <div>
-      {sectionTab === "analytics" && <SectionAnalyticsPlaceholder section="Payments" />}
-      {sectionTab === "activity" && <SectionActivityPlaceholder section="Payments" />}
+      {sectionTab === "analytics" && <PaymentsAnalytics />}
+      {sectionTab === "activity" && <PaymentsActivity />}
       {sectionTab === "settings" && <SectionSettingsPlaceholder section="Payments" />}
       {sectionTab === "main" && <>
       <AdminPageHeader
