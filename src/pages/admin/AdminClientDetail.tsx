@@ -134,7 +134,7 @@ const AdminClientDetail = () => {
   const [showAttachmentWarning, setShowAttachmentWarning] = useState(false);
 
   // Message templates
-  interface MsgTemplate { id: string; name: string; body: string; }
+  interface MsgTemplate { id: string; name: string; subject: string | null; body: string; }
   const [msgTemplates, setMsgTemplates] = useState<MsgTemplate[]>([]);
   const [showTemplates, setShowTemplates] = useState(false);
   const [saveTemplateName, setSaveTemplateName] = useState("");
@@ -339,7 +339,7 @@ const AdminClientDetail = () => {
     setShowTemplates(false);
     setComposeTagId(null);
     // Fetch message templates
-    const { data } = await (supabase.from("message_templates" as any).select("id, name, body").order("name") as any);
+    const { data } = await (supabase.from("message_templates" as any).select("id, name, subject, body").order("name") as any);
     setMsgTemplates((data as MsgTemplate[]) || []);
   };
 
@@ -446,6 +446,7 @@ const AdminClientDetail = () => {
 
   const applyTemplate = (tpl: MsgTemplate) => {
     setComposeBody(tpl.body);
+    if (tpl.subject) setComposeSubject(tpl.subject);
     setShowTemplates(false);
   };
 
@@ -464,6 +465,7 @@ const AdminClientDetail = () => {
     setSavingTemplate(true);
     const { error } = await (supabase.from("message_templates" as any) as any).insert({
       name: saveTemplateName.trim(),
+      subject: composeSubject.trim() || null,
       body: composeBody,
       channel: composeMode === "email" ? "email" : "sms",
     });
@@ -472,7 +474,7 @@ const AdminClientDetail = () => {
     toast.success("Saved as template");
     setShowSaveTemplate(false);
     setSaveTemplateName("");
-    const { data } = await (supabase.from("message_templates" as any).select("id, name, body").order("name") as any);
+    const { data } = await (supabase.from("message_templates" as any).select("id, name, subject, body").order("name") as any);
     setMsgTemplates((data as MsgTemplate[]) || []);
   };
 

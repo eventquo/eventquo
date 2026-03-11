@@ -25,6 +25,7 @@ import {
 interface MsgTemplate {
   id: string;
   name: string;
+  subject: string | null;
   body: string;
 }
 
@@ -65,7 +66,7 @@ const BulkEmailDialog = ({
       setSaveTemplateName("");
       setApplyTagId(null);
       (async () => {
-        const { data } = await (supabase.from("message_templates" as any).select("id, name, body").order("name") as any);
+        const { data } = await (supabase.from("message_templates" as any).select("id, name, subject, body").order("name") as any);
         setTemplates((data as MsgTemplate[]) || []);
       })();
     }
@@ -160,6 +161,7 @@ const BulkEmailDialog = ({
 
   const applyTemplate = (tpl: MsgTemplate) => {
     setBody(tpl.body);
+    if (tpl.subject) setSubject(tpl.subject);
     setShowTemplates(false);
   };
 
@@ -168,6 +170,7 @@ const BulkEmailDialog = ({
     setSavingTemplate(true);
     const { error } = await (supabase.from("message_templates" as any) as any).insert({
       name: saveTemplateName.trim(),
+      subject: subject.trim() || null,
       body: body,
       channel: "email",
     });
@@ -179,7 +182,7 @@ const BulkEmailDialog = ({
     toast.success("Saved as template");
     setShowSaveTemplate(false);
     setSaveTemplateName("");
-    const { data } = await (supabase.from("message_templates" as any).select("id, name, body").order("name") as any);
+    const { data } = await (supabase.from("message_templates" as any).select("id, name, subject, body").order("name") as any);
     setTemplates((data as MsgTemplate[]) || []);
   };
 

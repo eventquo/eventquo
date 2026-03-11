@@ -12,6 +12,7 @@ import RichTextEditor from "./RichTextEditor";
 interface Template {
   id: string;
   name: string;
+  subject: string | null;
   body: string;
   channel: string;
   created_at: string;
@@ -32,7 +33,7 @@ const EmailTemplatesSettings = () => {
   const [loading, setLoading] = useState(true);
   const [showEditor, setShowEditor] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [form, setForm] = useState({ name: "", body: "" });
+  const [form, setForm] = useState({ name: "", subject: "", body: "" });
   const [saving, setSaving] = useState(false);
 
   const fetchTemplates = async () => {
@@ -44,13 +45,13 @@ const EmailTemplatesSettings = () => {
   useEffect(() => { fetchTemplates(); }, []);
 
   const openCreate = (initialBody?: string) => {
-    setForm({ name: "", body: initialBody || "" });
+    setForm({ name: "", subject: "", body: initialBody || "" });
     setEditingId(null);
     setShowEditor(true);
   };
 
   const openEdit = (t: Template) => {
-    setForm({ name: t.name, body: t.body });
+    setForm({ name: t.name, subject: t.subject || "", body: t.body });
     setEditingId(t.id);
     setShowEditor(true);
   };
@@ -62,6 +63,7 @@ const EmailTemplatesSettings = () => {
     if (editingId) {
       const { error } = await (supabase.from("message_templates" as any) as any).update({
         name: form.name.trim(),
+        subject: form.subject.trim() || null,
         body: form.body,
       }).eq("id", editingId);
       if (error) { toast.error("Failed to update template"); setSaving(false); return; }
@@ -69,6 +71,7 @@ const EmailTemplatesSettings = () => {
     } else {
       const { error } = await (supabase.from("message_templates" as any) as any).insert({
         name: form.name.trim(),
+        subject: form.subject.trim() || null,
         body: form.body,
         channel: "email",
       });
@@ -142,13 +145,19 @@ const EmailTemplatesSettings = () => {
             <SheetTitle className="font-serif text-xl">{editingId ? "Edit Template" : "New Template"}</SheetTitle>
           </SheetHeader>
           <form onSubmit={handleSave} className="flex flex-col flex-1 min-h-0">
-            <div className="px-6 pt-4 shrink-0">
+            <div className="px-6 pt-4 shrink-0 space-y-3">
               <Input
                 placeholder="Template name *"
                 required
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
                 className="text-base"
+              />
+              <Input
+                placeholder="Default subject line (optional)"
+                value={form.subject}
+                onChange={(e) => setForm({ ...form, subject: e.target.value })}
+                className="text-sm"
               />
             </div>
 

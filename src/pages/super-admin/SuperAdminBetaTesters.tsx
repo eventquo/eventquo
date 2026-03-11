@@ -59,7 +59,7 @@ const SECTION_ICONS = {
   beta: { icon: Bug, color: "bg-purple-500" },
 };
 
-interface MsgTemplate { id: string; name: string; body: string; }
+interface MsgTemplate { id: string; name: string; subject: string | null; body: string; }
 
 const SuperAdminBetaTesters = () => {
   const { user } = useAuth();
@@ -295,7 +295,7 @@ const SuperAdminBetaTesters = () => {
     setShowTemplates(false);
     setShowSaveTemplate(false);
     setSaveTemplateName("");
-    const { data } = await (supabase.from("message_templates" as any).select("id, name, body").order("name") as any);
+    const { data } = await (supabase.from("message_templates" as any).select("id, name, subject, body").order("name") as any);
     setMsgTemplates((data as MsgTemplate[]) || []);
   };
 
@@ -307,6 +307,7 @@ const SuperAdminBetaTesters = () => {
 
   const applyTemplate = (tpl: MsgTemplate) => {
     setComposeBody(tpl.body);
+    if (tpl.subject) setComposeSubject(tpl.subject);
     setShowTemplates(false);
   };
 
@@ -317,12 +318,12 @@ const SuperAdminBetaTesters = () => {
   const handleSaveAsTemplate = async () => {
     if (!saveTemplateName.trim() || !composeBody.trim()) return;
     setSavingTemplate(true);
-    await (supabase.from("message_templates" as any).insert({ name: saveTemplateName.trim(), body: composeBody, channel: "email" } as any) as any);
+    await (supabase.from("message_templates" as any).insert({ name: saveTemplateName.trim(), subject: composeSubject.trim() || null, body: composeBody, channel: "email" } as any) as any);
     toast.success("Template saved");
     setSavingTemplate(false);
     setShowSaveTemplate(false);
     setSaveTemplateName("");
-    const { data } = await (supabase.from("message_templates" as any).select("id, name, body").order("name") as any);
+    const { data } = await (supabase.from("message_templates" as any).select("id, name, subject, body").order("name") as any);
     setMsgTemplates((data as MsgTemplate[]) || []);
   };
 

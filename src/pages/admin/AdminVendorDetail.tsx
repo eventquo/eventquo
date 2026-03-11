@@ -76,7 +76,7 @@ const AdminVendorDetail = () => {
   const [uploadingFile, setUploadingFile] = useState(false);
 
   // Message templates
-  interface MsgTemplate { id: string; name: string; body: string; }
+  interface MsgTemplate { id: string; name: string; subject: string | null; body: string; }
   const [msgTemplates, setMsgTemplates] = useState<MsgTemplate[]>([]);
   const [showTemplates, setShowTemplates] = useState(false);
   const [saveTemplateName, setSaveTemplateName] = useState("");
@@ -174,7 +174,7 @@ const AdminVendorDetail = () => {
     setComposeBody("");
     setComposeFile(null);
     setShowTemplates(false);
-    const { data } = await (supabase.from("message_templates" as any).select("id, name, body").order("name") as any);
+    const { data } = await (supabase.from("message_templates" as any).select("id, name, subject, body").order("name") as any);
     setMsgTemplates((data as MsgTemplate[]) || []);
   };
 
@@ -245,6 +245,7 @@ const AdminVendorDetail = () => {
 
   const applyTemplate = (tpl: MsgTemplate) => {
     setComposeBody(tpl.body);
+    if (tpl.subject) setComposeSubject(tpl.subject);
     setShowTemplates(false);
   };
 
@@ -253,6 +254,7 @@ const AdminVendorDetail = () => {
     setSavingTemplate(true);
     const { error } = await (supabase.from("message_templates" as any) as any).insert({
       name: saveTemplateName.trim(),
+      subject: composeSubject.trim() || null,
       body: composeBody,
       channel: composeMode === "email" ? "email" : "sms",
     });
@@ -261,7 +263,7 @@ const AdminVendorDetail = () => {
     toast.success("Saved as template");
     setShowSaveTemplate(false);
     setSaveTemplateName("");
-    const { data } = await (supabase.from("message_templates" as any).select("id, name, body").order("name") as any);
+    const { data } = await (supabase.from("message_templates" as any).select("id, name, subject, body").order("name") as any);
     setMsgTemplates((data as MsgTemplate[]) || []);
   };
 
