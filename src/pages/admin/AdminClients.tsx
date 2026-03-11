@@ -645,10 +645,10 @@ const AdminClients = () => {
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
         {[
-          { label: "Total Contacts", value: clients.length, icon: Users, filterKey: null, filterVal: null },
-          { label: "Leads", value: clients.filter(c => c.client_type === "lead").length, icon: Sparkles, filterKey: "client_type", filterVal: "lead" },
-          { label: "Booked", value: clients.filter(c => c.client_type === "booked").length, icon: UserCheck, filterKey: "client_type", filterVal: "booked" },
-          { label: "Portal Access", value: clients.filter(c => c.has_portal_access).length, icon: Shield, filterKey: "has_portal_access", filterVal: "true" },
+          { label: "Total Contacts", value: clients.length, icon: Users, filterKey: null, filterVal: null, iconBg: "bg-icon-sage", iconColor: "text-icon-mint" },
+          { label: "Leads", value: clients.filter(c => c.client_type === "lead").length, icon: Sparkles, filterKey: "client_type", filterVal: "lead", iconBg: "bg-icon-champagne", iconColor: "text-icon-taupe" },
+          { label: "Booked", value: clients.filter(c => c.client_type === "booked").length, icon: UserCheck, filterKey: "client_type", filterVal: "booked", iconBg: "bg-icon-sky", iconColor: "text-primary" },
+          { label: "Portal Access", value: clients.filter(c => c.has_portal_access).length, icon: Shield, filterKey: "has_portal_access", filterVal: "true", iconBg: "bg-icon-lavender", iconColor: "text-primary" },
         ].map((stat) => {
           const isActive = stat.filterKey
             ? filters[stat.filterKey] === stat.filterVal
