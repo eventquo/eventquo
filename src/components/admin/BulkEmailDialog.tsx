@@ -74,6 +74,8 @@ const BulkEmailDialog = ({
 
   const emails = selectedEmails.filter(Boolean);
 
+  const hasTokens = /\{\{[a-z_]+\}\}/i.test(body) || /\{\{[a-z_]+\}\}/i.test(subject);
+
   const htmlToPlain = (html: string) => {
     const div = document.createElement("div");
     div.innerHTML = html;
