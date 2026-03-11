@@ -91,40 +91,88 @@ const BulkEmailDialog = ({
     setSending(true);
 
     if (hasConnectedInbox) {
-      // Send via connected inbox through edge function
       try {
-        const { error } = await supabase.functions.invoke("send-email", {
-          body: {
-            bcc: emails,
-            subject,
-            body,
-          },
-        });
-        if (error) throw error;
+        if (hasTokens) {
+          // Send individual personalized emails per contact
+          let successCount = 0;
+          let failCount = 0;
+          for (let i = 0; i < selectedIds.length; i++) {
+            const clientId = selectedIds[i];
+            const email = selectedEmails[i];
+            if (!email) continue;
+            try {
+              const { error } = await supabase.functions.invoke("send-email", {
+                body: {
+                  to: [email],
+                  subject,
+                  body,
+                  client_id: clientId,
+                },
+              });
+              if (error) throw error;
+              successCount++;
+            } catch {
+              failCount++;
+            }
+          }
 
-        // Log as note on each contact
-        const noteContent = `${subject ? `Subject: ${subject}\n\n` : ""}${body}`;
-        const inserts = selectedIds.map(clientId => ({
-          client_id: clientId,
-          user_id: userId,
-          content: noteContent.trim(),
-          comm_type: "email" as const,
-          subject: subject.trim() || null,
-        }));
+          // Log as note on each contact
+          const noteContent = `${subject ? `Subject: ${subject}\n\n` : ""}${body}`;
+          const inserts = selectedIds.map(clientId => ({
+            client_id: clientId,
+            user_id: userId,
+            content: noteContent.trim(),
+            comm_type: "email" as const,
+            subject: subject.trim() || null,
+          }));
+          for (let i = 0; i < inserts.length; i += 50) {
+            await supabase.from("client_comments").insert(inserts.slice(i, i + 50) as any);
+          }
 
-        for (let i = 0; i < inserts.length; i += 50) {
-          const batch = inserts.slice(i, i + 50);
-          await supabase.from("client_comments").insert(batch as any);
+          if (applyTagId && selectedIds.length > 0) {
+            await applyTagToContacts(applyTagId, selectedIds);
+          }
+
+          setSending(false);
+          onOpenChange(false);
+          if (failCount > 0) {
+            toast.warning(`Sent ${successCount} personalized emails, ${failCount} failed${applyTagId ? " + tag applied" : ""}`);
+          } else {
+            toast.success(`Sent ${successCount} personalized emails${applyTagId ? " + tag applied" : ""}`);
+          }
+          onComplete?.();
+        } else {
+          // Send single BCC email (no tokens)
+          const { error } = await supabase.functions.invoke("send-email", {
+            body: {
+              bcc: emails,
+              subject,
+              body,
+            },
+          });
+          if (error) throw error;
+
+          const noteContent = `${subject ? `Subject: ${subject}\n\n` : ""}${body}`;
+          const inserts = selectedIds.map(clientId => ({
+            client_id: clientId,
+            user_id: userId,
+            content: noteContent.trim(),
+            comm_type: "email" as const,
+            subject: subject.trim() || null,
+          }));
+          for (let i = 0; i < inserts.length; i += 50) {
+            await supabase.from("client_comments").insert(inserts.slice(i, i + 50) as any);
+          }
+
+          if (applyTagId && selectedIds.length > 0) {
+            await applyTagToContacts(applyTagId, selectedIds);
+          }
+
+          setSending(false);
+          onOpenChange(false);
+          toast.success(`Email sent via connected inbox & logged on ${selectedIds.length} contacts${applyTagId ? " + tag applied" : ""}`);
+          onComplete?.();
         }
-
-        if (applyTagId && selectedIds.length > 0) {
-          await applyTagToContacts(applyTagId, selectedIds);
-        }
-
-        setSending(false);
-        onOpenChange(false);
-        toast.success(`Email sent via connected inbox & logged on ${selectedIds.length} contacts${applyTagId ? " + tag applied" : ""}`);
-        onComplete?.();
       } catch (err) {
         console.error("Bulk send error:", err);
         toast.error("Failed to send email via connected inbox");
