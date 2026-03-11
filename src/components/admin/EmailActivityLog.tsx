@@ -90,6 +90,11 @@ const EmailActivityLog = () => {
 
   useEffect(() => { fetchData(); }, [fetchData]);
 
+  // Calculate total sent count (all outbound emails)
+  const totalSent = useMemo(() => {
+    return emails.filter(e => e.direction === "outbound").length;
+  }, [emails]);
+
   // Build activity events from emails
   const activities = useMemo(() => {
     const events: ActivityEvent[] = [];
@@ -266,9 +271,9 @@ const EmailActivityLog = () => {
           </div>
           <span className="text-xs text-muted-foreground whitespace-nowrap shrink-0">
             {dateRange !== "all" ? (
-              <><span className="font-semibold text-foreground">{filtered.length}</span> / {typeFiltered.length} {dateRangeLabel}</>
+              <><span className="font-semibold text-foreground">{filtered.length}</span> / {totalSent} sent {dateRangeLabel}</>
             ) : (
-              <><span className="font-semibold text-foreground">{filtered.length}</span> activities</>
+              <><span className="font-semibold text-foreground">{filtered.length}</span> / {totalSent} sent</>
             )}
           </span>
         </div>
