@@ -112,7 +112,7 @@ const Auth = () => {
         <meta name="robots" content="noindex" />
       </Helmet>
       <Navbar />
-      <main className="pt-28 pb-24 min-h-screen bg-cream">
+      <main className="pt-28 pb-24 min-h-screen bg-cream light">
         <div className="container mx-auto px-6 max-w-md">
           <motion.div
             className="bg-background border border-border rounded-sm p-8 shadow-sm"
@@ -228,7 +228,7 @@ const Auth = () => {
                   <button
                     type="submit"
                     disabled={submitting || (mode === "signup" && !acceptedTerms) || checkingEmail}
-                    className="w-full py-3 bg-primary text-primary-foreground font-sans font-semibold text-xs tracking-widest uppercase rounded-sm hover:bg-navy-light transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
+                    className="w-full py-3 bg-[#131919] text-[#e2dad4] font-sans font-semibold text-xs tracking-widest uppercase rounded-sm hover:bg-navy-light transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
                   >
                     {(submitting || checkingEmail) && <Loader2 className="w-4 h-4 animate-spin" />}
                     {mode === "login"

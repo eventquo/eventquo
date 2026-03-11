@@ -56,46 +56,61 @@ Deno.serve(async (req) => {
       <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <meta name="color-scheme" content="light">
+        <meta name="supported-color-schemes" content="light">
         <title>${subject}</title>
+        <style>
+          :root { color-scheme: light; }
+          body, table, td, a { -webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; }
+        </style>
       </head>
-      <body style="margin: 0; padding: 0; background-color: #f5f3ef; font-family: Georgia, 'Times New Roman', serif;">
-        <table width="100%" cellpadding="0" cellspacing="0" style="background-color: #f5f3ef; padding: 40px 20px;">
+      <body style="margin: 0; padding: 0; background-color: #f0ece8; font-family: 'Poppins', 'Helvetica Neue', Helvetica, Arial, sans-serif; color-scheme: light;">
+        <table width="100%" cellpadding="0" cellspacing="0" style="background-color: #f0ece8; padding: 48px 20px;">
           <tr><td align="center">
-            <table width="600" cellpadding="0" cellspacing="0" style="max-width: 600px; width: 100%;">
+            <table width="560" cellpadding="0" cellspacing="0" style="max-width: 560px; width: 100%;">
 
               <!-- Header -->
               <tr>
-                <td style="background-color: #1a2238; padding: 32px 40px; text-align: center; border-radius: 2px 2px 0 0;">
-                  <p style="margin: 0; font-family: Georgia, serif; font-size: 11px; letter-spacing: 4px; text-transform: uppercase; color: #c9a96e;">EventQuo</p>
-                  <div style="margin: 12px auto 0; width: 40px; height: 1px; background-color: #c9a96e; opacity: 0.5;"></div>
-                  <p style="margin: 12px 0 0; font-family: Georgia, serif; font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: #8a9ab5; font-weight: normal;">${heading}</p>
+                <td style="background-color: #131919; padding: 36px 40px; text-align: center; border-radius: 12px 12px 0 0;">
+                  <p style="margin: 0; font-family: 'Poppins', 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 22px; font-weight: 600; letter-spacing: 1px; color: #e2dad4;">EventQuo</p>
+                  <div style="margin: 14px auto 0; width: 36px; height: 2px; background-color: #e2dad4; opacity: 0.4; border-radius: 1px;"></div>
+                  <p style="margin: 14px 0 0; font-family: 'Poppins', 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 11px; letter-spacing: 3px; text-transform: uppercase; color: #e2dad4; opacity: 0.7; font-weight: 500;">${heading}</p>
                 </td>
               </tr>
 
               <!-- Body -->
               <tr>
-                <td style="background-color: #ffffff; padding: 40px; border-left: 1px solid #e5e2db; border-right: 1px solid #e5e2db;">
-                  <p style="margin: 0 0 24px; font-size: 15px; color: #4a5568; line-height: 1.8;">${bodyText}</p>
+                <td style="background-color: #ffffff; padding: 44px 40px; border-left: 1px solid #e2dad4; border-right: 1px solid #e2dad4;">
+                  <p style="margin: 0 0 28px; font-family: 'Raleway', 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 15px; color: #4a4a4a; line-height: 1.8;">${bodyText}</p>
 
                   <!-- CTA Button -->
-                  <table width="100%" cellpadding="0" cellspacing="0" style="margin: 0 0 32px;">
+                  <table width="100%" cellpadding="0" cellspacing="0" style="margin: 0 0 36px;">
                     <tr>
                       <td align="center">
-                        <a href="${magicLink}" style="display: inline-block; background-color: #c9a96e; color: #1a2238; padding: 14px 36px; text-decoration: none; font-family: sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 3px; text-transform: uppercase; border-radius: 2px;">
+                        <!--[if mso]>
+                        <v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" href="${magicLink}" style="height:48px;v-text-anchor:middle;width:240px;" arcsize="17%" fill="t">
+                          <v:fill type="tile" color="#131919" />
+                          <w:anchorlock/>
+                          <center style="color:#e2dad4;font-family:'Poppins',Helvetica,Arial,sans-serif;font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;">${buttonLabel}</center>
+                        </v:roundrect>
+                        <![endif]-->
+                        <!--[if !mso]><!-->
+                        <a href="${magicLink}" style="display: inline-block; background-color: #131919; color: #e2dad4; padding: 15px 40px; text-decoration: none; font-family: 'Poppins', 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; border-radius: 8px; mso-hide: all;">
                           ${buttonLabel}
                         </a>
+                        <!--<![endif]-->
                       </td>
                     </tr>
                   </table>
 
-                  <div style="background-color: #f5f3ef; border-left: 3px solid #c9a96e; padding: 14px 18px; margin: 0 0 24px; border-radius: 0 2px 2px 0;">
-                    <p style="margin: 0; font-family: sans-serif; font-size: 11px; color: #6b7280; line-height: 1.6;">
+                  <div style="background-color: #f0ece8; border-left: 3px solid #e2dad4; padding: 16px 20px; margin: 0 0 28px; border-radius: 0 8px 8px 0;">
+                    <p style="margin: 0; font-family: 'Raleway', 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 12px; color: #6b7280; line-height: 1.7;">
                       If you didn't request this, you can safely ignore this email. If the button above doesn't work, copy and paste this link into your browser:
                     </p>
-                    <p style="margin: 8px 0 0; font-family: sans-serif; font-size: 11px; color: #c9a96e; word-break: break-all;">${magicLink}</p>
+                    <p style="margin: 10px 0 0; font-family: 'Raleway', 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 11px; color: #131919; word-break: break-all; opacity: 0.7;">${magicLink}</p>
                   </div>
 
-                  <p style="margin: 0; font-size: 13px; color: #9ca3af; font-family: sans-serif; line-height: 1.6;">
+                  <p style="margin: 0; font-size: 12px; color: #9ca3af; font-family: 'Raleway', 'Helvetica Neue', Helvetica, Arial, sans-serif; line-height: 1.7;">
                     For security, check your Junk or Spam folder if you don't see this email in your inbox.
                   </p>
                 </td>
@@ -103,11 +118,11 @@ Deno.serve(async (req) => {
 
               <!-- Footer -->
               <tr>
-                <td style="background-color: #1a2238; padding: 24px 40px; text-align: center; border-radius: 0 0 2px 2px;">
-                  <p style="margin: 0; font-family: sans-serif; font-size: 11px; color: #8a9ab5; letter-spacing: 1px;">
-                    Plan . Share . Flow
+                <td style="background-color: #131919; padding: 28px 40px; text-align: center; border-radius: 0 0 12px 12px;">
+                  <p style="margin: 0; font-family: 'Poppins', 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 11px; color: #e2dad4; letter-spacing: 2px; opacity: 0.7;">
+                    Plan · Share · Flow
                   </p>
-                  <p style="margin: 8px 0 0; font-family: sans-serif; font-size: 10px; color: #4a5568;">
+                  <p style="margin: 10px 0 0; font-family: 'Raleway', 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 10px; color: #e2dad4; opacity: 0.4;">
                     © ${new Date().getFullYear()} EventQuo
                   </p>
                 </td>
