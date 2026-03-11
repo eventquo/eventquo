@@ -100,13 +100,18 @@ Deno.serve(async (req) => {
           }
         }
 
-        // Check for duplicate — use object's message_id, not the CloudEvents envelope id
-        const externalId = message.message_id || (eventData.object ? message.id : null);
-        if (externalId) {
+        // Check for duplicate — check both RFC message_id and Nylas object id
+        const rfcMessageId = message.message_id;
+        const nylasId = eventData.object ? message.id : null;
+        const externalId = rfcMessageId || nylasId;
+
+        // Check by RFC Message-ID first, then by Nylas internal ID
+        const idsToCheck = [rfcMessageId, nylasId].filter(Boolean);
+        for (const checkId of idsToCheck) {
           const { data: existing } = await supabaseAdmin
             .from("emails")
             .select("id")
-            .eq("external_message_id", externalId)
+            .eq("external_message_id", checkId)
             .limit(1);
           if (existing && existing.length > 0) {
             return new Response(JSON.stringify({ received: true, duplicate: true }), {
@@ -115,7 +120,27 @@ Deno.serve(async (req) => {
           }
         }
 
+        // Also skip outbound emails sent recently for this account+recipient (catch-all dedup)
         const direction = senderEmail === emailAccount.email_address ? "outbound" : "inbound";
+        if (direction === "outbound" && message.subject) {
+          const fiveMinAgo = new Date(Date.now() - 5 * 60 * 1000).toISOString();
+          const { data: recentDup } = await supabaseAdmin
+            .from("emails")
+            .select("id")
+            .eq("user_id", emailAccount.user_id)
+            .eq("direction", "outbound")
+            .eq("subject", message.subject || "")
+            .eq("recipient", recipientEmail || "")
+            .gte("created_at", fiveMinAgo)
+            .limit(1);
+          if (recentDup && recentDup.length > 0) {
+            return new Response(JSON.stringify({ received: true, duplicate: true, reason: "recent_match" }), {
+              headers: { ...corsHeaders, "Content-Type": "application/json" },
+            });
+          }
+        }
+
+        // direction already computed above
 
         await supabaseAdmin.from("emails").insert({
           user_id: emailAccount.user_id,
