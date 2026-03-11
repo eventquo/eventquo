@@ -282,10 +282,10 @@ const AdminTodos = () => {
   };
 
   const statCards = [
-    { label: "Active", value: activeTodos.length, icon: ListTodo, onClick: () => setFilterStatus("active") },
-    { label: "Due Today", value: dueTodayTodos.length, icon: CalendarCheck, onClick: () => setFilterStatus("active") },
-    { label: "Overdue", value: overdueTodos.length, icon: AlertTriangle, onClick: () => setFilterStatus("active"), accent: overdueTodos.length > 0 },
-    { label: "Completed", value: completedTodos.length, icon: CheckCircle2, onClick: () => setFilterStatus("done") },
+    { label: "Active", value: activeTodos.length, icon: ListTodo, onClick: () => setFilterStatus("active"), iconBg: "bg-icon-sky", iconColor: "text-primary" },
+    { label: "Due Today", value: dueTodayTodos.length, icon: CalendarCheck, onClick: () => setFilterStatus("active"), iconBg: "bg-icon-champagne", iconColor: "text-icon-taupe" },
+    { label: "Overdue", value: overdueTodos.length, icon: AlertTriangle, onClick: () => setFilterStatus("active"), accent: overdueTodos.length > 0, iconBg: "bg-icon-rose", iconColor: "text-destructive" },
+    { label: "Completed", value: completedTodos.length, icon: CheckCircle2, onClick: () => setFilterStatus("done"), iconBg: "bg-icon-sage", iconColor: "text-icon-mint" },
   ];
 
   if (loading) return <p className="text-muted-foreground text-sm">Loading…</p>;
