@@ -80,6 +80,11 @@ Deno.serve(async (req) => {
     const messagePayload: Record<string, unknown> = {
       subject,
       body,
+      tracking_options: {
+        opens: true,
+        links: true,
+        thread_replies: true,
+      },
     };
 
     if (toArray.length > 0) {
