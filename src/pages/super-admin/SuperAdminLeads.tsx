@@ -341,7 +341,7 @@ const SuperAdminLeads = () => {
   const handleSaveAsTemplate = async () => {
     if (!saveTemplateName.trim() || !composeBody.trim()) return;
     setSavingTemplate(true);
-    await (supabase.from("message_templates" as any).insert({ name: saveTemplateName.trim(), body: composeBody, channel: "email" } as any) as any);
+    await (supabase.from("message_templates" as any).insert({ name: saveTemplateName.trim(), subject: composeSubject.trim() || null, body: composeBody, channel: "email" } as any) as any);
     toast.success("Template saved");
     setSavingTemplate(false);
     setShowSaveTemplate(false);
