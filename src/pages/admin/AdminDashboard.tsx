@@ -131,7 +131,7 @@ const AdminDashboard = () => {
               <Link key={s.label} to={s.to} className="rounded-xl border bg-card p-5 hover:shadow-md transition-shadow group">
                 <div className="flex items-center justify-between mb-3">
                   <div className={`w-10 h-10 rounded-xl ${s.iconBg} flex items-center justify-center`}>
-                    <s.icon className={`w-5 h-5 ${s.iconColor} transition-all group-hover:fill-current`} />
+                    <s.icon className={`w-5 h-5 ${s.iconColor}`} />
                   </div>
                   <ArrowRight className="w-4 h-4 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
                 </div>
@@ -255,7 +255,7 @@ const AdminDashboard = () => {
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
               {quickLinks.map((link) => (
                 <Link key={link.to} to={link.to} className="rounded-xl border bg-card p-4 hover:border-primary hover:shadow-sm transition-all group">
-                  <link.icon className="w-5 h-5 text-muted-foreground group-hover:text-primary group-hover:fill-current transition-all mb-2" />
+                  <link.icon className="w-5 h-5 text-muted-foreground group-hover:text-primary transition-colors mb-2" />
                   <p className="text-sm font-medium text-foreground">{link.label}</p>
                   <p className="text-xs text-muted-foreground">{link.description}</p>
                 </Link>
