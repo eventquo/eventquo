@@ -308,16 +308,19 @@ const RichTextEditor = ({ content, onChange, placeholder, tokens, onInsertToken,
                 <button
                   type="button"
                   onMouseDown={(e) => e.preventDefault()}
-                  className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-md border border-border bg-background text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+                  className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md border border-border bg-background shadow-sm text-foreground hover:bg-accent hover:text-accent-foreground transition-colors"
                 >
-                  Insert Token <ChevronDown className="w-3 h-3" />
+                  Insert Token <ChevronDown className="w-3.5 h-3.5 text-muted-foreground" />
                 </button>
               </DropdownMenuTrigger>
               <DropdownMenuContent
                 align="end"
-                className="max-h-64 overflow-y-auto"
+                className="max-h-64 overflow-y-auto w-56 p-1 bg-popover border border-border shadow-md rounded-md"
                 onCloseAutoFocus={(e) => e.preventDefault()}
               >
+                <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground border-b border-border mb-1">
+                  Available Tokens
+                </div>
                 {tokens.map((t) => (
                   <DropdownMenuItem
                     key={t.token}
@@ -329,10 +332,10 @@ const RichTextEditor = ({ content, onChange, placeholder, tokens, onInsertToken,
                         onInsertToken(t.token);
                       }
                     }}
-                    className="font-mono text-xs gap-2"
+                    className="flex items-center justify-between px-2 py-1.5 text-sm rounded-sm cursor-pointer hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground"
                   >
-                    <span className="text-muted-foreground">{t.token}</span>
-                    <span className="ml-auto text-[10px] text-muted-foreground/70">{t.label}</span>
+                    <code className="text-xs font-mono text-primary bg-primary/10 px-1.5 py-0.5 rounded">{t.token}</code>
+                    <span className="text-xs text-muted-foreground ml-2">{t.label}</span>
                   </DropdownMenuItem>
                 ))}
               </DropdownMenuContent>
