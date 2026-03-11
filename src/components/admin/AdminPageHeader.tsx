@@ -8,6 +8,7 @@ interface AdminPageHeaderProps {
   children?: ReactNode;
   backTo?: string;
   backLabel?: string;
+  tabs?: ReactNode;
 }
 
 const AdminPageHeader = ({ title, subtitle, children, backTo, backLabel }: AdminPageHeaderProps) => {
