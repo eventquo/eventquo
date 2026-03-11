@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 
 type ActivityType = "all" | "sent" | "received" | "opened" | "clicked";
-
+type DateRange = "today" | "7d" | "30d" | "all";
 interface EmailRow {
   id: string;
   subject: string | null;
