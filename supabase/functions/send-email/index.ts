@@ -39,8 +39,11 @@ Deno.serve(async (req) => {
 
     const { to, cc, bcc, subject, body, client_id, trip_id, thread_id, reply_to_message_id } = await req.json();
 
-    if (!to || !subject || !body) {
-      return new Response(JSON.stringify({ error: "Missing required fields: to, subject, body" }), {
+    const hasRecipients = (to && (Array.isArray(to) ? to.length > 0 : true)) ||
+                          (bcc && (Array.isArray(bcc) ? bcc.length > 0 : true));
+
+    if (!hasRecipients || !subject || !body) {
+      return new Response(JSON.stringify({ error: "Missing required fields: to or bcc, subject, body" }), {
         status: 400,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
