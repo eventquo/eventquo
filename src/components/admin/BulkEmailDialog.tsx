@@ -47,6 +47,7 @@ const BulkEmailDialog = ({
   onComplete,
 }: BulkEmailDialogProps) => {
   const [subject, setSubject] = useState("");
+  const [previewText, setPreviewText] = useState("");
   const [body, setBody] = useState("");
   const [sending, setSending] = useState(false);
   const [templates, setTemplates] = useState<MsgTemplate[]>([]);
@@ -61,6 +62,7 @@ const BulkEmailDialog = ({
     if (open) {
       setSubject("");
       setBody("");
+      setPreviewText("");
       setShowTemplates(false);
       setShowSaveTemplate(false);
       setSaveTemplateName("");
@@ -106,6 +108,7 @@ const BulkEmailDialog = ({
                   to: [email],
                   subject,
                   body,
+                  preview_text: previewText || undefined,
                   client_id: clientId,
                 },
               });
@@ -135,6 +138,7 @@ const BulkEmailDialog = ({
               bcc: emails,
               subject,
               body,
+              preview_text: previewText || undefined,
             },
           });
           if (error) throw error;
@@ -240,6 +244,18 @@ const BulkEmailDialog = ({
               onChange={(e) => setSubject(e.target.value)}
             />
           </div>
+
+          {/* Preview Text */}
+          {hasConnectedInbox && (
+            <div className="shrink-0">
+              <Label className="text-xs font-medium text-muted-foreground mb-1.5 block">Preview Text</Label>
+              <Input
+                placeholder="Text shown in inbox before opening…"
+                value={previewText}
+                onChange={(e) => setPreviewText(e.target.value)}
+              />
+            </div>
+          )}
 
           {/* Quick actions bar */}
           <div className="shrink-0 flex items-center gap-2 flex-wrap">

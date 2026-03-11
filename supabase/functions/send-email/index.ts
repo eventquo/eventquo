@@ -48,7 +48,7 @@ Deno.serve(async (req) => {
 
     const userId = claimsData.claims.sub;
 
-    const { to, cc, bcc, subject, body, client_id, trip_id, thread_id, reply_to_message_id, attachments } = await req.json();
+    const { to, cc, bcc, subject, body, preview_text, client_id, trip_id, thread_id, reply_to_message_id, attachments } = await req.json();
 
     const hasRecipients = (to && (Array.isArray(to) ? to.length > 0 : true)) ||
                           (bcc && (Array.isArray(bcc) ? bcc.length > 0 : true));
@@ -107,11 +107,19 @@ Deno.serve(async (req) => {
     const resolvedSubject = replaceTokens(subject, clientData);
     const resolvedBody = replaceTokens(body, clientData);
 
+    // Inject preview text as hidden preheader if provided
+    const resolvedPreview = replaceTokens(preview_text || "", clientData);
+    let finalBody = resolvedBody;
+    if (resolvedPreview) {
+      const preheader = `<div style="display:none;font-size:1px;color:#ffffff;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;">${resolvedPreview}</div>`;
+      finalBody = preheader + resolvedBody;
+    }
+
     // Build Nylas v3 message payload
     const toArray = to ? (Array.isArray(to) ? to : [to]) : [];
     const messagePayload: Record<string, unknown> = {
       subject: resolvedSubject,
-      body: resolvedBody,
+      body: finalBody,
       tracking_options: {
         opens: true,
         links: true,
