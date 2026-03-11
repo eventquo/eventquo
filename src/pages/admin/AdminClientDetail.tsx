@@ -413,13 +413,13 @@ const AdminClientDetail = () => {
           return;
         }
 
-        // Log attachment info as a note even for connected inbox (email body is in emails table, but attachment link isn't)
+        // Log attachment info as a note for connected inbox (use "other" so it doesn't duplicate the SENT EMAIL entry)
         if (fileUrl && fileName) {
           await supabase.from("client_comments").insert({
             client_id: clientId,
             user_id: user.id,
             content: `Attached: ${fileName}`,
-            comm_type: "email" as any,
+            comm_type: "other" as any,
             subject: composeSubject.trim() || null,
             file_name: fileName,
             file_url: fileUrl,
