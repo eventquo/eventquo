@@ -369,6 +369,9 @@ const AdminMessages = () => {
               </span>
             )}
           </TabsTrigger>
+          <TabsTrigger value="email" className="flex items-center gap-2 text-sm">
+            <Inbox className="w-4 h-4" /> Email
+          </TabsTrigger>
           <TabsTrigger value="support" className="flex items-center gap-2 text-sm">
             <LifeBuoy className="w-4 h-4" /> Support
             {unreadSupport > 0 && (
@@ -383,6 +386,9 @@ const AdminMessages = () => {
         </TabsList>
         <TabsContent value="clients" className="flex-1 mt-0 min-h-0">
           <ClientChat />
+        </TabsContent>
+        <TabsContent value="email" className="flex-1 mt-0 min-h-0">
+          <EmailInbox />
         </TabsContent>
         <TabsContent value="support" className="flex-1 mt-0 min-h-0">
           <SupportChat />
