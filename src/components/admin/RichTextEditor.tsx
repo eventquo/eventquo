@@ -307,16 +307,22 @@ const RichTextEditor = ({ content, onChange, placeholder, tokens, onInsertToken,
               <DropdownMenuTrigger asChild>
                 <button
                   type="button"
+                  onMouseDown={(e) => e.preventDefault()}
                   className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-md border border-border bg-background text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
                 >
                   Insert Token <ChevronDown className="w-3 h-3" />
                 </button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="max-h-64 overflow-y-auto">
+              <DropdownMenuContent
+                align="end"
+                className="max-h-64 overflow-y-auto"
+                onCloseAutoFocus={(e) => e.preventDefault()}
+              >
                 {tokens.map((t) => (
                   <DropdownMenuItem
                     key={t.token}
-                    onClick={() => {
+                    onMouseDown={(e) => e.preventDefault()}
+                    onSelect={() => {
                       if (editor) {
                         editor.chain().focus().insertContent(t.token).run();
                       } else if (onInsertToken) {
