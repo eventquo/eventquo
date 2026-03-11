@@ -12,6 +12,7 @@ import RichTextEditor from "./RichTextEditor";
 interface Template {
   id: string;
   name: string;
+  subject: string | null;
   body: string;
   channel: string;
   created_at: string;
