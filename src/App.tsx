@@ -72,6 +72,7 @@ import StaffDashboard from "./pages/staff/StaffDashboard";
 import StaffEventDetail from "./pages/staff/StaffEventDetail";
 import BookingWizard from "./pages/BookingWizard";
 import SignupConfirm from "./pages/SignupConfirm";
+import EmailCallback from "./pages/EmailCallback";
 import { usePageTracker } from "./hooks/usePageTracker";
 import ChatBubble from "./components/chat/ChatBubble";
 
@@ -115,6 +116,7 @@ const App = () => (
               <Route path="/known-issues" element={<KnownIssues />} />
               <Route path="/book/:token" element={<BookingWizard />} />
               <Route path="/signup-confirm" element={<SignupConfirm />} />
+              <Route path="/email-callback" element={<EmailCallback />} />
 
               {/* Dashboard redirect */}
               <Route path="/dashboard" element={<Dashboard />} />
