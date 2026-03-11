@@ -413,18 +413,8 @@ const AdminClientDetail = () => {
           return;
         }
 
-        // Log attachment info as a note for connected inbox (use "other" so it doesn't duplicate the SENT EMAIL entry)
-        if (fileUrl && fileName) {
-          await supabase.from("client_comments").insert({
-            client_id: clientId,
-            user_id: user.id,
-            content: `Attached: ${fileName}`,
-            comm_type: "other" as any,
-            subject: composeSubject.trim() || null,
-            file_name: fileName,
-            file_url: fileUrl,
-          } as any);
-        }
+        // Attachment is already included in the email sent via Nylas and stored in the emails table
+        // No separate note needed — the email record has full tracking stats
       } else {
         // Fallback: open default email client
         const { copyAndOpenMailto } = await import("@/lib/clipboard-email");
