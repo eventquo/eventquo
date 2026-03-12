@@ -90,9 +90,8 @@ Deno.serve(async (req) => {
             trip_id: bl.trip_id,
             amount: Math.round(total * 100) / 100,
             currency: "cad",
-            status: payment_method === "credit_card" ? "pending" : "pending",
+            status: "pending",
             package_type: packageType,
-            org_id: bl.org_id,
           });
         }
       }
