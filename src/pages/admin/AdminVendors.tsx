@@ -616,7 +616,7 @@ const AdminVendors = () => {
       {sectionTab === "main" && <>
 
       {/* Stat cards */}
-      <div className="grid grid-cols-3 gap-4 mb-6">
+      {visibleSections.includes("stat_cards") && (
         {[
           { label: "Total Vendors", value: vendors.length, icon: Users, filterKey: null, filterVal: null, iconBg: "bg-icon-sky", iconColor: "text-primary" },
           { label: "Services", value: vendors.filter(v => v.vendor_type === "service").length, icon: HandHeart, filterKey: "vendor_type", filterVal: "service", iconBg: "bg-icon-rose", iconColor: "text-primary" },
