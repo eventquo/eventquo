@@ -28,6 +28,8 @@ const VENDOR_CARDS = [
   { key: "portal_access", label: "Portal Access" },
   { key: "contact", label: "Contact" },
   { key: "details", label: "Details" },
+  { key: "client_ratings", label: "Client Ratings" },
+  { key: "venue_rooms", label: "Venue Rooms" },
   { key: "communications", label: "Communications" },
 ];
 
