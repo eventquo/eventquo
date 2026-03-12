@@ -209,10 +209,6 @@ const AdminClients = () => {
 
   useEffect(() => { if (!orgLoading && orgId) fetchClients(); }, [orgId, orgLoading]);
 
-  // Auto-apply default saved view on first load
-  useEffect(() => {
-    applyDefaultView("contacts", setVisibleColumns, setGroupBy, setSort, setColumnWidths, setActiveViewId);
-  }, []);
 
   const deleteClient = async (id: string) => {
     if (!window.confirm("Delete this contact and all associated data?")) return;
