@@ -13,36 +13,58 @@ interface Client {
   source: string | null;
 }
 
-const TYPE_COLORS: Record<string, string> = {
-  lead: "hsl(var(--icon-champagne))",
-  booked: "hsl(var(--icon-sage))",
-  current: "hsl(var(--icon-sky))",
-  past: "hsl(var(--icon-lavender))",
-};
+interface ClientType {
+  key: string;
+  label: string;
+  color: string;
+  sort_order: number;
+}
 
-const TYPE_LABELS: Record<string, string> = {
-  lead: "Lead",
-  booked: "Booked",
-  current: "Current",
-  past: "Past",
-};
+const FALLBACK_COLORS = [
+  "hsl(var(--icon-champagne))",
+  "hsl(var(--icon-sage))",
+  "hsl(var(--icon-sky))",
+  "hsl(var(--icon-lavender))",
+  "hsl(var(--icon-taupe))",
+];
 
 const ContactsAnalytics = () => {
   const { orgId } = useOrgId();
   const [clients, setClients] = useState<Client[]>([]);
+  const [clientTypes, setClientTypes] = useState<ClientType[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     if (!orgId) return;
-    supabase
-      .from("clients")
-      .select("id, client_type, created_at, source")
-      .eq("org_id", orgId)
-      .then(({ data }) => {
-        setClients((data as Client[]) || []);
-        setLoading(false);
-      });
+    Promise.all([
+      supabase
+        .from("clients")
+        .select("id, client_type, created_at, source")
+        .eq("org_id", orgId),
+      supabase
+        .from("client_types")
+        .select("key, label, color, sort_order")
+        .eq("org_id", orgId)
+        .order("sort_order"),
+    ]).then(([clientsRes, typesRes]) => {
+      setClients((clientsRes.data as Client[]) || []);
+      setClientTypes((typesRes.data as ClientType[]) || []);
+      setLoading(false);
+    });
   }, [orgId]);
+
+  // Build label/color maps from custom client types
+  const typeLabels = useMemo(() => {
+    const map: Record<string, string> = {};
+    clientTypes.forEach(t => { map[t.key] = t.label; });
+    return map;
+  }, [clientTypes]);
+
+  const typeColors = useMemo(() => {
+    const map: Record<string, string> = {};
+    clientTypes.forEach((t, i) => { map[t.key] = t.color || FALLBACK_COLORS[i % FALLBACK_COLORS.length]; });
+    return map;
+  }, [clientTypes]);
 
   const stats = useMemo(() => {
     const total = clients.length;
@@ -60,11 +82,11 @@ const ContactsAnalytics = () => {
     const counts: Record<string, number> = {};
     clients.forEach(c => { counts[c.client_type] = (counts[c.client_type] || 0) + 1; });
     return Object.entries(counts).map(([key, value]) => ({
-      name: TYPE_LABELS[key] || key,
+      name: typeLabels[key] || key.charAt(0).toUpperCase() + key.slice(1),
       value,
-      color: TYPE_COLORS[key] || "hsl(var(--icon-taupe))",
+      color: typeColors[key] || "hsl(var(--icon-taupe))",
     }));
-  }, [clients]);
+  }, [clients, typeLabels, typeColors]);
 
   const monthlyGrowth = useMemo(() => {
     const months: Record<string, number> = {};
