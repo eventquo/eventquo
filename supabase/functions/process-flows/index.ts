@@ -1130,6 +1130,17 @@ async function executeOrAppendBatchTodo(
   if (step.action_type === "email") {
     insertPayload.action_subject = step.subject || step.name || "Email";
     insertPayload.action_body = step.body || "";
+  } else if (step.action_type === "sms" || step.action_type === "phone") {
+    insertPayload.action_body = step.body || "";
+    // For batch SMS/phone, fetch the first contact's phone for the recipient
+    if (enrollment.entity_type === "contact") {
+      const { data: contactData } = await supabase
+        .from("clients")
+        .select("phone")
+        .eq("id", enrollment.entity_id)
+        .single();
+      insertPayload.action_recipient = contactData?.phone || null;
+    }
   }
 
   const { data: todo, error } = await supabase
