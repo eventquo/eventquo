@@ -94,7 +94,7 @@ const AdminClientDetail = () => {
   const [showAddTrip, setShowAddTrip] = useState(false);
   const [showCompleted, setShowCompleted] = useState(false);
   const [showEdit, setShowEdit] = useState(false);
-  const [editForm, setEditForm] = useState({ first_name: "", last_name: "", email: "", phone: "", notes: "", client_type: "lead", source: "" });
+  const [editForm, setEditForm] = useState({ first_name: "", last_name: "", email: "", phone: "", notes: "", client_type: "lead", source: "", location: "", company_name: "" });
   const [saving, setSaving] = useState(false);
   const { hiddenCards, toggleCard, isVisible } = useCardPreferences("client_detail", CLIENT_CARDS);
   const [clientTypes, setClientTypes] = useState<{ value: string; label: string; color: string }[]>([]);
@@ -300,6 +300,8 @@ const AdminClientDetail = () => {
       notes: client.notes || "",
       client_type: client.client_type || "lead",
       source: (client as any).source || "",
+      location: (client as any).location || "",
+      company_name: (client as any).company_name || "",
     });
     setShowEdit(true);
   };
@@ -316,6 +318,8 @@ const AdminClientDetail = () => {
       notes: editForm.notes.trim() || null,
       client_type: editForm.client_type as any,
       source: editForm.source.trim() || null,
+      location: editForm.location.trim() || null,
+      company_name: editForm.company_name.trim() || null,
     } as any).eq("id", clientId) as any);
     setSaving(false);
     if (error) {
@@ -1400,6 +1404,8 @@ const AdminClientDetail = () => {
             </div>
             <Input type="email" placeholder="Email" value={editForm.email} onChange={(e) => setEditForm({ ...editForm, email: e.target.value })} />
             <Input placeholder="Phone" value={editForm.phone} onChange={(e) => setEditForm({ ...editForm, phone: e.target.value })} />
+            <Input placeholder="Company" value={editForm.company_name} onChange={(e) => setEditForm({ ...editForm, company_name: e.target.value })} />
+            <Input placeholder="Location" value={editForm.location} onChange={(e) => setEditForm({ ...editForm, location: e.target.value })} />
             <Select value={editForm.client_type} onValueChange={(v) => setEditForm({ ...editForm, client_type: v })}>
               <SelectTrigger>
                 <SelectValue placeholder="Client type" />
