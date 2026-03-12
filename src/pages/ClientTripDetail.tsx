@@ -340,6 +340,18 @@ const ClientTripDetail = ({ previewMode = false }: { previewMode?: boolean }) =>
       const vMap: Record<string, string> = {};
       tvData.forEach((item) => { if (item.vendors) vMap[item.vendor_id] = item.vendors.name; });
       setVendorMap(vMap);
+
+      // Fetch existing ratings by this user
+      if (tvData.length > 0) {
+        const tvIds = tvData.map((t) => t.id);
+        const { data: ratings } = await (supabase
+          .from("vendor_ratings" as any)
+          .select("trip_vendor_id, rating")
+          .in("trip_vendor_id", tvIds) as any);
+        const rMap: Record<string, number> = {};
+        ((ratings as any[]) || []).forEach((r: any) => { rMap[r.trip_vendor_id] = r.rating; });
+        setVendorRatings(rMap);
+      }
     };
     fetchAll();
   }, [tripId]);
