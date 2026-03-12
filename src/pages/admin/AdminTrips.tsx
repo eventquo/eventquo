@@ -118,11 +118,11 @@ const AdminTrips = () => {
   const { visibleColumns, groupBy, sort, columnWidths, setVisibleColumns, setGroupBy, setSort, setColumnWidths } = useCrmViewSettings("events", DEFAULT_VISIBLE);
 
   const EVENT_SECTIONS: SectionDef[] = [
-    { key: "search_bar", label: "Search & Filters", description: "Quick search and type filter" },
     { key: "calendar", label: "Calendar", description: "Visual calendar view of events" },
+    { key: "search_bar", label: "Search & Filters", description: "Quick search and type filter" },
     { key: "event_list", label: "Event Table", description: "The main events table" },
   ];
-  const { visibleSections, allSectionKeys, setVisibleSections, setSectionOrder } = useCrmSectionLayout("events", ["search_bar", "calendar", "event_list"]);
+  const { visibleSections, allSectionKeys, setVisibleSections, setSectionOrder } = useCrmSectionLayout("events", ["calendar", "search_bar", "event_list"]);
 
   // Column resize logic
   const resizingRef = useRef<{ key: string; startX: number; startWidth: number } | null>(null);
