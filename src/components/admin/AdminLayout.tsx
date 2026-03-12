@@ -31,6 +31,7 @@ const allNavItems = [
   { to: "/admin/staff", icon: UserPlus, label: "Staff", minTier: "package_three" },
   { to: "/admin/forms", icon: FileText, label: "Forms", minTier: "package_two" },
   { to: "/admin/payments", icon: CreditCard, label: "Payments", minTier: "package_two" },
+  { to: "/admin/learn", icon: GraduationCap, label: "Learn" },
 ];
 
 const COLLAPSED_KEY = "eq-sidebar-collapsed";

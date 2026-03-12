@@ -16,6 +16,7 @@ const navItems = [
   { to: "/super-admin/bugs", icon: Bug, label: "Bugs & Suggestions", color: "bg-red-500" },
   { to: "/super-admin/form-attempts", icon: FileText, label: "Form Pulse", color: "bg-teal-500" },
   { to: "/super-admin/team", icon: ShieldCheck, label: "Super Admins", color: "bg-indigo-500" },
+  { to: "/super-admin/learning", icon: GraduationCap, label: "Learning", color: "bg-emerald-500" },
 ];
 
 const useUnreadSupportCount = () => {
