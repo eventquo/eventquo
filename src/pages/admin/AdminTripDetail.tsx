@@ -1027,8 +1027,8 @@ const AdminTripDetail = () => {
         </div>
         )}
 
-        {/* Management Fee */}
-        {isVisible("management_fee") && (trip as any).mgmt_fee_enabled !== false && mgmtFeeData && (
+        {/* Management Fee — hidden if org has no fee rate configured */}
+        {isVisible("management_fee") && (trip as any).mgmt_fee_enabled !== false && mgmtFeeData && orgFees && orgFees.management_fee_rate > 0 && (
           <div className="rounded-xl border bg-card p-6">
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-sm font-semibold tracking-widest uppercase text-foreground flex items-center gap-2">
