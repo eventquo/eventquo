@@ -903,8 +903,8 @@ const AdminTripDetail = () => {
         </div>
       )}
 
-      {/* Event Vendors */}
-      {isVisible("event_vendors") && (
+      {/* Event Vendors - only show when booked or complete */}
+      {(trip.status === "booked" || trip.status === "complete") && isVisible("event_vendors") && (
       <div className="rounded-xl border bg-card p-6">
         <TripVendorsSection tripId={tripId!} onTotalsChange={(total, count) => { setEventBudgetTotal(total); setEventVendorCount(count); }} />
       </div>
