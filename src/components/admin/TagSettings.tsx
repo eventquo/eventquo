@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { useOrgId } from "@/hooks/useOrgId";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Plus, Pencil, Trash2, Tag, FolderOpen } from "lucide-react";
@@ -20,6 +21,7 @@ const PRESET_COLORS = [
 ];
 
 const TagSettings = () => {
+  const { orgId, loading: orgLoading } = useOrgId();
   const [tags, setTags] = useState<TagRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
@@ -28,13 +30,14 @@ const TagSettings = () => {
   const [saving, setSaving] = useState(false);
 
   const fetchTags = async () => {
+    if (!orgId) return;
     setLoading(true);
-    const { data } = await (supabase.from("tags" as any).select("*").order("group_name").order("name") as any);
+    const { data } = await (supabase.from("tags" as any).select("*").eq("org_id", orgId).order("group_name").order("name") as any);
     setTags((data as TagRow[]) || []);
     setLoading(false);
   };
 
-  useEffect(() => { fetchTags(); }, []);
+  useEffect(() => { if (orgId) fetchTags(); }, [orgId]);
 
   const openAdd = () => {
     setEditing(null);
@@ -50,10 +53,10 @@ const TagSettings = () => {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.name.trim()) { toast.error("Tag name is required"); return; }
+    if (!form.name.trim() || !orgId) { toast.error("Tag name is required"); return; }
     setSaving(true);
 
-    const payload = {
+    const payload: any = {
       name: form.name.trim(),
       group_name: form.group_name.trim() || null,
       color: form.color,
@@ -67,6 +70,7 @@ const TagSettings = () => {
         toast.success("Tag updated");
       }
     } else {
+      payload.org_id = orgId;
       const { error } = await (supabase.from("tags" as any) as any).insert(payload);
       if (error) {
         toast.error(error.message.includes("duplicate") ? "A tag with this name already exists" : "Failed to create tag");
@@ -88,7 +92,6 @@ const TagSettings = () => {
     fetchTags();
   };
 
-  // Group tags by group_name
   const grouped = tags.reduce<Record<string, TagRow[]>>((acc, tag) => {
     const group = tag.group_name || "Ungrouped";
     if (!acc[group]) acc[group] = [];
@@ -102,10 +105,9 @@ const TagSettings = () => {
     return a.localeCompare(b);
   });
 
-  // Existing group names for autocomplete
   const existingGroups = [...new Set(tags.map(t => t.group_name).filter(Boolean) as string[])].sort();
 
-  if (loading) return <p className="text-muted-foreground text-sm">Loading…</p>;
+  if (loading || orgLoading) return <p className="text-muted-foreground text-sm">Loading…</p>;
 
   return (
     <div>
@@ -169,17 +171,13 @@ const TagSettings = () => {
                       </button>
                     </div>
                   </div>
-                ))
-                }
+                ))}
               </div>
             </div>
-          ))
-          }
+          ))}
         </div>
-      )
-      }
+      )}
 
-      {/* Add/Edit Dialog */}
       <Dialog open={showForm} onOpenChange={(open) => { if (!open) { setShowForm(false); setEditing(null); } }}>
         <DialogContent className="max-w-sm">
           <DialogHeader>
@@ -220,8 +218,7 @@ const TagSettings = () => {
                     className={`w-7 h-7 rounded-full border-2 transition-all ${form.color === c ? "border-foreground scale-110" : "border-transparent"}`}
                     style={{ backgroundColor: c }}
                   />
-                ))
-                }
+                ))}
               </div>
             </div>
             <Button type="submit" disabled={saving} className="w-full">

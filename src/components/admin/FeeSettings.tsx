@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { useOrgId } from "@/hooks/useOrgId";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Loader2, Save } from "lucide-react";
@@ -13,21 +14,17 @@ interface OrgFees {
 }
 
 const FeeSettings = () => {
+  const { orgId, loading: orgLoading } = useOrgId();
   const [fees, setFees] = useState<OrgFees | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [taxRate, setTaxRate] = useState("");
   const [mgmtRate, setMgmtRate] = useState("");
-  const [orgId, setOrgId] = useState<string | null>(null);
 
   const fetchFees = async () => {
+    if (!orgId) return;
     setLoading(true);
-    // Get the user's org_id
-    const { data: orgData } = await supabase.rpc("get_user_org_id");
-    const resolvedOrgId = orgData as string | null;
-    setOrgId(resolvedOrgId);
-
-    const { data } = await (supabase.from("org_fees" as any).select("*").maybeSingle() as any);
+    const { data } = await (supabase.from("org_fees" as any).select("*").eq("org_id", orgId).maybeSingle() as any);
     const f = data as OrgFees | null;
     setFees(f);
     setTaxRate(f?.tax_rate?.toString() || "0");
@@ -35,9 +32,10 @@ const FeeSettings = () => {
     setLoading(false);
   };
 
-  useEffect(() => { fetchFees(); }, []);
+  useEffect(() => { if (orgId) fetchFees(); }, [orgId]);
 
   const save = async () => {
+    if (!orgId) { toast.error("Could not determine your organization"); return; }
     setSaving(true);
     const payload = {
       tax_rate: parseFloat(taxRate) || 0,
@@ -49,7 +47,6 @@ const FeeSettings = () => {
       const res = await (supabase.from("org_fees" as any) as any).update(payload).eq("id", fees.id);
       error = res.error;
     } else {
-      if (!orgId) { toast.error("Could not determine your organization"); setSaving(false); return; }
       const res = await (supabase.from("org_fees" as any) as any).insert({ ...payload, org_id: orgId });
       error = res.error;
     }
@@ -63,7 +60,7 @@ const FeeSettings = () => {
     fetchFees();
   };
 
-  if (loading) return <p className="text-sm text-muted-foreground flex items-center gap-2"><Loader2 className="w-3 h-3 animate-spin" /> Loading…</p>;
+  if (loading || orgLoading) return <p className="text-sm text-muted-foreground flex items-center gap-2"><Loader2 className="w-3 h-3 animate-spin" /> Loading…</p>;
 
   return (
     <div className="space-y-6">

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { useOrgId } from "@/hooks/useOrgId";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Plus, Pencil, Trash2, Palette, Users, Calendar, Package } from "lucide-react";
@@ -36,7 +37,6 @@ const DEFAULT_CLIENT_TYPES = [
   { key: "past", label: "Past", color: "#6b7280" },
 ];
 
-// Common vendor-related icons
 const VENDOR_ICON_OPTIONS = [
   "package", "utensils", "camera", "music", "palette", "flower-2", "car", "plane",
   "hotel", "cake", "wine", "scissors", "mic", "video", "printer", "shirt",
@@ -56,6 +56,7 @@ const LucideIcon = ({ name, ...props }: { name: string; className?: string; styl
 };
 
 const TypeSettings = () => {
+  const { orgId, loading: orgLoading } = useOrgId();
   const [eventTypes, setEventTypes] = useState<TypeRow[]>([]);
   const [clientTypes, setClientTypes] = useState<TypeRow[]>([]);
   const [vendorCategories, setVendorCategories] = useState<TypeRow[]>([]);
@@ -68,11 +69,12 @@ const TypeSettings = () => {
   const [activeTab, setActiveTab] = useState("client");
 
   const fetchTypes = async () => {
+    if (!orgId) return;
     setLoading(true);
     const [{ data: eventData }, { data: clientData }, { data: vendorData }] = await Promise.all([
-      (supabase.from("event_types" as any).select("*").order("sort_order").order("name") as any),
-      (supabase.from("client_types" as any).select("*").order("sort_order").order("label") as any),
-      (supabase.from("vendor_categories" as any).select("*").order("sort_order").order("name") as any),
+      (supabase.from("event_types" as any).select("*").eq("org_id", orgId).order("sort_order").order("name") as any),
+      (supabase.from("client_types" as any).select("*").eq("org_id", orgId).order("sort_order").order("label") as any),
+      (supabase.from("vendor_categories" as any).select("*").eq("org_id", orgId).order("sort_order").order("name") as any),
     ]);
     setEventTypes((eventData as TypeRow[]) || []);
     setClientTypes((clientData as TypeRow[]) || []);
@@ -80,14 +82,14 @@ const TypeSettings = () => {
     setLoading(false);
   };
 
-  useEffect(() => { fetchTypes(); }, []);
+  useEffect(() => { if (orgId) fetchTypes(); }, [orgId]);
 
-  // Seed default client types if empty
   const seedDefaultClientTypes = async () => {
+    if (!orgId) return;
     setSaving(true);
     for (let i = 0; i < DEFAULT_CLIENT_TYPES.length; i++) {
       const t = DEFAULT_CLIENT_TYPES[i];
-      await (supabase.from("client_types" as any).insert({ key: t.key, label: t.label, color: t.color, sort_order: i } as any) as any);
+      await (supabase.from("client_types" as any).insert({ key: t.key, label: t.label, color: t.color, sort_order: i, org_id: orgId } as any) as any);
     }
     setSaving(false);
     toast.success("Default contact statuses created");
@@ -114,7 +116,7 @@ const TypeSettings = () => {
   };
 
   const handleSave = async () => {
-    if (!form.name.trim()) return;
+    if (!form.name.trim() || !orgId) return;
     setSaving(true);
 
     if (formMode === "event") {
@@ -122,7 +124,7 @@ const TypeSettings = () => {
         await (supabase.from("event_types" as any).update({ name: form.name.trim(), color: form.color } as any).eq("id", editing.id) as any);
         toast.success("Event type updated");
       } else {
-        await (supabase.from("event_types" as any).insert({ name: form.name.trim(), color: form.color, sort_order: eventTypes.length } as any) as any);
+        await (supabase.from("event_types" as any).insert({ name: form.name.trim(), color: form.color, sort_order: eventTypes.length, org_id: orgId } as any) as any);
         toast.success("Event type created");
       }
     } else if (formMode === "vendor") {
@@ -130,17 +132,16 @@ const TypeSettings = () => {
         await (supabase.from("vendor_categories" as any).update({ name: form.name.trim(), color: form.color, icon: form.icon } as any).eq("id", editing.id) as any);
         toast.success("Vendor category updated");
       } else {
-        await (supabase.from("vendor_categories" as any).insert({ name: form.name.trim(), color: form.color, icon: form.icon, sort_order: vendorCategories.length } as any) as any);
+        await (supabase.from("vendor_categories" as any).insert({ name: form.name.trim(), color: form.color, icon: form.icon, sort_order: vendorCategories.length, org_id: orgId } as any) as any);
         toast.success("Vendor category created");
       }
     } else {
-      // Client type
       const key = form.key.trim() || form.name.trim().toLowerCase().replace(/\s+/g, "_").replace(/[^a-z0-9_]/g, "");
       if (editing) {
         await (supabase.from("client_types" as any).update({ label: form.name.trim(), color: form.color } as any).eq("id", editing.id) as any);
         toast.success("Contact status updated");
       } else {
-        const { error } = await (supabase.from("client_types" as any).insert({ key, label: form.name.trim(), color: form.color, sort_order: clientTypes.length } as any) as any);
+        const { error } = await (supabase.from("client_types" as any).insert({ key, label: form.name.trim(), color: form.color, sort_order: clientTypes.length, org_id: orgId } as any) as any);
         if (error?.code === "23505") {
           toast.error("A status with this key already exists");
           setSaving(false);
@@ -229,7 +230,7 @@ const TypeSettings = () => {
         <p className="text-sm text-muted-foreground">Customize categories for your events, contacts, and vendors.</p>
       </div>
 
-      {loading ? (
+      {loading || orgLoading ? (
         <p className="text-sm text-muted-foreground">Loading…</p>
       ) : (
         <Tabs value={activeTab} onValueChange={setActiveTab}>
