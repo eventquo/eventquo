@@ -155,6 +155,10 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
   const [canvasHeight, setCanvasHeight] = useState(plan.height || 800);
   const [showVenueSettings, setShowVenueSettings] = useState(false);
 
+  // Venue rooms (templates from linked vendor)
+  interface VenueRoom { id: string; name: string; width_ft: number; height_ft: number; canvas_data: any; }
+  const [venueRooms, setVenueRooms] = useState<VenueRoom[]>([]);
+
   // Sidebar tab
   const [sidebarTab, setSidebarTab] = useState<"assets" | "guests">("assets");
 
