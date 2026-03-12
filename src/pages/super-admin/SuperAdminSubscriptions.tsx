@@ -29,7 +29,7 @@ interface Profile {
   phone: string | null;
 }
 
-type SortKey = "name" | "plan" | "created_at" | "owner";
+type SortKey = "name" | "plan" | "created_at" | "owner" | "last_login";
 type SortDir = "asc" | "desc";
 
 const PLAN_OPTIONS = [
