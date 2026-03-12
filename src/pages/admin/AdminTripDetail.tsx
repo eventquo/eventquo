@@ -1103,8 +1103,8 @@ const AdminTripDetail = () => {
         )}
       </div>
 
-      {/* Booking Link History */}
-      {bookingLinks.length > 0 && (
+      {/* Booking Link History — hidden when booked or complete */}
+      {bookingLinks.length > 0 && trip.status !== "booked" && trip.status !== "complete" && (
         <div className="rounded-xl border bg-card p-6">
           <h3 className="text-sm font-semibold text-foreground mb-3 flex items-center gap-2">
             <LinkIcon className="w-4 h-4 text-primary" /> Booking Link History
