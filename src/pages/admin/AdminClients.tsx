@@ -37,6 +37,7 @@ interface Client {
   website: string | null;
   location: string | null;
   source: string | null;
+  email_status: string;
 }
 
 const TYPE_LABELS: Record<string, string> = {
