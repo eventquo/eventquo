@@ -78,8 +78,10 @@ const Auth = () => {
     setSubmitting(false);
     if (error) {
       setError(error.message);
+      logFormAttempt({ form_name: "Magic Link Login", form_data: { email: email.trim() }, status: "error", error_message: error.message });
     } else {
       setSent(true);
+      logFormAttempt({ form_name: "Magic Link Login", form_data: { email: email.trim() }, status: "success" });
     }
   };
 
