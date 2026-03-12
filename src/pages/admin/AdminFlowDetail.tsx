@@ -1,4 +1,5 @@
 import { useEffect, useState, useRef, useCallback } from "react";
+import { useOrgId } from "@/hooks/useOrgId";
 import { useParams, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -106,6 +107,7 @@ const TODO_PRIORITIES = [
 const AdminFlowDetail = () => {
   const { flowId } = useParams();
   const navigate = useNavigate();
+  const { orgId } = useOrgId();
   const [flow, setFlow] = useState<Flow | null>(null);
   const [steps, setSteps] = useState<FlowStep[]>([]);
   const [tags, setTags] = useState<TagRow[]>([]);
@@ -129,7 +131,7 @@ const AdminFlowDetail = () => {
       (supabase.from("flows") as any).select("*").eq("id", flowId).single(),
       (supabase.from("flow_steps") as any).select("*").eq("flow_id", flowId).order("sort_order"),
       (supabase.from("tags") as any).select("id, name, color").order("name"),
-      (supabase.from("message_templates") as any).select("id, name, body").order("name"),
+      (supabase.from("message_templates") as any).select("id, name, body").eq("org_id", orgId).order("name"),
       (supabase.from("flow_step_runs") as any).select("step_id, status"),
       (supabase.from("forms") as any).select("id, name").eq("is_active", true).order("name"),
     ]);

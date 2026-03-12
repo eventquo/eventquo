@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useOrgId } from "@/hooks/useOrgId";
 import { Mail, Send, Loader2, FileText, Save, Braces, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
@@ -60,6 +61,7 @@ const BulkEmailDialog = ({
   const [savingTemplate, setSavingTemplate] = useState(false);
   const [showSaveTemplate, setShowSaveTemplate] = useState(false);
   const { hasConnectedInbox } = useConnectedInbox();
+  const { orgId } = useOrgId();
 
   useEffect(() => {
     if (open) {
@@ -71,7 +73,7 @@ const BulkEmailDialog = ({
       setSaveTemplateName("");
       setApplyTagId(null);
       (async () => {
-        const { data } = await (supabase.from("message_templates" as any).select("id, name, subject, body").order("name") as any);
+        const { data } = await (supabase.from("message_templates" as any).select("id, name, subject, body").eq("org_id", orgId).order("name") as any);
         setTemplates((data as MsgTemplate[]) || []);
       })();
     }
@@ -209,6 +211,7 @@ const BulkEmailDialog = ({
       subject: subject.trim() || null,
       body: body,
       channel: "email",
+      org_id: orgId,
     });
     setSavingTemplate(false);
     if (error) {
@@ -218,7 +221,7 @@ const BulkEmailDialog = ({
     toast.success("Saved as template");
     setShowSaveTemplate(false);
     setSaveTemplateName("");
-    const { data } = await (supabase.from("message_templates" as any).select("id, name, subject, body").order("name") as any);
+    const { data } = await (supabase.from("message_templates" as any).select("id, name, subject, body").eq("org_id", orgId).order("name") as any);
     setTemplates((data as MsgTemplate[]) || []);
   };
 

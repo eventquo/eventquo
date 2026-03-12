@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useOrgId } from "@/hooks/useOrgId";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -87,6 +88,7 @@ const AdminClientDetail = () => {
   const { clientId } = useParams();
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { orgId } = useOrgId();
   const [client, setClient] = useState<Client | null>(null);
   const [trips, setTrips] = useState<Trip[]>([]);
   const [showAddTrip, setShowAddTrip] = useState(false);
@@ -340,7 +342,7 @@ const AdminClientDetail = () => {
     setShowTemplates(false);
     setComposeTagId(null);
     // Fetch message templates
-    const { data } = await (supabase.from("message_templates" as any).select("id, name, subject, body").order("name") as any);
+    const { data } = await (supabase.from("message_templates" as any).select("id, name, subject, body").eq("org_id", orgId).order("name") as any);
     setMsgTemplates((data as MsgTemplate[]) || []);
   };
 
@@ -483,13 +485,14 @@ const AdminClientDetail = () => {
       subject: composeSubject.trim() || null,
       body: composeBody,
       channel: composeMode === "email" ? "email" : "sms",
+      org_id: orgId,
     });
     setSavingTemplate(false);
     if (error) { toast.error("Failed to save template"); return; }
     toast.success("Saved as template");
     setShowSaveTemplate(false);
     setSaveTemplateName("");
-    const { data } = await (supabase.from("message_templates" as any).select("id, name, subject, body").order("name") as any);
+    const { data } = await (supabase.from("message_templates" as any).select("id, name, subject, body").eq("org_id", orgId).order("name") as any);
     setMsgTemplates((data as MsgTemplate[]) || []);
   };
 

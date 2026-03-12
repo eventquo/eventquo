@@ -41,7 +41,7 @@ interface Client {
   email_status: string;
 }
 
-const TYPE_LABELS: Record<string, string> = {
+const FALLBACK_TYPE_LABELS: Record<string, string> = {
   lead: "Lead",
   booked: "Booked",
   current: "Current Contact",
@@ -72,17 +72,6 @@ const GROUP_BY_OPTIONS: GroupByOption[] = [
 const DEFAULT_VISIBLE = ALL_COLUMNS.filter(c => c.defaultVisible).map(c => c.key);
 
 const STATIC_FILTER_FIELDS: FilterFieldConfig[] = [
-  {
-    key: "client_type",
-    label: "Type",
-    type: "select",
-    options: [
-      { value: "lead", label: "Lead" },
-      { value: "booked", label: "Booked" },
-      { value: "current", label: "Current" },
-      { value: "past", label: "Past" },
-    ],
-  },
   { key: "name", label: "Name", type: "text", placeholder: "Search by name…" },
   { key: "email", label: "Email", type: "text", placeholder: "Search by email…" },
   { key: "phone", label: "Phone", type: "text", placeholder: "Search by phone…" },
@@ -197,7 +186,21 @@ const AdminClients = () => {
     setLoading(false);
   };
 
+  const typeLabels: Record<string, string> = useMemo(() => {
+    const map: Record<string, string> = { ...FALLBACK_TYPE_LABELS };
+    for (const t of clientTypes) map[t.key] = t.label;
+    return map;
+  }, [clientTypes]);
+
   const filterFields: FilterFieldConfig[] = useMemo(() => [
+    {
+      key: "client_type",
+      label: "Type",
+      type: "select" as const,
+      options: clientTypes.length > 0
+        ? clientTypes.map(t => ({ value: t.key, label: t.label }))
+        : Object.entries(FALLBACK_TYPE_LABELS).map(([value, label]) => ({ value, label })),
+    },
     ...STATIC_FILTER_FIELDS,
     ...(allTags.length > 0 ? [{
       key: "tags",
@@ -205,7 +208,7 @@ const AdminClients = () => {
       type: "multi-select" as const,
       options: allTags.map(t => ({ value: t.id, label: t.name })),
     }] : []),
-  ], [allTags]);
+  ], [allTags, clientTypes]);
 
   useEffect(() => { if (!orgLoading && orgId) fetchClients(); }, [orgId, orgLoading]);
 
@@ -337,7 +340,7 @@ const AdminClients = () => {
   // Grouping logic
   const getGroupValue = (c: Client, key: string): string => {
     switch (key) {
-      case "client_type": return TYPE_LABELS[c.client_type] || c.client_type;
+      case "client_type": return typeLabels[c.client_type] || c.client_type;
       case "email_status": {
         const status = (c as any).email_status || "active";
         return status === "active" ? "Active Email" : status === "bounced" ? "Bounced" : status === "complained" ? "Complained" : status;
@@ -418,7 +421,7 @@ const AdminClients = () => {
   const csvData = selectedContacts.map(c => ({
     "First Name": c.first_name, "Last Name": c.last_name || '',
     "Email": c.email || "", "Phone": c.phone || "",
-    "Type": TYPE_LABELS[c.client_type] || c.client_type,
+    "Type": typeLabels[c.client_type] || c.client_type,
     "Company": c.company_name || "", "Location": c.location || "",
     "Source": c.source || "", "Portal Access": c.has_portal_access ? "Yes" : "No",
     "Notes": c.notes || "",
@@ -457,7 +460,7 @@ const AdminClients = () => {
     const initials = `${c.first_name.charAt(0)}${(c.last_name || '').charAt(0)}`.toUpperCase();
     const typeConfig = clientTypes.find(t => t.key === c.client_type);
     const typeColor = typeConfig?.color || "#6b7280";
-    const typeLabel = typeConfig?.label || TYPE_LABELS[c.client_type] || c.client_type;
+    const typeLabel = typeConfig?.label || typeLabels[c.client_type] || c.client_type;
     return (
       <tr key={c.id} className={`border-b border-border last:border-0 hover:bg-muted/50 transition-colors ${!c.is_read ? "bg-accent/5" : ""} ${isSelected ? "bg-primary/5" : ""}`}>
         <td className="px-3 py-3">
@@ -788,7 +791,7 @@ const AdminClients = () => {
           <span className="text-xs text-muted-foreground font-sans">Active filters:</span>
           {filters.client_type && (
             <span className="px-2 py-0.5 text-[10px] font-sans font-semibold tracking-widest uppercase bg-accent/10 text-accent border border-accent/20 rounded-full">
-              Type: {TYPE_LABELS[filters.client_type] || filters.client_type}
+              Type: {typeLabels[filters.client_type] || filters.client_type}
             </span>
           )}
           {filters.name && <span className="px-2 py-0.5 text-[10px] font-sans font-semibold bg-accent/10 text-accent border border-accent/20 rounded-full">Name: {filters.name}</span>}
