@@ -107,6 +107,7 @@ const TODO_PRIORITIES = [
 const AdminFlowDetail = () => {
   const { flowId } = useParams();
   const navigate = useNavigate();
+  const { orgId } = useOrgId();
   const [flow, setFlow] = useState<Flow | null>(null);
   const [steps, setSteps] = useState<FlowStep[]>([]);
   const [tags, setTags] = useState<TagRow[]>([]);
