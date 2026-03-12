@@ -186,7 +186,7 @@ const AdminTripDetail = () => {
         .from("trip_clients")
         .select("client_id, clients:client_id(id, first_name, last_name, email, phone)")
         .eq("trip_id", tripId);
-      const contacts = (tc || []).map((r: any) => r.clients).filter(Boolean) as ClientInfo[];
+      const contacts = (tc || []).map((r: any) => r.clients).filter(Boolean).filter((c: ClientInfo) => c.id !== t?.client_id) as ClientInfo[];
       setAssociatedContacts(contacts);
     }
     setTripUpdates((u as TripUpdate[]) || []);
