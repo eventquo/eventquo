@@ -698,8 +698,6 @@ const AdminClients = () => {
           columnWidths={columnWidths}
           onColumnWidthsChange={setColumnWidths}
           section="contacts"
-          activeViewId={activeViewId}
-          onActiveViewIdChange={setActiveViewId}
           sectionDefs={CONTACT_SECTIONS}
           visibleSections={visibleSections}
           onVisibleSectionsChange={setVisibleSections}
