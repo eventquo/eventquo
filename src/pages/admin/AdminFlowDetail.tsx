@@ -888,6 +888,22 @@ const AdminFlowDetail = () => {
                                     compact
                                   />
                                 )}
+                              {step.action_type === "auto_email" && (
+                                <div className="flex items-start gap-2 px-3 py-2 rounded-lg bg-amber-500/10 border border-amber-200">
+                                  <Zap className="w-3.5 h-3.5 text-amber-600 shrink-0 mt-0.5" />
+                                  <p className="text-xs text-amber-700">
+                                    This email will be <strong>automatically sent</strong> through your connected inbox when the scheduled date is reached. No manual action required.
+                                  </p>
+                                </div>
+                              )}
+                              {step.action_type === "email" && (
+                                <div className="flex items-start gap-2 px-3 py-2 rounded-lg bg-blue-500/10 border border-blue-200">
+                                  <Mail className="w-3.5 h-3.5 text-blue-600 shrink-0 mt-0.5" />
+                                  <p className="text-xs text-blue-700">
+                                    A task will be created for you to manually send this email when the scheduled date is reached.
+                                  </p>
+                                </div>
+                              )}
                               </div>
                             )}
 
