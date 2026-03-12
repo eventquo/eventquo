@@ -689,7 +689,28 @@ const AdminClients = () => {
       </AdminPageHeader>
       {sectionTab === "analytics" && <ContactsAnalytics />}
       {sectionTab === "activity" && <ContactsActivity />}
-      {sectionTab === "settings" && <SectionSettingsPlaceholder section="Contacts" />}
+      {sectionTab === "settings" && (
+        <CrmSectionSettings
+          columns={ALL_COLUMNS}
+          visibleColumns={visibleColumns}
+          onVisibleColumnsChange={setVisibleColumns}
+          groupByOptions={GROUP_BY_OPTIONS}
+          groupBy={groupBy}
+          onGroupByChange={setGroupBy}
+          sort={sort}
+          onSortChange={setSort}
+          columnWidths={columnWidths}
+          onColumnWidthsChange={setColumnWidths}
+          section="contacts"
+          activeViewId={activeViewId}
+          onActiveViewIdChange={setActiveViewId}
+          sectionDefs={CONTACT_SECTIONS}
+          visibleSections={visibleSections}
+          onVisibleSectionsChange={setVisibleSections}
+          sectionOrder={allSectionKeys}
+          onSectionOrderChange={setSectionOrder}
+        />
+      )}
       {sectionTab === "main" && <>
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
