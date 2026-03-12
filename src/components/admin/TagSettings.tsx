@@ -208,7 +208,7 @@ const TagSettings = () => {
               )}
             </div>
             <div>
-              <label className="text-xs text-muted-foreground mb-1 block">Color</label>
+             <label className="text-xs text-muted-foreground mb-1 block">Color</label>
               <div className="flex items-center gap-2 flex-wrap">
                 {PRESET_COLORS.map((c) => (
                   <button
@@ -219,7 +219,30 @@ const TagSettings = () => {
                     style={{ backgroundColor: c }}
                   />
                 ))}
+                <label
+                  className={`relative w-7 h-7 rounded-full border-2 transition-all cursor-pointer overflow-hidden ${!PRESET_COLORS.includes(form.color) ? "border-foreground scale-110" : "border-transparent"}`}
+                  style={{ backgroundColor: form.color }}
+                  title="Custom color"
+                >
+                  <input
+                    type="color"
+                    value={form.color}
+                    onChange={(e) => setForm({ ...form, color: e.target.value })}
+                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                  />
+                </label>
               </div>
+              {!PRESET_COLORS.includes(form.color) && (
+                <div className="mt-2">
+                  <Input
+                    value={form.color}
+                    onChange={(e) => setForm({ ...form, color: e.target.value })}
+                    placeholder="#000000"
+                    className="h-7 text-xs w-28 font-mono"
+                    maxLength={7}
+                  />
+                </div>
+              )}
             </div>
             <Button type="submit" disabled={saving} className="w-full">
               {saving ? "Saving…" : editing ? "Save Changes" : "Create Tag"}
