@@ -27,6 +27,8 @@ Deno.serve(async (req) => {
   const results = { enrolled: 0, stepsRun: 0, errors: [] as string[] };
 
   try {
+    console.log("[process-flows] Starting. backfill:", backfillFlowId, "org:", filterOrgId);
+    
     // ── PART 1: ENROLLMENT ENGINE ──
     let flowQuery = (supabase.from("flows") as any)
       .select("*, flow_steps(*)")
@@ -44,6 +46,11 @@ Deno.serve(async (req) => {
 
     const { data: flows, error: flowsErr } = await flowQuery;
     if (flowsErr) throw flowsErr;
+
+    console.log("[process-flows] Found", (flows || []).length, "live flows");
+    for (const flow of flows || []) {
+      console.log("[process-flows] Processing flow:", flow.id, flow.name, "trigger:", flow.trigger_event, "conditions:", JSON.stringify(flow.conditions));
+    }
 
     for (const flow of flows || []) {
       try {
