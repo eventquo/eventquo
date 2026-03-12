@@ -137,6 +137,7 @@ const AdminFlowDetail = () => {
   const [pendingStatus, setPendingStatus] = useState<string | null>(null);
   const [backfillLoading, setBackfillLoading] = useState(false);
   const [eligibleCount, setEligibleCount] = useState<number>(0);
+  const { hasConnectedInbox } = useConnectedInbox();
 
   const fetchData = async () => {
     if (!flowId) return;
