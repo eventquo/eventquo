@@ -256,6 +256,40 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
     return () => window.removeEventListener("keydown", handler);
   }, [deleteSelected, drawingMode, drawingPoints]);
 
+  // Load venue rooms for the trip's location vendors
+  useEffect(() => {
+    if (!plan.trip_id) return;
+    const loadRooms = async () => {
+      const { data: tvs } = await (supabase
+        .from("trip_vendors" as any)
+        .select("vendor_id, vendors:vendor_id(vendor_type)")
+        .eq("trip_id", plan.trip_id) as any);
+      const locationVendorIds = ((tvs as any[]) || [])
+        .filter((tv: any) => tv.vendors?.vendor_type === "location")
+        .map((tv: any) => tv.vendor_id);
+      if (locationVendorIds.length === 0) return;
+      const { data: rooms } = await (supabase
+        .from("vendor_rooms" as any)
+        .select("id, name, width_ft, height_ft, canvas_data")
+        .in("vendor_id", locationVendorIds)
+        .order("sort_order") as any);
+      setVenueRooms((rooms as VenueRoom[]) || []);
+    };
+    loadRooms();
+  }, [plan.trip_id]);
+
+  const applyRoomTemplate = (room: VenueRoom) => {
+    setCanvasWidth(room.width_ft * 12);
+    setCanvasHeight(room.height_ft * 12);
+    if (room.canvas_data?.tables?.length > 0) {
+      setTables(room.canvas_data.tables);
+    } else {
+      setTables([]);
+    }
+    setPlanName(room.name);
+    toast.success(`Applied room template: ${room.name}`);
+  };
+
   const handleSave = async () => {
     setSaving(true);
     await onSave({
