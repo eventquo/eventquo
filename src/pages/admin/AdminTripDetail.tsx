@@ -869,8 +869,8 @@ const AdminTripDetail = () => {
       </div>
       )}
 
-      {/* Event Budget */}
-      {isVisible("event_budget") && (
+      {/* Event Budget - only show when booked or complete */}
+      {(trip.status === "booked" || trip.status === "complete") && isVisible("event_budget") && (
         <div className="rounded-xl border bg-card p-5">
           {(() => {
             const budget = trip.budget || 0;
