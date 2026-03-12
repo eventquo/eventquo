@@ -201,7 +201,7 @@ const AdminClients = () => {
         ? clientTypes.map(t => ({ value: t.key, label: t.label }))
         : Object.entries(FALLBACK_TYPE_LABELS).map(([value, label]) => ({ value, label })),
     },
-    ...(STATIC_FILTER_FIELDS_BASE as FilterFieldConfig[]),
+    ...STATIC_FILTER_FIELDS,
     ...(allTags.length > 0 ? [{
       key: "tags",
       label: "Tags",
