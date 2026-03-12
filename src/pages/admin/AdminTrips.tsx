@@ -168,10 +168,6 @@ const AdminTrips = () => {
 
   useEffect(() => { if (!orgLoading && orgId) fetchAll(); }, [orgId, orgLoading]);
 
-  // Auto-apply default saved view on first load
-  useEffect(() => {
-    applyDefaultView("events", setVisibleColumns, setGroupBy, setSort, setColumnWidths, setActiveViewId);
-  }, []);
 
   const deleteEvent = async (id: string, e: React.MouseEvent) => {
     e.preventDefault();
