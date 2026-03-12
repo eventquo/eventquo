@@ -318,6 +318,8 @@ const AdminClientDetail = () => {
       notes: editForm.notes.trim() || null,
       client_type: editForm.client_type as any,
       source: editForm.source.trim() || null,
+      location: editForm.location.trim() || null,
+      company_name: editForm.company_name.trim() || null,
     } as any).eq("id", clientId) as any);
     setSaving(false);
     if (error) {
