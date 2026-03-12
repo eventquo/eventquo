@@ -856,6 +856,28 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
               onChange={(e) => setCanvasHeight(Math.max(120, (parseInt(e.target.value) || 67) * 12))}
             />
           </div>
+          {venueRooms.length > 0 && (
+            <>
+              <Separator orientation="vertical" className="h-6" />
+              <div className="flex items-center gap-2">
+                <label className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Room Template</label>
+                {venueRooms.map((room) => (
+                  <Button
+                    key={room.id}
+                    size="sm"
+                    variant="outline"
+                    className="h-8 text-xs"
+                    onClick={() => {
+                      if (tables.length > 0 && !window.confirm("This will replace the current layout. Continue?")) return;
+                      applyRoomTemplate(room);
+                    }}
+                  >
+                    {room.name} ({room.width_ft}×{room.height_ft} ft)
+                  </Button>
+                ))}
+              </div>
+            </>
+          )}
           <Separator orientation="vertical" className="h-6" />
           <div className="flex items-center gap-2">
             <label className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Background</label>
