@@ -186,15 +186,29 @@ const AdminClients = () => {
     setLoading(false);
   };
 
+  const typeLabels: Record<string, string> = useMemo(() => {
+    const map: Record<string, string> = { ...FALLBACK_TYPE_LABELS };
+    for (const t of clientTypes) map[t.key] = t.label;
+    return map;
+  }, [clientTypes]);
+
   const filterFields: FilterFieldConfig[] = useMemo(() => [
-    ...STATIC_FILTER_FIELDS,
+    {
+      key: "client_type",
+      label: "Type",
+      type: "select" as const,
+      options: clientTypes.length > 0
+        ? clientTypes.map(t => ({ value: t.key, label: t.label }))
+        : Object.entries(FALLBACK_TYPE_LABELS).map(([value, label]) => ({ value, label })),
+    },
+    ...(STATIC_FILTER_FIELDS_BASE as FilterFieldConfig[]),
     ...(allTags.length > 0 ? [{
       key: "tags",
       label: "Tags",
       type: "multi-select" as const,
       options: allTags.map(t => ({ value: t.id, label: t.name })),
     }] : []),
-  ], [allTags]);
+  ], [allTags, clientTypes]);
 
   useEffect(() => { if (!orgLoading && orgId) fetchClients(); }, [orgId, orgLoading]);
 
