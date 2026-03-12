@@ -50,7 +50,7 @@ const STATUS_OPTIONS = [
 ];
 
 const SuperAdminSubscriptions = () => {
-  const [orgs, setOrgs] = useState<(Org & { owner?: Profile })[]>([]);
+  const [orgs, setOrgs] = useState<(Org & { owner?: Profile; lastSignIn?: string | null })[]>([]);
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState("all");
