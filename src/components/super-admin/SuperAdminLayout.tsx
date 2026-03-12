@@ -2,7 +2,7 @@ import FullPageLoader from "@/components/FullPageLoader";
 import { Link, Outlet, useLocation, Navigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import {
-  Users, BarChart3, CreditCard, LogOut, Menu, Zap, TrendingUp, Headphones, Megaphone, FlaskConical, ShieldCheck, Bug, FileText,
+  Users, BarChart3, CreditCard, LogOut, Menu, Zap, TrendingUp, Headphones, Megaphone, FlaskConical, ShieldCheck, Bug, FileText, GraduationCap,
 } from "lucide-react";
 import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
