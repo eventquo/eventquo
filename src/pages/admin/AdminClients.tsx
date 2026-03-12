@@ -164,7 +164,7 @@ const AdminClients = () => {
     const [{ data }, { data: tags }, { data: ct }, { data: comms }, { data: types }] = await Promise.all([
       supabase
         .from("clients")
-        .select("id, first_name, last_name, email, phone, created_at, client_type, is_read, has_portal_access, notes, company_name, website, location, source")
+        .select("id, first_name, last_name, email, phone, created_at, client_type, is_read, has_portal_access, notes, company_name, website, location, source, email_status")
         .eq("org_id", orgId)
         .order("created_at", { ascending: false }),
       supabase.from("tags" as any).select("id, name, color").order("name") as any,
