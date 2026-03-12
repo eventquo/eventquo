@@ -633,6 +633,8 @@ export type Database = {
           company_name: string | null
           created_at: string
           email: string | null
+          email_bounced_at: string | null
+          email_status: string
           first_name: string
           has_portal_access: boolean
           id: string
@@ -656,6 +658,8 @@ export type Database = {
           company_name?: string | null
           created_at?: string
           email?: string | null
+          email_bounced_at?: string | null
+          email_status?: string
           first_name: string
           has_portal_access?: boolean
           id?: string
@@ -679,6 +683,8 @@ export type Database = {
           company_name?: string | null
           created_at?: string
           email?: string | null
+          email_bounced_at?: string | null
+          email_status?: string
           first_name?: string
           has_portal_access?: boolean
           id?: string
@@ -902,6 +908,9 @@ export type Database = {
           account_id: string | null
           bcc: string | null
           body: string | null
+          bounce_reason: string | null
+          bounce_type: string | null
+          bounced_at: string | null
           cc: string | null
           clicks_count: number
           client_id: string | null
@@ -927,6 +936,9 @@ export type Database = {
           account_id?: string | null
           bcc?: string | null
           body?: string | null
+          bounce_reason?: string | null
+          bounce_type?: string | null
+          bounced_at?: string | null
           cc?: string | null
           clicks_count?: number
           client_id?: string | null
@@ -952,6 +964,9 @@ export type Database = {
           account_id?: string | null
           bcc?: string | null
           body?: string | null
+          bounce_reason?: string | null
+          bounce_type?: string | null
+          bounced_at?: string | null
           cc?: string | null
           clicks_count?: number
           client_id?: string | null

@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useOrgId } from "@/hooks/useOrgId";
 import { formatPhone } from "@/lib/utils";
-import { Plus, Search, Trash2, Upload, Filter, Check, ArrowUp, ArrowDown, Users, UserCheck, Sparkles, Shield } from "lucide-react";
+import { Plus, Search, Trash2, Upload, Filter, Check, ArrowUp, ArrowDown, Users, UserCheck, Sparkles, Shield, AlertTriangle } from "lucide-react";
 import SectionTabBar, { type SectionTab } from "@/components/admin/SectionTabBar";
 import ContactsAnalytics from "@/components/admin/analytics/ContactsAnalytics";
 import ContactsActivity from "@/components/admin/activity/ContactsActivity";
@@ -37,6 +37,7 @@ interface Client {
   website: string | null;
   location: string | null;
   source: string | null;
+  email_status: string;
 }
 
 const TYPE_LABELS: Record<string, string> = {
@@ -60,6 +61,7 @@ const ALL_COLUMNS: ColumnDef[] = [
 
 const GROUP_BY_OPTIONS: GroupByOption[] = [
   { key: "client_type", label: "Type" },
+  { key: "email_status", label: "Email Status" },
   { key: "tags", label: "Tags" },
   { key: "location", label: "Location" },
   { key: "source", label: "Source" },
@@ -95,6 +97,16 @@ const STATIC_FILTER_FIELDS: FilterFieldConfig[] = [
   },
   { key: "created_at", label: "Created Date", type: "date-range" },
   { key: "days_since_emailed", label: "Days Since Emailed", type: "text", placeholder: "Show contacts not emailed in X days…" },
+  {
+    key: "email_status",
+    label: "Email Status",
+    type: "select",
+    options: [
+      { value: "active", label: "Active" },
+      { value: "bounced", label: "Bounced" },
+      { value: "complained", label: "Complained" },
+    ],
+  },
 ];
 
 const AdminClients = () => {
@@ -152,7 +164,7 @@ const AdminClients = () => {
     const [{ data }, { data: tags }, { data: ct }, { data: comms }, { data: types }] = await Promise.all([
       supabase
         .from("clients")
-        .select("id, first_name, last_name, email, phone, created_at, client_type, is_read, has_portal_access, notes, company_name, website, location, source")
+        .select("id, first_name, last_name, email, phone, created_at, client_type, is_read, has_portal_access, notes, company_name, website, location, source, email_status")
         .eq("org_id", orgId)
         .order("created_at", { ascending: false }),
       supabase.from("tags" as any).select("id, name, color").order("name") as any,
@@ -260,6 +272,7 @@ const AdminClients = () => {
           if (daysSince < daysFilter) return false;
         }
       }
+      if (filters.email_status && (c as any).email_status !== filters.email_status) return false;
       return true;
     });
 
@@ -317,6 +330,10 @@ const AdminClients = () => {
   const getGroupValue = (c: Client, key: string): string => {
     switch (key) {
       case "client_type": return TYPE_LABELS[c.client_type] || c.client_type;
+      case "email_status": {
+        const status = (c as any).email_status || "active";
+        return status === "active" ? "Active Email" : status === "bounced" ? "Bounced" : status === "complained" ? "Complained" : status;
+      }
       case "location": return c.location || "No Location";
       case "source": return c.source || "No Source";
       case "has_portal_access": return c.has_portal_access ? "Portal Access" : "No Portal Access";
@@ -449,6 +466,16 @@ const AdminClients = () => {
             <Link to={`/admin/clients/${c.id}`} className="font-sans font-medium text-foreground hover:text-accent transition-colors flex items-center gap-2">
               {!c.is_read && <span className="w-2 h-2 rounded-full bg-accent shrink-0" />}
               {c.first_name} {c.last_name || ''}
+              {c.email_status === "bounced" && (
+                <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider rounded-full bg-destructive/15 text-destructive border border-destructive/20" title="Email bounced">
+                  <AlertTriangle className="w-2.5 h-2.5" /> Bounced
+                </span>
+              )}
+              {c.email_status === "complained" && (
+                <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider rounded-full bg-orange-100 text-orange-700 border border-orange-200" title="Spam complaint">
+                  <AlertTriangle className="w-2.5 h-2.5" /> Spam
+                </span>
+              )}
             </Link>
           </td>
         )}
