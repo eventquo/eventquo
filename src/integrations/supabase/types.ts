@@ -326,13 +326,17 @@ export type Database = {
           completed_at: string | null
           created_at: string
           created_by: string
+          etransfer_date: string | null
           form_id: string | null
           id: string
           invoice_items: Json | null
           org_id: string | null
+          payment_method: string | null
           payment_term_id: string | null
+          signers: Json | null
           started_at: string | null
           status: string
+          tax_rate: number | null
           token: string
           trip_id: string
           updated_at: string
@@ -346,13 +350,17 @@ export type Database = {
           completed_at?: string | null
           created_at?: string
           created_by: string
+          etransfer_date?: string | null
           form_id?: string | null
           id?: string
           invoice_items?: Json | null
           org_id?: string | null
+          payment_method?: string | null
           payment_term_id?: string | null
+          signers?: Json | null
           started_at?: string | null
           status?: string
+          tax_rate?: number | null
           token?: string
           trip_id: string
           updated_at?: string
@@ -366,13 +374,17 @@ export type Database = {
           completed_at?: string | null
           created_at?: string
           created_by?: string
+          etransfer_date?: string | null
           form_id?: string | null
           id?: string
           invoice_items?: Json | null
           org_id?: string | null
+          payment_method?: string | null
           payment_term_id?: string | null
+          signers?: Json | null
           started_at?: string | null
           status?: string
+          tax_rate?: number | null
           token?: string
           trip_id?: string
           updated_at?: string
