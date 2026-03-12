@@ -18,6 +18,7 @@ interface PaymentTerm {
 }
 
 const PaymentTermsSettings = () => {
+  const { orgId, loading: orgLoading } = useOrgId();
   const [terms, setTerms] = useState<PaymentTerm[]>([]);
   const [loading, setLoading] = useState(true);
   const [showAdd, setShowAdd] = useState(false);
@@ -25,12 +26,13 @@ const PaymentTermsSettings = () => {
   const [saving, setSaving] = useState(false);
 
   const fetchTerms = async () => {
-    const { data } = await (supabase.from("payment_terms" as any).select("*").order("sort_order") as any);
+    if (!orgId) return;
+    const { data } = await (supabase.from("payment_terms" as any).select("*").eq("org_id", orgId).order("sort_order") as any);
     setTerms((data as PaymentTerm[]) || []);
     setLoading(false);
   };
 
-  useEffect(() => { fetchTerms(); }, []);
+  useEffect(() => { if (orgId) fetchTerms(); }, [orgId]);
 
   const handleAdd = async (e: React.FormEvent) => {
     e.preventDefault();
