@@ -226,9 +226,13 @@ Deno.serve(async (req) => {
         const bouncedMessageId = eventData.object?.message_id || eventData.object?.id || eventData.message_id || eventData.message?.id;
         if (!bouncedMessageId) break;
 
+        const bounceInfo = eventData.object || eventData;
+        const bounceReason = bounceInfo.bounce?.message || bounceInfo.reason || eventType;
+        const bouncedAt = bounceInfo.date || bounceInfo.created_at || new Date().toISOString();
+
         const { data: emails } = await supabaseAdmin
           .from("emails")
-          .select("id, body")
+          .select("id, client_id")
           .eq("external_message_id", bouncedMessageId)
           .limit(1);
 
@@ -236,9 +240,22 @@ Deno.serve(async (req) => {
           await supabaseAdmin
             .from("emails")
             .update({
-              body: `${emails[0].body || ""}\n\n[Bounce detected ${new Date().toISOString()}]`,
+              bounce_type: "hard",
+              bounce_reason: bounceReason,
+              bounced_at: bouncedAt,
             })
             .eq("id", emails[0].id);
+
+          console.log(`Marked email ${emails[0].id} as bounced`);
+
+          // Flag the linked contact
+          if (emails[0].client_id) {
+            await supabaseAdmin.from("clients").update({
+              email_status: "bounced",
+              email_bounced_at: bouncedAt,
+            }).eq("id", emails[0].client_id);
+            console.log(`Flagged client ${emails[0].client_id} as bounced`);
+          }
         }
         break;
       }
