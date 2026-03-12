@@ -30,6 +30,7 @@ export const EMAIL_TOKENS = [
 ];
 
 const EmailTemplatesSettings = () => {
+  const { orgId, loading: orgLoading } = useOrgId();
   const [templates, setTemplates] = useState<Template[]>([]);
   const [loading, setLoading] = useState(true);
   const [showEditor, setShowEditor] = useState(false);
@@ -38,12 +39,13 @@ const EmailTemplatesSettings = () => {
   const [saving, setSaving] = useState(false);
 
   const fetchTemplates = async () => {
-    const { data } = await (supabase.from("message_templates" as any).select("*").order("name") as any);
+    if (!orgId) return;
+    const { data } = await (supabase.from("message_templates" as any).select("*").eq("org_id", orgId).order("name") as any);
     setTemplates((data as Template[]) || []);
     setLoading(false);
   };
 
-  useEffect(() => { fetchTemplates(); }, []);
+  useEffect(() => { if (orgId) fetchTemplates(); }, [orgId]);
 
   const openCreate = (initialBody?: string) => {
     setForm({ name: "", subject: "", body: initialBody || "" });
