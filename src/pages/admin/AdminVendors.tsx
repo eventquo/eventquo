@@ -27,7 +27,8 @@ import CsvImportDialog from "@/components/admin/CsvImportDialog";
 import { Badge } from "@/components/ui/badge";
 import FilterSidebar, { FilterFieldConfig, FilterValues } from "@/components/admin/FilterSidebar";
 import BulkActionBar from "@/components/admin/BulkActionBar";
-import TableViewSettings, { ColumnDef, GroupByOption, SortConfig, ColumnWidths, applyDefaultView } from "@/components/admin/TableViewSettings";
+import TableViewSettings, { ColumnDef, GroupByOption, SortConfig, ColumnWidths } from "@/components/admin/TableViewSettings";
+import { useCrmViewSettings } from "@/hooks/useCrmViewSettings";
 import { icons } from "lucide-react";
 
 interface Vendor {
@@ -103,12 +104,8 @@ const AdminVendors = () => {
   const [vendorCategories, setVendorCategories] = useState<VendorCategory[]>([]);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 
-  // View settings
-  const [visibleColumns, setVisibleColumns] = useState<string[]>(DEFAULT_VISIBLE);
-  const [groupBy, setGroupBy] = useState<string | null>(null);
-  const [sort, setSort] = useState<SortConfig | null>(null);
-  const [columnWidths, setColumnWidths] = useState<ColumnWidths>({});
-  const [activeViewId, setActiveViewId] = useState<string | null>(null);
+  // View settings (auto-persisted to localStorage)
+  const { visibleColumns, groupBy, sort, columnWidths, setVisibleColumns, setGroupBy, setSort, setColumnWidths } = useCrmViewSettings("vendors", DEFAULT_VISIBLE);
 
   const VENDOR_SECTIONS: SectionDef[] = [
     { key: "stat_cards", label: "Stat Cards", description: "Overview metrics at the top of the page" },
@@ -163,9 +160,6 @@ const AdminVendors = () => {
 
   useEffect(() => { if (!orgLoading && orgId) fetchVendors(); }, [orgId, orgLoading]);
 
-  useEffect(() => {
-    applyDefaultView("vendors", setVisibleColumns, setGroupBy, setSort, setColumnWidths, setActiveViewId);
-  }, []);
 
   const resetForm = () => setForm({ name: "", category: "", phone: "", email: "", website: "", notes: "", address: "", latitude: "", longitude: "", hours: "", google_rating: "", vendor_type: "service" });
 
@@ -604,8 +598,6 @@ const AdminVendors = () => {
           columnWidths={columnWidths}
           onColumnWidthsChange={setColumnWidths}
           section="vendors"
-          activeViewId={activeViewId}
-          onActiveViewIdChange={setActiveViewId}
           sectionDefs={VENDOR_SECTIONS}
           visibleSections={visibleSections}
           onVisibleSectionsChange={setVisibleSections}
@@ -673,8 +665,6 @@ const AdminVendors = () => {
           columnWidths={columnWidths}
           onColumnWidthsChange={setColumnWidths}
           section="vendors"
-          activeViewId={activeViewId}
-          onActiveViewIdChange={setActiveViewId}
         />
       </div>
       )}

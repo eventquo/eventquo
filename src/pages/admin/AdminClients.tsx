@@ -20,7 +20,8 @@ import AddClientDialog from "@/components/admin/AddClientDialog";
 import CsvImportDialog from "@/components/admin/CsvImportDialog";
 import FilterSidebar, { FilterFieldConfig, FilterValues } from "@/components/admin/FilterSidebar";
 import BulkActionBar from "@/components/admin/BulkActionBar";
-import TableViewSettings, { ColumnDef, GroupByOption, SortConfig, ColumnWidths, applyDefaultView } from "@/components/admin/TableViewSettings";
+import TableViewSettings, { ColumnDef, GroupByOption, SortConfig, ColumnWidths } from "@/components/admin/TableViewSettings";
+import { useCrmViewSettings } from "@/hooks/useCrmViewSettings";
 import { cn } from "@/lib/utils";
 
 interface Client {
@@ -117,12 +118,8 @@ const AdminClients = () => {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [clientTypes, setClientTypes] = useState<{ key: string; label: string; color: string }[]>([]);
 
-  // View settings
-  const [visibleColumns, setVisibleColumns] = useState<string[]>(DEFAULT_VISIBLE);
-  const [groupBy, setGroupBy] = useState<string | null>(null);
-  const [sort, setSort] = useState<SortConfig | null>(null);
-  const [columnWidths, setColumnWidths] = useState<ColumnWidths>({});
-  const [activeViewId, setActiveViewId] = useState<string | null>(null);
+  // View settings (auto-persisted to localStorage)
+  const { visibleColumns, groupBy, sort, columnWidths, setVisibleColumns, setGroupBy, setSort, setColumnWidths } = useCrmViewSettings("contacts", DEFAULT_VISIBLE);
 
   const CONTACT_SECTIONS: SectionDef[] = [
     { key: "stat_cards", label: "Stat Cards", description: "Overview metrics at the top of the page" },
@@ -212,10 +209,6 @@ const AdminClients = () => {
 
   useEffect(() => { if (!orgLoading && orgId) fetchClients(); }, [orgId, orgLoading]);
 
-  // Auto-apply default saved view on first load
-  useEffect(() => {
-    applyDefaultView("contacts", setVisibleColumns, setGroupBy, setSort, setColumnWidths, setActiveViewId);
-  }, []);
 
   const deleteClient = async (id: string) => {
     if (!window.confirm("Delete this contact and all associated data?")) return;
@@ -705,8 +698,6 @@ const AdminClients = () => {
           columnWidths={columnWidths}
           onColumnWidthsChange={setColumnWidths}
           section="contacts"
-          activeViewId={activeViewId}
-          onActiveViewIdChange={setActiveViewId}
           sectionDefs={CONTACT_SECTIONS}
           visibleSections={visibleSections}
           onVisibleSectionsChange={setVisibleSections}
@@ -780,8 +771,6 @@ const AdminClients = () => {
           columnWidths={columnWidths}
           onColumnWidthsChange={setColumnWidths}
           section="contacts"
-          activeViewId={activeViewId}
-          onActiveViewIdChange={setActiveViewId}
         />
       </div>
       )}

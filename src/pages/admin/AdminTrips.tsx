@@ -19,7 +19,8 @@ import FilterSidebar, { FilterFieldConfig, FilterValues } from "@/components/adm
 import { EventStatusBadge, EVENT_STATUSES } from "@/components/admin/EventStatusBadge";
 import EventCalendar from "@/components/admin/EventCalendar";
 import BlockDateDialog from "@/components/admin/BlockDateDialog";
-import TableViewSettings, { ColumnDef, GroupByOption, SortConfig, ColumnWidths, applyDefaultView } from "@/components/admin/TableViewSettings";
+import TableViewSettings, { ColumnDef, GroupByOption, SortConfig, ColumnWidths } from "@/components/admin/TableViewSettings";
+import { useCrmViewSettings } from "@/hooks/useCrmViewSettings";
 import { cn } from "@/lib/utils";
 
 interface TripClient {
@@ -113,12 +114,8 @@ const AdminTrips = () => {
     try { return localStorage.getItem("eq-events-calendar") !== "false"; } catch { return true; }
   });
 
-  // View settings
-  const [visibleColumns, setVisibleColumns] = useState<string[]>(DEFAULT_VISIBLE);
-  const [groupBy, setGroupBy] = useState<string | null>(null);
-  const [sort, setSort] = useState<SortConfig | null>(null);
-  const [columnWidths, setColumnWidths] = useState<ColumnWidths>({});
-  const [activeViewId, setActiveViewId] = useState<string | null>(null);
+  // View settings (auto-persisted to localStorage)
+  const { visibleColumns, groupBy, sort, columnWidths, setVisibleColumns, setGroupBy, setSort, setColumnWidths } = useCrmViewSettings("events", DEFAULT_VISIBLE);
 
   const EVENT_SECTIONS: SectionDef[] = [
     { key: "search_bar", label: "Search & Filters", description: "Quick search and type filter" },
@@ -171,10 +168,6 @@ const AdminTrips = () => {
 
   useEffect(() => { if (!orgLoading && orgId) fetchAll(); }, [orgId, orgLoading]);
 
-  // Auto-apply default saved view on first load
-  useEffect(() => {
-    applyDefaultView("events", setVisibleColumns, setGroupBy, setSort, setColumnWidths, setActiveViewId);
-  }, []);
 
   const deleteEvent = async (id: string, e: React.MouseEvent) => {
     e.preventDefault();
@@ -594,8 +587,6 @@ const AdminTrips = () => {
           onVisibleSectionsChange={setVisibleSections}
           sectionOrder={allSectionKeys}
           onSectionOrderChange={setSectionOrder}
-          activeViewId={activeViewId}
-          onActiveViewIdChange={setActiveViewId}
         />
       )}
       {sectionTab === "main" && <>
@@ -637,8 +628,6 @@ const AdminTrips = () => {
           columnWidths={columnWidths}
           onColumnWidthsChange={setColumnWidths}
           section="events"
-          activeViewId={activeViewId}
-          onActiveViewIdChange={setActiveViewId}
         />
       </div>
       )}
