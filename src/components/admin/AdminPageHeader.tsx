@@ -37,11 +37,11 @@ const AdminPageHeader = ({ title, subtitle, children, backTo, backLabel, tabs }:
         {subtitle && <p className="text-[11px] text-muted-foreground truncate leading-tight">{subtitle}</p>}
       </div>
       {tabs && (
-        <div className="hidden lg:flex items-center justify-center flex-1 px-4">
+        <div className="hidden lg:flex items-center ml-4 shrink-0">
           {tabs}
         </div>
       )}
-      {!tabs && <div className="flex-1" />}
+      <div className="flex-1" />
       {children && <div className="flex items-center gap-2 shrink-0 ml-auto">{children}</div>}
     </div>
   );
