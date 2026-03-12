@@ -275,12 +275,14 @@ const AdminDashboard = () => {
 
   // Convert colSpan to Tailwind grid classes
   const colSpanClass = (span: number) => {
+    // Mobile: 1-3 cols → full width (col-span-2), 4 cols → 1 col (col-span-1)
+    // Desktop: use actual span on 4-col grid
     switch (span) {
-      case 1: return "col-span-1";
-      case 2: return "col-span-2";
-      case 3: return "col-span-3";
-      case 4: return "col-span-4";
-      default: return "col-span-4";
+      case 1: return "col-span-2 lg:col-span-1";
+      case 2: return "col-span-2 lg:col-span-2";
+      case 3: return "col-span-2 lg:col-span-3";
+      case 4: return "col-span-2 lg:col-span-4";
+      default: return "col-span-2 lg:col-span-4";
     }
   };
 
