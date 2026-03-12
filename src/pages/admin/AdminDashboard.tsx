@@ -297,7 +297,7 @@ const AdminDashboard = () => {
       <SystemMemoBanner />
       <OnboardingChecklist />
 
-      <div className="grid grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {layout.filter(c => c.visible).map((card) => {
           const content = renderCard(card.key, card.colSpan, card.widget);
           if (!content) return null;
