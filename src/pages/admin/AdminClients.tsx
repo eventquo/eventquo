@@ -887,4 +887,8 @@ const AdminClients = () => {
         onFiltersChange={setFilters}
       />
       </>}
+    </div>
+  );
+};
+
 export default AdminClients;
