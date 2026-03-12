@@ -733,6 +733,8 @@ const AdminVendors = () => {
           </table>
         </div>
       )}
+      </>
+      )}
 
       <BulkActionBar
         selectedCount={selectedIds.size}
