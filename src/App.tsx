@@ -57,6 +57,7 @@ import SuperAdminBetaTesters from "./pages/super-admin/SuperAdminBetaTesters";
 import SuperAdminBugReports from "./pages/super-admin/SuperAdminBugReports";
 import SuperAdminTeam from "./pages/super-admin/SuperAdminTeam";
 import SuperAdminFormAttempts from "./pages/super-admin/SuperAdminFormAttempts";
+import SuperAdminLearning from "./pages/super-admin/SuperAdminLearning";
 import BetaSignup from "./pages/BetaSignup";
 import BetaFull from "./pages/BetaFull";
 import KnownIssues from "./pages/KnownIssues";
