@@ -791,7 +791,7 @@ const AdminClients = () => {
           <span className="text-xs text-muted-foreground font-sans">Active filters:</span>
           {filters.client_type && (
             <span className="px-2 py-0.5 text-[10px] font-sans font-semibold tracking-widest uppercase bg-accent/10 text-accent border border-accent/20 rounded-full">
-              Type: {TYPE_LABELS[filters.client_type] || filters.client_type}
+              Type: {typeLabels[filters.client_type] || filters.client_type}
             </span>
           )}
           {filters.name && <span className="px-2 py-0.5 text-[10px] font-sans font-semibold bg-accent/10 text-accent border border-accent/20 rounded-full">Name: {filters.name}</span>}
