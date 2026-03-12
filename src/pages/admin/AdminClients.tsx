@@ -421,7 +421,7 @@ const AdminClients = () => {
   const csvData = selectedContacts.map(c => ({
     "First Name": c.first_name, "Last Name": c.last_name || '',
     "Email": c.email || "", "Phone": c.phone || "",
-    "Type": TYPE_LABELS[c.client_type] || c.client_type,
+    "Type": typeLabels[c.client_type] || c.client_type,
     "Company": c.company_name || "", "Location": c.location || "",
     "Source": c.source || "", "Portal Access": c.has_portal_access ? "Yes" : "No",
     "Notes": c.notes || "",
