@@ -587,8 +587,6 @@ const AdminTrips = () => {
           onVisibleSectionsChange={setVisibleSections}
           sectionOrder={allSectionKeys}
           onSectionOrderChange={setSectionOrder}
-          activeViewId={activeViewId}
-          onActiveViewIdChange={setActiveViewId}
         />
       )}
       {sectionTab === "main" && <>
