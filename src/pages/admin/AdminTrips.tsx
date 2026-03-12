@@ -219,7 +219,21 @@ const AdminTrips = () => {
       </AdminPageHeader>
       {sectionTab === "analytics" && <EventsAnalytics />}
       {sectionTab === "activity" && <EventsActivity />}
-      {sectionTab === "settings" && <SectionSettingsPlaceholder section="Events" />}
+      {sectionTab === "settings" && (
+        <CrmSectionSettings
+          columns={[]}
+          visibleColumns={[]}
+          onVisibleColumnsChange={() => {}}
+          groupBy={null}
+          onGroupByChange={() => {}}
+          section="events"
+          sectionDefs={EVENT_SECTIONS}
+          visibleSections={visibleSections}
+          onVisibleSectionsChange={setVisibleSections}
+          sectionOrder={allSectionKeys}
+          onSectionOrderChange={setSectionOrder}
+        />
+      )}
       {sectionTab === "main" && <>
 
       {/* Event Type Filter + Search */}

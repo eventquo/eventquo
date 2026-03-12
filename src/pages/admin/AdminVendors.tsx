@@ -591,7 +591,28 @@ const AdminVendors = () => {
       </AdminPageHeader>
       {sectionTab === "analytics" && <VendorsAnalytics />}
       {sectionTab === "activity" && <VendorsActivity />}
-      {sectionTab === "settings" && <SectionSettingsPlaceholder section="Vendors" />}
+      {sectionTab === "settings" && (
+        <CrmSectionSettings
+          columns={ALL_COLUMNS}
+          visibleColumns={visibleColumns}
+          onVisibleColumnsChange={setVisibleColumns}
+          groupByOptions={GROUP_BY_OPTIONS}
+          groupBy={groupBy}
+          onGroupByChange={setGroupBy}
+          sort={sort}
+          onSortChange={setSort}
+          columnWidths={columnWidths}
+          onColumnWidthsChange={setColumnWidths}
+          section="vendors"
+          activeViewId={activeViewId}
+          onActiveViewIdChange={setActiveViewId}
+          sectionDefs={VENDOR_SECTIONS}
+          visibleSections={visibleSections}
+          onVisibleSectionsChange={setVisibleSections}
+          sectionOrder={allSectionKeys}
+          onSectionOrderChange={setSectionOrder}
+        />
+      )}
       {sectionTab === "main" && <>
 
       {/* Stat cards */}
