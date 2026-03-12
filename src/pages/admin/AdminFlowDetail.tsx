@@ -13,6 +13,7 @@ import {
   Tag, X, ChevronDown, ZapOff, LayoutTemplate, PenLine, Users, Zap,
   AlertCircle, ListTodo, Layers, Lock, GitBranch, Filter, Webhook, UserCog, TagIcon
 } from "lucide-react";
+import { useConnectedInbox } from "@/hooks/useConnectedInbox";
 import StepFilterEditor, { StepConditions } from "@/components/admin/StepFilterEditor";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -67,7 +68,17 @@ interface MessageTemplate {
   body: string;
 }
 
-const ACTION_ICONS = {
+// Custom icon: envelope with lightning bolt
+const AutoEmailIcon = ({ className }: { className?: string }) => (
+  <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <rect x="2" y="4" width="20" height="16" rx="2" />
+    <polyline points="2,4 12,13 22,4" />
+    <path d="M13 12l-2 4h3l-2 4" strokeWidth="2.5" />
+  </svg>
+);
+
+const ACTION_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
+  auto_email: AutoEmailIcon,
   email: Mail,
   sms: MessageSquare,
   phone: Phone,
@@ -77,8 +88,9 @@ const ACTION_ICONS = {
   add_tag: TagIcon,
 };
 
-const ACTION_LABELS = {
-  email: "Email",
+const ACTION_LABELS: Record<string, string> = {
+  auto_email: "Automated Email",
+  email: "Email Task",
   sms: "SMS",
   phone: "Phone Call",
   todo: "To Do",
@@ -87,7 +99,8 @@ const ACTION_LABELS = {
   add_tag: "Add Tag",
 };
 
-const ACTION_COLORS = {
+const ACTION_COLORS: Record<string, string> = {
+  auto_email: "bg-amber-500/10 text-amber-600",
   email: "bg-blue-500/10 text-blue-600",
   sms: "bg-purple-500/10 text-purple-600",
   phone: "bg-green-500/10 text-green-600",
@@ -124,6 +137,7 @@ const AdminFlowDetail = () => {
   const [pendingStatus, setPendingStatus] = useState<string | null>(null);
   const [backfillLoading, setBackfillLoading] = useState(false);
   const [eligibleCount, setEligibleCount] = useState<number>(0);
+  const { hasConnectedInbox } = useConnectedInbox();
 
   const fetchData = async () => {
     if (!flowId) return;
@@ -379,7 +393,7 @@ const AdminFlowDetail = () => {
   const triggerTagName = tags.find(t => t.id === triggerTagId)?.name;
   const totalEnrolled = flow?.contact_count || 0;
   const activeSteps = steps.filter(s => s.status === "live").length;
-  const emailSteps = steps.filter(s => s.action_type === "email").length;
+  const emailSteps = steps.filter(s => s.action_type === "email" || s.action_type === "auto_email").length;
   const todoSteps = steps.filter(s => s.action_type === "todo").length;
   const isLive = flow.status === "live";
 
@@ -737,9 +751,11 @@ const AdminFlowDetail = () => {
                                     <SelectValue />
                                   </SelectTrigger>
                                   <SelectContent>
-                                    {Object.entries(ACTION_LABELS).map(([value, label]) => (
-                                      <SelectItem key={value} value={value}>{label}</SelectItem>
-                                    ))}
+                                    {Object.entries(ACTION_LABELS)
+                                      .filter(([value]) => value !== "auto_email" || hasConnectedInbox)
+                                      .map(([value, label]) => (
+                                        <SelectItem key={value} value={value}>{label}</SelectItem>
+                                      ))}
                                   </SelectContent>
                                 </Select>
                               </div>
@@ -784,8 +800,8 @@ const AdminFlowDetail = () => {
                               forms={orgForms}
                             />
 
-                            {/* ── EMAIL step ── */}
-                            {step.action_type === "email" && (
+                            {/* ── EMAIL / AUTO_EMAIL step ── */}
+                            {(step.action_type === "email" || step.action_type === "auto_email") && (
                               <div className="space-y-3">
                                 <div className="space-y-1.5">
                                   <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Subject</label>
@@ -872,6 +888,22 @@ const AdminFlowDetail = () => {
                                     compact
                                   />
                                 )}
+                              {step.action_type === "auto_email" && (
+                                <div className="flex items-start gap-2 px-3 py-2 rounded-lg bg-amber-500/10 border border-amber-200">
+                                  <Zap className="w-3.5 h-3.5 text-amber-600 shrink-0 mt-0.5" />
+                                  <p className="text-xs text-amber-700">
+                                    This email will be <strong>automatically sent</strong> through your connected inbox when the scheduled date is reached. No manual action required.
+                                  </p>
+                                </div>
+                              )}
+                              {step.action_type === "email" && (
+                                <div className="flex items-start gap-2 px-3 py-2 rounded-lg bg-blue-500/10 border border-blue-200">
+                                  <Mail className="w-3.5 h-3.5 text-blue-600 shrink-0 mt-0.5" />
+                                  <p className="text-xs text-blue-700">
+                                    A task will be created for you to manually send this email when the scheduled date is reached.
+                                  </p>
+                                </div>
+                              )}
                               </div>
                             )}
 

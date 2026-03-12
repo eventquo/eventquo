@@ -3807,6 +3807,7 @@ export type Database = {
         | "todo"
         | "update_contact"
         | "add_tag"
+        | "auto_email"
       flow_enrollment_status: "active" | "completed" | "cancelled" | "exited"
       flow_status: "draft" | "live"
       flow_step_run_status: "scheduled" | "completed" | "skipped" | "failed"
@@ -3973,6 +3974,7 @@ export const Constants = {
         "todo",
         "update_contact",
         "add_tag",
+        "auto_email",
       ],
       flow_enrollment_status: ["active", "completed", "cancelled", "exited"],
       flow_status: ["draft", "live"],

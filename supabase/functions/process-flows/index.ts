@@ -473,8 +473,10 @@ async function runScheduledSteps(supabase: any, results: any, flowIdFilter: stri
 
       // Execute the step action — all types create a Todo
       // For batch steps (is_batch=true), reuse an existing open todo for the same step
-      if (step.is_batch) {
+      if (step.is_batch && step.action_type !== "auto_email") {
         await executeOrAppendBatchTodo(supabase, step, enrollment, flow, run.id);
+      } else if (step.action_type === "auto_email") {
+        await executeAutoEmail(supabase, step, enrollment, flow, run.id);
       } else if (step.action_type === "email") {
         await executeCreateEmailTodo(supabase, step, enrollment, flow, run.id);
       } else if (step.action_type === "sms") {
@@ -515,6 +517,91 @@ async function runScheduledSteps(supabase: any, results: any, flowIdFilter: stri
 // ACTIONS
 // ───────────────────────────────────────────
 
+// Auto Email: always sends via connected inbox, marks step as failed if no inbox
+async function executeAutoEmail(
+  supabase: any,
+  step: any,
+  enrollment: any,
+  flow: any,
+  runId: string
+) {
+  const { data: client } = await supabase
+    .from("clients")
+    .select("email, first_name, last_name, phone, company_name")
+    .eq("id", enrollment.entity_id)
+    .single();
+
+  if (!client?.email) throw new Error("Contact has no email address");
+
+  const subject = replaceTokens(step.subject || step.name || "Email", client);
+  const body = replaceTokens(step.body || "", client);
+
+  const { data: orgData } = await supabase
+    .from("organizations")
+    .select("owner_id")
+    .eq("id", flow.org_id)
+    .single();
+  const createdBy = orgData?.owner_id || flow.org_id;
+
+  // Must have a connected inbox
+  const { data: connectedAccount } = await supabase
+    .from("connected_email_accounts")
+    .select("id, email_address, refresh_token, account_id")
+    .eq("user_id", createdBy)
+    .eq("is_active", true)
+    .limit(1);
+
+  if (!connectedAccount || connectedAccount.length === 0) {
+    throw new Error("No connected inbox found for automated email");
+  }
+
+  const emailAccount = connectedAccount[0];
+  const grantId = emailAccount.refresh_token || emailAccount.account_id;
+  const NYLAS_API_KEY = Deno.env.get("NYLAS_API_KEY");
+
+  if (!NYLAS_API_KEY || !grantId) {
+    throw new Error("Email integration not configured");
+  }
+
+  const sendRes = await fetch(`https://api.us.nylas.com/v3/grants/${grantId}/messages/send`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${NYLAS_API_KEY}`,
+      Accept: "application/json",
+    },
+    body: JSON.stringify({
+      subject,
+      body,
+      to: [{ email: client.email.trim() }],
+      tracking_options: { opens: true, links: true, thread_replies: true },
+    }),
+  });
+
+  const sendData = await sendRes.json();
+
+  if (!sendRes.ok) {
+    console.error("Auto email send failed:", sendData);
+    throw new Error(`Failed to send automated email: ${sendRes.status}`);
+  }
+
+  // Store sent email in emails table
+  await supabase.from("emails").insert({
+    user_id: createdBy,
+    account_id: emailAccount.id,
+    external_message_id: sendData.data?.id || sendData.id || null,
+    thread_id: sendData.data?.thread_id || null,
+    subject,
+    body,
+    sender: emailAccount.email_address || "",
+    recipient: client.email,
+    direction: "outbound",
+    client_id: enrollment.entity_id,
+    sent_at: new Date().toISOString(),
+  });
+}
+
+// Email Task: always creates a todo for manual sending (no auto-send)
 async function executeCreateEmailTodo(
   supabase: any,
   step: any,
@@ -522,7 +609,6 @@ async function executeCreateEmailTodo(
   flow: any,
   runId: string
 ) {
-  // Get contact info for tokens
   const { data: client } = await supabase
     .from("clients")
     .select("email, first_name, last_name, phone, company_name")
@@ -534,7 +620,6 @@ async function executeCreateEmailTodo(
   const subject = replaceTokens(step.subject || step.name || "Email", client);
   const body = replaceTokens(step.body || "", client);
 
-  // Get org owner for created_by
   const { data: orgData } = await supabase
     .from("organizations")
     .select("owner_id")
@@ -542,86 +627,18 @@ async function executeCreateEmailTodo(
     .single();
   const createdBy = orgData?.owner_id || flow.org_id;
 
-  // Check if org owner has a connected email account — if so, auto-send
-  let autoSent = false;
-  if (createdBy) {
-    const { data: connectedAccount } = await supabase
-      .from("connected_email_accounts")
-      .select("id, email_address, refresh_token, account_id")
-      .eq("user_id", createdBy)
-      .eq("is_active", true)
-      .limit(1);
-
-    if (connectedAccount && connectedAccount.length > 0) {
-      const emailAccount = connectedAccount[0];
-      const grantId = emailAccount.refresh_token || emailAccount.account_id;
-      const NYLAS_API_KEY = Deno.env.get("NYLAS_API_KEY");
-
-      if (NYLAS_API_KEY && grantId) {
-        try {
-          // Send via Nylas
-          const sendRes = await fetch(`https://api.us.nylas.com/v3/grants/${grantId}/messages/send`, {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              Authorization: `Bearer ${NYLAS_API_KEY}`,
-              Accept: "application/json",
-            },
-            body: JSON.stringify({
-              subject,
-              body,
-              to: [{ email: client.email.trim() }],
-              tracking_options: { opens: true, links: true, thread_replies: true },
-            }),
-          });
-
-          const sendData = await sendRes.json();
-
-          if (sendRes.ok) {
-            autoSent = true;
-
-            // Store sent email in emails table
-            await supabase.from("emails").insert({
-              user_id: createdBy,
-              account_id: emailAccount.id,
-              external_message_id: sendData.data?.id || sendData.id || null,
-              thread_id: sendData.data?.thread_id || null,
-              subject,
-              body,
-              sender: emailAccount.email_address || "",
-              recipient: client.email,
-              direction: "outbound",
-              client_id: enrollment.entity_id,
-              sent_at: new Date().toISOString(),
-            });
-
-            // Email already logged in the emails table above — no separate client_comments note needed
-          } else {
-            console.error("Flow auto-send failed:", sendData);
-          }
-        } catch (e: any) {
-          console.error("Flow auto-send error:", e.message);
-        }
-      }
-    }
-  }
-
-  // Create todo — if auto-sent, mark as completed; otherwise leave open for manual send
   const { data: todo, error } = await supabase
     .from("todos")
     .insert({
       title: `Email: ${subject}`,
-      description: autoSent
-        ? `✅ Auto-sent to ${client.first_name || ""} ${client.last_name || ""} via connected inbox`
-        : `Send email to ${client.first_name || ""} ${client.last_name || ""}`,
+      description: `Send email to ${client.first_name || ""} ${client.last_name || ""}`,
       org_id: flow.org_id,
       created_by: createdBy,
       client_id: enrollment.entity_id,
       source: "flow",
       flow_step_id: step.id,
       priority: "medium",
-      status: autoSent ? "done" : "open",
-      completed_at: autoSent ? new Date().toISOString() : null,
+      status: "open",
       action_type: "email",
       action_subject: subject,
       action_body: body,
