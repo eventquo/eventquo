@@ -61,6 +61,7 @@ const BulkEmailDialog = ({
   const [savingTemplate, setSavingTemplate] = useState(false);
   const [showSaveTemplate, setShowSaveTemplate] = useState(false);
   const { hasConnectedInbox } = useConnectedInbox();
+  const { orgId } = useOrgId();
 
   useEffect(() => {
     if (open) {
