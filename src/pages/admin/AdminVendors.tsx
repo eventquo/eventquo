@@ -676,6 +676,7 @@ const AdminVendors = () => {
           onActiveViewIdChange={setActiveViewId}
         />
       </div>
+      )}
 
       {activeFilterCount > 0 && (
         <div className="flex items-center gap-2 mb-3 flex-wrap">
