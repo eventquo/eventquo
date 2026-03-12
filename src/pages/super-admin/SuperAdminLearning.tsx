@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Plus, GripVertical, Pencil, Trash2, BookOpen, Video } from "lucide-react";
 import { toast } from "sonner";
+import { cn } from "@/lib/utils";
 
 interface Lesson {
   id: string;
@@ -44,6 +45,14 @@ const SuperAdminLearning = () => {
   const [lessonModuleId, setLessonModuleId] = useState<string>("");
   const [lessonForm, setLessonForm] = useState({ title: "", description: "", youtube_url: "", duration_seconds: "", is_published: false });
 
+  // Drag state
+  const [dragType, setDragType] = useState<"module" | "lesson" | null>(null);
+  const [dragModuleId, setDragModuleId] = useState<string | null>(null);
+  const [dragLessonId, setDragLessonId] = useState<string | null>(null);
+  const [dragOverModuleId, setDragOverModuleId] = useState<string | null>(null);
+  const [dragOverLessonId, setDragOverLessonId] = useState<string | null>(null);
+  const [dragParentModuleId, setDragParentModuleId] = useState<string | null>(null);
+
   const fetchData = useCallback(async () => {
     const [{ data: mods }, { data: lessons }] = await Promise.all([
       supabase.from("learning_modules").select("*").order("sort_order"),
@@ -58,6 +67,99 @@ const SuperAdminLearning = () => {
   }, []);
 
   useEffect(() => { fetchData(); }, [fetchData]);
+
+  // --- Module drag handlers ---
+  const onModuleDragStart = (e: React.DragEvent, modId: string) => {
+    setDragType("module");
+    setDragModuleId(modId);
+    e.dataTransfer.effectAllowed = "move";
+  };
+
+  const onModuleDragOver = (e: React.DragEvent, modId: string) => {
+    if (dragType !== "module") return;
+    e.preventDefault();
+    setDragOverModuleId(modId);
+  };
+
+  const onModuleDrop = async (e: React.DragEvent, targetModId: string) => {
+    e.preventDefault();
+    if (dragType !== "module" || !dragModuleId || dragModuleId === targetModId) {
+      resetDrag();
+      return;
+    }
+    const oldIndex = modules.findIndex((m) => m.id === dragModuleId);
+    const newIndex = modules.findIndex((m) => m.id === targetModId);
+    if (oldIndex === -1 || newIndex === -1) { resetDrag(); return; }
+
+    const reordered = [...modules];
+    const [moved] = reordered.splice(oldIndex, 1);
+    reordered.splice(newIndex, 0, moved);
+
+    setModules(reordered);
+    resetDrag();
+
+    const updates = reordered.map((m, i) =>
+      supabase.from("learning_modules").update({ sort_order: i }).eq("id", m.id)
+    );
+    await Promise.all(updates);
+    toast.success("Module order updated");
+  };
+
+  // --- Lesson drag handlers ---
+  const onLessonDragStart = (e: React.DragEvent, modId: string, lessonId: string) => {
+    e.stopPropagation();
+    setDragType("lesson");
+    setDragLessonId(lessonId);
+    setDragParentModuleId(modId);
+    e.dataTransfer.effectAllowed = "move";
+  };
+
+  const onLessonDragOver = (e: React.DragEvent, modId: string, lessonId: string) => {
+    if (dragType !== "lesson" || dragParentModuleId !== modId) return;
+    e.preventDefault();
+    e.stopPropagation();
+    setDragOverLessonId(lessonId);
+  };
+
+  const onLessonDrop = async (e: React.DragEvent, modId: string, targetLessonId: string) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (dragType !== "lesson" || !dragLessonId || dragLessonId === targetLessonId || dragParentModuleId !== modId) {
+      resetDrag();
+      return;
+    }
+
+    const mod = modules.find((m) => m.id === modId);
+    if (!mod) { resetDrag(); return; }
+
+    const oldIndex = mod.lessons.findIndex((l) => l.id === dragLessonId);
+    const newIndex = mod.lessons.findIndex((l) => l.id === targetLessonId);
+    if (oldIndex === -1 || newIndex === -1) { resetDrag(); return; }
+
+    const reordered = [...mod.lessons];
+    const [moved] = reordered.splice(oldIndex, 1);
+    reordered.splice(newIndex, 0, moved);
+
+    setModules((prev) =>
+      prev.map((m) => (m.id === modId ? { ...m, lessons: reordered } : m))
+    );
+    resetDrag();
+
+    const updates = reordered.map((l, i) =>
+      supabase.from("learning_lessons").update({ sort_order: i }).eq("id", l.id)
+    );
+    await Promise.all(updates);
+    toast.success("Lesson order updated");
+  };
+
+  const resetDrag = () => {
+    setDragType(null);
+    setDragModuleId(null);
+    setDragLessonId(null);
+    setDragOverModuleId(null);
+    setDragOverLessonId(null);
+    setDragParentModuleId(null);
+  };
 
   // Module CRUD
   const openModuleDialog = (mod?: Module) => {
@@ -101,10 +203,8 @@ const SuperAdminLearning = () => {
     if (lesson) {
       setEditingLesson(lesson);
       setLessonForm({
-        title: lesson.title,
-        description: lesson.description || "",
-        youtube_url: lesson.youtube_url,
-        duration_seconds: lesson.duration_seconds?.toString() || "",
+        title: lesson.title, description: lesson.description || "",
+        youtube_url: lesson.youtube_url, duration_seconds: lesson.duration_seconds?.toString() || "",
         is_published: lesson.is_published,
       });
     } else {
@@ -152,7 +252,7 @@ const SuperAdminLearning = () => {
       <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="text-2xl font-bold text-white">Learning Content</h1>
-          <p className="text-sm text-[hsl(220,10%,60%)]">Manage training modules and video lessons</p>
+          <p className="text-sm text-[hsl(220,10%,60%)]">Manage training modules and video lessons — drag to reorder</p>
         </div>
         <Button onClick={() => openModuleDialog()} className="gap-1.5">
           <Plus className="w-4 h-4" /> Add Module
@@ -168,9 +268,20 @@ const SuperAdminLearning = () => {
 
       <div className="space-y-4">
         {modules.map((mod) => (
-          <div key={mod.id} className="rounded-lg border border-[hsl(220,15%,20%)] bg-[hsl(220,15%,13%)] overflow-hidden">
+          <div
+            key={mod.id}
+            draggable
+            onDragStart={(e) => onModuleDragStart(e, mod.id)}
+            onDragOver={(e) => onModuleDragOver(e, mod.id)}
+            onDrop={(e) => onModuleDrop(e, mod.id)}
+            onDragEnd={resetDrag}
+            className={cn(
+              "rounded-lg border border-[hsl(220,15%,20%)] bg-[hsl(220,15%,13%)] overflow-hidden transition-all",
+              dragOverModuleId === mod.id && dragType === "module" && "ring-2 ring-[hsl(210,100%,55%)] border-[hsl(210,100%,55%)]"
+            )}
+          >
             <div className="flex items-center gap-3 px-4 py-3 border-b border-[hsl(220,15%,20%)]">
-              <GripVertical className="w-4 h-4 text-[hsl(220,10%,40%)] shrink-0" />
+              <GripVertical className="w-4 h-4 text-[hsl(220,10%,40%)] shrink-0 cursor-grab active:cursor-grabbing" />
               <BookOpen className="w-4 h-4 text-[hsl(210,100%,55%)] shrink-0" />
               <div className="flex-1 min-w-0">
                 <span className="text-sm font-medium text-white">{mod.title}</span>
@@ -182,7 +293,19 @@ const SuperAdminLearning = () => {
             </div>
             <div className="divide-y divide-[hsl(220,15%,18%)]">
               {mod.lessons.map((lesson) => (
-                <div key={lesson.id} className="flex items-center gap-3 px-4 py-2.5 pl-10">
+                <div
+                  key={lesson.id}
+                  draggable
+                  onDragStart={(e) => onLessonDragStart(e, mod.id, lesson.id)}
+                  onDragOver={(e) => onLessonDragOver(e, mod.id, lesson.id)}
+                  onDrop={(e) => onLessonDrop(e, mod.id, lesson.id)}
+                  onDragEnd={resetDrag}
+                  className={cn(
+                    "flex items-center gap-3 px-4 py-2.5 pl-6 transition-all",
+                    dragOverLessonId === lesson.id && dragType === "lesson" && "bg-[hsl(210,100%,55%,0.1)] ring-1 ring-inset ring-[hsl(210,100%,55%,0.3)]"
+                  )}
+                >
+                  <GripVertical className="w-3.5 h-3.5 text-[hsl(220,10%,35%)] shrink-0 cursor-grab active:cursor-grabbing" />
                   <Video className="w-3.5 h-3.5 text-[hsl(220,10%,50%)] shrink-0" />
                   <span className="text-sm text-[hsl(220,10%,75%)] flex-1 truncate">{lesson.title}</span>
                   {!lesson.is_published && <span className="text-[10px] uppercase px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-400">Draft</span>}
