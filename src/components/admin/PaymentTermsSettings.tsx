@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { useOrgId } from "@/hooks/useOrgId";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -17,6 +18,7 @@ interface PaymentTerm {
 }
 
 const PaymentTermsSettings = () => {
+  const { orgId, loading: orgLoading } = useOrgId();
   const [terms, setTerms] = useState<PaymentTerm[]>([]);
   const [loading, setLoading] = useState(true);
   const [showAdd, setShowAdd] = useState(false);
@@ -24,12 +26,13 @@ const PaymentTermsSettings = () => {
   const [saving, setSaving] = useState(false);
 
   const fetchTerms = async () => {
-    const { data } = await (supabase.from("payment_terms" as any).select("*").order("sort_order") as any);
+    if (!orgId) return;
+    const { data } = await (supabase.from("payment_terms" as any).select("*").eq("org_id", orgId).order("sort_order") as any);
     setTerms((data as PaymentTerm[]) || []);
     setLoading(false);
   };
 
-  useEffect(() => { fetchTerms(); }, []);
+  useEffect(() => { if (orgId) fetchTerms(); }, [orgId]);
 
   const handleAdd = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -39,6 +42,7 @@ const PaymentTermsSettings = () => {
       deposit_percent: parseFloat(form.deposit_percent) || 30,
       balance_due_days: parseInt(form.balance_due_days) || 30,
       description: form.description.trim() || null,
+      org_id: orgId,
     });
     setSaving(false);
     if (error) { toast.error("Failed to add payment term"); return; }
@@ -63,7 +67,7 @@ const PaymentTermsSettings = () => {
     fetchTerms();
   };
 
-  if (loading) return <div className="flex items-center gap-2 text-muted-foreground py-8"><Loader2 className="w-4 h-4 animate-spin" /> Loading…</div>;
+  if (loading || orgLoading) return <div className="flex items-center gap-2 text-muted-foreground py-8"><Loader2 className="w-4 h-4 animate-spin" /> Loading…</div>;
 
   return (
     <div>

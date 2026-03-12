@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { useOrgId } from "@/hooks/useOrgId";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -29,6 +30,7 @@ export const EMAIL_TOKENS = [
 ];
 
 const EmailTemplatesSettings = () => {
+  const { orgId, loading: orgLoading } = useOrgId();
   const [templates, setTemplates] = useState<Template[]>([]);
   const [loading, setLoading] = useState(true);
   const [showEditor, setShowEditor] = useState(false);
@@ -37,12 +39,13 @@ const EmailTemplatesSettings = () => {
   const [saving, setSaving] = useState(false);
 
   const fetchTemplates = async () => {
-    const { data } = await (supabase.from("message_templates" as any).select("*").order("name") as any);
+    if (!orgId) return;
+    const { data } = await (supabase.from("message_templates" as any).select("*").eq("org_id", orgId).order("name") as any);
     setTemplates((data as Template[]) || []);
     setLoading(false);
   };
 
-  useEffect(() => { fetchTemplates(); }, []);
+  useEffect(() => { if (orgId) fetchTemplates(); }, [orgId]);
 
   const openCreate = (initialBody?: string) => {
     setForm({ name: "", subject: "", body: initialBody || "" });
@@ -74,6 +77,7 @@ const EmailTemplatesSettings = () => {
         subject: form.subject.trim() || null,
         body: form.body,
         channel: "email",
+        org_id: orgId,
       });
       if (error) { toast.error("Failed to create template"); setSaving(false); return; }
       toast.success("Template created");
@@ -94,7 +98,7 @@ const EmailTemplatesSettings = () => {
     setForm((prev) => ({ ...prev, body: prev.body + token }));
   };
 
-  if (loading) return <p className="text-sm text-muted-foreground">Loading templates…</p>;
+  if (loading || orgLoading) return <p className="text-sm text-muted-foreground">Loading templates…</p>;
 
   return (
     <div>

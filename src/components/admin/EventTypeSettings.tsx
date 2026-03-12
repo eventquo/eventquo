@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { useOrgId } from "@/hooks/useOrgId";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Plus, Pencil, Trash2, Palette } from "lucide-react";
@@ -26,6 +27,7 @@ const PRESET_COLORS = [
 ];
 
 const EventTypeSettings = () => {
+  const { orgId, loading: orgLoading } = useOrgId();
   const [types, setTypes] = useState<EventTypeRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
@@ -34,13 +36,14 @@ const EventTypeSettings = () => {
   const [saving, setSaving] = useState(false);
 
   const fetchTypes = async () => {
+    if (!orgId) return;
     setLoading(true);
-    const { data } = await (supabase.from("event_types" as any).select("*").order("sort_order").order("name") as any);
+    const { data } = await (supabase.from("event_types" as any).select("*").eq("org_id", orgId).order("sort_order").order("name") as any);
     setTypes((data as EventTypeRow[]) || []);
     setLoading(false);
   };
 
-  useEffect(() => { fetchTypes(); }, []);
+  useEffect(() => { if (orgId) fetchTypes(); }, [orgId]);
 
   const openAdd = () => {
     setEditing(null);
@@ -55,13 +58,13 @@ const EventTypeSettings = () => {
   };
 
   const handleSave = async () => {
-    if (!form.name.trim()) return;
+    if (!form.name.trim() || !orgId) return;
     setSaving(true);
     if (editing) {
       await (supabase.from("event_types" as any).update({ name: form.name.trim(), color: form.color } as any).eq("id", editing.id) as any);
       toast.success("Event type updated");
     } else {
-      await (supabase.from("event_types" as any).insert({ name: form.name.trim(), color: form.color, sort_order: types.length } as any) as any);
+      await (supabase.from("event_types" as any).insert({ name: form.name.trim(), color: form.color, sort_order: types.length, org_id: orgId } as any) as any);
       toast.success("Event type created");
     }
     setSaving(false);
@@ -86,7 +89,7 @@ const EventTypeSettings = () => {
         <Button onClick={openAdd} size="sm"><Plus className="w-4 h-4 mr-1.5" /> Add Type</Button>
       </div>
 
-      {loading ? (
+      {loading || orgLoading ? (
         <p className="text-sm text-muted-foreground">Loading…</p>
       ) : types.length === 0 ? (
         <div className="border border-dashed border-border rounded-lg p-8 text-center">

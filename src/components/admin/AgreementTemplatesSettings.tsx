@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { useOrgId } from "@/hooks/useOrgId";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -31,6 +32,7 @@ const AVAILABLE_TOKENS = [
 ];
 
 const AgreementTemplatesSettings = () => {
+  const { orgId, loading: orgLoading } = useOrgId();
   const [templates, setTemplates] = useState<Template[]>([]);
   const [loading, setLoading] = useState(true);
   const [showEditor, setShowEditor] = useState(false);
@@ -39,12 +41,13 @@ const AgreementTemplatesSettings = () => {
   const [saving, setSaving] = useState(false);
 
   const fetchTemplates = async () => {
-    const { data } = await (supabase.from("agreement_templates" as any).select("*").order("created_at", { ascending: false }) as any);
+    if (!orgId) return;
+    const { data } = await (supabase.from("agreement_templates" as any).select("*").eq("org_id", orgId).order("created_at", { ascending: false }) as any);
     setTemplates((data as Template[]) || []);
     setLoading(false);
   };
 
-  useEffect(() => { fetchTemplates(); }, []);
+  useEffect(() => { if (orgId) fetchTemplates(); }, [orgId]);
 
   const openCreate = () => {
     setForm({ name: "", body: "" });
@@ -73,6 +76,7 @@ const AgreementTemplatesSettings = () => {
       const { error } = await (supabase.from("agreement_templates" as any) as any).insert({
         name: form.name.trim(),
         body: form.body,
+        org_id: orgId,
       });
       if (error) { toast.error("Failed to create template"); setSaving(false); return; }
       toast.success("Template created");
@@ -94,7 +98,7 @@ const AgreementTemplatesSettings = () => {
     setForm((prev) => ({ ...prev, body: prev.body + token }));
   };
 
-  if (loading) return <p className="text-sm text-muted-foreground">Loading templates…</p>;
+  if (loading || orgLoading) return <p className="text-sm text-muted-foreground">Loading templates…</p>;
 
   return (
     <div>
