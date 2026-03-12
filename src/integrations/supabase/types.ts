@@ -3485,6 +3485,98 @@ export type Database = {
           },
         ]
       }
+      vendor_ratings: {
+        Row: {
+          comment: string | null
+          created_at: string
+          id: string
+          rating: number
+          trip_id: string
+          trip_vendor_id: string
+          user_id: string
+          vendor_id: string
+        }
+        Insert: {
+          comment?: string | null
+          created_at?: string
+          id?: string
+          rating: number
+          trip_id: string
+          trip_vendor_id: string
+          user_id: string
+          vendor_id: string
+        }
+        Update: {
+          comment?: string | null
+          created_at?: string
+          id?: string
+          rating?: number
+          trip_id?: string
+          trip_vendor_id?: string
+          user_id?: string
+          vendor_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vendor_ratings_trip_id_fkey"
+            columns: ["trip_id"]
+            isOneToOne: false
+            referencedRelation: "trips"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vendor_ratings_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      vendor_rooms: {
+        Row: {
+          canvas_data: Json | null
+          created_at: string
+          height_ft: number
+          id: string
+          name: string
+          sort_order: number
+          updated_at: string
+          vendor_id: string
+          width_ft: number
+        }
+        Insert: {
+          canvas_data?: Json | null
+          created_at?: string
+          height_ft?: number
+          id?: string
+          name: string
+          sort_order?: number
+          updated_at?: string
+          vendor_id: string
+          width_ft?: number
+        }
+        Update: {
+          canvas_data?: Json | null
+          created_at?: string
+          height_ft?: number
+          id?: string
+          name?: string
+          sort_order?: number
+          updated_at?: string
+          vendor_id?: string
+          width_ft?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vendor_rooms_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       vendor_tags: {
         Row: {
           created_at: string
