@@ -1,6 +1,6 @@
 import { useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
-import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, addMonths, startOfWeek, endOfWeek, isWithinInterval, parseISO, isToday } from "date-fns";
+import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, addMonths, startOfWeek, endOfWeek, isWithinInterval, parseISO, isToday, isBefore, startOfDay } from "date-fns";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card";
@@ -162,6 +162,7 @@ const EventCalendar = ({ events, eventTypes, blockedDates, selectedTypeFilter, s
             const daySpans = multiDaySpans[key] || [];
             const blocked = isBlocked(day);
             const today = isToday(day);
+            const isPast = isBefore(day, startOfDay(new Date())) && !today;
             const dayOfWeek = day.getDay(); // 0=Sun, 6=Sat
 
             // Determine multi-day strip styling for the primary span
@@ -173,19 +174,23 @@ const EventCalendar = ({ events, eventTypes, blockedDates, selectedTypeFilter, s
             const dayContent = (
               <button
                 onClick={() => {
+                  if (isPast) return;
                   if (dayEvents.length > 0) handleDayClick(dayEvents);
                   else if (onDateClick) onDateClick(day);
                 }}
                 onContextMenu={(e) => {
                   e.preventDefault();
+                  if (isPast) return;
                   if (onBlockDate) onBlockDate(day);
                 }}
+                disabled={isPast}
                 className={cn(
-                  "relative w-full flex items-center justify-center text-[10px] h-6 sm:h-8 transition-all text-foreground",
+                  "relative w-full flex items-center justify-center text-[10px] h-6 sm:h-8 transition-all",
+                  isPast ? "text-muted-foreground/40 cursor-not-allowed" : "text-foreground",
                   today && "font-bold",
-                  blocked && "bg-destructive/8",
-                  dayEvents.length > 0 && "cursor-pointer hover:scale-110",
-                  dayEvents.length === 0 && !blocked && "hover:bg-muted/40",
+                  blocked && !isPast && "bg-destructive/15",
+                  dayEvents.length > 0 && !isPast && "cursor-pointer hover:scale-110",
+                  dayEvents.length === 0 && !blocked && !isPast && "hover:bg-muted/40",
                 )}
               >
                 {/* Multi-day connected strip background */}
@@ -227,9 +232,13 @@ const EventCalendar = ({ events, eventTypes, blockedDates, selectedTypeFilter, s
                   />
                 )}
 
-                {blocked && (
-                  <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-10">
-                    <div className="w-4 h-[1px] bg-destructive/50 rotate-45" />
+                {blocked && !isPast && (
+                  <div className="absolute inset-0 pointer-events-none z-10">
+                    <div className="absolute inset-0 bg-destructive/10 rounded-sm" />
+                    <div className="absolute inset-0 flex items-center justify-center">
+                      <div className="w-5 h-[1.5px] bg-destructive/60 rotate-45" />
+                      <div className="absolute w-5 h-[1.5px] bg-destructive/60 -rotate-45" />
+                    </div>
                   </div>
                 )}
               </button>
