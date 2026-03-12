@@ -165,7 +165,7 @@ const AdminClientDetail = () => {
   const fetchData = async () => {
     if (!clientId) return;
     // Fetch client types from DB
-    const { data: dbTypes } = await (supabase.from("client_types" as any).select("key, label, color").order("sort_order") as any);
+    const { data: dbTypes } = await (supabase.from("client_types" as any).select("key, label, color").eq("org_id", orgId).order("sort_order") as any);
     if (dbTypes && dbTypes.length > 0) {
       setClientTypes(dbTypes.map((t: any) => ({ value: t.key, label: t.label, color: t.color })));
     } else {

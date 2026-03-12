@@ -167,7 +167,7 @@ const AdminClients = () => {
       supabase.from("tags" as any).select("id, name, color").order("name") as any,
       supabase.from("contact_tags" as any).select("client_id, tag_id") as any,
       supabase.from("client_comments").select("client_id, created_at").eq("comm_type", "email").order("created_at", { ascending: false }),
-      supabase.from("client_types").select("key, label, color").order("sort_order"),
+      supabase.from("client_types").select("key, label, color").eq("org_id", orgId).order("sort_order"),
     ]);
     setClients((data as Client[]) || []);
     setAllTags((tags as any[]) || []);
