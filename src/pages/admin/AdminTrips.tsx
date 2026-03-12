@@ -91,6 +91,13 @@ const AdminTrips = () => {
     try { return localStorage.getItem("eq-events-calendar") !== "false"; } catch { return true; }
   });
 
+  const EVENT_SECTIONS: SectionDef[] = [
+    { key: "search_bar", label: "Search & Filters", description: "Quick search and type filter" },
+    { key: "calendar", label: "Calendar", description: "Visual calendar view of events" },
+    { key: "event_list", label: "Event List", description: "The main events list" },
+  ];
+  const { visibleSections, allSectionKeys, setVisibleSections, setSectionOrder } = useCrmSectionLayout("events", ["search_bar", "calendar", "event_list"]);
+
   const fetchAll = async () => {
     if (!orgId) return;
     setLoading(true);

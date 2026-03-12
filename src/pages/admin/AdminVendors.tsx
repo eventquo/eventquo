@@ -110,6 +110,13 @@ const AdminVendors = () => {
   const [columnWidths, setColumnWidths] = useState<ColumnWidths>({});
   const [activeViewId, setActiveViewId] = useState<string | null>(null);
 
+  const VENDOR_SECTIONS: SectionDef[] = [
+    { key: "stat_cards", label: "Stat Cards", description: "Overview metrics at the top of the page" },
+    { key: "search_bar", label: "Search & View Settings", description: "Quick search and table configuration" },
+    { key: "data_table", label: "Data Table", description: "The main vendors table" },
+  ];
+  const { visibleSections, allSectionKeys, setVisibleSections, setSectionOrder } = useCrmSectionLayout("vendors", ["stat_cards", "search_bar", "data_table"]);
+
   // Column resize
   const resizingRef = useRef<{ key: string; startX: number; startWidth: number } | null>(null);
   const colWidthOf = useCallback((key: string, def: number) => columnWidths[key] ?? def, [columnWidths]);
