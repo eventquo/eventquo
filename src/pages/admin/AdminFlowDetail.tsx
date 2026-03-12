@@ -13,6 +13,7 @@ import {
   Tag, X, ChevronDown, ZapOff, LayoutTemplate, PenLine, Users, Zap,
   AlertCircle, ListTodo, Layers, Lock, GitBranch, Filter, Webhook, UserCog, TagIcon
 } from "lucide-react";
+import { useConnectedInbox } from "@/hooks/useConnectedInbox";
 import StepFilterEditor, { StepConditions } from "@/components/admin/StepFilterEditor";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
