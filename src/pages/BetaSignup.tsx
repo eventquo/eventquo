@@ -7,6 +7,7 @@ import { CheckCircle2, Users, Clock, Bug, Sparkles, Shield } from "lucide-react"
 import { supabase } from "@/integrations/supabase/client";
 import { useNavigate, Link } from "react-router-dom";
 import { toast } from "sonner";
+import { logFormAttempt } from "@/lib/logFormAttempt";
 // laptop mockup removed — using actual screenshot instead
 import screenshotDashboard from "@/assets/screenshot-admin-dashboard.png";
 import screenshotClientPortal from "@/assets/screenshot-client-portal.png";
