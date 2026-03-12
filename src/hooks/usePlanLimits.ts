@@ -24,10 +24,11 @@ export const usePlanLimits = (): PlanLimits => {
   const [eventCount, setEventCount] = useState(0);
   const [loading, setLoading] = useState(true);
 
+  // Trial accounts get full access (package_three limits)
   const tier = subscription.tier
     ? PLAN_TIERS[subscription.tier]
     : subscription.onTrial
-    ? PLAN_TIERS.package_one
+    ? PLAN_TIERS.package_three
     : null;
 
   const contactLimit = tier?.contacts ?? 0;
