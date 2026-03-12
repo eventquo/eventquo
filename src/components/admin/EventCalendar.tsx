@@ -174,19 +174,23 @@ const EventCalendar = ({ events, eventTypes, blockedDates, selectedTypeFilter, s
             const dayContent = (
               <button
                 onClick={() => {
+                  if (isPast) return;
                   if (dayEvents.length > 0) handleDayClick(dayEvents);
                   else if (onDateClick) onDateClick(day);
                 }}
                 onContextMenu={(e) => {
                   e.preventDefault();
+                  if (isPast) return;
                   if (onBlockDate) onBlockDate(day);
                 }}
+                disabled={isPast}
                 className={cn(
-                  "relative w-full flex items-center justify-center text-[10px] h-6 sm:h-8 transition-all text-foreground",
+                  "relative w-full flex items-center justify-center text-[10px] h-6 sm:h-8 transition-all",
+                  isPast ? "text-muted-foreground/40 cursor-not-allowed" : "text-foreground",
                   today && "font-bold",
-                  blocked && "bg-destructive/8",
-                  dayEvents.length > 0 && "cursor-pointer hover:scale-110",
-                  dayEvents.length === 0 && !blocked && "hover:bg-muted/40",
+                  blocked && !isPast && "bg-destructive/15",
+                  dayEvents.length > 0 && !isPast && "cursor-pointer hover:scale-110",
+                  dayEvents.length === 0 && !blocked && !isPast && "hover:bg-muted/40",
                 )}
               >
                 {/* Multi-day connected strip background */}
