@@ -8,7 +8,8 @@ import { Plus, Search, Trash2, Upload, Filter, Check, ArrowUp, ArrowDown, Users,
 import SectionTabBar, { type SectionTab } from "@/components/admin/SectionTabBar";
 import ContactsAnalytics from "@/components/admin/analytics/ContactsAnalytics";
 import ContactsActivity from "@/components/admin/activity/ContactsActivity";
-import SectionSettingsPlaceholder from "@/components/admin/SectionSettingsPlaceholder";
+import CrmSectionSettings, { type SectionDef } from "@/components/admin/CrmSectionSettings";
+import { useCrmSectionLayout } from "@/hooks/useCrmSectionLayout";
 import { useAuth } from "@/hooks/useAuth";
 import { usePlanLimits } from "@/hooks/usePlanLimits";
 import { Button } from "@/components/ui/button";
@@ -133,6 +134,13 @@ const AdminClients = () => {
   const [sort, setSort] = useState<SortConfig | null>(null);
   const [columnWidths, setColumnWidths] = useState<ColumnWidths>({});
   const [activeViewId, setActiveViewId] = useState<string | null>(null);
+
+  const CONTACT_SECTIONS: SectionDef[] = [
+    { key: "stat_cards", label: "Stat Cards", description: "Overview metrics at the top of the page" },
+    { key: "search_bar", label: "Search & View Settings", description: "Quick search and table configuration" },
+    { key: "data_table", label: "Data Table", description: "The main contacts table" },
+  ];
+  const { visibleSections, allSectionKeys, setVisibleSections, setSectionOrder } = useCrmSectionLayout("contacts", ["stat_cards", "search_bar", "data_table"]);
 
   // Column resize logic
   const resizingRef = useRef<{ key: string; startX: number; startWidth: number } | null>(null);
@@ -681,8 +689,31 @@ const AdminClients = () => {
       </AdminPageHeader>
       {sectionTab === "analytics" && <ContactsAnalytics />}
       {sectionTab === "activity" && <ContactsActivity />}
-      {sectionTab === "settings" && <SectionSettingsPlaceholder section="Contacts" />}
+      {sectionTab === "settings" && (
+        <CrmSectionSettings
+          columns={ALL_COLUMNS}
+          visibleColumns={visibleColumns}
+          onVisibleColumnsChange={setVisibleColumns}
+          groupByOptions={GROUP_BY_OPTIONS}
+          groupBy={groupBy}
+          onGroupByChange={setGroupBy}
+          sort={sort}
+          onSortChange={setSort}
+          columnWidths={columnWidths}
+          onColumnWidthsChange={setColumnWidths}
+          section="contacts"
+          activeViewId={activeViewId}
+          onActiveViewIdChange={setActiveViewId}
+          sectionDefs={CONTACT_SECTIONS}
+          visibleSections={visibleSections}
+          onVisibleSectionsChange={setVisibleSections}
+          sectionOrder={allSectionKeys}
+          onSectionOrderChange={setSectionOrder}
+        />
+      )}
       {sectionTab === "main" && <>
+
+      {visibleSections.includes("stat_cards") && (
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
         {[
@@ -726,7 +757,9 @@ const AdminClients = () => {
           );
         })}
       </div>
+      )}
 
+      {visibleSections.includes("search_bar") && (
       <div className="flex flex-col sm:flex-row gap-3 mb-4">
         <div className="relative max-w-sm flex-1">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
@@ -748,6 +781,7 @@ const AdminClients = () => {
           onActiveViewIdChange={setActiveViewId}
         />
       </div>
+      )}
 
       {activeFilterCount > 0 && (
         <div className="flex items-center gap-2 mb-3 flex-wrap">
@@ -765,12 +799,13 @@ const AdminClients = () => {
         </div>
       )}
 
+      {visibleSections.includes("data_table") && (
+      <>
       {loading ? (
         <p className="text-muted-foreground text-sm">Loading…</p>
       ) : filtered.length === 0 ? (
         <p className="text-muted-foreground text-sm">No contacts found.</p>
       ) : groupedData ? (
-        // Grouped view
         <div className="space-y-6">
           {groupedData.map(([groupLabel, groupClients]) => (
             <div key={groupLabel}>
@@ -788,13 +823,14 @@ const AdminClients = () => {
           ))}
         </div>
       ) : (
-        // Flat view
         <div className="bg-background border border-border rounded-xl overflow-x-auto">
           <table className="text-sm table-fixed" style={{ minWidth: "100%" }}>
             {renderTableHeader()}
             <tbody>{filtered.map(renderRow)}</tbody>
           </table>
         </div>
+      )}
+      </>
       )}
 
       <BulkActionBar

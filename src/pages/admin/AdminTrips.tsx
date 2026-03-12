@@ -8,7 +8,8 @@ import { MapPin, Calendar, Search, Trash2, Plus, Filter, Ban, ChevronUp, Chevron
 import SectionTabBar, { type SectionTab } from "@/components/admin/SectionTabBar";
 import EventsAnalytics from "@/components/admin/analytics/EventsAnalytics";
 import EventsActivity from "@/components/admin/activity/EventsActivity";
-import SectionSettingsPlaceholder from "@/components/admin/SectionSettingsPlaceholder";
+import CrmSectionSettings, { type SectionDef } from "@/components/admin/CrmSectionSettings";
+import { useCrmSectionLayout } from "@/hooks/useCrmSectionLayout";
 import { usePlanLimits } from "@/hooks/usePlanLimits";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -89,6 +90,13 @@ const AdminTrips = () => {
   const [showCalendar, setShowCalendar] = useState(() => {
     try { return localStorage.getItem("eq-events-calendar") !== "false"; } catch { return true; }
   });
+
+  const EVENT_SECTIONS: SectionDef[] = [
+    { key: "search_bar", label: "Search & Filters", description: "Quick search and type filter" },
+    { key: "calendar", label: "Calendar", description: "Visual calendar view of events" },
+    { key: "event_list", label: "Event List", description: "The main events list" },
+  ];
+  const { visibleSections, allSectionKeys, setVisibleSections, setSectionOrder } = useCrmSectionLayout("events", ["search_bar", "calendar", "event_list"]);
 
   const fetchAll = async () => {
     if (!orgId) return;
@@ -211,10 +219,25 @@ const AdminTrips = () => {
       </AdminPageHeader>
       {sectionTab === "analytics" && <EventsAnalytics />}
       {sectionTab === "activity" && <EventsActivity />}
-      {sectionTab === "settings" && <SectionSettingsPlaceholder section="Events" />}
+      {sectionTab === "settings" && (
+        <CrmSectionSettings
+          columns={[]}
+          visibleColumns={[]}
+          onVisibleColumnsChange={() => {}}
+          groupBy={null}
+          onGroupByChange={() => {}}
+          section="events"
+          sectionDefs={EVENT_SECTIONS}
+          visibleSections={visibleSections}
+          onVisibleSectionsChange={setVisibleSections}
+          sectionOrder={allSectionKeys}
+          onSectionOrderChange={setSectionOrder}
+        />
+      )}
       {sectionTab === "main" && <>
 
       {/* Event Type Filter + Search */}
+      {visibleSections.includes("search_bar") && (
       <div className="flex flex-col sm:flex-row gap-3 mb-4">
         <div className="relative max-w-sm flex-1">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
@@ -239,8 +262,10 @@ const AdminTrips = () => {
           </Select>
         )}
       </div>
+      )}
 
       {/* Calendar */}
+      {visibleSections.includes("calendar") && (
       <div className="mb-4">
         <button
           onClick={() => setShowCalendar(prev => { const next = !prev; try { localStorage.setItem("eq-events-calendar", String(next)); } catch {} return next; })}
@@ -264,6 +289,7 @@ const AdminTrips = () => {
           />
         )}
       </div>
+      )}
 
       {/* Blocked dates list */}
       {blockedDates.length > 0 && (
@@ -307,7 +333,9 @@ const AdminTrips = () => {
         </div>
       )}
 
-      {/* Event type legend */}
+      {/* Event type legend & list */}
+      {visibleSections.includes("event_list") && (
+      <>
       {eventTypes.length > 0 && (
         <div className="flex items-center gap-3 mb-4 flex-wrap">
           {eventTypes.map((t) => (
@@ -370,6 +398,8 @@ const AdminTrips = () => {
             );
           })}
         </div>
+      )}
+      </>
       )}
 
       <AddTripDialog open={showAddDialog} onOpenChange={(o) => { setShowAddDialog(o); if (!o) setNewEventDate(undefined); }} initialDate={newEventDate} onCreated={fetchAll} />

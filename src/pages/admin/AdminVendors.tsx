@@ -11,7 +11,8 @@ import { Plus, Search, Trash2, Star, Upload, MapPin, HandHeart, Filter, Users, B
 import SectionTabBar, { type SectionTab } from "@/components/admin/SectionTabBar";
 import VendorsAnalytics from "@/components/admin/analytics/VendorsAnalytics";
 import VendorsActivity from "@/components/admin/activity/VendorsActivity";
-import SectionSettingsPlaceholder from "@/components/admin/SectionSettingsPlaceholder";
+import CrmSectionSettings, { type SectionDef } from "@/components/admin/CrmSectionSettings";
+import { useCrmSectionLayout } from "@/hooks/useCrmSectionLayout";
 import { usePlanLimits } from "@/hooks/usePlanLimits";
 import { useAuth } from "@/hooks/useAuth";
 import {
@@ -108,6 +109,13 @@ const AdminVendors = () => {
   const [sort, setSort] = useState<SortConfig | null>(null);
   const [columnWidths, setColumnWidths] = useState<ColumnWidths>({});
   const [activeViewId, setActiveViewId] = useState<string | null>(null);
+
+  const VENDOR_SECTIONS: SectionDef[] = [
+    { key: "stat_cards", label: "Stat Cards", description: "Overview metrics at the top of the page" },
+    { key: "search_bar", label: "Search & View Settings", description: "Quick search and table configuration" },
+    { key: "data_table", label: "Data Table", description: "The main vendors table" },
+  ];
+  const { visibleSections, allSectionKeys, setVisibleSections, setSectionOrder } = useCrmSectionLayout("vendors", ["stat_cards", "search_bar", "data_table"]);
 
   // Column resize
   const resizingRef = useRef<{ key: string; startX: number; startWidth: number } | null>(null);
@@ -583,10 +591,32 @@ const AdminVendors = () => {
       </AdminPageHeader>
       {sectionTab === "analytics" && <VendorsAnalytics />}
       {sectionTab === "activity" && <VendorsActivity />}
-      {sectionTab === "settings" && <SectionSettingsPlaceholder section="Vendors" />}
+      {sectionTab === "settings" && (
+        <CrmSectionSettings
+          columns={ALL_COLUMNS}
+          visibleColumns={visibleColumns}
+          onVisibleColumnsChange={setVisibleColumns}
+          groupByOptions={GROUP_BY_OPTIONS}
+          groupBy={groupBy}
+          onGroupByChange={setGroupBy}
+          sort={sort}
+          onSortChange={setSort}
+          columnWidths={columnWidths}
+          onColumnWidthsChange={setColumnWidths}
+          section="vendors"
+          activeViewId={activeViewId}
+          onActiveViewIdChange={setActiveViewId}
+          sectionDefs={VENDOR_SECTIONS}
+          visibleSections={visibleSections}
+          onVisibleSectionsChange={setVisibleSections}
+          sectionOrder={allSectionKeys}
+          onSectionOrderChange={setSectionOrder}
+        />
+      )}
       {sectionTab === "main" && <>
 
       {/* Stat cards */}
+      {visibleSections.includes("stat_cards") && (
       <div className="grid grid-cols-3 gap-4 mb-6">
         {[
           { label: "Total Vendors", value: vendors.length, icon: Users, filterKey: null, filterVal: null, iconBg: "bg-icon-sky", iconColor: "text-primary" },
@@ -623,7 +653,9 @@ const AdminVendors = () => {
           );
         })}
       </div>
+      )}
 
+      {visibleSections.includes("search_bar") && (
       <div className="flex flex-col sm:flex-row gap-3 mb-4">
         <div className="relative max-w-sm flex-1">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
@@ -645,6 +677,7 @@ const AdminVendors = () => {
           onActiveViewIdChange={setActiveViewId}
         />
       </div>
+      )}
 
       {activeFilterCount > 0 && (
         <div className="flex items-center gap-2 mb-3 flex-wrap">
@@ -670,6 +703,8 @@ const AdminVendors = () => {
         </div>
       )}
 
+      {visibleSections.includes("data_table") && (
+      <>
       {loading ? (
         <p className="text-muted-foreground text-sm">Loading…</p>
       ) : filtered.length === 0 ? (
@@ -698,6 +733,8 @@ const AdminVendors = () => {
             <tbody>{filtered.map(renderRow)}</tbody>
           </table>
         </div>
+      )}
+      </>
       )}
 
       <BulkActionBar
