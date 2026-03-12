@@ -77,6 +77,7 @@ const EmailTemplatesSettings = () => {
         subject: form.subject.trim() || null,
         body: form.body,
         channel: "email",
+        org_id: orgId,
       });
       if (error) { toast.error("Failed to create template"); setSaving(false); return; }
       toast.success("Template created");
