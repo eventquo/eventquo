@@ -104,12 +104,8 @@ const AdminVendors = () => {
   const [vendorCategories, setVendorCategories] = useState<VendorCategory[]>([]);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 
-  // View settings
-  const [visibleColumns, setVisibleColumns] = useState<string[]>(DEFAULT_VISIBLE);
-  const [groupBy, setGroupBy] = useState<string | null>(null);
-  const [sort, setSort] = useState<SortConfig | null>(null);
-  const [columnWidths, setColumnWidths] = useState<ColumnWidths>({});
-  const [activeViewId, setActiveViewId] = useState<string | null>(null);
+  // View settings (auto-persisted to localStorage)
+  const { visibleColumns, groupBy, sort, columnWidths, setVisibleColumns, setGroupBy, setSort, setColumnWidths } = useCrmViewSettings("vendors", DEFAULT_VISIBLE);
 
   const VENDOR_SECTIONS: SectionDef[] = [
     { key: "stat_cards", label: "Stat Cards", description: "Overview metrics at the top of the page" },

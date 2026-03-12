@@ -114,12 +114,8 @@ const AdminTrips = () => {
     try { return localStorage.getItem("eq-events-calendar") !== "false"; } catch { return true; }
   });
 
-  // View settings
-  const [visibleColumns, setVisibleColumns] = useState<string[]>(DEFAULT_VISIBLE);
-  const [groupBy, setGroupBy] = useState<string | null>(null);
-  const [sort, setSort] = useState<SortConfig | null>(null);
-  const [columnWidths, setColumnWidths] = useState<ColumnWidths>({});
-  const [activeViewId, setActiveViewId] = useState<string | null>(null);
+  // View settings (auto-persisted to localStorage)
+  const { visibleColumns, groupBy, sort, columnWidths, setVisibleColumns, setGroupBy, setSort, setColumnWidths } = useCrmViewSettings("events", DEFAULT_VISIBLE);
 
   const EVENT_SECTIONS: SectionDef[] = [
     { key: "search_bar", label: "Search & Filters", description: "Quick search and type filter" },
