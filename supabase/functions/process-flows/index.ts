@@ -197,7 +197,8 @@ async function getEligibleContacts(supabase: any, flow: any, isBackfill: boolean
 
   if (flow.trigger_event === "tag_added") {
     const triggerTagId = flow.conditions?.trigger_tag_id;
-    if (!triggerTagId) return [];
+    console.log("[process-flows] tag_added trigger. trigger_tag_id:", triggerTagId, "orgId:", orgId, "flowCreatedAt:", flowCreatedAt, "isBackfill:", isBackfill);
+    if (!triggerTagId) { console.log("[process-flows] No trigger_tag_id in conditions, skipping"); return []; }
 
     let query = supabase
       .from("contact_tags")
@@ -207,7 +208,9 @@ async function getEligibleContacts(supabase: any, flow: any, isBackfill: boolean
     if (!isBackfill && flowCreatedAt) {
       query = query.gte("created_at", flowCreatedAt);
     }
-    const { data } = await query;
+    const { data, error: tagErr } = await query;
+
+    console.log("[process-flows] tag_added query result:", JSON.stringify(data), "error:", tagErr?.message);
 
     return (data || []).map((ct: any) => ({
       id: ct.client_id,
