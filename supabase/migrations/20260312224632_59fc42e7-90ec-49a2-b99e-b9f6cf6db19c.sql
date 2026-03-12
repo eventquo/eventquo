@@ -1,0 +1,1 @@
+UPDATE flow_steps SET action_type = 'webhook' WHERE id = '33b4bf2d-1e8b-4cb5-a9de-885824d613e9';

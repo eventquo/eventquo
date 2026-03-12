@@ -1,0 +1,1 @@
+UPDATE todos SET action_body = 'This is you SMS message', action_subject = 'Send a SMS' WHERE id = '963d6803-57ca-4673-80e6-c362bb0ff662';

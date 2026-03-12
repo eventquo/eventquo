@@ -1,0 +1,1 @@
+ALTER TYPE flow_action_type ADD VALUE IF NOT EXISTS 'webhook';
