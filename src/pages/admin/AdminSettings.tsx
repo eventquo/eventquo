@@ -53,7 +53,7 @@ const AdminSettings = () => {
   const learn = useLearnProgress();
 
   // Build dynamic sections list including Learn when appropriate
-  const allSections = learn.showInSettings
+  const allSections: SettingsSection[] = learn.showInSettings
     ? [...sections, { id: "learning", label: "Learning", description: "Video tutorials and training modules", icon: GraduationCap, component: AdminLearn }]
     : sections;
 
