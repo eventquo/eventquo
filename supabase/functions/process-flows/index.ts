@@ -486,9 +486,10 @@ async function runScheduledSteps(supabase: any, results: any, flowIdFilter: stri
         continue;
       }
 
-      // Execute the step action — all types create a Todo
-      // For batch steps (is_batch=true), reuse an existing open todo for the same step
-      if (step.is_batch && step.action_type !== "auto_email") {
+      // Execute the step action
+      // Only task-based actions can use batch todo mode
+      const isTaskAction = ["email", "sms", "phone", "todo"].includes(step.action_type);
+      if (step.is_batch && isTaskAction) {
         await executeOrAppendBatchTodo(supabase, step, enrollment, flow, run.id);
       } else if (step.action_type === "auto_email") {
         await executeAutoEmail(supabase, step, enrollment, flow, run.id);
