@@ -330,6 +330,10 @@ const AdminClients = () => {
   const getGroupValue = (c: Client, key: string): string => {
     switch (key) {
       case "client_type": return TYPE_LABELS[c.client_type] || c.client_type;
+      case "email_status": {
+        const status = (c as any).email_status || "active";
+        return status === "active" ? "Active Email" : status === "bounced" ? "Bounced" : status === "complained" ? "Complained" : status;
+      }
       case "location": return c.location || "No Location";
       case "source": return c.source || "No Source";
       case "has_portal_access": return c.has_portal_access ? "Portal Access" : "No Portal Access";
