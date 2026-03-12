@@ -20,6 +20,7 @@ interface LineItem {
 }
 
 const InvoiceLineItemsSettings = () => {
+  const { orgId, loading: orgLoading } = useOrgId();
   const [items, setItems] = useState<LineItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -29,17 +30,19 @@ const InvoiceLineItemsSettings = () => {
   const [saving, setSaving] = useState(false);
 
   const fetchItems = async () => {
+    if (!orgId) return;
     setLoading(true);
     const { data } = await supabase
       .from("invoice_line_items")
       .select("*")
+      .eq("org_id", orgId)
       .order("item_type")
       .order("sort_order");
     setItems((data as LineItem[]) || []);
     setLoading(false);
   };
 
-  useEffect(() => { fetchItems(); }, []);
+  useEffect(() => { if (orgId) fetchItems(); }, [orgId]);
 
   const handleAdd = async () => {
     if (!addForm.label.trim() || !addForm.price) return;
