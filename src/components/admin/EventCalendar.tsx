@@ -162,6 +162,7 @@ const EventCalendar = ({ events, eventTypes, blockedDates, selectedTypeFilter, s
             const daySpans = multiDaySpans[key] || [];
             const blocked = isBlocked(day);
             const today = isToday(day);
+            const isPast = isBefore(day, startOfDay(new Date())) && !today;
             const dayOfWeek = day.getDay(); // 0=Sun, 6=Sat
 
             // Determine multi-day strip styling for the primary span
