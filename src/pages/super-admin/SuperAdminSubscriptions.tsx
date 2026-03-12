@@ -29,7 +29,7 @@ interface Profile {
   phone: string | null;
 }
 
-type SortKey = "name" | "plan" | "created_at" | "owner";
+type SortKey = "name" | "plan" | "created_at" | "owner" | "last_login";
 type SortDir = "asc" | "desc";
 
 const PLAN_OPTIONS = [
@@ -50,7 +50,7 @@ const STATUS_OPTIONS = [
 ];
 
 const SuperAdminSubscriptions = () => {
-  const [orgs, setOrgs] = useState<(Org & { owner?: Profile })[]>([]);
+  const [orgs, setOrgs] = useState<(Org & { owner?: Profile; lastSignIn?: string | null })[]>([]);
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState("all");
@@ -84,16 +84,18 @@ const SuperAdminSubscriptions = () => {
 
     if (orgsData && orgsData.length > 0) {
       const ownerIds = [...new Set(orgsData.map((o) => o.owner_id))];
-      const [{ data: profiles }, { data: superAdminRoles }] = await Promise.all([
+      const [{ data: profiles }, { data: superAdminRoles }, { data: signIns }] = await Promise.all([
         supabase.from("profiles").select("id, full_name, email, phone").in("id", ownerIds),
         supabase.from("user_roles").select("user_id").in("user_id", ownerIds).eq("role", "super_admin"),
+        supabase.rpc("get_users_last_sign_in", { user_ids: ownerIds }),
       ]);
       const profileMap = new Map((profiles || []).map((p) => [p.id, p]));
       const superAdminIds = new Set((superAdminRoles || []).map((r) => r.user_id));
+      const signInMap = new Map((signIns || []).map((s: any) => [s.user_id, s.last_sign_in_at]));
       setOrgs(
         orgsData
           .filter((o) => !superAdminIds.has(o.owner_id))
-          .map((o) => ({ ...o, owner: profileMap.get(o.owner_id) }))
+          .map((o) => ({ ...o, owner: profileMap.get(o.owner_id), lastSignIn: signInMap.get(o.owner_id) || null }))
       );
     } else {
       setOrgs([]);
@@ -143,6 +145,7 @@ const SuperAdminSubscriptions = () => {
       else if (sortKey === "plan") cmp = a.plan.localeCompare(b.plan);
       else if (sortKey === "created_at") cmp = new Date(a.created_at).getTime() - new Date(b.created_at).getTime();
       else if (sortKey === "owner") cmp = (a.owner?.full_name || "").localeCompare(b.owner?.full_name || "");
+      else if (sortKey === "last_login") cmp = new Date(a.lastSignIn || 0).getTime() - new Date(b.lastSignIn || 0).getTime();
       return sortDir === "asc" ? cmp : -cmp;
     });
 
@@ -331,7 +334,7 @@ const SuperAdminSubscriptions = () => {
         </div>
       ) : (
         <div className="bg-[hsl(220,15%,15%)] border border-[hsl(220,15%,20%)] rounded-lg overflow-x-auto">
-          <table className="w-full text-sm min-w-[900px]">
+          <table className="w-full text-sm min-w-[1050px]">
             <thead>
               <tr className="border-b border-[hsl(220,15%,20%)]">
                 <th className="w-10 px-3 py-3">
@@ -353,6 +356,9 @@ const SuperAdminSubscriptions = () => {
                   Joined <SortIcon col="created_at" />
                 </th>
                 <th className="text-left px-4 py-3 text-[hsl(220,10%,50%)] font-semibold text-xs uppercase tracking-wider">Tags</th>
+                <th className="text-left px-4 py-3 text-[hsl(220,10%,50%)] font-semibold text-xs uppercase tracking-wider cursor-pointer hover:text-white" onClick={() => toggleSort("last_login")}>
+                  Last Login <SortIcon col="last_login" />
+                </th>
                 <th className="px-4 py-3 text-[hsl(220,10%,50%)] font-semibold text-xs uppercase tracking-wider text-right">Actions</th>
               </tr>
             </thead>
@@ -401,6 +407,9 @@ const SuperAdminSubscriptions = () => {
                     </td>
                     <td className="px-4 py-3 text-[hsl(220,10%,55%)] text-xs">
                       {format(new Date(org.created_at), "MMM d, yyyy")}
+                    </td>
+                    <td className="px-4 py-3 text-[hsl(220,10%,55%)] text-xs">
+                      {org.lastSignIn ? format(new Date(org.lastSignIn), "MMM d, yyyy h:mm a") : "—"}
                     </td>
                     <td className="px-4 py-3">
                       <SATagPicker entityType="planner" entityId={org.id} />

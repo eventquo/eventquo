@@ -3745,6 +3745,13 @@ export type Database = {
       get_client_id_for_user: { Args: never; Returns: string }
       get_staff_org_id: { Args: never; Returns: string }
       get_user_org_id: { Args: never; Returns: string }
+      get_users_last_sign_in: {
+        Args: { user_ids: string[] }
+        Returns: {
+          last_sign_in_at: string
+          user_id: string
+        }[]
+      }
       get_vendor_ids_for_user: { Args: never; Returns: string[] }
       has_role: {
         Args: {
