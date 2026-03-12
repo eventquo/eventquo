@@ -713,6 +713,8 @@ const AdminClients = () => {
       )}
       {sectionTab === "main" && <>
 
+      {visibleSections.includes("stat_cards") && (
+
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
         {[
           { label: "Total Contacts", value: clients.length, icon: Users, filterKey: null, filterVal: null, iconBg: "bg-icon-sage", iconColor: "text-icon-mint" },
