@@ -160,9 +160,6 @@ const AdminVendors = () => {
 
   useEffect(() => { if (!orgLoading && orgId) fetchVendors(); }, [orgId, orgLoading]);
 
-  useEffect(() => {
-    applyDefaultView("vendors", setVisibleColumns, setGroupBy, setSort, setColumnWidths, setActiveViewId);
-  }, []);
 
   const resetForm = () => setForm({ name: "", category: "", phone: "", email: "", website: "", notes: "", address: "", latitude: "", longitude: "", hours: "", google_rating: "", vendor_type: "service" });
 
