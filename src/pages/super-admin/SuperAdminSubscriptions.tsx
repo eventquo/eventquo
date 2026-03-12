@@ -356,6 +356,9 @@ const SuperAdminSubscriptions = () => {
                   Joined <SortIcon col="created_at" />
                 </th>
                 <th className="text-left px-4 py-3 text-[hsl(220,10%,50%)] font-semibold text-xs uppercase tracking-wider">Tags</th>
+                <th className="text-left px-4 py-3 text-[hsl(220,10%,50%)] font-semibold text-xs uppercase tracking-wider cursor-pointer hover:text-white" onClick={() => toggleSort("last_login")}>
+                  Last Login <SortIcon col="last_login" />
+                </th>
                 <th className="px-4 py-3 text-[hsl(220,10%,50%)] font-semibold text-xs uppercase tracking-wider text-right">Actions</th>
               </tr>
             </thead>
