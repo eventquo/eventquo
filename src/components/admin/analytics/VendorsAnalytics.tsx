@@ -15,12 +15,6 @@ interface Vendor {
   created_at: string;
 }
 
-const TYPE_COLORS: Record<string, string> = {
-  preferred: "hsl(var(--chart-1))",
-  regular: "hsl(var(--chart-2))",
-  new: "hsl(var(--chart-3))",
-};
-
 const VendorsAnalytics = () => {
   const { orgId } = useOrgId();
   const [vendors, setVendors] = useState<Vendor[]>([]);
@@ -52,7 +46,7 @@ const VendorsAnalytics = () => {
       const cat = v.category || "Uncategorized";
       counts[cat] = (counts[cat] || 0) + 1;
     });
-    const colors = ["hsl(var(--chart-1))", "hsl(var(--chart-2))", "hsl(var(--chart-3))", "hsl(var(--chart-4))", "hsl(var(--chart-5))"];
+    const colors = ["hsl(var(--icon-champagne))", "hsl(var(--icon-sage))", "hsl(var(--icon-sky))", "hsl(var(--icon-lavender))", "hsl(var(--icon-rose))", "hsl(var(--icon-mint))", "hsl(var(--icon-taupe))", "hsl(var(--icon-blush))"];
     return Object.entries(counts)
       .sort(([, a], [, b]) => b - a)
       .slice(0, 8)
@@ -80,38 +74,42 @@ const VendorsAnalytics = () => {
   }
 
   const statCards = [
-    { label: "Total Vendors", value: stats.total, icon: Building2, color: "text-primary" },
-    { label: "Preferred", value: stats.preferred, icon: Star, color: "text-amber-500" },
-    { label: "Portal Access", value: stats.withPortal, icon: Users, color: "text-blue-500" },
-    { label: "Avg Rating", value: stats.avgRating, icon: TrendingUp, color: "text-emerald-500" },
+    { label: "Total Vendors", value: stats.total, icon: Building2, iconBg: "bg-icon-sky", iconColor: "text-primary" },
+    { label: "Preferred", value: stats.preferred, icon: Star, iconBg: "bg-icon-champagne", iconColor: "text-icon-taupe" },
+    { label: "Portal Access", value: stats.withPortal, icon: Users, iconBg: "bg-icon-lavender", iconColor: "text-icon-bpurple" },
+    { label: "Avg Rating", value: stats.avgRating, icon: TrendingUp, iconBg: "bg-icon-sage", iconColor: "text-icon-mint" },
   ];
 
   return (
-    <div className="space-y-6 pb-8">
+    <div className="space-y-6 pt-2 pb-8">
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {statCards.map(s => (
-          <Card key={s.label} className="p-4 flex items-center gap-3">
-            <div className={`w-10 h-10 rounded-lg bg-muted flex items-center justify-center ${s.color}`}>
-              <s.icon className="w-5 h-5" />
+          <Card key={s.label} className="p-5 border-border/60 hover:shadow-md transition-all">
+            <div className="flex items-center justify-between mb-3">
+              <div className={`w-10 h-10 rounded-xl ${s.iconBg} flex items-center justify-center`}>
+                <s.icon className={`w-5 h-5 ${s.iconColor}`} />
+              </div>
             </div>
-            <div>
-              <p className="text-2xl font-bold text-foreground">{s.value}</p>
-              <p className="text-xs text-muted-foreground">{s.label}</p>
-            </div>
+            <p className="text-2xl font-semibold text-foreground">{s.value}</p>
+            <p className="text-xs tracking-widest uppercase text-muted-foreground mt-1">{s.label}</p>
           </Card>
         ))}
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <Card className="p-5">
-          <h3 className="text-sm font-semibold text-foreground mb-4">Vendors Added (Last 6 Months)</h3>
+        <Card className="p-6 border-border/60">
+          <div className="flex items-center gap-2 mb-5">
+            <div className="w-1.5 h-5 rounded-full bg-accent" />
+            <h3 className="text-sm font-semibold text-foreground">Vendors Added</h3>
+            <span className="text-[10px] text-muted-foreground tracking-widest uppercase ml-auto">Last 6 Months</span>
+          </div>
           {monthlyGrowth.length > 0 ? (
             <ResponsiveContainer width="100%" height={220}>
-              <BarChart data={monthlyGrowth}>
-                <XAxis dataKey="month" tick={{ fontSize: 11 }} stroke="hsl(var(--muted-foreground))" />
-                <YAxis allowDecimals={false} tick={{ fontSize: 11 }} stroke="hsl(var(--muted-foreground))" />
-                <Tooltip contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: 8, fontSize: 12 }} />
-                <Bar dataKey="count" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
+              <BarChart data={monthlyGrowth} barCategoryGap="20%">
+                <XAxis dataKey="month" tick={{ fontSize: 11 }} stroke="hsl(var(--muted-foreground))" axisLine={false} tickLine={false} />
+                <YAxis allowDecimals={false} tick={{ fontSize: 11 }} stroke="hsl(var(--muted-foreground))" axisLine={false} tickLine={false} />
+                <Tooltip cursor={{ fill: "hsl(var(--accent) / 0.3)" }} contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: 10, fontSize: 12, boxShadow: "0 4px 12px hsl(var(--primary) / 0.08)" }} />
+                <Bar dataKey="count" fill="hsl(var(--primary))" radius={[6, 6, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           ) : (
@@ -119,26 +117,29 @@ const VendorsAnalytics = () => {
           )}
         </Card>
 
-        <Card className="p-5">
-          <h3 className="text-sm font-semibold text-foreground mb-4">By Category</h3>
+        <Card className="p-6 border-border/60">
+          <div className="flex items-center gap-2 mb-5">
+            <div className="w-1.5 h-5 rounded-full bg-icon-bpurple" />
+            <h3 className="text-sm font-semibold text-foreground">By Category</h3>
+          </div>
           {categoryBreakdown.length > 0 ? (
             <div className="flex items-center gap-6">
               <ResponsiveContainer width="50%" height={180}>
                 <PieChart>
-                  <Pie data={categoryBreakdown} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={70} strokeWidth={2} stroke="hsl(var(--card))">
+                  <Pie data={categoryBreakdown} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={40} outerRadius={70} strokeWidth={2} stroke="hsl(var(--card))">
                     {categoryBreakdown.map((entry, i) => (
                       <Cell key={i} fill={entry.color} />
                     ))}
                   </Pie>
-                  <Tooltip contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: 8, fontSize: 12 }} />
+                  <Tooltip contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: 10, fontSize: 12, boxShadow: "0 4px 12px hsl(var(--primary) / 0.08)" }} />
                 </PieChart>
               </ResponsiveContainer>
-              <div className="flex flex-col gap-2 max-h-[180px] overflow-y-auto">
+              <div className="flex flex-col gap-3 max-h-[180px] overflow-y-auto">
                 {categoryBreakdown.map(t => (
-                  <div key={t.name} className="flex items-center gap-2 text-xs">
-                    <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: t.color }} />
+                  <div key={t.name} className="flex items-center gap-2.5 text-xs">
+                    <span className="w-3 h-3 rounded-md shrink-0" style={{ background: t.color }} />
                     <span className="text-muted-foreground truncate">{t.name}</span>
-                    <span className="font-semibold text-foreground ml-auto">{t.value}</span>
+                    <span className="font-semibold text-foreground ml-auto tabular-nums">{t.value}</span>
                   </div>
                 ))}
               </div>

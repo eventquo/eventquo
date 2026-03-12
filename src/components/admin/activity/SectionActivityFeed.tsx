@@ -1,8 +1,7 @@
 import { useState, useEffect, useMemo } from "react";
-import { supabase } from "@/integrations/supabase/client";
 import { useOrgId } from "@/hooks/useOrgId";
 import { Link } from "react-router-dom";
-import { Clock, Plus, RefreshCw, ArrowUpRight, Search, Loader2 } from "lucide-react";
+import { Clock, Plus, RefreshCw, ArrowUpRight, Search, Loader2, User } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 
@@ -14,6 +13,7 @@ export interface ActivityItem {
   timestamp: string;
   linkTo?: string;
   badge?: { label: string; color?: string };
+  actor?: string;
 }
 
 interface Props {
@@ -36,9 +36,9 @@ const formatTime = (ts: string) => {
 };
 
 const typeConfig = {
-  created: { icon: Plus, label: "Created", color: "text-emerald-600", bg: "bg-emerald-100 dark:bg-emerald-950/30" },
-  updated: { icon: RefreshCw, label: "Updated", color: "text-blue-600", bg: "bg-blue-100 dark:bg-blue-950/30" },
-  status_changed: { icon: RefreshCw, label: "Status Changed", color: "text-amber-600", bg: "bg-amber-100 dark:bg-amber-950/30" },
+  created: { icon: Plus, label: "Created", color: "text-icon-mint", bg: "bg-icon-sage" },
+  updated: { icon: RefreshCw, label: "Updated", color: "text-primary", bg: "bg-icon-sky" },
+  status_changed: { icon: RefreshCw, label: "Status Changed", color: "text-icon-taupe", bg: "bg-icon-champagne" },
 };
 
 const SectionActivityFeed = ({ section, fetchFn }: Props) => {
@@ -61,7 +61,8 @@ const SectionActivityFeed = ({ section, fetchFn }: Props) => {
     return items.filter(i =>
       i.title.toLowerCase().includes(q) ||
       (i.subtitle && i.subtitle.toLowerCase().includes(q)) ||
-      (i.badge && i.badge.label.toLowerCase().includes(q))
+      (i.badge && i.badge.label.toLowerCase().includes(q)) ||
+      (i.actor && i.actor.toLowerCase().includes(q))
     );
   }, [items, q]);
 
@@ -70,7 +71,7 @@ const SectionActivityFeed = ({ section, fetchFn }: Props) => {
   }
 
   return (
-    <div className="h-full flex flex-col">
+    <div className="h-full flex flex-col pt-2">
       {/* Search */}
       <div className="px-4 py-3 border-b">
         <div className="flex items-center gap-2">
@@ -116,6 +117,12 @@ const SectionActivityFeed = ({ section, fetchFn }: Props) => {
                     <p className="text-sm font-medium text-foreground truncate">{item.title}</p>
                     {item.subtitle && (
                       <p className="text-xs text-muted-foreground truncate">{item.subtitle}</p>
+                    )}
+                    {item.actor && (
+                      <p className="text-[11px] text-muted-foreground flex items-center gap-1 mt-0.5">
+                        <User className="w-2.5 h-2.5" />
+                        {item.actor}
+                      </p>
                     )}
                     {item.linkTo && (
                       <Link

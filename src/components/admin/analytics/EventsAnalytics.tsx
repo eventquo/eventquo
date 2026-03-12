@@ -15,12 +15,12 @@ interface Event {
 }
 
 const STATUS_COLORS: Record<string, string> = {
-  inquiry: "hsl(var(--chart-1))",
-  proposal: "hsl(var(--chart-2))",
-  confirmed: "hsl(var(--chart-3))",
-  in_progress: "hsl(var(--chart-4))",
-  completed: "hsl(var(--chart-5))",
-  cancelled: "hsl(var(--muted-foreground))",
+  inquiry: "hsl(var(--icon-champagne))",
+  proposal: "hsl(var(--icon-sky))",
+  confirmed: "hsl(var(--icon-sage))",
+  in_progress: "hsl(var(--icon-lavender))",
+  completed: "hsl(var(--icon-mint))",
+  cancelled: "hsl(var(--icon-rose))",
 };
 
 const STATUS_LABELS: Record<string, string> = {
@@ -63,7 +63,7 @@ const EventsAnalytics = () => {
     return Object.entries(counts).map(([key, value]) => ({
       name: STATUS_LABELS[key] || key,
       value,
-      color: STATUS_COLORS[key] || "hsl(var(--chart-5))",
+      color: STATUS_COLORS[key] || "hsl(var(--icon-taupe))",
     }));
   }, [events]);
 
@@ -88,38 +88,42 @@ const EventsAnalytics = () => {
   }
 
   const statCards = [
-    { label: "Total Events", value: stats.total, icon: Calendar, color: "text-primary" },
-    { label: "Confirmed", value: stats.confirmed, icon: CheckCircle2, color: "text-emerald-500" },
-    { label: "Upcoming", value: stats.upcoming, icon: Clock, color: "text-blue-500" },
-    { label: "Total Budget", value: `$${stats.totalRevenue.toLocaleString()}`, icon: TrendingUp, color: "text-amber-500" },
+    { label: "Total Events", value: stats.total, icon: Calendar, iconBg: "bg-icon-sky", iconColor: "text-primary" },
+    { label: "Confirmed", value: stats.confirmed, icon: CheckCircle2, iconBg: "bg-icon-sage", iconColor: "text-icon-mint" },
+    { label: "Upcoming", value: stats.upcoming, icon: Clock, iconBg: "bg-icon-lavender", iconColor: "text-icon-bpurple" },
+    { label: "Total Budget", value: `$${stats.totalRevenue.toLocaleString()}`, icon: TrendingUp, iconBg: "bg-icon-champagne", iconColor: "text-icon-taupe" },
   ];
 
   return (
-    <div className="space-y-6 pb-8">
+    <div className="space-y-6 pt-2 pb-8">
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {statCards.map(s => (
-          <Card key={s.label} className="p-4 flex items-center gap-3">
-            <div className={`w-10 h-10 rounded-lg bg-muted flex items-center justify-center ${s.color}`}>
-              <s.icon className="w-5 h-5" />
+          <Card key={s.label} className="p-5 border-border/60 hover:shadow-md transition-all">
+            <div className="flex items-center justify-between mb-3">
+              <div className={`w-10 h-10 rounded-xl ${s.iconBg} flex items-center justify-center`}>
+                <s.icon className={`w-5 h-5 ${s.iconColor}`} />
+              </div>
             </div>
-            <div>
-              <p className="text-2xl font-bold text-foreground">{s.value}</p>
-              <p className="text-xs text-muted-foreground">{s.label}</p>
-            </div>
+            <p className="text-2xl font-semibold text-foreground">{s.value}</p>
+            <p className="text-xs tracking-widest uppercase text-muted-foreground mt-1">{s.label}</p>
           </Card>
         ))}
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <Card className="p-5">
-          <h3 className="text-sm font-semibold text-foreground mb-4">Events Created (Last 6 Months)</h3>
+        <Card className="p-6 border-border/60">
+          <div className="flex items-center gap-2 mb-5">
+            <div className="w-1.5 h-5 rounded-full bg-accent" />
+            <h3 className="text-sm font-semibold text-foreground">Events Created</h3>
+            <span className="text-[10px] text-muted-foreground tracking-widest uppercase ml-auto">Last 6 Months</span>
+          </div>
           {monthlyEvents.length > 0 ? (
             <ResponsiveContainer width="100%" height={220}>
-              <BarChart data={monthlyEvents}>
-                <XAxis dataKey="month" tick={{ fontSize: 11 }} stroke="hsl(var(--muted-foreground))" />
-                <YAxis allowDecimals={false} tick={{ fontSize: 11 }} stroke="hsl(var(--muted-foreground))" />
-                <Tooltip contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: 8, fontSize: 12 }} />
-                <Bar dataKey="count" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
+              <BarChart data={monthlyEvents} barCategoryGap="20%">
+                <XAxis dataKey="month" tick={{ fontSize: 11 }} stroke="hsl(var(--muted-foreground))" axisLine={false} tickLine={false} />
+                <YAxis allowDecimals={false} tick={{ fontSize: 11 }} stroke="hsl(var(--muted-foreground))" axisLine={false} tickLine={false} />
+                <Tooltip cursor={{ fill: "hsl(var(--accent) / 0.3)" }} contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: 10, fontSize: 12, boxShadow: "0 4px 12px hsl(var(--primary) / 0.08)" }} />
+                <Bar dataKey="count" fill="hsl(var(--primary))" radius={[6, 6, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           ) : (
@@ -127,26 +131,29 @@ const EventsAnalytics = () => {
           )}
         </Card>
 
-        <Card className="p-5">
-          <h3 className="text-sm font-semibold text-foreground mb-4">Event Pipeline</h3>
+        <Card className="p-6 border-border/60">
+          <div className="flex items-center gap-2 mb-5">
+            <div className="w-1.5 h-5 rounded-full bg-icon-bpurple" />
+            <h3 className="text-sm font-semibold text-foreground">Event Pipeline</h3>
+          </div>
           {statusBreakdown.length > 0 ? (
             <div className="flex items-center gap-6">
               <ResponsiveContainer width="50%" height={180}>
                 <PieChart>
-                  <Pie data={statusBreakdown} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={70} strokeWidth={2} stroke="hsl(var(--card))">
+                  <Pie data={statusBreakdown} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={40} outerRadius={70} strokeWidth={2} stroke="hsl(var(--card))">
                     {statusBreakdown.map((entry, i) => (
                       <Cell key={i} fill={entry.color} />
                     ))}
                   </Pie>
-                  <Tooltip contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: 8, fontSize: 12 }} />
+                  <Tooltip contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: 10, fontSize: 12, boxShadow: "0 4px 12px hsl(var(--primary) / 0.08)" }} />
                 </PieChart>
               </ResponsiveContainer>
-              <div className="flex flex-col gap-2">
+              <div className="flex flex-col gap-3">
                 {statusBreakdown.map(t => (
-                  <div key={t.name} className="flex items-center gap-2 text-xs">
-                    <span className="w-2.5 h-2.5 rounded-full" style={{ background: t.color }} />
+                  <div key={t.name} className="flex items-center gap-2.5 text-xs">
+                    <span className="w-3 h-3 rounded-md" style={{ background: t.color }} />
                     <span className="text-muted-foreground">{t.name}</span>
-                    <span className="font-semibold text-foreground ml-auto">{t.value}</span>
+                    <span className="font-semibold text-foreground ml-auto tabular-nums">{t.value}</span>
                   </div>
                 ))}
               </div>

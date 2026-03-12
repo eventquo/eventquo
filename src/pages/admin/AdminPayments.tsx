@@ -349,18 +349,20 @@ const AdminPayments = () => {
   return (
     <UpgradeGate minTier="package_two" featureName="Payments & Invoicing">
     <div>
-      {sectionTab === "analytics" && <PaymentsAnalytics />}
-      {sectionTab === "activity" && <PaymentsActivity />}
-      {sectionTab === "settings" && <SectionSettingsPlaceholder section="Payments" />}
-      {sectionTab === "main" && <>
       <AdminPageHeader
         title="Payments"
         tabs={<SectionTabBar activeTab={sectionTab} onTabChange={setSectionTab} mainLabel="Payments" mainIcon={CreditCard} />}
       >
-        <Button size="sm" onClick={() => { resetInvoiceForm(); setEditingPaymentId(null); setShowInvoiceDialog(true); }} className="gap-2">
-          <Plus className="w-4 h-4" /> Create Invoice
-        </Button>
+        {sectionTab === "main" && (
+          <Button size="sm" onClick={() => { resetInvoiceForm(); setEditingPaymentId(null); setShowInvoiceDialog(true); }} className="gap-2">
+            <Plus className="w-4 h-4" /> Create Invoice
+          </Button>
+        )}
       </AdminPageHeader>
+      {sectionTab === "analytics" && <PaymentsAnalytics />}
+      {sectionTab === "activity" && <PaymentsActivity />}
+      {sectionTab === "settings" && <SectionSettingsPlaceholder section="Payments" />}
+      {sectionTab === "main" && <>
 
       {/* Stat Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
