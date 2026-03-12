@@ -50,10 +50,16 @@ const sections: SettingsSection[] = [
 const AdminSettings = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const [activeSection, setActiveSection] = useState<string | null>(searchParams.get("section"));
+  const learn = useLearnProgress();
+
+  // Build dynamic sections list including Learn when appropriate
+  const allSections = learn.showInSettings
+    ? [...sections, { id: "learning", label: "Learning", description: "Video tutorials and training modules", icon: GraduationCap, component: AdminLearn }]
+    : sections;
 
   useEffect(() => {
     const section = searchParams.get("section");
-    if (section && sections.some((s) => s.id === section)) {
+    if (section && allSections.some((s) => s.id === section)) {
       setActiveSection(section);
     }
   }, [searchParams]);
@@ -67,7 +73,7 @@ const AdminSettings = () => {
     }
   };
 
-  const active = sections.find((s) => s.id === activeSection);
+  const active = allSections.find((s) => s.id === activeSection);
 
   if (active) {
     const ActiveComponent = active.component;
@@ -79,7 +85,7 @@ const AdminSettings = () => {
       <ActiveComponent />
     );
     return (
-      <div className="max-w-4xl">
+      <div className={active.id === "learning" ? "" : "max-w-4xl"}>
         <Button
           variant="ghost"
           size="sm"
