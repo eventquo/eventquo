@@ -360,3 +360,38 @@ function extractEmail(input: unknown): string {
   }
   return "";
 }
+
+/** Extract failed recipient emails from a bounce-back email body */
+function extractBouncedRecipients(body: string): string[] {
+  const emails = new Set<string>();
+  // Common patterns in bounce messages:
+  // "wasn't delivered to user@example.com"
+  // "delivery to user@example.com has failed"
+  // "could not be delivered to: user@example.com"
+  // Plain email addresses in the bounce body
+  const patterns = [
+    /(?:delivered? to|delivery to|recipient|address)[:\s]*<?([a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,})>?/gi,
+    /<?([a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,})>?\s*(?:was not|wasn't|could not|couldn't|cannot|has failed|not found|does not exist|unknown)/gi,
+  ];
+  for (const pattern of patterns) {
+    let match;
+    while ((match = pattern.exec(body)) !== null) {
+      const email = match[1].toLowerCase();
+      // Skip mailer-daemon/postmaster addresses
+      if (!email.includes("mailer-daemon") && !email.includes("postmaster")) {
+        emails.add(email);
+      }
+    }
+  }
+  // Fallback: extract all emails from body and filter out system addresses
+  if (emails.size === 0) {
+    const allEmails = body.match(/[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}/g) || [];
+    for (const e of allEmails) {
+      const lower = e.toLowerCase();
+      if (!lower.includes("mailer-daemon") && !lower.includes("postmaster") && !lower.includes("noreply") && !lower.includes("no-reply")) {
+        emails.add(lower);
+      }
+    }
+  }
+  return [...emails];
+}
