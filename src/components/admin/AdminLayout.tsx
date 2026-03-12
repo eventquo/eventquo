@@ -272,6 +272,56 @@ const AdminLayout = () => {
             "flex-1 py-3 space-y-1 overflow-y-auto",
             collapsed ? "px-2" : "px-3"
           )}>
+            {/* Learn banner — special styling, top of nav */}
+            {learn.showInSidebar && !collapsed && (
+              <div className="relative mb-2 rounded-xl bg-gradient-to-br from-accent/20 to-primary-foreground/10 border border-primary-foreground/15 p-3">
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    learn.dismiss();
+                    toast("Training moved to Settings", {
+                      description: "You can always access Learn from Settings → Learning.",
+                      icon: <GraduationCap className="w-4 h-4" />,
+                    });
+                  }}
+                  className="absolute top-2 right-2 text-primary-foreground/40 hover:text-primary-foreground/70 transition-colors"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+                <Link
+                  to="/admin/learn"
+                  onClick={() => setSidebarOpen(false)}
+                  className="block"
+                >
+                  <div className="flex items-center gap-2 mb-2">
+                    <GraduationCap className="w-4 h-4 text-accent shrink-0" />
+                    <span className="text-sm font-semibold text-primary-foreground">Get Started</span>
+                  </div>
+                  <Progress value={learn.progressPct} className="h-1.5 mb-1.5 bg-primary-foreground/10" />
+                  <p className="text-[10px] text-primary-foreground/50">{learn.completedCount}/{learn.totalLessons} lessons · {learn.progressPct}%</p>
+                </Link>
+              </div>
+            )}
+            {learn.showInSidebar && collapsed && (
+              <Tooltip delayDuration={0}>
+                <TooltipTrigger asChild>
+                  <Link
+                    to="/admin/learn"
+                    onClick={() => setSidebarOpen(false)}
+                    className="flex items-center justify-center px-3 py-2.5 rounded-xl text-primary-foreground/60 hover:bg-primary-foreground/10 hover:text-primary-foreground transition-all relative"
+                  >
+                    <GraduationCap className="w-[18px] h-[18px]" />
+                    {learn.progressPct < 100 && (
+                      <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-accent" />
+                    )}
+                  </Link>
+                </TooltipTrigger>
+                <TooltipContent side="right" sideOffset={8}>
+                  <p>Learn · {learn.progressPct}%</p>
+                </TooltipContent>
+              </Tooltip>
+            )}
+
             {navItems.map((item) => (
               <NavItem key={item.to} item={item} />
             ))}
