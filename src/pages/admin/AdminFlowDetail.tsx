@@ -393,7 +393,7 @@ const AdminFlowDetail = () => {
   const triggerTagName = tags.find(t => t.id === triggerTagId)?.name;
   const totalEnrolled = flow?.contact_count || 0;
   const activeSteps = steps.filter(s => s.status === "live").length;
-  const emailSteps = steps.filter(s => s.action_type === "email").length;
+  const emailSteps = steps.filter(s => s.action_type === "email" || s.action_type === "auto_email").length;
   const todoSteps = steps.filter(s => s.action_type === "todo").length;
   const isLive = flow.status === "live";
 
