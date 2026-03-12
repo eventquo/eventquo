@@ -795,9 +795,10 @@ const AdminClients = () => {
           {filters.has_portal_access && <span className="px-2 py-0.5 text-[10px] font-sans font-semibold bg-accent/10 text-accent border border-accent/20 rounded-full">Portal: {filters.has_portal_access === "true" ? "Yes" : "No"}</span>}
           {filters.is_read && <span className="px-2 py-0.5 text-[10px] font-sans font-semibold bg-accent/10 text-accent border border-accent/20 rounded-full">{filters.is_read === "unread" ? "Unread" : "Read"}</span>}
           <button onClick={() => setFilters({})} className="text-xs text-muted-foreground hover:text-foreground transition-colors underline">Clear all</button>
-      </div>
+        </div>
       )}
-      )}
+
+      {visibleSections.includes("data_table") && (<>
 
       {loading ? (
         <p className="text-muted-foreground text-sm">Loading…</p>
