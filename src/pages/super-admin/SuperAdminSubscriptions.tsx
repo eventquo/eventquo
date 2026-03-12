@@ -145,6 +145,7 @@ const SuperAdminSubscriptions = () => {
       else if (sortKey === "plan") cmp = a.plan.localeCompare(b.plan);
       else if (sortKey === "created_at") cmp = new Date(a.created_at).getTime() - new Date(b.created_at).getTime();
       else if (sortKey === "owner") cmp = (a.owner?.full_name || "").localeCompare(b.owner?.full_name || "");
+      else if (sortKey === "last_login") cmp = new Date(a.lastSignIn || 0).getTime() - new Date(b.lastSignIn || 0).getTime();
       return sortDir === "asc" ? cmp : -cmp;
     });
 
