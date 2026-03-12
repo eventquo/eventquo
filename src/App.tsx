@@ -179,6 +179,7 @@ const App = () => (
                 <Route path="todos/:id" element={<AdminTodoDetail />} />
                 <Route path="flows" element={<AdminFlows />} />
                 <Route path="flows/:flowId" element={<AdminFlowDetail />} />
+                <Route path="learn" element={<AdminLearn />} />
               </Route>
 
               {/* Super Admin Platform */}
