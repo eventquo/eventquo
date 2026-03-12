@@ -18,7 +18,7 @@ const AdminPageHeader = ({ title, subtitle, children, backTo, backLabel, tabs }:
     <div
       className={
         "bg-background border-b mb-6 -mx-3 sm:-mx-6 lg:-mx-8 px-3 sm:px-6 lg:px-8 flex flex-col justify-center " +
-        (isDetail ? "py-4" : "py-3 sm:py-0 sm:min-h-16")
+        (isDetail ? "py-4" : "py-3")
       }
     >
       {backTo && (
@@ -37,9 +37,13 @@ const AdminPageHeader = ({ title, subtitle, children, backTo, backLabel, tabs }:
           </h1>
           {subtitle && <p className="text-sm text-muted-foreground mt-0.5 truncate">{subtitle}</p>}
         </div>
-        {tabs && <div className="hidden lg:flex items-center">{tabs}</div>}
         {children && <div className="flex items-center gap-2 flex-wrap shrink-0">{children}</div>}
       </div>
+      {tabs && (
+        <div className="hidden lg:flex items-center justify-center w-full pt-2 pb-1">
+          {tabs}
+        </div>
+      )}
     </div>
   );
 };
