@@ -211,6 +211,7 @@ const BulkEmailDialog = ({
       subject: subject.trim() || null,
       body: body,
       channel: "email",
+      org_id: orgId,
     });
     setSavingTemplate(false);
     if (error) {
