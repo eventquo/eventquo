@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth, PLAN_TIERS, OVERAGE_RATES } from "@/hooks/useAuth";
+import { useOrgId } from "@/hooks/useOrgId";
 
 export interface PlanLimits {
   contactCount: number;
@@ -20,6 +21,7 @@ export interface PlanLimits {
 
 export const usePlanLimits = (): PlanLimits => {
   const { subscription } = useAuth();
+  const { orgId, loading: orgLoading } = useOrgId();
   const [contactCount, setContactCount] = useState(0);
   const [eventCount, setEventCount] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -36,18 +38,19 @@ export const usePlanLimits = (): PlanLimits => {
   const isUnlimited = false; // No tier is unlimited anymore
 
   const fetchCounts = useCallback(async () => {
+    if (!orgId) return;
     const [clientsRes, tripsRes] = await Promise.all([
-      supabase.from("clients").select("id", { count: "exact", head: true }),
-      supabase.from("trips").select("id", { count: "exact", head: true }),
+      supabase.from("clients").select("id", { count: "exact", head: true }).eq("org_id", orgId),
+      supabase.from("trips").select("id", { count: "exact", head: true }).eq("org_id", orgId).not("status", "in", '("cancelled","lost")'),
     ]);
     setContactCount(clientsRes.count || 0);
     setEventCount(tripsRes.count || 0);
     setLoading(false);
-  }, []);
+  }, [orgId]);
 
   useEffect(() => {
-    if (!subscription.loading) fetchCounts();
-  }, [subscription.loading, fetchCounts]);
+    if (!subscription.loading && !orgLoading && orgId) fetchCounts();
+  }, [subscription.loading, orgLoading, orgId, fetchCounts]);
 
   const contactOverage = Math.max(0, contactCount - contactLimit);
   const eventOverage = Math.max(0, eventCount - eventLimit);
@@ -64,7 +67,7 @@ export const usePlanLimits = (): PlanLimits => {
     eventOverage,
     contactOverageCost: contactOverage * OVERAGE_RATES.contact,
     eventOverageCost: eventOverage * OVERAGE_RATES.event,
-    loading: loading || subscription.loading,
+    loading: loading || subscription.loading || orgLoading,
     refresh: fetchCounts,
   };
 };
