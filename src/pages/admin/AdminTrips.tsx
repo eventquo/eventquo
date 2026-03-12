@@ -333,7 +333,9 @@ const AdminTrips = () => {
         </div>
       )}
 
-      {/* Event type legend */}
+      {/* Event type legend & list */}
+      {visibleSections.includes("event_list") && (
+      <>
       {eventTypes.length > 0 && (
         <div className="flex items-center gap-3 mb-4 flex-wrap">
           {eventTypes.map((t) => (
@@ -396,6 +398,8 @@ const AdminTrips = () => {
             );
           })}
         </div>
+      )}
+      </>
       )}
 
       <AddTripDialog open={showAddDialog} onOpenChange={(o) => { setShowAddDialog(o); if (!o) setNewEventDate(undefined); }} initialDate={newEventDate} onCreated={fetchAll} />
