@@ -61,6 +61,7 @@ const ALL_COLUMNS: ColumnDef[] = [
 
 const GROUP_BY_OPTIONS: GroupByOption[] = [
   { key: "client_type", label: "Type" },
+  { key: "email_status", label: "Email Status" },
   { key: "tags", label: "Tags" },
   { key: "location", label: "Location" },
   { key: "source", label: "Source" },
