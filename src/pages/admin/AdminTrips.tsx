@@ -265,6 +265,7 @@ const AdminTrips = () => {
       )}
 
       {/* Calendar */}
+      {visibleSections.includes("calendar") && (
       <div className="mb-4">
         <button
           onClick={() => setShowCalendar(prev => { const next = !prev; try { localStorage.setItem("eq-events-calendar", String(next)); } catch {} return next; })}
@@ -288,6 +289,7 @@ const AdminTrips = () => {
           />
         )}
       </div>
+      )}
 
       {/* Blocked dates list */}
       {blockedDates.length > 0 && (
