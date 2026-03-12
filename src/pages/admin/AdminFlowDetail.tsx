@@ -751,9 +751,11 @@ const AdminFlowDetail = () => {
                                     <SelectValue />
                                   </SelectTrigger>
                                   <SelectContent>
-                                    {Object.entries(ACTION_LABELS).map(([value, label]) => (
-                                      <SelectItem key={value} value={value}>{label}</SelectItem>
-                                    ))}
+                                    {Object.entries(ACTION_LABELS)
+                                      .filter(([value]) => value !== "auto_email" || hasConnectedInbox)
+                                      .map(([value, label]) => (
+                                        <SelectItem key={value} value={value}>{label}</SelectItem>
+                                      ))}
                                   </SelectContent>
                                 </Select>
                               </div>
