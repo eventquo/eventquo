@@ -41,7 +41,7 @@ interface Client {
   email_status: string;
 }
 
-const TYPE_LABELS: Record<string, string> = {
+const FALLBACK_TYPE_LABELS: Record<string, string> = {
   lead: "Lead",
   booked: "Booked",
   current: "Current Contact",
