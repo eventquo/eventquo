@@ -485,6 +485,7 @@ const AdminClientDetail = () => {
       subject: composeSubject.trim() || null,
       body: composeBody,
       channel: composeMode === "email" ? "email" : "sms",
+      org_id: orgId,
     });
     setSavingTemplate(false);
     if (error) { toast.error("Failed to save template"); return; }
