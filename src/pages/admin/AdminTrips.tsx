@@ -1,10 +1,10 @@
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState, useMemo, useRef, useCallback } from "react";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import { format } from "date-fns";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useOrgId } from "@/hooks/useOrgId";
-import { MapPin, Calendar, Search, Trash2, Plus, Filter, Ban, ChevronUp, ChevronDown } from "lucide-react";
+import { MapPin, Calendar, Search, Trash2, Plus, Filter, Ban, ChevronUp, ChevronDown, Check, ArrowUp, ArrowDown } from "lucide-react";
 import SectionTabBar, { type SectionTab } from "@/components/admin/SectionTabBar";
 import EventsAnalytics from "@/components/admin/analytics/EventsAnalytics";
 import EventsActivity from "@/components/admin/activity/EventsActivity";
@@ -19,6 +19,8 @@ import FilterSidebar, { FilterFieldConfig, FilterValues } from "@/components/adm
 import { EventStatusBadge, EVENT_STATUSES } from "@/components/admin/EventStatusBadge";
 import EventCalendar from "@/components/admin/EventCalendar";
 import BlockDateDialog from "@/components/admin/BlockDateDialog";
+import TableViewSettings, { ColumnDef, GroupByOption, SortConfig, ColumnWidths, applyDefaultView } from "@/components/admin/TableViewSettings";
+import { cn } from "@/lib/utils";
 
 interface TripClient {
   client_id: string;
@@ -71,6 +73,26 @@ const FILTER_FIELDS: FilterFieldConfig[] = [
   { key: "package_type", label: "Package Type", type: "text", placeholder: "Filter by package…" },
 ];
 
+const ALL_COLUMNS: ColumnDef[] = [
+  { key: "name", label: "Name", defaultVisible: true, sortable: true },
+  { key: "status", label: "Status", defaultVisible: true, sortable: true },
+  { key: "contact", label: "Contact", defaultVisible: true, sortable: true },
+  { key: "type", label: "Type", defaultVisible: true, sortable: true },
+  { key: "destination", label: "Destination", defaultVisible: true, sortable: true },
+  { key: "start_date", label: "Start Date", defaultVisible: true, sortable: true },
+  { key: "end_date", label: "End Date", sortable: true },
+  { key: "budget", label: "Budget", sortable: true },
+  { key: "package", label: "Package", sortable: true },
+];
+
+const GROUP_BY_OPTIONS: GroupByOption[] = [
+  { key: "status", label: "Status" },
+  { key: "event_type_id", label: "Event Type" },
+  { key: "destination", label: "Destination" },
+];
+
+const DEFAULT_VISIBLE = ALL_COLUMNS.filter(c => c.defaultVisible).map(c => c.key);
+
 const AdminTrips = () => {
   const { orgId, loading: orgLoading } = useOrgId();
   const { eventCount, eventLimit, isOverEventLimit } = usePlanLimits();
@@ -91,12 +113,43 @@ const AdminTrips = () => {
     try { return localStorage.getItem("eq-events-calendar") !== "false"; } catch { return true; }
   });
 
+  // View settings
+  const [visibleColumns, setVisibleColumns] = useState<string[]>(DEFAULT_VISIBLE);
+  const [groupBy, setGroupBy] = useState<string | null>(null);
+  const [sort, setSort] = useState<SortConfig | null>(null);
+  const [columnWidths, setColumnWidths] = useState<ColumnWidths>({});
+  const [activeViewId, setActiveViewId] = useState<string | null>(null);
+
   const EVENT_SECTIONS: SectionDef[] = [
     { key: "search_bar", label: "Search & Filters", description: "Quick search and type filter" },
     { key: "calendar", label: "Calendar", description: "Visual calendar view of events" },
-    { key: "event_list", label: "Event List", description: "The main events list" },
+    { key: "event_list", label: "Event Table", description: "The main events table" },
   ];
   const { visibleSections, allSectionKeys, setVisibleSections, setSectionOrder } = useCrmSectionLayout("events", ["search_bar", "calendar", "event_list"]);
+
+  // Column resize logic
+  const resizingRef = useRef<{ key: string; startX: number; startWidth: number } | null>(null);
+  const colWidthOf = useCallback((key: string, def: number) => columnWidths[key] ?? def, [columnWidths]);
+
+  const startResize = useCallback((e: React.MouseEvent, key: string, def: number) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const startWidth = colWidthOf(key, def);
+    resizingRef.current = { key, startX: e.clientX, startWidth };
+    const onMove = (ev: MouseEvent) => {
+      if (!resizingRef.current) return;
+      const delta = ev.clientX - resizingRef.current.startX;
+      const newWidth = Math.max(60, resizingRef.current.startWidth + delta);
+      setColumnWidths(prev => ({ ...prev, [resizingRef.current!.key]: newWidth }));
+    };
+    const onUp = () => {
+      resizingRef.current = null;
+      window.removeEventListener("mousemove", onMove);
+      window.removeEventListener("mouseup", onUp);
+    };
+    window.addEventListener("mousemove", onMove);
+    window.addEventListener("mouseup", onUp);
+  }, [colWidthOf]);
 
   const fetchAll = async () => {
     if (!orgId) return;
@@ -117,6 +170,11 @@ const AdminTrips = () => {
   };
 
   useEffect(() => { if (!orgLoading && orgId) fetchAll(); }, [orgId, orgLoading]);
+
+  // Auto-apply default saved view on first load
+  useEffect(() => {
+    applyDefaultView("events", setVisibleColumns, setGroupBy, setSort, setColumnWidths, setActiveViewId);
+  }, []);
 
   const deleteEvent = async (id: string, e: React.MouseEvent) => {
     e.preventDefault();
@@ -141,46 +199,118 @@ const AdminTrips = () => {
   const activeFilterCount = Object.values(filters).filter(v => v !== "" && v !== undefined && v !== null && !(Array.isArray(v) && v.length === 0) && !(typeof v === "object" && !Array.isArray(v) && !v.from && !v.to && !v.min && !v.max)).length;
 
   const filtered = useMemo(() => {
-    const now = new Date().toISOString().slice(0, 10);
+    let result = events.filter((t) => {
+      const q = search.toLowerCase();
+      if (q) {
+        const contactNames = getContactNames(t).join(" ").toLowerCase();
+        const matchesSearch =
+          t.name.toLowerCase().includes(q) ||
+          (t.destination?.toLowerCase().includes(q) ?? false) ||
+          contactNames.includes(q);
+        if (!matchesSearch) return false;
+      }
 
-    return events
-      .filter((t) => {
-        const q = search.toLowerCase();
-        if (q) {
-          const contactNames = getContactNames(t).join(" ").toLowerCase();
-          const matchesSearch =
-            t.name.toLowerCase().includes(q) ||
-            (t.destination?.toLowerCase().includes(q) ?? false) ||
-            contactNames.includes(q);
-          if (!matchesSearch) return false;
+      if (filters.status && t.status !== filters.status) return false;
+      if (filters.name && !t.name.toLowerCase().includes(filters.name.toLowerCase())) return false;
+      if (filters.destination && !(t.destination?.toLowerCase().includes(filters.destination.toLowerCase()))) return false;
+      if (filters.contact_name) {
+        const names = getContactNames(t).join(" ").toLowerCase();
+        if (!names.includes(filters.contact_name.toLowerCase())) return false;
+      }
+      if (filters.date_range?.from && t.start_date && t.start_date < filters.date_range.from) return false;
+      if (filters.date_range?.to && t.start_date && t.start_date > filters.date_range.to) return false;
+      if (filters.budget?.min && (t.budget === null || t.budget < Number(filters.budget.min))) return false;
+      if (filters.budget?.max && (t.budget === null || t.budget > Number(filters.budget.max))) return false;
+      if (filters.package_type && !(t.package_type?.toLowerCase().includes(filters.package_type.toLowerCase()))) return false;
+
+      if (typeFilter !== "all" && t.event_type_id !== typeFilter) return false;
+
+      return true;
+    });
+
+    // Apply sorting
+    if (sort) {
+      result = [...result].sort((a, b) => {
+        let aVal: any;
+        let bVal: any;
+        switch (sort.key) {
+          case "name":
+            aVal = a.name.toLowerCase();
+            bVal = b.name.toLowerCase();
+            break;
+          case "status":
+            aVal = a.status;
+            bVal = b.status;
+            break;
+          case "contact":
+            aVal = getContactNames(a).join(" ").toLowerCase();
+            bVal = getContactNames(b).join(" ").toLowerCase();
+            break;
+          case "type":
+            aVal = eventTypes.find(t => t.id === a.event_type_id)?.name?.toLowerCase() || "";
+            bVal = eventTypes.find(t => t.id === b.event_type_id)?.name?.toLowerCase() || "";
+            break;
+          case "destination":
+            aVal = a.destination?.toLowerCase() || "";
+            bVal = b.destination?.toLowerCase() || "";
+            break;
+          case "start_date":
+            aVal = a.start_date || "9999-12-31";
+            bVal = b.start_date || "9999-12-31";
+            break;
+          case "end_date":
+            aVal = a.end_date || "9999-12-31";
+            bVal = b.end_date || "9999-12-31";
+            break;
+          case "budget":
+            aVal = a.budget ?? 0;
+            bVal = b.budget ?? 0;
+            break;
+          case "package":
+            aVal = a.package_type?.toLowerCase() || "";
+            bVal = b.package_type?.toLowerCase() || "";
+            break;
+          default:
+            return 0;
         }
-
-        if (filters.status && t.status !== filters.status) return false;
-        if (filters.name && !t.name.toLowerCase().includes(filters.name.toLowerCase())) return false;
-        if (filters.destination && !(t.destination?.toLowerCase().includes(filters.destination.toLowerCase()))) return false;
-        if (filters.contact_name) {
-          const names = getContactNames(t).join(" ").toLowerCase();
-          if (!names.includes(filters.contact_name.toLowerCase())) return false;
-        }
-        if (filters.date_range?.from && t.start_date && t.start_date < filters.date_range.from) return false;
-        if (filters.date_range?.to && t.start_date && t.start_date > filters.date_range.to) return false;
-        if (filters.budget?.min && (t.budget === null || t.budget < Number(filters.budget.min))) return false;
-        if (filters.budget?.max && (t.budget === null || t.budget > Number(filters.budget.max))) return false;
-        if (filters.package_type && !(t.package_type?.toLowerCase().includes(filters.package_type.toLowerCase()))) return false;
-
-        if (typeFilter !== "all" && t.event_type_id !== typeFilter) return false;
-
-        return true;
-      })
-      .sort((a, b) => {
-        // Sort by nearest to today
+        if (aVal < bVal) return sort.direction === "asc" ? -1 : 1;
+        if (aVal > bVal) return sort.direction === "asc" ? 1 : -1;
+        return 0;
+      });
+    } else {
+      // Default sort: nearest to today
+      result = [...result].sort((a, b) => {
         const aDate = a.start_date || "9999-12-31";
         const bDate = b.start_date || "9999-12-31";
         const aDiff = Math.abs(new Date(aDate).getTime() - Date.now());
         const bDiff = Math.abs(new Date(bDate).getTime() - Date.now());
         return aDiff - bDiff;
       });
-  }, [events, search, filters, typeFilter]);
+    }
+
+    return result;
+  }, [events, search, filters, typeFilter, sort, eventTypes]);
+
+  // Grouping logic
+  const getGroupValue = (event: EventRow, key: string): string => {
+    switch (key) {
+      case "status": return STATUS_LABELS[event.status] || event.status;
+      case "event_type_id": return eventTypes.find(t => t.id === event.event_type_id)?.name || "No Type";
+      case "destination": return event.destination || "No Destination";
+      default: return "Other";
+    }
+  };
+
+  const groupedData = useMemo(() => {
+    if (!groupBy) return null;
+    const groups: Record<string, EventRow[]> = {};
+    for (const e of filtered) {
+      const key = getGroupValue(e, groupBy);
+      if (!groups[key]) groups[key] = [];
+      groups[key].push(e);
+    }
+    return Object.entries(groups).sort((a, b) => a[0].localeCompare(b[0]));
+  }, [filtered, groupBy, eventTypes]);
 
   const handleBlockDate = (date: Date) => {
     setBlockInitialDate(date);
@@ -191,6 +321,233 @@ const AdminTrips = () => {
     await (supabase.from("blocked_dates" as any).delete().eq("id", id) as any);
     fetchAll();
   };
+
+  const isCol = (key: string) => visibleColumns.includes(key);
+
+  const handleHeaderSort = (key: string) => {
+    const col = ALL_COLUMNS.find(c => c.key === key);
+    if (!col?.sortable) return;
+    if (sort?.key === key) {
+      if (sort.direction === "asc") {
+        setSort({ key, direction: "desc" });
+      } else {
+        setSort(null);
+      }
+    } else {
+      setSort({ key, direction: "asc" });
+    }
+  };
+
+  const renderSortIcon = (key: string) => {
+    const col = ALL_COLUMNS.find(c => c.key === key);
+    if (!col?.sortable) return null;
+    if (sort?.key === key) {
+      return sort.direction === "asc"
+        ? <ArrowUp className="w-3 h-3 text-primary" />
+        : <ArrowDown className="w-3 h-3 text-primary" />;
+    }
+    return null;
+  };
+
+  const renderResizeHandle = (key: string, defaultWidth: number) => (
+    <span
+      onMouseDown={(e) => startResize(e, key, defaultWidth)}
+      className="absolute right-0 top-0 h-full w-2 cursor-col-resize flex items-center justify-center group/rh hover:bg-primary/20 transition-colors"
+      onClick={e => e.stopPropagation()}
+    >
+      <span className="w-px h-4 bg-border group-hover/rh:bg-primary transition-colors" />
+    </span>
+  );
+
+  const thStyle = (key: string, defaultWidth: number) => ({
+    width: colWidthOf(key, defaultWidth),
+    minWidth: colWidthOf(key, defaultWidth),
+    maxWidth: colWidthOf(key, defaultWidth),
+    position: "relative" as const,
+  });
+
+  const renderRow = (event: EventRow) => {
+    const contacts = getContactNames(event);
+    const eventType = eventTypes.find(t => t.id === event.event_type_id);
+    return (
+      <tr key={event.id} className="border-b border-border last:border-0 hover:bg-muted/50 transition-colors">
+        <td className="px-3 py-3">
+          {eventType ? (
+            <span className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-semibold shrink-0" style={{ backgroundColor: eventType.color + "20", color: eventType.color }}>
+              {eventType.name.charAt(0)}
+            </span>
+          ) : (
+            <span className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-semibold shrink-0 bg-muted text-muted-foreground">
+              {event.name.charAt(0)}
+            </span>
+          )}
+        </td>
+        {isCol("name") && (
+          <td className="px-4 py-3">
+            <Link to={`/admin/events/${event.id}`} className="font-sans font-medium text-foreground hover:text-accent transition-colors">
+              {event.name}
+            </Link>
+          </td>
+        )}
+        {isCol("status") && (
+          <td className="px-4 py-3 hidden md:table-cell">
+            <EventStatusBadge status={event.status} />
+          </td>
+        )}
+        {isCol("contact") && (
+          <td className="px-4 py-3 text-sm text-muted-foreground hidden md:table-cell">
+            {contacts.length > 0 ? contacts.join(", ") : "—"}
+          </td>
+        )}
+        {isCol("type") && (
+          <td className="px-4 py-3 hidden md:table-cell">
+            {eventType ? (
+              <span className="text-[10px] font-sans font-semibold px-2 py-0.5 rounded-full border" style={{ color: eventType.color, borderColor: eventType.color + "40", backgroundColor: eventType.color + "15" }}>
+                {eventType.name}
+              </span>
+            ) : (
+              <span className="text-muted-foreground text-sm">—</span>
+            )}
+          </td>
+        )}
+        {isCol("destination") && (
+          <td className="px-4 py-3 text-sm text-muted-foreground hidden md:table-cell">
+            {event.destination ? (
+              <span className="flex items-center gap-1"><MapPin className="w-3 h-3" /> {event.destination}</span>
+            ) : "—"}
+          </td>
+        )}
+        {isCol("start_date") && (
+          <td className="px-4 py-3 text-sm text-muted-foreground hidden md:table-cell whitespace-nowrap">
+            {event.start_date
+              ? new Date(event.start_date + "T00:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })
+              : "—"}
+          </td>
+        )}
+        {isCol("end_date") && (
+          <td className="px-4 py-3 text-sm text-muted-foreground hidden md:table-cell whitespace-nowrap">
+            {event.end_date
+              ? new Date(event.end_date + "T00:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })
+              : "—"}
+          </td>
+        )}
+        {isCol("budget") && (
+          <td className="px-4 py-3 text-sm text-muted-foreground hidden md:table-cell">
+            {event.budget != null ? `$${event.budget.toLocaleString()}` : "—"}
+          </td>
+        )}
+        {isCol("package") && (
+          <td className="px-4 py-3 text-sm text-muted-foreground hidden md:table-cell">
+            {event.package_type || "—"}
+          </td>
+        )}
+        <td className="px-2 py-3">
+          <button onClick={(e) => deleteEvent(event.id, e)} className="text-muted-foreground hover:text-destructive transition-colors">
+            <Trash2 className="w-4 h-4" />
+          </button>
+        </td>
+      </tr>
+    );
+  };
+
+  const renderTableHeader = () => (
+    <thead>
+      <tr className="border-b border-border bg-muted">
+        <th className="px-3 py-3" style={{ width: 52, minWidth: 52 }}></th>
+        {isCol("name") && (
+          <th
+            style={thStyle("name", 200)}
+            className={cn("text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground overflow-hidden cursor-pointer hover:text-foreground select-none")}
+            onClick={() => handleHeaderSort("name")}
+          >
+            <span className="flex items-center gap-1.5 pr-2">Name {renderSortIcon("name")}</span>
+            {renderResizeHandle("name", 200)}
+          </th>
+        )}
+        {isCol("status") && (
+          <th
+            style={thStyle("status", 120)}
+            className={cn("text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground hidden md:table-cell overflow-hidden cursor-pointer hover:text-foreground select-none")}
+            onClick={() => handleHeaderSort("status")}
+          >
+            <span className="flex items-center gap-1.5 pr-2">Status {renderSortIcon("status")}</span>
+            {renderResizeHandle("status", 120)}
+          </th>
+        )}
+        {isCol("contact") && (
+          <th
+            style={thStyle("contact", 180)}
+            className={cn("text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground hidden md:table-cell overflow-hidden cursor-pointer hover:text-foreground select-none")}
+            onClick={() => handleHeaderSort("contact")}
+          >
+            <span className="flex items-center gap-1.5 pr-2">Contact {renderSortIcon("contact")}</span>
+            {renderResizeHandle("contact", 180)}
+          </th>
+        )}
+        {isCol("type") && (
+          <th
+            style={thStyle("type", 120)}
+            className={cn("text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground hidden md:table-cell overflow-hidden cursor-pointer hover:text-foreground select-none")}
+            onClick={() => handleHeaderSort("type")}
+          >
+            <span className="flex items-center gap-1.5 pr-2">Type {renderSortIcon("type")}</span>
+            {renderResizeHandle("type", 120)}
+          </th>
+        )}
+        {isCol("destination") && (
+          <th
+            style={thStyle("destination", 150)}
+            className={cn("text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground hidden md:table-cell overflow-hidden cursor-pointer hover:text-foreground select-none")}
+            onClick={() => handleHeaderSort("destination")}
+          >
+            <span className="flex items-center gap-1.5 pr-2">Destination {renderSortIcon("destination")}</span>
+            {renderResizeHandle("destination", 150)}
+          </th>
+        )}
+        {isCol("start_date") && (
+          <th
+            style={thStyle("start_date", 140)}
+            className={cn("text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground hidden md:table-cell overflow-hidden cursor-pointer hover:text-foreground select-none")}
+            onClick={() => handleHeaderSort("start_date")}
+          >
+            <span className="flex items-center gap-1.5 pr-2">Start {renderSortIcon("start_date")}</span>
+            {renderResizeHandle("start_date", 140)}
+          </th>
+        )}
+        {isCol("end_date") && (
+          <th
+            style={thStyle("end_date", 140)}
+            className={cn("text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground hidden md:table-cell overflow-hidden cursor-pointer hover:text-foreground select-none")}
+            onClick={() => handleHeaderSort("end_date")}
+          >
+            <span className="flex items-center gap-1.5 pr-2">End {renderSortIcon("end_date")}</span>
+            {renderResizeHandle("end_date", 140)}
+          </th>
+        )}
+        {isCol("budget") && (
+          <th
+            style={thStyle("budget", 110)}
+            className={cn("text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground hidden md:table-cell overflow-hidden cursor-pointer hover:text-foreground select-none")}
+            onClick={() => handleHeaderSort("budget")}
+          >
+            <span className="flex items-center gap-1.5 pr-2">Budget {renderSortIcon("budget")}</span>
+            {renderResizeHandle("budget", 110)}
+          </th>
+        )}
+        {isCol("package") && (
+          <th
+            style={thStyle("package", 130)}
+            className={cn("text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground hidden md:table-cell overflow-hidden cursor-pointer hover:text-foreground select-none")}
+            onClick={() => handleHeaderSort("package")}
+          >
+            <span className="flex items-center gap-1.5 pr-2">Package {renderSortIcon("package")}</span>
+            {renderResizeHandle("package", 130)}
+          </th>
+        )}
+        <th className="w-10"></th>
+      </tr>
+    </thead>
+  );
 
   if (loading) return <p className="text-muted-foreground text-sm">Loading…</p>;
 
@@ -221,17 +578,24 @@ const AdminTrips = () => {
       {sectionTab === "activity" && <EventsActivity />}
       {sectionTab === "settings" && (
         <CrmSectionSettings
-          columns={[]}
-          visibleColumns={[]}
-          onVisibleColumnsChange={() => {}}
-          groupBy={null}
-          onGroupByChange={() => {}}
+          columns={ALL_COLUMNS}
+          visibleColumns={visibleColumns}
+          onVisibleColumnsChange={setVisibleColumns}
+          groupByOptions={GROUP_BY_OPTIONS}
+          groupBy={groupBy}
+          onGroupByChange={setGroupBy}
+          sort={sort}
+          onSortChange={setSort}
+          columnWidths={columnWidths}
+          onColumnWidthsChange={setColumnWidths}
           section="events"
           sectionDefs={EVENT_SECTIONS}
           visibleSections={visibleSections}
           onVisibleSectionsChange={setVisibleSections}
           sectionOrder={allSectionKeys}
           onSectionOrderChange={setSectionOrder}
+          activeViewId={activeViewId}
+          onActiveViewIdChange={setActiveViewId}
         />
       )}
       {sectionTab === "main" && <>
@@ -261,6 +625,21 @@ const AdminTrips = () => {
             </SelectContent>
           </Select>
         )}
+        <TableViewSettings
+          columns={ALL_COLUMNS}
+          visibleColumns={visibleColumns}
+          onVisibleColumnsChange={setVisibleColumns}
+          groupByOptions={GROUP_BY_OPTIONS}
+          groupBy={groupBy}
+          onGroupByChange={setGroupBy}
+          sort={sort}
+          onSortChange={setSort}
+          columnWidths={columnWidths}
+          onColumnWidthsChange={setColumnWidths}
+          section="events"
+          activeViewId={activeViewId}
+          onActiveViewIdChange={setActiveViewId}
+        />
       </div>
       )}
 
@@ -333,7 +712,7 @@ const AdminTrips = () => {
         </div>
       )}
 
-      {/* Event type legend & list */}
+      {/* Event type legend & table */}
       {visibleSections.includes("event_list") && (
       <>
       {eventTypes.length > 0 && (
@@ -347,56 +726,32 @@ const AdminTrips = () => {
         </div>
       )}
 
-      {/* Events List */}
-      <h2 className="text-lg font-serif font-medium text-foreground mb-3">Upcoming & Recent Events</h2>
+      {/* Events Table */}
       {filtered.length === 0 ? (
         <p className="text-muted-foreground text-sm">No events found.</p>
-      ) : (
-        <div className="grid gap-3">
-          {filtered.map((event) => {
-            const contacts = getContactNames(event);
-            const eventType = eventTypes.find(t => t.id === event.event_type_id);
-            return (
-              <div key={event.id} className="bg-background border border-border rounded-xl hover:border-primary/40 hover:shadow-md transition-all flex items-center">
-                <Link to={`/admin/events/${event.id}`} className="flex-1 flex items-center justify-between p-4 min-w-0">
-                  <div className="flex items-center gap-6 min-w-0">
-                    {eventType && (
-                      <span className="w-1 self-stretch rounded-full shrink-0" style={{ backgroundColor: eventType.color }} />
-                    )}
-                    <div className="min-w-0">
-                      <h3 className="font-sans font-medium text-foreground">{event.name}</h3>
-                      {contacts.length > 0 && (
-                        <p className="text-xs text-accent font-sans mt-0.5 truncate">
-                          {contacts.join(", ")}
-                        </p>
-                      )}
-                      <div className="flex items-center gap-4 mt-1 flex-wrap">
-                        {eventType && (
-                          <span className="text-[10px] font-sans font-semibold px-2 py-0.5 rounded-full border" style={{ color: eventType.color, borderColor: eventType.color + "40", backgroundColor: eventType.color + "15" }}>
-                            {eventType.name}
-                          </span>
-                        )}
-                        {event.destination && (
-                          <p className="text-sm text-muted-foreground flex items-center gap-1">
-                            <MapPin className="w-3 h-3" /> {event.destination}
-                          </p>
-                        )}
-                        {event.start_date && (
-                          <p className="text-sm text-muted-foreground flex items-center gap-1">
-                            <Calendar className="w-3 h-3" /> {event.start_date}{event.end_date ? ` — ${event.end_date}` : ""}
-                          </p>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                  <EventStatusBadge status={event.status} />
-                </Link>
-                <button onClick={(e) => deleteEvent(event.id, e)} className="text-muted-foreground hover:text-destructive transition-colors px-3 shrink-0">
-                  <Trash2 className="w-4 h-4" />
-                </button>
+      ) : groupedData ? (
+        <div className="space-y-6">
+          {groupedData.map(([groupLabel, groupEvents]) => (
+            <div key={groupLabel}>
+              <div className="flex items-center gap-2 mb-2">
+                <span className="text-xs font-sans font-semibold tracking-widest uppercase text-accent">{groupLabel}</span>
+                <span className="text-xs text-muted-foreground">({groupEvents.length})</span>
               </div>
-            );
-          })}
+              <div className="bg-background border border-border rounded-xl overflow-x-auto">
+                <table className="text-sm table-fixed" style={{ minWidth: "100%" }}>
+                  {renderTableHeader()}
+                  <tbody>{groupEvents.map(renderRow)}</tbody>
+                </table>
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div className="bg-background border border-border rounded-xl overflow-x-auto">
+          <table className="text-sm table-fixed" style={{ minWidth: "100%" }}>
+            {renderTableHeader()}
+            <tbody>{filtered.map(renderRow)}</tbody>
+          </table>
         </div>
       )}
       </>
