@@ -334,7 +334,7 @@ const SuperAdminSubscriptions = () => {
         </div>
       ) : (
         <div className="bg-[hsl(220,15%,15%)] border border-[hsl(220,15%,20%)] rounded-lg overflow-x-auto">
-          <table className="w-full text-sm min-w-[900px]">
+          <table className="w-full text-sm min-w-[1050px]">
             <thead>
               <tr className="border-b border-[hsl(220,15%,20%)]">
                 <th className="w-10 px-3 py-3">
