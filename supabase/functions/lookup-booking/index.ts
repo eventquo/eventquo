@@ -11,7 +11,7 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const { token, action, booking_id } = await req.json();
+    const { token, action, booking_id, payment_method, etransfer_date } = await req.json();
 
     const supabase = createClient(
       Deno.env.get("SUPABASE_URL")!,
@@ -40,7 +40,7 @@ Deno.serve(async (req) => {
     if (action === "complete" && booking_id) {
       const { data: bl } = await supabase
         .from("booking_links")
-        .select("trip_id")
+        .select("trip_id, invoice_items, tax_rate, org_id, payment_term_id")
         .eq("id", booking_id)
         .eq("status", "active")
         .single();
@@ -49,15 +49,53 @@ Deno.serve(async (req) => {
         return new Response(JSON.stringify({ error: "Booking link not found" }), { status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" } });
       }
 
+      // Save payment method and etransfer date
+      const updatePayload: Record<string, any> = {
+        completed_at: new Date().toISOString(),
+        status: "completed",
+      };
+      if (payment_method) updatePayload.payment_method = payment_method;
+      if (etransfer_date) updatePayload.etransfer_date = etransfer_date;
+
       await supabase
         .from("booking_links")
-        .update({ completed_at: new Date().toISOString(), status: "completed" })
+        .update(updatePayload)
         .eq("id", booking_id);
 
       await supabase
         .from("trips")
         .update({ status: "booked" })
         .eq("id", bl.trip_id);
+
+      // Create payment record in payments table from invoice items
+      if (bl.invoice_items && Array.isArray(bl.invoice_items) && bl.invoice_items.length > 0) {
+        // Get the trip's client_id
+        const { data: trip } = await supabase
+          .from("trips")
+          .select("client_id")
+          .eq("id", bl.trip_id)
+          .single();
+
+        if (trip?.client_id) {
+          const subtotal = bl.invoice_items.reduce((sum: number, item: any) => sum + Number(item.price) * (item.quantity || 1), 0);
+          const taxRate = bl.tax_rate || 0;
+          const taxAmount = taxRate > 0 ? subtotal * (taxRate / 100) : 0;
+          const total = subtotal + taxAmount;
+
+          const description = bl.invoice_items.map((item: any) => item.label).join(", ");
+          const packageType = `Booking Invoice: ${description}`;
+
+          await supabase.from("payments").insert({
+            client_id: trip.client_id,
+            trip_id: bl.trip_id,
+            amount: Math.round(total * 100) / 100,
+            currency: "cad",
+            status: payment_method === "credit_card" ? "pending" : "pending",
+            package_type: packageType,
+            org_id: bl.org_id,
+          });
+        }
+      }
 
       return new Response(JSON.stringify({ ok: true }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
@@ -96,6 +134,14 @@ Deno.serve(async (req) => {
         .eq("id", trip.org_id)
         .single();
       results.org = org || null;
+
+      // Check if org has Stripe connected
+      const { data: stripeKey } = await supabase
+        .from("org_stripe_keys")
+        .select("id")
+        .eq("org_id", trip.org_id)
+        .limit(1);
+      results.hasStripe = (stripeKey && stripeKey.length > 0);
     }
 
     if (bl.payment_term_id) {
