@@ -93,12 +93,13 @@ async function enrollNewEntities(supabase: any, flow: any, results: any, isBackf
   );
   if (steps.length === 0) return;
 
-  // Get actively-enrolled entity IDs for this flow (completed/exited can re-enroll)
+  // Get entity IDs that are actively enrolled OR already completed this flow
+  // Only "exited" (manually unenrolled) contacts can re-enroll
   const { data: existingEnrollments } = await supabase
     .from("flow_enrollments")
     .select("entity_id")
     .eq("flow_id", flow.id)
-    .eq("status", "active");
+    .in("status", ["active", "completed"]);
 
   const enrolledIds = new Set(
     (existingEnrollments || []).map((e: any) => e.entity_id)
