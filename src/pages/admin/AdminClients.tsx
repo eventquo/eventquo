@@ -771,8 +771,6 @@ const AdminClients = () => {
           columnWidths={columnWidths}
           onColumnWidthsChange={setColumnWidths}
           section="contacts"
-          activeViewId={activeViewId}
-          onActiveViewIdChange={setActiveViewId}
         />
       </div>
       )}

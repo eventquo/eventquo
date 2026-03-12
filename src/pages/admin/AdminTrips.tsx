@@ -628,8 +628,6 @@ const AdminTrips = () => {
           columnWidths={columnWidths}
           onColumnWidthsChange={setColumnWidths}
           section="events"
-          activeViewId={activeViewId}
-          onActiveViewIdChange={setActiveViewId}
         />
       </div>
       )}

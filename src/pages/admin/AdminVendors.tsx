@@ -665,8 +665,6 @@ const AdminVendors = () => {
           columnWidths={columnWidths}
           onColumnWidthsChange={setColumnWidths}
           section="vendors"
-          activeViewId={activeViewId}
-          onActiveViewIdChange={setActiveViewId}
         />
       </div>
       )}
