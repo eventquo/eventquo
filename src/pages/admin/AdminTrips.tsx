@@ -19,7 +19,8 @@ import FilterSidebar, { FilterFieldConfig, FilterValues } from "@/components/adm
 import { EventStatusBadge, EVENT_STATUSES } from "@/components/admin/EventStatusBadge";
 import EventCalendar from "@/components/admin/EventCalendar";
 import BlockDateDialog from "@/components/admin/BlockDateDialog";
-import TableViewSettings, { ColumnDef, GroupByOption, SortConfig, ColumnWidths, applyDefaultView } from "@/components/admin/TableViewSettings";
+import TableViewSettings, { ColumnDef, GroupByOption, SortConfig, ColumnWidths } from "@/components/admin/TableViewSettings";
+import { useCrmViewSettings } from "@/hooks/useCrmViewSettings";
 import { cn } from "@/lib/utils";
 
 interface TripClient {
