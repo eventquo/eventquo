@@ -109,7 +109,20 @@ const AdminVendorDetail = () => {
     setVendorCategories((data as any[]) || []);
   };
 
-  useEffect(() => { fetchVendor(); fetchComms(); fetchCategories(); }, [vendorId]);
+  const fetchRatings = async () => {
+    if (!vendorId) return;
+    const { data } = await (supabase
+      .from("vendor_ratings" as any)
+      .select("rating")
+      .eq("vendor_id", vendorId) as any);
+    const ratings = (data as any[]) || [];
+    if (ratings.length > 0) {
+      const sum = ratings.reduce((a: number, r: any) => a + r.rating, 0);
+      setAvgRating({ avg: sum / ratings.length, count: ratings.length });
+    }
+  };
+
+  useEffect(() => { fetchVendor(); fetchComms(); fetchCategories(); fetchRatings(); }, [vendorId]);
 
   const openEdit = () => {
     if (!vendor) return;
