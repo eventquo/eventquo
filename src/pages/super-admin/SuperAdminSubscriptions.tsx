@@ -84,16 +84,18 @@ const SuperAdminSubscriptions = () => {
 
     if (orgsData && orgsData.length > 0) {
       const ownerIds = [...new Set(orgsData.map((o) => o.owner_id))];
-      const [{ data: profiles }, { data: superAdminRoles }] = await Promise.all([
+      const [{ data: profiles }, { data: superAdminRoles }, { data: signIns }] = await Promise.all([
         supabase.from("profiles").select("id, full_name, email, phone").in("id", ownerIds),
         supabase.from("user_roles").select("user_id").in("user_id", ownerIds).eq("role", "super_admin"),
+        supabase.rpc("get_users_last_sign_in", { user_ids: ownerIds }),
       ]);
       const profileMap = new Map((profiles || []).map((p) => [p.id, p]));
       const superAdminIds = new Set((superAdminRoles || []).map((r) => r.user_id));
+      const signInMap = new Map((signIns || []).map((s: any) => [s.user_id, s.last_sign_in_at]));
       setOrgs(
         orgsData
           .filter((o) => !superAdminIds.has(o.owner_id))
-          .map((o) => ({ ...o, owner: profileMap.get(o.owner_id) }))
+          .map((o) => ({ ...o, owner: profileMap.get(o.owner_id), lastSignIn: signInMap.get(o.owner_id) || null }))
       );
     } else {
       setOrgs([]);
