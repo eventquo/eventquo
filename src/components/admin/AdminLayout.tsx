@@ -46,6 +46,8 @@ const TIER_LEVEL: Record<string, number> = {
 const AdminLayout = () => {
   const { role, loading, signOut, user, subscription } = useAuth();
   const location = useLocation();
+  const navigate = useNavigate();
+  const learn = useLearnProgress();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(() => {
     try { return localStorage.getItem(COLLAPSED_KEY) === "true"; } catch { return false; }
