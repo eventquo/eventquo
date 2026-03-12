@@ -67,7 +67,7 @@ const PaymentTermsSettings = () => {
     fetchTerms();
   };
 
-  if (loading) return <div className="flex items-center gap-2 text-muted-foreground py-8"><Loader2 className="w-4 h-4 animate-spin" /> Loading…</div>;
+  if (loading || orgLoading) return <div className="flex items-center gap-2 text-muted-foreground py-8"><Loader2 className="w-4 h-4 animate-spin" /> Loading…</div>;
 
   return (
     <div>

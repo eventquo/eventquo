@@ -98,7 +98,7 @@ const EmailTemplatesSettings = () => {
     setForm((prev) => ({ ...prev, body: prev.body + token }));
   };
 
-  if (loading) return <p className="text-sm text-muted-foreground">Loading templates…</p>;
+  if (loading || orgLoading) return <p className="text-sm text-muted-foreground">Loading templates…</p>;
 
   return (
     <div>
