@@ -2,7 +2,8 @@ import { useState, useEffect } from "react";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import { useSearchParams } from "react-router-dom";
 import PaymentTermsSettings from "@/components/admin/PaymentTermsSettings";
-import { UserCog, Key, FileText, Percent, Building2, Users, ScrollText, ChevronLeft, Tag, CreditCard, Layers, Mail, Receipt, Puzzle, Inbox } from "lucide-react";
+import { UserCog, Key, FileText, Percent, Building2, Users, ScrollText, ChevronLeft, Tag, CreditCard, Layers, Mail, Receipt, Puzzle, Inbox, GraduationCap } from "lucide-react";
+import { useLearnProgress } from "@/hooks/useLearnProgress";
 import { Button } from "@/components/ui/button";
 import AdminProfile from "./AdminProfile";
 import AdminBilling from "./AdminBilling";
@@ -18,6 +19,7 @@ import EmailTemplatesSettings from "@/components/admin/EmailTemplatesSettings";
 import AddonsSettings from "@/components/admin/AddonsSettings";
 import EmailSyncSettings from "@/components/admin/EmailSyncSettings";
 import UpgradeGate from "@/components/admin/UpgradeGate";
+import AdminLearn from "@/pages/admin/AdminLearn";
 
 interface SettingsSection {
   id: string;
@@ -48,10 +50,16 @@ const sections: SettingsSection[] = [
 const AdminSettings = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const [activeSection, setActiveSection] = useState<string | null>(searchParams.get("section"));
+  const learn = useLearnProgress();
+
+  // Build dynamic sections list including Learn when appropriate
+  const allSections: SettingsSection[] = learn.showInSettings
+    ? [...sections, { id: "learning", label: "Learning", description: "Video tutorials and training modules", icon: GraduationCap, component: AdminLearn }]
+    : sections;
 
   useEffect(() => {
     const section = searchParams.get("section");
-    if (section && sections.some((s) => s.id === section)) {
+    if (section && allSections.some((s) => s.id === section)) {
       setActiveSection(section);
     }
   }, [searchParams]);
@@ -65,7 +73,7 @@ const AdminSettings = () => {
     }
   };
 
-  const active = sections.find((s) => s.id === activeSection);
+  const active = allSections.find((s) => s.id === activeSection);
 
   if (active) {
     const ActiveComponent = active.component;
@@ -77,7 +85,7 @@ const AdminSettings = () => {
       <ActiveComponent />
     );
     return (
-      <div className="max-w-4xl">
+      <div className={active.id === "learning" ? "" : "max-w-4xl"}>
         <Button
           variant="ghost"
           size="sm"
@@ -93,9 +101,9 @@ const AdminSettings = () => {
   }
 
   // Group sections by category
-  const accountSections = sections.filter(s => ["company", "team", "profile", "billing"].includes(s.id));
-  const billingSections = sections.filter(s => ["fees", "invoices", "stripe", "payment_terms", "addons"].includes(s.id));
-  const contentSections = sections.filter(s => ["agreements", "email_templates", "email_sync", "tags", "types"].includes(s.id));
+  const accountSections = allSections.filter(s => ["company", "team", "profile", "billing"].includes(s.id));
+  const billingSections = allSections.filter(s => ["fees", "invoices", "stripe", "payment_terms", "addons"].includes(s.id));
+  const contentSections = allSections.filter(s => ["agreements", "email_templates", "email_sync", "tags", "types", "learning"].includes(s.id));
 
   const renderGroup = (title: string, items: SettingsSection[]) => (
     <div>

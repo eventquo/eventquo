@@ -1,17 +1,19 @@
 import FullPageLoader from "@/components/FullPageLoader";
-import { Link, Outlet, useLocation, Navigate } from "react-router-dom";
+import { Link, Outlet, useLocation, Navigate, useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import logoWhite from "@/assets/logo-eventquo-white.png";
 import logoMark from "@/assets/logo-mark-white.png";
 import {
-  Users, CalendarCheck, Building2, CreditCard, LogOut, Menu, LayoutDashboard, MessageCircle, UserPlus, Settings, FileText, ChevronUp, Bug, Shield, CheckSquare, Workflow, PanelLeftClose, PanelLeft, Lock, Mail, GraduationCap,
+  Users, CalendarCheck, Building2, CreditCard, LogOut, Menu, LayoutDashboard, MessageCircle, UserPlus, Settings, FileText, ChevronUp, Bug, Shield, CheckSquare, Workflow, PanelLeftClose, PanelLeft, Lock, Mail, GraduationCap, X,
 } from "lucide-react";
+import { useLearnProgress } from "@/hooks/useLearnProgress";
+import { Progress } from "@/components/ui/progress";
+import { toast } from "sonner";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useState, useEffect, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { toast } from "sonner";
 import TrialBanner from "@/components/admin/TrialBanner";
 import BugReportButton from "@/components/admin/BugReportButton";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -31,7 +33,6 @@ const allNavItems = [
   { to: "/admin/staff", icon: UserPlus, label: "Staff", minTier: "package_three" },
   { to: "/admin/forms", icon: FileText, label: "Forms", minTier: "package_two" },
   { to: "/admin/payments", icon: CreditCard, label: "Payments", minTier: "package_two" },
-  { to: "/admin/learn", icon: GraduationCap, label: "Learn" },
 ];
 
 const COLLAPSED_KEY = "eq-sidebar-collapsed";
@@ -45,6 +46,8 @@ const TIER_LEVEL: Record<string, number> = {
 const AdminLayout = () => {
   const { role, loading, signOut, user, subscription } = useAuth();
   const location = useLocation();
+  const navigate = useNavigate();
+  const learn = useLearnProgress();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(() => {
     try { return localStorage.getItem(COLLAPSED_KEY) === "true"; } catch { return false; }
@@ -269,6 +272,56 @@ const AdminLayout = () => {
             "flex-1 py-3 space-y-1 overflow-y-auto",
             collapsed ? "px-2" : "px-3"
           )}>
+            {/* Learn banner — special styling, top of nav */}
+            {learn.showInSidebar && !collapsed && (
+              <div className="relative mb-2 rounded-xl bg-gradient-to-br from-accent/20 to-primary-foreground/10 border border-primary-foreground/15 p-3">
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    learn.dismiss();
+                    toast("Training moved to Settings", {
+                      description: "You can always access Learn from Settings → Learning.",
+                      icon: <GraduationCap className="w-4 h-4" />,
+                    });
+                  }}
+                  className="absolute top-2 right-2 text-primary-foreground/40 hover:text-primary-foreground/70 transition-colors"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+                <Link
+                  to="/admin/learn"
+                  onClick={() => setSidebarOpen(false)}
+                  className="block"
+                >
+                  <div className="flex items-center gap-2 mb-2">
+                    <GraduationCap className="w-4 h-4 text-accent shrink-0" />
+                    <span className="text-sm font-semibold text-primary-foreground">Get Started</span>
+                  </div>
+                  <Progress value={learn.progressPct} className="h-1.5 mb-1.5 bg-primary-foreground/10" />
+                  <p className="text-[10px] text-primary-foreground/50">{learn.completedCount}/{learn.totalLessons} lessons · {learn.progressPct}%</p>
+                </Link>
+              </div>
+            )}
+            {learn.showInSidebar && collapsed && (
+              <Tooltip delayDuration={0}>
+                <TooltipTrigger asChild>
+                  <Link
+                    to="/admin/learn"
+                    onClick={() => setSidebarOpen(false)}
+                    className="flex items-center justify-center px-3 py-2.5 rounded-xl text-primary-foreground/60 hover:bg-primary-foreground/10 hover:text-primary-foreground transition-all relative"
+                  >
+                    <GraduationCap className="w-[18px] h-[18px]" />
+                    {learn.progressPct < 100 && (
+                      <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-accent" />
+                    )}
+                  </Link>
+                </TooltipTrigger>
+                <TooltipContent side="right" sideOffset={8}>
+                  <p>Learn · {learn.progressPct}%</p>
+                </TooltipContent>
+              </Tooltip>
+            )}
+
             {navItems.map((item) => (
               <NavItem key={item.to} item={item} />
             ))}
