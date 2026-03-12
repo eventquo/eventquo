@@ -76,6 +76,7 @@ const AgreementTemplatesSettings = () => {
       const { error } = await (supabase.from("agreement_templates" as any) as any).insert({
         name: form.name.trim(),
         body: form.body,
+        org_id: orgId,
       });
       if (error) { toast.error("Failed to create template"); setSaving(false); return; }
       toast.success("Template created");
