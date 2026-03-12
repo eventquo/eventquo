@@ -19,6 +19,7 @@ import EmailTemplatesSettings from "@/components/admin/EmailTemplatesSettings";
 import AddonsSettings from "@/components/admin/AddonsSettings";
 import EmailSyncSettings from "@/components/admin/EmailSyncSettings";
 import UpgradeGate from "@/components/admin/UpgradeGate";
+import AdminLearn from "@/pages/admin/AdminLearn";
 
 interface SettingsSection {
   id: string;
