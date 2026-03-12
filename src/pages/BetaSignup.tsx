@@ -93,9 +93,11 @@ const BetaSignup = () => {
         return;
       }
 
+      logFormAttempt({ form_name: "Beta Signup", form_data: { email, full_name: fullName, company_name: companyName }, status: "success" });
       navigate(`/signup-confirm?type=beta`);
     } catch (err: any) {
       toast.error(err.message || "Something went wrong");
+      logFormAttempt({ form_name: "Beta Signup", form_data: { email, full_name: fullName }, status: "error", error_message: err.message || "Unknown error" });
     } finally {
       setSubmitting(false);
     }

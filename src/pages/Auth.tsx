@@ -102,7 +102,9 @@ const Auth = () => {
     setSubmitting(false);
     if (error) {
       setError(error.message);
+      logFormAttempt({ form_name: "Free Trial Signup", form_data: { email: email.trim(), org_name: orgName.trim() }, status: "error", error_message: error.message });
     } else {
+      logFormAttempt({ form_name: "Free Trial Signup", form_data: { email: email.trim(), org_name: orgName.trim() }, status: "success" });
       navigate("/signup-confirm?type=trial");
     }
   };
