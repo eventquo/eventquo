@@ -42,6 +42,7 @@ const PaymentTermsSettings = () => {
       deposit_percent: parseFloat(form.deposit_percent) || 30,
       balance_due_days: parseInt(form.balance_due_days) || 30,
       description: form.description.trim() || null,
+      org_id: orgId,
     });
     setSaving(false);
     if (error) { toast.error("Failed to add payment term"); return; }
