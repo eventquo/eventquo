@@ -36,6 +36,19 @@ const AVAILABLE_ADDONS: AddonDef[] = [
       "Priority levels and overdue alerts",
     ],
   },
+  {
+    key: "event_seating",
+    name: "Seating Chart Planner",
+    description: "Design professional, to-scale floor plans with drag-and-drop tables, ceremony layouts, and guest seat assignments — all inside your event workspace.",
+    price: "$7.99/mo",
+    icon: LayoutGrid,
+    features: [
+      "Drag-and-drop table & seat builder",
+      "Venue room templates from your vendors",
+      "Guest name-to-seat assignments",
+      "High-res branded export with legends",
+    ],
+  },
 ];
 
 const AddonsSettings = () => {
