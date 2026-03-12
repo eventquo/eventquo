@@ -248,6 +248,8 @@ const ClientTripDetail = ({ previewMode = false }: { previewMode?: boolean }) =>
   const [blocks, setBlocks] = useState<ItineraryBlock[]>([]);
   const [blockEvents, setBlockEvents] = useState<BlockEvent[]>([]);
   const [vendorMap, setVendorMap] = useState<Record<string, string>>({});
+  const [vendorRatings, setVendorRatings] = useState<Record<string, number>>({});
+  const [ratingHover, setRatingHover] = useState<Record<string, number>>({});
   const [openUpdateId, setOpenUpdateId] = useState<string | null>(null);
   const [eventForms, setEventForms] = useState<EventForm[]>([]);
   const countdown = useCountdown(trip?.start_date ?? null);
