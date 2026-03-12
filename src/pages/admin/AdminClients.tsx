@@ -781,6 +781,7 @@ const AdminClients = () => {
           onActiveViewIdChange={setActiveViewId}
         />
       </div>
+      )}
 
       {activeFilterCount > 0 && (
         <div className="flex items-center gap-2 mb-3 flex-wrap">
@@ -798,14 +799,13 @@ const AdminClients = () => {
         </div>
       )}
 
-      {visibleSections.includes("data_table") && (<>
-
+      {visibleSections.includes("data_table") && (
+      <>
       {loading ? (
         <p className="text-muted-foreground text-sm">Loading…</p>
       ) : filtered.length === 0 ? (
         <p className="text-muted-foreground text-sm">No contacts found.</p>
       ) : groupedData ? (
-        // Grouped view
         <div className="space-y-6">
           {groupedData.map(([groupLabel, groupClients]) => (
             <div key={groupLabel}>
@@ -823,13 +823,14 @@ const AdminClients = () => {
           ))}
         </div>
       ) : (
-        // Flat view
         <div className="bg-background border border-border rounded-xl overflow-x-auto">
           <table className="text-sm table-fixed" style={{ minWidth: "100%" }}>
             {renderTableHeader()}
             <tbody>{filtered.map(renderRow)}</tbody>
           </table>
         </div>
+      )}
+      </>
       )}
 
       <BulkActionBar
@@ -886,8 +887,4 @@ const AdminClients = () => {
         onFiltersChange={setFilters}
       />
       </>}
-    </div>
-  );
-};
-
 export default AdminClients;
