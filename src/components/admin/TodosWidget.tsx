@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
+import { useOrgId } from "@/hooks/useOrgId";
 import { CheckCircle2, Circle, Clock, AlertTriangle, ArrowRight } from "lucide-react";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
@@ -15,13 +16,16 @@ interface Todo {
 }
 
 const TodosWidget = () => {
+  const { orgId } = useOrgId();
   const [todos, setTodos] = useState<Todo[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    if (!orgId) return;
     const fetch = async () => {
       const { data } = await (supabase.from("todos" as any) as any)
         .select("id, title, priority, status, due_date, client_id")
+        .eq("org_id", orgId)
         .in("status", ["open", "in_progress"])
         .order("due_date", { ascending: true, nullsFirst: false })
         .limit(5);
@@ -29,7 +33,7 @@ const TodosWidget = () => {
       setLoading(false);
     };
     fetch();
-  }, []);
+  }, [orgId]);
 
   const priorityColor = (p: string) => {
     if (p === "urgent") return "text-destructive";
