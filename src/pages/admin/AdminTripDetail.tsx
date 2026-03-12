@@ -1068,7 +1068,7 @@ const AdminTripDetail = () => {
         )}
 
         {/* Event Updates */}
-        {isVisible("event_updates") && (
+        {(trip.status === "booked" || trip.status === "complete") && isVisible("event_updates") && (
         <div className="rounded-xl border bg-card p-6">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-sm font-semibold tracking-widest uppercase text-foreground flex items-center gap-2">
