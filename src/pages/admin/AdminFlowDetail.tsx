@@ -800,8 +800,8 @@ const AdminFlowDetail = () => {
                               forms={orgForms}
                             />
 
-                            {/* ── EMAIL step ── */}
-                            {step.action_type === "email" && (
+                            {/* ── EMAIL / AUTO_EMAIL step ── */}
+                            {(step.action_type === "email" || step.action_type === "auto_email") && (
                               <div className="space-y-3">
                                 <div className="space-y-1.5">
                                   <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Subject</label>
