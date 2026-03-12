@@ -227,7 +227,7 @@ const AddTripDialog = ({ open, onOpenChange, clientId, initialDate, onCreated }:
                   className="pl-9 text-sm"
                 />
                 {showDropdown && (
-                  <div className="absolute z-50 top-full mt-1 left-0 right-0 max-h-40 overflow-y-auto bg-popover border border-border rounded-sm shadow-lg">
+                  <div className="absolute z-50 top-full mt-1 left-0 right-0 max-h-64 overflow-y-auto bg-popover border border-border rounded-sm shadow-lg">
                     {filteredClients.length === 0 ? (
                       <p className="text-xs text-muted-foreground p-3 text-center">No contacts found</p>
                     ) : (
