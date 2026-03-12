@@ -61,11 +61,13 @@ const AdminVendorDetail = () => {
   const { vendorId } = useParams();
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { addons } = useOrgAddons();
   const [vendor, setVendor] = useState<Vendor | null>(null);
   const [showEdit, setShowEdit] = useState(false);
   const [form, setForm] = useState({ name: "", category: "", phone: "", email: "", website: "", notes: "", address: "", latitude: "", longitude: "", hours: "", google_rating: "", vendor_type: "service" });
   const [saving, setSaving] = useState(false);
   const [vendorCategories, setVendorCategories] = useState<{id: string; name: string; icon: string; color: string}[]>([]);
+  const [avgRating, setAvgRating] = useState<{ avg: number; count: number } | null>(null);
 
   // Communications
   const [comms, setComms] = useState<VendorComm[]>([]);
