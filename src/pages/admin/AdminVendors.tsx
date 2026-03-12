@@ -598,8 +598,6 @@ const AdminVendors = () => {
           columnWidths={columnWidths}
           onColumnWidthsChange={setColumnWidths}
           section="vendors"
-          activeViewId={activeViewId}
-          onActiveViewIdChange={setActiveViewId}
           sectionDefs={VENDOR_SECTIONS}
           visibleSections={visibleSections}
           onVisibleSectionsChange={setVisibleSections}
