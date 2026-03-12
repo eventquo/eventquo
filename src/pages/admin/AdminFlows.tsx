@@ -133,20 +133,21 @@ const AdminFlows = () => {
   return (
     <UpgradeGate minTier="package_two" featureName="Task Flows">
     <div>
-      {sectionTab === "analytics" && <FlowsAnalytics />}
-      {sectionTab === "activity" && <FlowsActivity />}
-      {sectionTab === "settings" && <SectionSettingsPlaceholder section="Task Flows" />}
-      {sectionTab === "main" && <>
-      {/* Header */}
       <AdminPageHeader
         title="Task Flows"
         subtitle="Automate follow-ups and reminders"
         tabs={<SectionTabBar activeTab={sectionTab} onTabChange={setSectionTab} mainLabel="Flows" mainIcon={Workflow} />}
       >
-        <Button onClick={handleCreateFlow} className="gap-2 shrink-0">
-          <Plus className="w-4 h-4" /> New Flow
-        </Button>
+        {sectionTab === "main" && (
+          <Button onClick={handleCreateFlow} className="gap-2 shrink-0">
+            <Plus className="w-4 h-4" /> New Flow
+          </Button>
+        )}
       </AdminPageHeader>
+      {sectionTab === "analytics" && <FlowsAnalytics />}
+      {sectionTab === "activity" && <FlowsActivity />}
+      {sectionTab === "settings" && <SectionSettingsPlaceholder section="Task Flows" />}
+      {sectionTab === "main" && <>
 
       {/* Stat Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
