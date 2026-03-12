@@ -68,7 +68,17 @@ interface MessageTemplate {
   body: string;
 }
 
-const ACTION_ICONS = {
+// Custom icon: envelope with lightning bolt
+const AutoEmailIcon = ({ className }: { className?: string }) => (
+  <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <rect x="2" y="4" width="20" height="16" rx="2" />
+    <polyline points="2,4 12,13 22,4" />
+    <path d="M13 12l-2 4h3l-2 4" strokeWidth="2.5" />
+  </svg>
+);
+
+const ACTION_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
+  auto_email: AutoEmailIcon,
   email: Mail,
   sms: MessageSquare,
   phone: Phone,
@@ -78,8 +88,9 @@ const ACTION_ICONS = {
   add_tag: TagIcon,
 };
 
-const ACTION_LABELS = {
-  email: "Email",
+const ACTION_LABELS: Record<string, string> = {
+  auto_email: "Automated Email",
+  email: "Email Task",
   sms: "SMS",
   phone: "Phone Call",
   todo: "To Do",
@@ -88,7 +99,8 @@ const ACTION_LABELS = {
   add_tag: "Add Tag",
 };
 
-const ACTION_COLORS = {
+const ACTION_COLORS: Record<string, string> = {
+  auto_email: "bg-amber-500/10 text-amber-600",
   email: "bg-blue-500/10 text-blue-600",
   sms: "bg-purple-500/10 text-purple-600",
   phone: "bg-green-500/10 text-green-600",
