@@ -656,8 +656,8 @@ const AdminTripDetail = () => {
         <CardVisibilityToggle cards={EVENT_CARDS} hiddenCards={hiddenCards} onToggle={toggleCard} />
       </AdminPageHeader>
 
-      {/* Cover Photo */}
-      {isVisible("cover_photo") && (
+      {/* Cover Photo - only show when booked or complete */}
+      {(trip.status === "booked" || trip.status === "complete") && isVisible("cover_photo") && (
       <div className="relative mb-6 rounded-xl overflow-hidden border bg-card group">
         {trip.cover_photo_url ? (
           <div className="relative h-48 bg-cover bg-center" style={{ backgroundImage: `url(${trip.cover_photo_url})` }}>
@@ -869,8 +869,8 @@ const AdminTripDetail = () => {
       </div>
       )}
 
-      {/* Event Budget */}
-      {isVisible("event_budget") && (
+      {/* Event Budget - only show when booked or complete */}
+      {(trip.status === "booked" || trip.status === "complete") && isVisible("event_budget") && (
         <div className="rounded-xl border bg-card p-5">
           {(() => {
             const budget = trip.budget || 0;
@@ -903,8 +903,8 @@ const AdminTripDetail = () => {
         </div>
       )}
 
-      {/* Event Vendors */}
-      {isVisible("event_vendors") && (
+      {/* Event Vendors - only show when booked or complete */}
+      {(trip.status === "booked" || trip.status === "complete") && isVisible("event_vendors") && (
       <div className="rounded-xl border bg-card p-6">
         <TripVendorsSection tripId={tripId!} onTotalsChange={(total, count) => { setEventBudgetTotal(total); setEventVendorCount(count); }} />
       </div>
