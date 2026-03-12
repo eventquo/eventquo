@@ -466,6 +466,16 @@ const AdminClients = () => {
             <Link to={`/admin/clients/${c.id}`} className="font-sans font-medium text-foreground hover:text-accent transition-colors flex items-center gap-2">
               {!c.is_read && <span className="w-2 h-2 rounded-full bg-accent shrink-0" />}
               {c.first_name} {c.last_name || ''}
+              {c.email_status === "bounced" && (
+                <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider rounded-full bg-destructive/15 text-destructive border border-destructive/20" title="Email bounced">
+                  <AlertTriangle className="w-2.5 h-2.5" /> Bounced
+                </span>
+              )}
+              {c.email_status === "complained" && (
+                <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider rounded-full bg-orange-100 text-orange-700 border border-orange-200" title="Spam complaint">
+                  <AlertTriangle className="w-2.5 h-2.5" /> Spam
+                </span>
+              )}
             </Link>
           </td>
         )}
