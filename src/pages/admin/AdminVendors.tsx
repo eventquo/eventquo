@@ -702,6 +702,8 @@ const AdminVendors = () => {
         </div>
       )}
 
+      {visibleSections.includes("data_table") && (
+      <>
       {loading ? (
         <p className="text-muted-foreground text-sm">Loading…</p>
       ) : filtered.length === 0 ? (
