@@ -8,7 +8,8 @@ import { Plus, Search, Trash2, Upload, Filter, Check, ArrowUp, ArrowDown, Users,
 import SectionTabBar, { type SectionTab } from "@/components/admin/SectionTabBar";
 import ContactsAnalytics from "@/components/admin/analytics/ContactsAnalytics";
 import ContactsActivity from "@/components/admin/activity/ContactsActivity";
-import SectionSettingsPlaceholder from "@/components/admin/SectionSettingsPlaceholder";
+import CrmSectionSettings, { type SectionDef } from "@/components/admin/CrmSectionSettings";
+import { useCrmSectionLayout } from "@/hooks/useCrmSectionLayout";
 import { useAuth } from "@/hooks/useAuth";
 import { usePlanLimits } from "@/hooks/usePlanLimits";
 import { Button } from "@/components/ui/button";

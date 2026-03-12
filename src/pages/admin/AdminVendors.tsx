@@ -11,7 +11,8 @@ import { Plus, Search, Trash2, Star, Upload, MapPin, HandHeart, Filter, Users, B
 import SectionTabBar, { type SectionTab } from "@/components/admin/SectionTabBar";
 import VendorsAnalytics from "@/components/admin/analytics/VendorsAnalytics";
 import VendorsActivity from "@/components/admin/activity/VendorsActivity";
-import SectionSettingsPlaceholder from "@/components/admin/SectionSettingsPlaceholder";
+import CrmSectionSettings, { type SectionDef } from "@/components/admin/CrmSectionSettings";
+import { useCrmSectionLayout } from "@/hooks/useCrmSectionLayout";
 import { usePlanLimits } from "@/hooks/usePlanLimits";
 import { useAuth } from "@/hooks/useAuth";
 import {

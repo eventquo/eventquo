@@ -8,7 +8,8 @@ import { MapPin, Calendar, Search, Trash2, Plus, Filter, Ban, ChevronUp, Chevron
 import SectionTabBar, { type SectionTab } from "@/components/admin/SectionTabBar";
 import EventsAnalytics from "@/components/admin/analytics/EventsAnalytics";
 import EventsActivity from "@/components/admin/activity/EventsActivity";
-import SectionSettingsPlaceholder from "@/components/admin/SectionSettingsPlaceholder";
+import CrmSectionSettings, { type SectionDef } from "@/components/admin/CrmSectionSettings";
+import { useCrmSectionLayout } from "@/hooks/useCrmSectionLayout";
 import { usePlanLimits } from "@/hooks/usePlanLimits";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
