@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
-import { Loader2, CalendarDays, MapPin, ScrollText, ClipboardList, CreditCard, Check, ChevronRight } from "lucide-react";
+import { Loader2, CalendarDays, MapPin, ScrollText, ClipboardList, CreditCard, Check, ChevronRight, Banknote } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -25,6 +25,8 @@ interface BookingLink {
   started_at: string | null;
   completed_at: string | null;
   invoice_items: any[] | null;
+  signers: any[] | null;
+  tax_rate: number;
 }
 
 interface TripInfo {
@@ -91,13 +93,14 @@ const BookingWizard = () => {
   const [paymentTerm, setPaymentTerm] = useState<PaymentTerm | null>(null);
   const [agreementTemplate, setAgreementTemplate] = useState<AgreementTemplate | null>(null);
   const [formTemplate, setFormTemplate] = useState<FormData | null>(null);
+  const [hasStripe, setHasStripe] = useState(false);
 
   // Wizard state
   const [step, setStep] = useState(0);
   const [completed, setCompleted] = useState(false);
 
-  // Agreement state
-  const [signatureName, setSignatureName] = useState("");
+  // Agreement state — per-signer signatures
+  const [signerSignatures, setSignerSignatures] = useState<Record<string, string>>({});
   const [agreementSigned, setAgreementSigned] = useState(false);
 
   // Form state
@@ -105,6 +108,8 @@ const BookingWizard = () => {
   const [formSubmitted, setFormSubmitted] = useState(false);
 
   // Payment state
+  const [paymentMethod, setPaymentMethod] = useState<"credit_card" | "etransfer" | null>(null);
+  const [etransferDate, setEtransferDate] = useState("");
   const [paymentAcknowledged, setPaymentAcknowledged] = useState(false);
 
   const [saving, setSaving] = useState(false);
@@ -139,6 +144,7 @@ const BookingWizard = () => {
         if (data.paymentTerm) setPaymentTerm(data.paymentTerm as PaymentTerm);
         if (data.agreementTemplate) setAgreementTemplate(data.agreementTemplate as AgreementTemplate);
         if (data.formTemplate) setFormTemplate(data.formTemplate as FormData);
+        setHasStripe(!!data.hasStripe);
       } catch {
         setError("This booking link is invalid or has expired.");
       }
@@ -148,27 +154,40 @@ const BookingWizard = () => {
   }, [token]);
 
   const currentStepKey = steps[step]?.key;
+  const signers = (bookingLink?.signers as any[]) || [];
+
+  const allSignersSigned = signers.length === 0 || signers.every(s => signerSignatures[s.id]?.trim());
 
   const handleSignAgreement = async () => {
-    if (!signatureName.trim() || !bookingLink || !trip) return;
+    if (!allSignersSigned || !bookingLink || !trip) return;
     setSaving(true);
 
-    // Create an agreement record
     const body = agreementTemplate ? replaceTokens(agreementTemplate.body, trip, org) : "";
     let fullBody = body;
-    if (bookingLink.appendix_enabled && bookingLink.appendix_title) {
-      fullBody += `\n\n---\n\n## ${bookingLink.appendix_title}\n\n${bookingLink.appendix_body || ""}`;
+
+    // Add signers block at the top
+    if (signers.length > 0) {
+      const signerBlock = `<div style="margin-bottom:1.5rem;padding:1rem;border:1px solid #e5e7eb;border-radius:0.5rem;background:#f9fafb"><p style="font-weight:600;margin-bottom:0.5rem">Signers</p>${signers.map(s => `<p>${s.name}${s.email ? ` (${s.email})` : ""}</p>`).join("")}</div>`;
+      fullBody = signerBlock + fullBody;
     }
+
+    if (bookingLink.appendix_enabled && bookingLink.appendix_title) {
+      fullBody += `\n\n---\n\n<h2>${bookingLink.appendix_title}</h2>\n\n${bookingLink.appendix_body || ""}`;
+    }
+
+    // Create one agreement per signer
+    const signedNames = signers.map(s => `${s.name}: ${signerSignatures[s.id]}`).join("; ");
+    const primarySignerName = signers.length > 0 ? signerSignatures[signers[0].id] : "";
 
     const { error } = await supabase.from("agreements").insert({
       trip_id: trip.id,
       title: agreementTemplate?.name || "Booking Agreement",
       body: fullBody,
       status: "signed",
-      signed_by_name: signatureName.trim(),
+      signed_by_name: signers.length > 1 ? signedNames : primarySignerName,
       signed_at: new Date().toISOString(),
       signature_method: "typed",
-      signature_data: signatureName.trim(),
+      signature_data: signers.length > 1 ? signedNames : primarySignerName,
       org_id: bookingLink.org_id,
     });
 
@@ -185,7 +204,6 @@ const BookingWizard = () => {
     if (!formTemplate || !bookingLink || !trip) return false;
     setSaving(true);
 
-    // Submit form data
     const { error } = await supabase.from("form_submissions").insert({
       form_id: formTemplate.id,
       data: formValues,
@@ -198,7 +216,6 @@ const BookingWizard = () => {
       return false;
     }
 
-    // Attach form to the trip's forms section (trip_forms)
     await supabase.from("trip_forms").insert({
       trip_id: trip.id,
       form_id: formTemplate.id,
@@ -214,7 +231,12 @@ const BookingWizard = () => {
     setSaving(true);
 
     await supabase.functions.invoke("lookup-booking", {
-      body: { action: "complete", booking_id: bookingLink.id },
+      body: {
+        action: "complete",
+        booking_id: bookingLink.id,
+        payment_method: paymentMethod,
+        etransfer_date: paymentMethod === "etransfer" ? etransferDate : null,
+      },
     });
 
     setSaving(false);
@@ -223,14 +245,13 @@ const BookingWizard = () => {
 
   const canProceed = () => {
     if (currentStepKey === "agreement") return agreementSigned;
-    if (currentStepKey === "form") return true; // auto-submit on Next
+    if (currentStepKey === "form") return true;
     if (currentStepKey === "invoice") return true;
-    if (currentStepKey === "payment") return paymentAcknowledged;
+    if (currentStepKey === "payment") return paymentAcknowledged && !!paymentMethod && (paymentMethod !== "etransfer" || !!etransferDate);
     return true;
   };
 
   const handleNext = async () => {
-    // Auto-submit form when moving past form step
     if (currentStepKey === "form" && !formSubmitted && formTemplate) {
       const success = await handleSubmitForm();
       if (!success) return;
@@ -239,6 +260,13 @@ const BookingWizard = () => {
   };
 
   const brandColor = org?.brand_color || "#c9a96e";
+
+  // Invoice calculations
+  const invoiceItems = bookingLink?.invoice_items || [];
+  const subtotal = invoiceItems.reduce((sum: number, item: any) => sum + Number(item.price) * (item.quantity || 1), 0);
+  const blTaxRate = bookingLink?.tax_rate || 0;
+  const taxAmount = blTaxRate > 0 ? subtotal * (blTaxRate / 100) : 0;
+  const invoiceTotal = subtotal + taxAmount;
 
   if (loading) {
     return (
@@ -350,6 +378,17 @@ const BookingWizard = () => {
           {currentStepKey === "agreement" && agreementTemplate && (
             <div className="space-y-4">
               <h2 className="text-lg font-serif text-foreground">{agreementTemplate.name}</h2>
+
+              {/* Signers block */}
+              {signers.length > 0 && (
+                <div className="p-3 bg-muted/50 rounded-md border border-border">
+                  <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Signers</p>
+                  {signers.map((s: any) => (
+                    <p key={s.id} className="text-sm text-foreground">{s.name}{s.email ? ` (${s.email})` : ""}</p>
+                  ))}
+                </div>
+              )}
+
               <div
                 className="prose prose-sm max-w-none text-foreground border border-border rounded-md p-4 max-h-80 overflow-y-auto bg-muted/20"
                 dangerouslySetInnerHTML={{ __html: replaceTokens(agreementTemplate.body, trip, org) }}
@@ -357,25 +396,48 @@ const BookingWizard = () => {
               {bookingLink?.appendix_enabled && bookingLink.appendix_title && (
                 <div className="border border-border rounded-md p-4 bg-muted/20">
                   <h3 className="text-sm font-semibold text-foreground mb-2">{bookingLink.appendix_title}</h3>
-                  <p className="text-sm text-muted-foreground whitespace-pre-wrap">{bookingLink.appendix_body}</p>
+                  <div className="text-sm text-muted-foreground prose prose-sm max-w-none" dangerouslySetInnerHTML={{ __html: bookingLink.appendix_body || "" }} />
                 </div>
               )}
               {!agreementSigned ? (
                 <div className="space-y-3 border-t border-border pt-4">
-                  <label className="text-sm text-muted-foreground block">Type your full name to sign this agreement</label>
-                  <Input
-                    placeholder="Your full legal name"
-                    value={signatureName}
-                    onChange={(e) => setSignatureName(e.target.value)}
-                  />
-                  <Button onClick={handleSignAgreement} disabled={!signatureName.trim() || saving} className="gap-1.5">
+                  {signers.length > 0 ? (
+                    <>
+                      <p className="text-sm text-muted-foreground">Each signer must type their full name below to sign this agreement.</p>
+                      {signers.map((s: any) => (
+                        <div key={s.id} className="space-y-1">
+                          <label className="text-xs font-medium text-foreground block">{s.name}</label>
+                          <Input
+                            placeholder={`${s.name}'s full legal name`}
+                            value={signerSignatures[s.id] || ""}
+                            onChange={(e) => setSignerSignatures(prev => ({ ...prev, [s.id]: e.target.value }))}
+                          />
+                        </div>
+                      ))}
+                    </>
+                  ) : (
+                    <>
+                      <label className="text-sm text-muted-foreground block">Type your full name to sign this agreement</label>
+                      <Input
+                        placeholder="Your full legal name"
+                        value={signerSignatures["__single"] || ""}
+                        onChange={(e) => setSignerSignatures(prev => ({ ...prev, __single: e.target.value }))}
+                      />
+                    </>
+                  )}
+                  <Button
+                    onClick={handleSignAgreement}
+                    disabled={!allSignersSigned || saving}
+                    className="gap-1.5"
+                  >
                     {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <ScrollText className="w-4 h-4" />}
                     Sign Agreement
                   </Button>
                 </div>
               ) : (
-                <div className="flex items-center gap-2 text-green-600 text-sm font-medium pt-2">
-                  <Check className="w-4 h-4" /> Agreement signed by {signatureName}
+                <div className="flex items-center gap-2 text-sm font-medium pt-2" style={{ color: "hsl(var(--accent))" }}>
+                  <Check className="w-4 h-4" /> Agreement signed
+                  {signers.length > 0 && ` by ${signers.map((s: any) => s.name).join(", ")}`}
                 </div>
               )}
             </div>
@@ -448,7 +510,7 @@ const BookingWizard = () => {
                     </tr>
                   </thead>
                   <tbody>
-                    {bookingLink.invoice_items.map((item: any, i: number) => (
+                    {invoiceItems.map((item: any, i: number) => (
                       <tr key={i} className="border-t border-border">
                         <td className="px-4 py-2 text-foreground">{item.label}</td>
                         <td className="px-4 py-2 text-right text-muted-foreground">{item.quantity || 1}</td>
@@ -457,19 +519,27 @@ const BookingWizard = () => {
                       </tr>
                     ))}
                   </tbody>
-                  <tfoot className="border-t-2 border-border">
-                    <tr>
-                      <td colSpan={3} className="px-4 py-2 font-semibold text-foreground text-right">Total</td>
-                      <td className="px-4 py-2 text-right font-semibold text-foreground">
-                        ${bookingLink.invoice_items.reduce((sum: number, item: any) => sum + Number(item.price) * (item.quantity || 1), 0).toFixed(2)}
-                      </td>
+                  <tfoot>
+                    <tr className="border-t border-border">
+                      <td colSpan={3} className="px-4 py-2 text-right text-muted-foreground">Subtotal</td>
+                      <td className="px-4 py-2 text-right font-medium text-foreground">${subtotal.toFixed(2)}</td>
+                    </tr>
+                    {blTaxRate > 0 && (
+                      <tr>
+                        <td colSpan={3} className="px-4 py-2 text-right text-muted-foreground">Sales Tax ({blTaxRate}%)</td>
+                        <td className="px-4 py-2 text-right font-medium text-foreground">${taxAmount.toFixed(2)}</td>
+                      </tr>
+                    )}
+                    <tr className="border-t-2 border-border">
+                      <td colSpan={3} className="px-4 py-2 font-bold text-foreground text-right">Total</td>
+                      <td className="px-4 py-2 text-right font-bold text-foreground">${invoiceTotal.toFixed(2)}</td>
                     </tr>
                   </tfoot>
                 </table>
               </div>
               {paymentTerm && (
                 <div className="p-3 bg-muted/50 rounded-sm text-xs text-muted-foreground border border-border">
-                  <p>Deposit due now: <span className="font-semibold text-foreground">${(bookingLink.invoice_items.reduce((sum: number, item: any) => sum + Number(item.price) * (item.quantity || 1), 0) * paymentTerm.deposit_percent / 100).toFixed(2)}</span> ({paymentTerm.deposit_percent}%)</p>
+                  <p>Deposit due now: <span className="font-semibold text-foreground">${(invoiceTotal * paymentTerm.deposit_percent / 100).toFixed(2)}</span> ({paymentTerm.deposit_percent}%)</p>
                 </div>
               )}
             </div>
@@ -487,9 +557,67 @@ const BookingWizard = () => {
                   The remaining balance will be due <span className="font-semibold text-foreground">{paymentTerm.balance_due_days} days</span> before your event.
                 </p>
               </div>
-              <p className="text-xs text-muted-foreground">
-                Your event planner will send you an invoice with the exact amount and payment link shortly after you complete this booking.
-              </p>
+
+              {/* Payment method selection */}
+              <div className="space-y-3">
+                <p className="text-sm font-medium text-foreground">How would you like to pay?</p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setPaymentMethod("etransfer")}
+                    className={`p-4 rounded-md border-2 text-left transition-all ${paymentMethod === "etransfer" ? "border-accent bg-accent/5" : "border-border hover:border-accent/40"}`}
+                  >
+                    <div className="flex items-center gap-2 mb-1">
+                      <Banknote className="w-5 h-5 text-accent" />
+                      <span className="font-medium text-foreground text-sm">eTransfer</span>
+                    </div>
+                    <p className="text-xs text-muted-foreground">Pay via Interac eTransfer</p>
+                  </button>
+                  {hasStripe && (
+                    <button
+                      type="button"
+                      onClick={() => setPaymentMethod("credit_card")}
+                      className={`p-4 rounded-md border-2 text-left transition-all ${paymentMethod === "credit_card" ? "border-accent bg-accent/5" : "border-border hover:border-accent/40"}`}
+                    >
+                      <div className="flex items-center gap-2 mb-1">
+                        <CreditCard className="w-5 h-5 text-accent" />
+                        <span className="font-medium text-foreground text-sm">Credit Card</span>
+                      </div>
+                      <p className="text-xs text-muted-foreground">Pay securely with card</p>
+                    </button>
+                  )}
+                  {!hasStripe && (
+                    <button
+                      type="button"
+                      disabled
+                      className="p-4 rounded-md border-2 border-border text-left opacity-50 cursor-not-allowed"
+                    >
+                      <div className="flex items-center gap-2 mb-1">
+                        <CreditCard className="w-5 h-5 text-muted-foreground" />
+                        <span className="font-medium text-muted-foreground text-sm">Credit Card</span>
+                      </div>
+                      <p className="text-xs text-muted-foreground">Not available for this booking</p>
+                    </button>
+                  )}
+                </div>
+
+                {paymentMethod === "etransfer" && (
+                  <div className="p-4 border border-border rounded-md space-y-3 bg-muted/30">
+                    <p className="text-sm text-foreground font-medium">eTransfer Details</p>
+                    <div>
+                      <label className="text-xs text-muted-foreground block mb-1">Anticipated Send Date <span className="text-destructive">*</span></label>
+                      <Input
+                        type="date"
+                        value={etransferDate}
+                        onChange={(e) => setEtransferDate(e.target.value)}
+                        min={new Date().toISOString().split("T")[0]}
+                      />
+                      <p className="text-xs text-muted-foreground mt-1">When do you plan to send the eTransfer?</p>
+                    </div>
+                  </div>
+                )}
+              </div>
+
               <label className="flex items-start gap-2 text-sm cursor-pointer">
                 <input
                   type="checkbox"
@@ -524,7 +652,12 @@ const BookingWizard = () => {
                 )}
                 {bookingLink?.invoice_items && bookingLink.invoice_items.length > 0 && (
                   <div className="flex items-center gap-2 text-sm" style={{ color: "hsl(var(--accent))" }}>
-                    <Check className="w-4 h-4" /> Invoice reviewed
+                    <Check className="w-4 h-4" /> Invoice reviewed — ${invoiceTotal.toFixed(2)}
+                  </div>
+                )}
+                {paymentMethod && (
+                  <div className="flex items-center gap-2 text-sm" style={{ color: "hsl(var(--accent))" }}>
+                    <Check className="w-4 h-4" /> Payment: {paymentMethod === "etransfer" ? `eTransfer (sending ${etransferDate})` : "Credit Card"}
                   </div>
                 )}
                 {paymentAcknowledged && (

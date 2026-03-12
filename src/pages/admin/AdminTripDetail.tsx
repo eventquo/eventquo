@@ -701,17 +701,19 @@ const AdminTripDetail = () => {
               {trip.destination && <p className="text-sm text-muted-foreground mt-1 flex items-center gap-1"><MapPin className="w-3.5 h-3.5" /> {trip.destination}</p>}
               {trip.package_type && <p className="text-xs text-primary font-medium mt-1">{trip.package_type}</p>}
               {trip.notes && <p className="text-sm text-muted-foreground mt-2 italic">{trip.notes}</p>}
-              <div className="flex items-center gap-2 mt-3">
-                <Switch
-                  checked={(trip as any).mgmt_fee_enabled ?? true}
-                  onCheckedChange={async (checked) => {
-                    await supabase.from("trips").update({ mgmt_fee_enabled: checked } as any).eq("id", trip.id);
-                    setTrip({ ...trip, mgmt_fee_enabled: checked } as any);
-                    toast.success(checked ? "Management fees enabled" : "Management fees disabled");
-                  }}
-                />
-                <label className="text-xs text-muted-foreground font-sans">Charge management fee</label>
-              </div>
+              {orgFees && orgFees.management_fee_rate > 0 && (
+                <div className="flex items-center gap-2 mt-3">
+                  <Switch
+                    checked={(trip as any).mgmt_fee_enabled ?? true}
+                    onCheckedChange={async (checked) => {
+                      await supabase.from("trips").update({ mgmt_fee_enabled: checked } as any).eq("id", trip.id);
+                      setTrip({ ...trip, mgmt_fee_enabled: checked } as any);
+                      toast.success(checked ? "Management fees enabled" : "Management fees disabled");
+                    }}
+                  />
+                  <label className="text-xs text-muted-foreground font-sans">Charge management fee</label>
+                </div>
+              )}
             </div>
           </div>
           <div className="flex items-center gap-2 flex-wrap">
@@ -1027,8 +1029,8 @@ const AdminTripDetail = () => {
         </div>
         )}
 
-        {/* Management Fee */}
-        {isVisible("management_fee") && (trip as any).mgmt_fee_enabled !== false && mgmtFeeData && (
+        {/* Management Fee — hidden if org has no fee rate configured */}
+        {isVisible("management_fee") && (trip as any).mgmt_fee_enabled !== false && mgmtFeeData && orgFees && orgFees.management_fee_rate > 0 && (
           <div className="rounded-xl border bg-card p-6">
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-sm font-semibold tracking-widest uppercase text-foreground flex items-center gap-2">
@@ -1103,8 +1105,8 @@ const AdminTripDetail = () => {
         )}
       </div>
 
-      {/* Booking Link History */}
-      {bookingLinks.length > 0 && (
+      {/* Booking Link History — hidden when booked or complete */}
+      {bookingLinks.length > 0 && trip.status !== "booked" && trip.status !== "complete" && (
         <div className="rounded-xl border bg-card p-6">
           <h3 className="text-sm font-semibold text-foreground mb-3 flex items-center gap-2">
             <LinkIcon className="w-4 h-4 text-primary" /> Booking Link History
