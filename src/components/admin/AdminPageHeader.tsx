@@ -17,33 +17,32 @@ const AdminPageHeader = ({ title, subtitle, children, backTo, backLabel, tabs }:
   return (
     <div
       className={
-        "bg-background border-b mb-4 -mx-3 sm:-mx-6 lg:-mx-8 px-3 sm:px-6 lg:px-8 flex flex-col justify-center " +
-        (isDetail ? "py-3" : tabs ? "pt-2.5 pb-1" : "py-2.5")
+        "bg-background border-b -mx-3 sm:-mx-6 lg:-mx-8 px-3 sm:px-6 lg:px-8 flex items-center " +
+        (isDetail ? "h-auto min-h-[3.5rem] py-2" : "h-16")
       }
     >
       {backTo && (
         <Link
           to={backTo}
-          className="text-xs font-medium text-muted-foreground hover:text-foreground inline-flex items-center gap-1 mb-1.5 transition-colors w-fit"
+          className="text-xs font-medium text-muted-foreground hover:text-foreground inline-flex items-center gap-1 mr-3 transition-colors shrink-0"
         >
           <ChevronLeft className="w-3.5 h-3.5" />
           {backLabel || "Back"}
         </Link>
       )}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between w-full gap-2 sm:gap-4">
-        <div className="min-w-0">
-          <h1 className={isDetail ? "text-xl font-semibold text-foreground truncate" : "text-lg font-semibold text-foreground truncate"}>
-            {title}
-          </h1>
-          {subtitle && <p className="text-xs text-muted-foreground mt-0.5 truncate">{subtitle}</p>}
-        </div>
-        {children && <div className="flex items-center gap-2 flex-wrap shrink-0">{children}</div>}
+      <div className="min-w-0 shrink-0">
+        <h1 className={isDetail ? "text-lg font-semibold text-foreground truncate" : "text-base font-semibold text-foreground truncate"}>
+          {title}
+        </h1>
+        {subtitle && <p className="text-[11px] text-muted-foreground truncate leading-tight">{subtitle}</p>}
       </div>
       {tabs && (
-        <div className="hidden lg:flex items-center justify-center w-full pt-1.5 pb-0.5">
+        <div className="hidden lg:flex items-center justify-center flex-1 px-4">
           {tabs}
         </div>
       )}
+      {!tabs && <div className="flex-1" />}
+      {children && <div className="flex items-center gap-2 shrink-0 ml-auto">{children}</div>}
     </div>
   );
 };
