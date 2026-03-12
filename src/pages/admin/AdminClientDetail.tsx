@@ -300,6 +300,8 @@ const AdminClientDetail = () => {
       notes: client.notes || "",
       client_type: client.client_type || "lead",
       source: (client as any).source || "",
+      location: (client as any).location || "",
+      company_name: (client as any).company_name || "",
     });
     setShowEdit(true);
   };
