@@ -3808,6 +3808,7 @@ export type Database = {
         | "update_contact"
         | "add_tag"
         | "auto_email"
+        | "webhook"
       flow_enrollment_status: "active" | "completed" | "cancelled" | "exited"
       flow_status: "draft" | "live"
       flow_step_run_status: "scheduled" | "completed" | "skipped" | "failed"
@@ -3975,6 +3976,7 @@ export const Constants = {
         "update_contact",
         "add_tag",
         "auto_email",
+        "webhook",
       ],
       flow_enrollment_status: ["active", "completed", "cancelled", "exited"],
       flow_status: ["draft", "live"],
