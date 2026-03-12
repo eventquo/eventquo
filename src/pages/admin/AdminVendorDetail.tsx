@@ -520,6 +520,31 @@ const AdminVendorDetail = () => {
           </div>
           )}
 
+          {/* Client Ratings */}
+          {isVisible("client_ratings") && avgRating && (
+          <div className="rounded-xl border bg-card p-5 space-y-3">
+            <div className="flex items-center gap-2">
+              <div className="w-7 h-7 rounded-lg bg-yellow-500/10 flex items-center justify-center">
+                <Star className="w-3.5 h-3.5 text-yellow-600 fill-yellow-600" />
+              </div>
+              <div>
+                <p className="text-sm font-medium">Client Ratings</p>
+                <p className="text-xs text-muted-foreground">{avgRating.count} rating{avgRating.count !== 1 ? "s" : ""}</p>
+              </div>
+            </div>
+            <div className="flex items-center gap-3">
+              <VendorRatingStars rating={Math.round(avgRating.avg)} readonly size="md" />
+              <span className="text-lg font-bold text-foreground">{avgRating.avg.toFixed(1)}</span>
+              <span className="text-xs text-muted-foreground">/ 5</span>
+            </div>
+          </div>
+          )}
+
+          {/* Venue Rooms (only for location vendors with seating addon) */}
+          {isVisible("venue_rooms") && vendor.vendor_type === "location" && addons.event_seating && (
+            <VendorRoomsSection vendorId={vendorId!} />
+          )}
+
           {/* Communications */}
           {isVisible("communications") && (
           <div className="rounded-xl border bg-card p-6 space-y-4">
