@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Navigate, Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Mail, Loader2, Lock } from "lucide-react";
+import { logFormAttempt } from "@/lib/logFormAttempt";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 
@@ -77,8 +78,10 @@ const Auth = () => {
     setSubmitting(false);
     if (error) {
       setError(error.message);
+      logFormAttempt({ form_name: "Magic Link Login", form_data: { email: email.trim() }, status: "error", error_message: error.message });
     } else {
       setSent(true);
+      logFormAttempt({ form_name: "Magic Link Login", form_data: { email: email.trim() }, status: "success" });
     }
   };
 
@@ -99,7 +102,9 @@ const Auth = () => {
     setSubmitting(false);
     if (error) {
       setError(error.message);
+      logFormAttempt({ form_name: "Free Trial Signup", form_data: { email: email.trim(), org_name: orgName.trim() }, status: "error", error_message: error.message });
     } else {
+      logFormAttempt({ form_name: "Free Trial Signup", form_data: { email: email.trim(), org_name: orgName.trim() }, status: "success" });
       navigate("/signup-confirm?type=trial");
     }
   };
