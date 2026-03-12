@@ -27,6 +27,8 @@ Deno.serve(async (req) => {
   const results = { enrolled: 0, stepsRun: 0, errors: [] as string[] };
 
   try {
+    console.log("[process-flows] Starting. backfill:", backfillFlowId, "org:", filterOrgId);
+    
     // ── PART 1: ENROLLMENT ENGINE ──
     let flowQuery = (supabase.from("flows") as any)
       .select("*, flow_steps(*)")
@@ -44,6 +46,11 @@ Deno.serve(async (req) => {
 
     const { data: flows, error: flowsErr } = await flowQuery;
     if (flowsErr) throw flowsErr;
+
+    console.log("[process-flows] Found", (flows || []).length, "live flows");
+    for (const flow of flows || []) {
+      console.log("[process-flows] Processing flow:", flow.id, flow.name, "trigger:", flow.trigger_event, "conditions:", JSON.stringify(flow.conditions));
+    }
 
     for (const flow of flows || []) {
       try {
@@ -103,8 +110,11 @@ async function enrollNewEntities(supabase: any, flow: any, results: any, isBackf
     eligibleEntities = await getEligibleContacts(supabase, flow, isBackfill);
   }
 
+  console.log("[process-flows] Eligible entities:", eligibleEntities.length, "Already enrolled:", enrolledIds.size);
+
   // Filter out already enrolled
   const newEntities = eligibleEntities.filter((e) => !enrolledIds.has(e.id));
+  console.log("[process-flows] New entities to enroll:", newEntities.length);
 
   for (const entity of newEntities) {
     try {
@@ -190,7 +200,8 @@ async function getEligibleContacts(supabase: any, flow: any, isBackfill: boolean
 
   if (flow.trigger_event === "tag_added") {
     const triggerTagId = flow.conditions?.trigger_tag_id;
-    if (!triggerTagId) return [];
+    console.log("[process-flows] tag_added trigger. trigger_tag_id:", triggerTagId, "orgId:", orgId, "flowCreatedAt:", flowCreatedAt, "isBackfill:", isBackfill);
+    if (!triggerTagId) { console.log("[process-flows] No trigger_tag_id in conditions, skipping"); return []; }
 
     let query = supabase
       .from("contact_tags")
@@ -200,7 +211,9 @@ async function getEligibleContacts(supabase: any, flow: any, isBackfill: boolean
     if (!isBackfill && flowCreatedAt) {
       query = query.gte("created_at", flowCreatedAt);
     }
-    const { data } = await query;
+    const { data, error: tagErr } = await query;
+
+    console.log("[process-flows] tag_added query result:", JSON.stringify(data), "error:", tagErr?.message);
 
     return (data || []).map((ct: any) => ({
       id: ct.client_id,
