@@ -272,6 +272,7 @@ const AdminClients = () => {
           if (daysSince < daysFilter) return false;
         }
       }
+      if (filters.email_status && (c as any).email_status !== filters.email_status) return false;
       return true;
     });
 
