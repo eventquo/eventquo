@@ -155,6 +155,10 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
   const [canvasHeight, setCanvasHeight] = useState(plan.height || 800);
   const [showVenueSettings, setShowVenueSettings] = useState(false);
 
+  // Venue rooms (templates from linked vendor)
+  interface VenueRoom { id: string; name: string; width_ft: number; height_ft: number; canvas_data: any; }
+  const [venueRooms, setVenueRooms] = useState<VenueRoom[]>([]);
+
   // Sidebar tab
   const [sidebarTab, setSidebarTab] = useState<"assets" | "guests">("assets");
 
@@ -251,6 +255,40 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
   }, [deleteSelected, drawingMode, drawingPoints]);
+
+  // Load venue rooms for the trip's location vendors
+  useEffect(() => {
+    if (!plan.trip_id) return;
+    const loadRooms = async () => {
+      const { data: tvs } = await (supabase
+        .from("trip_vendors" as any)
+        .select("vendor_id, vendors:vendor_id(vendor_type)")
+        .eq("trip_id", plan.trip_id) as any);
+      const locationVendorIds = ((tvs as any[]) || [])
+        .filter((tv: any) => tv.vendors?.vendor_type === "location")
+        .map((tv: any) => tv.vendor_id);
+      if (locationVendorIds.length === 0) return;
+      const { data: rooms } = await (supabase
+        .from("vendor_rooms" as any)
+        .select("id, name, width_ft, height_ft, canvas_data")
+        .in("vendor_id", locationVendorIds)
+        .order("sort_order") as any);
+      setVenueRooms((rooms as VenueRoom[]) || []);
+    };
+    loadRooms();
+  }, [plan.trip_id]);
+
+  const applyRoomTemplate = (room: VenueRoom) => {
+    setCanvasWidth(room.width_ft * 12);
+    setCanvasHeight(room.height_ft * 12);
+    if (room.canvas_data?.tables?.length > 0) {
+      setTables(room.canvas_data.tables);
+    } else {
+      setTables([]);
+    }
+    setPlanName(room.name);
+    toast.success(`Applied room template: ${room.name}`);
+  };
 
   const handleSave = async () => {
     setSaving(true);
@@ -818,6 +856,28 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
               onChange={(e) => setCanvasHeight(Math.max(120, (parseInt(e.target.value) || 67) * 12))}
             />
           </div>
+          {venueRooms.length > 0 && (
+            <>
+              <Separator orientation="vertical" className="h-6" />
+              <div className="flex items-center gap-2">
+                <label className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Room Template</label>
+                {venueRooms.map((room) => (
+                  <Button
+                    key={room.id}
+                    size="sm"
+                    variant="outline"
+                    className="h-8 text-xs"
+                    onClick={() => {
+                      if (tables.length > 0 && !window.confirm("This will replace the current layout. Continue?")) return;
+                      applyRoomTemplate(room);
+                    }}
+                  >
+                    {room.name} ({room.width_ft}×{room.height_ft} ft)
+                  </Button>
+                ))}
+              </div>
+            </>
+          )}
           <Separator orientation="vertical" className="h-6" />
           <div className="flex items-center gap-2">
             <label className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Background</label>

@@ -1,5 +1,8 @@
 import { useEffect, useState } from "react";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
+import VendorRoomsSection from "@/components/admin/VendorRoomsSection";
+import VendorRatingStars from "@/components/admin/VendorRatingStars";
+import { useOrgAddons } from "@/hooks/useOrgAddons";
 import { useParams, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { formatPhone } from "@/lib/utils";
@@ -25,6 +28,8 @@ const VENDOR_CARDS = [
   { key: "portal_access", label: "Portal Access" },
   { key: "contact", label: "Contact" },
   { key: "details", label: "Details" },
+  { key: "client_ratings", label: "Client Ratings" },
+  { key: "venue_rooms", label: "Venue Rooms" },
   { key: "communications", label: "Communications" },
 ];
 
@@ -56,11 +61,13 @@ const AdminVendorDetail = () => {
   const { vendorId } = useParams();
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { addons } = useOrgAddons();
   const [vendor, setVendor] = useState<Vendor | null>(null);
   const [showEdit, setShowEdit] = useState(false);
   const [form, setForm] = useState({ name: "", category: "", phone: "", email: "", website: "", notes: "", address: "", latitude: "", longitude: "", hours: "", google_rating: "", vendor_type: "service" });
   const [saving, setSaving] = useState(false);
   const [vendorCategories, setVendorCategories] = useState<{id: string; name: string; icon: string; color: string}[]>([]);
+  const [avgRating, setAvgRating] = useState<{ avg: number; count: number } | null>(null);
 
   // Communications
   const [comms, setComms] = useState<VendorComm[]>([]);
@@ -102,7 +109,20 @@ const AdminVendorDetail = () => {
     setVendorCategories((data as any[]) || []);
   };
 
-  useEffect(() => { fetchVendor(); fetchComms(); fetchCategories(); }, [vendorId]);
+  const fetchRatings = async () => {
+    if (!vendorId) return;
+    const { data } = await (supabase
+      .from("vendor_ratings" as any)
+      .select("rating")
+      .eq("vendor_id", vendorId) as any);
+    const ratings = (data as any[]) || [];
+    if (ratings.length > 0) {
+      const sum = ratings.reduce((a: number, r: any) => a + r.rating, 0);
+      setAvgRating({ avg: sum / ratings.length, count: ratings.length });
+    }
+  };
+
+  useEffect(() => { fetchVendor(); fetchComms(); fetchCategories(); fetchRatings(); }, [vendorId]);
 
   const openEdit = () => {
     if (!vendor) return;
@@ -498,6 +518,31 @@ const AdminVendorDetail = () => {
               )}
             </div>
           </div>
+          )}
+
+          {/* Client Ratings */}
+          {isVisible("client_ratings") && avgRating && (
+          <div className="rounded-xl border bg-card p-5 space-y-3">
+            <div className="flex items-center gap-2">
+              <div className="w-7 h-7 rounded-lg bg-yellow-500/10 flex items-center justify-center">
+                <Star className="w-3.5 h-3.5 text-yellow-600 fill-yellow-600" />
+              </div>
+              <div>
+                <p className="text-sm font-medium">Client Ratings</p>
+                <p className="text-xs text-muted-foreground">{avgRating.count} rating{avgRating.count !== 1 ? "s" : ""}</p>
+              </div>
+            </div>
+            <div className="flex items-center gap-3">
+              <VendorRatingStars rating={Math.round(avgRating.avg)} readonly size="md" />
+              <span className="text-lg font-bold text-foreground">{avgRating.avg.toFixed(1)}</span>
+              <span className="text-xs text-muted-foreground">/ 5</span>
+            </div>
+          </div>
+          )}
+
+          {/* Venue Rooms (only for location vendors with seating addon) */}
+          {isVisible("venue_rooms") && vendor.vendor_type === "location" && addons.event_seating && (
+            <VendorRoomsSection vendorId={vendorId!} />
           )}
 
           {/* Communications */}

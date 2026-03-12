@@ -4,7 +4,7 @@ import { Helmet } from "react-helmet-async";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
-import { MapPin, Clock, ExternalLink, Download, Loader2, Bell, CalendarDays, ArrowDown, Check, CheckCircle2, FileText, Mail, Users, Phone, User, X, ClipboardList, ArrowLeft, Eye } from "lucide-react";
+import { MapPin, Clock, ExternalLink, Download, Loader2, Bell, CalendarDays, ArrowDown, Check, CheckCircle2, FileText, Mail, Users, Phone, User, X, ClipboardList, ArrowLeft, Eye, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -248,6 +248,8 @@ const ClientTripDetail = ({ previewMode = false }: { previewMode?: boolean }) =>
   const [blocks, setBlocks] = useState<ItineraryBlock[]>([]);
   const [blockEvents, setBlockEvents] = useState<BlockEvent[]>([]);
   const [vendorMap, setVendorMap] = useState<Record<string, string>>({});
+  const [vendorRatings, setVendorRatings] = useState<Record<string, number>>({});
+  const [ratingHover, setRatingHover] = useState<Record<string, number>>({});
   const [openUpdateId, setOpenUpdateId] = useState<string | null>(null);
   const [eventForms, setEventForms] = useState<EventForm[]>([]);
   const countdown = useCountdown(trip?.start_date ?? null);
@@ -338,6 +340,18 @@ const ClientTripDetail = ({ previewMode = false }: { previewMode?: boolean }) =>
       const vMap: Record<string, string> = {};
       tvData.forEach((item) => { if (item.vendors) vMap[item.vendor_id] = item.vendors.name; });
       setVendorMap(vMap);
+
+      // Fetch existing ratings by this user
+      if (tvData.length > 0) {
+        const tvIds = tvData.map((t) => t.id);
+        const { data: ratings } = await (supabase
+          .from("vendor_ratings" as any)
+          .select("trip_vendor_id, rating")
+          .in("trip_vendor_id", tvIds) as any);
+        const rMap: Record<string, number> = {};
+        ((ratings as any[]) || []).forEach((r: any) => { rMap[r.trip_vendor_id] = r.rating; });
+        setVendorRatings(rMap);
+      }
     };
     fetchAll();
   }, [tripId]);
@@ -646,6 +660,42 @@ const ClientTripDetail = ({ previewMode = false }: { previewMode?: boolean }) =>
                               </a>
                             )}
                           </div>
+                          {/* Star Rating */}
+                          {(trip?.status === "complete" || (trip?.start_date && new Date(trip.start_date + "T00:00:00") < new Date())) && (
+                            <div className="mt-2 pl-8">
+                              <p className="text-[10px] text-muted-foreground mb-1">Rate this vendor</p>
+                              <div className="flex items-center gap-0.5">
+                                {[1, 2, 3, 4, 5].map((star) => {
+                                  const current = vendorRatings[tv.id] || 0;
+                                  const hover = ratingHover[tv.id] || 0;
+                                  const filled = star <= (hover || current);
+                                  return (
+                                    <button
+                                      key={star}
+                                      className="hover:scale-110 transition-transform"
+                                      onMouseEnter={() => setRatingHover((p) => ({ ...p, [tv.id]: star }))}
+                                      onMouseLeave={() => setRatingHover((p) => ({ ...p, [tv.id]: 0 }))}
+                                      onClick={async () => {
+                                        if (!user) return;
+                                        const { error } = await (supabase.from("vendor_ratings" as any) as any).upsert({
+                                          trip_vendor_id: tv.id,
+                                          trip_id: tripId,
+                                          vendor_id: tv.vendor_id,
+                                          user_id: user.id,
+                                          rating: star,
+                                        }, { onConflict: "trip_vendor_id,user_id" });
+                                        if (!error) {
+                                          setVendorRatings((p) => ({ ...p, [tv.id]: star }));
+                                        }
+                                      }}
+                                    >
+                                      <Star className={`w-4 h-4 ${filled ? "text-yellow-500 fill-yellow-500" : "text-muted-foreground/30"}`} />
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          )}
                         </div>
                       );
                     })}
