@@ -1,5 +1,8 @@
 import { useEffect, useState } from "react";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
+import VendorRoomsSection from "@/components/admin/VendorRoomsSection";
+import VendorRatingStars from "@/components/admin/VendorRatingStars";
+import { useOrgAddons } from "@/hooks/useOrgAddons";
 import { useParams, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { formatPhone } from "@/lib/utils";
