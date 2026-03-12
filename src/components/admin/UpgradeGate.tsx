@@ -22,7 +22,10 @@ const UpgradeGate = ({ minTier, featureName, children }: UpgradeGateProps) => {
   const isImpersonating = typeof window !== "undefined" && !!sessionStorage.getItem("impersonating_as");
   if (role === "super_admin" && !isImpersonating) return <>{children}</>;
 
-  const currentLevel = subscription.tier ? (TIER_LEVEL[subscription.tier] ?? 0) : 0;
+  // Trial accounts get full feature access (package_three level)
+  const currentLevel = subscription.onTrial
+    ? TIER_LEVEL.package_three
+    : subscription.tier ? (TIER_LEVEL[subscription.tier] ?? 0) : 0;
   const requiredLevel = TIER_LEVEL[minTier] ?? 0;
 
   // While subscription is loading, show children to avoid flash of lock screen
