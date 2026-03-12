@@ -161,7 +161,7 @@ const AdminLearn = () => {
             <>
               <div className="rounded-lg overflow-hidden border border-border bg-black aspect-video">
                 <iframe
-                  src={`https://www.youtube.com/embed/${youtubeId}?rel=0&modestbranding=1&showinfo=0&iv_load_policy=3&color=white&playsinline=1`}
+                  src={`https://www.youtube-nocookie.com/embed/${youtubeId}?rel=0&modestbranding=1&showinfo=0&iv_load_policy=3&color=white&playsinline=1&controls=1&disablekb=0&fs=1&cc_load_policy=0&origin=${window.location.origin}`}
                   title={activeLesson.title}
                   allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                   allowFullScreen
