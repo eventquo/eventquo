@@ -25,7 +25,7 @@ const SectionTabBar = ({ activeTab, onTabChange, mainLabel, mainIcon }: Props) =
   );
 
   return (
-    <div className="flex justify-center pb-4 pt-1">
+    <div className="flex justify-center">
       <div className="inline-flex items-center gap-1 rounded-full bg-muted/80 border border-border/50 p-1 shadow-sm backdrop-blur-sm">
         {resolvedTabs.map(({ key, label, icon: Icon }) => (
           <button
