@@ -617,14 +617,11 @@ const AdminClients = () => {
 
   return (
     <div>
-      {sectionTab === "analytics" && <ContactsAnalytics />}
-      {sectionTab === "activity" && <ContactsActivity />}
-      {sectionTab === "settings" && <SectionSettingsPlaceholder section="Contacts" />}
-      {sectionTab === "main" && <>
       <AdminPageHeader
         title="Contacts"
         tabs={<SectionTabBar activeTab={sectionTab} onTabChange={setSectionTab} mainLabel="Contacts" mainIcon={Users} />}
       >
+        {sectionTab === "main" && <>
           <Button 
             onClick={() => setShowFilters(true)} 
             size="sm" 
@@ -653,7 +650,12 @@ const AdminClients = () => {
           >
             <Plus className="w-4 h-4" /> {isOverContactLimit ? `Over Limit (${contactCount}/${contactLimit})` : "Add Contact"}
           </Button>
+        </>}
       </AdminPageHeader>
+      {sectionTab === "analytics" && <ContactsAnalytics />}
+      {sectionTab === "activity" && <ContactsActivity />}
+      {sectionTab === "settings" && <SectionSettingsPlaceholder section="Contacts" />}
+      {sectionTab === "main" && <>
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
         {[
