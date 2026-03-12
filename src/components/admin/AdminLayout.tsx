@@ -14,7 +14,6 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useState, useEffect, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { toast } from "sonner";
 import TrialBanner from "@/components/admin/TrialBanner";
 import BugReportButton from "@/components/admin/BugReportButton";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
