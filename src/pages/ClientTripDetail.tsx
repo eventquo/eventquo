@@ -660,6 +660,42 @@ const ClientTripDetail = ({ previewMode = false }: { previewMode?: boolean }) =>
                               </a>
                             )}
                           </div>
+                          {/* Star Rating */}
+                          {(trip?.status === "complete" || (trip?.start_date && new Date(trip.start_date + "T00:00:00") < new Date())) && (
+                            <div className="mt-2 pl-8">
+                              <p className="text-[10px] text-muted-foreground mb-1">Rate this vendor</p>
+                              <div className="flex items-center gap-0.5">
+                                {[1, 2, 3, 4, 5].map((star) => {
+                                  const current = vendorRatings[tv.id] || 0;
+                                  const hover = ratingHover[tv.id] || 0;
+                                  const filled = star <= (hover || current);
+                                  return (
+                                    <button
+                                      key={star}
+                                      className="hover:scale-110 transition-transform"
+                                      onMouseEnter={() => setRatingHover((p) => ({ ...p, [tv.id]: star }))}
+                                      onMouseLeave={() => setRatingHover((p) => ({ ...p, [tv.id]: 0 }))}
+                                      onClick={async () => {
+                                        if (!user) return;
+                                        const { error } = await (supabase.from("vendor_ratings" as any) as any).upsert({
+                                          trip_vendor_id: tv.id,
+                                          trip_id: tripId,
+                                          vendor_id: tv.vendor_id,
+                                          user_id: user.id,
+                                          rating: star,
+                                        }, { onConflict: "trip_vendor_id,user_id" });
+                                        if (!error) {
+                                          setVendorRatings((p) => ({ ...p, [tv.id]: star }));
+                                        }
+                                      }}
+                                    >
+                                      <Star className={`w-4 h-4 ${filled ? "text-yellow-500 fill-yellow-500" : "text-muted-foreground/30"}`} />
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          )}
                         </div>
                       );
                     })}
