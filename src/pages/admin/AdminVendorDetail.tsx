@@ -709,7 +709,7 @@ const AdminVendorDetail = () => {
       {/* Compose Email/SMS Dialog */}
       {composeMode && (
         <Dialog open={!!composeMode} onOpenChange={(open) => !open && setComposeMode(null)}>
-          <DialogContent className="sm:max-w-2xl">
+          <DialogContent className="sm:max-w-4xl">
             <DialogHeader>
               <DialogTitle className="font-serif text-xl flex items-center gap-2">
                 {composeMode === "email" ? <Mail className="w-5 h-5" /> : <MessageSquare className="w-5 h-5" />}
