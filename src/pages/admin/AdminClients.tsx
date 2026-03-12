@@ -71,18 +71,7 @@ const GROUP_BY_OPTIONS: GroupByOption[] = [
 
 const DEFAULT_VISIBLE = ALL_COLUMNS.filter(c => c.defaultVisible).map(c => c.key);
 
-const STATIC_FILTER_FIELDS: FilterFieldConfig[] = [
-  {
-    key: "client_type",
-    label: "Type",
-    type: "select",
-    options: [
-      { value: "lead", label: "Lead" },
-      { value: "booked", label: "Booked" },
-      { value: "current", label: "Current" },
-      { value: "past", label: "Past" },
-    ],
-  },
+const STATIC_FILTER_FIELDS_BASE: Omit<FilterFieldConfig, 'options'>[] = [
   { key: "name", label: "Name", type: "text", placeholder: "Search by name…" },
   { key: "email", label: "Email", type: "text", placeholder: "Search by email…" },
   { key: "phone", label: "Phone", type: "text", placeholder: "Search by phone…" },
