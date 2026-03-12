@@ -118,11 +118,11 @@ const AdminTrips = () => {
   const { visibleColumns, groupBy, sort, columnWidths, setVisibleColumns, setGroupBy, setSort, setColumnWidths } = useCrmViewSettings("events", DEFAULT_VISIBLE);
 
   const EVENT_SECTIONS: SectionDef[] = [
-    { key: "search_bar", label: "Search & Filters", description: "Quick search and type filter" },
     { key: "calendar", label: "Calendar", description: "Visual calendar view of events" },
+    { key: "search_bar", label: "Search & Filters", description: "Quick search and type filter" },
     { key: "event_list", label: "Event Table", description: "The main events table" },
   ];
-  const { visibleSections, allSectionKeys, setVisibleSections, setSectionOrder } = useCrmSectionLayout("events", ["search_bar", "calendar", "event_list"]);
+  const { visibleSections, allSectionKeys, setVisibleSections, setSectionOrder } = useCrmSectionLayout("events", ["calendar", "search_bar", "event_list"]);
 
   // Column resize logic
   const resizingRef = useRef<{ key: string; startX: number; startWidth: number } | null>(null);
@@ -591,160 +591,162 @@ const AdminTrips = () => {
       )}
       {sectionTab === "main" && <>
 
-      {/* Event Type Filter + Search */}
-      {visibleSections.includes("search_bar") && (
-      <div className="flex flex-col sm:flex-row gap-3 mb-4">
-        <div className="relative max-w-sm flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-          <Input placeholder="Quick search…" value={search} onChange={(e) => setSearch(e.target.value)} className="pl-10" />
-        </div>
-        {eventTypes.length > 0 && (
-          <Select value={typeFilter} onValueChange={setTypeFilter}>
-            <SelectTrigger className="w-full sm:w-48">
-              <SelectValue placeholder="All Types" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Types</SelectItem>
-              {eventTypes.map((t) => (
-                <SelectItem key={t.id} value={t.id}>
-                  <span className="flex items-center gap-2">
-                    <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: t.color }} />
+      {visibleSections.map((sectionKey) => {
+        if (sectionKey === "search_bar") return (
+          <div key="search_bar" className="flex flex-col sm:flex-row gap-3 mb-4">
+            <div className="relative max-w-sm flex-1">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+              <Input placeholder="Quick search…" value={search} onChange={(e) => setSearch(e.target.value)} className="pl-10" />
+            </div>
+            {eventTypes.length > 0 && (
+              <Select value={typeFilter} onValueChange={setTypeFilter}>
+                <SelectTrigger className="w-full sm:w-48">
+                  <SelectValue placeholder="All Types" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Types</SelectItem>
+                  {eventTypes.map((t) => (
+                    <SelectItem key={t.id} value={t.id}>
+                      <span className="flex items-center gap-2">
+                        <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: t.color }} />
+                        {t.name}
+                      </span>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+            <TableViewSettings
+              columns={ALL_COLUMNS}
+              visibleColumns={visibleColumns}
+              onVisibleColumnsChange={setVisibleColumns}
+              groupByOptions={GROUP_BY_OPTIONS}
+              groupBy={groupBy}
+              onGroupByChange={setGroupBy}
+              sort={sort}
+              onSortChange={setSort}
+              columnWidths={columnWidths}
+              onColumnWidthsChange={setColumnWidths}
+              section="events"
+            />
+          </div>
+        );
+
+        if (sectionKey === "calendar") return (
+          <div key="calendar" className="mb-4">
+            <button
+              onClick={() => setShowCalendar(prev => { const next = !prev; try { localStorage.setItem("eq-events-calendar", String(next)); } catch {} return next; })}
+              className="flex items-center gap-1.5 text-xs font-sans text-muted-foreground hover:text-foreground transition-colors mb-2"
+            >
+              {showCalendar ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+              {showCalendar ? "Hide calendar" : "Show calendar"}
+            </button>
+            {showCalendar && (
+              <EventCalendar
+                events={events.map(e => ({ ...e, event_type_id: e.event_type_id || null, destination: e.destination, clients: e.clients }))}
+                eventTypes={eventTypes}
+                blockedDates={blockedDates}
+                selectedTypeFilter={typeFilter === "all" ? null : typeFilter}
+                selectedStatusFilter={(filters.status as string) || null}
+                onDateClick={(date) => {
+                  setNewEventDate(format(date, "yyyy-MM-dd"));
+                  setShowAddDialog(true);
+                }}
+                onBlockDate={handleBlockDate}
+              />
+            )}
+          </div>
+        );
+
+        if (sectionKey === "event_list") return (
+          <div key="event_list">
+            {/* Blocked dates list */}
+            {blockedDates.length > 0 && (
+              <div className="mb-4 flex items-center gap-2 flex-wrap">
+                <span className="text-xs text-muted-foreground font-sans">Blocked:</span>
+                {blockedDates.map((bd) => (
+                  <span key={bd.id} className="inline-flex items-center gap-1.5 px-2 py-0.5 text-[10px] font-sans font-semibold bg-destructive/10 text-destructive border border-destructive/20 rounded-full">
+                    {bd.label || "Blocked"}: {bd.start_date}{bd.end_date !== bd.start_date ? ` — ${bd.end_date}` : ""}
+                    <button onClick={() => deleteBlockedDate(bd.id)} className="hover:text-destructive/80 ml-0.5">×</button>
+                  </span>
+                ))}
+              </div>
+            )}
+
+            {activeFilterCount > 0 && (
+              <div className="flex items-center gap-2 mb-3 flex-wrap">
+                <span className="text-xs text-muted-foreground font-sans">Active filters:</span>
+                {filters.status && (
+                  <span className="px-2 py-0.5 text-[10px] font-sans font-semibold tracking-widest uppercase bg-accent/10 text-accent border border-accent/20 rounded-full">
+                    Status: {STATUS_LABELS[filters.status] || filters.status}
+                  </span>
+                )}
+                {filters.name && (
+                  <span className="px-2 py-0.5 text-[10px] font-sans font-semibold bg-accent/10 text-accent border border-accent/20 rounded-full">
+                    Name: {filters.name}
+                  </span>
+                )}
+                {filters.destination && (
+                  <span className="px-2 py-0.5 text-[10px] font-sans font-semibold bg-accent/10 text-accent border border-accent/20 rounded-full">
+                    Destination: {filters.destination}
+                  </span>
+                )}
+                {filters.contact_name && (
+                  <span className="px-2 py-0.5 text-[10px] font-sans font-semibold bg-accent/10 text-accent border border-accent/20 rounded-full">
+                    Contact: {filters.contact_name}
+                  </span>
+                )}
+                <button onClick={() => setFilters({})} className="text-xs text-muted-foreground hover:text-foreground transition-colors underline">
+                  Clear all
+                </button>
+              </div>
+            )}
+
+            {/* Event type legend & table */}
+            {eventTypes.length > 0 && (
+              <div className="flex items-center gap-3 mb-4 flex-wrap">
+                {eventTypes.map((t) => (
+                  <span key={t.id} className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                    <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: t.color }} />
                     {t.name}
                   </span>
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        )}
-        <TableViewSettings
-          columns={ALL_COLUMNS}
-          visibleColumns={visibleColumns}
-          onVisibleColumnsChange={setVisibleColumns}
-          groupByOptions={GROUP_BY_OPTIONS}
-          groupBy={groupBy}
-          onGroupByChange={setGroupBy}
-          sort={sort}
-          onSortChange={setSort}
-          columnWidths={columnWidths}
-          onColumnWidthsChange={setColumnWidths}
-          section="events"
-        />
-      </div>
-      )}
-
-      {/* Calendar */}
-      {visibleSections.includes("calendar") && (
-      <div className="mb-4">
-        <button
-          onClick={() => setShowCalendar(prev => { const next = !prev; try { localStorage.setItem("eq-events-calendar", String(next)); } catch {} return next; })}
-          className="flex items-center gap-1.5 text-xs font-sans text-muted-foreground hover:text-foreground transition-colors mb-2"
-        >
-          {showCalendar ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
-          {showCalendar ? "Hide calendar" : "Show calendar"}
-        </button>
-        {showCalendar && (
-          <EventCalendar
-            events={events.map(e => ({ ...e, event_type_id: e.event_type_id || null, destination: e.destination, clients: e.clients }))}
-            eventTypes={eventTypes}
-            blockedDates={blockedDates}
-            selectedTypeFilter={typeFilter === "all" ? null : typeFilter}
-            selectedStatusFilter={(filters.status as string) || null}
-            onDateClick={(date) => {
-              setNewEventDate(format(date, "yyyy-MM-dd"));
-              setShowAddDialog(true);
-            }}
-            onBlockDate={handleBlockDate}
-          />
-        )}
-      </div>
-      )}
-
-      {/* Blocked dates list */}
-      {blockedDates.length > 0 && (
-        <div className="mb-4 flex items-center gap-2 flex-wrap">
-          <span className="text-xs text-muted-foreground font-sans">Blocked:</span>
-          {blockedDates.map((bd) => (
-            <span key={bd.id} className="inline-flex items-center gap-1.5 px-2 py-0.5 text-[10px] font-sans font-semibold bg-destructive/10 text-destructive border border-destructive/20 rounded-full">
-              {bd.label || "Blocked"}: {bd.start_date}{bd.end_date !== bd.start_date ? ` — ${bd.end_date}` : ""}
-              <button onClick={() => deleteBlockedDate(bd.id)} className="hover:text-destructive/80 ml-0.5">×</button>
-            </span>
-          ))}
-        </div>
-      )}
-
-      {activeFilterCount > 0 && (
-        <div className="flex items-center gap-2 mb-3 flex-wrap">
-          <span className="text-xs text-muted-foreground font-sans">Active filters:</span>
-          {filters.status && (
-            <span className="px-2 py-0.5 text-[10px] font-sans font-semibold tracking-widest uppercase bg-accent/10 text-accent border border-accent/20 rounded-full">
-              Status: {STATUS_LABELS[filters.status] || filters.status}
-            </span>
-          )}
-          {filters.name && (
-            <span className="px-2 py-0.5 text-[10px] font-sans font-semibold bg-accent/10 text-accent border border-accent/20 rounded-full">
-              Name: {filters.name}
-            </span>
-          )}
-          {filters.destination && (
-            <span className="px-2 py-0.5 text-[10px] font-sans font-semibold bg-accent/10 text-accent border border-accent/20 rounded-full">
-              Destination: {filters.destination}
-            </span>
-          )}
-          {filters.contact_name && (
-            <span className="px-2 py-0.5 text-[10px] font-sans font-semibold bg-accent/10 text-accent border border-accent/20 rounded-full">
-              Contact: {filters.contact_name}
-            </span>
-          )}
-          <button onClick={() => setFilters({})} className="text-xs text-muted-foreground hover:text-foreground transition-colors underline">
-            Clear all
-          </button>
-        </div>
-      )}
-
-      {/* Event type legend & table */}
-      {visibleSections.includes("event_list") && (
-      <>
-      {eventTypes.length > 0 && (
-        <div className="flex items-center gap-3 mb-4 flex-wrap">
-          {eventTypes.map((t) => (
-            <span key={t.id} className="flex items-center gap-1.5 text-xs text-muted-foreground">
-              <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: t.color }} />
-              {t.name}
-            </span>
-          ))}
-        </div>
-      )}
-
-      {/* Events Table */}
-      {filtered.length === 0 ? (
-        <p className="text-muted-foreground text-sm">No events found.</p>
-      ) : groupedData ? (
-        <div className="space-y-6">
-          {groupedData.map(([groupLabel, groupEvents]) => (
-            <div key={groupLabel}>
-              <div className="flex items-center gap-2 mb-2">
-                <span className="text-xs font-sans font-semibold tracking-widest uppercase text-accent">{groupLabel}</span>
-                <span className="text-xs text-muted-foreground">({groupEvents.length})</span>
+                ))}
               </div>
+            )}
+
+            {/* Events Table */}
+            {filtered.length === 0 ? (
+              <p className="text-muted-foreground text-sm">No events found.</p>
+            ) : groupedData ? (
+              <div className="space-y-6">
+                {groupedData.map(([groupLabel, groupEvents]) => (
+                  <div key={groupLabel}>
+                    <div className="flex items-center gap-2 mb-2">
+                      <span className="text-xs font-sans font-semibold tracking-widest uppercase text-accent">{groupLabel}</span>
+                      <span className="text-xs text-muted-foreground">({groupEvents.length})</span>
+                    </div>
+                    <div className="bg-background border border-border rounded-xl overflow-x-auto">
+                      <table className="text-sm table-fixed" style={{ minWidth: "100%" }}>
+                        {renderTableHeader()}
+                        <tbody>{groupEvents.map(renderRow)}</tbody>
+                      </table>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
               <div className="bg-background border border-border rounded-xl overflow-x-auto">
                 <table className="text-sm table-fixed" style={{ minWidth: "100%" }}>
                   {renderTableHeader()}
-                  <tbody>{groupEvents.map(renderRow)}</tbody>
+                  <tbody>{filtered.map(renderRow)}</tbody>
                 </table>
               </div>
-            </div>
-          ))}
-        </div>
-      ) : (
-        <div className="bg-background border border-border rounded-xl overflow-x-auto">
-          <table className="text-sm table-fixed" style={{ minWidth: "100%" }}>
-            {renderTableHeader()}
-            <tbody>{filtered.map(renderRow)}</tbody>
-          </table>
-        </div>
-      )}
-      </>
-      )}
+            )}
+          </div>
+        );
+
+        return null;
+      })}
 
       <AddTripDialog open={showAddDialog} onOpenChange={(o) => { setShowAddDialog(o); if (!o) setNewEventDate(undefined); }} initialDate={newEventDate} onCreated={fetchAll} />
       <FilterSidebar
