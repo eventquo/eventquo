@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Navigate, Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Mail, Loader2, Lock } from "lucide-react";
+import { logFormAttempt } from "@/lib/logFormAttempt";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 
