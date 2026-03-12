@@ -159,6 +159,79 @@ Deno.serve(async (req) => {
           is_read: direction === "outbound",
         });
 
+        // ── Auto-detect bounce-back emails from postmaster / mailer-daemon ──
+        if (direction === "inbound") {
+          const senderLower = (senderEmail || "").toLowerCase();
+          const subjectLower = (message.subject || "").toLowerCase();
+          const bodyText = (message.body || message.snippet || "").toLowerCase();
+          const isBounceBack =
+            (senderLower.includes("mailer-daemon") ||
+             senderLower.includes("postmaster") ||
+             senderLower.includes("mail-daemon") ||
+             senderLower.includes("mailerdaemon")) &&
+            (subjectLower.includes("delivery") ||
+             subjectLower.includes("undeliverable") ||
+             subjectLower.includes("returned") ||
+             subjectLower.includes("failure") ||
+             bodyText.includes("address not found") ||
+             bodyText.includes("wasn't delivered") ||
+             bodyText.includes("could not be delivered") ||
+             bodyText.includes("couldn't be delivered") ||
+             bodyText.includes("user unknown") ||
+             bodyText.includes("mailbox not found") ||
+             bodyText.includes("does not exist") ||
+             bodyText.includes("no such user") ||
+             bodyText.includes("550 "));
+
+          if (isBounceBack) {
+            // Extract the original failed recipient email from the bounce body
+            const fullBody = message.body || message.snippet || "";
+            const bouncedEmails = extractBouncedRecipients(fullBody);
+            const bouncedAt = message.date || new Date().toISOString();
+
+            console.log("Bounce-back email detected from", senderEmail, "failed recipients:", bouncedEmails);
+
+            for (const failedEmail of bouncedEmails) {
+              // Flag any matching contacts as bounced
+              const { data: bouncedClients } = await supabaseAdmin
+                .from("clients")
+                .select("id")
+                .eq("email", failedEmail)
+                .neq("email_status", "bounced");
+
+              if (bouncedClients && bouncedClients.length > 0) {
+                for (const bc of bouncedClients) {
+                  await supabaseAdmin.from("clients").update({
+                    email_status: "bounced",
+                    email_bounced_at: bouncedAt,
+                  }).eq("id", bc.id);
+                  console.log(`Auto-flagged client ${bc.id} as bounced (${failedEmail})`);
+                }
+              }
+
+              // Also mark the most recent outbound email to that address as bounced
+              const { data: sentEmails } = await supabaseAdmin
+                .from("emails")
+                .select("id")
+                .eq("user_id", emailAccount.user_id)
+                .eq("direction", "outbound")
+                .eq("recipient", failedEmail)
+                .is("bounced_at", null)
+                .order("created_at", { ascending: false })
+                .limit(1);
+
+              if (sentEmails && sentEmails.length > 0) {
+                await supabaseAdmin.from("emails").update({
+                  bounce_type: "hard",
+                  bounce_reason: "Address not found (auto-detected from bounce-back)",
+                  bounced_at: bouncedAt,
+                }).eq("id", sentEmails[0].id);
+                console.log(`Marked email ${sentEmails[0].id} as bounced for ${failedEmail}`);
+              }
+            }
+          }
+        }
+
         break;
       }
 
@@ -286,4 +359,39 @@ function extractEmail(input: unknown): string {
     return (input as any).email || (input as any).address || "";
   }
   return "";
+}
+
+/** Extract failed recipient emails from a bounce-back email body */
+function extractBouncedRecipients(body: string): string[] {
+  const emails = new Set<string>();
+  // Common patterns in bounce messages:
+  // "wasn't delivered to user@example.com"
+  // "delivery to user@example.com has failed"
+  // "could not be delivered to: user@example.com"
+  // Plain email addresses in the bounce body
+  const patterns = [
+    /(?:delivered? to|delivery to|recipient|address)[:\s]*<?([a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,})>?/gi,
+    /<?([a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,})>?\s*(?:was not|wasn't|could not|couldn't|cannot|has failed|not found|does not exist|unknown)/gi,
+  ];
+  for (const pattern of patterns) {
+    let match;
+    while ((match = pattern.exec(body)) !== null) {
+      const email = match[1].toLowerCase();
+      // Skip mailer-daemon/postmaster addresses
+      if (!email.includes("mailer-daemon") && !email.includes("postmaster")) {
+        emails.add(email);
+      }
+    }
+  }
+  // Fallback: extract all emails from body and filter out system addresses
+  if (emails.size === 0) {
+    const allEmails = body.match(/[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}/g) || [];
+    for (const e of allEmails) {
+      const lower = e.toLowerCase();
+      if (!lower.includes("mailer-daemon") && !lower.includes("postmaster") && !lower.includes("noreply") && !lower.includes("no-reply")) {
+        emails.add(lower);
+      }
+    }
+  }
+  return [...emails];
 }
