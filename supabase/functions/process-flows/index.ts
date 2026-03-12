@@ -110,8 +110,11 @@ async function enrollNewEntities(supabase: any, flow: any, results: any, isBackf
     eligibleEntities = await getEligibleContacts(supabase, flow, isBackfill);
   }
 
+  console.log("[process-flows] Eligible entities:", eligibleEntities.length, "Already enrolled:", enrolledIds.size);
+
   // Filter out already enrolled
   const newEntities = eligibleEntities.filter((e) => !enrolledIds.has(e.id));
+  console.log("[process-flows] New entities to enroll:", newEntities.length);
 
   for (const entity of newEntities) {
     try {
