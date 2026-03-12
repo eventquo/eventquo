@@ -4,7 +4,7 @@ import { useAuth } from "@/hooks/useAuth";
 import logoWhite from "@/assets/logo-eventquo-white.png";
 import logoMark from "@/assets/logo-mark-white.png";
 import {
-  Users, CalendarCheck, Building2, CreditCard, LogOut, Menu, LayoutDashboard, MessageCircle, UserPlus, Settings, FileText, ChevronUp, Bug, Shield, CheckSquare, Workflow, PanelLeftClose, PanelLeft, Lock, Mail,
+  Users, CalendarCheck, Building2, CreditCard, LogOut, Menu, LayoutDashboard, MessageCircle, UserPlus, Settings, FileText, ChevronUp, Bug, Shield, CheckSquare, Workflow, PanelLeftClose, PanelLeft, Lock, Mail, GraduationCap,
 } from "lucide-react";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
@@ -31,6 +31,7 @@ const allNavItems = [
   { to: "/admin/staff", icon: UserPlus, label: "Staff", minTier: "package_three" },
   { to: "/admin/forms", icon: FileText, label: "Forms", minTier: "package_two" },
   { to: "/admin/payments", icon: CreditCard, label: "Payments", minTier: "package_two" },
+  { to: "/admin/learn", icon: GraduationCap, label: "Learn" },
 ];
 
 const COLLAPSED_KEY = "eq-sidebar-collapsed";

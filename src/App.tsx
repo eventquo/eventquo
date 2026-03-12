@@ -45,6 +45,7 @@ import AdminTodoDetail from "./pages/admin/AdminTodoDetail";
 import AdminFlows from "./pages/admin/AdminFlows";
 import AdminFlowDetail from "./pages/admin/AdminFlowDetail";
 import AdminFloorPlan from "./pages/admin/AdminFloorPlan";
+import AdminLearn from "./pages/admin/AdminLearn";
 import SuperAdminLayout from "./components/super-admin/SuperAdminLayout";
 import SuperAdminOverview from "./pages/super-admin/SuperAdminOverview";
 import SuperAdminPlannerDetail from "./pages/super-admin/SuperAdminPlannerDetail";
@@ -56,6 +57,7 @@ import SuperAdminBetaTesters from "./pages/super-admin/SuperAdminBetaTesters";
 import SuperAdminBugReports from "./pages/super-admin/SuperAdminBugReports";
 import SuperAdminTeam from "./pages/super-admin/SuperAdminTeam";
 import SuperAdminFormAttempts from "./pages/super-admin/SuperAdminFormAttempts";
+import SuperAdminLearning from "./pages/super-admin/SuperAdminLearning";
 import BetaSignup from "./pages/BetaSignup";
 import BetaFull from "./pages/BetaFull";
 import KnownIssues from "./pages/KnownIssues";
@@ -177,6 +179,7 @@ const App = () => (
                 <Route path="todos/:id" element={<AdminTodoDetail />} />
                 <Route path="flows" element={<AdminFlows />} />
                 <Route path="flows/:flowId" element={<AdminFlowDetail />} />
+                <Route path="learn" element={<AdminLearn />} />
               </Route>
 
               {/* Super Admin Platform */}
@@ -190,6 +193,7 @@ const App = () => (
                 <Route path="bugs" element={<SuperAdminBugReports />} />
                 <Route path="team" element={<SuperAdminTeam />} />
                 <Route path="form-attempts" element={<SuperAdminFormAttempts />} />
+                <Route path="learning" element={<SuperAdminLearning />} />
               </Route>
 
               <Route path="*" element={<NotFound />} />
