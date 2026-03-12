@@ -656,8 +656,8 @@ const AdminTripDetail = () => {
         <CardVisibilityToggle cards={EVENT_CARDS} hiddenCards={hiddenCards} onToggle={toggleCard} />
       </AdminPageHeader>
 
-      {/* Cover Photo */}
-      {isVisible("cover_photo") && (
+      {/* Cover Photo - only show when booked or complete */}
+      {(trip.status === "booked" || trip.status === "complete") && isVisible("cover_photo") && (
       <div className="relative mb-6 rounded-xl overflow-hidden border bg-card group">
         {trip.cover_photo_url ? (
           <div className="relative h-48 bg-cover bg-center" style={{ backgroundImage: `url(${trip.cover_photo_url})` }}>
