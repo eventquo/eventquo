@@ -71,7 +71,9 @@ const AdminTodos = () => {
   const fetchData = async () => {
     const { data: orgId } = await supabase.rpc("get_user_org_id");
     const [{ data: todoData }, { data: clientData }, { data: orgRoles }, { data: eventTodoData }] = await Promise.all([
-      supabase.from("todos" as any).select("*").order("created_at", { ascending: false }),
+      orgId
+        ? (supabase.from("todos" as any) as any).select("*").eq("org_id", orgId).order("created_at", { ascending: false })
+        : Promise.resolve({ data: [] }),
       supabase.from("clients").select("id, first_name, last_name").order("first_name"),
       orgId
         ? supabase.from("user_roles").select("user_id").eq("org_id", orgId).in("role", ["admin", "staff"] as any[])
