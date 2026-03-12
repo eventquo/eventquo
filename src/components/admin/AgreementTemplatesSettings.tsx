@@ -32,6 +32,7 @@ const AVAILABLE_TOKENS = [
 ];
 
 const AgreementTemplatesSettings = () => {
+  const { orgId, loading: orgLoading } = useOrgId();
   const [templates, setTemplates] = useState<Template[]>([]);
   const [loading, setLoading] = useState(true);
   const [showEditor, setShowEditor] = useState(false);
@@ -40,12 +41,13 @@ const AgreementTemplatesSettings = () => {
   const [saving, setSaving] = useState(false);
 
   const fetchTemplates = async () => {
-    const { data } = await (supabase.from("agreement_templates" as any).select("*").order("created_at", { ascending: false }) as any);
+    if (!orgId) return;
+    const { data } = await (supabase.from("agreement_templates" as any).select("*").eq("org_id", orgId).order("created_at", { ascending: false }) as any);
     setTemplates((data as Template[]) || []);
     setLoading(false);
   };
 
-  useEffect(() => { fetchTemplates(); }, []);
+  useEffect(() => { if (orgId) fetchTemplates(); }, [orgId]);
 
   const openCreate = () => {
     setForm({ name: "", body: "" });
