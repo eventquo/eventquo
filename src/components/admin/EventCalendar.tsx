@@ -232,9 +232,13 @@ const EventCalendar = ({ events, eventTypes, blockedDates, selectedTypeFilter, s
                   />
                 )}
 
-                {blocked && (
-                  <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-10">
-                    <div className="w-4 h-[1px] bg-destructive/50 rotate-45" />
+                {blocked && !isPast && (
+                  <div className="absolute inset-0 pointer-events-none z-10">
+                    <div className="absolute inset-0 bg-destructive/10 rounded-sm" />
+                    <div className="absolute inset-0 flex items-center justify-center">
+                      <div className="w-5 h-[1.5px] bg-destructive/60 rotate-45" />
+                      <div className="absolute w-5 h-[1.5px] bg-destructive/60 -rotate-45" />
+                    </div>
                   </div>
                 )}
               </button>
