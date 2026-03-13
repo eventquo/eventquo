@@ -764,33 +764,82 @@ const AdminFlowDetail = () => {
                               </div>
                             </div>
 
-                            <div className="space-y-1.5">
-                              <div className="flex items-end gap-3">
-                                <div className="space-y-1.5">
-                                  <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Delay (days from previous step)</label>
-                                  <Input
-                                    type="number"
-                                    min={0}
-                                    value={step.delay_days}
-                                    onChange={(e) => handleUpdateStep(step.id, { delay_days: parseInt(e.target.value) || 0 })}
-                                    className="h-9 w-24 text-sm"
-                                    placeholder="0 = instant"
-                                  />
-                                </div>
-                                {step.delay_days > 0 && (
-                                  <div className="space-y-1.5">
-                                    <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Send At</label>
-                                    <Input
-                                      type="time"
-                                      value={step.delay_time}
-                                      onChange={(e) => handleUpdateStep(step.id, { delay_time: e.target.value })}
-                                      className="h-9 w-32 text-sm"
-                                    />
-                                  </div>
-                                )}
+                            {/* Schedule Type Toggle */}
+                            <div className="space-y-3">
+                              <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">When to Run</label>
+                              <div className="flex items-center gap-1 p-0.5 rounded-lg bg-muted border border-border w-fit">
+                                <button
+                                  type="button"
+                                  onClick={() => handleUpdateStep(step.id, { schedule_type: "delay" })}
+                                  className={cn(
+                                    "flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-all",
+                                    (step.schedule_type || "delay") === "delay"
+                                      ? "bg-background shadow-sm text-foreground"
+                                      : "text-muted-foreground hover:text-foreground"
+                                  )}
+                                >
+                                  <Clock className="w-3 h-3" /> Delay
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleUpdateStep(step.id, { schedule_type: "specific_date" })}
+                                  className={cn(
+                                    "flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-all",
+                                    step.schedule_type === "specific_date"
+                                      ? "bg-background shadow-sm text-foreground"
+                                      : "text-muted-foreground hover:text-foreground"
+                                  )}
+                                >
+                                  <CalendarIcon className="w-3 h-3" /> Specific Date & Time
+                                </button>
                               </div>
-                              {step.delay_days === 0 && (
-                                <p className="text-[10px] text-primary font-medium">⚡ Runs immediately</p>
+
+                              {(step.schedule_type || "delay") === "delay" ? (
+                                <div className="space-y-1.5">
+                                  <div className="flex items-end gap-3">
+                                    <div className="space-y-1.5">
+                                      <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Delay (days from previous step)</label>
+                                      <Input
+                                        type="number"
+                                        min={0}
+                                        value={step.delay_days}
+                                        onChange={(e) => handleUpdateStep(step.id, { delay_days: parseInt(e.target.value) || 0 })}
+                                        className="h-9 w-24 text-sm"
+                                        placeholder="0 = instant"
+                                      />
+                                    </div>
+                                    {step.delay_days > 0 && (
+                                      <div className="space-y-1.5">
+                                        <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Send At</label>
+                                        <Input
+                                          type="time"
+                                          value={step.delay_time}
+                                          onChange={(e) => handleUpdateStep(step.id, { delay_time: e.target.value })}
+                                          className="h-9 w-32 text-sm"
+                                        />
+                                      </div>
+                                    )}
+                                  </div>
+                                  {step.delay_days === 0 && (
+                                    <p className="text-[10px] text-primary font-medium">⚡ Runs immediately</p>
+                                  )}
+                                </div>
+                              ) : (
+                                <div className="space-y-1.5">
+                                  <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Run on Date & Time</label>
+                                  <Input
+                                    type="datetime-local"
+                                    value={step.scheduled_date ? new Date(step.scheduled_date).toISOString().slice(0, 16) : ""}
+                                    onChange={(e) => {
+                                      const val = e.target.value;
+                                      handleUpdateStep(step.id, { scheduled_date: val ? new Date(val).toISOString() : null });
+                                    }}
+                                    className="h-9 w-64 text-sm"
+                                  />
+                                  {step.scheduled_date && new Date(step.scheduled_date) < new Date() && (
+                                    <p className="text-[10px] text-destructive font-medium">⚠ This date is in the past — step will run immediately</p>
+                                  )}
+                                </div>
                               )}
                             </div>
 
