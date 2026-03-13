@@ -30,10 +30,44 @@ import screenshotContacts from "@/assets/screenshot-contacts.png";
 import screenshotEvents from "@/assets/screenshot-events.png";
 import screenshotFloorPlan from "@/assets/screenshot-floor-plan.png";
 
-const EVENT_DATE = "Friday, March 14, 2025";
+// Compute next Friday at 11 AM PST from now
+function getNextFriday(): Date {
+  const now = new Date();
+  // Work in UTC-8 (PST)
+  const pstOffset = -8 * 60;
+  const localOffset = now.getTimezoneOffset();
+  const pstNow = new Date(now.getTime() + (localOffset + pstOffset) * 60000);
+
+  const day = pstNow.getDay(); // 0=Sun, 5=Fri
+  let daysUntilFriday = (5 - day + 7) % 7;
+
+  // If it's Friday but past 12:00 PM PST (event ended), roll to next Friday
+  if (daysUntilFriday === 0 && pstNow.getHours() >= 12) {
+    daysUntilFriday = 7;
+  }
+  // If daysUntilFriday is 0 it means it's Friday before noon — keep today
+  if (daysUntilFriday === 0) daysUntilFriday = 0;
+
+  const nextFri = new Date(pstNow);
+  nextFri.setDate(nextFri.getDate() + daysUntilFriday);
+  nextFri.setHours(11, 0, 0, 0);
+  return nextFri;
+}
+
+function formatEventDate(d: Date): string {
+  return d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" });
+}
+
+function getDaysUntilEvent(d: Date): number {
+  const now = new Date();
+  const pstOffset = -8 * 60;
+  const localOffset = now.getTimezoneOffset();
+  const pstNow = new Date(now.getTime() + (localOffset + pstOffset) * 60000);
+  const diff = d.getTime() - pstNow.getTime();
+  return Math.max(0, Math.ceil(diff / (1000 * 60 * 60 * 24)));
+}
+
 const EVENT_TIME = "11:00 AM – 12:00 PM PST";
-const MEET_LINK = "https://meet.google.com/rmh-iocw-mip";
-const DIAL_IN = "+1 613-916-3269 PIN: 831 497 487#";
 const REGISTRATION_URL = "https://eventquo.lovable.app/webinar";
 const MAX_SPOTS = 50;
 
@@ -56,6 +90,11 @@ const WebinarRegistration = () => {
   const [saving, setSaving] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [spotsRemaining, setSpotsRemaining] = useState<number | null>(null);
+
+  const nextFriday = getNextFriday();
+  const eventDateStr = formatEventDate(nextFriday);
+  const daysUntil = getDaysUntilEvent(nextFriday);
+  const urgencyLabel = daysUntil === 0 ? "Today!" : daysUntil === 1 ? "Tomorrow!" : `In ${daysUntil} days`;
 
   useEffect(() => {
     const fetchSpots = async () => {
@@ -124,11 +163,27 @@ const WebinarRegistration = () => {
         <title>EventQuo Live Demo – Free Webinar Registration</title>
         <meta
           name="description"
-          content="Join the EventQuo Live Demo webinar on March 14. See the CRM in action, ask questions live, and get a special offer."
+          content={`Join the EventQuo Live Demo webinar every Friday at 11 AM PST. See the CRM in action, ask questions live, and get a special offer.`}
         />
       </Helmet>
 
       <div className="min-h-screen bg-primary">
+        {/* Sticky demo banner */}
+        <div className="bg-accent text-accent-foreground">
+          <div className="container mx-auto px-6 py-2.5 flex items-center justify-center gap-3 text-center">
+            <Calendar className="w-4 h-4 shrink-0" />
+            <p className="font-sans text-xs sm:text-sm font-semibold">
+              Next Live Demo: <span className="underline underline-offset-2">{eventDateStr}</span> at 11:00 AM PST — {daysUntil === 0 ? "Happening today!" : `${daysUntil} day${daysUntil !== 1 ? "s" : ""} away`}
+            </p>
+            <button
+              onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+              className="hidden sm:inline-flex items-center gap-1 px-3 py-1 rounded-full bg-accent-foreground/15 hover:bg-accent-foreground/25 text-[10px] font-semibold tracking-widest uppercase transition-colors"
+            >
+              Register Free <ArrowRight className="w-3 h-3" />
+            </button>
+          </div>
+        </div>
+
         {/* Nav bar */}
         <nav className="border-b border-accent/10">
           <div className="container mx-auto px-6 py-4 flex items-center justify-between">
@@ -195,7 +250,7 @@ const WebinarRegistration = () => {
                 {/* Event details */}
                 <div className="space-y-4 mb-8">
                   {[
-                    { icon: Calendar, label: EVENT_DATE, sub: "Tomorrow — don't miss it!" },
+                    { icon: Calendar, label: eventDateStr, sub: `${urgencyLabel}` },
                     { icon: Clock, label: EVENT_TIME, sub: "Pacific Standard Time (Vancouver)" },
                     { icon: Video, label: "Google Meet", sub: "Link provided after registration" },
                   ].map((d) => (
@@ -249,32 +304,17 @@ const WebinarRegistration = () => {
                       <div className="w-16 h-16 rounded-full bg-accent/15 flex items-center justify-center mx-auto mb-4">
                         <CheckCircle className="w-8 h-8 text-accent" />
                       </div>
-                      <h3 className="text-xl font-serif font-medium text-foreground mb-2">You're Registered!</h3>
-                      <p className="text-muted-foreground font-sans text-sm">Here are your event details:</p>
+                      <h3 className="text-xl font-serif font-medium text-foreground mb-2">Registration Received!</h3>
+                      <p className="text-muted-foreground font-sans text-sm leading-relaxed">
+                        You're all set for the demo on <strong className="text-foreground">{eventDateStr}</strong> at <strong className="text-foreground">{EVENT_TIME}</strong>.
+                      </p>
                     </div>
-                    <div className="bg-secondary rounded-lg p-5 mb-6 space-y-3">
-                      <div className="flex items-center gap-2 text-sm">
-                        <Calendar className="w-4 h-4 text-muted-foreground" />
-                        <span className="font-sans text-foreground font-medium">{EVENT_DATE}</span>
-                      </div>
-                      <div className="flex items-center gap-2 text-sm">
-                        <Clock className="w-4 h-4 text-muted-foreground" />
-                        <span className="font-sans text-foreground font-medium">{EVENT_TIME}</span>
-                      </div>
-                      <div className="flex items-center gap-2 text-sm">
-                        <Video className="w-4 h-4 text-muted-foreground" />
-                        <a href={MEET_LINK} target="_blank" rel="noopener noreferrer" className="font-sans text-foreground font-medium underline underline-offset-2 hover:text-accent transition-colors">
-                          Join Google Meet
-                        </a>
-                      </div>
-                      <p className="text-xs text-muted-foreground font-sans">Or dial: {DIAL_IN}</p>
-                    </div>
-                    <div className="bg-accent/10 rounded-lg p-4 mb-6 flex items-start gap-3">
+                    <div className="bg-accent/10 rounded-lg p-5 mb-6 flex items-start gap-3">
                       <Mail className="w-5 h-5 text-accent mt-0.5 shrink-0" />
                       <div>
-                        <p className="font-sans text-sm font-medium text-foreground mb-1">Mark us as safe!</p>
-                        <p className="font-sans text-xs text-muted-foreground">
-                          Add <strong className="text-foreground">hello@eventquo.com</strong> to your contacts so you never miss updates or reminders.
+                        <p className="font-sans text-sm font-medium text-foreground mb-1">Check your inbox!</p>
+                        <p className="font-sans text-xs text-muted-foreground leading-relaxed">
+                          You will receive a login link <strong className="text-foreground">24 hours before the event</strong>. Add <strong className="text-foreground">hello@eventquo.com</strong> to your contacts so it doesn't land in spam.
                         </p>
                       </div>
                     </div>
@@ -348,7 +388,7 @@ const WebinarRegistration = () => {
                     <div className="mt-6 pt-5 border-t border-border">
                       <div className="flex items-center gap-2 text-sm text-foreground font-sans">
                         <div className="w-2 h-2 rounded-full bg-destructive animate-pulse" />
-                        <span className="font-medium">Event starts tomorrow at 11am PST</span>
+                        <span className="font-medium">Next demo: {eventDateStr} at 11am PST</span>
                       </div>
                       <p className="text-xs text-muted-foreground font-sans mt-1">Don't miss out — stick around for a special offer!</p>
                     </div>
