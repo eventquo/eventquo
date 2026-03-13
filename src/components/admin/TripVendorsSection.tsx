@@ -250,18 +250,56 @@ const TripVendorsSection = ({ tripId, onVendorsChange, onTotalsChange }: Props) 
           <form onSubmit={save} className="space-y-3">
             <div>
               <label className="text-xs text-muted-foreground mb-1 block">Vendor *</label>
-              <Select value={form.vendor_id} onValueChange={(v) => setForm({ ...form, vendor_id: v })}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Select a vendor" />
-                </SelectTrigger>
-                <SelectContent>
-                  {availableVendors.map(v => (
-                    <SelectItem key={v.id} value={v.id}>
-                      {v.name} {v.category ? `(${v.category})` : ""} — {v.vendor_type === "location" ? "Venue" : "Service"}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              {!creatingNew ? (
+                <>
+                  <Select value={form.vendor_id} onValueChange={(v) => {
+                    if (v === "__create_new__") {
+                      setCreatingNew(true);
+                    } else {
+                      setForm({ ...form, vendor_id: v });
+                    }
+                  }}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select a vendor" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="__create_new__" className="text-accent font-medium">
+                        <span className="flex items-center gap-1.5"><PlusCircle className="w-3.5 h-3.5" /> Create New Vendor</span>
+                      </SelectItem>
+                      {availableVendors.map(v => (
+                        <SelectItem key={v.id} value={v.id}>
+                          {v.name} {v.category ? `(${v.category})` : ""} — {v.vendor_type === "location" ? "Venue" : "Service"}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </>
+              ) : (
+                <div className="space-y-2 p-3 border border-accent/30 rounded-lg bg-accent/5">
+                  <p className="text-xs font-medium text-accent flex items-center gap-1.5 mb-2">
+                    <PlusCircle className="w-3.5 h-3.5" /> New Vendor
+                  </p>
+                  <Input placeholder="Vendor name *" value={newVendor.name} onChange={(e) => setNewVendor({ ...newVendor, name: e.target.value })} />
+                  <div className="grid grid-cols-2 gap-2">
+                    <Input placeholder="Category (optional)" value={newVendor.category} onChange={(e) => setNewVendor({ ...newVendor, category: e.target.value })} />
+                    <Select value={newVendor.vendor_type} onValueChange={(v) => setNewVendor({ ...newVendor, vendor_type: v })}>
+                      <SelectTrigger><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="service">Service</SelectItem>
+                        <SelectItem value="location">Venue</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="flex gap-2">
+                    <Button type="button" size="sm" onClick={createAndSelectVendor} disabled={savingNewVendor} className="gap-1">
+                      {savingNewVendor ? "Creating…" : "Create & Select"}
+                    </Button>
+                    <Button type="button" size="sm" variant="ghost" onClick={() => { setCreatingNew(false); setNewVendor({ name: "", category: "", vendor_type: "service" }); }}>
+                      Cancel
+                    </Button>
+                  </div>
+                </div>
+              )}
             </div>
             <div className="grid grid-cols-2 gap-2">
               <div>
