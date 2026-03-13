@@ -3,10 +3,20 @@ import { Block, BlockType, Column, EmailTemplateData, GlobalStyles, Row } from '
 let _counter = 0;
 export const uid = () => `block-${Date.now()}-${++_counter}`;
 
+// EventQuo brand palette
+const BRAND = {
+  charcoal: '#131919',
+  gold: '#e2dad4',
+  cream: '#f0ece8',
+  white: '#ffffff',
+  textDark: '#333333',
+  textMuted: '#6b7280',
+};
+
 export const DEFAULT_GLOBAL_STYLES: GlobalStyles = {
-  backgroundColor: '#f5f5f5',
+  backgroundColor: BRAND.cream,
   contentWidth: 600,
-  contentBackgroundColor: '#ffffff',
+  contentBackgroundColor: BRAND.white,
   fontFamily: "'Poppins', Arial, sans-serif",
   borderRadius: 8,
 };
@@ -18,19 +28,21 @@ export const defaultBlockProps = (type: BlockType): Block['props'] => {
         content: 'Write your text here…',
         fontSize: 15,
         fontWeight: '400',
-        color: '#333333',
+        color: BRAND.textDark,
         textAlign: 'left',
         lineHeight: 1.6,
+        fontFamily: "'Raleway', Arial, sans-serif",
       };
     case 'heading':
       return {
         content: 'Your Heading',
         fontSize: 28,
         fontWeight: '700',
-        color: '#131919',
+        color: BRAND.charcoal,
         textAlign: 'center',
         lineHeight: 1.3,
         letterSpacing: -0.5,
+        fontFamily: "'Poppins', Arial, sans-serif",
       };
     case 'image':
       return {
@@ -53,8 +65,8 @@ export const defaultBlockProps = (type: BlockType): Block['props'] => {
       return {
         label: 'Click Here',
         url: '#',
-        backgroundColor: '#131919',
-        textColor: '#ffffff',
+        backgroundColor: BRAND.charcoal,
+        textColor: BRAND.white,
         btnBorderRadius: 6,
         paddingX: 32,
         paddingY: 14,
@@ -65,7 +77,7 @@ export const defaultBlockProps = (type: BlockType): Block['props'] => {
       };
     case 'divider':
       return {
-        borderColor: '#e0e0e0',
+        borderColor: BRAND.gold,
         borderWidth: 1,
         borderStyle: 'solid',
       };
