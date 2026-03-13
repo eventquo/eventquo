@@ -129,7 +129,7 @@ const AdminLearn = () => {
   if (modules.length === 0) {
     return (
       <div>
-        <AdminPageHeader title="Learn" subtitle="Video tutorials and training modules" />
+        <h2 className="text-xl font-semibold text-foreground mb-6">Learning</h2>
         <div className="flex flex-col items-center justify-center py-20 text-center">
           <BookOpen className="w-12 h-12 text-muted-foreground/40 mb-3" />
           <p className="text-muted-foreground">No learning content available yet.</p>
