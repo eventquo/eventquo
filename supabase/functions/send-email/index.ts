@@ -14,6 +14,7 @@ function replaceTokens(text: string, client: Record<string, unknown> | null): st
     .replace(/\{\{email\}\}/gi, (client.email as string) || "")
     .replace(/\{\{phone\}\}/gi, (client.phone as string) || "")
     .replace(/\{\{company_name\}\}/gi, (client.company_name as string) || "")
+    .replace(/\{\{notes\}\}/gi, (client.notes as string) || "")
     .replace(/\{\{today_date\}\}/gi, new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" }));
 }
 
