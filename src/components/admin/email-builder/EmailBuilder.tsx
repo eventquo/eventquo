@@ -11,6 +11,7 @@ import BlockEditor from './BlockEditor';
 import GlobalStylesEditor from './GlobalStylesEditor';
 import EmailPreview from './EmailPreview';
 import { renderToHtml } from './renderToHtml';
+import eqLogo from '@/assets/logo-dark-long.png';
 
 interface EmailBuilderProps {
   initialData?: EmailTemplateData | null;
@@ -192,6 +193,8 @@ const EmailBuilder = ({ initialData, templateName, templateSubject, onSave, onCl
     <div className="fixed inset-0 z-50 bg-background flex flex-col">
       {/* Top bar */}
       <div className="flex items-center gap-3 px-4 py-2.5 border-b border-border bg-background shrink-0">
+        <img src={eqLogo} alt="EventQuo" className="h-7 opacity-80" />
+        <div className="h-5 w-px bg-border" />
         <Button type="button" variant="ghost" size="sm" onClick={onClose} className="gap-1.5">
           <ArrowLeft className="w-4 h-4" /> Back
         </Button>

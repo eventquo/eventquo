@@ -17,6 +17,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import eqLogo from "@/assets/logo-dark-long.png";
 
 /* ─── Types ─── */
 interface TableItem {
@@ -705,6 +706,8 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
       {/* ── Top toolbar ── */}
       <div className="h-14 border-b border-border flex items-center justify-between px-4 shrink-0 bg-background">
         <div className="flex items-center gap-3">
+          <img src={eqLogo} alt="EventQuo" className="h-7 opacity-80" />
+          <Separator orientation="vertical" className="h-6" />
           <Button size="sm" variant="ghost" onClick={onClose}>
             <ArrowLeft className="w-4 h-4 mr-1" /> Back
           </Button>
