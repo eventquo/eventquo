@@ -295,6 +295,16 @@ const BulkEmailDialog = ({
         </ResponsiveDialogDescription>
 
         <div className="flex flex-col flex-1 min-h-0 py-4 gap-5">
+          {/* Unsubscribed contacts warning */}
+          {unsubCount > 0 && (
+            <div className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-lg bg-orange-50 dark:bg-orange-950/20 border border-orange-300/40 shrink-0">
+              <AlertTriangle className="w-4 h-4 text-orange-500 shrink-0" />
+              <span className="text-sm text-orange-700 dark:text-orange-400">
+                <span className="font-semibold">{unsubCount}</span> contact{unsubCount > 1 ? "s have" : " has"} unsubscribed and will be skipped.
+              </span>
+            </div>
+          )}
+
           {/* Recipients pill */}
           <div className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-lg bg-muted/50 border border-border shrink-0">
             <Users className="w-4 h-4 text-muted-foreground shrink-0" />
