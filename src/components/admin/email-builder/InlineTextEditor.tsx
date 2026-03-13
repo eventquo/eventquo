@@ -1,5 +1,5 @@
 import { useRef, useEffect, useState, useCallback } from 'react';
-import { Bold, Italic, Link, Unlink, Paintbrush, Braces } from 'lucide-react';
+import { Bold, Italic, Link, Unlink, Paintbrush, Braces, List, ListOrdered, Underline, Strikethrough } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
