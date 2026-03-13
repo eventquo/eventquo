@@ -132,7 +132,7 @@ Deno.serve(async (req) => {
     if (client_id) {
       const { data: cd } = await supabaseAdmin
         .from("clients")
-        .select("first_name, last_name, email, phone, company_name")
+        .select("first_name, last_name, email, phone, company_name, notes")
         .eq("id", client_id)
         .single();
       clientData = cd;
