@@ -2,13 +2,10 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useOrgId } from "@/hooks/useOrgId";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import {
-  Sheet, SheetContent, SheetHeader, SheetTitle,
-} from "@/components/ui/sheet";
 import { Plus, Trash2, Loader2, Pencil, Mail } from "lucide-react";
 import { toast } from "sonner";
-import RichTextEditor from "./RichTextEditor";
+import EmailBuilder from "./email-builder/EmailBuilder";
+import { EmailTemplateData } from "./email-builder/types";
 
 interface Template {
   id: string;
@@ -16,6 +13,7 @@ interface Template {
   subject: string | null;
   body: string;
   channel: string;
+  builder_data: EmailTemplateData | null;
   created_at: string;
   updated_at: string;
 }
@@ -33,9 +31,9 @@ const EmailTemplatesSettings = () => {
   const { orgId, loading: orgLoading } = useOrgId();
   const [templates, setTemplates] = useState<Template[]>([]);
   const [loading, setLoading] = useState(true);
-  const [showEditor, setShowEditor] = useState(false);
+  const [showBuilder, setShowBuilder] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [form, setForm] = useState({ name: "", subject: "", body: "" });
+  const [editingTemplate, setEditingTemplate] = useState<Template | null>(null);
   const [saving, setSaving] = useState(false);
 
   const fetchTemplates = async () => {
@@ -47,35 +45,35 @@ const EmailTemplatesSettings = () => {
 
   useEffect(() => { if (orgId) fetchTemplates(); }, [orgId]);
 
-  const openCreate = (initialBody?: string) => {
-    setForm({ name: "", subject: "", body: initialBody || "" });
+  const openCreate = () => {
     setEditingId(null);
-    setShowEditor(true);
+    setEditingTemplate(null);
+    setShowBuilder(true);
   };
 
   const openEdit = (t: Template) => {
-    setForm({ name: t.name, subject: t.subject || "", body: t.body });
     setEditingId(t.id);
-    setShowEditor(true);
+    setEditingTemplate(t);
+    setShowBuilder(true);
   };
 
-  const handleSave = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!form.name.trim()) return;
+  const handleSave = async (data: { name: string; subject: string; body: string; builderData: EmailTemplateData }) => {
     setSaving(true);
     if (editingId) {
       const { error } = await (supabase.from("message_templates" as any) as any).update({
-        name: form.name.trim(),
-        subject: form.subject.trim() || null,
-        body: form.body,
+        name: data.name,
+        subject: data.subject || null,
+        body: data.body,
+        builder_data: data.builderData,
       }).eq("id", editingId);
       if (error) { toast.error("Failed to update template"); setSaving(false); return; }
       toast.success("Template updated");
     } else {
       const { error } = await (supabase.from("message_templates" as any) as any).insert({
-        name: form.name.trim(),
-        subject: form.subject.trim() || null,
-        body: form.body,
+        name: data.name,
+        subject: data.subject || null,
+        body: data.body,
+        builder_data: data.builderData,
         channel: "email",
         org_id: orgId,
       });
@@ -83,7 +81,7 @@ const EmailTemplatesSettings = () => {
       toast.success("Template created");
     }
     setSaving(false);
-    setShowEditor(false);
+    setShowBuilder(false);
     fetchTemplates();
   };
 
@@ -94,20 +92,29 @@ const EmailTemplatesSettings = () => {
     fetchTemplates();
   };
 
-  const insertToken = (token: string) => {
-    setForm((prev) => ({ ...prev, body: prev.body + token }));
-  };
-
   if (loading || orgLoading) return <p className="text-sm text-muted-foreground">Loading templates…</p>;
+
+  if (showBuilder) {
+    return (
+      <EmailBuilder
+        initialData={editingTemplate?.builder_data || null}
+        templateName={editingTemplate?.name || ""}
+        templateSubject={editingTemplate?.subject || ""}
+        onSave={handleSave}
+        onClose={() => setShowBuilder(false)}
+        saving={saving}
+      />
+    );
+  }
 
   return (
     <div>
       <div className="flex items-center justify-between mb-2">
         <div>
           <h2 className="text-lg font-serif font-semibold text-foreground">Email Templates</h2>
-          <p className="text-sm text-muted-foreground">Create reusable email templates with dynamic tokens like {"{{first_name}}"}.</p>
+          <p className="text-sm text-muted-foreground">Build branded email templates with the drag-and-drop builder.</p>
         </div>
-        <Button size="sm" onClick={() => openCreate()} className="gap-2">
+        <Button size="sm" onClick={openCreate} className="gap-2">
           <Plus className="w-4 h-4" /> New Template
         </Button>
       </div>
@@ -122,10 +129,13 @@ const EmailTemplatesSettings = () => {
           {templates.map((t) => (
             <div key={t.id} className="bg-muted/30 border border-border rounded-sm p-4 flex items-start justify-between gap-3">
               <div className="min-w-0 flex-1">
-                <h4 className="font-sans font-medium text-foreground">{t.name}</h4>
-                <p className="text-xs text-muted-foreground mt-1 line-clamp-2"
-                   dangerouslySetInnerHTML={{ __html: t.body || "No content" }}
-                />
+                <div className="flex items-center gap-2">
+                  <h4 className="font-sans font-medium text-foreground">{t.name}</h4>
+                  {t.builder_data && (
+                    <span className="text-[10px] font-medium bg-primary/10 text-primary px-1.5 py-0.5 rounded">Builder</span>
+                  )}
+                </div>
+                {t.subject && <p className="text-xs text-muted-foreground mt-0.5">Subject: {t.subject}</p>}
                 <p className="text-[10px] text-muted-foreground mt-1">
                   Updated {new Date(t.updated_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
                 </p>
@@ -142,51 +152,6 @@ const EmailTemplatesSettings = () => {
           ))}
         </div>
       )}
-
-      <Sheet open={showEditor} onOpenChange={setShowEditor}>
-        <SheetContent side="right" className="w-full sm:max-w-4xl p-0 flex flex-col">
-          <SheetHeader className="px-6 pt-6 pb-4 border-b border-border shrink-0">
-            <SheetTitle className="font-serif text-xl">{editingId ? "Edit Template" : "New Template"}</SheetTitle>
-          </SheetHeader>
-          <form onSubmit={handleSave} className="flex flex-col flex-1 min-h-0">
-            <div className="px-6 pt-4 shrink-0 space-y-3">
-              <Input
-                placeholder="Template name *"
-                required
-                value={form.name}
-                onChange={(e) => setForm({ ...form, name: e.target.value })}
-                className="text-base"
-              />
-              <Input
-                placeholder="Default subject line (optional)"
-                value={form.subject}
-                onChange={(e) => setForm({ ...form, subject: e.target.value })}
-                className="text-sm"
-              />
-            </div>
-
-            <div className="flex-1 min-h-0 overflow-y-auto px-6 py-4">
-              <RichTextEditor
-                content={form.body}
-                onChange={(html) => setForm((prev) => ({ ...prev, body: html }))}
-                placeholder="Start typing your email template…"
-                tokens={EMAIL_TOKENS}
-                onInsertToken={insertToken}
-              />
-            </div>
-
-            <div className="flex items-center gap-3 px-6 py-4 border-t border-border shrink-0 bg-muted/30">
-              <Button type="submit" disabled={saving} className="flex-1">
-                {saving && <Loader2 className="w-4 h-4 animate-spin mr-2" />}
-                {editingId ? "Save Changes" : "Create Template"}
-              </Button>
-              <Button type="button" variant="outline" onClick={() => setShowEditor(false)}>
-                Cancel
-              </Button>
-            </div>
-          </form>
-        </SheetContent>
-      </Sheet>
     </div>
   );
 };
