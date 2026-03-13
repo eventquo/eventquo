@@ -25,9 +25,9 @@ function buildComplianceFooter(org: Record<string, unknown> | null, recipientEma
   const mailingAddress = (org.mailing_address as string) || "";
   const contactEmail = (org.contact_email as string) || "";
 
-  // Build unsubscribe URL
-  const baseUrl = Deno.env.get("SUPABASE_URL") || "";
-  const unsubUrl = `${baseUrl}/functions/v1/email-webhook?action=unsubscribe&token=${unsubToken}`;
+  // Build unsubscribe URL — points to the frontend landing page
+  const appUrl = Deno.env.get("APP_URL") || "https://eventquo.lovable.app";
+  const unsubUrl = `${appUrl}/unsubscribe?token=${unsubToken}`;
 
   const parts: string[] = [];
   if (companyName) parts.push(companyName);
