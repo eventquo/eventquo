@@ -33,7 +33,8 @@ const BlockEditor = ({ block, onUpdate, onDelete }: BlockEditorProps) => {
     const { error } = await supabase.storage.from('comm-attachments').upload(path, file);
     if (error) { toast.error('Upload failed'); setUploading(false); return; }
     const { data: urlData } = supabase.storage.from('comm-attachments').getPublicUrl(path);
-    onUpdate({ src: urlData.publicUrl });
+    const propKey = block.type === 'signature' ? 'sigPhoto' : 'src';
+    onUpdate({ [propKey]: urlData.publicUrl });
     setUploading(false);
   };
 
