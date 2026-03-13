@@ -153,7 +153,7 @@ async function enrollNewEntities(supabase: any, flow: any, results: any, isBackf
       const firstStep = steps.find((s: any) => s.status === "live");
       if (!firstStep) continue;
 
-      const scheduledAt = computeScheduledAt(firstStep.delay_days, firstStep.delay_time);
+      const scheduledAt = computeScheduledAt(firstStep.delay_days, firstStep.delay_time, firstStep.schedule_type, firstStep.scheduled_date);
 
       await supabase.from("flow_step_runs").insert({
         enrollment_id: enrollment.id,
@@ -408,7 +408,7 @@ async function runScheduledSteps(supabase: any, results: any, flowIdFilter: stri
       id, enrollment_id, step_id, scheduled_at,
       flow_steps!inner(
         id, action_type, name, subject, body, is_batch, sort_order,
-        flow_id, delay_days, delay_time, conditions,
+        flow_id, delay_days, delay_time, schedule_type, scheduled_date, conditions,
         flows!inner(id, org_id, conditions, trigger_entity, status)
       ),
       flow_enrollments!inner(id, entity_id, entity_type, flow_id, status)
@@ -1041,7 +1041,7 @@ async function scheduleNextStep(
 ) {
   const { data: allSteps } = await supabase
     .from("flow_steps")
-    .select("id, sort_order, delay_days, delay_time, status")
+    .select("id, sort_order, delay_days, delay_time, status, schedule_type, scheduled_date")
     .eq("flow_id", currentStep.flow_id)
     .eq("status", "live")
     .order("sort_order")
@@ -1057,7 +1057,7 @@ async function scheduleNextStep(
   }
 
   const nextStep = allSteps[0];
-  const scheduledAt = computeScheduledAt(nextStep.delay_days, nextStep.delay_time);
+  const scheduledAt = computeScheduledAt(nextStep.delay_days, nextStep.delay_time, nextStep.schedule_type, nextStep.scheduled_date);
 
   await supabase.from("flow_step_runs").insert({
     enrollment_id: enrollment.id,
@@ -1162,7 +1162,17 @@ async function executeOrAppendBatchTodo(
 // ───────────────────────────────────────────
 // HELPERS
 // ───────────────────────────────────────────
-function computeScheduledAt(delayDays: number, delayTime: string | null): string {
+function computeScheduledAt(delayDays: number, delayTime: string | null, scheduleType?: string, scheduledDate?: string | null): string {
+  // If schedule_type is "specific_date" and a date is provided, use that directly
+  if (scheduleType === "specific_date" && scheduledDate) {
+    const target = new Date(scheduledDate);
+    // If the date is in the past, run immediately
+    if (target.getTime() <= Date.now()) {
+      return new Date().toISOString();
+    }
+    return target.toISOString();
+  }
+
   const now = new Date();
 
   // If delay is 0 days, run immediately (ignore delayTime)
