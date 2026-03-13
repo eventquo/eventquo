@@ -26,15 +26,23 @@ serve(async (req) => {
     const supabase = createClient(supabaseUrl, supabaseKey);
 
     // Find the org for swequity10@gmail.com
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("org_id")
-      .eq("email", "swequity10@gmail.com")
-      .single();
+    // Look up user by email in auth.users, then find their org
+    const { data: userData } = await supabase.auth.admin.listUsers();
+    const targetUser = userData?.users?.find(
+      (u: any) => u.email === "swequity10@gmail.com"
+    );
 
-    const orgId = profile?.org_id;
+    let orgId: string | null = null;
+    if (targetUser) {
+      const { data: org } = await supabase
+        .from("organizations")
+        .select("id")
+        .eq("owner_id", targetUser.id)
+        .single();
+      orgId = org?.id ?? null;
+    }
+
     if (!orgId) {
-      // Fallback: look up org by members table or just use first org
       console.error("Could not find org for swequity10@gmail.com");
       return new Response(JSON.stringify({ error: "Configuration error" }), {
         status: 500,
