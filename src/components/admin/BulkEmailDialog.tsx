@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useOrgId } from "@/hooks/useOrgId";
 import { Mail, Send, Loader2, FileText, Save, Braces, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -94,9 +94,19 @@ const BulkEmailDialog = ({
     toast.success(`${token} copied to clipboard`);
   };
 
+  // Ref-based sending state so the loop survives even if the dialog tries to close
+  const sendingRef = useRef(false);
+
+  const handleOpenChange = (val: boolean) => {
+    // Prevent closing while a send is in progress
+    if (!val && sendingRef.current) return;
+    onOpenChange(val);
+  };
+
   const handleSend = async () => {
     if (!body.trim()) return;
     setSending(true);
+    sendingRef.current = true;
 
     if (hasConnectedInbox) {
       try {
@@ -133,6 +143,7 @@ const BulkEmailDialog = ({
           }
 
           setSending(false);
+          sendingRef.current = false;
           onOpenChange(false);
           if (failCount > 0) {
             toast.warning(`Sent ${successCount} personalized emails, ${failCount} failed${applyTagId ? " + tag applied" : ""}`);
@@ -157,6 +168,7 @@ const BulkEmailDialog = ({
           }
 
           setSending(false);
+          sendingRef.current = false;
           onOpenChange(false);
           toast.success(`Email sent via connected inbox & logged on ${selectedIds.length} contacts${applyTagId ? " + tag applied" : ""}`);
           onComplete?.();
@@ -165,6 +177,7 @@ const BulkEmailDialog = ({
         console.error("Bulk send error:", err);
         toast.error("Failed to send email via connected inbox");
         setSending(false);
+        sendingRef.current = false;
       }
     } else {
       // Fallback: open default email client
@@ -191,6 +204,7 @@ const BulkEmailDialog = ({
       }
 
       setSending(false);
+      sendingRef.current = false;
       onOpenChange(false);
       toast.success(`Email opened & logged as note on ${selectedIds.length} contacts${applyTagId ? " + tag applied" : ""}`);
       onComplete?.();
@@ -226,7 +240,7 @@ const BulkEmailDialog = ({
   };
 
   return (
-    <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
+    <ResponsiveDialog open={open} onOpenChange={handleOpenChange}>
       <ResponsiveDialogContent>
         <ResponsiveDialogHeader>
           <Mail className="w-4 h-4 text-primary" />
@@ -400,7 +414,7 @@ const BulkEmailDialog = ({
               </div>
             ) : (
               <div className="flex gap-3 justify-end">
-                <Button variant="outline" onClick={() => onOpenChange(false)}>
+                <Button variant="outline" onClick={() => handleOpenChange(false)} disabled={sending}>
                   Cancel
                 </Button>
                 <Button
