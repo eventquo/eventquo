@@ -164,6 +164,7 @@ const AdminFlowDetail = () => {
     if (flowData) setFlow(flowData as Flow);
     if (stepsData) setSteps(stepsData as FlowStep[]);
     if (tagsData) setTags((tagsData as TagRow[]) || []);
+    if (tagGroupsData) setTagGroups((tagGroupsData as TagGroupRow[]) || []);
     if (templatesData) setTemplates((templatesData as MessageTemplate[]) || []);
     if (formsData) setOrgForms(formsData as { id: string; name: string }[]);
 
