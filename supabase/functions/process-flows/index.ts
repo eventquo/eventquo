@@ -153,7 +153,7 @@ async function enrollNewEntities(supabase: any, flow: any, results: any, isBackf
       const firstStep = steps.find((s: any) => s.status === "live");
       if (!firstStep) continue;
 
-      const scheduledAt = computeScheduledAt(firstStep.delay_days, firstStep.delay_time);
+      const scheduledAt = computeScheduledAt(firstStep.delay_days, firstStep.delay_time, firstStep.schedule_type, firstStep.scheduled_date);
 
       await supabase.from("flow_step_runs").insert({
         enrollment_id: enrollment.id,
