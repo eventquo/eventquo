@@ -81,6 +81,20 @@ const BulkEmailDialog = ({
 
   const emails = selectedEmails.filter(Boolean);
 
+  // Check for unsubscribed contacts in selection
+  const [unsubCount, setUnsubCount] = useState(0);
+  useEffect(() => {
+    if (!open || selectedIds.length === 0) { setUnsubCount(0); return; }
+    (async () => {
+      const { count } = await supabase
+        .from("clients")
+        .select("id", { count: "exact", head: true })
+        .in("id", selectedIds)
+        .eq("email_status", "unsubscribed");
+      setUnsubCount(count || 0);
+    })();
+  }, [open, selectedIds]);
+
   const hasTokens = /\{\{[a-z_]+\}\}/i.test(body) || /\{\{[a-z_]+\}\}/i.test(subject);
 
   const htmlToPlain = (html: string) => {
