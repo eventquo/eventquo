@@ -1057,7 +1057,7 @@ async function scheduleNextStep(
   }
 
   const nextStep = allSteps[0];
-  const scheduledAt = computeScheduledAt(nextStep.delay_days, nextStep.delay_time);
+  const scheduledAt = computeScheduledAt(nextStep.delay_days, nextStep.delay_time, nextStep.schedule_type, nextStep.scheduled_date);
 
   await supabase.from("flow_step_runs").insert({
     enrollment_id: enrollment.id,
