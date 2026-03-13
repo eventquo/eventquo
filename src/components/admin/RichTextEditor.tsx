@@ -6,13 +6,16 @@ import { TextStyle } from "@tiptap/extension-text-style";
 import Color from "@tiptap/extension-color";
 import Placeholder from "@tiptap/extension-placeholder";
 import Link from "@tiptap/extension-link";
+import Image from "@tiptap/extension-image";
 import {
   Bold, Italic, Underline as UnderlineIcon, Strikethrough,
   AlignLeft, AlignCenter, AlignRight, AlignJustify,
   List, ListOrdered, Heading1, Heading2, Heading3,
   Undo2, Redo2, Minus, Quote, ChevronDown, Link as LinkIcon,
-  Palette, TextSelect,
+  Palette, TextSelect, ImageIcon, Loader2,
 } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { useRef, useState } from "react";
 import {
   Popover, PopoverContent, PopoverTrigger,
 } from "@/components/ui/popover";
@@ -80,6 +83,11 @@ const RichTextEditor = ({ content, onChange, placeholder, tokens, onInsertToken,
         openOnClick: false,
         HTMLAttributes: { class: "text-primary underline cursor-pointer" },
       }),
+      Image.configure({
+        inline: false,
+        allowBase64: false,
+        HTMLAttributes: { class: "max-w-full h-auto rounded-md my-2" },
+      }),
     ],
     content,
     onUpdate: ({ editor }) => {
@@ -103,6 +111,47 @@ const RichTextEditor = ({ content, onChange, placeholder, tokens, onInsertToken,
     const url = window.prompt("Enter URL:");
     if (url) {
       editor.chain().focus().extendMarkRange("link").setLink({ href: url }).run();
+    }
+  }, [editor]);
+
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [uploading, setUploading] = useState(false);
+
+  const handleImageUpload = useCallback(async (file: File) => {
+    if (!editor) return;
+    if (!file.type.startsWith("image/")) {
+      toast.error("Please select an image file");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error("Image must be under 5MB");
+      return;
+    }
+    setUploading(true);
+    try {
+      const ext = file.name.split(".").pop() || "png";
+      const path = `email-images/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
+      const { error: uploadError } = await supabase.storage
+        .from("comm-attachments")
+        .upload(path, file, { contentType: file.type });
+      if (uploadError) throw uploadError;
+      const { data: urlData } = supabase.storage
+        .from("comm-attachments")
+        .getPublicUrl(path);
+      editor.chain().focus().setImage({ src: urlData.publicUrl }).run();
+    } catch (err) {
+      console.error("Image upload error:", err);
+      toast.error("Failed to upload image");
+    } finally {
+      setUploading(false);
+    }
+  }, [editor]);
+
+  const insertImageUrl = useCallback(() => {
+    if (!editor) return;
+    const url = window.prompt("Enter image URL:");
+    if (url) {
+      editor.chain().focus().setImage({ src: url }).run();
     }
   }, [editor]);
 
@@ -300,6 +349,51 @@ const RichTextEditor = ({ content, onChange, placeholder, tokens, onInsertToken,
         >
           <Minus className="w-3.5 h-3.5" />
         </ToolbarButton>
+
+        {/* Image insert */}
+        <Popover>
+          <PopoverTrigger asChild>
+            <button
+              type="button"
+              title="Insert Image"
+              className={`p-1.5 rounded transition-colors ${
+                uploading
+                  ? "text-primary"
+                  : "text-muted-foreground hover:text-foreground hover:bg-muted"
+              }`}
+            >
+              {uploading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <ImageIcon className="w-3.5 h-3.5" />}
+            </button>
+          </PopoverTrigger>
+          <PopoverContent className="w-48 p-2" align="start">
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="w-full text-left px-2 py-1.5 text-xs rounded hover:bg-muted transition-colors text-foreground"
+            >
+              Upload from device
+            </button>
+            <button
+              type="button"
+              onClick={insertImageUrl}
+              className="w-full text-left px-2 py-1.5 text-xs rounded hover:bg-muted transition-colors text-foreground"
+            >
+              Paste image URL
+            </button>
+          </PopoverContent>
+        </Popover>
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/*"
+          className="hidden"
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            if (file) handleImageUpload(file);
+            e.target.value = "";
+          }}
+        />
+
         <ToolbarButton
           onClick={() => editor.chain().focus().selectAll().deleteSelection().run()}
           title="Select All & Delete"
@@ -383,6 +477,17 @@ const RichTextEditor = ({ content, onChange, placeholder, tokens, onInsertToken,
         }
         .tiptap.ProseMirror hr {
           border-color: hsl(var(--border));
+        }
+        .tiptap.ProseMirror img {
+          max-width: 100%;
+          height: auto;
+          border-radius: 0.375rem;
+          margin: 0.5rem 0;
+          cursor: default;
+        }
+        .tiptap.ProseMirror img.ProseMirror-selectednode {
+          outline: 2px solid hsl(var(--primary));
+          outline-offset: 2px;
         }
       `}</style>
     </div>
