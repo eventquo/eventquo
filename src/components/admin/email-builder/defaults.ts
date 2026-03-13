@@ -100,6 +100,7 @@ export const defaultBlockProps = (type: BlockType): Block['props'] => {
         sigPhone: '(555) 123-4567',
         sigEmail: 'hello@company.com',
         sigWebsite: 'www.company.com',
+        sigPhoto: '',
         color: BRAND.textDark,
         fontFamily: "'Raleway', Arial, sans-serif",
       };

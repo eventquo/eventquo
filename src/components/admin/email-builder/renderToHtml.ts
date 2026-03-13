@@ -57,18 +57,25 @@ function renderBlock(block: Block, fontFamily: string): string {
       const ff = fontFamily;
       const clr = p.color || '#333';
       const muted = '#6b7280';
-      let html = `<div style="font-family:${ff};padding:12px 0;">`;
-      html += `<div style="width:40px;height:2px;background-color:#e2dad4;margin-bottom:12px;"></div>`;
-      html += `<div style="font-size:16px;font-weight:600;color:${clr};line-height:1.3;">${esc(p.sigName || 'Your Name')}</div>`;
-      html += `<div style="font-size:13px;color:${muted};line-height:1.4;margin-top:2px;">${esc(p.sigTitle || 'Your Title')}</div>`;
-      if (p.sigCompany) html += `<div style="font-size:13px;font-weight:500;color:${clr};margin-top:4px;">${esc(p.sigCompany)}</div>`;
-      const parts: string[] = [];
-      if (p.sigPhone) parts.push(esc(p.sigPhone));
-      if (p.sigEmail) parts.push(`<a href="mailto:${esc(p.sigEmail)}" style="color:${muted};text-decoration:none;">${esc(p.sigEmail)}</a>`);
-      if (parts.length) html += `<div style="font-size:12px;color:${muted};margin-top:8px;line-height:1.6;">${parts.join(' &middot; ')}</div>`;
-      if (p.sigWebsite) html += `<div style="font-size:12px;margin-top:2px;"><a href="https://${esc(p.sigWebsite)}" target="_blank" style="color:#2563eb;text-decoration:none;">${esc(p.sigWebsite)}</a></div>`;
-      html += `</div>`;
-      return html;
+      const photoHtml = p.sigPhoto
+        ? `<img src="${esc(p.sigPhoto)}" alt="" style="width:56px;height:56px;border-radius:50%;object-fit:cover;border:2px solid #e2dad4;" />`
+        : `<div style="width:56px;height:56px;border-radius:50%;background-color:#e2dad4;border:2px solid #e2dad4;text-align:center;line-height:52px;font-size:20px;font-weight:700;color:#131919;">${esc((p.sigName || 'Y')[0].toUpperCase())}</div>`;
+      
+      let info = '';
+      info += `<div style="font-size:16px;font-weight:600;color:${clr};line-height:1.3;">${esc(p.sigName || 'Your Name')}</div>`;
+      info += `<div style="font-size:13px;color:${muted};line-height:1.4;margin-top:1px;">${esc(p.sigTitle || 'Your Title')}</div>`;
+      if (p.sigCompany) info += `<div style="font-size:12px;font-weight:500;color:${clr};margin-top:4px;letter-spacing:0.3px;text-transform:uppercase;">${esc(p.sigCompany)}</div>`;
+      info += `<div style="width:28px;height:2px;background-color:#e2dad4;margin:8px 0;"></div>`;
+      const contactLines: string[] = [];
+      if (p.sigPhone) contactLines.push(`<div>${esc(p.sigPhone)}</div>`);
+      if (p.sigEmail) contactLines.push(`<div><a href="mailto:${esc(p.sigEmail)}" style="color:#2563eb;text-decoration:none;">${esc(p.sigEmail)}</a></div>`);
+      if (p.sigWebsite) contactLines.push(`<div><a href="https://${esc(p.sigWebsite)}" target="_blank" style="color:#2563eb;text-decoration:none;">${esc(p.sigWebsite)}</a></div>`);
+      if (contactLines.length) info += `<div style="font-size:12px;color:${muted};line-height:1.8;">${contactLines.join('')}</div>`;
+
+      return `<table cellpadding="0" cellspacing="0" border="0" style="font-family:${ff};padding:12px 0;"><tr>
+        <td style="vertical-align:top;padding-right:14px;">${photoHtml}</td>
+        <td style="vertical-align:top;">${info}</td>
+      </tr></table>`;
     }
 
     default:

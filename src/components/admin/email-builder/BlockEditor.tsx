@@ -319,6 +319,26 @@ const BlockEditor = ({ block, onUpdate, onDelete }: BlockEditorProps) => {
         {/* SIGNATURE */}
         {block.type === 'signature' && (
           <>
+            <SectionLabel>Photo</SectionLabel>
+            {p.sigPhoto && (
+              <img src={p.sigPhoto} alt="" className="w-16 h-16 rounded-full object-cover border-2 border-border mx-auto" />
+            )}
+            <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={handleImageUpload} />
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="w-full gap-2"
+              disabled={uploading}
+              onClick={() => fileRef.current?.click()}
+            >
+              <Upload className="w-3.5 h-3.5" /> {uploading ? 'Uploading…' : p.sigPhoto ? 'Replace Photo' : 'Upload Photo'}
+            </Button>
+            {p.sigPhoto && (
+              <Button type="button" variant="ghost" size="sm" className="w-full text-xs text-muted-foreground" onClick={() => onUpdate({ sigPhoto: '' })}>
+                Remove Photo
+              </Button>
+            )}
             <SectionLabel>Signature Details</SectionLabel>
             <div>
               <Label className="text-xs">Name</Label>
