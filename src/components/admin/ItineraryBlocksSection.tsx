@@ -675,25 +675,50 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
             </div>
             <div>
               <label className="text-xs text-muted-foreground mb-1 block">Service Vendor</label>
-              <Select value={eventForm.vendor_id} onValueChange={(v) => {
-                const vid = v === "none" ? "" : v;
-                if (vid) {
-                  const sv = serviceVendors.find(s => s.id === vid);
-                  setEventForm({ ...eventForm, vendor_id: vid, title: eventForm.title || sv?.name || "" });
-                } else {
-                  setEventForm({ ...eventForm, vendor_id: "" });
-                }
-              }}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Select vendor (optional)" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="none">No vendor</SelectItem>
-                  {serviceVendors.map(v => (
-                    <SelectItem key={v.id} value={v.id}>{v.name}{v.category ? ` (${v.category})` : ""}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              {!creatingServiceVendor ? (
+                <Select value={eventForm.vendor_id} onValueChange={(v) => {
+                  if (v === "__create_new__") {
+                    setCreatingServiceVendor(true);
+                    return;
+                  }
+                  const vid = v === "none" ? "" : v;
+                  if (vid) {
+                    const sv = serviceVendors.find(s => s.id === vid);
+                    setEventForm({ ...eventForm, vendor_id: vid, title: eventForm.title || sv?.name || "" });
+                  } else {
+                    setEventForm({ ...eventForm, vendor_id: "" });
+                  }
+                }}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select vendor (optional)" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">No vendor</SelectItem>
+                    <SelectItem value="__create_new__" className="text-accent font-medium">
+                      <span className="flex items-center gap-1.5"><PlusCircle className="w-3.5 h-3.5" /> Create New Vendor</span>
+                    </SelectItem>
+                    {serviceVendors.map(v => (
+                      <SelectItem key={v.id} value={v.id}>{v.name}{v.category ? ` (${v.category})` : ""}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              ) : (
+                <div className="space-y-2 p-3 border border-accent/30 rounded-lg bg-accent/5">
+                  <p className="text-xs font-medium text-accent flex items-center gap-1.5 mb-2">
+                    <PlusCircle className="w-3.5 h-3.5" /> New Service Vendor
+                  </p>
+                  <Input placeholder="Vendor name *" value={newServiceVendor.name} onChange={(e) => setNewServiceVendor({ ...newServiceVendor, name: e.target.value })} />
+                  <Input placeholder="Category (optional)" value={newServiceVendor.category} onChange={(e) => setNewServiceVendor({ ...newServiceVendor, category: e.target.value })} />
+                  <div className="flex gap-2">
+                    <Button type="button" size="sm" onClick={createAndSelectServiceVendor} disabled={savingNewVendor} className="gap-1">
+                      {savingNewVendor ? "Creating…" : "Create & Select"}
+                    </Button>
+                    <Button type="button" size="sm" variant="ghost" onClick={() => { setCreatingServiceVendor(false); setNewServiceVendor({ name: "", category: "" }); }}>
+                      Cancel
+                    </Button>
+                  </div>
+                </div>
+              )}
             </div>
             <Input placeholder="Description" value={eventForm.description} onChange={(e) => setEventForm({ ...eventForm, description: e.target.value })} />
             <Button type="submit" disabled={saving} className="w-full">
