@@ -2,7 +2,8 @@ import { useEffect, useState, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useOrgId } from "@/hooks/useOrgId";
 import { Button } from "@/components/ui/button";
-import { Plus, Trash2, Pencil, Mail, Type, Palette, Copy, MoreHorizontal } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Plus, Trash2, Pencil, Mail, Type, Palette, Copy, MoreHorizontal, Search, ArrowUpDown, ArrowUp, ArrowDown } from "lucide-react";
 import { toast } from "sonner";
 import EmailBuilder from "./email-builder/EmailBuilder";
 import PlainTextTemplateEditor from "./email-builder/PlainTextTemplateEditor";
@@ -28,6 +29,13 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 interface Template {
   id: string;
@@ -50,6 +58,8 @@ export const EMAIL_TOKENS = [
 ];
 
 type EditorMode = null | "plain" | "branded";
+type SortField = "name" | "subject" | "updated_at";
+type SortDir = "asc" | "desc";
 
 /* Tiny iframe thumbnail for branded templates */
 const BrandedThumbnail = ({ template }: { template: Template }) => {
@@ -70,7 +80,6 @@ const BrandedThumbnail = ({ template }: { template: Template }) => {
         sandbox="allow-same-origin"
         tabIndex={-1}
       />
-      {/* Overlay for click capture */}
       <div className="absolute inset-0 bg-transparent" />
     </div>
   );
@@ -86,8 +95,45 @@ const EmailTemplatesSettings = () => {
   const [saving, setSaving] = useState(false);
   const [showTypeDialog, setShowTypeDialog] = useState(false);
 
+  // Plain text table controls
+  const [searchQuery, setSearchQuery] = useState("");
+  const [sortField, setSortField] = useState<SortField>("name");
+  const [sortDir, setSortDir] = useState<SortDir>("asc");
+  const [subjectFilter, setSubjectFilter] = useState<"all" | "with" | "without">("all");
+
   const brandedTemplates = useMemo(() => templates.filter((t) => t.builder_data), [templates]);
   const plainTemplates = useMemo(() => templates.filter((t) => !t.builder_data), [templates]);
+
+  // Filtered + sorted plain templates
+  const filteredPlainTemplates = useMemo(() => {
+    let list = [...plainTemplates];
+
+    // Search
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase();
+      list = list.filter(
+        (t) =>
+          t.name.toLowerCase().includes(q) ||
+          (t.subject || "").toLowerCase().includes(q) ||
+          (t.body || "").toLowerCase().includes(q)
+      );
+    }
+
+    // Filter by subject
+    if (subjectFilter === "with") list = list.filter((t) => t.subject);
+    if (subjectFilter === "without") list = list.filter((t) => !t.subject);
+
+    // Sort
+    list.sort((a, b) => {
+      let cmp = 0;
+      if (sortField === "name") cmp = a.name.localeCompare(b.name);
+      else if (sortField === "subject") cmp = (a.subject || "").localeCompare(b.subject || "");
+      else if (sortField === "updated_at") cmp = new Date(a.updated_at).getTime() - new Date(b.updated_at).getTime();
+      return sortDir === "asc" ? cmp : -cmp;
+    });
+
+    return list;
+  }, [plainTemplates, searchQuery, sortField, sortDir, subjectFilter]);
 
   const fetchTemplates = async () => {
     if (!orgId) return;
@@ -167,6 +213,22 @@ const EmailTemplatesSettings = () => {
   const formatDate = (d: string) =>
     new Date(d).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 
+  const toggleSort = (field: SortField) => {
+    if (sortField === field) {
+      setSortDir((d) => (d === "asc" ? "desc" : "asc"));
+    } else {
+      setSortField(field);
+      setSortDir("asc");
+    }
+  };
+
+  const SortIcon = ({ field }: { field: SortField }) => {
+    if (sortField !== field) return <ArrowUpDown className="w-3 h-3 ml-1 text-muted-foreground/50" />;
+    return sortDir === "asc"
+      ? <ArrowUp className="w-3 h-3 ml-1 text-primary" />
+      : <ArrowDown className="w-3 h-3 ml-1 text-primary" />;
+  };
+
   if (loading || orgLoading) return <p className="text-sm text-muted-foreground">Loading templates…</p>;
 
   if (editorMode === "branded") {
@@ -218,7 +280,7 @@ const EmailTemplatesSettings = () => {
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-4">
+      <div className="flex items-center justify-between mb-6">
         <div>
           <h2 className="text-lg font-serif font-semibold text-foreground">Email Templates</h2>
           <p className="text-sm text-muted-foreground">Build branded email templates or create plain text emails.</p>
@@ -234,7 +296,7 @@ const EmailTemplatesSettings = () => {
           <p className="text-sm text-muted-foreground">No email templates yet. Create one to get started.</p>
         </div>
       ) : (
-        <div className="space-y-8">
+        <div className="space-y-10">
           {/* ── Branded Templates ── */}
           {brandedTemplates.length > 0 && (
             <div>
@@ -243,7 +305,7 @@ const EmailTemplatesSettings = () => {
                 <h3 className="text-sm font-semibold text-foreground">Branded Templates</h3>
                 <span className="text-xs text-muted-foreground">({brandedTemplates.length})</span>
               </div>
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
                 {brandedTemplates.map((t) => (
                   <div
                     key={t.id}
@@ -274,36 +336,85 @@ const EmailTemplatesSettings = () => {
           {/* ── Plain Text Templates ── */}
           {plainTemplates.length > 0 && (
             <div>
-              <div className="flex items-center gap-2 mb-3">
-                <Type className="w-4 h-4 text-muted-foreground" />
-                <h3 className="text-sm font-semibold text-foreground">Plain Text Templates</h3>
-                <span className="text-xs text-muted-foreground">({plainTemplates.length})</span>
+              <div className="flex items-center justify-between mb-3">
+                <div className="flex items-center gap-2">
+                  <Type className="w-4 h-4 text-muted-foreground" />
+                  <h3 className="text-sm font-semibold text-foreground">Plain Text Templates</h3>
+                  <span className="text-xs text-muted-foreground">({filteredPlainTemplates.length} of {plainTemplates.length})</span>
+                </div>
               </div>
+
+              {/* Search + Filter bar */}
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 mb-3">
+                <div className="relative flex-1 max-w-sm">
+                  <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
+                  <Input
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Search templates…"
+                    className="pl-8 h-8 text-sm"
+                  />
+                </div>
+                <Select value={subjectFilter} onValueChange={(v) => setSubjectFilter(v as any)}>
+                  <SelectTrigger className="w-[160px] h-8 text-xs">
+                    <SelectValue placeholder="Filter by subject" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All templates</SelectItem>
+                    <SelectItem value="with">Has subject</SelectItem>
+                    <SelectItem value="without">No subject</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
               <div className="rounded-md border border-border overflow-hidden">
                 <Table>
                   <TableHeader>
                     <TableRow className="bg-muted/30 hover:bg-muted/30">
-                      <TableHead className="text-xs font-semibold">Name</TableHead>
-                      <TableHead className="text-xs font-semibold">Subject</TableHead>
-                      <TableHead className="text-xs font-semibold w-32">Updated</TableHead>
+                      <TableHead
+                        className="text-xs font-semibold cursor-pointer select-none hover:text-foreground transition-colors"
+                        onClick={() => toggleSort("name")}
+                      >
+                        <span className="inline-flex items-center">Name <SortIcon field="name" /></span>
+                      </TableHead>
+                      <TableHead
+                        className="text-xs font-semibold cursor-pointer select-none hover:text-foreground transition-colors"
+                        onClick={() => toggleSort("subject")}
+                      >
+                        <span className="inline-flex items-center">Subject <SortIcon field="subject" /></span>
+                      </TableHead>
+                      <TableHead
+                        className="text-xs font-semibold w-32 cursor-pointer select-none hover:text-foreground transition-colors"
+                        onClick={() => toggleSort("updated_at")}
+                      >
+                        <span className="inline-flex items-center">Updated <SortIcon field="updated_at" /></span>
+                      </TableHead>
                       <TableHead className="text-xs font-semibold w-12" />
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {plainTemplates.map((t) => (
-                      <TableRow
-                        key={t.id}
-                        className="cursor-pointer hover:bg-muted/40"
-                        onClick={() => openEdit(t)}
-                      >
-                        <TableCell className="font-medium text-sm text-foreground">{t.name}</TableCell>
-                        <TableCell className="text-sm text-muted-foreground">{t.subject || "—"}</TableCell>
-                        <TableCell className="text-xs text-muted-foreground">{formatDate(t.updated_at)}</TableCell>
-                        <TableCell onClick={(e) => e.stopPropagation()}>
-                          <ActionMenu t={t} />
+                    {filteredPlainTemplates.length === 0 ? (
+                      <TableRow>
+                        <TableCell colSpan={4} className="text-center text-sm text-muted-foreground py-8">
+                          No templates match your search.
                         </TableCell>
                       </TableRow>
-                    ))}
+                    ) : (
+                      filteredPlainTemplates.map((t) => (
+                        <TableRow
+                          key={t.id}
+                          className="cursor-pointer hover:bg-muted/40"
+                          onClick={() => openEdit(t)}
+                        >
+                          <TableCell className="font-medium text-sm text-foreground">{t.name}</TableCell>
+                          <TableCell className="text-sm text-muted-foreground">{t.subject || "—"}</TableCell>
+                          <TableCell className="text-xs text-muted-foreground">{formatDate(t.updated_at)}</TableCell>
+                          <TableCell onClick={(e) => e.stopPropagation()}>
+                            <ActionMenu t={t} />
+                          </TableCell>
+                        </TableRow>
+                      ))
+                    )}
                   </TableBody>
                 </Table>
               </div>
