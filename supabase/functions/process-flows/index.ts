@@ -408,7 +408,7 @@ async function runScheduledSteps(supabase: any, results: any, flowIdFilter: stri
       id, enrollment_id, step_id, scheduled_at,
       flow_steps!inner(
         id, action_type, name, subject, body, is_batch, sort_order,
-        flow_id, delay_days, delay_time, conditions,
+        flow_id, delay_days, delay_time, schedule_type, scheduled_date, conditions,
         flows!inner(id, org_id, conditions, trigger_entity, status)
       ),
       flow_enrollments!inner(id, entity_id, entity_type, flow_id, status)
