@@ -679,10 +679,10 @@ const EmailInbox = () => {
           <div className="flex-1 flex flex-col">
             {selectedEmail ? (
               <>
-                <div className="px-4 py-3 border-b flex items-center gap-3">
+                <div className="px-3 sm:px-4 py-3.5 sm:py-3 border-b flex items-center gap-3">
                   {isMobile && (
-                    <button onClick={() => setSelectedEmail(null)} className="text-muted-foreground hover:text-foreground">
-                      <ArrowLeft className="w-5 h-5" />
+                    <button onClick={() => setSelectedEmail(null)} className="text-muted-foreground hover:text-foreground p-1 -ml-1 rounded-lg active:bg-muted">
+                      <ArrowLeft className="w-6 h-6" />
                     </button>
                   )}
                   <div className="min-w-0 flex-1">
