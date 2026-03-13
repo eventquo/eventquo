@@ -96,6 +96,7 @@ const STATIC_FILTER_FIELDS: FilterFieldConfig[] = [
       { value: "active", label: "Active" },
       { value: "bounced", label: "Bounced" },
       { value: "complained", label: "Complained" },
+      { value: "unsubscribed", label: "Unsubscribed" },
     ],
   },
 ];
