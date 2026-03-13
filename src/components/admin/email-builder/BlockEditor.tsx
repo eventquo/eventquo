@@ -54,14 +54,9 @@ const BlockEditor = ({ block, onUpdate, onDelete }: BlockEditorProps) => {
         {/* TEXT / HEADING content */}
         {(block.type === 'text' || block.type === 'heading') && (
           <>
-            <SectionLabel>Content</SectionLabel>
-            <textarea
-              value={p.content || ''}
-              onChange={(e) => onUpdate({ content: e.target.value })}
-              rows={4}
-              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm resize-y"
-              placeholder="Type your content…"
-            />
+            <div className="rounded-md bg-muted/40 px-3 py-2 text-xs text-muted-foreground italic">
+              Click the text on the canvas to edit directly. Use the floating toolbar to format.
+            </div>
             <SectionLabel>Typography</SectionLabel>
             <div className="grid grid-cols-2 gap-2">
               <div>
