@@ -58,6 +58,14 @@ const EmailComposer = ({
       });
 
       if (error) throw error;
+      if (data?.error) {
+        if (data.error.includes("unsubscribed")) {
+          toast.error("This contact has unsubscribed from emails");
+        } else {
+          throw new Error(data.error);
+        }
+        return;
+      }
 
       // Apply tag to contact after successful send
       if (applyTagId && clientId) {
