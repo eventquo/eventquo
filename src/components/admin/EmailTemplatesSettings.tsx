@@ -1,18 +1,33 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useOrgId } from "@/hooks/useOrgId";
 import { Button } from "@/components/ui/button";
-import { Plus, Trash2, Loader2, Pencil, Mail, Type, Palette } from "lucide-react";
+import { Plus, Trash2, Pencil, Mail, Type, Palette, Copy, MoreHorizontal } from "lucide-react";
 import { toast } from "sonner";
 import EmailBuilder from "./email-builder/EmailBuilder";
 import PlainTextTemplateEditor from "./email-builder/PlainTextTemplateEditor";
 import { EmailTemplateData } from "./email-builder/types";
+import { renderToHtml } from "./email-builder/renderToHtml";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 
 interface Template {
   id: string;
@@ -36,6 +51,31 @@ export const EMAIL_TOKENS = [
 
 type EditorMode = null | "plain" | "branded";
 
+/* Tiny iframe thumbnail for branded templates */
+const BrandedThumbnail = ({ template }: { template: Template }) => {
+  const html = useMemo(() => {
+    if (!template.builder_data) return "";
+    return renderToHtml(template.builder_data);
+  }, [template.builder_data]);
+
+  if (!html) return null;
+
+  return (
+    <div className="w-full aspect-[4/5] rounded-md overflow-hidden border border-border bg-muted/20 relative group">
+      <iframe
+        srcDoc={html}
+        title={template.name}
+        className="w-[600px] h-[750px] origin-top-left pointer-events-none"
+        style={{ transform: "scale(0.28)", transformOrigin: "top left" }}
+        sandbox="allow-same-origin"
+        tabIndex={-1}
+      />
+      {/* Overlay for click capture */}
+      <div className="absolute inset-0 bg-transparent" />
+    </div>
+  );
+};
+
 const EmailTemplatesSettings = () => {
   const { orgId, loading: orgLoading } = useOrgId();
   const [templates, setTemplates] = useState<Template[]>([]);
@@ -45,6 +85,9 @@ const EmailTemplatesSettings = () => {
   const [editingTemplate, setEditingTemplate] = useState<Template | null>(null);
   const [saving, setSaving] = useState(false);
   const [showTypeDialog, setShowTypeDialog] = useState(false);
+
+  const brandedTemplates = useMemo(() => templates.filter((t) => t.builder_data), [templates]);
+  const plainTemplates = useMemo(() => templates.filter((t) => !t.builder_data), [templates]);
 
   const fetchTemplates = async () => {
     if (!orgId) return;
@@ -107,6 +150,23 @@ const EmailTemplatesSettings = () => {
     fetchTemplates();
   };
 
+  const handleDuplicate = async (t: Template) => {
+    const { error } = await (supabase.from("message_templates" as any) as any).insert({
+      name: `${t.name} (Copy)`,
+      subject: t.subject,
+      body: t.body,
+      builder_data: t.builder_data,
+      channel: "email",
+      org_id: orgId,
+    });
+    if (error) { toast.error("Failed to duplicate"); return; }
+    toast.success("Template duplicated");
+    fetchTemplates();
+  };
+
+  const formatDate = (d: string) =>
+    new Date(d).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+
   if (loading || orgLoading) return <p className="text-sm text-muted-foreground">Loading templates…</p>;
 
   if (editorMode === "branded") {
@@ -135,12 +195,33 @@ const EmailTemplatesSettings = () => {
     );
   }
 
+  const ActionMenu = ({ t }: { t: Template }) => (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors">
+          <MoreHorizontal className="w-4 h-4" />
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-36">
+        <DropdownMenuItem onClick={() => openEdit(t)} className="gap-2 text-sm">
+          <Pencil className="w-3.5 h-3.5" /> Edit
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => handleDuplicate(t)} className="gap-2 text-sm">
+          <Copy className="w-3.5 h-3.5" /> Duplicate
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => handleDelete(t.id)} className="gap-2 text-sm text-destructive focus:text-destructive">
+          <Trash2 className="w-3.5 h-3.5" /> Delete
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+
   return (
     <div>
-      <div className="flex items-center justify-between mb-2">
+      <div className="flex items-center justify-between mb-4">
         <div>
           <h2 className="text-lg font-serif font-semibold text-foreground">Email Templates</h2>
-          <p className="text-sm text-muted-foreground">Build branded email templates with the drag-and-drop builder or create plain text emails.</p>
+          <p className="text-sm text-muted-foreground">Build branded email templates or create plain text emails.</p>
         </div>
         <Button size="sm" onClick={openCreate} className="gap-2">
           <Plus className="w-4 h-4" /> New Template
@@ -153,37 +234,81 @@ const EmailTemplatesSettings = () => {
           <p className="text-sm text-muted-foreground">No email templates yet. Create one to get started.</p>
         </div>
       ) : (
-        <div className="space-y-3 mt-4">
-          {templates.map((t) => (
-            <div key={t.id} className="bg-muted/30 border border-border rounded-sm p-4 flex items-start justify-between gap-3">
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2">
-                  <h4 className="font-sans font-medium text-foreground">{t.name}</h4>
-                  {t.builder_data ? (
-                    <span className="text-[10px] font-medium bg-primary/10 text-primary px-1.5 py-0.5 rounded flex items-center gap-1">
-                      <Palette className="w-3 h-3" /> Branded
-                    </span>
-                  ) : (
-                    <span className="text-[10px] font-medium bg-muted text-muted-foreground px-1.5 py-0.5 rounded flex items-center gap-1">
-                      <Type className="w-3 h-3" /> Plain Text
-                    </span>
-                  )}
-                </div>
-                {t.subject && <p className="text-xs text-muted-foreground mt-0.5">Subject: {t.subject}</p>}
-                <p className="text-[10px] text-muted-foreground mt-1">
-                  Updated {new Date(t.updated_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
-                </p>
+        <div className="space-y-8">
+          {/* ── Branded Templates ── */}
+          {brandedTemplates.length > 0 && (
+            <div>
+              <div className="flex items-center gap-2 mb-3">
+                <Palette className="w-4 h-4 text-primary" />
+                <h3 className="text-sm font-semibold text-foreground">Branded Templates</h3>
+                <span className="text-xs text-muted-foreground">({brandedTemplates.length})</span>
               </div>
-              <div className="flex items-center gap-1 shrink-0">
-                <button onClick={() => openEdit(t)} className="p-1.5 text-muted-foreground hover:text-foreground transition-colors" title="Edit">
-                  <Pencil className="w-4 h-4" />
-                </button>
-                <button onClick={() => handleDelete(t.id)} className="p-1.5 text-muted-foreground hover:text-destructive transition-colors" title="Delete">
-                  <Trash2 className="w-4 h-4" />
-                </button>
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+                {brandedTemplates.map((t) => (
+                  <div
+                    key={t.id}
+                    className="group rounded-lg border border-border bg-background overflow-hidden hover:shadow-md transition-shadow cursor-pointer"
+                    onClick={() => openEdit(t)}
+                  >
+                    <BrandedThumbnail template={t} />
+                    <div className="p-3 border-t border-border">
+                      <div className="flex items-start justify-between gap-1">
+                        <div className="min-w-0 flex-1">
+                          <p className="text-sm font-medium text-foreground truncate">{t.name}</p>
+                          {t.subject && (
+                            <p className="text-[11px] text-muted-foreground truncate mt-0.5">{t.subject}</p>
+                          )}
+                          <p className="text-[10px] text-muted-foreground mt-1">{formatDate(t.updated_at)}</p>
+                        </div>
+                        <div onClick={(e) => e.stopPropagation()}>
+                          <ActionMenu t={t} />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                ))}
               </div>
             </div>
-          ))}
+          )}
+
+          {/* ── Plain Text Templates ── */}
+          {plainTemplates.length > 0 && (
+            <div>
+              <div className="flex items-center gap-2 mb-3">
+                <Type className="w-4 h-4 text-muted-foreground" />
+                <h3 className="text-sm font-semibold text-foreground">Plain Text Templates</h3>
+                <span className="text-xs text-muted-foreground">({plainTemplates.length})</span>
+              </div>
+              <div className="rounded-md border border-border overflow-hidden">
+                <Table>
+                  <TableHeader>
+                    <TableRow className="bg-muted/30 hover:bg-muted/30">
+                      <TableHead className="text-xs font-semibold">Name</TableHead>
+                      <TableHead className="text-xs font-semibold">Subject</TableHead>
+                      <TableHead className="text-xs font-semibold w-32">Updated</TableHead>
+                      <TableHead className="text-xs font-semibold w-12" />
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {plainTemplates.map((t) => (
+                      <TableRow
+                        key={t.id}
+                        className="cursor-pointer hover:bg-muted/40"
+                        onClick={() => openEdit(t)}
+                      >
+                        <TableCell className="font-medium text-sm text-foreground">{t.name}</TableCell>
+                        <TableCell className="text-sm text-muted-foreground">{t.subject || "—"}</TableCell>
+                        <TableCell className="text-xs text-muted-foreground">{formatDate(t.updated_at)}</TableCell>
+                        <TableCell onClick={(e) => e.stopPropagation()}>
+                          <ActionMenu t={t} />
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            </div>
+          )}
         </div>
       )}
 
