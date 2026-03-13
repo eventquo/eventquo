@@ -2299,6 +2299,7 @@ export type Database = {
           id: string
           is_active: boolean
           logo_url: string | null
+          mailing_address: string | null
           name: string
           owner_id: string
           plan: string
@@ -2323,6 +2324,7 @@ export type Database = {
           id?: string
           is_active?: boolean
           logo_url?: string | null
+          mailing_address?: string | null
           name: string
           owner_id: string
           plan?: string
@@ -2347,6 +2349,7 @@ export type Database = {
           id?: string
           is_active?: boolean
           logo_url?: string | null
+          mailing_address?: string | null
           name?: string
           owner_id?: string
           plan?: string
