@@ -17,6 +17,40 @@ function replaceTokens(text: string, client: Record<string, unknown> | null): st
     .replace(/\{\{today_date\}\}/gi, new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" }));
 }
 
+function buildComplianceFooter(org: Record<string, unknown> | null, recipientEmail: string, unsubToken: string): string {
+  if (!org) return "";
+
+  const companyName = (org.name as string) || "";
+  const mailingAddress = (org.mailing_address as string) || "";
+  const contactEmail = (org.contact_email as string) || "";
+
+  // Build unsubscribe URL
+  const baseUrl = Deno.env.get("SUPABASE_URL") || "";
+  const unsubUrl = `${baseUrl}/functions/v1/email-webhook?action=unsubscribe&token=${unsubToken}`;
+
+  const parts: string[] = [];
+  if (companyName) parts.push(companyName);
+  if (mailingAddress) parts.push(mailingAddress);
+  if (contactEmail) parts.push(contactEmail);
+
+  const infoLine = parts.join(" · ");
+
+  return `
+<div style="margin-top:32px;padding-top:16px;border-top:1px solid #e5e5e5;">
+  <table width="100%" cellpadding="0" cellspacing="0" border="0">
+    <tr><td style="text-align:center;padding:16px 24px;">
+      <p style="font-family:'Raleway',Arial,sans-serif;font-size:11px;color:#999999;margin:0 0 6px 0;line-height:1.5;">
+        ${infoLine}
+      </p>
+      <p style="font-family:'Raleway',Arial,sans-serif;font-size:11px;color:#999999;margin:0;line-height:1.5;">
+        You received this email because you are a contact of ${companyName || "this organization"}.
+        <a href="${unsubUrl}" style="color:#999999;text-decoration:underline;" target="_blank">Unsubscribe</a>
+      </p>
+    </td></tr>
+  </table>
+</div>`;
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
@@ -86,12 +120,12 @@ Deno.serve(async (req) => {
       });
     }
 
-    // Look up client data for token replacement
     const supabaseAdmin = createClient(
       Deno.env.get("SUPABASE_URL")!,
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
     );
 
+    // Look up client data for token replacement
     let clientData: Record<string, unknown> | null = null;
 
     if (client_id) {
@@ -103,6 +137,24 @@ Deno.serve(async (req) => {
       clientData = cd;
     }
 
+    // Get org info for compliance footer
+    const { data: roleData } = await supabaseAdmin
+      .from("user_roles")
+      .select("org_id")
+      .eq("user_id", userId)
+      .eq("role", "admin")
+      .maybeSingle();
+
+    let orgData: Record<string, unknown> | null = null;
+    if (roleData?.org_id) {
+      const { data: od } = await supabaseAdmin
+        .from("organizations")
+        .select("name, contact_email, mailing_address")
+        .eq("id", roleData.org_id)
+        .single();
+      orgData = od;
+    }
+
     // Replace tokens in subject and body
     const resolvedSubject = replaceTokens(subject, clientData);
     const resolvedBody = replaceTokens(body, clientData);
@@ -112,11 +164,39 @@ Deno.serve(async (req) => {
     let finalBody = resolvedBody;
     if (resolvedPreview) {
       const preheader = `<div style="display:none;font-size:1px;color:#ffffff;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;">${resolvedPreview}</div>`;
-      finalBody = preheader + resolvedBody;
+      finalBody = preheader + finalBody;
     }
 
-    // Build Nylas v3 message payload
+    // Generate unsubscribe token and append compliance footer
     const toArray = to ? (Array.isArray(to) ? to : [to]) : [];
+    const primaryRecipient = toArray[0] || "";
+
+    // Create unsubscribe token
+    const unsubToken = crypto.randomUUID();
+    if (primaryRecipient) {
+      await supabaseAdmin.from("email_unsubscribe_tokens").insert({
+        email: primaryRecipient.trim(),
+        token: unsubToken,
+      });
+    }
+
+    // Append compliance footer
+    const complianceFooter = buildComplianceFooter(orgData, primaryRecipient, unsubToken);
+
+    // Check if body is a full HTML document (from branded builder)
+    if (finalBody.includes("</body>")) {
+      // Insert footer before closing </body>
+      finalBody = finalBody.replace("</body>", complianceFooter + "</body>");
+    } else {
+      // Plain HTML — just append
+      finalBody = finalBody + complianceFooter;
+    }
+
+    // Add List-Unsubscribe header for email clients
+    const baseUrl = Deno.env.get("SUPABASE_URL") || "";
+    const unsubUrl = `${baseUrl}/functions/v1/email-webhook?action=unsubscribe&token=${unsubToken}`;
+
+    // Build Nylas v3 message payload
     const messagePayload: Record<string, unknown> = {
       subject: resolvedSubject,
       body: finalBody,
@@ -124,6 +204,10 @@ Deno.serve(async (req) => {
         opens: true,
         links: true,
         thread_replies: true,
+      },
+      headers: {
+        "List-Unsubscribe": `<${unsubUrl}>`,
+        "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
       },
     };
 
@@ -148,11 +232,9 @@ Deno.serve(async (req) => {
     let sendRes: Response;
 
     if (hasAttachments) {
-      // Nylas v3 requires multipart/form-data for attachments
       const formData = new FormData();
       formData.append("message", JSON.stringify(messagePayload));
 
-      // Fetch each attachment and add to form
       for (const att of attachments) {
         try {
           const fileRes = await fetch(att.url);
@@ -179,7 +261,6 @@ Deno.serve(async (req) => {
         body: formData,
       });
     } else {
-      // No attachments: use JSON
       sendRes = await fetch(`https://api.us.nylas.com/v3/grants/${grantId}/messages/send`, {
         method: "POST",
         headers: {

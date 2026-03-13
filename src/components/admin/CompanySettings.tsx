@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
-import { Loader2, Save, Upload, X, Building2, Copy, Mail, Globe, Phone, Palette, Link2, Instagram, Facebook, MapPin } from "lucide-react";
+import { Loader2, Save, Upload, X, Building2, Copy, Mail, Globe, Phone, Palette, Link2, Instagram, Facebook, MapPin, Home } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -28,6 +28,7 @@ const CompanySettings = () => {
   const [socialTiktok, setSocialTiktok] = useState("");
   const [headerImageUrl, setHeaderImageUrl] = useState("");
   const [footerImageUrl, setFooterImageUrl] = useState("");
+  const [mailingAddress, setMailingAddress] = useState("");
   const [uploadingHeader, setUploadingHeader] = useState(false);
   const [uploadingFooter, setUploadingFooter] = useState(false);
 
@@ -68,6 +69,7 @@ const CompanySettings = () => {
         setHeaderImageUrl((data as any).header_image_url || "");
         setFooterImageUrl((data as any).footer_image_url || "");
         setSocialTiktok((data as any).social_tiktok || "");
+        setMailingAddress((data as any).mailing_address || "");
       }
       setLoading(false);
     })();
@@ -183,6 +185,7 @@ const CompanySettings = () => {
         social_tiktok: socialTiktok.trim() || null,
         header_image_url: headerImageUrl || null,
         footer_image_url: footerImageUrl || null,
+        mailing_address: mailingAddress.trim() || null,
       } as any)
       .eq("id", orgId);
 
@@ -390,7 +393,21 @@ const CompanySettings = () => {
             </div>
           </div>
 
-          {/* Portal URL */}
+          {/* Mailing Address */}
+          <div>
+            <Label className="text-sm font-medium text-foreground flex items-center gap-1.5">
+              <Home className="w-3.5 h-3.5 text-muted-foreground" /> Mailing Address
+            </Label>
+            <Input
+              value={mailingAddress}
+              onChange={(e) => setMailingAddress(e.target.value)}
+              placeholder="123 Main St, Suite 100, Vancouver, BC V6A 1A1"
+              className="mt-1.5"
+            />
+            <p className="text-[11px] text-muted-foreground mt-1">
+              Required for email marketing compliance (CAN-SPAM / CASL). Appears in email footers.
+            </p>
+          </div>
           {orgSlug && (
             <div className="p-3 rounded-lg bg-muted/40 border border-border">
               <p className="text-xs font-medium text-foreground mb-1">Portal URL</p>
