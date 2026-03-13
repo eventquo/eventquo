@@ -105,7 +105,7 @@ const AdminSettings = () => {
   // Group sections by category
   const accountSections = allSections.filter(s => ["company", "team", "profile", "billing", "learning"].includes(s.id));
   const billingSections = allSections.filter(s => ["fees", "invoices", "stripe", "payment_terms", "addons"].includes(s.id));
-  const contentSections = allSections.filter(s => ["agreements", "email_templates", "email_sync", "tags", "types"].includes(s.id));
+  const contentSections = allSections.filter(s => ["agreements", "email_templates", "email_sync", "batches", "tags", "types"].includes(s.id));
 
   const renderGroup = (title: string, items: SettingsSection[]) => (
     <div>
