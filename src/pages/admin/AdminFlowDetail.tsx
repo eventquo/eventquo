@@ -677,9 +677,13 @@ const AdminFlowDetail = () => {
                               )}
                             </div>
                             <p className="text-xs text-muted-foreground mt-0.5">
-                              {step.delay_days === 0
-                                ? "Immediately"
-                                : `After ${step.delay_days} day${step.delay_days !== 1 ? "s" : ""} at ${step.delay_time?.slice(0, 5) || "09:00"}`}
+                              {step.schedule_type === "specific_date"
+                                ? step.scheduled_date
+                                  ? `On ${new Date(step.scheduled_date).toLocaleDateString()} at ${new Date(step.scheduled_date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
+                                  : "Specific date (not set)"
+                                : step.delay_days === 0
+                                  ? "Immediately"
+                                  : `After ${step.delay_days} day${step.delay_days !== 1 ? "s" : ""} at ${step.delay_time?.slice(0, 5) || "09:00"}`}
                               {step.conditions?.filters?.length ? (
                                 <span className="inline-flex items-center gap-1 ml-2 text-primary">
                                   <GitBranch className="w-3 h-3 inline" />
