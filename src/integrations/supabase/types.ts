@@ -2065,6 +2065,7 @@ export type Database = {
       message_templates: {
         Row: {
           body: string
+          builder_data: Json | null
           channel: string
           created_at: string
           id: string
@@ -2075,6 +2076,7 @@ export type Database = {
         }
         Insert: {
           body?: string
+          builder_data?: Json | null
           channel?: string
           created_at?: string
           id?: string
@@ -2085,6 +2087,7 @@ export type Database = {
         }
         Update: {
           body?: string
+          builder_data?: Json | null
           channel?: string
           created_at?: string
           id?: string
