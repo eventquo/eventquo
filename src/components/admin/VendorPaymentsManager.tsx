@@ -152,7 +152,7 @@ const VendorPaymentsManager = ({ tripVendorId, onChange }: Props) => {
             </button>
           </div>
         </div>
-      ))
+      ))}
 
       {/* Add new payment row */}
       <div className="border border-dashed border-border rounded-lg p-3 space-y-2">
