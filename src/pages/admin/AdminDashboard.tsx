@@ -302,7 +302,7 @@ const AdminDashboard = () => {
           const content = renderCard(card.key, card.colSpan, card.widget);
           if (!content) return null;
           return (
-            <div key={card.key} className={`${colSpanClass(card.colSpan)} [&>*]:h-full [&>div]:flex [&>div]:flex-col`}>
+            <div key={card.key} className={`${colSpanClass(card.colSpan)} ${card.key !== "stat_cards" && card.key !== "quick_links" ? "[&>*]:h-full [&>div]:flex [&>div]:flex-col" : ""}`}>
               {content}
             </div>
           );
