@@ -11,7 +11,7 @@ import {
   AlignLeft, AlignCenter, AlignRight, AlignJustify,
   List, ListOrdered, Heading1, Heading2, Heading3,
   Undo2, Redo2, Minus, Quote, ChevronDown, Link as LinkIcon,
-  Palette,
+  Palette, TextSelect,
 } from "lucide-react";
 import {
   Popover, PopoverContent, PopoverTrigger,
@@ -299,6 +299,12 @@ const RichTextEditor = ({ content, onChange, placeholder, tokens, onInsertToken,
           title="Horizontal Rule"
         >
           <Minus className="w-3.5 h-3.5" />
+        </ToolbarButton>
+        <ToolbarButton
+          onClick={() => editor.chain().focus().selectAll().deleteSelection().run()}
+          title="Select All & Delete"
+        >
+          <TextSelect className="w-3.5 h-3.5" />
         </ToolbarButton>
 
         {tokens && tokens.length > 0 && (
