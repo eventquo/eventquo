@@ -21,6 +21,7 @@ import { cn } from "@/lib/utils";
 import RichTextEditor from "@/components/admin/RichTextEditor";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import { EMAIL_TOKENS } from "@/components/admin/EmailTemplatesSettings";
+import FlowAnalyticsPanel from "@/components/admin/FlowAnalyticsPanel";
 import {
   Dialog,
   DialogContent,
