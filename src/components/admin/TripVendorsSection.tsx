@@ -6,9 +6,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { ResponsiveDialog as Dialog, ResponsiveDialogContent as DialogContent, ResponsiveDialogHeader as DialogHeader, ResponsiveDialogTitle as DialogTitle } from "@/components/ui/responsive-dialog";
 import { Plus, Trash2, Pencil, Users, MapPin, User, PlusCircle } from "lucide-react";
 import { toast } from "sonner";
-import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { useOrgId } from "@/hooks/useOrgId";
+import VendorPaymentsManager from "./VendorPaymentsManager";
 
 interface Vendor {
   id: string;
@@ -24,9 +24,15 @@ interface TripVendor {
   trip_id: string;
   vendor_id: string;
   cost: number | null;
+  extras: number | null;
   confirmation_number: string | null;
   notes: string | null;
   charge_mgmt_fee: boolean;
+}
+
+interface TripVendorPaymentSummary {
+  trip_vendor_id: string;
+  total_paid: number;
 }
 
 interface Props {
@@ -39,10 +45,11 @@ const TripVendorsSection = ({ tripId, onVendorsChange, onTotalsChange }: Props) 
   const { orgId } = useOrgId();
   const [tripVendors, setTripVendors] = useState<TripVendor[]>([]);
   const [allVendors, setAllVendors] = useState<Vendor[]>([]);
+  const [paymentSummaries, setPaymentSummaries] = useState<TripVendorPaymentSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [editingTv, setEditingTv] = useState<TripVendor | null>(null);
-  const [form, setForm] = useState({ vendor_id: "", cost: "", confirmation_number: "", notes: "", charge_mgmt_fee: true });
+  const [form, setForm] = useState({ vendor_id: "", cost: "", extras: "", confirmation_number: "", notes: "", charge_mgmt_fee: true });
   const [saving, setSaving] = useState(false);
   const [creatingNew, setCreatingNew] = useState(false);
   const [newVendor, setNewVendor] = useState({ name: "", category: "", vendor_type: "service" });
@@ -58,6 +65,22 @@ const TripVendorsSection = ({ tripId, onVendorsChange, onTotalsChange }: Props) 
     setTripVendors(vendors);
     setAllVendors((v as Vendor[]) || []);
     setLoading(false);
+
+    // Fetch payment summaries
+    if (vendors.length > 0) {
+      const ids = vendors.map(v => v.id);
+      const { data: payments } = await (supabase.from("trip_vendor_payments" as any) as any)
+        .select("trip_vendor_id, amount")
+        .in("trip_vendor_id", ids);
+      if (payments) {
+        const map = new Map<string, number>();
+        (payments as any[]).forEach(p => {
+          map.set(p.trip_vendor_id, (map.get(p.trip_vendor_id) || 0) + (p.amount || 0));
+        });
+        setPaymentSummaries(Array.from(map.entries()).map(([trip_vendor_id, total_paid]) => ({ trip_vendor_id, total_paid })));
+      }
+    }
+
     const total = vendors.reduce((s, t) => s + (t.cost || 0), 0);
     const count = vendors.filter(t => t.cost && t.cost > 0).length;
     onTotalsChange?.(total, count);
@@ -65,8 +88,10 @@ const TripVendorsSection = ({ tripId, onVendorsChange, onTotalsChange }: Props) 
 
   useEffect(() => { fetchAll(); }, [tripId]);
 
+  const getPaidTotal = (tvId: string) => paymentSummaries.find(p => p.trip_vendor_id === tvId)?.total_paid || 0;
+
   const resetForm = () => {
-    setForm({ vendor_id: "", cost: "", confirmation_number: "", notes: "", charge_mgmt_fee: true });
+    setForm({ vendor_id: "", cost: "", extras: "", confirmation_number: "", notes: "", charge_mgmt_fee: true });
     setCreatingNew(false);
     setNewVendor({ name: "", category: "", vendor_type: "service" });
   };
@@ -101,6 +126,7 @@ const TripVendorsSection = ({ tripId, onVendorsChange, onTotalsChange }: Props) 
     setForm({
       vendor_id: tv.vendor_id,
       cost: tv.cost?.toString() || "",
+      extras: tv.extras?.toString() || "",
       confirmation_number: tv.confirmation_number || "",
       notes: tv.notes || "",
       charge_mgmt_fee: tv.charge_mgmt_fee ?? true,
@@ -115,6 +141,7 @@ const TripVendorsSection = ({ tripId, onVendorsChange, onTotalsChange }: Props) 
     const payload = {
       vendor_id: form.vendor_id,
       cost: form.cost ? parseFloat(form.cost) : null,
+      extras: form.extras ? parseFloat(form.extras) : 0,
       confirmation_number: form.confirmation_number.trim() || null,
       notes: form.notes.trim() || null,
       charge_mgmt_fee: form.charge_mgmt_fee,
@@ -145,13 +172,10 @@ const TripVendorsSection = ({ tripId, onVendorsChange, onTotalsChange }: Props) 
 
   const getVendor = (vendorId: string) => allVendors.find(v => v.id === vendorId);
 
-  // Vendors already added (exclude from dropdown unless editing)
   const assignedVendorIds = new Set(tripVendors.map(tv => tv.vendor_id));
   const availableVendors = allVendors.filter(v =>
     !assignedVendorIds.has(v.id) || (editingTv && editingTv.vendor_id === v.id)
   );
-
-  const totalCost = tripVendors.reduce((sum, tv) => sum + (tv.cost || 0), 0);
 
   if (loading) return <p className="text-muted-foreground text-sm">Loading…</p>;
 
@@ -186,17 +210,18 @@ const TripVendorsSection = ({ tripId, onVendorsChange, onTotalsChange }: Props) 
             const vendor = getVendor(tv.vendor_id);
             if (!vendor) return null;
             const isLocation = vendor.vendor_type === "location";
+            const contractPrice = tv.cost || 0;
+            const extras = tv.extras || 0;
+            const paid = getPaidTotal(tv.id);
+            const balance = contractPrice + extras - paid;
+
             return (
               <div key={tv.id} className="group relative bg-card border border-border rounded-xl p-4 hover:border-accent/30 hover:shadow-md transition-all duration-300">
                 {/* Top row: icon + name + actions */}
                 <div className="flex items-start justify-between gap-3 mb-3">
                   <div className="flex items-center gap-3 min-w-0">
                     <div className={`shrink-0 w-9 h-9 rounded-lg flex items-center justify-center ${isLocation ? 'bg-primary/10' : 'bg-accent/10'}`}>
-                      {isLocation ? (
-                        <MapPin className="w-4 h-4 text-primary" />
-                      ) : (
-                        <User className="w-4 h-4 text-accent" />
-                      )}
+                      {isLocation ? <MapPin className="w-4 h-4 text-primary" /> : <User className="w-4 h-4 text-accent" />}
                     </div>
                     <div className="min-w-0">
                       <p className="text-sm font-medium text-foreground truncate">{vendor.name}</p>
@@ -220,12 +245,39 @@ const TripVendorsSection = ({ tripId, onVendorsChange, onTotalsChange }: Props) 
                   </div>
                 </div>
 
-                {/* Detail chips */}
-                <div className="flex items-center gap-2 flex-wrap">
-                  {tv.cost != null && tv.cost > 0 && (
-                    <span className="text-xs font-semibold font-mono bg-muted/40 text-foreground px-2 py-1 rounded-lg">${Number(tv.cost).toFixed(2)}</span>
+                {/* Financial summary */}
+                <div className="space-y-1 text-xs font-mono">
+                  {contractPrice > 0 && (
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">Contract Price</span>
+                      <span className="text-foreground font-semibold">${contractPrice.toFixed(2)}</span>
+                    </div>
                   )}
-                  {tv.charge_mgmt_fee && tv.cost != null && tv.cost > 0 && (
+                  {extras > 0 && (
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">+ Extras</span>
+                      <span className="text-foreground">${extras.toFixed(2)}</span>
+                    </div>
+                  )}
+                  {paid > 0 && (
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">− Payments</span>
+                      <span className="text-accent">${paid.toFixed(2)}</span>
+                    </div>
+                  )}
+                  {(contractPrice > 0 || extras > 0) && (
+                    <div className="flex justify-between pt-1 border-t border-border">
+                      <span className="text-muted-foreground font-medium">Balance Owing</span>
+                      <span className={`font-semibold ${balance <= 0 ? 'text-accent' : 'text-foreground'}`}>
+                        ${balance.toFixed(2)}
+                      </span>
+                    </div>
+                  )}
+                </div>
+
+                {/* Detail chips */}
+                <div className="flex items-center gap-2 flex-wrap mt-2">
+                  {tv.charge_mgmt_fee && contractPrice > 0 && (
                     <span className="text-[10px] font-medium text-accent bg-accent/10 px-2 py-1 rounded-lg">Mgmt Fee</span>
                   )}
                   {tv.confirmation_number && (
@@ -243,7 +295,7 @@ const TripVendorsSection = ({ tripId, onVendorsChange, onTotalsChange }: Props) 
 
       {/* Add/Edit Dialog */}
       <Dialog open={showForm} onOpenChange={(open) => { if (!open) { setShowForm(false); setEditingTv(null); resetForm(); } }}>
-        <DialogContent className="max-w-md">
+        <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="font-serif">{editingTv ? "Edit Vendor" : "Add Vendor to Event"}</DialogTitle>
           </DialogHeader>
@@ -251,29 +303,27 @@ const TripVendorsSection = ({ tripId, onVendorsChange, onTotalsChange }: Props) 
             <div>
               <label className="text-xs text-muted-foreground mb-1 block">Vendor *</label>
               {!creatingNew ? (
-                <>
-                  <Select value={form.vendor_id} onValueChange={(v) => {
-                    if (v === "__create_new__") {
-                      setCreatingNew(true);
-                    } else {
-                      setForm({ ...form, vendor_id: v });
-                    }
-                  }}>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select a vendor" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="__create_new__" className="text-accent font-medium">
-                        <span className="flex items-center gap-1.5"><PlusCircle className="w-3.5 h-3.5" /> Create New Vendor</span>
+                <Select value={form.vendor_id} onValueChange={(v) => {
+                  if (v === "__create_new__") {
+                    setCreatingNew(true);
+                  } else {
+                    setForm({ ...form, vendor_id: v });
+                  }
+                }}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select a vendor" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="__create_new__" className="text-accent font-medium">
+                      <span className="flex items-center gap-1.5"><PlusCircle className="w-3.5 h-3.5" /> Create New Vendor</span>
+                    </SelectItem>
+                    {availableVendors.map(v => (
+                      <SelectItem key={v.id} value={v.id}>
+                        {v.name} {v.category ? `(${v.category})` : ""} — {v.vendor_type === "location" ? "Venue" : "Service"}
                       </SelectItem>
-                      {availableVendors.map(v => (
-                        <SelectItem key={v.id} value={v.id}>
-                          {v.name} {v.category ? `(${v.category})` : ""} — {v.vendor_type === "location" ? "Venue" : "Service"}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </>
+                    ))}
+                  </SelectContent>
+                </Select>
               ) : (
                 <div className="space-y-2 p-3 border border-accent/30 rounded-lg bg-accent/5">
                   <p className="text-xs font-medium text-accent flex items-center gap-1.5 mb-2">
@@ -303,26 +353,40 @@ const TripVendorsSection = ({ tripId, onVendorsChange, onTotalsChange }: Props) 
             </div>
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <label className="text-xs text-muted-foreground mb-1 block">Cost</label>
+                <label className="text-xs text-muted-foreground mb-1 block">Contract Price</label>
                 <Input placeholder="0.00" type="number" step="0.01" value={form.cost} onChange={(e) => setForm({ ...form, cost: e.target.value })} />
               </div>
               <div>
-                <label className="text-xs text-muted-foreground mb-1 block">Confirmation #</label>
-                <Input placeholder="ABC123" value={form.confirmation_number} onChange={(e) => setForm({ ...form, confirmation_number: e.target.value })} />
+                <label className="text-xs text-muted-foreground mb-1 block">Extras</label>
+                <Input placeholder="0.00" type="number" step="0.01" value={form.extras} onChange={(e) => setForm({ ...form, extras: e.target.value })} />
               </div>
+            </div>
+            <div>
+              <label className="text-xs text-muted-foreground mb-1 block">Confirmation #</label>
+              <Input placeholder="ABC123" value={form.confirmation_number} onChange={(e) => setForm({ ...form, confirmation_number: e.target.value })} />
             </div>
             <div>
               <label className="text-xs text-muted-foreground mb-1 block">Notes</label>
               <Input placeholder="Optional notes" value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
             </div>
-            <div className="flex items-center justify-between py-1">
-              <label className="text-xs text-muted-foreground">Charge management fee on this vendor</label>
-              <Switch checked={form.charge_mgmt_fee} onCheckedChange={(v) => setForm({ ...form, charge_mgmt_fee: v })} />
-            </div>
+            {/* Only show mgmt fee toggle when there's a cost */}
+            {form.cost && parseFloat(form.cost) > 0 && (
+              <div className="flex items-center justify-between py-1">
+                <label className="text-xs text-muted-foreground">Charge management fee on this vendor</label>
+                <Switch checked={form.charge_mgmt_fee} onCheckedChange={(v) => setForm({ ...form, charge_mgmt_fee: v })} />
+              </div>
+            )}
             <Button type="submit" disabled={saving} className="w-full">
               {saving ? "Saving…" : editingTv ? "Save Changes" : "Add Vendor"}
             </Button>
           </form>
+
+          {/* Payments section — only when editing */}
+          {editingTv && (
+            <div className="border-t border-border pt-4 mt-2">
+              <VendorPaymentsManager tripVendorId={editingTv.id} onChange={fetchAll} />
+            </div>
+          )}
         </DialogContent>
       </Dialog>
     </div>

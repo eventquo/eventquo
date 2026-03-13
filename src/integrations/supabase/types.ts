@@ -3321,12 +3321,54 @@ export type Database = {
           },
         ]
       }
+      trip_vendor_payments: {
+        Row: {
+          amount: number
+          created_at: string
+          id: string
+          note: string | null
+          paid_at: string
+          receipt_filename: string | null
+          receipt_url: string | null
+          trip_vendor_id: string
+        }
+        Insert: {
+          amount?: number
+          created_at?: string
+          id?: string
+          note?: string | null
+          paid_at?: string
+          receipt_filename?: string | null
+          receipt_url?: string | null
+          trip_vendor_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          id?: string
+          note?: string | null
+          paid_at?: string
+          receipt_filename?: string | null
+          receipt_url?: string | null
+          trip_vendor_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "trip_vendor_payments_trip_vendor_id_fkey"
+            columns: ["trip_vendor_id"]
+            isOneToOne: false
+            referencedRelation: "trip_vendors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       trip_vendors: {
         Row: {
           charge_mgmt_fee: boolean
           confirmation_number: string | null
           cost: number | null
           created_at: string
+          extras: number | null
           id: string
           notes: string | null
           trip_id: string
@@ -3338,6 +3380,7 @@ export type Database = {
           confirmation_number?: string | null
           cost?: number | null
           created_at?: string
+          extras?: number | null
           id?: string
           notes?: string | null
           trip_id: string
@@ -3349,6 +3392,7 @@ export type Database = {
           confirmation_number?: string | null
           cost?: number | null
           created_at?: string
+          extras?: number | null
           id?: string
           notes?: string | null
           trip_id?: string
