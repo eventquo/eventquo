@@ -305,7 +305,7 @@ const EmailTemplatesSettings = () => {
                 <h3 className="text-sm font-semibold text-foreground">Branded Templates</h3>
                 <span className="text-xs text-muted-foreground">({brandedTemplates.length})</span>
               </div>
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+              <div className="flex flex-wrap gap-4">
                 {brandedTemplates.map((t) => (
                   <div
                     key={t.id}
@@ -313,7 +313,7 @@ const EmailTemplatesSettings = () => {
                     onClick={() => openEdit(t)}
                   >
                     <BrandedThumbnail template={t} />
-                    <div className="p-3 border-t border-border">
+                    <div className="p-3 border-t border-border w-[200px]">
                       <div className="flex items-start justify-between gap-1">
                         <div className="min-w-0 flex-1">
                           <p className="text-sm font-medium text-foreground truncate">{t.name}</p>
