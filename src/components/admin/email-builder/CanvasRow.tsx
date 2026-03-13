@@ -1,7 +1,7 @@
 import { useDroppable } from '@dnd-kit/core';
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { GripVertical, Trash2, Plus } from 'lucide-react';
-import { Row, Block } from './types';
+import { Row, Block, BlockProps } from './types';
 import CanvasBlock from './CanvasBlock';
 
 interface CanvasRowProps {
@@ -9,6 +9,7 @@ interface CanvasRowProps {
   selectedBlockId: string | null;
   onSelectBlock: (id: string) => void;
   onDeleteBlock: (colId: string, blockId: string) => void;
+  onUpdateBlock?: (blockId: string, props: Partial<BlockProps>) => void;
   onDeleteRow: () => void;
   onMoveRow: (dir: 'up' | 'down') => void;
   isFirst: boolean;
@@ -21,6 +22,7 @@ function ColumnDropZone({
   selectedBlockId,
   onSelectBlock,
   onDeleteBlock,
+  onUpdateBlock,
   colSpan,
 }: {
   columnId: string;
@@ -28,6 +30,7 @@ function ColumnDropZone({
   selectedBlockId: string | null;
   onSelectBlock: (id: string) => void;
   onDeleteBlock: (blockId: string) => void;
+  onUpdateBlock?: (blockId: string, props: Partial<BlockProps>) => void;
   colSpan: number;
 }) {
   const { setNodeRef, isOver } = useDroppable({ id: columnId });
@@ -54,6 +57,7 @@ function ColumnDropZone({
               isSelected={selectedBlockId === block.id}
               onSelect={() => onSelectBlock(block.id)}
               onDelete={() => onDeleteBlock(block.id)}
+              onUpdate={(props) => onUpdateBlock?.(block.id, props)}
             />
           ))}
         </div>
@@ -67,6 +71,7 @@ const CanvasRow = ({
   selectedBlockId,
   onSelectBlock,
   onDeleteBlock,
+  onUpdateBlock,
   onDeleteRow,
   onMoveRow,
   isFirst,
@@ -123,6 +128,7 @@ const CanvasRow = ({
             selectedBlockId={selectedBlockId}
             onSelectBlock={onSelectBlock}
             onDeleteBlock={(blockId) => onDeleteBlock(col.id, blockId)}
+            onUpdateBlock={onUpdateBlock}
           />
         ))}
       </div>
