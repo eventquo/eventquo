@@ -935,6 +935,42 @@ export type Database = {
         }
         Relationships: []
       }
+      email_tags: {
+        Row: {
+          created_at: string
+          email_id: string
+          id: string
+          tag_id: string
+        }
+        Insert: {
+          created_at?: string
+          email_id: string
+          id?: string
+          tag_id: string
+        }
+        Update: {
+          created_at?: string
+          email_id?: string
+          id?: string
+          tag_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "email_tags_email_id_fkey"
+            columns: ["email_id"]
+            isOneToOne: false
+            referencedRelation: "emails"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "email_tags_tag_id_fkey"
+            columns: ["tag_id"]
+            isOneToOne: false
+            referencedRelation: "tags"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       email_unsubscribe_tokens: {
         Row: {
           created_at: string

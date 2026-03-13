@@ -7,10 +7,15 @@ import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { Mail, Send, Eye, MousePointerClick, Loader2, Search, Inbox, ArrowLeft, CheckCheck, Plus } from "lucide-react";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import {
+  Mail, Send, Eye, MousePointerClick, Loader2, Search, ArrowLeft,
+  CheckCheck, Plus, Trash2, Tag, Filter, X, ChevronDown,
+} from "lucide-react";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useConnectedInbox } from "@/hooks/useConnectedInbox";
 import EmailComposer from "./EmailComposer";
+import { toast } from "sonner";
 
 interface Email {
   id: string;
@@ -38,6 +43,167 @@ interface Client {
   email: string | null;
 }
 
+interface TagRow {
+  id: string;
+  name: string;
+  color: string;
+}
+
+/* ─── Inline Email Tag Picker ─── */
+const InlineEmailTagPicker = ({
+  emailId,
+  allTags,
+  assignedTagIds,
+  onToggle,
+}: {
+  emailId: string;
+  allTags: TagRow[];
+  assignedTagIds: Set<string>;
+  onToggle: (emailId: string, tagId: string, assign: boolean) => void;
+}) => {
+  const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  const filtered = allTags.filter(t => t.name.toLowerCase().includes(search.toLowerCase()));
+
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <button
+          onClick={(e) => e.stopPropagation()}
+          className="text-muted-foreground hover:text-accent transition-colors p-0.5"
+          title="Manage tags"
+        >
+          <Tag className="w-3 h-3" />
+        </button>
+      </PopoverTrigger>
+      <PopoverContent className="w-52 p-2" align="start" onClick={(e) => e.stopPropagation()}>
+        <Input
+          placeholder="Search tags…"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          className="h-7 text-xs mb-2"
+        />
+        <div className="max-h-40 overflow-y-auto space-y-0.5">
+          {filtered.length === 0 ? (
+            <p className="text-xs text-muted-foreground text-center py-2">No tags found</p>
+          ) : (
+            filtered.map(tag => {
+              const isAssigned = assignedTagIds.has(tag.id);
+              return (
+                <button
+                  key={tag.id}
+                  onClick={() => onToggle(emailId, tag.id, !isAssigned)}
+                  className={`w-full flex items-center gap-2 px-2 py-1.5 rounded-md text-xs transition-colors text-left ${
+                    isAssigned ? "bg-accent/10 text-accent" : "hover:bg-muted text-foreground"
+                  }`}
+                >
+                  <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: tag.color || "#6b7280" }} />
+                  <span className="truncate flex-1">{tag.name}</span>
+                  {isAssigned && <span className="text-accent text-[10px]">✓</span>}
+                </button>
+              );
+            })
+          )}
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+};
+
+/* ─── Filter Bar ─── */
+const InboxFilterBar = ({
+  activeFilter,
+  setActiveFilter,
+  filterTagId,
+  setFilterTagId,
+  allTags,
+}: {
+  activeFilter: "all" | "unread" | "tag";
+  setActiveFilter: (f: "all" | "unread" | "tag") => void;
+  filterTagId: string | null;
+  setFilterTagId: (id: string | null) => void;
+  allTags: TagRow[];
+}) => {
+  const [tagOpen, setTagOpen] = useState(false);
+
+  return (
+    <div className="flex items-center gap-1.5 flex-wrap">
+      <button
+        onClick={() => setActiveFilter("all")}
+        className={`px-2 py-1 rounded-md text-[11px] font-medium transition-colors ${
+          activeFilter === "all"
+            ? "bg-primary text-primary-foreground"
+            : "bg-muted text-muted-foreground hover:text-foreground"
+        }`}
+      >
+        All
+      </button>
+      <button
+        onClick={() => setActiveFilter("unread")}
+        className={`px-2 py-1 rounded-md text-[11px] font-medium transition-colors ${
+          activeFilter === "unread"
+            ? "bg-primary text-primary-foreground"
+            : "bg-muted text-muted-foreground hover:text-foreground"
+        }`}
+      >
+        Unread
+      </button>
+      <Popover open={tagOpen} onOpenChange={setTagOpen}>
+        <PopoverTrigger asChild>
+          <button
+            className={`px-2 py-1 rounded-md text-[11px] font-medium flex items-center gap-1 transition-colors ${
+              activeFilter === "tag"
+                ? "bg-primary text-primary-foreground"
+                : "bg-muted text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            <Tag className="w-3 h-3" />
+            {activeFilter === "tag" && filterTagId
+              ? allTags.find(t => t.id === filterTagId)?.name || "Tag"
+              : "By Tag"}
+            <ChevronDown className="w-3 h-3" />
+          </button>
+        </PopoverTrigger>
+        <PopoverContent className="w-48 p-2" align="start">
+          <div className="max-h-48 overflow-y-auto space-y-0.5">
+            {allTags.length === 0 ? (
+              <p className="text-xs text-muted-foreground text-center py-2">No tags</p>
+            ) : (
+              allTags.map(tag => (
+                <button
+                  key={tag.id}
+                  onClick={() => {
+                    setActiveFilter("tag");
+                    setFilterTagId(tag.id);
+                    setTagOpen(false);
+                  }}
+                  className={`w-full flex items-center gap-2 px-2 py-1.5 rounded-md text-xs transition-colors text-left ${
+                    filterTagId === tag.id && activeFilter === "tag"
+                      ? "bg-accent/10 text-accent"
+                      : "hover:bg-muted text-foreground"
+                  }`}
+                >
+                  <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: tag.color || "#6b7280" }} />
+                  <span className="truncate flex-1">{tag.name}</span>
+                </button>
+              ))
+            )}
+          </div>
+        </PopoverContent>
+      </Popover>
+      {activeFilter !== "all" && (
+        <button
+          onClick={() => { setActiveFilter("all"); setFilterTagId(null); }}
+          className="text-muted-foreground hover:text-destructive transition-colors"
+        >
+          <X className="w-3.5 h-3.5" />
+        </button>
+      )}
+    </div>
+  );
+};
+
+/* ═══ Main EmailInbox ═══ */
 const EmailInbox = () => {
   const { user } = useAuth();
   const isMobile = useIsMobile();
@@ -50,6 +216,31 @@ const EmailInbox = () => {
   const [directionFilter, setDirectionFilter] = useState<"inbound" | "outbound">("inbound");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [showComposer, setShowComposer] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+
+  // Tags state
+  const [allTags, setAllTags] = useState<TagRow[]>([]);
+  const [emailTagMap, setEmailTagMap] = useState<Map<string, Set<string>>>(new Map());
+
+  // Filter state
+  const [activeFilter, setActiveFilter] = useState<"all" | "unread" | "tag">("all");
+  const [filterTagId, setFilterTagId] = useState<string | null>(null);
+
+  const fetchTags = useCallback(async () => {
+    const { data } = await (supabase.from("tags" as any).select("id, name, color").order("name") as any);
+    setAllTags((data as TagRow[]) || []);
+  }, []);
+
+  const fetchEmailTags = useCallback(async (emailIds: string[]) => {
+    if (emailIds.length === 0) { setEmailTagMap(new Map()); return; }
+    const { data } = await (supabase.from("email_tags" as any).select("email_id, tag_id").in("email_id", emailIds) as any);
+    const map = new Map<string, Set<string>>();
+    for (const row of (data || [])) {
+      if (!map.has(row.email_id)) map.set(row.email_id, new Set());
+      map.get(row.email_id)!.add(row.tag_id);
+    }
+    setEmailTagMap(map);
+  }, []);
 
   const fetchEmails = useCallback(async () => {
     if (!user) return;
@@ -66,6 +257,9 @@ const EmailInbox = () => {
       const emailData = (data as Email[]) || [];
       setEmails(emailData);
 
+      const emailIds = emailData.map(e => e.id);
+      fetchEmailTags(emailIds);
+
       const clientIds = [...new Set(emailData.map(e => e.client_id).filter(Boolean))] as string[];
       if (clientIds.length > 0) {
         const { data: clientData } = await supabase
@@ -78,20 +272,23 @@ const EmailInbox = () => {
       }
     }
     setLoading(false);
-  }, [user]);
+  }, [user, fetchEmailTags]);
 
   useEffect(() => {
     fetchEmails();
+    fetchTags();
     const channel = supabase
       .channel("inbox-realtime")
       .on("postgres_changes", { event: "*", schema: "public", table: "emails" }, () => fetchEmails())
       .subscribe();
     return () => { supabase.removeChannel(channel); };
-  }, [fetchEmails]);
+  }, [fetchEmails, fetchTags]);
 
   const stripHtml = (html: string) => html.replace(/<[^>]*>/g, "").replace(/&nbsp;/g, " ").trim();
 
   const q = search.toLowerCase().trim();
+
+  // Apply direction + search + active filter
   const filtered = emails
     .filter(e => e.direction === directionFilter)
     .filter(e =>
@@ -100,10 +297,18 @@ const EmailInbox = () => {
       (e.body && stripHtml(e.body).toLowerCase().includes(q)) ||
       e.sender.toLowerCase().includes(q) ||
       e.recipient.toLowerCase().includes(q)
-    );
+    )
+    .filter(e => {
+      if (activeFilter === "unread") return !e.is_read;
+      if (activeFilter === "tag" && filterTagId) {
+        const tags = emailTagMap.get(e.id);
+        return tags ? tags.has(filterTagId) : false;
+      }
+      return true;
+    });
 
   const unreadCount = directionFilter === "inbound"
-    ? filtered.filter(e => !e.is_read).length
+    ? emails.filter(e => e.direction === "inbound" && !e.is_read).length
     : 0;
 
   const markAsRead = async (emailId: string) => {
@@ -129,14 +334,63 @@ const EmailInbox = () => {
     }
   };
 
+  const handleDeleteSelected = async () => {
+    const ids = Array.from(selectedIds);
+    if (ids.length === 0) return;
+    setDeleting(true);
+    // Clear selection + optimistically remove
+    setSelectedIds(new Set());
+    setEmails(prev => prev.filter(e => !ids.includes(e.id)));
+    if (selectedEmail && ids.includes(selectedEmail.id)) setSelectedEmail(null);
+
+    for (let i = 0; i < ids.length; i += 50) {
+      const batch = ids.slice(i, i + 50);
+      await supabase.from("emails").delete().in("id", batch);
+    }
+    toast.success(`Deleted ${ids.length} email${ids.length > 1 ? "s" : ""}`);
+    setDeleting(false);
+  };
+
+  const handleToggleEmailTag = async (emailId: string, tagId: string, assign: boolean) => {
+    if (assign) {
+      await (supabase.from("email_tags" as any) as any).insert({ email_id: emailId, tag_id: tagId });
+      setEmailTagMap(prev => {
+        const next = new Map(prev);
+        if (!next.has(emailId)) next.set(emailId, new Set());
+        next.get(emailId)!.add(tagId);
+        return next;
+      });
+    } else {
+      await (supabase.from("email_tags" as any) as any).delete().eq("email_id", emailId).eq("tag_id", tagId);
+      setEmailTagMap(prev => {
+        const next = new Map(prev);
+        next.get(emailId)?.delete(tagId);
+        return next;
+      });
+    }
+  };
+
+  const handleBulkTagApply = async (tagId: string) => {
+    const ids = Array.from(selectedIds);
+    const rows = ids.map(id => ({ email_id: id, tag_id: tagId }));
+    for (let i = 0; i < rows.length; i += 50) {
+      await (supabase.from("email_tags" as any) as any).insert(rows.slice(i, i + 50));
+    }
+    setEmailTagMap(prev => {
+      const next = new Map(prev);
+      for (const id of ids) {
+        if (!next.has(id)) next.set(id, new Set());
+        next.get(id)!.add(tagId);
+      }
+      return next;
+    });
+    toast.success(`Tag applied to ${ids.length} email${ids.length > 1 ? "s" : ""}`);
+  };
+
   const toggleSelectAll = () => {
     const filteredIds = filtered.map(e => e.id);
     const allSelected = filteredIds.every(id => selectedIds.has(id));
-    if (allSelected) {
-      setSelectedIds(new Set());
-    } else {
-      setSelectedIds(new Set(filteredIds));
-    }
+    setSelectedIds(allSelected ? new Set() : new Set(filteredIds));
   };
 
   const toggleSelect = (id: string) => {
@@ -147,10 +401,7 @@ const EmailInbox = () => {
     });
   };
 
-  // Clear selection when switching tabs
-  useEffect(() => {
-    setSelectedIds(new Set());
-  }, [directionFilter]);
+  useEffect(() => { setSelectedIds(new Set()); }, [directionFilter]);
 
   const showList = !isMobile || !selectedEmail;
   const showDetail = !isMobile || !!selectedEmail;
@@ -178,123 +429,146 @@ const EmailInbox = () => {
           </div>
           <EmailComposer
             defaultTo=""
-            onSent={() => {
-              fetchEmails();
-              setShowComposer(false);
-            }}
+            onSent={() => { fetchEmails(); setShowComposer(false); }}
           />
         </div>
       )}
       <div className="flex-1 flex overflow-hidden min-h-0">
-      {/* Email List */}
-      {showList && (
-        <div className={`${isMobile ? "w-full" : "w-96"} border-r flex flex-col`}>
-           <div className="px-4 py-3 border-b space-y-2.5">
-            {/* Row 1: Compose + Direction toggle */}
-            <div className="flex items-center gap-2">
-              {hasConnectedInbox && (
-                <Button
-                  variant="default"
-                  size="sm"
-                  className="h-8 text-xs gap-1.5 rounded-lg"
-                  onClick={() => { setShowComposer(!showComposer); setSelectedEmail(null); }}
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  Compose
-                </Button>
-              )}
-              <div className="flex-1" />
-              <div className="flex rounded-lg border border-border overflow-hidden">
-                <button
-                  onClick={() => { setDirectionFilter("inbound"); setSelectedEmail(null); }}
-                  className={`px-3 py-1.5 text-xs font-medium flex items-center gap-1.5 transition-colors ${
-                    directionFilter === "inbound"
-                      ? "bg-primary text-primary-foreground"
-                      : "bg-card text-muted-foreground hover:bg-muted"
-                  }`}
-                >
-                  <Mail className="w-3 h-3" /> Received
-                  {directionFilter === "inbound" && unreadCount > 0 && (
-                    <Badge variant="destructive" className="text-[10px] px-1 py-0 min-w-[16px] h-[16px] flex items-center justify-center ml-0.5">
-                      {unreadCount}
-                    </Badge>
-                  )}
-                </button>
-                <button
-                  onClick={() => { setDirectionFilter("outbound"); setSelectedEmail(null); }}
-                  className={`px-3 py-1.5 text-xs font-medium flex items-center gap-1.5 transition-colors ${
-                    directionFilter === "outbound"
-                      ? "bg-primary text-primary-foreground"
-                      : "bg-card text-muted-foreground hover:bg-muted"
-                  }`}
-                >
-                  <Send className="w-3 h-3" /> Sent
-                </button>
-              </div>
-            </div>
-
-            {/* Row 2: Search */}
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
-              <Input
-                placeholder="Search emails…"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                className="pl-9 h-8 text-sm"
-              />
-            </div>
-
-            {/* Select all & bulk actions (inbound only) */}
-            {directionFilter === "inbound" && filtered.length > 0 && (
-              <div className="flex items-center justify-between pt-1">
-                <label className="flex items-center gap-2 cursor-pointer">
-                  <Checkbox
-                    checked={allFilteredSelected}
-                    onCheckedChange={toggleSelectAll}
-                    className="h-3.5 w-3.5"
-                  />
-                  <span className="text-[11px] text-muted-foreground">
-                    {selectedIds.size > 0 ? `${selectedIds.size} selected` : "Select all"}
-                  </span>
-                </label>
-                {selectedIds.size > 0 && (
+        {/* Email List */}
+        {showList && (
+          <div className={`${isMobile ? "w-full" : "w-96"} border-r flex flex-col`}>
+            <div className="px-4 py-3 border-b space-y-2">
+              {/* Row 1: Compose + Direction toggle */}
+              <div className="flex items-center gap-2">
+                {hasConnectedInbox && (
                   <Button
-                    variant="ghost"
+                    variant="default"
                     size="sm"
-                    className="h-6 text-[11px] gap-1 px-2 text-muted-foreground hover:text-foreground"
-                    onClick={handleMarkSelectedAsRead}
+                    className="h-8 text-xs gap-1.5 rounded-lg"
+                    onClick={() => { setShowComposer(!showComposer); setSelectedEmail(null); }}
                   >
-                    <CheckCheck className="w-3 h-3" />
-                    Mark as read
+                    <Plus className="w-3.5 h-3.5" />
+                    Compose
                   </Button>
                 )}
-              </div>
-            )}
-          </div>
-          <div className="flex-1 overflow-y-auto">
-            {filtered.length === 0 ? (
-              <div className="flex flex-col items-center justify-center py-12 text-muted-foreground">
-                <Mail className="w-8 h-8 mb-2 opacity-40" />
-                <p className="text-sm">{q ? "No emails match your search" : "No emails yet"}</p>
-                {!q && <p className="text-xs mt-1">Connect your inbox in Settings to start syncing.</p>}
-              </div>
-            ) : (
-              filtered.map((email) => {
-                const isOutbound = email.direction === "outbound";
-                const isUnread = !isOutbound && !email.is_read;
-                const client = email.client_id ? clients.get(email.client_id) : null;
-                const timestamp = email.sent_at || email.received_at || email.created_at;
-                const isChecked = selectedIds.has(email.id);
-
-                return (
-                  <div
-                    key={email.id}
-                    className={`flex items-start gap-0 border-b hover:bg-muted/50 transition-colors ${
-                      selectedEmail?.id === email.id ? "bg-muted" : ""
-                    } ${isUnread ? "bg-primary/5" : ""}`}
+                <div className="flex-1" />
+                <div className="flex rounded-lg border border-border overflow-hidden">
+                  <button
+                    onClick={() => { setDirectionFilter("inbound"); setSelectedEmail(null); }}
+                    className={`px-3 py-1.5 text-xs font-medium flex items-center gap-1.5 transition-colors ${
+                      directionFilter === "inbound"
+                        ? "bg-primary text-primary-foreground"
+                        : "bg-card text-muted-foreground hover:bg-muted"
+                    }`}
                   >
-                    {/* Checkbox for inbound */}
-                    {directionFilter === "inbound" && (
+                    <Mail className="w-3 h-3" /> Received
+                    {directionFilter === "inbound" && unreadCount > 0 && (
+                      <Badge variant="destructive" className="text-[10px] px-1 py-0 min-w-[16px] h-[16px] flex items-center justify-center ml-0.5">
+                        {unreadCount}
+                      </Badge>
+                    )}
+                  </button>
+                  <button
+                    onClick={() => { setDirectionFilter("outbound"); setSelectedEmail(null); }}
+                    className={`px-3 py-1.5 text-xs font-medium flex items-center gap-1.5 transition-colors ${
+                      directionFilter === "outbound"
+                        ? "bg-primary text-primary-foreground"
+                        : "bg-card text-muted-foreground hover:bg-muted"
+                    }`}
+                  >
+                    <Send className="w-3 h-3" /> Sent
+                  </button>
+                </div>
+              </div>
+
+              {/* Row 2: Search */}
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
+                <Input
+                  placeholder="Search emails…"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  className="pl-9 h-8 text-sm"
+                />
+              </div>
+
+              {/* Row 3: Filters */}
+              <InboxFilterBar
+                activeFilter={activeFilter}
+                setActiveFilter={setActiveFilter}
+                filterTagId={filterTagId}
+                setFilterTagId={setFilterTagId}
+                allTags={allTags}
+              />
+
+              {/* Select all + bulk actions */}
+              {filtered.length > 0 && (
+                <div className="flex items-center justify-between pt-1">
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <Checkbox
+                      checked={allFilteredSelected}
+                      onCheckedChange={toggleSelectAll}
+                      className="h-3.5 w-3.5"
+                    />
+                    <span className="text-[11px] text-muted-foreground">
+                      {selectedIds.size > 0 ? `${selectedIds.size} selected` : "Select all"}
+                    </span>
+                  </label>
+                  {selectedIds.size > 0 && (
+                    <div className="flex items-center gap-1">
+                      {directionFilter === "inbound" && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-6 text-[11px] gap-1 px-2 text-muted-foreground hover:text-foreground"
+                          onClick={handleMarkSelectedAsRead}
+                        >
+                          <CheckCheck className="w-3 h-3" />
+                          Read
+                        </Button>
+                      )}
+                      {/* Bulk tag */}
+                      <BulkTagButton allTags={allTags} onApply={handleBulkTagApply} />
+                      {/* Delete */}
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-6 text-[11px] gap-1 px-2 text-destructive hover:text-destructive hover:bg-destructive/10"
+                        onClick={handleDeleteSelected}
+                        disabled={deleting}
+                      >
+                        {deleting ? <Loader2 className="w-3 h-3 animate-spin" /> : <Trash2 className="w-3 h-3" />}
+                        Delete
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+            <div className="flex-1 overflow-y-auto">
+              {filtered.length === 0 ? (
+                <div className="flex flex-col items-center justify-center py-12 text-muted-foreground">
+                  <Mail className="w-8 h-8 mb-2 opacity-40" />
+                  <p className="text-sm">{q || activeFilter !== "all" ? "No emails match your filters" : "No emails yet"}</p>
+                  {!q && activeFilter === "all" && <p className="text-xs mt-1">Connect your inbox in Settings to start syncing.</p>}
+                </div>
+              ) : (
+                filtered.map((email) => {
+                  const isOutbound = email.direction === "outbound";
+                  const isUnread = !isOutbound && !email.is_read;
+                  const client = email.client_id ? clients.get(email.client_id) : null;
+                  const timestamp = email.sent_at || email.received_at || email.created_at;
+                  const isChecked = selectedIds.has(email.id);
+                  const emailTags = emailTagMap.get(email.id) || new Set<string>();
+
+                  return (
+                    <div
+                      key={email.id}
+                      className={`flex items-start gap-0 border-b hover:bg-muted/50 transition-colors ${
+                        selectedEmail?.id === email.id ? "bg-muted" : ""
+                      } ${isUnread ? "bg-primary/5" : ""}`}
+                    >
+                      {/* Checkbox */}
                       <div className="flex items-center justify-center pl-3 pt-4 shrink-0">
                         <Checkbox
                           checked={isChecked}
@@ -303,173 +577,248 @@ const EmailInbox = () => {
                           onClick={(e) => e.stopPropagation()}
                         />
                       </div>
-                    )}
-                    <button
-                      onClick={() => handleSelectEmail(email)}
-                      className="w-full text-left px-3 py-3 min-w-0"
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-1.5 mb-0.5">
-                            {isUnread && (
-                              <span className="w-2 h-2 rounded-full bg-primary shrink-0" />
+                      <button
+                        onClick={() => handleSelectEmail(email)}
+                        className="w-full text-left px-3 py-3 min-w-0"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-1.5 mb-0.5">
+                              {isUnread && <span className="w-2 h-2 rounded-full bg-primary shrink-0" />}
+                              {isOutbound ? (
+                                <Send className="w-3 h-3 text-primary shrink-0" />
+                              ) : (
+                                <Mail className="w-3 h-3 text-muted-foreground shrink-0" />
+                              )}
+                              <span className={`text-sm truncate ${isUnread ? "font-semibold text-foreground" : "font-medium text-foreground"}`}>
+                                {isOutbound ? email.recipient : email.sender}
+                              </span>
+                            </div>
+                            {client && (
+                              <p className="text-[10px] text-primary truncate">
+                                {client.first_name} {client.last_name}
+                              </p>
                             )}
-                            {isOutbound ? (
-                              <Send className="w-3 h-3 text-primary shrink-0" />
-                            ) : (
-                              <Mail className="w-3 h-3 text-muted-foreground shrink-0" />
-                            )}
-                            <span className={`text-sm truncate ${isUnread ? "font-semibold text-foreground" : "font-medium text-foreground"}`}>
-                              {isOutbound ? email.recipient : email.sender}
-                            </span>
-                          </div>
-                          {client && (
-                            <p className="text-[10px] text-primary truncate">
-                              {client.first_name} {client.last_name}
+                            <p className={`text-sm truncate mt-0.5 ${isUnread ? "font-semibold text-foreground" : "font-medium text-foreground"}`}>
+                              {email.subject || "(no subject)"}
                             </p>
-                          )}
-                          <p className={`text-sm truncate mt-0.5 ${isUnread ? "font-semibold text-foreground" : "font-medium text-foreground"}`}>
-                            {email.subject || "(no subject)"}
-                          </p>
-                          <p className="text-xs text-muted-foreground truncate mt-0.5">
-                            {stripHtml(email.body || "").substring(0, 80)}
-                          </p>
-                        </div>
-                        <div className="flex flex-col items-end gap-1 shrink-0">
-                          <span className="text-[10px] text-muted-foreground whitespace-nowrap">
-                            {new Date(timestamp).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
-                          </span>
-                          {isOutbound && (
-                            <TooltipProvider>
-                              <div className="flex items-center gap-1">
-                                {email.opens_count > 0 && (
-                                  <Tooltip>
-                                    <TooltipTrigger>
-                                      <div className="flex items-center gap-0.5 text-emerald-600">
-                                        <Eye className="w-3 h-3" />
-                                        <span className="text-[10px] font-medium">{email.opens_count}</span>
-                                      </div>
-                                    </TooltipTrigger>
-                                    <TooltipContent side="left" className="text-xs">
-                                      Opened {email.opens_count} time{email.opens_count !== 1 ? "s" : ""}
-                                    </TooltipContent>
-                                  </Tooltip>
-                                )}
-                                {email.clicks_count > 0 && (
-                                  <Tooltip>
-                                    <TooltipTrigger>
-                                      <div className="flex items-center gap-0.5 text-blue-600">
-                                        <MousePointerClick className="w-3 h-3" />
-                                        <span className="text-[10px] font-medium">{email.clicks_count}</span>
-                                      </div>
-                                    </TooltipTrigger>
-                                    <TooltipContent side="left" className="text-xs">
-                                      {email.clicks_count} link click{email.clicks_count !== 1 ? "s" : ""}
-                                    </TooltipContent>
-                                  </Tooltip>
-                                )}
+                            <p className="text-xs text-muted-foreground truncate mt-0.5">
+                              {stripHtml(email.body || "").substring(0, 80)}
+                            </p>
+                            {/* Email tags */}
+                            {emailTags.size > 0 && (
+                              <div className="flex items-center gap-1 mt-1 flex-wrap">
+                                {allTags.filter(t => emailTags.has(t.id)).map(tag => (
+                                  <span
+                                    key={tag.id}
+                                    className="inline-flex items-center gap-1 px-1.5 py-0 rounded-full text-[9px] font-medium border border-border"
+                                    style={{ backgroundColor: `${tag.color}18` }}
+                                  >
+                                    <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: tag.color }} />
+                                    {tag.name}
+                                  </span>
+                                ))}
                               </div>
-                            </TooltipProvider>
-                          )}
+                            )}
+                          </div>
+                          <div className="flex flex-col items-end gap-1 shrink-0">
+                            <span className="text-[10px] text-muted-foreground whitespace-nowrap">
+                              {new Date(timestamp).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
+                            </span>
+                            <InlineEmailTagPicker
+                              emailId={email.id}
+                              allTags={allTags}
+                              assignedTagIds={emailTags}
+                              onToggle={handleToggleEmailTag}
+                            />
+                            {isOutbound && (
+                              <TooltipProvider>
+                                <div className="flex items-center gap-1">
+                                  {email.opens_count > 0 && (
+                                    <Tooltip>
+                                      <TooltipTrigger>
+                                        <div className="flex items-center gap-0.5 text-emerald-600">
+                                          <Eye className="w-3 h-3" />
+                                          <span className="text-[10px] font-medium">{email.opens_count}</span>
+                                        </div>
+                                      </TooltipTrigger>
+                                      <TooltipContent side="left" className="text-xs">
+                                        Opened {email.opens_count} time{email.opens_count !== 1 ? "s" : ""}
+                                      </TooltipContent>
+                                    </Tooltip>
+                                  )}
+                                  {email.clicks_count > 0 && (
+                                    <Tooltip>
+                                      <TooltipTrigger>
+                                        <div className="flex items-center gap-0.5 text-blue-600">
+                                          <MousePointerClick className="w-3 h-3" />
+                                          <span className="text-[10px] font-medium">{email.clicks_count}</span>
+                                        </div>
+                                      </TooltipTrigger>
+                                      <TooltipContent side="left" className="text-xs">
+                                        {email.clicks_count} link click{email.clicks_count !== 1 ? "s" : ""}
+                                      </TooltipContent>
+                                    </Tooltip>
+                                  )}
+                                </div>
+                              </TooltipProvider>
+                            )}
+                          </div>
                         </div>
-                      </div>
-                    </button>
-                  </div>
-                );
-              })
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* Email Detail */}
-      {showDetail && (
-        <div className="flex-1 flex flex-col">
-          {selectedEmail ? (
-            <>
-              <div className="px-4 py-3 border-b flex items-center gap-3">
-                {isMobile && (
-                  <button onClick={() => setSelectedEmail(null)} className="text-muted-foreground hover:text-foreground">
-                    <ArrowLeft className="w-5 h-5" />
-                  </button>
-                )}
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-semibold text-foreground truncate">
-                    {selectedEmail.subject || "(no subject)"}
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    {selectedEmail.direction === "outbound"
-                      ? `To: ${selectedEmail.recipient}`
-                      : `From: ${selectedEmail.sender}`}
-                  </p>
-                </div>
-                {selectedEmail.direction === "outbound" && (
-                  <TooltipProvider>
-                    <div className="flex items-center gap-2 shrink-0">
-                      {selectedEmail.opens_count > 0 ? (
-                        <Tooltip>
-                          <TooltipTrigger>
-                            <div className="flex items-center gap-1 text-emerald-600 bg-emerald-50 dark:bg-emerald-950/30 px-2 py-1 rounded-md">
-                              <Eye className="w-3.5 h-3.5" />
-                              <span className="text-xs font-medium">Opened {selectedEmail.opens_count}x</span>
-                            </div>
-                          </TooltipTrigger>
-                          <TooltipContent className="text-xs">
-                            {selectedEmail.last_opened_at && `Last: ${new Date(selectedEmail.last_opened_at).toLocaleString()}`}
-                          </TooltipContent>
-                        </Tooltip>
-                      ) : (
-                        <div className="flex items-center gap-1 text-muted-foreground/50 px-2 py-1 rounded-md">
-                          <Eye className="w-3.5 h-3.5" />
-                          <span className="text-xs">Not opened</span>
-                        </div>
-                      )}
-                      {selectedEmail.clicks_count > 0 && (
-                        <Tooltip>
-                          <TooltipTrigger>
-                            <div className="flex items-center gap-1 text-blue-600 bg-blue-50 dark:bg-blue-950/30 px-2 py-1 rounded-md">
-                              <MousePointerClick className="w-3.5 h-3.5" />
-                              <span className="text-xs font-medium">{selectedEmail.clicks_count} click{selectedEmail.clicks_count !== 1 ? "s" : ""}</span>
-                            </div>
-                          </TooltipTrigger>
-                          <TooltipContent className="text-xs">
-                            {selectedEmail.last_clicked_at && `Last: ${new Date(selectedEmail.last_clicked_at).toLocaleString()}`}
-                          </TooltipContent>
-                        </Tooltip>
-                      )}
+                      </button>
                     </div>
-                  </TooltipProvider>
-                )}
-              </div>
-              <div className="flex-1 overflow-y-auto p-4">
-                <div className="flex items-center gap-2 text-xs text-muted-foreground mb-4">
-                  <span>{selectedEmail.direction === "outbound" ? "Sent" : "Received"}</span>
-                  <span>•</span>
-                  <span>{new Date(selectedEmail.sent_at || selectedEmail.received_at || selectedEmail.created_at).toLocaleString()}</span>
-                  {selectedEmail.client_id && clients.has(selectedEmail.client_id) && (
-                    <>
-                      <span>•</span>
-                      <Link to={`/admin/clients/${selectedEmail.client_id}`} className="text-primary hover:underline">
-                        {clients.get(selectedEmail.client_id)!.first_name} {clients.get(selectedEmail.client_id)!.last_name}
-                      </Link>
-                    </>
+                  );
+                })
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Email Detail */}
+        {showDetail && (
+          <div className="flex-1 flex flex-col">
+            {selectedEmail ? (
+              <>
+                <div className="px-4 py-3 border-b flex items-center gap-3">
+                  {isMobile && (
+                    <button onClick={() => setSelectedEmail(null)} className="text-muted-foreground hover:text-foreground">
+                      <ArrowLeft className="w-5 h-5" />
+                    </button>
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-semibold text-foreground truncate">
+                      {selectedEmail.subject || "(no subject)"}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      {selectedEmail.direction === "outbound"
+                        ? `To: ${selectedEmail.recipient}`
+                        : `From: ${selectedEmail.sender}`}
+                    </p>
+                  </div>
+                  {selectedEmail.direction === "outbound" && (
+                    <TooltipProvider>
+                      <div className="flex items-center gap-2 shrink-0">
+                        {selectedEmail.opens_count > 0 ? (
+                          <Tooltip>
+                            <TooltipTrigger>
+                              <div className="flex items-center gap-1 text-emerald-600 bg-emerald-50 dark:bg-emerald-950/30 px-2 py-1 rounded-md">
+                                <Eye className="w-3.5 h-3.5" />
+                                <span className="text-xs font-medium">Opened {selectedEmail.opens_count}x</span>
+                              </div>
+                            </TooltipTrigger>
+                            <TooltipContent className="text-xs">
+                              {selectedEmail.last_opened_at && `Last: ${new Date(selectedEmail.last_opened_at).toLocaleString()}`}
+                            </TooltipContent>
+                          </Tooltip>
+                        ) : (
+                          <div className="flex items-center gap-1 text-muted-foreground/50 px-2 py-1 rounded-md">
+                            <Eye className="w-3.5 h-3.5" />
+                            <span className="text-xs">Not opened</span>
+                          </div>
+                        )}
+                        {selectedEmail.clicks_count > 0 && (
+                          <Tooltip>
+                            <TooltipTrigger>
+                              <div className="flex items-center gap-1 text-blue-600 bg-blue-50 dark:bg-blue-950/30 px-2 py-1 rounded-md">
+                                <MousePointerClick className="w-3.5 h-3.5" />
+                                <span className="text-xs font-medium">{selectedEmail.clicks_count} click{selectedEmail.clicks_count !== 1 ? "s" : ""}</span>
+                              </div>
+                            </TooltipTrigger>
+                            <TooltipContent className="text-xs">
+                              {selectedEmail.last_clicked_at && `Last: ${new Date(selectedEmail.last_clicked_at).toLocaleString()}`}
+                            </TooltipContent>
+                          </Tooltip>
+                        )}
+                      </div>
+                    </TooltipProvider>
                   )}
                 </div>
-                <div
-                  className="prose prose-sm max-w-none text-foreground"
-                  dangerouslySetInnerHTML={{ __html: selectedEmail.body || "" }}
-                />
+                <div className="flex-1 overflow-y-auto p-4">
+                  <div className="flex items-center gap-2 text-xs text-muted-foreground mb-4">
+                    <span>{selectedEmail.direction === "outbound" ? "Sent" : "Received"}</span>
+                    <span>•</span>
+                    <span>{new Date(selectedEmail.sent_at || selectedEmail.received_at || selectedEmail.created_at).toLocaleString()}</span>
+                    {selectedEmail.client_id && clients.has(selectedEmail.client_id) && (
+                      <>
+                        <span>•</span>
+                        <Link to={`/admin/clients/${selectedEmail.client_id}`} className="text-primary hover:underline">
+                          {clients.get(selectedEmail.client_id)!.first_name} {clients.get(selectedEmail.client_id)!.last_name}
+                        </Link>
+                      </>
+                    )}
+                  </div>
+                  {/* Detail tags */}
+                  {(() => {
+                    const tags = emailTagMap.get(selectedEmail.id);
+                    if (!tags || tags.size === 0) return null;
+                    return (
+                      <div className="flex items-center gap-1.5 mb-4 flex-wrap">
+                        {allTags.filter(t => tags.has(t.id)).map(tag => (
+                          <span
+                            key={tag.id}
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium border border-border"
+                            style={{ backgroundColor: `${tag.color}18` }}
+                          >
+                            <span className="w-2 h-2 rounded-full" style={{ backgroundColor: tag.color }} />
+                            {tag.name}
+                            <button
+                              onClick={() => handleToggleEmailTag(selectedEmail.id, tag.id, false)}
+                              className="text-muted-foreground hover:text-destructive ml-0.5"
+                            >
+                              <X className="w-3 h-3" />
+                            </button>
+                          </span>
+                        ))}
+                      </div>
+                    );
+                  })()}
+                  <div
+                    className="prose prose-sm max-w-none text-foreground"
+                    dangerouslySetInnerHTML={{ __html: selectedEmail.body || "" }}
+                  />
+                </div>
+              </>
+            ) : (
+              <div className="flex-1 flex items-center justify-center">
+                <p className="text-muted-foreground text-sm">Select an email to view</p>
               </div>
-            </>
-          ) : (
-            <div className="flex-1 flex items-center justify-center">
-              <p className="text-muted-foreground text-sm">Select an email to view</p>
-            </div>
-          )}
-        </div>
-      )}
+            )}
+          </div>
+        )}
       </div>
     </div>
+  );
+};
+
+/* ─── Bulk Tag Button ─── */
+const BulkTagButton = ({ allTags, onApply }: { allTags: TagRow[]; onApply: (tagId: string) => void }) => {
+  const [open, setOpen] = useState(false);
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <Button variant="ghost" size="sm" className="h-6 text-[11px] gap-1 px-2 text-muted-foreground hover:text-foreground">
+          <Tag className="w-3 h-3" /> Tag
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent className="w-48 p-2" align="end">
+        <div className="max-h-48 overflow-y-auto space-y-0.5">
+          {allTags.length === 0 ? (
+            <p className="text-xs text-muted-foreground text-center py-2">No tags</p>
+          ) : (
+            allTags.map(tag => (
+              <button
+                key={tag.id}
+                onClick={() => { onApply(tag.id); setOpen(false); }}
+                className="w-full flex items-center gap-2 px-2 py-1.5 rounded-md text-xs hover:bg-muted text-foreground text-left"
+              >
+                <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: tag.color || "#6b7280" }} />
+                <span className="truncate flex-1">{tag.name}</span>
+              </button>
+            ))
+          )}
+        </div>
+      </PopoverContent>
+    </Popover>
   );
 };
 
