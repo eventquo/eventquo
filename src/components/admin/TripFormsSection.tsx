@@ -144,30 +144,32 @@ table{width:100%;border-collapse:collapse;font-size:14px;}
           </span>
           Forms
         </h2>
-        {availableForms.length > 0 && (
-          <Button size="sm" onClick={() => setShowAttach(prev => !prev)} className="gap-2">
-            <Plus className="w-4 h-4" /> Attach Form
-          </Button>
-        )}
+        <Button size="sm" onClick={() => setShowAttach(prev => !prev)} className="gap-2">
+          <Plus className="w-4 h-4" /> Attach Form
+        </Button>
       </div>
 
       {/* Attach form */}
-      {showAttach && availableForms.length > 0 && (
-        <div className="flex items-center gap-2 mb-4">
-          <Select value={selectedFormId} onValueChange={setSelectedFormId}>
-            <SelectTrigger className="flex-1 h-9 text-sm">
-              <SelectValue placeholder="Select a form to attach…" />
-            </SelectTrigger>
-            <SelectContent>
-              {availableForms.map((f) => (
-                <SelectItem key={f.id} value={f.id}>{f.name}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Button size="sm" onClick={addForm} disabled={!selectedFormId || adding} className="gap-1.5">
-            {adding ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Plus className="w-3.5 h-3.5" />} Attach
-          </Button>
-        </div>
+      {showAttach && (
+        availableForms.length > 0 ? (
+          <div className="flex items-center gap-2 mb-4">
+            <Select value={selectedFormId} onValueChange={setSelectedFormId}>
+              <SelectTrigger className="flex-1 h-9 text-sm">
+                <SelectValue placeholder="Select a form to attach…" />
+              </SelectTrigger>
+              <SelectContent>
+                {availableForms.map((f) => (
+                  <SelectItem key={f.id} value={f.id}>{f.name}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Button size="sm" onClick={addForm} disabled={!selectedFormId || adding} className="gap-1.5">
+              {adding ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Plus className="w-3.5 h-3.5" />} Attach
+            </Button>
+          </div>
+        ) : (
+          <p className="text-sm text-muted-foreground mb-4">All forms are already attached.</p>
+        )
       )}
 
       {tripForms.length === 0 ? (
