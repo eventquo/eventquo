@@ -143,7 +143,7 @@ const AdminFlowDetail = () => {
   const [expandedStep, setExpandedStep] = useState<string | null>(null);
   const [emailMode, setEmailMode] = useState<Record<string, "template" | "custom">>({});
   const [stepCounts, setStepCounts] = useState<Record<string, { completed: number; scheduled: number; failed: number; skipped: number }>>({});
-  const [flowEmailStats, setFlowEmailStats] = useState<{ sent: number; opens: number; clicks: number; bounces: number; unsubscribes: number }>({ sent: 0, opens: 0, clicks: 0, bounces: 0, unsubscribes: 0 });
+  
   const [stoppingFlow, setStoppingFlow] = useState(false);
 
   // Backfill dialog state
