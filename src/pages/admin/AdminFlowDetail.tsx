@@ -12,7 +12,7 @@ import {
   ArrowLeft, Plus, Trash2, Mail, Phone, MessageSquare, CheckSquare, Loader2,
   Tag, X, ChevronDown, ZapOff, LayoutTemplate, PenLine, Users, Zap,
   AlertCircle, ListTodo, Layers, Lock, GitBranch, Filter, Webhook, UserCog, TagIcon,
-  Clock, CalendarIcon
+  Clock, CalendarIcon, Square, Send, Eye, MousePointerClick, AlertTriangle, MailX, UserX
 } from "lucide-react";
 import { useConnectedInbox } from "@/hooks/useConnectedInbox";
 import StepFilterEditor, { StepConditions } from "@/components/admin/StepFilterEditor";
