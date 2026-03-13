@@ -90,6 +90,7 @@ const StaffNoteEditor = ({ assignmentId, staffName, initialNote, open, onOpenCha
 
 const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendors = [] }: Props) => {
   const { user } = useAuth();
+  const { orgId } = useOrgId();
   const [blocks, setBlocks] = useState<ItineraryBlock[]>([]);
   const [events, setEvents] = useState<Record<string, BlockEvent[]>>({});
   const [vendors, setVendors] = useState<Vendor[]>([]);
@@ -102,11 +103,16 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
   const [showBlockForm, setShowBlockForm] = useState(false);
   const [editingBlock, setEditingBlock] = useState<ItineraryBlock | null>(null);
   const [blockForm, setBlockForm] = useState({ title: "", start_time: "", end_time: "", item_date: "", location_vendor_id: "", location_name: "" });
+  const [creatingLocationVendor, setCreatingLocationVendor] = useState(false);
+  const [newLocationVendor, setNewLocationVendor] = useState({ name: "", category: "" });
+  const [savingNewVendor, setSavingNewVendor] = useState(false);
 
   // Event form
   const [showEventForm, setShowEventForm] = useState<string | null>(null); // block_id
   const [editingEvent, setEditingEvent] = useState<BlockEvent | null>(null);
   const [eventForm, setEventForm] = useState({ title: "", start_time: "", vendor_id: "", description: "" });
+  const [creatingServiceVendor, setCreatingServiceVendor] = useState(false);
+  const [newServiceVendor, setNewServiceVendor] = useState({ name: "", category: "" });
 
   const [saving, setSaving] = useState(false);
   const [collapsedBlocks, setCollapsedBlocks] = useState<Set<string>>(new Set());
