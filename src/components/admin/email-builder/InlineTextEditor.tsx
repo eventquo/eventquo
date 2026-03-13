@@ -106,6 +106,10 @@ const InlineTextEditor = ({ content, onChange, style, placeholder }: InlineTextE
 
   const handleBold = () => execCommand('bold');
   const handleItalic = () => execCommand('italic');
+  const handleUnderline = () => execCommand('underline');
+  const handleStrikethrough = () => execCommand('strikeThrough');
+  const handleBulletList = () => execCommand('insertUnorderedList');
+  const handleOrderedList = () => execCommand('insertOrderedList');
 
   const handleLink = () => {
     saveSelection();
