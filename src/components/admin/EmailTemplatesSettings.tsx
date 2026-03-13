@@ -72,17 +72,11 @@ const BrandedThumbnail = ({ template }: { template: Template }) => {
   if (!html) return null;
 
   return (
-    <div className="w-full aspect-[4/5] rounded-md overflow-hidden border border-border bg-muted/20 relative group">
+    <div className="w-[200px] h-[300px] rounded-md overflow-hidden border border-border bg-muted/20 relative group">
       <iframe
         srcDoc={html}
         title={template.name}
-        className="w-full h-full origin-top-left"
-        style={{ 
-          minWidth: 600,
-          minHeight: 750,
-          transform: "scale(var(--thumb-scale, 0.28))",
-          transformOrigin: "top left"
-        }}
+        className="w-[200px] h-[300px] origin-top-left pointer-events-none"
         sandbox="allow-same-origin"
         tabIndex={-1}
       />
