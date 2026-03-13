@@ -246,7 +246,7 @@ const TripAgreementsSection = ({ tripId }: { tripId: string }) => {
 
       {/* Create Dialog — with template selector */}
       <Dialog open={showCreate} onOpenChange={setShowCreate}>
-        <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className="sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle className="font-serif text-xl">New Agreement</DialogTitle>
           </DialogHeader>
