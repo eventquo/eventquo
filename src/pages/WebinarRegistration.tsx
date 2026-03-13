@@ -20,7 +20,7 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { logFormAttempt } from "@/lib/logFormAttempt";
-import logoWhite from "@/assets/logo-white-transparent.png";
+import logoWhite from "@/assets/logo-eventquo-white.png";
 
 // Same images used on the About page
 import screenshotDashboard from "@/assets/screenshot-admin-dashboard.png";
