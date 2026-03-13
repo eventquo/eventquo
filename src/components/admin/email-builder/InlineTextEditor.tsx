@@ -1,5 +1,5 @@
 import { useRef, useEffect, useState, useCallback } from 'react';
-import { Bold, Italic, Link, Unlink, Paintbrush, Braces } from 'lucide-react';
+import { Bold, Italic, Link, Unlink, Paintbrush, Braces, List, ListOrdered, Underline, Strikethrough } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -106,6 +106,10 @@ const InlineTextEditor = ({ content, onChange, style, placeholder }: InlineTextE
 
   const handleBold = () => execCommand('bold');
   const handleItalic = () => execCommand('italic');
+  const handleUnderline = () => execCommand('underline');
+  const handleStrikethrough = () => execCommand('strikeThrough');
+  const handleBulletList = () => execCommand('insertUnorderedList');
+  const handleOrderedList = () => execCommand('insertOrderedList');
 
   const handleLink = () => {
     saveSelection();
@@ -205,6 +209,39 @@ const InlineTextEditor = ({ content, onChange, style, placeholder }: InlineTextE
                 title="Italic"
               >
                 <Italic className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onMouseDown={(e) => { e.preventDefault(); handleUnderline(); }}
+                className={`p-1.5 rounded transition-colors ${isActive('underline') ? 'bg-primary/15 text-primary' : 'text-muted-foreground hover:text-foreground hover:bg-muted'}`}
+                title="Underline"
+              >
+                <Underline className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onMouseDown={(e) => { e.preventDefault(); handleStrikethrough(); }}
+                className={`p-1.5 rounded transition-colors ${isActive('strikeThrough') ? 'bg-primary/15 text-primary' : 'text-muted-foreground hover:text-foreground hover:bg-muted'}`}
+                title="Strikethrough"
+              >
+                <Strikethrough className="w-3.5 h-3.5" />
+              </button>
+              <div className="w-px h-4 bg-border mx-0.5" />
+              <button
+                type="button"
+                onMouseDown={(e) => { e.preventDefault(); handleBulletList(); }}
+                className={`p-1.5 rounded transition-colors ${isActive('insertUnorderedList') ? 'bg-primary/15 text-primary' : 'text-muted-foreground hover:text-foreground hover:bg-muted'}`}
+                title="Bullet List"
+              >
+                <List className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onMouseDown={(e) => { e.preventDefault(); handleOrderedList(); }}
+                className={`p-1.5 rounded transition-colors ${isActive('insertOrderedList') ? 'bg-primary/15 text-primary' : 'text-muted-foreground hover:text-foreground hover:bg-muted'}`}
+                title="Numbered List"
+              >
+                <ListOrdered className="w-3.5 h-3.5" />
               </button>
               <div className="w-px h-4 bg-border mx-0.5" />
               <button

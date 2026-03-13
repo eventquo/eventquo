@@ -2,7 +2,7 @@ import { useDraggable } from '@dnd-kit/core';
 import { CSS } from '@dnd-kit/utilities';
 import {
   Type, Heading1, Image, MousePointerClick, Minus, MoveVertical,
-  ImageIcon, Share2, LayoutGrid, Columns2, Columns3,
+  ImageIcon, Share2, LayoutGrid, Columns2, Columns3, PenLine,
 } from 'lucide-react';
 import { BlockType } from './types';
 
@@ -15,6 +15,7 @@ const BLOCK_ITEMS: { type: BlockType; label: string; icon: React.ReactNode }[] =
   { type: 'spacer', label: 'Spacer', icon: <MoveVertical className="w-4 h-4" /> },
   { type: 'logo', label: 'Logo', icon: <ImageIcon className="w-4 h-4" /> },
   { type: 'social', label: 'Social', icon: <Share2 className="w-4 h-4" /> },
+  { type: 'signature', label: 'Signature', icon: <PenLine className="w-4 h-4" /> },
 ];
 
 const ROW_LAYOUTS: { cols: 1 | 2 | 3; label: string; icon: React.ReactNode }[] = [

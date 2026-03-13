@@ -1,4 +1,4 @@
-export type BlockType = 'text' | 'heading' | 'image' | 'button' | 'divider' | 'spacer' | 'logo' | 'social';
+export type BlockType = 'text' | 'heading' | 'image' | 'button' | 'divider' | 'spacer' | 'logo' | 'social' | 'signature';
 
 export interface BlockProps {
   // Text / Heading
@@ -40,6 +40,14 @@ export interface BlockProps {
   // Social
   links?: SocialLink[];
   iconSize?: number;
+
+  // Signature
+  sigName?: string;
+  sigTitle?: string;
+  sigCompany?: string;
+  sigPhone?: string;
+  sigEmail?: string;
+  sigWebsite?: string;
 }
 
 export interface SocialLink {
