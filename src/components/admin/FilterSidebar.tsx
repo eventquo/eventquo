@@ -179,6 +179,9 @@ const FilterSidebar = ({ open, onOpenChange, section, fields, filters, onFilters
           </div>
         );
 
+      case "searchable-multi-select":
+        return <SearchableMultiSelect field={field} value={value} filters={filters} onFiltersChange={onFiltersChange} />;
+
       case "date-range":
         return (
           <div className="flex gap-2">
