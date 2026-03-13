@@ -372,7 +372,7 @@ const WebinarRegistration = () => {
                     <div className="mt-6 pt-5 border-t border-border">
                       <div className="flex items-center gap-2 text-sm text-foreground font-sans">
                         <div className="w-2 h-2 rounded-full bg-destructive animate-pulse" />
-                        <span className="font-medium">Event starts tomorrow at 11am PST</span>
+                        <span className="font-medium">Next demo: {eventDateStr} at 11am PST</span>
                       </div>
                       <p className="text-xs text-muted-foreground font-sans mt-1">Don't miss out — stick around for a special offer!</p>
                     </div>
