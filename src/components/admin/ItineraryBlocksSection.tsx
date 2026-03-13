@@ -604,29 +604,56 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
             </div>
             <div>
               <label className="text-xs text-muted-foreground mb-1 block">Location (Venue)</label>
-              <Select value={blockForm.location_vendor_id} onValueChange={(v) => {
-                const vid = v === "none" ? "" : v;
-                if (vid) {
-                  const loc = locationVendors.find(lv => lv.id === vid);
-                  setBlockForm({ ...blockForm, location_vendor_id: vid, location_name: loc?.name || "" });
-                } else {
-                  setBlockForm({ ...blockForm, location_vendor_id: "" });
-                }
-              }}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Select venue (optional)" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="none">No venue selected</SelectItem>
-                  {locationVendors.map(v => (
-                    <SelectItem key={v.id} value={v.id}>{v.name}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              {!creatingLocationVendor ? (
+                <>
+                  <Select value={blockForm.location_vendor_id} onValueChange={(v) => {
+                    if (v === "__create_new__") {
+                      setCreatingLocationVendor(true);
+                      return;
+                    }
+                    const vid = v === "none" ? "" : v;
+                    if (vid) {
+                      const loc = locationVendors.find(lv => lv.id === vid);
+                      setBlockForm({ ...blockForm, location_vendor_id: vid, location_name: loc?.name || "" });
+                    } else {
+                      setBlockForm({ ...blockForm, location_vendor_id: "" });
+                    }
+                  }}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select venue (optional)" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">No venue selected</SelectItem>
+                      <SelectItem value="__create_new__" className="text-accent font-medium">
+                        <span className="flex items-center gap-1.5"><PlusCircle className="w-3.5 h-3.5" /> Create New Venue</span>
+                      </SelectItem>
+                      {locationVendors.map(v => (
+                        <SelectItem key={v.id} value={v.id}>{v.name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  {!blockForm.location_vendor_id && (
+                    <Input className="mt-2" placeholder="Or type a location name" value={blockForm.location_name} onChange={(e) => setBlockForm({ ...blockForm, location_name: e.target.value })} />
+                  )}
+                </>
+              ) : (
+                <div className="space-y-2 p-3 border border-accent/30 rounded-lg bg-accent/5">
+                  <p className="text-xs font-medium text-accent flex items-center gap-1.5 mb-2">
+                    <PlusCircle className="w-3.5 h-3.5" /> New Venue
+                  </p>
+                  <Input placeholder="Venue name *" value={newLocationVendor.name} onChange={(e) => setNewLocationVendor({ ...newLocationVendor, name: e.target.value })} />
+                  <Input placeholder="Category (optional)" value={newLocationVendor.category} onChange={(e) => setNewLocationVendor({ ...newLocationVendor, category: e.target.value })} />
+                  <div className="flex gap-2">
+                    <Button type="button" size="sm" onClick={createAndSelectLocationVendor} disabled={savingNewVendor} className="gap-1">
+                      {savingNewVendor ? "Creating…" : "Create & Select"}
+                    </Button>
+                    <Button type="button" size="sm" variant="ghost" onClick={() => { setCreatingLocationVendor(false); setNewLocationVendor({ name: "", category: "" }); }}>
+                      Cancel
+                    </Button>
+                  </div>
+                </div>
+              )}
             </div>
-            {!blockForm.location_vendor_id && (
-              <Input placeholder="Or type a location name" value={blockForm.location_name} onChange={(e) => setBlockForm({ ...blockForm, location_name: e.target.value })} />
-            )}
             <Button type="submit" disabled={saving} className="w-full">
               {saving ? "Saving…" : editingBlock ? "Save Changes" : "Add Block"}
             </Button>
