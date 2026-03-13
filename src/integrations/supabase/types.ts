@@ -1017,6 +1017,7 @@ export type Database = {
           opens_count: number
           received_at: string | null
           recipient: string
+          send_status: string
           sender: string
           sent_at: string | null
           subject: string | null
@@ -1046,6 +1047,7 @@ export type Database = {
           opens_count?: number
           received_at?: string | null
           recipient: string
+          send_status?: string
           sender: string
           sent_at?: string | null
           subject?: string | null
@@ -1075,6 +1077,7 @@ export type Database = {
           opens_count?: number
           received_at?: string | null
           recipient?: string
+          send_status?: string
           sender?: string
           sent_at?: string | null
           subject?: string | null

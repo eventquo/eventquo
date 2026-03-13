@@ -387,6 +387,97 @@ Deno.serve(async (req) => {
         break;
       }
 
+      // ── Send success ──
+      case "message.send_success": {
+        const msgId = eventData.object?.message_id || eventData.object?.id || eventData.message_id;
+        if (!msgId) break;
+
+        const { data: emails } = await supabaseAdmin
+          .from("emails")
+          .select("id")
+          .eq("external_message_id", msgId)
+          .limit(1);
+
+        if (emails && emails.length > 0) {
+          await supabaseAdmin.from("emails").update({ send_status: "delivered" }).eq("id", emails[0].id);
+          console.log(`message.send_success — marked email ${emails[0].id} as delivered`);
+        }
+        break;
+      }
+
+      // ── Send failed ──
+      case "message.send_failed": {
+        const msgId = eventData.object?.message_id || eventData.object?.id || eventData.message_id;
+        if (!msgId) break;
+
+        const failReason = eventData.object?.error?.message || eventData.object?.reason || "Send failed";
+        const { data: emails } = await supabaseAdmin
+          .from("emails")
+          .select("id, client_id, recipient")
+          .eq("external_message_id", msgId)
+          .limit(1);
+
+        if (emails && emails.length > 0) {
+          await supabaseAdmin.from("emails").update({
+            send_status: "failed",
+            bounce_reason: failReason,
+          }).eq("id", emails[0].id);
+          console.log(`message.send_failed — marked email ${emails[0].id} as failed`);
+
+          // Flag the contact's email_status so the admin sees a warning
+          if (emails[0].client_id) {
+            await supabaseAdmin.from("clients").update({
+              email_status: "send_failed",
+            }).eq("id", emails[0].client_id);
+          } else if (emails[0].recipient) {
+            const recipientList = (emails[0].recipient as string).split(",").map((e: string) => e.trim()).filter(Boolean);
+            for (const rEmail of recipientList) {
+              await supabaseAdmin.from("clients").update({ email_status: "send_failed" }).eq("email", rEmail);
+            }
+          }
+        }
+        break;
+      }
+
+      // ── Thread replied ──
+      case "thread.replied": {
+        const threadId = eventData.object?.id || eventData.thread_id || eventData.object?.thread_id;
+        const accountId = extractGrantId(eventData, payload);
+
+        if (!threadId || !accountId) {
+          console.log("thread.replied — missing threadId or accountId");
+          break;
+        }
+
+        // Find the account
+        const { data: account } = await supabaseAdmin
+          .from("connected_email_accounts")
+          .select("id, user_id, email_address")
+          .eq("account_id", accountId)
+          .eq("is_active", true)
+          .limit(1);
+
+        if (!account || account.length === 0) break;
+        const emailAccount = account[0];
+
+        // Mark all emails in this thread as having a reply (update the latest outbound)
+        const { data: threadEmails } = await supabaseAdmin
+          .from("emails")
+          .select("id, client_id")
+          .eq("thread_id", threadId)
+          .eq("user_id", emailAccount.user_id)
+          .eq("direction", "outbound")
+          .order("created_at", { ascending: false })
+          .limit(1);
+
+        if (threadEmails && threadEmails.length > 0) {
+          // A reply means the email was delivered and read — update status
+          await supabaseAdmin.from("emails").update({ send_status: "delivered", is_read: true }).eq("id", threadEmails[0].id);
+          console.log(`thread.replied — updated outbound email ${threadEmails[0].id}`);
+        }
+        break;
+      }
+
       default:
         console.log("Unhandled webhook event type:", eventType);
     }
