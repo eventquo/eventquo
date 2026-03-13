@@ -28,6 +28,7 @@ import screenshotClientPortal from "@/assets/screenshot-client-portal.png";
 import screenshotAdminEvent from "@/assets/screenshot-admin-event.png";
 import screenshotContacts from "@/assets/screenshot-contacts.png";
 import screenshotEvents from "@/assets/screenshot-events.png";
+import screenshotFloorPlan from "@/assets/screenshot-floor-plan.png";
 
 const EVENT_DATE = "Friday, March 14, 2025";
 const EVENT_TIME = "11:00 AM – 12:00 PM PST";
