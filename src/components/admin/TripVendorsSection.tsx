@@ -81,8 +81,8 @@ const TripVendorsSection = ({ tripId, onVendorsChange, onTotalsChange }: Props) 
       }
     }
 
-    const total = vendors.reduce((s, t) => s + (t.cost || 0), 0);
-    const count = vendors.filter(t => t.cost && t.cost > 0).length;
+    const total = vendors.reduce((s, t) => s + (t.cost || 0) + (t.extras || 0), 0);
+    const count = vendors.filter(t => (t.cost && t.cost > 0) || (t.extras && t.extras > 0)).length;
     onTotalsChange?.(total, count);
   };
 
