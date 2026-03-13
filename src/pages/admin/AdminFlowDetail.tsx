@@ -63,6 +63,13 @@ interface TagRow {
   id: string;
   name: string;
   color: string;
+  group_id?: string | null;
+}
+
+interface TagGroupRow {
+  id: string;
+  name: string;
+  color: string;
 }
 
 interface MessageTemplate {
