@@ -504,27 +504,27 @@ const EmailInbox = () => {
               {/* Select all + bulk actions */}
               {filtered.length > 0 && (
                 <div className="flex items-center justify-between pt-1">
-                  <label className="flex items-center gap-2 cursor-pointer">
+                  <label className="flex items-center gap-2.5 sm:gap-2 cursor-pointer py-1">
                     <Checkbox
                       checked={allFilteredSelected}
                       onCheckedChange={toggleSelectAll}
-                      className="h-3.5 w-3.5"
+                      className="h-5 w-5 sm:h-4 sm:w-4 rounded"
                     />
-                    <span className="text-[11px] text-muted-foreground">
+                    <span className="text-xs sm:text-[11px] text-muted-foreground">
                       {selectedIds.size > 0 ? `${selectedIds.size} selected` : "Select all"}
                     </span>
                   </label>
                   {selectedIds.size > 0 && (
-                    <div className="flex items-center gap-1">
+                    <div className="flex items-center gap-0.5 sm:gap-1">
                       {directionFilter === "inbound" && (
                         <Button
                           variant="ghost"
                           size="sm"
-                          className="h-6 text-[11px] gap-1 px-2 text-muted-foreground hover:text-foreground"
+                          className="h-8 sm:h-6 text-xs sm:text-[11px] gap-1 px-2 text-muted-foreground hover:text-foreground"
                           onClick={handleMarkSelectedAsRead}
                         >
-                          <CheckCheck className="w-3 h-3" />
-                          Read
+                          <CheckCheck className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
+                          <span className="hidden sm:inline">Read</span>
                         </Button>
                       )}
                       {/* Bulk tag */}
@@ -533,12 +533,12 @@ const EmailInbox = () => {
                       <Button
                         variant="ghost"
                         size="sm"
-                        className="h-6 text-[11px] gap-1 px-2 text-destructive hover:text-destructive hover:bg-destructive/10"
+                        className="h-8 sm:h-6 text-xs sm:text-[11px] gap-1 px-2 text-destructive hover:text-destructive hover:bg-destructive/10"
                         onClick={handleDeleteSelected}
                         disabled={deleting}
                       >
-                        {deleting ? <Loader2 className="w-3 h-3 animate-spin" /> : <Trash2 className="w-3 h-3" />}
-                        Delete
+                        {deleting ? <Loader2 className="w-3.5 h-3.5 sm:w-3 sm:h-3 animate-spin" /> : <Trash2 className="w-3.5 h-3.5 sm:w-3 sm:h-3" />}
+                        <span className="hidden sm:inline">Delete</span>
                       </Button>
                     </div>
                   )}
