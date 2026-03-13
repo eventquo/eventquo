@@ -2,10 +2,12 @@ import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Send, Loader2 } from "lucide-react";
 import { toast } from "sonner";
+import RichTextEditor from "@/components/admin/RichTextEditor";
+import EmailTagApply, { applyTagToContacts } from "@/components/admin/EmailTagApply";
+import { EMAIL_TOKENS } from "@/components/admin/EmailTemplatesSettings";
 
 interface EmailComposerProps {
   clientId?: string;
@@ -31,6 +33,7 @@ const EmailComposer = ({
   const [body, setBody] = useState("");
   const [sending, setSending] = useState(false);
   const [showCc, setShowCc] = useState(false);
+  const [applyTagId, setApplyTagId] = useState<string | null>(null);
 
   const handleSend = async () => {
     if (!to.trim() || !subject.trim() || !body.trim()) {
@@ -56,12 +59,18 @@ const EmailComposer = ({
 
       if (error) throw error;
 
-      toast.success("Email sent successfully!");
+      // Apply tag to contact after successful send
+      if (applyTagId && clientId) {
+        await applyTagToContacts(applyTagId, [clientId]);
+      }
+
+      toast.success(`Email sent successfully!${applyTagId ? " + tag applied" : ""}`);
       setTo(defaultTo);
       setCc("");
       setSubject("");
       setPreviewText("");
       setBody("");
+      setApplyTagId(null);
       onSent?.();
     } catch (err) {
       console.error("Send email error:", err);
@@ -130,17 +139,18 @@ const EmailComposer = ({
 
         <div>
           <Label className="text-xs text-muted-foreground">Body</Label>
-          <Textarea
-            value={body}
-            onChange={(e) => setBody(e.target.value)}
+          <RichTextEditor
+            content={body}
+            onChange={setBody}
             placeholder="Write your message..."
-            rows={6}
-            className="text-sm"
+            compact
+            tokens={clientId ? EMAIL_TOKENS : undefined}
           />
         </div>
       </div>
 
-      <div className="flex justify-end">
+      <div className="flex items-center justify-between">
+        <EmailTagApply selectedTagId={applyTagId} onTagChange={setApplyTagId} />
         <Button onClick={handleSend} disabled={sending} size="sm" className="gap-2">
           {sending ? (
             <Loader2 className="h-3.5 w-3.5 animate-spin" />
