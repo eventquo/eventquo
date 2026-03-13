@@ -361,8 +361,14 @@ const AdminFlowDetail = () => {
 
   // Conditions helpers
   const triggerTagId: string = flow?.conditions?.trigger_tag_id || "";
+  const triggerTagType: string = flow?.conditions?.trigger_tag_type || "tag"; // "tag" | "tag_group"
   const stopTagIds: string[] = flow?.conditions?.stop_tag_ids || [];
   const stopClientTypes: string[] = flow?.conditions?.stop_client_types || [];
+
+  const setTriggerTagType = (type: string) => {
+    if (!flow) return;
+    setFlow({ ...flow, conditions: { ...(flow.conditions || {}), trigger_tag_type: type, trigger_tag_id: "" } });
+  };
 
   const CONTACT_STATUSES = [
     { value: "lead", label: "Lead" },
