@@ -1162,7 +1162,17 @@ async function executeOrAppendBatchTodo(
 // ───────────────────────────────────────────
 // HELPERS
 // ───────────────────────────────────────────
-function computeScheduledAt(delayDays: number, delayTime: string | null): string {
+function computeScheduledAt(delayDays: number, delayTime: string | null, scheduleType?: string, scheduledDate?: string | null): string {
+  // If schedule_type is "specific_date" and a date is provided, use that directly
+  if (scheduleType === "specific_date" && scheduledDate) {
+    const target = new Date(scheduledDate);
+    // If the date is in the past, run immediately
+    if (target.getTime() <= Date.now()) {
+      return new Date().toISOString();
+    }
+    return target.toISOString();
+  }
+
   const now = new Date();
 
   // If delay is 0 days, run immediately (ignore delayTime)

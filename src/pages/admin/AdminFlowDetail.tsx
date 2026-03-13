@@ -49,6 +49,8 @@ interface FlowStep {
   action_type: string;
   delay_days: number;
   delay_time: string;
+  schedule_type: string;
+  scheduled_date: string | null;
   status: string;
   subject: string | null;
   body: string | null;
