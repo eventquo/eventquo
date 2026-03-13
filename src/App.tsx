@@ -77,6 +77,7 @@ import BookingWizard from "./pages/BookingWizard";
 import WebinarRegistration from "./pages/WebinarRegistration";
 import SignupConfirm from "./pages/SignupConfirm";
 import EmailCallback from "./pages/EmailCallback";
+import Unsubscribe from "./pages/Unsubscribe";
 import { usePageTracker } from "./hooks/usePageTracker";
 import ChatBubble from "./components/chat/ChatBubble";
 
