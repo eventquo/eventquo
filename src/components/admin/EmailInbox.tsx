@@ -151,10 +151,10 @@ const SwipeableEmailRow = ({
         {/* Swipe backgrounds — only on mobile */}
         {isMobile && (
           <>
-            {/* Right swipe background (tag) */}
-            <div className="absolute inset-y-0 left-0 w-full flex items-center pl-5 bg-primary/90 text-primary-foreground">
-              <Tag className="w-5 h-5" />
-              <span className="ml-2 text-sm font-medium">Tag</span>
+            {/* Right swipe background (tag) — brand gold */}
+            <div className="absolute inset-y-0 left-0 w-full flex items-center pl-5" style={{ backgroundColor: "#e2dad4" }}>
+              <Tag className="w-5 h-5" style={{ color: "#131919" }} />
+              <span className="ml-2 text-sm font-medium" style={{ color: "#131919" }}>Tag</span>
             </div>
             {/* Left swipe background (delete) */}
             <div className="absolute inset-y-0 right-0 w-full flex items-center justify-end pr-5 bg-destructive text-destructive-foreground">
