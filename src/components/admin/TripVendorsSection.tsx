@@ -52,7 +52,7 @@ const TripVendorsSection = ({ tripId, onVendorsChange, onTotalsChange }: Props) 
     setLoading(true);
     const [{ data: tv }, { data: v }] = await Promise.all([
       supabase.from("trip_vendors" as any).select("*").eq("trip_id", tripId).order("created_at") as any,
-      supabase.from("vendors").select("id, name, category, vendor_type").order("name"),
+      supabase.from("vendors").select("id, name, category, vendor_type").eq("org_id", orgId).order("name"),
     ]);
     const vendors = (tv as TripVendor[]) || [];
     setTripVendors(vendors);
