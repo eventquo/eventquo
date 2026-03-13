@@ -185,6 +185,7 @@ const CompanySettings = () => {
         social_tiktok: socialTiktok.trim() || null,
         header_image_url: headerImageUrl || null,
         footer_image_url: footerImageUrl || null,
+        mailing_address: mailingAddress.trim() || null,
       } as any)
       .eq("id", orgId);
 
