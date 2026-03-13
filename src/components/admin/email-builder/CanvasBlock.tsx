@@ -70,11 +70,6 @@ const CanvasBlock = ({ block, isSelected, onSelect, onDelete, onUpdate }: Canvas
           />
         );
       }
-        ) : (
-          <div className="flex items-center justify-center h-20 bg-muted/40 rounded border border-dashed border-border text-xs text-muted-foreground">
-            {block.type === 'logo' ? 'Drop your logo here' : 'Click to set image'}
-          </div>
-        );
       case 'button':
         return (
           <div style={{ textAlign: p.textAlign || 'center', padding: '4px 0' }}>
