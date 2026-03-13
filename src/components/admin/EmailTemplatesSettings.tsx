@@ -54,6 +54,7 @@ export const EMAIL_TOKENS = [
   { token: "{{email}}", label: "Email" },
   { token: "{{phone}}", label: "Phone" },
   { token: "{{company_name}}", label: "Company Name" },
+  { token: "{{notes}}", label: "Notes" },
   { token: "{{today_date}}", label: "Today's Date" },
 ];
 

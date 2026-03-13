@@ -1,8 +1,9 @@
 import { useRef, useEffect, useState, useCallback } from 'react';
-import { Bold, Italic, Link, Unlink, Paintbrush } from 'lucide-react';
+import { Bold, Italic, Link, Unlink, Paintbrush, Braces } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
+import { EMAIL_TOKENS } from '@/components/admin/EmailTemplatesSettings';
 
 interface InlineTextEditorProps {
   content: string;
@@ -49,19 +50,34 @@ const InlineTextEditor = ({ content, onChange, style, placeholder }: InlineTextE
   };
 
   const updateToolbarPosition = useCallback(() => {
+    if (!editorRef.current) return;
     const sel = window.getSelection();
-    if (!sel || sel.isCollapsed || !editorRef.current?.contains(sel.anchorNode)) {
+    
+    // Show toolbar when editor is focused (even without selection)
+    if (!sel || !editorRef.current.contains(sel.anchorNode)) {
       setShowToolbar(false);
       return;
     }
-    const range = sel.getRangeAt(0);
-    const rect = range.getBoundingClientRect();
-    const editorRect = editorRef.current.getBoundingClientRect();
 
-    setToolbarPos({
-      top: rect.top - editorRect.top - 44,
-      left: Math.max(0, rect.left - editorRect.left + rect.width / 2 - 100),
-    });
+    if (sel.isCollapsed) {
+      // Cursor only (no selection) — position toolbar above cursor
+      const range = sel.getRangeAt(0);
+      const rect = range.getBoundingClientRect();
+      const editorRect = editorRef.current.getBoundingClientRect();
+      setToolbarPos({
+        top: rect.top - editorRect.top - 44,
+        left: Math.max(0, rect.left - editorRect.left - 120),
+      });
+    } else {
+      // Text selected
+      const range = sel.getRangeAt(0);
+      const rect = range.getBoundingClientRect();
+      const editorRect = editorRef.current.getBoundingClientRect();
+      setToolbarPos({
+        top: rect.top - editorRect.top - 44,
+        left: Math.max(0, rect.left - editorRect.left + rect.width / 2 - 120),
+      });
+    }
     setShowToolbar(true);
     saveSelection();
   }, []);
@@ -77,9 +93,7 @@ const InlineTextEditor = ({ content, onChange, style, placeholder }: InlineTextE
   };
 
   const handleKeyUp = (e: React.KeyboardEvent) => {
-    if (e.shiftKey || ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) {
-      setTimeout(updateToolbarPosition, 10);
-    }
+    setTimeout(updateToolbarPosition, 10);
   };
 
   const execCommand = (command: string, value?: string) => {
@@ -102,7 +116,6 @@ const InlineTextEditor = ({ content, onChange, style, placeholder }: InlineTextE
     if (linkUrl.trim()) {
       restoreSelection();
       document.execCommand('createLink', false, linkUrl.trim());
-      // Style links
       if (editorRef.current) {
         editorRef.current.querySelectorAll('a').forEach((a) => {
           a.style.color = '#2563eb';
@@ -122,8 +135,15 @@ const InlineTextEditor = ({ content, onChange, style, placeholder }: InlineTextE
     execCommand('foreColor', color);
   };
 
+  const insertToken = (token: string) => {
+    restoreSelection();
+    document.execCommand('insertText', false, token);
+    editorRef.current?.focus();
+    handleInput();
+    setTimeout(updateToolbarPosition, 10);
+  };
+
   const handleBlur = (e: React.FocusEvent) => {
-    // Don't hide toolbar if clicking within toolbar
     const related = e.relatedTarget as HTMLElement | null;
     if (related?.closest('[data-inline-toolbar]')) return;
     setTimeout(() => {
@@ -133,7 +153,7 @@ const InlineTextEditor = ({ content, onChange, style, placeholder }: InlineTextE
   };
 
   const handleFocus = () => {
-    // Show cursor, toolbar will appear on selection
+    setTimeout(updateToolbarPosition, 10);
   };
 
   const isActive = (command: string) => {
@@ -226,6 +246,34 @@ const InlineTextEditor = ({ content, onChange, style, placeholder }: InlineTextE
                         style={{ backgroundColor: c }}
                         title={c}
                       />
+                    ))}
+                  </div>
+                </PopoverContent>
+              </Popover>
+              <div className="w-px h-4 bg-border mx-0.5" />
+              <Popover>
+                <PopoverTrigger asChild>
+                  <button
+                    type="button"
+                    onMouseDown={(e) => e.preventDefault()}
+                    className="p-1.5 rounded text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+                    title="Insert Token"
+                  >
+                    <Braces className="w-3.5 h-3.5" />
+                  </button>
+                </PopoverTrigger>
+                <PopoverContent className="w-48 p-1" side="top" align="center" onMouseDown={(e) => e.preventDefault()}>
+                  <div className="space-y-0.5">
+                    {EMAIL_TOKENS.map((t) => (
+                      <button
+                        key={t.token}
+                        type="button"
+                        onMouseDown={(e) => { e.preventDefault(); insertToken(t.token); }}
+                        className="w-full text-left px-2.5 py-1.5 rounded text-xs hover:bg-muted transition-colors flex items-center justify-between"
+                      >
+                        <span className="text-foreground">{t.label}</span>
+                        <span className="text-[10px] text-muted-foreground font-mono">{t.token}</span>
+                      </button>
                     ))}
                   </div>
                 </PopoverContent>
