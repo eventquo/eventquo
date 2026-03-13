@@ -414,7 +414,7 @@ const BulkEmailDialog = ({
               </div>
             ) : (
               <div className="flex gap-3 justify-end">
-                <Button variant="outline" onClick={() => onOpenChange(false)}>
+                <Button variant="outline" onClick={() => handleOpenChange(false)} disabled={sending}>
                   Cancel
                 </Button>
                 <Button
