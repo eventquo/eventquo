@@ -349,6 +349,51 @@ const RichTextEditor = ({ content, onChange, placeholder, tokens, onInsertToken,
         >
           <Minus className="w-3.5 h-3.5" />
         </ToolbarButton>
+
+        {/* Image insert */}
+        <Popover>
+          <PopoverTrigger asChild>
+            <button
+              type="button"
+              title="Insert Image"
+              className={`p-1.5 rounded transition-colors ${
+                uploading
+                  ? "text-primary"
+                  : "text-muted-foreground hover:text-foreground hover:bg-muted"
+              }`}
+            >
+              {uploading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <ImageIcon className="w-3.5 h-3.5" />}
+            </button>
+          </PopoverTrigger>
+          <PopoverContent className="w-48 p-2" align="start">
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="w-full text-left px-2 py-1.5 text-xs rounded hover:bg-muted transition-colors text-foreground"
+            >
+              Upload from device
+            </button>
+            <button
+              type="button"
+              onClick={insertImageUrl}
+              className="w-full text-left px-2 py-1.5 text-xs rounded hover:bg-muted transition-colors text-foreground"
+            >
+              Paste image URL
+            </button>
+          </PopoverContent>
+        </Popover>
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/*"
+          className="hidden"
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            if (file) handleImageUpload(file);
+            e.target.value = "";
+          }}
+        />
+
         <ToolbarButton
           onClick={() => editor.chain().focus().selectAll().deleteSelection().run()}
           title="Select All & Delete"
