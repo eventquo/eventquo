@@ -393,7 +393,21 @@ const CompanySettings = () => {
             </div>
           </div>
 
-          {/* Portal URL */}
+          {/* Mailing Address */}
+          <div>
+            <Label className="text-sm font-medium text-foreground flex items-center gap-1.5">
+              <Home className="w-3.5 h-3.5 text-muted-foreground" /> Mailing Address
+            </Label>
+            <Input
+              value={mailingAddress}
+              onChange={(e) => setMailingAddress(e.target.value)}
+              placeholder="123 Main St, Suite 100, Vancouver, BC V6A 1A1"
+              className="mt-1.5"
+            />
+            <p className="text-[11px] text-muted-foreground mt-1">
+              Required for email marketing compliance (CAN-SPAM / CASL). Appears in email footers.
+            </p>
+          </div>
           {orgSlug && (
             <div className="p-3 rounded-lg bg-muted/40 border border-border">
               <p className="text-xs font-medium text-foreground mb-1">Portal URL</p>
