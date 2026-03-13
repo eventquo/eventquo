@@ -530,22 +530,54 @@ const AdminFlowDetail = () => {
               {flow.trigger_event === "tag_added" && (
                 <>
                   <span className="text-muted-foreground text-xs">—</span>
-                  <Select value={triggerTagId} onValueChange={setTriggerTag}>
-                    <SelectTrigger className={cn("h-8 w-auto text-sm gap-1.5", triggerTagId ? "border-solid" : "border-dashed border-destructive/60")}>
-                      <Tag className="w-3 h-3" />
-                      <SelectValue placeholder="Select tag…" />
+                  <Select value={triggerTagType} onValueChange={setTriggerTagType}>
+                    <SelectTrigger className="h-8 w-auto text-sm border-dashed gap-1.5">
+                      <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      {tags.map(tag => (
-                        <SelectItem key={tag.id} value={tag.id}>
-                          <div className="flex items-center gap-2">
-                            <div className="w-2 h-2 rounded-full" style={{ background: tag.color }} />
-                            {tag.name}
-                          </div>
-                        </SelectItem>
-                      ))}
+                      <SelectItem value="tag">Specific Tag</SelectItem>
+                      <SelectItem value="tag_group">Tag Group</SelectItem>
                     </SelectContent>
                   </Select>
+                  <span className="text-muted-foreground text-xs">→</span>
+                  {triggerTagType === "tag_group" ? (
+                    <Select value={triggerTagId} onValueChange={setTriggerTag}>
+                      <SelectTrigger className={cn("h-8 w-auto text-sm gap-1.5", triggerTagId ? "border-solid" : "border-dashed border-destructive/60")}>
+                        <Layers className="w-3 h-3" />
+                        <SelectValue placeholder="Select group…" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {tagGroups.map(group => (
+                          <SelectItem key={group.id} value={group.id}>
+                            <div className="flex items-center gap-2">
+                              <div className="w-2 h-2 rounded-full" style={{ background: group.color }} />
+                              {group.name}
+                              <span className="text-[10px] text-muted-foreground ml-1">
+                                ({tags.filter(t => t.group_id === group.id).length} tags)
+                              </span>
+                            </div>
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  ) : (
+                    <Select value={triggerTagId} onValueChange={setTriggerTag}>
+                      <SelectTrigger className={cn("h-8 w-auto text-sm gap-1.5", triggerTagId ? "border-solid" : "border-dashed border-destructive/60")}>
+                        <Tag className="w-3 h-3" />
+                        <SelectValue placeholder="Select tag…" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {tags.map(tag => (
+                          <SelectItem key={tag.id} value={tag.id}>
+                            <div className="flex items-center gap-2">
+                              <div className="w-2 h-2 rounded-full" style={{ background: tag.color || "#6b7280" }} />
+                              {tag.name}
+                            </div>
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
                 </>
               )}
             </div>
