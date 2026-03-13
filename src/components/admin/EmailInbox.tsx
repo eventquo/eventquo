@@ -70,10 +70,10 @@ const InlineEmailTagPicker = ({
       <PopoverTrigger asChild>
         <button
           onClick={(e) => e.stopPropagation()}
-          className="text-muted-foreground hover:text-accent transition-colors p-0.5"
+          className="text-muted-foreground hover:text-accent transition-colors p-1.5 sm:p-0.5 -m-1 sm:m-0 rounded-md active:bg-muted"
           title="Manage tags"
         >
-          <Tag className="w-3 h-3" />
+          <Tag className="w-4 h-4 sm:w-3 sm:h-3" />
         </button>
       </PopoverTrigger>
       <PopoverContent className="w-52 p-2" align="start" onClick={(e) => e.stopPropagation()}>
@@ -127,10 +127,10 @@ const InboxFilterBar = ({
   const [tagOpen, setTagOpen] = useState(false);
 
   return (
-    <div className="flex items-center gap-1.5 flex-wrap">
+    <div className="flex items-center gap-1.5 sm:gap-1.5 flex-wrap">
       <button
         onClick={() => setActiveFilter("all")}
-        className={`px-2 py-1 rounded-md text-[11px] font-medium transition-colors ${
+        className={`px-3 py-1.5 sm:px-2 sm:py-1 rounded-lg sm:rounded-md text-xs sm:text-[11px] font-medium transition-colors ${
           activeFilter === "all"
             ? "bg-primary text-primary-foreground"
             : "bg-muted text-muted-foreground hover:text-foreground"
@@ -140,7 +140,7 @@ const InboxFilterBar = ({
       </button>
       <button
         onClick={() => setActiveFilter("unread")}
-        className={`px-2 py-1 rounded-md text-[11px] font-medium transition-colors ${
+        className={`px-3 py-1.5 sm:px-2 sm:py-1 rounded-lg sm:rounded-md text-xs sm:text-[11px] font-medium transition-colors ${
           activeFilter === "unread"
             ? "bg-primary text-primary-foreground"
             : "bg-muted text-muted-foreground hover:text-foreground"
@@ -151,20 +151,20 @@ const InboxFilterBar = ({
       <Popover open={tagOpen} onOpenChange={setTagOpen}>
         <PopoverTrigger asChild>
           <button
-            className={`px-2 py-1 rounded-md text-[11px] font-medium flex items-center gap-1 transition-colors ${
+            className={`px-3 py-1.5 sm:px-2 sm:py-1 rounded-lg sm:rounded-md text-xs sm:text-[11px] font-medium flex items-center gap-1.5 sm:gap-1 transition-colors ${
               activeFilter === "tag"
                 ? "bg-primary text-primary-foreground"
                 : "bg-muted text-muted-foreground hover:text-foreground"
             }`}
           >
-            <Tag className="w-3 h-3" />
+            <Tag className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
             {activeFilter === "tag" && filterTagId
               ? allTags.find(t => t.id === filterTagId)?.name || "Tag"
               : "By Tag"}
-            <ChevronDown className="w-3 h-3" />
+            <ChevronDown className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
           </button>
         </PopoverTrigger>
-        <PopoverContent className="w-48 p-2" align="start">
+        <PopoverContent className="w-52 p-2" align="start">
           <div className="max-h-48 overflow-y-auto space-y-0.5">
             {allTags.length === 0 ? (
               <p className="text-xs text-muted-foreground text-center py-2">No tags</p>
@@ -177,13 +177,13 @@ const InboxFilterBar = ({
                     setFilterTagId(tag.id);
                     setTagOpen(false);
                   }}
-                  className={`w-full flex items-center gap-2 px-2 py-1.5 rounded-md text-xs transition-colors text-left ${
+                  className={`w-full flex items-center gap-2 px-2.5 py-2 sm:py-1.5 rounded-md text-xs transition-colors text-left ${
                     filterTagId === tag.id && activeFilter === "tag"
                       ? "bg-accent/10 text-accent"
                       : "hover:bg-muted text-foreground"
                   }`}
                 >
-                  <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: tag.color || "#6b7280" }} />
+                  <span className="w-3 h-3 sm:w-2.5 sm:h-2.5 rounded-full shrink-0" style={{ backgroundColor: tag.color || "#6b7280" }} />
                   <span className="truncate flex-1">{tag.name}</span>
                 </button>
               ))
@@ -194,9 +194,9 @@ const InboxFilterBar = ({
       {activeFilter !== "all" && (
         <button
           onClick={() => { setActiveFilter("all"); setFilterTagId(null); }}
-          className="text-muted-foreground hover:text-destructive transition-colors"
+          className="text-muted-foreground hover:text-destructive transition-colors p-1"
         >
-          <X className="w-3.5 h-3.5" />
+          <X className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
         </button>
       )}
     </div>
@@ -437,17 +437,17 @@ const EmailInbox = () => {
         {/* Email List */}
         {showList && (
           <div className={`${isMobile ? "w-full" : "w-96"} border-r flex flex-col`}>
-            <div className="px-4 py-3 border-b space-y-2">
+            <div className="px-3 sm:px-4 py-3 border-b space-y-2.5 sm:space-y-2">
               {/* Row 1: Compose + Direction toggle */}
               <div className="flex items-center gap-2">
                 {hasConnectedInbox && (
                   <Button
                     variant="default"
                     size="sm"
-                    className="h-8 text-xs gap-1.5 rounded-lg"
+                    className="h-9 sm:h-8 text-xs gap-1.5 rounded-lg"
                     onClick={() => { setShowComposer(!showComposer); setSelectedEmail(null); }}
                   >
-                    <Plus className="w-3.5 h-3.5" />
+                    <Plus className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
                     Compose
                   </Button>
                 )}
@@ -455,13 +455,13 @@ const EmailInbox = () => {
                 <div className="flex rounded-lg border border-border overflow-hidden">
                   <button
                     onClick={() => { setDirectionFilter("inbound"); setSelectedEmail(null); }}
-                    className={`px-3 py-1.5 text-xs font-medium flex items-center gap-1.5 transition-colors ${
+                    className={`px-3 py-2 sm:py-1.5 text-xs font-medium flex items-center gap-1.5 transition-colors ${
                       directionFilter === "inbound"
                         ? "bg-primary text-primary-foreground"
                         : "bg-card text-muted-foreground hover:bg-muted"
                     }`}
                   >
-                    <Mail className="w-3 h-3" /> Received
+                    <Mail className="w-3.5 h-3.5 sm:w-3 sm:h-3" /> Received
                     {directionFilter === "inbound" && unreadCount > 0 && (
                       <Badge variant="destructive" className="text-[10px] px-1 py-0 min-w-[16px] h-[16px] flex items-center justify-center ml-0.5">
                         {unreadCount}
@@ -470,25 +470,25 @@ const EmailInbox = () => {
                   </button>
                   <button
                     onClick={() => { setDirectionFilter("outbound"); setSelectedEmail(null); }}
-                    className={`px-3 py-1.5 text-xs font-medium flex items-center gap-1.5 transition-colors ${
+                    className={`px-3 py-2 sm:py-1.5 text-xs font-medium flex items-center gap-1.5 transition-colors ${
                       directionFilter === "outbound"
                         ? "bg-primary text-primary-foreground"
                         : "bg-card text-muted-foreground hover:bg-muted"
                     }`}
                   >
-                    <Send className="w-3 h-3" /> Sent
+                    <Send className="w-3.5 h-3.5 sm:w-3 sm:h-3" /> Sent
                   </button>
                 </div>
               </div>
 
               {/* Row 2: Search */}
               <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 sm:w-3.5 sm:h-3.5 text-muted-foreground" />
                 <Input
                   placeholder="Search emails…"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  className="pl-9 h-8 text-sm"
+                  className="pl-9 h-9 sm:h-8 text-base sm:text-sm rounded-lg"
                 />
               </div>
 
@@ -504,27 +504,27 @@ const EmailInbox = () => {
               {/* Select all + bulk actions */}
               {filtered.length > 0 && (
                 <div className="flex items-center justify-between pt-1">
-                  <label className="flex items-center gap-2 cursor-pointer">
+                  <label className="flex items-center gap-2.5 sm:gap-2 cursor-pointer py-1">
                     <Checkbox
                       checked={allFilteredSelected}
                       onCheckedChange={toggleSelectAll}
-                      className="h-3.5 w-3.5"
+                      className="h-5 w-5 sm:h-4 sm:w-4 rounded"
                     />
-                    <span className="text-[11px] text-muted-foreground">
+                    <span className="text-xs sm:text-[11px] text-muted-foreground">
                       {selectedIds.size > 0 ? `${selectedIds.size} selected` : "Select all"}
                     </span>
                   </label>
                   {selectedIds.size > 0 && (
-                    <div className="flex items-center gap-1">
+                    <div className="flex items-center gap-0.5 sm:gap-1">
                       {directionFilter === "inbound" && (
                         <Button
                           variant="ghost"
                           size="sm"
-                          className="h-6 text-[11px] gap-1 px-2 text-muted-foreground hover:text-foreground"
+                          className="h-8 sm:h-6 text-xs sm:text-[11px] gap-1 px-2 text-muted-foreground hover:text-foreground"
                           onClick={handleMarkSelectedAsRead}
                         >
-                          <CheckCheck className="w-3 h-3" />
-                          Read
+                          <CheckCheck className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
+                          <span className="hidden sm:inline">Read</span>
                         </Button>
                       )}
                       {/* Bulk tag */}
@@ -533,12 +533,12 @@ const EmailInbox = () => {
                       <Button
                         variant="ghost"
                         size="sm"
-                        className="h-6 text-[11px] gap-1 px-2 text-destructive hover:text-destructive hover:bg-destructive/10"
+                        className="h-8 sm:h-6 text-xs sm:text-[11px] gap-1 px-2 text-destructive hover:text-destructive hover:bg-destructive/10"
                         onClick={handleDeleteSelected}
                         disabled={deleting}
                       >
-                        {deleting ? <Loader2 className="w-3 h-3 animate-spin" /> : <Trash2 className="w-3 h-3" />}
-                        Delete
+                        {deleting ? <Loader2 className="w-3.5 h-3.5 sm:w-3 sm:h-3 animate-spin" /> : <Trash2 className="w-3.5 h-3.5 sm:w-3 sm:h-3" />}
+                        <span className="hidden sm:inline">Delete</span>
                       </Button>
                     </div>
                   )}
@@ -564,22 +564,22 @@ const EmailInbox = () => {
                   return (
                     <div
                       key={email.id}
-                      className={`flex items-start gap-0 border-b hover:bg-muted/50 transition-colors ${
+                      className={`flex items-start gap-0 border-b hover:bg-muted/50 transition-colors group ${
                         selectedEmail?.id === email.id ? "bg-muted" : ""
                       } ${isUnread ? "bg-primary/5" : ""}`}
                     >
-                      {/* Checkbox */}
-                      <div className="flex items-center justify-center pl-3 pt-4 shrink-0">
+                      {/* Checkbox — larger touch target on mobile */}
+                      <div className="flex items-center justify-center pl-3 sm:pl-3 pt-4 sm:pt-4 shrink-0">
                         <Checkbox
                           checked={isChecked}
                           onCheckedChange={() => toggleSelect(email.id)}
-                          className="h-3.5 w-3.5"
+                          className="h-5 w-5 sm:h-4 sm:w-4 rounded"
                           onClick={(e) => e.stopPropagation()}
                         />
                       </div>
                       <button
                         onClick={() => handleSelectEmail(email)}
-                        className="w-full text-left px-3 py-3 min-w-0"
+                        className="w-full text-left px-3 py-3.5 sm:py-3 min-w-0"
                       >
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0 flex-1">
@@ -679,10 +679,10 @@ const EmailInbox = () => {
           <div className="flex-1 flex flex-col">
             {selectedEmail ? (
               <>
-                <div className="px-4 py-3 border-b flex items-center gap-3">
+                <div className="px-3 sm:px-4 py-3.5 sm:py-3 border-b flex items-center gap-3">
                   {isMobile && (
-                    <button onClick={() => setSelectedEmail(null)} className="text-muted-foreground hover:text-foreground">
-                      <ArrowLeft className="w-5 h-5" />
+                    <button onClick={() => setSelectedEmail(null)} className="text-muted-foreground hover:text-foreground p-1 -ml-1 rounded-lg active:bg-muted">
+                      <ArrowLeft className="w-6 h-6" />
                     </button>
                   )}
                   <div className="min-w-0 flex-1">
