@@ -244,7 +244,7 @@ const EmailBuilder = ({ initialData, templateName, templateSubject, onSave, onCl
       ) : (
         <DndContext
           sensors={sensors}
-          collisionDetection={closestCenter}
+          collisionDetection={pointerWithin}
           onDragStart={handleDragStart}
           onDragEnd={handleDragEnd}
         >
