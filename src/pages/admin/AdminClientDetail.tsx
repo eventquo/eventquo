@@ -524,6 +524,38 @@ const AdminClientDetail = () => {
         {/* Main Content */}
         <div className="flex-1 min-w-0 space-y-6">
 
+          {/* Email delivery warning banners */}
+          {(client as any).email_status === "bounced" && (
+            <div className="flex items-center gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm">
+              <AlertTriangle className="w-5 h-5 text-destructive shrink-0" />
+              <div>
+                <p className="font-medium text-destructive">Email Bounced</p>
+                <p className="text-muted-foreground">Emails to this contact are bouncing. The address may be invalid or the mailbox is full.</p>
+              </div>
+            </div>
+          )}
+          {(client as any).email_status === "send_failed" && (
+            <div className="flex items-center gap-3 rounded-xl border border-orange-400/30 bg-orange-50 dark:bg-orange-950/20 p-4 text-sm">
+              <AlertTriangle className="w-5 h-5 text-orange-500 shrink-0" />
+              <div>
+                <p className="font-medium text-orange-700 dark:text-orange-400">Email Send Failed</p>
+                <p className="text-muted-foreground">The last email to this contact failed to send. Please check the email address and try again.</p>
+              </div>
+              <Button
+                variant="outline"
+                size="sm"
+                className="ml-auto shrink-0"
+                onClick={async () => {
+                  await supabase.from("clients").update({ email_status: "valid" } as any).eq("id", clientId!);
+                  fetchData();
+                  toast.success("Status cleared");
+                }}
+              >
+                Dismiss
+              </Button>
+            </div>
+          )}
+
           {/* Contact Identity Card */}
           {isVisible("contact_info") && (
           <div className="rounded-xl border bg-card p-6 space-y-5">
