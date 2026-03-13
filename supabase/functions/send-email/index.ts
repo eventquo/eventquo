@@ -194,8 +194,8 @@ Deno.serve(async (req) => {
     }
 
     // Add List-Unsubscribe header for email clients
-    const baseUrl = Deno.env.get("SUPABASE_URL") || "";
-    const unsubUrl = `${baseUrl}/functions/v1/email-webhook?action=unsubscribe&token=${unsubToken}`;
+    const appUrl = Deno.env.get("APP_URL") || "https://eventquo.lovable.app";
+    const unsubUrl = `${appUrl}/unsubscribe?token=${unsubToken}`;
 
     // Build Nylas v3 message payload
     const messagePayload: Record<string, unknown> = {

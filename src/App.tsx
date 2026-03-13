@@ -123,6 +123,7 @@ const App = () => (
               <Route path="/signup-confirm" element={<SignupConfirm />} />
               <Route path="/email-callback" element={<EmailCallback />} />
               <Route path="/webinar" element={<WebinarRegistration />} />
+              <Route path="/unsubscribe" element={<Unsubscribe />} />
 
               {/* Dashboard redirect */}
               <Route path="/dashboard" element={<Dashboard />} />
