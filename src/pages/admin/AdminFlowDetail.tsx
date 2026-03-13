@@ -1361,19 +1361,101 @@ const AdminFlowDetail = () => {
         {/* Right Sidebar — Stats (sticky) */}
         <div className="w-64 shrink-0 hidden lg:block sticky top-0 self-start">
           <div className="space-y-3">
-            {/* Flow Live/Draft toggle */}
-            <div className="rounded-xl border bg-card p-4 flex items-center justify-between">
-              <div>
-                <p className="text-sm font-medium">Flow Status</p>
-                <p className={cn("text-xs font-medium mt-0.5", flow.status === "live" ? "text-emerald-600" : "text-muted-foreground")}>
-                  {flow.status === "live" ? "Live" : "Draft"}
-                </p>
+            {/* Flow Live/Draft toggle + Stop Button */}
+            <div className="rounded-xl border bg-card p-4 space-y-3">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm font-medium">Flow Status</p>
+                  <p className={cn("text-xs font-medium mt-0.5", flow.status === "live" ? "text-emerald-600" : "text-muted-foreground")}>
+                    {flow.status === "live" ? "Live" : "Draft (Paused)"}
+                  </p>
+                </div>
+                <Switch
+                  checked={flow.status === "live"}
+                  onCheckedChange={handleStatusToggle}
+                />
               </div>
-              <Switch
-                checked={flow.status === "live"}
-                onCheckedChange={handleStatusToggle}
-              />
+              {flow.status === "live" && (
+                <Button
+                  variant="destructive"
+                  size="sm"
+                  className="w-full gap-1.5"
+                  onClick={handleStopFlow}
+                  disabled={stoppingFlow}
+                >
+                  {stoppingFlow ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Square className="w-3.5 h-3.5" />}
+                  Stop Flow
+                </Button>
+              )}
+              {flow.status !== "live" && (
+                <p className="text-xs text-muted-foreground">
+                  Scheduled steps are paused. Toggle to Live to resume.
+                </p>
+              )}
             </div>
+
+            {/* Email Engagement Analytics */}
+            {flowEmailStats.sent > 0 && (
+              <>
+                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground px-1">Email Analytics</p>
+                <div className="rounded-xl border bg-card p-4 space-y-3">
+                  <div className="grid grid-cols-2 gap-2">
+                    <div className="rounded-lg bg-muted/50 p-2.5 text-center">
+                      <div className="flex items-center justify-center gap-1 mb-0.5">
+                        <Send className="w-3 h-3 text-primary" />
+                      </div>
+                      <p className="text-lg font-bold">{flowEmailStats.sent}</p>
+                      <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Sent</p>
+                    </div>
+                    <div className="rounded-lg bg-muted/50 p-2.5 text-center">
+                      <div className="flex items-center justify-center gap-1 mb-0.5">
+                        <Eye className="w-3 h-3 text-blue-500" />
+                      </div>
+                      <p className="text-lg font-bold">{flowEmailStats.opens}</p>
+                      <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Opens</p>
+                    </div>
+                    <div className="rounded-lg bg-muted/50 p-2.5 text-center">
+                      <div className="flex items-center justify-center gap-1 mb-0.5">
+                        <MousePointerClick className="w-3 h-3 text-emerald-500" />
+                      </div>
+                      <p className="text-lg font-bold">{flowEmailStats.clicks}</p>
+                      <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Clicks</p>
+                    </div>
+                    <div className="rounded-lg bg-muted/50 p-2.5 text-center">
+                      <div className="flex items-center justify-center gap-1 mb-0.5">
+                        <AlertTriangle className="w-3 h-3 text-destructive" />
+                      </div>
+                      <p className="text-lg font-bold">{flowEmailStats.bounces}</p>
+                      <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Bounces</p>
+                    </div>
+                  </div>
+                  {flowEmailStats.unsubscribes > 0 && (
+                    <div className="flex items-center justify-between rounded-lg bg-destructive/5 border border-destructive/20 px-3 py-2">
+                      <div className="flex items-center gap-1.5">
+                        <UserX className="w-3.5 h-3.5 text-destructive" />
+                        <span className="text-xs font-medium text-destructive">Unsubscribes</span>
+                      </div>
+                      <span className="text-sm font-bold text-destructive">{flowEmailStats.unsubscribes}</span>
+                    </div>
+                  )}
+                  {/* Open & Click rates */}
+                  <div className="space-y-1.5 pt-1 border-t border-border">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="text-muted-foreground">Open rate</span>
+                      <span className="font-medium">{flowEmailStats.sent > 0 ? Math.round((flowEmailStats.opens / flowEmailStats.sent) * 100) : 0}%</span>
+                    </div>
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="text-muted-foreground">Click rate</span>
+                      <span className="font-medium">{flowEmailStats.sent > 0 ? Math.round((flowEmailStats.clicks / flowEmailStats.sent) * 100) : 0}%</span>
+                    </div>
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="text-muted-foreground">Bounce rate</span>
+                      <span className="font-medium">{flowEmailStats.sent > 0 ? Math.round((flowEmailStats.bounces / flowEmailStats.sent) * 100) : 0}%</span>
+                    </div>
+                  </div>
+                </div>
+              </>
+            )}
 
             <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground px-1">Flow Stats</p>
 
