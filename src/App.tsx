@@ -74,6 +74,7 @@ import StaffLayout from "./components/staff/StaffLayout";
 import StaffDashboard from "./pages/staff/StaffDashboard";
 import StaffEventDetail from "./pages/staff/StaffEventDetail";
 import BookingWizard from "./pages/BookingWizard";
+import WebinarRegistration from "./pages/WebinarRegistration";
 import SignupConfirm from "./pages/SignupConfirm";
 import EmailCallback from "./pages/EmailCallback";
 import { usePageTracker } from "./hooks/usePageTracker";
@@ -83,7 +84,7 @@ const queryClient = new QueryClient();
 
 const PageTracker = () => { usePageTracker(); return null; };
 
-const PUBLIC_PATHS = ["/", "/about", "/contact", "/auth", "/beta", "/known-issues", "/pricing"];
+const PUBLIC_PATHS = ["/", "/about", "/contact", "/auth", "/beta", "/known-issues", "/pricing", "/webinar"];
 
 const PublicChatWidget = () => {
   const location = useLocation();
@@ -120,6 +121,7 @@ const App = () => (
               <Route path="/book/:token" element={<BookingWizard />} />
               <Route path="/signup-confirm" element={<SignupConfirm />} />
               <Route path="/email-callback" element={<EmailCallback />} />
+              <Route path="/webinar" element={<WebinarRegistration />} />
 
               {/* Dashboard redirect */}
               <Route path="/dashboard" element={<Dashboard />} />
