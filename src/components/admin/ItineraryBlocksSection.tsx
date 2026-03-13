@@ -279,7 +279,11 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
   };
 
   // Event CRUD
-  const resetEventForm = () => setEventForm({ title: "", start_time: "", vendor_id: "", description: "" });
+  const resetEventForm = () => {
+    setEventForm({ title: "", start_time: "", vendor_id: "", description: "" });
+    setCreatingServiceVendor(false);
+    setNewServiceVendor({ name: "", category: "" });
+  };
 
   const openAddEvent = (blockId: string) => {
     resetEventForm();
