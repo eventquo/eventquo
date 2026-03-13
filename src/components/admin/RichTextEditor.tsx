@@ -83,6 +83,11 @@ const RichTextEditor = ({ content, onChange, placeholder, tokens, onInsertToken,
         openOnClick: false,
         HTMLAttributes: { class: "text-primary underline cursor-pointer" },
       }),
+      Image.configure({
+        inline: false,
+        allowBase64: false,
+        HTMLAttributes: { class: "max-w-full h-auto rounded-md my-2" },
+      }),
     ],
     content,
     onUpdate: ({ editor }) => {
