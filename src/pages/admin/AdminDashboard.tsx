@@ -223,6 +223,9 @@ const AdminDashboard = () => {
       case "recent_contacts":
         return (
           <div className="rounded-xl border bg-card p-5 h-full">
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="text-xs font-semibold tracking-widest uppercase text-muted-foreground flex items-center gap-2">
+                <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-primary/10"><Clock className="w-4 h-4 text-primary" /></span> Recent Contacts
               </h3>
               <Link to="/admin/clients" className="text-xs text-primary hover:underline">View All →</Link>
             </div>
