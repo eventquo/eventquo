@@ -305,7 +305,7 @@ Deno.serve(async (req) => {
 
         const { data: emails } = await supabaseAdmin
           .from("emails")
-          .select("id, client_id")
+          .select("id, client_id, recipient")
           .eq("external_message_id", bouncedMessageId)
           .limit(1);
 
@@ -321,13 +321,36 @@ Deno.serve(async (req) => {
 
           console.log(`Marked email ${emails[0].id} as bounced`);
 
-          // Flag the linked contact
+          // Flag the linked contact — by client_id if set, otherwise look up by recipient email
           if (emails[0].client_id) {
             await supabaseAdmin.from("clients").update({
               email_status: "bounced",
               email_bounced_at: bouncedAt,
             }).eq("id", emails[0].client_id);
             console.log(`Flagged client ${emails[0].client_id} as bounced`);
+          } else {
+            // Fallback: look up contact by recipient email address
+            const recipientEmail = (emails[0] as any).recipient;
+            if (recipientEmail) {
+              // Handle comma-separated BCC recipients
+              const recipientList = recipientEmail.split(",").map((e: string) => e.trim()).filter(Boolean);
+              for (const rEmail of recipientList) {
+                const { data: matchedClients } = await supabaseAdmin
+                  .from("clients")
+                  .select("id")
+                  .eq("email", rEmail)
+                  .neq("email_status", "bounced");
+                if (matchedClients && matchedClients.length > 0) {
+                  for (const mc of matchedClients) {
+                    await supabaseAdmin.from("clients").update({
+                      email_status: "bounced",
+                      email_bounced_at: bouncedAt,
+                    }).eq("id", mc.id);
+                    console.log(`Flagged client ${mc.id} as bounced via recipient lookup (${rEmail})`);
+                  }
+                }
+              }
+            }
           }
         }
         break;
