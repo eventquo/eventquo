@@ -156,7 +156,31 @@ const EmailTemplatesSettings = () => {
 
   useEffect(() => { if (orgId) fetchTemplates(); }, [orgId]);
 
+  // Check CASL compliance (mailing address set)
+  useEffect(() => {
+    if (!orgId) return;
+    (async () => {
+      const { data: roleData } = await supabase
+        .from("user_roles")
+        .select("org_id")
+        .eq("role", "admin")
+        .limit(1)
+        .maybeSingle();
+      if (!roleData?.org_id) return;
+      const { data: org } = await supabase
+        .from("organizations")
+        .select("mailing_address")
+        .eq("id", roleData.org_id)
+        .maybeSingle();
+      setHasCaslCompliance(!!(org as any)?.mailing_address?.trim());
+    })();
+  }, [orgId]);
+
   const openCreate = () => {
+    if (!hasCaslCompliance) {
+      toast.error("Please add your mailing address in Settings → Company before creating email templates (required for CASL/CAN-SPAM compliance).");
+      return;
+    }
     setEditingId(null);
     setEditingTemplate(null);
     setShowTypeDialog(true);
