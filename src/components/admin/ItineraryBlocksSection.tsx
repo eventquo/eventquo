@@ -127,7 +127,7 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
     setLoading(true);
     const [{ data: b }, { data: v }] = await Promise.all([
       supabase.from("itinerary_blocks" as any).select("*").eq("trip_id", tripId).order("start_time"),
-      supabase.from("vendors").select("id, name, category, vendor_type").order("name"),
+      supabase.from("vendors").select("id, name, category, vendor_type").eq("org_id", orgId).order("name"),
     ]);
     const blockData = (b as unknown as ItineraryBlock[]) || [];
     setBlocks(blockData);
