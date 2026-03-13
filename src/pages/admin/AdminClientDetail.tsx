@@ -628,7 +628,7 @@ const AdminClientDetail = () => {
 
             {/* Action Buttons Row */}
             <div className="flex items-center gap-2 pt-3 border-t border-border">
-              {client.email && (
+              {client.email && (client as any).email_status !== "unsubscribed" && (
                 <Button
                   variant="outline"
                   size="sm"
@@ -637,6 +637,25 @@ const AdminClientDetail = () => {
                 >
                   <Mail className="w-3.5 h-3.5" /> Email
                 </Button>
+              )}
+              {client.email && (client as any).email_status === "unsubscribed" && (
+                <TooltipProvider>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        disabled
+                        className="gap-1.5 opacity-50"
+                      >
+                        <XCircle className="w-3.5 h-3.5" /> Email
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      <p>This contact has unsubscribed from emails</p>
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
               )}
               {client.phone && (
                 <>
