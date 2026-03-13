@@ -77,6 +77,7 @@ import BookingWizard from "./pages/BookingWizard";
 import WebinarRegistration from "./pages/WebinarRegistration";
 import SignupConfirm from "./pages/SignupConfirm";
 import EmailCallback from "./pages/EmailCallback";
+import Unsubscribe from "./pages/Unsubscribe";
 import { usePageTracker } from "./hooks/usePageTracker";
 import ChatBubble from "./components/chat/ChatBubble";
 
@@ -122,6 +123,7 @@ const App = () => (
               <Route path="/signup-confirm" element={<SignupConfirm />} />
               <Route path="/email-callback" element={<EmailCallback />} />
               <Route path="/webinar" element={<WebinarRegistration />} />
+              <Route path="/unsubscribe" element={<Unsubscribe />} />
 
               {/* Dashboard redirect */}
               <Route path="/dashboard" element={<Dashboard />} />

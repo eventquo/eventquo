@@ -25,9 +25,9 @@ function buildComplianceFooter(org: Record<string, unknown> | null, recipientEma
   const mailingAddress = (org.mailing_address as string) || "";
   const contactEmail = (org.contact_email as string) || "";
 
-  // Build unsubscribe URL
-  const baseUrl = Deno.env.get("SUPABASE_URL") || "";
-  const unsubUrl = `${baseUrl}/functions/v1/email-webhook?action=unsubscribe&token=${unsubToken}`;
+  // Build unsubscribe URL — points to the frontend landing page
+  const appUrl = Deno.env.get("APP_URL") || "https://eventquo.lovable.app";
+  const unsubUrl = `${appUrl}/unsubscribe?token=${unsubToken}`;
 
   const parts: string[] = [];
   if (companyName) parts.push(companyName);
@@ -132,10 +132,18 @@ Deno.serve(async (req) => {
     if (client_id) {
       const { data: cd } = await supabaseAdmin
         .from("clients")
-        .select("first_name, last_name, email, phone, company_name, notes")
+        .select("first_name, last_name, email, phone, company_name, notes, email_status")
         .eq("id", client_id)
         .single();
       clientData = cd;
+
+      // Block sending to unsubscribed contacts
+      if (cd?.email_status === "unsubscribed") {
+        return new Response(JSON.stringify({ error: "Recipient has unsubscribed from emails" }), {
+          status: 422,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
     }
 
     // Get org info for compliance footer
@@ -194,8 +202,8 @@ Deno.serve(async (req) => {
     }
 
     // Add List-Unsubscribe header for email clients
-    const baseUrl = Deno.env.get("SUPABASE_URL") || "";
-    const unsubUrl = `${baseUrl}/functions/v1/email-webhook?action=unsubscribe&token=${unsubToken}`;
+    const appUrl = Deno.env.get("APP_URL") || "https://eventquo.lovable.app";
+    const unsubUrl = `${appUrl}/unsubscribe?token=${unsubToken}`;
 
     // Build Nylas v3 message payload
     const messagePayload: Record<string, unknown> = {
