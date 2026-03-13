@@ -159,39 +159,70 @@ Deno.serve(async (req) => {
           is_read: direction === "outbound",
         });
 
-        // ── Auto-detect bounce-back emails from postmaster / mailer-daemon ──
-        if (direction === "inbound") {
+        // ── Auto-detect bounce-back emails (runs for BOTH inbound and outbound) ──
+        // Gmail threads bounce notifications under original sender, so Nylas may
+        // report them as "outbound" — we must check regardless of direction.
+        {
           const senderLower = (senderEmail || "").toLowerCase();
           const subjectLower = (message.subject || "").toLowerCase();
           const bodyText = (message.body || message.snippet || "").toLowerCase();
+
+          const isFromMailerDaemon =
+            senderLower.includes("mailer-daemon") ||
+            senderLower.includes("postmaster") ||
+            senderLower.includes("mail-daemon") ||
+            senderLower.includes("mailerdaemon") ||
+            senderLower.includes("mail delivery");
+
+          const hasDeliveryKeywordsInSubject =
+            subjectLower.includes("address not found") ||
+            subjectLower.includes("wasn't delivered") ||
+            subjectLower.includes("was not delivered") ||
+            subjectLower.includes("undeliverable") ||
+            subjectLower.includes("delivery status") ||
+            subjectLower.includes("delivery incomplete") ||
+            subjectLower.includes("delivery failure") ||
+            subjectLower.includes("delivery notification") ||
+            subjectLower.includes("returned mail") ||
+            subjectLower.includes("message not delivered") ||
+            subjectLower.includes("couldn't be delivered") ||
+            subjectLower.includes("could not be delivered") ||
+            subjectLower.includes("recipient inbox full");
+
+          const hasDeliveryKeywordsInBody =
+            bodyText.includes("address not found") ||
+            bodyText.includes("wasn't delivered") ||
+            bodyText.includes("was not delivered") ||
+            bodyText.includes("could not be delivered") ||
+            bodyText.includes("couldn't be delivered") ||
+            bodyText.includes("user unknown") ||
+            bodyText.includes("mailbox not found") ||
+            bodyText.includes("does not exist") ||
+            bodyText.includes("no such user") ||
+            bodyText.includes("550 ") ||
+            bodyText.includes("recipient inbox full") ||
+            bodyText.includes("message not delivered");
+
+          // Detect bounce if:
+          // 1. Sender is mailer-daemon/postmaster AND has any delivery keyword, OR
+          // 2. Subject alone contains clear bounce signals (handles Gmail-threaded bounces)
           const isBounceBack =
-            (senderLower.includes("mailer-daemon") ||
-             senderLower.includes("postmaster") ||
-             senderLower.includes("mail-daemon") ||
-             senderLower.includes("mailerdaemon")) &&
-            (subjectLower.includes("delivery") ||
-             subjectLower.includes("undeliverable") ||
-             subjectLower.includes("returned") ||
-             subjectLower.includes("failure") ||
-             bodyText.includes("address not found") ||
-             bodyText.includes("wasn't delivered") ||
-             bodyText.includes("could not be delivered") ||
-             bodyText.includes("couldn't be delivered") ||
-             bodyText.includes("user unknown") ||
-             bodyText.includes("mailbox not found") ||
-             bodyText.includes("does not exist") ||
-             bodyText.includes("no such user") ||
-             bodyText.includes("550 "));
+            (isFromMailerDaemon && (hasDeliveryKeywordsInSubject || hasDeliveryKeywordsInBody)) ||
+            hasDeliveryKeywordsInSubject;
 
           if (isBounceBack) {
-            // Extract the original failed recipient email from the bounce body
+            // Extract failed recipient from BOTH subject and body
+            const fullSubject = message.subject || "";
             const fullBody = message.body || message.snippet || "";
-            const bouncedEmails = extractBouncedRecipients(fullBody);
+            const bouncedEmails = extractBouncedRecipients(fullSubject + "\n" + fullBody);
             const bouncedAt = message.date || new Date().toISOString();
 
-            console.log("Bounce-back email detected from", senderEmail, "failed recipients:", bouncedEmails);
+            console.log("Bounce-back detected — sender:", senderEmail, "direction:", direction, "subject:", fullSubject.substring(0, 100), "failed recipients:", bouncedEmails);
 
             for (const failedEmail of bouncedEmails) {
+              // Skip if the failed email is the account's own address
+              if (failedEmail === emailAccount.email_address?.toLowerCase()) continue;
+
               // Flag any matching contacts as bounced
               const { data: bouncedClients } = await supabaseAdmin
                 .from("clients")
