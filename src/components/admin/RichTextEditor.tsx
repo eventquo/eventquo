@@ -6,13 +6,16 @@ import { TextStyle } from "@tiptap/extension-text-style";
 import Color from "@tiptap/extension-color";
 import Placeholder from "@tiptap/extension-placeholder";
 import Link from "@tiptap/extension-link";
+import Image from "@tiptap/extension-image";
 import {
   Bold, Italic, Underline as UnderlineIcon, Strikethrough,
   AlignLeft, AlignCenter, AlignRight, AlignJustify,
   List, ListOrdered, Heading1, Heading2, Heading3,
   Undo2, Redo2, Minus, Quote, ChevronDown, Link as LinkIcon,
-  Palette, TextSelect,
+  Palette, TextSelect, ImageIcon, Loader2,
 } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { useRef, useState } from "react";
 import {
   Popover, PopoverContent, PopoverTrigger,
 } from "@/components/ui/popover";
