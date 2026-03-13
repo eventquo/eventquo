@@ -315,6 +315,45 @@ const BlockEditor = ({ block, onUpdate, onDelete }: BlockEditorProps) => {
             </div>
           </>
         )}
+
+        {/* SIGNATURE */}
+        {block.type === 'signature' && (
+          <>
+            <SectionLabel>Signature Details</SectionLabel>
+            <div>
+              <Label className="text-xs">Name</Label>
+              <Input value={p.sigName || ''} onChange={(e) => onUpdate({ sigName: e.target.value })} placeholder="Your Name" />
+            </div>
+            <div>
+              <Label className="text-xs">Title / Role</Label>
+              <Input value={p.sigTitle || ''} onChange={(e) => onUpdate({ sigTitle: e.target.value })} placeholder="Your Title" />
+            </div>
+            <div>
+              <Label className="text-xs">Company</Label>
+              <Input value={p.sigCompany || ''} onChange={(e) => onUpdate({ sigCompany: e.target.value })} placeholder="Company Name" />
+            </div>
+            <div>
+              <Label className="text-xs">Phone</Label>
+              <Input value={p.sigPhone || ''} onChange={(e) => onUpdate({ sigPhone: e.target.value })} placeholder="(555) 123-4567" />
+            </div>
+            <div>
+              <Label className="text-xs">Email</Label>
+              <Input value={p.sigEmail || ''} onChange={(e) => onUpdate({ sigEmail: e.target.value })} placeholder="hello@company.com" />
+            </div>
+            <div>
+              <Label className="text-xs">Website</Label>
+              <Input value={p.sigWebsite || ''} onChange={(e) => onUpdate({ sigWebsite: e.target.value })} placeholder="www.company.com" />
+            </div>
+            <SectionLabel>Style</SectionLabel>
+            <div>
+              <Label className="text-xs">Text Color</Label>
+              <div className="flex gap-2 items-center">
+                <input type="color" value={p.color || '#333333'} onChange={(e) => onUpdate({ color: e.target.value })} className="w-8 h-8 rounded border border-input cursor-pointer" />
+                <Input value={p.color || '#333333'} onChange={(e) => onUpdate({ color: e.target.value })} className="flex-1" />
+              </div>
+            </div>
+          </>
+        )}
       </div>
     </div>
   );
