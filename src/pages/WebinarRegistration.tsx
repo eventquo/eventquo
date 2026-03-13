@@ -30,10 +30,44 @@ import screenshotContacts from "@/assets/screenshot-contacts.png";
 import screenshotEvents from "@/assets/screenshot-events.png";
 import screenshotFloorPlan from "@/assets/screenshot-floor-plan.png";
 
-const EVENT_DATE = "Friday, March 14, 2025";
+// Compute next Friday at 11 AM PST from now
+function getNextFriday(): Date {
+  const now = new Date();
+  // Work in UTC-8 (PST)
+  const pstOffset = -8 * 60;
+  const localOffset = now.getTimezoneOffset();
+  const pstNow = new Date(now.getTime() + (localOffset + pstOffset) * 60000);
+
+  const day = pstNow.getDay(); // 0=Sun, 5=Fri
+  let daysUntilFriday = (5 - day + 7) % 7;
+
+  // If it's Friday but past 12:00 PM PST (event ended), roll to next Friday
+  if (daysUntilFriday === 0 && pstNow.getHours() >= 12) {
+    daysUntilFriday = 7;
+  }
+  // If daysUntilFriday is 0 it means it's Friday before noon — keep today
+  if (daysUntilFriday === 0) daysUntilFriday = 0;
+
+  const nextFri = new Date(pstNow);
+  nextFri.setDate(nextFri.getDate() + daysUntilFriday);
+  nextFri.setHours(11, 0, 0, 0);
+  return nextFri;
+}
+
+function formatEventDate(d: Date): string {
+  return d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" });
+}
+
+function getDaysUntilEvent(d: Date): number {
+  const now = new Date();
+  const pstOffset = -8 * 60;
+  const localOffset = now.getTimezoneOffset();
+  const pstNow = new Date(now.getTime() + (localOffset + pstOffset) * 60000);
+  const diff = d.getTime() - pstNow.getTime();
+  return Math.max(0, Math.ceil(diff / (1000 * 60 * 60 * 24)));
+}
+
 const EVENT_TIME = "11:00 AM – 12:00 PM PST";
-const MEET_LINK = "https://meet.google.com/rmh-iocw-mip";
-const DIAL_IN = "+1 613-916-3269 PIN: 831 497 487#";
 const REGISTRATION_URL = "https://eventquo.lovable.app/webinar";
 const MAX_SPOTS = 50;
 
