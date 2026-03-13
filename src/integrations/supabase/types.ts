@@ -1418,6 +1418,8 @@ export type Database = {
           id: string
           is_batch: boolean
           name: string
+          schedule_type: string
+          scheduled_date: string | null
           sort_order: number
           status: Database["public"]["Enums"]["flow_status"]
           subject: string | null
@@ -1434,6 +1436,8 @@ export type Database = {
           id?: string
           is_batch?: boolean
           name: string
+          schedule_type?: string
+          scheduled_date?: string | null
           sort_order?: number
           status?: Database["public"]["Enums"]["flow_status"]
           subject?: string | null
@@ -1450,6 +1454,8 @@ export type Database = {
           id?: string
           is_batch?: boolean
           name?: string
+          schedule_type?: string
+          scheduled_date?: string | null
           sort_order?: number
           status?: Database["public"]["Enums"]["flow_status"]
           subject?: string | null
