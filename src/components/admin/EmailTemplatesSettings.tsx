@@ -3,10 +3,11 @@ import { supabase } from "@/integrations/supabase/client";
 import { useOrgId } from "@/hooks/useOrgId";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Plus, Trash2, Pencil, Mail, Type, Palette, Copy, MoreHorizontal, Search, ArrowUpDown, ArrowUp, ArrowDown } from "lucide-react";
+import { Plus, Trash2, Pencil, Mail, Type, Palette, Copy, MoreHorizontal, Search, ArrowUpDown, ArrowUp, ArrowDown, AlertTriangle, Home } from "lucide-react";
 import { toast } from "sonner";
 import EmailBuilder from "./email-builder/EmailBuilder";
 import PlainTextTemplateEditor from "./email-builder/PlainTextTemplateEditor";
+import { useNavigate } from "react-router-dom";
 import { EmailTemplateData } from "./email-builder/types";
 import { renderToHtml } from "./email-builder/renderToHtml";
 import {
