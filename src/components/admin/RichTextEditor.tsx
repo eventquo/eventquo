@@ -478,6 +478,17 @@ const RichTextEditor = ({ content, onChange, placeholder, tokens, onInsertToken,
         .tiptap.ProseMirror hr {
           border-color: hsl(var(--border));
         }
+        .tiptap.ProseMirror img {
+          max-width: 100%;
+          height: auto;
+          border-radius: 0.375rem;
+          margin: 0.5rem 0;
+          cursor: default;
+        }
+        .tiptap.ProseMirror img.ProseMirror-selectednode {
+          outline: 2px solid hsl(var(--primary));
+          outline-offset: 2px;
+        }
       `}</style>
     </div>
   );
