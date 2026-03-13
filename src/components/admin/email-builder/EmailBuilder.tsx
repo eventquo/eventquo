@@ -284,6 +284,7 @@ const EmailBuilder = ({ initialData, templateName, templateSubject, onSave, onCl
                         selectedBlockId={selectedBlockId}
                         onSelectBlock={setSelectedBlockId}
                         onDeleteBlock={(colId, blockId) => handleDeleteBlock(colId, blockId)}
+                        onUpdateBlock={handleUpdateBlock}
                         onDeleteRow={() => handleDeleteRow(idx)}
                         onMoveRow={(dir) => handleMoveRow(idx, dir)}
                         isFirst={idx === 0}
