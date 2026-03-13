@@ -671,18 +671,54 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
             <Input placeholder="Event title (e.g. Photographer Arrives) *" required value={eventForm.title} onChange={(e) => setEventForm({ ...eventForm, title: e.target.value })} />
             {(() => {
               const currentBlock = blocks.find(b => b.id === showEventForm);
+              const blockStart = currentBlock?.start_time?.slice(0, 5) || null;
+              const blockEnd = currentBlock?.end_time?.slice(0, 5) || null;
+
+              // Generate time options in 15-min increments within block range
+              const timeOptions: string[] = [];
+              if (blockStart && blockEnd) {
+                const [sh, sm] = blockStart.split(":").map(Number);
+                const [eh, em] = blockEnd.split(":").map(Number);
+                const startMin = sh * 60 + sm;
+                const endMin = eh * 60 + em;
+                for (let m = startMin; m <= endMin; m += 15) {
+                  const hh = String(Math.floor(m / 60)).padStart(2, "0");
+                  const mm = String(m % 60).padStart(2, "0");
+                  timeOptions.push(`${hh}:${mm}`);
+                }
+              }
+
+              const formatTime12 = (t: string) => {
+                const [h, m] = t.split(":").map(Number);
+                const ampm = h >= 12 ? "PM" : "AM";
+                const h12 = h === 0 ? 12 : h > 12 ? h - 12 : h;
+                return `${h12}:${String(m).padStart(2, "0")} ${ampm}`;
+              };
+
               return (
                 <div>
                   <label className="text-xs text-muted-foreground mb-1 block">
-                    Time {currentBlock?.start_time && currentBlock?.end_time ? `(${currentBlock.start_time.slice(0,5)} – ${currentBlock.end_time.slice(0,5)})` : ""}
+                    Time {blockStart && blockEnd ? `(${formatTime12(blockStart)} – ${formatTime12(blockEnd)})` : ""}
                   </label>
-                  <Input
-                    type="time"
-                    value={eventForm.start_time}
-                    min={currentBlock?.start_time?.slice(0, 5) || undefined}
-                    max={currentBlock?.end_time?.slice(0, 5) || undefined}
-                    onChange={(e) => setEventForm({ ...eventForm, start_time: e.target.value })}
-                  />
+                  {timeOptions.length > 0 ? (
+                    <Select value={eventForm.start_time} onValueChange={(v) => setEventForm({ ...eventForm, start_time: v === "none" ? "" : v })}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select time" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="none">No time</SelectItem>
+                        {timeOptions.map(t => (
+                          <SelectItem key={t} value={t}>{formatTime12(t)}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  ) : (
+                    <Input
+                      type="time"
+                      value={eventForm.start_time}
+                      onChange={(e) => setEventForm({ ...eventForm, start_time: e.target.value })}
+                    />
+                  )}
                 </div>
               );
             })()}
