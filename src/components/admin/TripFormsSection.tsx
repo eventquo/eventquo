@@ -50,6 +50,7 @@ const TripFormsSection = ({ tripId }: { tripId: string }) => {
   const [availableForms, setAvailableForms] = useState<AvailableForm[]>([]);
   const [selectedFormId, setSelectedFormId] = useState("");
   const [adding, setAdding] = useState(false);
+  const [showAttach, setShowAttach] = useState(false);
   const [submissions, setSubmissions] = useState<Submission[]>([]);
   const [previewSub, setPreviewSub] = useState<{ sub: Submission; form: TripForm["forms"] } | null>(null);
 
