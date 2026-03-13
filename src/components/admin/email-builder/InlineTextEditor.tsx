@@ -150,10 +150,16 @@ const InlineTextEditor = ({ content, onChange, style, placeholder }: InlineTextE
   const handleBlur = (e: React.FocusEvent) => {
     const related = e.relatedTarget as HTMLElement | null;
     if (related?.closest('[data-inline-toolbar]')) return;
+    if (related?.closest('[data-radix-popper-content-wrapper]')) return;
+    if (related?.closest('[role="dialog"]')) return;
     setTimeout(() => {
+      const active = document.activeElement as HTMLElement | null;
+      if (active?.closest('[data-inline-toolbar]')) return;
+      if (active?.closest('[data-radix-popper-content-wrapper]')) return;
+      if (document.querySelector('[data-radix-popper-content-wrapper]:hover')) return;
       setShowToolbar(false);
       setShowLinkInput(false);
-    }, 200);
+    }, 300);
   };
 
   const handleFocus = () => {
