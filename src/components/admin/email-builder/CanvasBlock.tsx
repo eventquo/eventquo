@@ -1,16 +1,18 @@
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { GripVertical, Trash2 } from 'lucide-react';
-import { Block } from './types';
+import { Block, BlockProps } from './types';
+import InlineTextEditor from './InlineTextEditor';
 
 interface CanvasBlockProps {
   block: Block;
   isSelected: boolean;
   onSelect: () => void;
   onDelete: () => void;
+  onUpdate?: (props: Partial<BlockProps>) => void;
 }
 
-const CanvasBlock = ({ block, isSelected, onSelect, onDelete }: CanvasBlockProps) => {
+const CanvasBlock = ({ block, isSelected, onSelect, onDelete, onUpdate }: CanvasBlockProps) => {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: block.id,
     data: { origin: 'canvas', blockId: block.id },
@@ -29,15 +31,18 @@ const CanvasBlock = ({ block, isSelected, onSelect, onDelete }: CanvasBlockProps
       case 'heading':
       case 'text':
         return (
-          <div
+          <InlineTextEditor
+            content={p.content || ''}
+            onChange={(html) => onUpdate?.({ content: html })}
             style={{
               fontSize: `${Math.min(p.fontSize || 15, 32)}px`,
               fontWeight: p.fontWeight || '400',
               color: p.color || '#333',
-              textAlign: p.textAlign || 'left',
+              textAlign: (p.textAlign || 'left') as any,
               lineHeight: p.lineHeight || 1.5,
+              fontFamily: p.fontFamily || 'inherit',
             }}
-            dangerouslySetInnerHTML={{ __html: p.content || '<span class="text-muted-foreground italic">Empty text…</span>' }}
+            placeholder={block.type === 'heading' ? 'Type heading…' : 'Type your content…'}
           />
         );
       case 'image':
