@@ -148,7 +148,7 @@ const AdminDashboard = () => {
 
       case "monthly_earnings":
         return (
-          <div className="rounded-xl border bg-card p-5">
+          <div className="rounded-xl border bg-card p-5 h-full">
             <h3 className="text-xs font-semibold tracking-widest uppercase text-muted-foreground mb-4 flex items-center gap-2">
               <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-icon-champagne"><DollarSign className="w-4 h-4 text-icon-taupe" /></span> Monthly Earnings
             </h3>
@@ -170,7 +170,7 @@ const AdminDashboard = () => {
 
       case "contact_pipeline":
         return (
-          <div className="rounded-xl border bg-card p-5">
+          <div className="rounded-xl border bg-card p-5 h-full">
             <h3 className="text-xs font-semibold tracking-widest uppercase text-muted-foreground mb-3 flex items-center gap-2">
               <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-icon-lavender"><TrendingUp className="w-4 h-4 text-primary" /></span> Contact Pipeline
             </h3>
@@ -194,7 +194,7 @@ const AdminDashboard = () => {
 
       case "upcoming_events":
         return (
-          <div className="rounded-xl border bg-card p-5">
+          <div className="rounded-xl border bg-card p-5 h-full">
             <h3 className="text-xs font-semibold tracking-widest uppercase text-muted-foreground mb-3 flex items-center gap-2">
               <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-icon-sky"><Calendar className="w-4 h-4 text-primary" /></span> Upcoming Events
             </h3>
@@ -222,7 +222,7 @@ const AdminDashboard = () => {
 
       case "recent_contacts":
         return (
-          <div className="rounded-xl border bg-card p-5">
+          <div className="rounded-xl border bg-card p-5 h-full">
             <div className="flex items-center justify-between mb-3">
               <h3 className="text-xs font-semibold tracking-widest uppercase text-muted-foreground flex items-center gap-2">
                 <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-primary/10"><Clock className="w-4 h-4 text-primary" /></span> Recent Contacts
@@ -297,12 +297,12 @@ const AdminDashboard = () => {
       <SystemMemoBanner />
       <OnboardingChecklist />
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 items-stretch">
         {layout.filter(c => c.visible).map((card) => {
           const content = renderCard(card.key, card.colSpan, card.widget);
           if (!content) return null;
           return (
-            <div key={card.key} className={colSpanClass(card.colSpan)}>
+            <div key={card.key} className={`${colSpanClass(card.colSpan)} [&>*]:h-full [&>div]:flex [&>div]:flex-col`}>
               {content}
             </div>
           );

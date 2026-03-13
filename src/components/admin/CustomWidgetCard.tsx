@@ -95,7 +95,7 @@ const CustomWidgetCard = ({ widget }: CustomWidgetCardProps) => {
   const linkTo = widget.table ? TABLE_LINK_MAP[widget.table] || "/admin" : "/admin";
 
   return (
-    <Link to={linkTo} className="rounded-xl border bg-card p-5 hover:shadow-md transition-shadow group block">
+    <Link to={linkTo} className="rounded-xl border bg-card p-5 hover:shadow-md transition-shadow group block h-full">
       <div className="flex items-center justify-between mb-3">
         <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
           <IconComp className="w-5 h-5 text-primary" />
