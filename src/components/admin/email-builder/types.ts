@@ -48,6 +48,7 @@ export interface BlockProps {
   sigPhone?: string;
   sigEmail?: string;
   sigWebsite?: string;
+  sigPhoto?: string;
 }
 
 export interface SocialLink {

@@ -71,18 +71,18 @@ const BrandedThumbnail = ({ template }: { template: Template }) => {
 
   if (!html) return null;
 
-  // Scale to fit 200px width, show full width, cut off bottom at 300px
+  // Scale to fit 200px width, show full width, cut off bottom at 200px
   const scale = 200 / 600; // 200px container / 600px email width
 
   return (
-    <div className="w-[200px] h-[300px] rounded-md overflow-hidden border border-border bg-muted/20 relative group">
+    <div className="w-[200px] h-[200px] rounded-md overflow-hidden border border-border bg-muted/20 relative group">
       <iframe
         srcDoc={html}
         title={template.name}
         className="origin-top-left pointer-events-none"
         style={{ 
           width: 600,
-          height: 750,
+          height: 600,
           transform: `scale(${scale})`,
           transformOrigin: "top left"
         }}

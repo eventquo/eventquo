@@ -123,18 +123,36 @@ const CanvasBlock = ({ block, isSelected, onSelect, onDelete, onUpdate }: Canvas
       case 'signature': {
         const ff = p.fontFamily || "'Raleway', Arial, sans-serif";
         const clr = p.color || '#333';
+        const hasPhoto = !!p.sigPhoto;
         return (
-          <div style={{ fontFamily: ff, padding: '8px 0' }}>
-            <div style={{ width: 40, height: 2, backgroundColor: '#e2dad4', marginBottom: 12 }} />
-            <div style={{ fontSize: 16, fontWeight: 600, color: clr, lineHeight: 1.3 }}>{p.sigName || 'Your Name'}</div>
-            <div style={{ fontSize: 13, color: '#6b7280', lineHeight: 1.4, marginTop: 2 }}>{p.sigTitle || 'Your Title'}</div>
-            {p.sigCompany && <div style={{ fontSize: 13, fontWeight: 500, color: clr, marginTop: 4 }}>{p.sigCompany}</div>}
-            <div style={{ fontSize: 12, color: '#6b7280', marginTop: 8, lineHeight: 1.6 }}>
-              {p.sigPhone && <span>{p.sigPhone}</span>}
-              {p.sigPhone && p.sigEmail && <span style={{ margin: '0 6px' }}>·</span>}
-              {p.sigEmail && <span>{p.sigEmail}</span>}
+          <div style={{ fontFamily: ff, padding: '12px 0', display: 'flex', alignItems: 'flex-start', gap: 14 }}>
+            {/* Avatar circle */}
+            <div style={{
+              width: 56, height: 56, minWidth: 56, borderRadius: '50%',
+              overflow: 'hidden', backgroundColor: '#e2dad4',
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              border: '2px solid #e2dad4',
+            }}>
+              {hasPhoto ? (
+                <img src={p.sigPhoto} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+              ) : (
+                <span style={{ fontSize: 20, fontWeight: 700, color: '#131919', lineHeight: 1 }}>
+                  {(p.sigName || 'Y')[0].toUpperCase()}
+                </span>
+              )}
             </div>
-            {p.sigWebsite && <div style={{ fontSize: 12, color: '#2563eb', marginTop: 2 }}>{p.sigWebsite}</div>}
+            {/* Info */}
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ fontSize: 16, fontWeight: 600, color: clr, lineHeight: 1.3 }}>{p.sigName || 'Your Name'}</div>
+              <div style={{ fontSize: 13, color: '#6b7280', lineHeight: 1.4, marginTop: 1 }}>{p.sigTitle || 'Your Title'}</div>
+              {p.sigCompany && <div style={{ fontSize: 12, fontWeight: 500, color: clr, marginTop: 4, letterSpacing: 0.3, textTransform: 'uppercase' as const }}>{p.sigCompany}</div>}
+              <div style={{ width: 28, height: 2, backgroundColor: '#e2dad4', margin: '8px 0' }} />
+              <div style={{ fontSize: 12, color: '#6b7280', lineHeight: 1.8 }}>
+                {p.sigPhone && <div>{p.sigPhone}</div>}
+                {p.sigEmail && <div style={{ color: '#2563eb' }}>{p.sigEmail}</div>}
+                {p.sigWebsite && <div style={{ color: '#2563eb' }}>{p.sigWebsite}</div>}
+              </div>
+            </div>
           </div>
         );
       }
