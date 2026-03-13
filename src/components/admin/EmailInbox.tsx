@@ -437,17 +437,17 @@ const EmailInbox = () => {
         {/* Email List */}
         {showList && (
           <div className={`${isMobile ? "w-full" : "w-96"} border-r flex flex-col`}>
-            <div className="px-4 py-3 border-b space-y-2">
+            <div className="px-3 sm:px-4 py-3 border-b space-y-2.5 sm:space-y-2">
               {/* Row 1: Compose + Direction toggle */}
               <div className="flex items-center gap-2">
                 {hasConnectedInbox && (
                   <Button
                     variant="default"
                     size="sm"
-                    className="h-8 text-xs gap-1.5 rounded-lg"
+                    className="h-9 sm:h-8 text-xs gap-1.5 rounded-lg"
                     onClick={() => { setShowComposer(!showComposer); setSelectedEmail(null); }}
                   >
-                    <Plus className="w-3.5 h-3.5" />
+                    <Plus className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
                     Compose
                   </Button>
                 )}
@@ -455,13 +455,13 @@ const EmailInbox = () => {
                 <div className="flex rounded-lg border border-border overflow-hidden">
                   <button
                     onClick={() => { setDirectionFilter("inbound"); setSelectedEmail(null); }}
-                    className={`px-3 py-1.5 text-xs font-medium flex items-center gap-1.5 transition-colors ${
+                    className={`px-3 py-2 sm:py-1.5 text-xs font-medium flex items-center gap-1.5 transition-colors ${
                       directionFilter === "inbound"
                         ? "bg-primary text-primary-foreground"
                         : "bg-card text-muted-foreground hover:bg-muted"
                     }`}
                   >
-                    <Mail className="w-3 h-3" /> Received
+                    <Mail className="w-3.5 h-3.5 sm:w-3 sm:h-3" /> Received
                     {directionFilter === "inbound" && unreadCount > 0 && (
                       <Badge variant="destructive" className="text-[10px] px-1 py-0 min-w-[16px] h-[16px] flex items-center justify-center ml-0.5">
                         {unreadCount}
@@ -470,25 +470,25 @@ const EmailInbox = () => {
                   </button>
                   <button
                     onClick={() => { setDirectionFilter("outbound"); setSelectedEmail(null); }}
-                    className={`px-3 py-1.5 text-xs font-medium flex items-center gap-1.5 transition-colors ${
+                    className={`px-3 py-2 sm:py-1.5 text-xs font-medium flex items-center gap-1.5 transition-colors ${
                       directionFilter === "outbound"
                         ? "bg-primary text-primary-foreground"
                         : "bg-card text-muted-foreground hover:bg-muted"
                     }`}
                   >
-                    <Send className="w-3 h-3" /> Sent
+                    <Send className="w-3.5 h-3.5 sm:w-3 sm:h-3" /> Sent
                   </button>
                 </div>
               </div>
 
               {/* Row 2: Search */}
               <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 sm:w-3.5 sm:h-3.5 text-muted-foreground" />
                 <Input
                   placeholder="Search emails…"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  className="pl-9 h-8 text-sm"
+                  className="pl-9 h-9 sm:h-8 text-base sm:text-sm rounded-lg"
                 />
               </div>
 
