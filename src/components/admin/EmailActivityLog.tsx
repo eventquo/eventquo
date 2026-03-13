@@ -398,6 +398,20 @@ const EmailActivityLog = () => {
                 </div>
               );
             })}
+            {emails.length < totalCount && (
+              <div className="p-4 text-center">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={loadMore}
+                  disabled={loadingMore}
+                  className="gap-1.5"
+                >
+                  {loadingMore ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : null}
+                  Load more ({totalCount - emails.length} remaining)
+                </Button>
+              </div>
+            )}
           </div>
         )}
       </div>
