@@ -183,9 +183,15 @@ const BulkEmailDialog = ({
               subject,
               body,
               preview_text: previewText || undefined,
+              batch_id: batchId,
             },
           });
           if (error) throw error;
+
+          // Mark batch complete immediately for BCC sends
+          if (batchId) {
+            await (supabase.from("email_batches" as any).update({ status: "complete", sent_count: emails.length, completed_at: new Date().toISOString() } as any).eq("id", batchId) as any);
+          }
 
           if (applyTagId && selectedIds.length > 0) {
             await applyTagToContacts(applyTagId, selectedIds);
