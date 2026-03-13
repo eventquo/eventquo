@@ -143,6 +143,11 @@ table{width:100%;border-collapse:collapse;font-size:14px;}
           </span>
           Forms
         </h2>
+        <Link to="/admin/forms">
+          <Button size="sm" variant="outline" className="gap-2">
+            <Plus className="w-4 h-4" /> New Form
+          </Button>
+        </Link>
       </div>
 
       {/* Add form */}
