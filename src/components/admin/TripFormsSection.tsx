@@ -144,11 +144,9 @@ table{width:100%;border-collapse:collapse;font-size:14px;}
           </span>
           Forms
         </h2>
-        {availableForms.length > 0 && (
-          <Button size="sm" onClick={() => setShowAttach(prev => !prev)} className="gap-2">
-            <Plus className="w-4 h-4" /> Attach Form
-          </Button>
-        )}
+        <Button size="sm" onClick={() => setShowAttach(prev => !prev)} className="gap-2">
+          <Plus className="w-4 h-4" /> Attach Form
+        </Button>
       </div>
 
       {/* Attach form */}
