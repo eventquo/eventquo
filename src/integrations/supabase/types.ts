@@ -2944,10 +2944,49 @@ export type Database = {
         }
         Relationships: []
       }
+      tag_groups: {
+        Row: {
+          color: string
+          created_at: string
+          id: string
+          name: string
+          org_id: string
+          sort_order: number
+          updated_at: string
+        }
+        Insert: {
+          color?: string
+          created_at?: string
+          id?: string
+          name: string
+          org_id: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          color?: string
+          created_at?: string
+          id?: string
+          name?: string
+          org_id?: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tag_groups_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tags: {
         Row: {
           color: string | null
           created_at: string
+          group_id: string | null
           group_name: string | null
           id: string
           name: string
@@ -2957,6 +2996,7 @@ export type Database = {
         Insert: {
           color?: string | null
           created_at?: string
+          group_id?: string | null
           group_name?: string | null
           id?: string
           name: string
@@ -2966,6 +3006,7 @@ export type Database = {
         Update: {
           color?: string | null
           created_at?: string
+          group_id?: string | null
           group_name?: string | null
           id?: string
           name?: string
@@ -2973,6 +3014,13 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "tags_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "tag_groups"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "tags_org_id_fkey"
             columns: ["org_id"]
