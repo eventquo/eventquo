@@ -74,6 +74,7 @@ import StaffLayout from "./components/staff/StaffLayout";
 import StaffDashboard from "./pages/staff/StaffDashboard";
 import StaffEventDetail from "./pages/staff/StaffEventDetail";
 import BookingWizard from "./pages/BookingWizard";
+import WebinarRegistration from "./pages/WebinarRegistration";
 import SignupConfirm from "./pages/SignupConfirm";
 import EmailCallback from "./pages/EmailCallback";
 import { usePageTracker } from "./hooks/usePageTracker";
