@@ -509,6 +509,38 @@ async function runScheduledSteps(supabase: any, results: any, flowIdFilter: stri
         continue;
       }
 
+      // ── 24h Email Throttle ──
+      const isEmailAction = step.action_type === "auto_email" || step.action_type === "email";
+      const throttleEnabled = flow.conditions?.email_throttle_24h === true;
+
+      if (isEmailAction && throttleEnabled) {
+        // Check if this contact received an email from this flow in the last 24 hours
+        const twentyFourHoursAgo = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+
+        // Look for completed email step runs for this enrollment in the last 24h
+        const { data: recentRuns } = await supabase
+          .from("flow_step_runs")
+          .select("id, completed_at, flow_steps!inner(action_type)")
+          .eq("enrollment_id", enrollment.id)
+          .eq("status", "completed")
+          .gte("completed_at", twentyFourHoursAgo)
+          .in("flow_steps.action_type", ["auto_email", "email"])
+          .limit(1);
+
+        if (recentRuns && recentRuns.length > 0) {
+          // Reschedule this run to 24h after the last email was sent
+          const lastSent = new Date(recentRuns[0].completed_at);
+          const nextAllowed = new Date(lastSent.getTime() + 24 * 60 * 60 * 1000);
+          console.log(`[process-flows] Throttle: contact ${enrollment.entity_id} received email at ${lastSent.toISOString()}, rescheduling to ${nextAllowed.toISOString()}`);
+
+          await supabase
+            .from("flow_step_runs")
+            .update({ scheduled_at: nextAllowed.toISOString() })
+            .eq("id", run.id);
+          continue;
+        }
+      }
+
       // Execute the step action
       // Only task-based actions can use batch todo mode
       const isTaskAction = ["email", "sms", "phone", "todo"].includes(step.action_type);
