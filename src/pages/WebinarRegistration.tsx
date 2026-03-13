@@ -91,6 +91,11 @@ const WebinarRegistration = () => {
   const [submitted, setSubmitted] = useState(false);
   const [spotsRemaining, setSpotsRemaining] = useState<number | null>(null);
 
+  const nextFriday = getNextFriday();
+  const eventDateStr = formatEventDate(nextFriday);
+  const daysUntil = getDaysUntilEvent(nextFriday);
+  const urgencyLabel = daysUntil === 0 ? "Today!" : daysUntil === 1 ? "Tomorrow!" : `In ${daysUntil} days`;
+
   useEffect(() => {
     const fetchSpots = async () => {
       const { count, error } = await (supabase
