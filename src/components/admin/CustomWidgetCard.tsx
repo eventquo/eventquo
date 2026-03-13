@@ -19,6 +19,12 @@ const TABLE_LINK_MAP: Record<string, string> = {
   payments: "/admin/payments",
 };
 
+const SECTION_LINK_MAP: Record<string, string> = {
+  contacts: "/admin/clients",
+  events: "/admin/events",
+  vendors: "/admin/vendors",
+};
+
 interface CustomWidgetCardProps {
   widget: NonNullable<DashboardCardLayout["widget"]>;
 }
@@ -92,7 +98,9 @@ const CustomWidgetCard = ({ widget }: CustomWidgetCardProps) => {
   }, [widget]);
 
   const IconComp = ICON_MAP[widget.icon || "default"] || ICON_MAP.default;
-  const linkTo = widget.table ? TABLE_LINK_MAP[widget.table] || "/admin" : "/admin";
+  const linkTo = widget.type === "saved_filter" && widget.filterSection
+    ? SECTION_LINK_MAP[widget.filterSection] || "/admin"
+    : widget.table ? TABLE_LINK_MAP[widget.table] || "/admin" : "/admin";
 
   return (
     <Link to={linkTo} className="rounded-xl border bg-card p-5 hover:shadow-md transition-shadow group block h-full">
