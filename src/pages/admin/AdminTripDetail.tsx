@@ -864,8 +864,8 @@ const AdminTripDetail = () => {
       </div>
       )}
 
-      {/* Event Seating (add-on) */}
-      {orgAddons.event_seating && isVisible("event_seating") && (
+      {/* Event Seating (add-on) - only show when booked or complete */}
+      {(trip.status === "booked" || trip.status === "complete") && orgAddons.event_seating && isVisible("event_seating") && (
       <div className="rounded-xl border bg-card p-6">
         <SeatingPlanSection tripId={tripId!} />
       </div>
