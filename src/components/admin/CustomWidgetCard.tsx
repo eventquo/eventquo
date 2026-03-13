@@ -97,6 +97,7 @@ const CustomWidgetCard = ({ widget }: CustomWidgetCardProps) => {
     fetchCount();
   }, [widget]);
 
+  const IconComp = ICON_MAP[widget.icon || "default"] || ICON_MAP.default;
   const linkTo = widget.type === "saved_filter" && widget.filterSection
     ? SECTION_LINK_MAP[widget.filterSection] || "/admin"
     : widget.table ? TABLE_LINK_MAP[widget.table] || "/admin" : "/admin";
