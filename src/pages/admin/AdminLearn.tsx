@@ -143,7 +143,7 @@ const AdminLearn = () => {
 
   return (
     <div>
-      <AdminPageHeader title="Learn" subtitle="Video tutorials and training modules" />
+      <h2 className="text-xl font-semibold text-foreground mb-6">Learning</h2>
 
       {/* Progress bar */}
       <div className="mb-6 rounded-lg border border-border bg-card p-4">

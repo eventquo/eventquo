@@ -85,7 +85,7 @@ const BatchesSettings = () => {
 
   return (
     <div>
-      <AdminPageHeader title="Batches" subtitle="Track all mass email sends and engagement." />
+      <h2 className="text-xl font-semibold text-foreground mb-6">Batches</h2>
 
       {batches.length === 0 ? (
         <div className="rounded-xl border border-border bg-card p-8 text-center">
