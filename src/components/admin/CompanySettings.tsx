@@ -28,6 +28,7 @@ const CompanySettings = () => {
   const [socialTiktok, setSocialTiktok] = useState("");
   const [headerImageUrl, setHeaderImageUrl] = useState("");
   const [footerImageUrl, setFooterImageUrl] = useState("");
+  const [mailingAddress, setMailingAddress] = useState("");
   const [uploadingHeader, setUploadingHeader] = useState(false);
   const [uploadingFooter, setUploadingFooter] = useState(false);
 
