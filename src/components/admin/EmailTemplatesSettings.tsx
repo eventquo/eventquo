@@ -72,17 +72,11 @@ const BrandedThumbnail = ({ template }: { template: Template }) => {
   if (!html) return null;
 
   return (
-    <div className="w-full aspect-[4/5] rounded-md overflow-hidden border border-border bg-muted/20 relative group">
+    <div className="w-[200px] h-[300px] rounded-md overflow-hidden border border-border bg-muted/20 relative group">
       <iframe
         srcDoc={html}
         title={template.name}
-        className="w-full h-full origin-top-left"
-        style={{ 
-          minWidth: 600,
-          minHeight: 750,
-          transform: "scale(var(--thumb-scale, 0.28))",
-          transformOrigin: "top left"
-        }}
+        className="w-[200px] h-[300px] origin-top-left pointer-events-none"
         sandbox="allow-same-origin"
         tabIndex={-1}
       />
@@ -311,7 +305,7 @@ const EmailTemplatesSettings = () => {
                 <h3 className="text-sm font-semibold text-foreground">Branded Templates</h3>
                 <span className="text-xs text-muted-foreground">({brandedTemplates.length})</span>
               </div>
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+              <div className="flex flex-wrap gap-4">
                 {brandedTemplates.map((t) => (
                   <div
                     key={t.id}
@@ -319,7 +313,7 @@ const EmailTemplatesSettings = () => {
                     onClick={() => openEdit(t)}
                   >
                     <BrandedThumbnail template={t} />
-                    <div className="p-3 border-t border-border">
+                    <div className="p-3 border-t border-border w-[200px]">
                       <div className="flex items-start justify-between gap-1">
                         <div className="min-w-0 flex-1">
                           <p className="text-sm font-medium text-foreground truncate">{t.name}</p>
