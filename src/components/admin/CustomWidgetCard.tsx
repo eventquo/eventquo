@@ -33,26 +33,35 @@ const CustomWidgetCard = ({ widget }: CustomWidgetCardProps) => {
       try {
         if (widget.type === "saved_filter" && widget.filterId) {
           // Get the saved filter, apply it, and count
-          const { data: filter } = await supabase
+          const { data: filter, error: filterErr } = await supabase
             .from("saved_filters")
             .select("filters, section")
             .eq("id", widget.filterId)
             .maybeSingle();
 
-          if (!filter) { setCount(0); setLoading(false); return; }
+          if (filterErr) { console.error("Widget filter fetch error:", filterErr); setCount(0); setLoading(false); return; }
+          if (!filter) { console.warn("Widget: saved filter not found", widget.filterId); setCount(0); setLoading(false); return; }
 
-          const section = (filter as any).section as string;
-          const filters = (filter as any).filters as Record<string, any>;
+          const section = filter.section as string;
+          const filters = (filter.filters || {}) as Record<string, any>;
           const tableName = section === "contacts" ? "clients" : section === "events" ? "trips" : "vendors";
 
+          // Just count all rows matching the table (with optional status/type filters)
+          // Complex filter keys may not map to columns directly, so only apply safe ones
           let query = supabase.from(tableName as any).select("id", { count: "exact", head: true });
 
-          // Apply basic filters
           for (const [key, value] of Object.entries(filters)) {
-            if (!value || value === "" || (Array.isArray(value) && value.length === 0)) continue;
+            if (value === undefined || value === null || value === "" || (Array.isArray(value) && value.length === 0)) continue;
+            // Skip object-type filters (date ranges, nested objects)
+            if (typeof value === "object" && !Array.isArray(value)) continue;
             if (typeof value === "string") {
-              if (key.includes("date")) {
-                // Skip complex date filters for count
+              if (key.includes("date") || key === "search") {
+                // Skip date and search filters — can't apply as column filters
+                continue;
+              }
+              // For status/type fields, use eq; for text fields, use ilike
+              if (key === "status" || key === "client_type" || key === "source" || key === "category") {
+                query = query.eq(key, value);
               } else {
                 query = query.ilike(key, `%${value}%`);
               }
@@ -61,8 +70,9 @@ const CustomWidgetCard = ({ widget }: CustomWidgetCardProps) => {
             }
           }
 
-          const { count: resultCount } = await query;
-          setCount(resultCount || 0);
+          const { count: resultCount, error: countErr } = await query;
+          if (countErr) console.error("Widget count query error:", countErr, { tableName, filters });
+          setCount(resultCount ?? 0);
         } else if (widget.type === "manual" && widget.table) {
           let query = supabase.from(widget.table as any).select("id", { count: "exact", head: true });
           if (widget.statusFilter && widget.statusFilter !== "all") {
