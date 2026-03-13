@@ -220,6 +220,7 @@ Deno.serve(async (req) => {
         direction: "outbound",
         client_id: client_id || null,
         trip_id: trip_id || null,
+        batch_id: batch_id || null,
         sent_at: new Date().toISOString(),
       })
       .select()
