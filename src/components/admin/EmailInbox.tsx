@@ -70,10 +70,10 @@ const InlineEmailTagPicker = ({
       <PopoverTrigger asChild>
         <button
           onClick={(e) => e.stopPropagation()}
-          className="text-muted-foreground hover:text-accent transition-colors p-0.5"
+          className="text-muted-foreground hover:text-accent transition-colors p-1.5 sm:p-0.5 -m-1 sm:m-0 rounded-md active:bg-muted"
           title="Manage tags"
         >
-          <Tag className="w-3 h-3" />
+          <Tag className="w-4 h-4 sm:w-3 sm:h-3" />
         </button>
       </PopoverTrigger>
       <PopoverContent className="w-52 p-2" align="start" onClick={(e) => e.stopPropagation()}>
