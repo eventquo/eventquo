@@ -97,6 +97,7 @@ const BrandedThumbnail = ({ template }: { template: Template }) => {
 
 const EmailTemplatesSettings = () => {
   const { orgId, loading: orgLoading } = useOrgId();
+  const navigate = useNavigate();
   const [templates, setTemplates] = useState<Template[]>([]);
   const [loading, setLoading] = useState(true);
   const [editorMode, setEditorMode] = useState<EditorMode>(null);
@@ -104,6 +105,7 @@ const EmailTemplatesSettings = () => {
   const [editingTemplate, setEditingTemplate] = useState<Template | null>(null);
   const [saving, setSaving] = useState(false);
   const [showTypeDialog, setShowTypeDialog] = useState(false);
+  const [hasCaslCompliance, setHasCaslCompliance] = useState(true); // assume true until checked
 
   // Plain text table controls
   const [searchQuery, setSearchQuery] = useState("");
