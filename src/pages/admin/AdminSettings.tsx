@@ -87,7 +87,7 @@ const AdminSettings = () => {
       <ActiveComponent />
     );
     return (
-      <div className={active.id === "learning" ? "" : "max-w-4xl"}>
+      <div className={["learning", "email_templates"].includes(active.id) ? "" : "max-w-4xl"}>
         <Button
           variant="ghost"
           size="sm"
