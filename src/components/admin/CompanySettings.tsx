@@ -69,6 +69,7 @@ const CompanySettings = () => {
         setHeaderImageUrl((data as any).header_image_url || "");
         setFooterImageUrl((data as any).footer_image_url || "");
         setSocialTiktok((data as any).social_tiktok || "");
+        setMailingAddress((data as any).mailing_address || "");
       }
       setLoading(false);
     })();
