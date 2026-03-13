@@ -36,6 +36,7 @@ interface Props {
 }
 
 const TripVendorsSection = ({ tripId, onVendorsChange, onTotalsChange }: Props) => {
+  const { orgId } = useOrgId();
   const [tripVendors, setTripVendors] = useState<TripVendor[]>([]);
   const [allVendors, setAllVendors] = useState<Vendor[]>([]);
   const [loading, setLoading] = useState(true);
@@ -43,6 +44,9 @@ const TripVendorsSection = ({ tripId, onVendorsChange, onTotalsChange }: Props) 
   const [editingTv, setEditingTv] = useState<TripVendor | null>(null);
   const [form, setForm] = useState({ vendor_id: "", cost: "", confirmation_number: "", notes: "", charge_mgmt_fee: true });
   const [saving, setSaving] = useState(false);
+  const [creatingNew, setCreatingNew] = useState(false);
+  const [newVendor, setNewVendor] = useState({ name: "", category: "", vendor_type: "service" });
+  const [savingNewVendor, setSavingNewVendor] = useState(false);
 
   const fetchAll = async () => {
     setLoading(true);
