@@ -1041,7 +1041,7 @@ async function scheduleNextStep(
 ) {
   const { data: allSteps } = await supabase
     .from("flow_steps")
-    .select("id, sort_order, delay_days, delay_time, status")
+    .select("id, sort_order, delay_days, delay_time, status, schedule_type, scheduled_date")
     .eq("flow_id", currentStep.flow_id)
     .eq("status", "live")
     .order("sort_order")
