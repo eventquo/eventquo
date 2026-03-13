@@ -1345,29 +1345,29 @@ const AdminFlowDetail = () => {
                   Scheduled steps are paused. Toggle to Live to resume.
                 </p>
               )}
-            </div>
 
-            {/* 24h Email Throttle */}
-            <div className="rounded-xl border bg-card p-4 space-y-2">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm font-medium">Email Throttle</p>
-                  <p className="text-xs text-muted-foreground">Max 1 email per contact per 24h</p>
+              {/* Email Throttle */}
+              <div className="border-t pt-3 space-y-2">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm font-medium">Email Throttle</p>
+                    <p className="text-xs text-muted-foreground">Max 1 per contact per 24h</p>
+                  </div>
+                  <Switch
+                    checked={!!flow.conditions?.email_throttle_24h}
+                    onCheckedChange={(checked) => {
+                      const updated = { ...flow, conditions: { ...flow.conditions, email_throttle_24h: checked } };
+                      setFlow(updated);
+                      (supabase.from("flows") as any).update({ conditions: updated.conditions }).eq("id", flow.id);
+                    }}
+                  />
                 </div>
-                <Switch
-                  checked={!!flow.conditions?.email_throttle_24h}
-                  onCheckedChange={(checked) => {
-                    const updated = { ...flow, conditions: { ...flow.conditions, email_throttle_24h: checked } };
-                    setFlow(updated);
-                    (supabase.from("flows") as any).update({ conditions: updated.conditions }).eq("id", flow.id);
-                  }}
-                />
+                {flow.conditions?.email_throttle_24h && (
+                  <p className="text-[10px] text-amber-600 flex items-center gap-1">
+                    <Clock className="w-3 h-3" /> If a contact received an email from this flow in the last 24h, the next email will be delayed.
+                  </p>
+                )}
               </div>
-              {flow.conditions?.email_throttle_24h && (
-                <p className="text-[10px] text-amber-600 flex items-center gap-1">
-                  <Clock className="w-3 h-3" /> If a contact received an email from this flow in the last 24h, the next email will be delayed.
-                </p>
-              )}
             </div>
 
             {/* Analytics Panel */}
