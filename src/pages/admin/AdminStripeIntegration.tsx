@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { Key, CheckCircle2, XCircle, Loader2, Eye, EyeOff, Trash2, Info } from "lucide-react";
-import AdminPageHeader from "@/components/admin/AdminPageHeader";
+
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
