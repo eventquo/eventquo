@@ -3,7 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useOrgId } from "@/hooks/useOrgId";
 import { Send, Eye, MousePointerClick, AlertTriangle, Mail } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
-import AdminPageHeader from "@/components/admin/AdminPageHeader";
+
 
 interface BatchRow {
   id: string;
