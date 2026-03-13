@@ -40,6 +40,14 @@ export interface BlockProps {
   // Social
   links?: SocialLink[];
   iconSize?: number;
+
+  // Signature
+  sigName?: string;
+  sigTitle?: string;
+  sigCompany?: string;
+  sigPhone?: string;
+  sigEmail?: string;
+  sigWebsite?: string;
 }
 
 export interface SocialLink {

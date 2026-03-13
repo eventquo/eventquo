@@ -92,6 +92,17 @@ export const defaultBlockProps = (type: BlockType): Block['props'] => {
         iconSize: 24,
         textAlign: 'center',
       };
+    case 'signature':
+      return {
+        sigName: 'Your Name',
+        sigTitle: 'Your Title',
+        sigCompany: 'Company Name',
+        sigPhone: '(555) 123-4567',
+        sigEmail: 'hello@company.com',
+        sigWebsite: 'www.company.com',
+        color: BRAND.textDark,
+        fontFamily: "'Raleway', Arial, sans-serif",
+      };
     default:
       return {};
   }
