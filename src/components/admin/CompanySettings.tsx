@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
-import { Loader2, Save, Upload, X, Building2, Copy, Mail, Globe, Phone, Palette, Link2, Instagram, Facebook, MapPin } from "lucide-react";
+import { Loader2, Save, Upload, X, Building2, Copy, Mail, Globe, Phone, Palette, Link2, Instagram, Facebook, MapPin, Home } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
