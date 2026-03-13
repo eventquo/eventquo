@@ -210,7 +210,8 @@ const AdminFlowDetail = () => {
         const { data: emails } = await (supabase.from("emails") as any)
           .select("id, opens_count, clicks_count, bounced_at, client_id")
           .in("client_id", chunk)
-          .eq("direction", "outbound");
+          .eq("direction", "outbound")
+          .limit(5000);
         if (emails) allEmails = allEmails.concat(emails);
       }
 

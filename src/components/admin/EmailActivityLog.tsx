@@ -50,6 +50,8 @@ const FILTER_OPTIONS: { value: ActivityType; label: string; icon: React.ReactNod
   { value: "clicked", label: "Clicked", icon: <MousePointerClick className="w-3 h-3" /> },
 ];
 
+const PAGE_SIZE = 500;
+
 const EmailActivityLog = () => {
   const { user } = useAuth();
   const [emails, setEmails] = useState<EmailRow[]>([]);
@@ -58,24 +60,38 @@ const EmailActivityLog = () => {
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<ActivityType>("all");
   const [dateRange, setDateRange] = useState<DateRange>("all");
+  const [totalCount, setTotalCount] = useState(0);
+  const [page, setPage] = useState(0);
+  const [loadingMore, setLoadingMore] = useState(false);
 
-  const fetchData = useCallback(async () => {
+  const fetchPage = useCallback(async (pageNum: number, append = false) => {
     if (!user) return;
-    const { data, error } = await supabase
+    if (append) setLoadingMore(true); else setLoading(true);
+
+    const from = pageNum * PAGE_SIZE;
+    const to = from + PAGE_SIZE - 1;
+
+    const { data, error, count } = await supabase
       .from("emails")
-      .select("id, subject, sender, recipient, direction, opens_count, clicks_count, last_opened_at, last_clicked_at, sent_at, received_at, created_at, client_id")
+      .select("id, subject, sender, recipient, direction, opens_count, clicks_count, last_opened_at, last_clicked_at, sent_at, received_at, created_at, client_id", { count: "exact" })
       .eq("user_id", user.id)
       .order("created_at", { ascending: false })
-      .limit(500);
+      .range(from, to);
 
     if (error) {
       console.error("Activity log fetch error:", error);
       setLoading(false);
+      setLoadingMore(false);
       return;
     }
 
     const rows = (data || []) as EmailRow[];
-    setEmails(rows);
+    if (append) {
+      setEmails(prev => [...prev, ...rows]);
+    } else {
+      setEmails(rows);
+    }
+    if (count !== null) setTotalCount(count);
 
     const clientIds = [...new Set(rows.map(e => e.client_id).filter(Boolean))] as string[];
     if (clientIds.length > 0) {
@@ -83,10 +99,28 @@ const EmailActivityLog = () => {
         .from("clients")
         .select("id, first_name, last_name")
         .in("id", clientIds);
-      if (cd) setClients(new Map(cd.map(c => [c.id, c as Client])));
+      if (cd) {
+        setClients(prev => {
+          const next = new Map(prev);
+          cd.forEach(c => next.set(c.id, c as Client));
+          return next;
+        });
+      }
     }
     setLoading(false);
+    setLoadingMore(false);
   }, [user]);
+
+  const fetchData = useCallback(() => {
+    setPage(0);
+    return fetchPage(0);
+  }, [fetchPage]);
+
+  const loadMore = useCallback(() => {
+    const nextPage = page + 1;
+    setPage(nextPage);
+    fetchPage(nextPage, true);
+  }, [page, fetchPage]);
 
   useEffect(() => { fetchData(); }, [fetchData]);
 
@@ -102,10 +136,7 @@ const EmailActivityLog = () => {
     return () => { supabase.removeChannel(channel); };
   }, [fetchData]);
 
-  // Calculate total sent count (all outbound emails)
-  const totalSent = useMemo(() => {
-    return emails.filter(e => e.direction === "outbound").length;
-  }, [emails]);
+
 
   // Build activity events from emails
   const activities = useMemo(() => {
@@ -283,9 +314,9 @@ const EmailActivityLog = () => {
           </div>
           <span className="text-xs text-muted-foreground whitespace-nowrap shrink-0">
             {dateRange !== "all" ? (
-              <><span className="font-semibold text-foreground">{filtered.length}</span> / {totalSent} sent {dateRangeLabel}</>
+              <><span className="font-semibold text-foreground">{filtered.length}</span> / {totalCount.toLocaleString()} total {dateRangeLabel}</>
             ) : (
-              <><span className="font-semibold text-foreground">{filtered.length}</span> / {totalSent} sent</>
+              <><span className="font-semibold text-foreground">{filtered.length}</span> / {totalCount.toLocaleString()} total</>
             )}
           </span>
         </div>
@@ -364,6 +395,20 @@ const EmailActivityLog = () => {
                 </div>
               );
             })}
+            {emails.length < totalCount && (
+              <div className="p-4 text-center">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={loadMore}
+                  disabled={loadingMore}
+                  className="gap-1.5"
+                >
+                  {loadingMore ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : null}
+                  Load more ({totalCount - emails.length} remaining)
+                </Button>
+              </div>
+            )}
           </div>
         )}
       </div>
