@@ -77,7 +77,7 @@ const BatchesSettings = () => {
   if (loading) {
     return (
       <div>
-        <AdminPageHeader title="Batches" subtitle="Track all mass email sends and engagement." />
+        <h2 className="text-xl font-semibold text-foreground mb-6">Batches</h2>
         <p className="text-sm text-muted-foreground">Loading…</p>
       </div>
     );
