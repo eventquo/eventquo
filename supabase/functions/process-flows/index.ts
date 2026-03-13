@@ -202,25 +202,48 @@ async function getEligibleContacts(supabase: any, flow: any, isBackfill: boolean
 
   if (flow.trigger_event === "tag_added") {
     const triggerTagId = flow.conditions?.trigger_tag_id;
-    console.log("[process-flows] tag_added trigger. trigger_tag_id:", triggerTagId, "orgId:", orgId, "flowCreatedAt:", flowCreatedAt, "isBackfill:", isBackfill);
+    const triggerTagType = flow.conditions?.trigger_tag_type || "tag";
+    console.log("[process-flows] tag_added trigger. type:", triggerTagType, "id:", triggerTagId, "orgId:", orgId, "isBackfill:", isBackfill);
     if (!triggerTagId) { console.log("[process-flows] No trigger_tag_id in conditions, skipping"); return []; }
 
+    // Resolve tag IDs to match
+    let tagIdsToMatch: string[] = [];
+    if (triggerTagType === "tag_group") {
+      // Get all tags belonging to this group
+      const { data: groupTags } = await supabase
+        .from("tags")
+        .select("id")
+        .eq("group_id", triggerTagId);
+      tagIdsToMatch = (groupTags || []).map((t: any) => t.id);
+      console.log("[process-flows] Tag group resolved to", tagIdsToMatch.length, "tags:", tagIdsToMatch);
+      if (tagIdsToMatch.length === 0) return [];
+    } else {
+      tagIdsToMatch = [triggerTagId];
+    }
+
+    // Query contact_tags for any of the matched tag IDs
     let query = supabase
       .from("contact_tags")
       .select("client_id, created_at, clients!inner(org_id)")
-      .eq("tag_id", triggerTagId)
+      .in("tag_id", tagIdsToMatch)
       .eq("clients.org_id", orgId);
     if (!isBackfill && flowCreatedAt) {
       query = query.gte("created_at", flowCreatedAt);
     }
     const { data, error: tagErr } = await query;
 
-    console.log("[process-flows] tag_added query result:", JSON.stringify(data), "error:", tagErr?.message);
+    console.log("[process-flows] tag_added query result count:", (data || []).length, "error:", tagErr?.message);
 
-    return (data || []).map((ct: any) => ({
-      id: ct.client_id,
-      created_at: ct.created_at,
-    }));
+    // Deduplicate by client_id (a contact might have multiple tags from the group)
+    const seen = new Set<string>();
+    const results: { id: string; created_at: string }[] = [];
+    for (const ct of data || []) {
+      if (!seen.has(ct.client_id)) {
+        seen.add(ct.client_id);
+        results.push({ id: ct.client_id, created_at: ct.created_at });
+      }
+    }
+    return results;
   }
 
   if (flow.trigger_event === "type_changed") {

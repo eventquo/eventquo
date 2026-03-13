@@ -63,6 +63,13 @@ interface TagRow {
   id: string;
   name: string;
   color: string;
+  group_id?: string | null;
+}
+
+interface TagGroupRow {
+  id: string;
+  name: string;
+  color: string;
 }
 
 interface MessageTemplate {
@@ -127,6 +134,7 @@ const AdminFlowDetail = () => {
   const [flow, setFlow] = useState<Flow | null>(null);
   const [steps, setSteps] = useState<FlowStep[]>([]);
   const [tags, setTags] = useState<TagRow[]>([]);
+  const [tagGroups, setTagGroups] = useState<TagGroupRow[]>([]);
   const [templates, setTemplates] = useState<MessageTemplate[]>([]);
   const [orgForms, setOrgForms] = useState<{ id: string; name: string }[]>([]);
   const [loading, setLoading] = useState(true);
@@ -144,17 +152,19 @@ const AdminFlowDetail = () => {
 
   const fetchData = async () => {
     if (!flowId) return;
-    const [{ data: flowData }, { data: stepsData }, { data: tagsData }, { data: templatesData }, { data: runCounts }, { data: formsData }] = await Promise.all([
+    const [{ data: flowData }, { data: stepsData }, { data: tagsData }, { data: templatesData }, { data: runCounts }, { data: formsData }, { data: tagGroupsData }] = await Promise.all([
       (supabase.from("flows") as any).select("*").eq("id", flowId).single(),
       (supabase.from("flow_steps") as any).select("*").eq("flow_id", flowId).order("sort_order"),
-      (supabase.from("tags") as any).select("id, name, color").order("name"),
+      (supabase.from("tags") as any).select("id, name, color, group_id").order("name"),
       (supabase.from("message_templates") as any).select("id, name, body").eq("org_id", orgId).order("name"),
       (supabase.from("flow_step_runs") as any).select("step_id, status"),
       (supabase.from("forms") as any).select("id, name").eq("is_active", true).order("name"),
+      (supabase.from("tag_groups") as any).select("id, name, color").order("name"),
     ]);
     if (flowData) setFlow(flowData as Flow);
     if (stepsData) setSteps(stepsData as FlowStep[]);
     if (tagsData) setTags((tagsData as TagRow[]) || []);
+    if (tagGroupsData) setTagGroups((tagGroupsData as TagGroupRow[]) || []);
     if (templatesData) setTemplates((templatesData as MessageTemplate[]) || []);
     if (formsData) setOrgForms(formsData as { id: string; name: string }[]);
 
@@ -210,11 +220,25 @@ const AdminFlowDetail = () => {
         count = (clients || []).filter((c: any) => !enrolledIds.has(c.id)).length;
       } else if (currentFlow.trigger_event === "tag_added") {
         const tagId = currentFlow.conditions?.trigger_tag_id;
+        const tagType = currentFlow.conditions?.trigger_tag_type || "tag";
         if (tagId) {
-          const { data: contactTags } = await (supabase.from("contact_tags") as any)
-            .select("client_id")
-            .eq("tag_id", tagId);
-          count = (contactTags || []).filter((ct: any) => !enrolledIds.has(ct.client_id)).length;
+          let tagIdsToMatch: string[] = [];
+          if (tagType === "tag_group") {
+            // Get all tags in this group
+            const { data: groupTags } = await (supabase.from("tags") as any)
+              .select("id")
+              .eq("group_id", tagId);
+            tagIdsToMatch = (groupTags || []).map((t: any) => t.id);
+          } else {
+            tagIdsToMatch = [tagId];
+          }
+          if (tagIdsToMatch.length > 0) {
+            const { data: contactTags } = await (supabase.from("contact_tags") as any)
+              .select("client_id")
+              .in("tag_id", tagIdsToMatch);
+            const uniqueClients = new Set((contactTags || []).map((ct: any) => ct.client_id));
+            count = [...uniqueClients].filter(id => !enrolledIds.has(id)).length;
+          }
         }
       }
     }
@@ -351,8 +375,14 @@ const AdminFlowDetail = () => {
 
   // Conditions helpers
   const triggerTagId: string = flow?.conditions?.trigger_tag_id || "";
+  const triggerTagType: string = flow?.conditions?.trigger_tag_type || "tag"; // "tag" | "tag_group"
   const stopTagIds: string[] = flow?.conditions?.stop_tag_ids || [];
   const stopClientTypes: string[] = flow?.conditions?.stop_client_types || [];
+
+  const setTriggerTagType = (type: string) => {
+    if (!flow) return;
+    setFlow({ ...flow, conditions: { ...(flow.conditions || {}), trigger_tag_type: type, trigger_tag_id: "" } });
+  };
 
   const CONTACT_STATUSES = [
     { value: "lead", label: "Lead" },
@@ -514,22 +544,54 @@ const AdminFlowDetail = () => {
               {flow.trigger_event === "tag_added" && (
                 <>
                   <span className="text-muted-foreground text-xs">—</span>
-                  <Select value={triggerTagId} onValueChange={setTriggerTag}>
-                    <SelectTrigger className={cn("h-8 w-auto text-sm gap-1.5", triggerTagId ? "border-solid" : "border-dashed border-destructive/60")}>
-                      <Tag className="w-3 h-3" />
-                      <SelectValue placeholder="Select tag…" />
+                  <Select value={triggerTagType} onValueChange={setTriggerTagType}>
+                    <SelectTrigger className="h-8 w-auto text-sm border-dashed gap-1.5">
+                      <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      {tags.map(tag => (
-                        <SelectItem key={tag.id} value={tag.id}>
-                          <div className="flex items-center gap-2">
-                            <div className="w-2 h-2 rounded-full" style={{ background: tag.color }} />
-                            {tag.name}
-                          </div>
-                        </SelectItem>
-                      ))}
+                      <SelectItem value="tag">Specific Tag</SelectItem>
+                      <SelectItem value="tag_group">Tag Group</SelectItem>
                     </SelectContent>
                   </Select>
+                  <span className="text-muted-foreground text-xs">→</span>
+                  {triggerTagType === "tag_group" ? (
+                    <Select value={triggerTagId} onValueChange={setTriggerTag}>
+                      <SelectTrigger className={cn("h-8 w-auto text-sm gap-1.5", triggerTagId ? "border-solid" : "border-dashed border-destructive/60")}>
+                        <Layers className="w-3 h-3" />
+                        <SelectValue placeholder="Select group…" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {tagGroups.map(group => (
+                          <SelectItem key={group.id} value={group.id}>
+                            <div className="flex items-center gap-2">
+                              <div className="w-2 h-2 rounded-full" style={{ background: group.color }} />
+                              {group.name}
+                              <span className="text-[10px] text-muted-foreground ml-1">
+                                ({tags.filter(t => t.group_id === group.id).length} tags)
+                              </span>
+                            </div>
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  ) : (
+                    <Select value={triggerTagId} onValueChange={setTriggerTag}>
+                      <SelectTrigger className={cn("h-8 w-auto text-sm gap-1.5", triggerTagId ? "border-solid" : "border-dashed border-destructive/60")}>
+                        <Tag className="w-3 h-3" />
+                        <SelectValue placeholder="Select tag…" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {tags.map(tag => (
+                          <SelectItem key={tag.id} value={tag.id}>
+                            <div className="flex items-center gap-2">
+                              <div className="w-2 h-2 rounded-full" style={{ background: tag.color || "#6b7280" }} />
+                              {tag.name}
+                            </div>
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
                 </>
               )}
             </div>
