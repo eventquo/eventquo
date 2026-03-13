@@ -295,7 +295,7 @@ const TripVendorsSection = ({ tripId, onVendorsChange, onTotalsChange }: Props) 
 
       {/* Add/Edit Dialog */}
       <Dialog open={showForm} onOpenChange={(open) => { if (!open) { setShowForm(false); setEditingTv(null); resetForm(); } }}>
-        <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
+        <DialogContent>
           <DialogHeader>
             <DialogTitle className="font-serif">{editingTv ? "Edit Vendor" : "Add Vendor to Event"}</DialogTitle>
           </DialogHeader>
