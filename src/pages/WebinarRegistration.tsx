@@ -28,6 +28,7 @@ import screenshotClientPortal from "@/assets/screenshot-client-portal.png";
 import screenshotAdminEvent from "@/assets/screenshot-admin-event.png";
 import screenshotContacts from "@/assets/screenshot-contacts.png";
 import screenshotEvents from "@/assets/screenshot-events.png";
+import screenshotFloorPlan from "@/assets/screenshot-floor-plan.png";
 
 const EVENT_DATE = "Friday, March 14, 2025";
 const EVENT_TIME = "11:00 AM – 12:00 PM PST";
@@ -394,6 +395,22 @@ const WebinarRegistration = () => {
                 <img src={screenshotAdminEvent} alt="EventQuo event detail page" className="w-full h-auto" loading="lazy" />
               </motion.div>
             </div>
+          </div>
+        </section>
+
+        {/* Floor Plan Designer */}
+        <section className="py-20 md:py-28 bg-background">
+          <div className="container mx-auto px-6 max-w-6xl">
+            <motion.div className="text-center mb-14" initial="hidden" whileInView="visible" viewport={{ once: true }} custom={0} variants={fadeUp}>
+              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3">Visual Seating Designer</p>
+              <h2 className="text-3xl md:text-4xl font-serif font-light text-foreground">Design Floor Plans to Scale</h2>
+              <p className="mt-4 text-muted-foreground font-sans max-w-2xl mx-auto">
+                Drag and drop tables, structural elements, and décor onto a to-scale canvas. Upload venue blueprints, assign guests to seats, and export high-res layouts for your team.
+              </p>
+            </motion.div>
+            <motion.div className="rounded-lg overflow-hidden shadow-2xl border border-border" initial={{ opacity: 0, y: 40 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.8 }}>
+              <img src={screenshotFloorPlan} alt="EventQuo visual floor plan and seating chart designer" className="w-full h-auto" loading="lazy" />
+            </motion.div>
           </div>
         </section>
 
