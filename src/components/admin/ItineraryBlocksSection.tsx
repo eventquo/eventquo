@@ -669,10 +669,23 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
           </DialogHeader>
           <form onSubmit={saveEvent} className="space-y-3">
             <Input placeholder="Event title (e.g. Photographer Arrives) *" required value={eventForm.title} onChange={(e) => setEventForm({ ...eventForm, title: e.target.value })} />
-            <div>
-              <label className="text-xs text-muted-foreground mb-1 block">Time</label>
-              <Input type="time" value={eventForm.start_time} onChange={(e) => setEventForm({ ...eventForm, start_time: e.target.value })} />
-            </div>
+            {(() => {
+              const currentBlock = blocks.find(b => b.id === showEventForm);
+              return (
+                <div>
+                  <label className="text-xs text-muted-foreground mb-1 block">
+                    Time {currentBlock?.start_time && currentBlock?.end_time ? `(${currentBlock.start_time.slice(0,5)} – ${currentBlock.end_time.slice(0,5)})` : ""}
+                  </label>
+                  <Input
+                    type="time"
+                    value={eventForm.start_time}
+                    min={currentBlock?.start_time?.slice(0, 5) || undefined}
+                    max={currentBlock?.end_time?.slice(0, 5) || undefined}
+                    onChange={(e) => setEventForm({ ...eventForm, start_time: e.target.value })}
+                  />
+                </div>
+              );
+            })()}
             <div>
               <label className="text-xs text-muted-foreground mb-1 block">Service Vendor</label>
               {!creatingServiceVendor ? (
