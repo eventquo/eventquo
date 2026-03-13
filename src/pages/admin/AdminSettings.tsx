@@ -20,6 +20,7 @@ import AddonsSettings from "@/components/admin/AddonsSettings";
 import EmailSyncSettings from "@/components/admin/EmailSyncSettings";
 import UpgradeGate from "@/components/admin/UpgradeGate";
 import AdminLearn from "@/pages/admin/AdminLearn";
+import BatchesSettings from "@/components/admin/BatchesSettings";
 
 interface SettingsSection {
   id: string;
