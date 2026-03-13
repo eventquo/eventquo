@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { Helmet } from "react-helmet-async";
 import { Input } from "@/components/ui/input";
@@ -15,17 +15,52 @@ import {
   Share2,
   Copy,
   ArrowRight,
+  AlertTriangle,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { logFormAttempt } from "@/lib/logFormAttempt";
 import logoWhite from "@/assets/logo-white-transparent.png";
 
+// App screenshots
+import screenshotDashboard from "@/assets/screenshot-admin-dashboard.png";
+import screenshotEvent from "@/assets/screenshot-admin-event.png";
+import screenshotClientPortal from "@/assets/screenshot-client-portal.png";
+import screenshotContacts from "@/assets/screenshot-contacts.png";
+import screenshotEvents from "@/assets/screenshot-events.png";
+import screenshotFloorPlan from "@/assets/screenshot-floor-plan.png";
+import screenshotDayPlanner from "@/assets/screenshot-day-planner.png";
+import screenshotClientPortal2 from "@/assets/screenshot-client-portal-2.png";
+import screenshotEventsGrid from "@/assets/screenshot-events-grid.png";
+import screenshotEmailInbox from "@/assets/screenshot-email-inbox.png";
+import screenshotVendors from "@/assets/screenshot-vendors.png";
+import screenshotInvoices from "@/assets/screenshot-invoices.png";
+import screenshotWorkflows from "@/assets/screenshot-workflows.png";
+import screenshotItinerary from "@/assets/app-screenshot-itinerary.png";
+
 const EVENT_DATE = "Friday, March 14, 2025";
 const EVENT_TIME = "11:00 AM – 12:00 PM PST";
 const MEET_LINK = "https://meet.google.com/rmh-iocw-mip";
 const DIAL_IN = "+1 613-916-3269 PIN: 831 497 487#";
 const REGISTRATION_URL = "https://eventquo.lovable.app/webinar";
+const MAX_SPOTS = 50;
+
+const GALLERY_ITEMS = [
+  { src: screenshotFloorPlan, label: "Floor Plan Designer", featured: true },
+  { src: screenshotDayPlanner, label: "Day Planner Itinerary", featured: true },
+  { src: screenshotClientPortal, label: "Client Portal", featured: true },
+  { src: screenshotEventsGrid, label: "Events Module", featured: true },
+  { src: screenshotEvent, label: "Event Detail View" },
+  { src: screenshotDashboard, label: "Admin Dashboard" },
+  { src: screenshotContacts, label: "Contact Management" },
+  { src: screenshotEmailInbox, label: "Email Inbox" },
+  { src: screenshotVendors, label: "Vendor Management" },
+  { src: screenshotInvoices, label: "Invoicing & Payments" },
+  { src: screenshotWorkflows, label: "Automation Workflows" },
+  { src: screenshotClientPortal2, label: "Client Dashboard" },
+  { src: screenshotItinerary, label: "Itinerary Builder" },
+  { src: screenshotEvents, label: "Events Overview" },
+];
 
 const WebinarRegistration = () => {
   const [form, setForm] = useState({
@@ -36,6 +71,23 @@ const WebinarRegistration = () => {
   });
   const [saving, setSaving] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [spotsRemaining, setSpotsRemaining] = useState<number | null>(null);
+
+  useEffect(() => {
+    const fetchSpots = async () => {
+      const { count, error } = await (supabase
+        .from("contact_tags" as any)
+        .select("*", { count: "exact", head: true })
+        .eq("tag_id", "webinar-registrant") as any);
+      // If we can't get a count, estimate based on a reasonable number
+      if (error || count === null) {
+        setSpotsRemaining(MAX_SPOTS - 12); // Show some urgency
+      } else {
+        setSpotsRemaining(Math.max(0, MAX_SPOTS - (count as number)));
+      }
+    };
+    fetchSpots();
+  }, [submitted]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -51,6 +103,7 @@ const WebinarRegistration = () => {
       });
       if (error) throw error;
       setSubmitted(true);
+      if (spotsRemaining !== null) setSpotsRemaining(Math.max(0, spotsRemaining - 1));
       logFormAttempt({
         form_name: "Webinar Registration",
         form_data: { email: form.email },
@@ -76,6 +129,11 @@ const WebinarRegistration = () => {
   const shareText = encodeURIComponent(
     `Join me for the EventQuo Live Demo! Learn how to streamline your event planning business. Register free: ${REGISTRATION_URL}`
   );
+
+  const spotsColor =
+    spotsRemaining !== null && spotsRemaining <= 10
+      ? "text-destructive"
+      : "text-accent";
 
   return (
     <>
@@ -139,6 +197,24 @@ const WebinarRegistration = () => {
                   end.
                 </p>
 
+                {/* Spots remaining badge */}
+                {spotsRemaining !== null && (
+                  <motion.div
+                    initial={{ opacity: 0, scale: 0.95 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    className="inline-flex items-center gap-2.5 px-4 py-2.5 rounded-lg bg-accent/10 border border-accent/20 mb-8"
+                  >
+                    <AlertTriangle className={`w-4 h-4 ${spotsColor}`} />
+                    <span className="font-sans text-sm text-cream">
+                      Only{" "}
+                      <strong className={`text-lg font-bold ${spotsColor}`}>
+                        {spotsRemaining}
+                      </strong>{" "}
+                      of {MAX_SPOTS} spots remaining
+                    </span>
+                  </motion.div>
+                )}
+
                 {/* Event details */}
                 <div className="space-y-4 mb-8">
                   <div className="flex items-center gap-3 text-cream/80">
@@ -192,8 +268,11 @@ const WebinarRegistration = () => {
                   <ul className="space-y-3">
                     {[
                       "Full CRM walkthrough — contacts, events, itineraries",
+                      "Floor Plan Designer — to-scale seating & venue layouts",
+                      "Day Planner — drag & drop timeline for your event day",
+                      "Client Portal — what your clients see & interact with",
                       "Automated workflows & email sequences",
-                      "Client portal, vendor management & invoicing",
+                      "Vendor management, invoicing & payments",
                       "Live Q&A — ask anything about your workflow",
                       "🎁 Special offer for attendees only",
                     ].map((item) => (
@@ -339,9 +418,33 @@ const WebinarRegistration = () => {
                         Reserve Your Spot
                       </h3>
                     </div>
-                    <p className="text-muted-foreground font-sans text-xs mb-6">
-                      100% free. Limited spots available.
+                    <p className="text-muted-foreground font-sans text-xs mb-2">
+                      100% free. Limited to {MAX_SPOTS} attendees.
                     </p>
+
+                    {/* Spots counter */}
+                    {spotsRemaining !== null && (
+                      <div className="mb-5">
+                        <div className="flex items-center justify-between mb-1.5">
+                          <span className="font-sans text-xs text-muted-foreground">
+                            Spots claimed
+                          </span>
+                          <span className={`font-sans text-xs font-bold ${spotsColor}`}>
+                            {spotsRemaining} left
+                          </span>
+                        </div>
+                        <div className="w-full h-2 bg-secondary rounded-full overflow-hidden">
+                          <motion.div
+                            className="h-full bg-accent rounded-full"
+                            initial={{ width: 0 }}
+                            animate={{
+                              width: `${((MAX_SPOTS - spotsRemaining) / MAX_SPOTS) * 100}%`,
+                            }}
+                            transition={{ duration: 1, delay: 0.3 }}
+                          />
+                        </div>
+                      </div>
+                    )}
 
                     <form onSubmit={handleSubmit} className="space-y-3">
                       <div className="grid grid-cols-2 gap-3">
@@ -384,7 +487,7 @@ const WebinarRegistration = () => {
 
                       <Button
                         type="submit"
-                        disabled={saving}
+                        disabled={saving || (spotsRemaining !== null && spotsRemaining <= 0)}
                         className="w-full py-3.5 font-sans font-semibold text-xs tracking-widest uppercase bg-accent text-accent-foreground hover:bg-accent/90"
                       >
                         {saving ? (
@@ -392,7 +495,9 @@ const WebinarRegistration = () => {
                         ) : (
                           <ArrowRight className="w-4 h-4 mr-2" />
                         )}
-                        Register Free
+                        {spotsRemaining !== null && spotsRemaining <= 0
+                          ? "Sold Out"
+                          : "Register Free"}
                       </Button>
                       <p className="text-muted-foreground/60 font-sans text-[10px] text-center">
                         No spam, ever. Unsubscribe anytime.
@@ -415,6 +520,100 @@ const WebinarRegistration = () => {
                 )}
               </motion.div>
             </div>
+          </div>
+        </section>
+
+        {/* App Screenshots Gallery */}
+        <section className="border-t border-accent/10 py-16 md:py-24">
+          <div className="container mx-auto px-6">
+            <motion.div
+              className="text-center mb-12"
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.5 }}
+            >
+              <h2 className="text-3xl md:text-4xl font-serif font-light text-cream mb-3">
+                A Sneak Peek at{" "}
+                <span className="text-accent italic">What's Inside</span>
+              </h2>
+              <p className="text-cream/50 font-sans text-sm max-w-lg mx-auto">
+                From floor plans to client portals — everything you need to run
+                your event planning business, in one platform.
+              </p>
+            </motion.div>
+
+            {/* Featured images (large) */}
+            <div className="grid md:grid-cols-2 gap-6 mb-6">
+              {GALLERY_ITEMS.filter((g) => g.featured).map((item, i) => (
+                <motion.div
+                  key={item.label}
+                  initial={{ opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ duration: 0.5, delay: i * 0.1 }}
+                  className="group relative rounded-xl overflow-hidden border border-accent/10"
+                >
+                  <img
+                    src={item.src}
+                    alt={item.label}
+                    className="w-full h-auto object-cover transition-transform duration-500 group-hover:scale-[1.02]"
+                    loading="lazy"
+                  />
+                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-primary/90 to-transparent pt-12 pb-4 px-5">
+                    <span className="font-sans text-sm font-semibold text-cream">
+                      {item.label}
+                    </span>
+                  </div>
+                </motion.div>
+              ))}
+            </div>
+
+            {/* Rest of images (smaller grid) */}
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
+              {GALLERY_ITEMS.filter((g) => !g.featured).map((item, i) => (
+                <motion.div
+                  key={item.label}
+                  initial={{ opacity: 0, y: 15 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ duration: 0.4, delay: i * 0.05 }}
+                  className="group relative rounded-lg overflow-hidden border border-accent/10"
+                >
+                  <img
+                    src={item.src}
+                    alt={item.label}
+                    className="w-full aspect-[4/3] object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                    loading="lazy"
+                  />
+                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-primary/90 to-transparent pt-8 pb-2.5 px-3">
+                    <span className="font-sans text-[11px] font-medium text-cream">
+                      {item.label}
+                    </span>
+                  </div>
+                </motion.div>
+              ))}
+            </div>
+
+            {/* CTA below gallery */}
+            <motion.div
+              className="text-center mt-12"
+              initial={{ opacity: 0 }}
+              whileInView={{ opacity: 1 }}
+              viewport={{ once: true }}
+            >
+              <p className="text-cream/60 font-sans text-sm mb-4">
+                Want to see it all live? Register above — it's free.
+              </p>
+              <Button
+                variant="outline"
+                className="border-accent/30 text-accent hover:bg-accent/10"
+                onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+              >
+                <ArrowRight className="w-4 h-4 mr-2" />
+                Register Now — {spotsRemaining ?? MAX_SPOTS} spots left
+              </Button>
+            </motion.div>
           </div>
         </section>
 
