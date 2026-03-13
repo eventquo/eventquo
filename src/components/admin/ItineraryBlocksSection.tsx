@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { useOrgId } from "@/hooks/useOrgId";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ResponsiveDialog as Dialog, ResponsiveDialogContent as DialogContent, ResponsiveDialogHeader as DialogHeader, ResponsiveDialogTitle as DialogTitle } from "@/components/ui/responsive-dialog";
-import { Plus, Clock, MapPin, Trash2, Pencil, ChevronDown, ChevronUp, User, UserPlus, X, StickyNote } from "lucide-react";
+import { Plus, Clock, MapPin, Trash2, Pencil, ChevronDown, ChevronUp, User, UserPlus, X, StickyNote, PlusCircle } from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
@@ -89,6 +90,7 @@ const StaffNoteEditor = ({ assignmentId, staffName, initialNote, open, onOpenCha
 
 const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendors = [] }: Props) => {
   const { user } = useAuth();
+  const { orgId } = useOrgId();
   const [blocks, setBlocks] = useState<ItineraryBlock[]>([]);
   const [events, setEvents] = useState<Record<string, BlockEvent[]>>({});
   const [vendors, setVendors] = useState<Vendor[]>([]);
@@ -101,11 +103,16 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
   const [showBlockForm, setShowBlockForm] = useState(false);
   const [editingBlock, setEditingBlock] = useState<ItineraryBlock | null>(null);
   const [blockForm, setBlockForm] = useState({ title: "", start_time: "", end_time: "", item_date: "", location_vendor_id: "", location_name: "" });
+  const [creatingLocationVendor, setCreatingLocationVendor] = useState(false);
+  const [newLocationVendor, setNewLocationVendor] = useState({ name: "", category: "" });
+  const [savingNewVendor, setSavingNewVendor] = useState(false);
 
   // Event form
   const [showEventForm, setShowEventForm] = useState<string | null>(null); // block_id
   const [editingEvent, setEditingEvent] = useState<BlockEvent | null>(null);
   const [eventForm, setEventForm] = useState({ title: "", start_time: "", vendor_id: "", description: "" });
+  const [creatingServiceVendor, setCreatingServiceVendor] = useState(false);
+  const [newServiceVendor, setNewServiceVendor] = useState({ name: "", category: "" });
 
   const [saving, setSaving] = useState(false);
   const [collapsedBlocks, setCollapsedBlocks] = useState<Set<string>>(new Set());
@@ -120,7 +127,7 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
     setLoading(true);
     const [{ data: b }, { data: v }] = await Promise.all([
       supabase.from("itinerary_blocks" as any).select("*").eq("trip_id", tripId).order("start_time"),
-      supabase.from("vendors").select("id, name, category, vendor_type").order("name"),
+      supabase.from("vendors").select("id, name, category, vendor_type").eq("org_id", orgId).order("name"),
     ]);
     const blockData = (b as unknown as ItineraryBlock[]) || [];
     setBlocks(blockData);
@@ -175,7 +182,49 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
   useEffect(() => { fetchAll(); }, [tripId]);
 
   // Block CRUD
-  const resetBlockForm = () => setBlockForm({ title: "", start_time: "", end_time: "", item_date: "", location_vendor_id: "", location_name: "" });
+  const resetBlockForm = () => {
+    setBlockForm({ title: "", start_time: "", end_time: "", item_date: "", location_vendor_id: "", location_name: "" });
+    setCreatingLocationVendor(false);
+    setNewLocationVendor({ name: "", category: "" });
+  };
+
+  const createAndSelectLocationVendor = async () => {
+    if (!newLocationVendor.name.trim()) { toast.error("Vendor name is required"); return; }
+    setSavingNewVendor(true);
+    const { data, error } = await supabase.from("vendors").insert({
+      name: newLocationVendor.name.trim(),
+      category: newLocationVendor.category.trim() || null,
+      vendor_type: "location" as any,
+      org_id: orgId,
+    } as any).select("id, name, category, vendor_type").single();
+    setSavingNewVendor(false);
+    if (error || !data) { toast.error("Failed to create vendor"); return; }
+    const created = data as unknown as Vendor;
+    setVendors(prev => [...prev, created].sort((a, b) => a.name.localeCompare(b.name)));
+    setBlockForm(prev => ({ ...prev, location_vendor_id: created.id, location_name: created.name }));
+    setCreatingLocationVendor(false);
+    setNewLocationVendor({ name: "", category: "" });
+    toast.success(`"${created.name}" created`);
+  };
+
+  const createAndSelectServiceVendor = async () => {
+    if (!newServiceVendor.name.trim()) { toast.error("Vendor name is required"); return; }
+    setSavingNewVendor(true);
+    const { data, error } = await supabase.from("vendors").insert({
+      name: newServiceVendor.name.trim(),
+      category: newServiceVendor.category.trim() || null,
+      vendor_type: "service" as any,
+      org_id: orgId,
+    } as any).select("id, name, category, vendor_type").single();
+    setSavingNewVendor(false);
+    if (error || !data) { toast.error("Failed to create vendor"); return; }
+    const created = data as unknown as Vendor;
+    setVendors(prev => [...prev, created].sort((a, b) => a.name.localeCompare(b.name)));
+    setEventForm(prev => ({ ...prev, vendor_id: created.id, title: prev.title || created.name }));
+    setCreatingServiceVendor(false);
+    setNewServiceVendor({ name: "", category: "" });
+    toast.success(`"${created.name}" created`);
+  };
 
   const openAddBlock = () => {
     resetBlockForm();
@@ -230,7 +279,11 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
   };
 
   // Event CRUD
-  const resetEventForm = () => setEventForm({ title: "", start_time: "", vendor_id: "", description: "" });
+  const resetEventForm = () => {
+    setEventForm({ title: "", start_time: "", vendor_id: "", description: "" });
+    setCreatingServiceVendor(false);
+    setNewServiceVendor({ name: "", category: "" });
+  };
 
   const openAddEvent = (blockId: string) => {
     resetEventForm();
@@ -551,29 +604,56 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
             </div>
             <div>
               <label className="text-xs text-muted-foreground mb-1 block">Location (Venue)</label>
-              <Select value={blockForm.location_vendor_id} onValueChange={(v) => {
-                const vid = v === "none" ? "" : v;
-                if (vid) {
-                  const loc = locationVendors.find(lv => lv.id === vid);
-                  setBlockForm({ ...blockForm, location_vendor_id: vid, location_name: loc?.name || "" });
-                } else {
-                  setBlockForm({ ...blockForm, location_vendor_id: "" });
-                }
-              }}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Select venue (optional)" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="none">No venue selected</SelectItem>
-                  {locationVendors.map(v => (
-                    <SelectItem key={v.id} value={v.id}>{v.name}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              {!creatingLocationVendor ? (
+                <>
+                  <Select value={blockForm.location_vendor_id} onValueChange={(v) => {
+                    if (v === "__create_new__") {
+                      setCreatingLocationVendor(true);
+                      return;
+                    }
+                    const vid = v === "none" ? "" : v;
+                    if (vid) {
+                      const loc = locationVendors.find(lv => lv.id === vid);
+                      setBlockForm({ ...blockForm, location_vendor_id: vid, location_name: loc?.name || "" });
+                    } else {
+                      setBlockForm({ ...blockForm, location_vendor_id: "" });
+                    }
+                  }}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select venue (optional)" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">No venue selected</SelectItem>
+                      <SelectItem value="__create_new__" className="text-accent font-medium">
+                        <span className="flex items-center gap-1.5"><PlusCircle className="w-3.5 h-3.5" /> Create New Venue</span>
+                      </SelectItem>
+                      {locationVendors.map(v => (
+                        <SelectItem key={v.id} value={v.id}>{v.name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  {!blockForm.location_vendor_id && (
+                    <Input className="mt-2" placeholder="Or type a location name" value={blockForm.location_name} onChange={(e) => setBlockForm({ ...blockForm, location_name: e.target.value })} />
+                  )}
+                </>
+              ) : (
+                <div className="space-y-2 p-3 border border-accent/30 rounded-lg bg-accent/5">
+                  <p className="text-xs font-medium text-accent flex items-center gap-1.5 mb-2">
+                    <PlusCircle className="w-3.5 h-3.5" /> New Venue
+                  </p>
+                  <Input placeholder="Venue name *" value={newLocationVendor.name} onChange={(e) => setNewLocationVendor({ ...newLocationVendor, name: e.target.value })} />
+                  <Input placeholder="Category (optional)" value={newLocationVendor.category} onChange={(e) => setNewLocationVendor({ ...newLocationVendor, category: e.target.value })} />
+                  <div className="flex gap-2">
+                    <Button type="button" size="sm" onClick={createAndSelectLocationVendor} disabled={savingNewVendor} className="gap-1">
+                      {savingNewVendor ? "Creating…" : "Create & Select"}
+                    </Button>
+                    <Button type="button" size="sm" variant="ghost" onClick={() => { setCreatingLocationVendor(false); setNewLocationVendor({ name: "", category: "" }); }}>
+                      Cancel
+                    </Button>
+                  </div>
+                </div>
+              )}
             </div>
-            {!blockForm.location_vendor_id && (
-              <Input placeholder="Or type a location name" value={blockForm.location_name} onChange={(e) => setBlockForm({ ...blockForm, location_name: e.target.value })} />
-            )}
             <Button type="submit" disabled={saving} className="w-full">
               {saving ? "Saving…" : editingBlock ? "Save Changes" : "Add Block"}
             </Button>
@@ -595,25 +675,50 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
             </div>
             <div>
               <label className="text-xs text-muted-foreground mb-1 block">Service Vendor</label>
-              <Select value={eventForm.vendor_id} onValueChange={(v) => {
-                const vid = v === "none" ? "" : v;
-                if (vid) {
-                  const sv = serviceVendors.find(s => s.id === vid);
-                  setEventForm({ ...eventForm, vendor_id: vid, title: eventForm.title || sv?.name || "" });
-                } else {
-                  setEventForm({ ...eventForm, vendor_id: "" });
-                }
-              }}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Select vendor (optional)" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="none">No vendor</SelectItem>
-                  {serviceVendors.map(v => (
-                    <SelectItem key={v.id} value={v.id}>{v.name}{v.category ? ` (${v.category})` : ""}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              {!creatingServiceVendor ? (
+                <Select value={eventForm.vendor_id} onValueChange={(v) => {
+                  if (v === "__create_new__") {
+                    setCreatingServiceVendor(true);
+                    return;
+                  }
+                  const vid = v === "none" ? "" : v;
+                  if (vid) {
+                    const sv = serviceVendors.find(s => s.id === vid);
+                    setEventForm({ ...eventForm, vendor_id: vid, title: eventForm.title || sv?.name || "" });
+                  } else {
+                    setEventForm({ ...eventForm, vendor_id: "" });
+                  }
+                }}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select vendor (optional)" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">No vendor</SelectItem>
+                    <SelectItem value="__create_new__" className="text-accent font-medium">
+                      <span className="flex items-center gap-1.5"><PlusCircle className="w-3.5 h-3.5" /> Create New Vendor</span>
+                    </SelectItem>
+                    {serviceVendors.map(v => (
+                      <SelectItem key={v.id} value={v.id}>{v.name}{v.category ? ` (${v.category})` : ""}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              ) : (
+                <div className="space-y-2 p-3 border border-accent/30 rounded-lg bg-accent/5">
+                  <p className="text-xs font-medium text-accent flex items-center gap-1.5 mb-2">
+                    <PlusCircle className="w-3.5 h-3.5" /> New Service Vendor
+                  </p>
+                  <Input placeholder="Vendor name *" value={newServiceVendor.name} onChange={(e) => setNewServiceVendor({ ...newServiceVendor, name: e.target.value })} />
+                  <Input placeholder="Category (optional)" value={newServiceVendor.category} onChange={(e) => setNewServiceVendor({ ...newServiceVendor, category: e.target.value })} />
+                  <div className="flex gap-2">
+                    <Button type="button" size="sm" onClick={createAndSelectServiceVendor} disabled={savingNewVendor} className="gap-1">
+                      {savingNewVendor ? "Creating…" : "Create & Select"}
+                    </Button>
+                    <Button type="button" size="sm" variant="ghost" onClick={() => { setCreatingServiceVendor(false); setNewServiceVendor({ name: "", category: "" }); }}>
+                      Cancel
+                    </Button>
+                  </div>
+                </div>
+              )}
             </div>
             <Input placeholder="Description" value={eventForm.description} onChange={(e) => setEventForm({ ...eventForm, description: e.target.value })} />
             <Button type="submit" disabled={saving} className="w-full">
