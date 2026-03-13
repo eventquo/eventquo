@@ -114,6 +114,47 @@ const RichTextEditor = ({ content, onChange, placeholder, tokens, onInsertToken,
     }
   }, [editor]);
 
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [uploading, setUploading] = useState(false);
+
+  const handleImageUpload = useCallback(async (file: File) => {
+    if (!editor) return;
+    if (!file.type.startsWith("image/")) {
+      toast.error("Please select an image file");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error("Image must be under 5MB");
+      return;
+    }
+    setUploading(true);
+    try {
+      const ext = file.name.split(".").pop() || "png";
+      const path = `email-images/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
+      const { error: uploadError } = await supabase.storage
+        .from("comm-attachments")
+        .upload(path, file, { contentType: file.type });
+      if (uploadError) throw uploadError;
+      const { data: urlData } = supabase.storage
+        .from("comm-attachments")
+        .getPublicUrl(path);
+      editor.chain().focus().setImage({ src: urlData.publicUrl }).run();
+    } catch (err) {
+      console.error("Image upload error:", err);
+      toast.error("Failed to upload image");
+    } finally {
+      setUploading(false);
+    }
+  }, [editor]);
+
+  const insertImageUrl = useCallback(() => {
+    if (!editor) return;
+    const url = window.prompt("Enter image URL:");
+    if (url) {
+      editor.chain().focus().setImage({ src: url }).run();
+    }
+  }, [editor]);
+
   useEffect(() => {
     if (editor && content !== editor.getHTML()) {
       editor.commands.setContent(content, { emitUpdate: false });
