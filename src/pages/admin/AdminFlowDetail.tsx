@@ -21,6 +21,7 @@ import { cn } from "@/lib/utils";
 import RichTextEditor from "@/components/admin/RichTextEditor";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import { EMAIL_TOKENS } from "@/components/admin/EmailTemplatesSettings";
+import FlowAnalyticsPanel from "@/components/admin/FlowAnalyticsPanel";
 import {
   Dialog,
   DialogContent,
@@ -142,7 +143,7 @@ const AdminFlowDetail = () => {
   const [expandedStep, setExpandedStep] = useState<string | null>(null);
   const [emailMode, setEmailMode] = useState<Record<string, "template" | "custom">>({});
   const [stepCounts, setStepCounts] = useState<Record<string, { completed: number; scheduled: number; failed: number; skipped: number }>>({});
-  const [flowEmailStats, setFlowEmailStats] = useState<{ sent: number; opens: number; clicks: number; bounces: number; unsubscribes: number }>({ sent: 0, opens: 0, clicks: 0, bounces: 0, unsubscribes: 0 });
+  
   const [stoppingFlow, setStoppingFlow] = useState(false);
 
   // Backfill dialog state
@@ -184,57 +185,8 @@ const AdminFlowDetail = () => {
     }
     setStepCounts(counts);
 
-    // Fetch email engagement stats for this flow's enrolled contacts
-    await fetchFlowEmailStats(flowId);
 
     setLoading(false);
-  };
-
-  const fetchFlowEmailStats = async (fId: string) => {
-    try {
-      // Get all enrolled entity_ids for this flow
-      const { data: enrollments } = await (supabase.from("flow_enrollments") as any)
-        .select("entity_id")
-        .eq("flow_id", fId);
-      if (!enrollments || enrollments.length === 0) {
-        setFlowEmailStats({ sent: 0, opens: 0, clicks: 0, bounces: 0, unsubscribes: 0 });
-        return;
-      }
-      const clientIds = [...new Set(enrollments.map((e: any) => e.entity_id))] as string[];
-
-      // Get emails sent to these contacts (outbound only)
-      // Process in chunks to avoid query limits
-      let allEmails: any[] = [];
-      for (let i = 0; i < clientIds.length; i += 50) {
-        const chunk = clientIds.slice(i, i + 50);
-        const { data: emails } = await (supabase.from("emails") as any)
-          .select("id, opens_count, clicks_count, bounced_at, client_id")
-          .in("client_id", chunk)
-          .eq("direction", "outbound")
-          .limit(5000);
-        if (emails) allEmails = allEmails.concat(emails);
-      }
-
-      const sent = allEmails.length;
-      const opens = allEmails.filter((e: any) => e.opens_count > 0).length;
-      const clicks = allEmails.filter((e: any) => e.clicks_count > 0).length;
-      const bounces = allEmails.filter((e: any) => e.bounced_at).length;
-
-      // Check unsubscribes: contacts with email_status = 'unsubscribed'
-      let unsubscribes = 0;
-      for (let i = 0; i < clientIds.length; i += 50) {
-        const chunk = clientIds.slice(i, i + 50);
-        const { data: clients } = await (supabase.from("clients") as any)
-          .select("id")
-          .in("id", chunk)
-          .eq("email_status", "unsubscribed");
-        if (clients) unsubscribes += clients.length;
-      }
-
-      setFlowEmailStats({ sent, opens, clicks, bounces, unsubscribes });
-    } catch (e) {
-      console.error("Failed to fetch flow email stats:", e);
-    }
   };
 
   useEffect(() => { fetchData(); }, [flowId]);
@@ -1418,100 +1370,8 @@ const AdminFlowDetail = () => {
               )}
             </div>
 
-            {/* Email Engagement Analytics */}
-            {flowEmailStats.sent > 0 && (
-              <>
-                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground px-1">Email Analytics</p>
-                <div className="rounded-xl border bg-card p-4 space-y-3">
-                  <div className="grid grid-cols-2 gap-2">
-                    <div className="rounded-lg bg-muted/50 p-2.5 text-center">
-                      <div className="flex items-center justify-center gap-1 mb-0.5">
-                        <Send className="w-3 h-3 text-primary" />
-                      </div>
-                      <p className="text-lg font-bold">{flowEmailStats.sent}</p>
-                      <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Sent</p>
-                    </div>
-                    <div className="rounded-lg bg-muted/50 p-2.5 text-center">
-                      <div className="flex items-center justify-center gap-1 mb-0.5">
-                        <Eye className="w-3 h-3 text-blue-500" />
-                      </div>
-                      <p className="text-lg font-bold">{flowEmailStats.opens}</p>
-                      <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Opens</p>
-                    </div>
-                    <div className="rounded-lg bg-muted/50 p-2.5 text-center">
-                      <div className="flex items-center justify-center gap-1 mb-0.5">
-                        <MousePointerClick className="w-3 h-3 text-emerald-500" />
-                      </div>
-                      <p className="text-lg font-bold">{flowEmailStats.clicks}</p>
-                      <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Clicks</p>
-                    </div>
-                    <div className="rounded-lg bg-muted/50 p-2.5 text-center">
-                      <div className="flex items-center justify-center gap-1 mb-0.5">
-                        <AlertTriangle className="w-3 h-3 text-destructive" />
-                      </div>
-                      <p className="text-lg font-bold">{flowEmailStats.bounces}</p>
-                      <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Bounces</p>
-                    </div>
-                  </div>
-                  {flowEmailStats.unsubscribes > 0 && (
-                    <div className="flex items-center justify-between rounded-lg bg-destructive/5 border border-destructive/20 px-3 py-2">
-                      <div className="flex items-center gap-1.5">
-                        <UserX className="w-3.5 h-3.5 text-destructive" />
-                        <span className="text-xs font-medium text-destructive">Unsubscribes</span>
-                      </div>
-                      <span className="text-sm font-bold text-destructive">{flowEmailStats.unsubscribes}</span>
-                    </div>
-                  )}
-                  {/* Open & Click rates */}
-                  <div className="space-y-1.5 pt-1 border-t border-border">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="text-muted-foreground">Open rate</span>
-                      <span className="font-medium">{flowEmailStats.sent > 0 ? Math.round((flowEmailStats.opens / flowEmailStats.sent) * 100) : 0}%</span>
-                    </div>
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="text-muted-foreground">Click rate</span>
-                      <span className="font-medium">{flowEmailStats.sent > 0 ? Math.round((flowEmailStats.clicks / flowEmailStats.sent) * 100) : 0}%</span>
-                    </div>
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="text-muted-foreground">Bounce rate</span>
-                      <span className="font-medium">{flowEmailStats.sent > 0 ? Math.round((flowEmailStats.bounces / flowEmailStats.sent) * 100) : 0}%</span>
-                    </div>
-                  </div>
-                </div>
-              </>
-            )}
-
-            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground px-1">Flow Stats</p>
-
-            <div className="rounded-xl border bg-card p-4 space-y-4">
-              <div className="flex items-center justify-between">
-                <span className="text-xs text-muted-foreground">Total Enrolled</span>
-                <span className="text-xl font-bold">{totalEnrolled}</span>
-              </div>
-              <div className="h-px bg-border" />
-              <div className="space-y-3">
-                <div className="flex items-center justify-between text-sm">
-                  <span className="text-muted-foreground">Steps</span>
-                  <span className="font-medium">{steps.length}</span>
-                </div>
-                <div className="flex items-center justify-between text-sm">
-                  <span className="text-muted-foreground">Active steps</span>
-                  <span className="font-medium">{activeSteps}</span>
-                </div>
-                <div className="flex items-center justify-between text-sm">
-                  <span className="text-muted-foreground">Email steps</span>
-                  <span className="font-medium">{emailSteps}</span>
-                </div>
-                <div className="flex items-center justify-between text-sm">
-                  <span className="text-muted-foreground">Task steps</span>
-                  <span className="font-medium">{todoSteps}</span>
-                </div>
-                <div className="flex items-center justify-between text-sm">
-                  <span className="text-muted-foreground">Stop conditions</span>
-                  <span className="font-medium">{stopTagIds.length + stopClientTypes.length}</span>
-                </div>
-              </div>
-            </div>
+            {/* Analytics Panel */}
+            <FlowAnalyticsPanel flowId={flow.id} steps={steps} />
 
             {flow.trigger_event === "tag_added" && triggerTagName && (
               <div className="rounded-xl border bg-card p-4 space-y-2">
