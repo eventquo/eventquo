@@ -220,11 +220,25 @@ const AdminFlowDetail = () => {
         count = (clients || []).filter((c: any) => !enrolledIds.has(c.id)).length;
       } else if (currentFlow.trigger_event === "tag_added") {
         const tagId = currentFlow.conditions?.trigger_tag_id;
+        const tagType = currentFlow.conditions?.trigger_tag_type || "tag";
         if (tagId) {
-          const { data: contactTags } = await (supabase.from("contact_tags") as any)
-            .select("client_id")
-            .eq("tag_id", tagId);
-          count = (contactTags || []).filter((ct: any) => !enrolledIds.has(ct.client_id)).length;
+          let tagIdsToMatch: string[] = [];
+          if (tagType === "tag_group") {
+            // Get all tags in this group
+            const { data: groupTags } = await (supabase.from("tags") as any)
+              .select("id")
+              .eq("group_id", tagId);
+            tagIdsToMatch = (groupTags || []).map((t: any) => t.id);
+          } else {
+            tagIdsToMatch = [tagId];
+          }
+          if (tagIdsToMatch.length > 0) {
+            const { data: contactTags } = await (supabase.from("contact_tags") as any)
+              .select("client_id")
+              .in("tag_id", tagIdsToMatch);
+            const uniqueClients = new Set((contactTags || []).map((ct: any) => ct.client_id));
+            count = [...uniqueClients].filter(id => !enrolledIds.has(id)).length;
+          }
         }
       }
     }
