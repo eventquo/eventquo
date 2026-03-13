@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { Key, CheckCircle2, XCircle, Loader2, Eye, EyeOff, Trash2, Info } from "lucide-react";
-import AdminPageHeader from "@/components/admin/AdminPageHeader";
+
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -67,7 +67,7 @@ const AdminStripeIntegration = () => {
 
   return (
     <div>
-      <AdminPageHeader title="Stripe Integration" backTo="/admin/settings" backLabel="Settings" />
+      <h2 className="text-xl font-semibold text-foreground mb-6">Stripe Integration</h2>
       <div className="bg-background border border-border rounded-sm p-6">
       <div className="flex items-center gap-3 mb-4">
         <div className="w-10 h-10 rounded-sm bg-accent/10 flex items-center justify-center">

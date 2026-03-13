@@ -3,7 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useOrgId } from "@/hooks/useOrgId";
 import { Send, Eye, MousePointerClick, AlertTriangle, Mail } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
-import AdminPageHeader from "@/components/admin/AdminPageHeader";
+
 
 interface BatchRow {
   id: string;
@@ -77,7 +77,7 @@ const BatchesSettings = () => {
   if (loading) {
     return (
       <div>
-        <AdminPageHeader title="Batches" subtitle="Track all mass email sends and engagement." />
+        <h2 className="text-xl font-semibold text-foreground mb-6">Batches</h2>
         <p className="text-sm text-muted-foreground">Loading…</p>
       </div>
     );
@@ -85,7 +85,7 @@ const BatchesSettings = () => {
 
   return (
     <div>
-      <AdminPageHeader title="Batches" subtitle="Track all mass email sends and engagement." />
+      <h2 className="text-xl font-semibold text-foreground mb-6">Batches</h2>
 
       {batches.length === 0 ? (
         <div className="rounded-xl border border-border bg-card p-8 text-center">

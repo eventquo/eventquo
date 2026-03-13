@@ -3,7 +3,7 @@ import { useAuth, PLAN_TIERS, PlanTier } from "@/hooks/useAuth";
 import { usePlanLimits } from "@/hooks/usePlanLimits";
 import { supabase } from "@/integrations/supabase/client";
 import { CreditCard, CheckCircle2, XCircle, Loader2, ExternalLink, Crown, Clock, Download, AlertTriangle, Receipt } from "lucide-react";
-import AdminPageHeader from "@/components/admin/AdminPageHeader";
+
 import { toast } from "sonner";
 import { format } from "date-fns";
 
@@ -174,7 +174,7 @@ const AdminBilling = () => {
 
   return (
     <div>
-      <AdminPageHeader title="Billing" backTo="/admin/settings" backLabel="Settings" />
+      <h2 className="text-xl font-semibold text-foreground mb-6">Billing & Plan</h2>
       {/* Downgrade warning modal */}
       {downgradeTarget && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
