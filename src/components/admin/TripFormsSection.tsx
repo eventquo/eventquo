@@ -150,7 +150,8 @@ table{width:100%;border-collapse:collapse;font-size:14px;}
       </div>
 
       {/* Attach form */}
-      {showAttach && availableForms.length > 0 && (
+      {showAttach && (
+        availableForms.length > 0 ? (
         <div className="flex items-center gap-2 mb-4">
           <Select value={selectedFormId} onValueChange={setSelectedFormId}>
             <SelectTrigger className="flex-1 h-9 text-sm">
