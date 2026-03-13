@@ -11,6 +11,7 @@ import BlockEditor from './BlockEditor';
 import GlobalStylesEditor from './GlobalStylesEditor';
 import EmailPreview from './EmailPreview';
 import { renderToHtml } from './renderToHtml';
+import eqLogo from '@/assets/logo-dark-long.png';
 
 interface EmailBuilderProps {
   initialData?: EmailTemplateData | null;
