@@ -65,12 +65,35 @@ const TripVendorsSection = ({ tripId, onVendorsChange, onTotalsChange }: Props) 
 
   useEffect(() => { fetchAll(); }, [tripId]);
 
-  const resetForm = () => setForm({ vendor_id: "", cost: "", confirmation_number: "", notes: "", charge_mgmt_fee: true });
+  const resetForm = () => {
+    setForm({ vendor_id: "", cost: "", confirmation_number: "", notes: "", charge_mgmt_fee: true });
+    setCreatingNew(false);
+    setNewVendor({ name: "", category: "", vendor_type: "service" });
+  };
 
   const openAdd = () => {
     resetForm();
     setEditingTv(null);
     setShowForm(true);
+  };
+
+  const createAndSelectVendor = async () => {
+    if (!newVendor.name.trim()) { toast.error("Vendor name is required"); return; }
+    setSavingNewVendor(true);
+    const { data, error } = await supabase.from("vendors").insert({
+      name: newVendor.name.trim(),
+      category: newVendor.category.trim() || null,
+      vendor_type: newVendor.vendor_type as any,
+      org_id: orgId,
+    } as any).select("id, name, category, vendor_type").single();
+    setSavingNewVendor(false);
+    if (error || !data) { toast.error("Failed to create vendor"); return; }
+    const created = data as unknown as Vendor;
+    setAllVendors(prev => [...prev, created].sort((a, b) => a.name.localeCompare(b.name)));
+    setForm(prev => ({ ...prev, vendor_id: created.id }));
+    setCreatingNew(false);
+    setNewVendor({ name: "", category: "", vendor_type: "service" });
+    toast.success(`"${created.name}" created`);
   };
 
   const openEdit = (tv: TripVendor) => {
