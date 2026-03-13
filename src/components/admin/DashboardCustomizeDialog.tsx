@@ -19,6 +19,7 @@ const BUILTIN_LABELS: Record<string, string> = {
   recent_contacts: "Recent Contacts",
   quick_links: "Quick Links",
   tasks: "Tasks",
+  email_activity: "Email Activity",
 };
 
 interface DashboardCustomizeDialogProps {
