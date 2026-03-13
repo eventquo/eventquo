@@ -298,7 +298,7 @@ const AdminFlowDetail = () => {
   };
 
   // Handle flow status toggle — show backfill prompt when going live
-  const handleStatusToggle = async (checked: boolean) => {
+   const handleStatusToggle = async (checked: boolean) => {
     if (!flow) return;
     const newStatus = checked ? "live" : "draft";
     if (newStatus === "live" && flow.status === "draft") {
@@ -307,18 +307,32 @@ const AdminFlowDetail = () => {
         setPendingStatus(newStatus);
         setShowBackfillDialog(true);
       } else {
-        // No matching records — skip popup, go live immediately
         const updatedFlow = { ...flow, status: newStatus };
         setFlow(updatedFlow);
         await (supabase.from("flows") as any).update({ status: newStatus }).eq("id", flow.id);
         toast.success("Flow is now live. New contacts will be enrolled going forward.");
       }
     } else {
-      // Going from live → draft: just save immediately
+      // Going from live → draft: pause the flow, preserve enrollment state
       const updatedFlow = { ...flow, status: newStatus };
       setFlow(updatedFlow);
       await (supabase.from("flows") as any).update({ status: newStatus }).eq("id", flow.id);
-      toast.success(`Flow set to ${newStatus}`);
+      toast.success("Flow paused — scheduled steps are preserved and will resume when set back to Live.");
+    }
+  };
+
+  const handleStopFlow = async () => {
+    if (!flow) return;
+    setStoppingFlow(true);
+    try {
+      // Set flow to draft
+      await (supabase.from("flows") as any).update({ status: "draft" }).eq("id", flow.id);
+      setFlow({ ...flow, status: "draft" });
+      toast.success("Flow stopped — scheduled steps are paused and will resume when you go Live again.");
+    } catch (e) {
+      toast.error("Failed to stop flow");
+    } finally {
+      setStoppingFlow(false);
     }
   };
 
