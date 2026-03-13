@@ -234,7 +234,7 @@ const WebinarRegistration = () => {
                 {/* Event details */}
                 <div className="space-y-4 mb-8">
                   {[
-                    { icon: Calendar, label: EVENT_DATE, sub: "Tomorrow — don't miss it!" },
+                    { icon: Calendar, label: eventDateStr, sub: `${urgencyLabel}` },
                     { icon: Clock, label: EVENT_TIME, sub: "Pacific Standard Time (Vancouver)" },
                     { icon: Video, label: "Google Meet", sub: "Link provided after registration" },
                   ].map((d) => (
