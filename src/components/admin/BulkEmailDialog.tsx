@@ -240,7 +240,7 @@ const BulkEmailDialog = ({
   };
 
   return (
-    <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
+    <ResponsiveDialog open={open} onOpenChange={handleOpenChange}>
       <ResponsiveDialogContent>
         <ResponsiveDialogHeader>
           <Mail className="w-4 h-4 text-primary" />
