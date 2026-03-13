@@ -182,7 +182,49 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
   useEffect(() => { fetchAll(); }, [tripId]);
 
   // Block CRUD
-  const resetBlockForm = () => setBlockForm({ title: "", start_time: "", end_time: "", item_date: "", location_vendor_id: "", location_name: "" });
+  const resetBlockForm = () => {
+    setBlockForm({ title: "", start_time: "", end_time: "", item_date: "", location_vendor_id: "", location_name: "" });
+    setCreatingLocationVendor(false);
+    setNewLocationVendor({ name: "", category: "" });
+  };
+
+  const createAndSelectLocationVendor = async () => {
+    if (!newLocationVendor.name.trim()) { toast.error("Vendor name is required"); return; }
+    setSavingNewVendor(true);
+    const { data, error } = await supabase.from("vendors").insert({
+      name: newLocationVendor.name.trim(),
+      category: newLocationVendor.category.trim() || null,
+      vendor_type: "location" as any,
+      org_id: orgId,
+    } as any).select("id, name, category, vendor_type").single();
+    setSavingNewVendor(false);
+    if (error || !data) { toast.error("Failed to create vendor"); return; }
+    const created = data as unknown as Vendor;
+    setVendors(prev => [...prev, created].sort((a, b) => a.name.localeCompare(b.name)));
+    setBlockForm(prev => ({ ...prev, location_vendor_id: created.id, location_name: created.name }));
+    setCreatingLocationVendor(false);
+    setNewLocationVendor({ name: "", category: "" });
+    toast.success(`"${created.name}" created`);
+  };
+
+  const createAndSelectServiceVendor = async () => {
+    if (!newServiceVendor.name.trim()) { toast.error("Vendor name is required"); return; }
+    setSavingNewVendor(true);
+    const { data, error } = await supabase.from("vendors").insert({
+      name: newServiceVendor.name.trim(),
+      category: newServiceVendor.category.trim() || null,
+      vendor_type: "service" as any,
+      org_id: orgId,
+    } as any).select("id, name, category, vendor_type").single();
+    setSavingNewVendor(false);
+    if (error || !data) { toast.error("Failed to create vendor"); return; }
+    const created = data as unknown as Vendor;
+    setVendors(prev => [...prev, created].sort((a, b) => a.name.localeCompare(b.name)));
+    setEventForm(prev => ({ ...prev, vendor_id: created.id, title: prev.title || created.name }));
+    setCreatingServiceVendor(false);
+    setNewServiceVendor({ name: "", category: "" });
+    toast.success(`"${created.name}" created`);
+  };
 
   const openAddBlock = () => {
     resetBlockForm();
