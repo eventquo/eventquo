@@ -143,15 +143,15 @@ table{width:100%;border-collapse:collapse;font-size:14px;}
           </span>
           Forms
         </h2>
-        <Link to="/admin/forms">
-          <Button size="sm" variant="outline" className="gap-2">
-            <Plus className="w-4 h-4" /> New Form
+        {availableForms.length > 0 && (
+          <Button size="sm" onClick={() => setShowAttach(prev => !prev)} className="gap-2">
+            <Plus className="w-4 h-4" /> Attach Form
           </Button>
-        </Link>
+        )}
       </div>
 
-      {/* Add form */}
-      {availableForms.length > 0 ? (
+      {/* Attach form */}
+      {showAttach && availableForms.length > 0 && (
         <div className="flex items-center gap-2 mb-4">
           <Select value={selectedFormId} onValueChange={setSelectedFormId}>
             <SelectTrigger className="flex-1 h-9 text-sm">
@@ -167,8 +167,6 @@ table{width:100%;border-collapse:collapse;font-size:14px;}
             {adding ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Plus className="w-3.5 h-3.5" />} Attach
           </Button>
         </div>
-      ) : (
-        <p className="text-sm text-muted-foreground mb-4">No forms available to attach. Create one in the Forms section first.</p>
       )}
 
       {tripForms.length === 0 ? (
