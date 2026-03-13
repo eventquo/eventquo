@@ -126,7 +126,7 @@ const SearchableMultiSelect = ({ field, value, filters, onFiltersChange }: { fie
   );
 };
 
-  const { user } = useAuth();
+  const FilterSidebar = ({ open, onOpenChange, section, fields, filters, onFiltersChange }: FilterSidebarProps) => {
   const [savedFilters, setSavedFilters] = useState<SavedFilter[]>([]);
   const [saveName, setSaveName] = useState("");
   const [showSaveInput, setShowSaveInput] = useState(false);
