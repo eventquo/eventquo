@@ -48,7 +48,7 @@ Deno.serve(async (req) => {
 
     const userId = claimsData.claims.sub;
 
-    const { to, cc, bcc, subject, body, preview_text, client_id, trip_id, thread_id, reply_to_message_id, attachments } = await req.json();
+    const { to, cc, bcc, subject, body, preview_text, client_id, trip_id, thread_id, reply_to_message_id, attachments, batch_id } = await req.json();
 
     const hasRecipients = (to && (Array.isArray(to) ? to.length > 0 : true)) ||
                           (bcc && (Array.isArray(bcc) ? bcc.length > 0 : true));
