@@ -317,9 +317,9 @@ const EmailActivityLog = () => {
           </div>
           <span className="text-xs text-muted-foreground whitespace-nowrap shrink-0">
             {dateRange !== "all" ? (
-              <><span className="font-semibold text-foreground">{filtered.length}</span> / {totalSent} sent {dateRangeLabel}</>
+              <><span className="font-semibold text-foreground">{filtered.length}</span> / {totalCount.toLocaleString()} total {dateRangeLabel}</>
             ) : (
-              <><span className="font-semibold text-foreground">{filtered.length}</span> / {totalSent} sent</>
+              <><span className="font-semibold text-foreground">{filtered.length}</span> / {totalCount.toLocaleString()} total</>
             )}
           </span>
         </div>
