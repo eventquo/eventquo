@@ -185,57 +185,8 @@ const AdminFlowDetail = () => {
     }
     setStepCounts(counts);
 
-    // Fetch email engagement stats for this flow's enrolled contacts
-    await fetchFlowEmailStats(flowId);
 
     setLoading(false);
-  };
-
-  const fetchFlowEmailStats = async (fId: string) => {
-    try {
-      // Get all enrolled entity_ids for this flow
-      const { data: enrollments } = await (supabase.from("flow_enrollments") as any)
-        .select("entity_id")
-        .eq("flow_id", fId);
-      if (!enrollments || enrollments.length === 0) {
-        setFlowEmailStats({ sent: 0, opens: 0, clicks: 0, bounces: 0, unsubscribes: 0 });
-        return;
-      }
-      const clientIds = [...new Set(enrollments.map((e: any) => e.entity_id))] as string[];
-
-      // Get emails sent to these contacts (outbound only)
-      // Process in chunks to avoid query limits
-      let allEmails: any[] = [];
-      for (let i = 0; i < clientIds.length; i += 50) {
-        const chunk = clientIds.slice(i, i + 50);
-        const { data: emails } = await (supabase.from("emails") as any)
-          .select("id, opens_count, clicks_count, bounced_at, client_id")
-          .in("client_id", chunk)
-          .eq("direction", "outbound")
-          .limit(5000);
-        if (emails) allEmails = allEmails.concat(emails);
-      }
-
-      const sent = allEmails.length;
-      const opens = allEmails.filter((e: any) => e.opens_count > 0).length;
-      const clicks = allEmails.filter((e: any) => e.clicks_count > 0).length;
-      const bounces = allEmails.filter((e: any) => e.bounced_at).length;
-
-      // Check unsubscribes: contacts with email_status = 'unsubscribed'
-      let unsubscribes = 0;
-      for (let i = 0; i < clientIds.length; i += 50) {
-        const chunk = clientIds.slice(i, i + 50);
-        const { data: clients } = await (supabase.from("clients") as any)
-          .select("id")
-          .in("id", chunk)
-          .eq("email_status", "unsubscribed");
-        if (clients) unsubscribes += clients.length;
-      }
-
-      setFlowEmailStats({ sent, opens, clicks, bounces, unsubscribes });
-    } catch (e) {
-      console.error("Failed to fetch flow email stats:", e);
-    }
   };
 
   useEffect(() => { fetchData(); }, [flowId]);
