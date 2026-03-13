@@ -828,6 +828,50 @@ export type Database = {
         }
         Relationships: []
       }
+      email_batches: {
+        Row: {
+          completed_at: string | null
+          created_at: string
+          created_by: string
+          id: string
+          org_id: string
+          sent_count: number
+          status: string
+          subject: string
+          total_count: number
+        }
+        Insert: {
+          completed_at?: string | null
+          created_at?: string
+          created_by: string
+          id?: string
+          org_id: string
+          sent_count?: number
+          status?: string
+          subject?: string
+          total_count?: number
+        }
+        Update: {
+          completed_at?: string | null
+          created_at?: string
+          created_by?: string
+          id?: string
+          org_id?: string
+          sent_count?: number
+          status?: string
+          subject?: string
+          total_count?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "email_batches_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       email_send_log: {
         Row: {
           created_at: string
@@ -918,6 +962,7 @@ export type Database = {
       emails: {
         Row: {
           account_id: string | null
+          batch_id: string | null
           bcc: string | null
           body: string | null
           bounce_reason: string | null
@@ -946,6 +991,7 @@ export type Database = {
         }
         Insert: {
           account_id?: string | null
+          batch_id?: string | null
           bcc?: string | null
           body?: string | null
           bounce_reason?: string | null
@@ -974,6 +1020,7 @@ export type Database = {
         }
         Update: {
           account_id?: string | null
+          batch_id?: string | null
           bcc?: string | null
           body?: string | null
           bounce_reason?: string | null
@@ -1006,6 +1053,13 @@ export type Database = {
             columns: ["account_id"]
             isOneToOne: false
             referencedRelation: "connected_email_accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "emails_batch_id_fkey"
+            columns: ["batch_id"]
+            isOneToOne: false
+            referencedRelation: "email_batches"
             referencedColumns: ["id"]
           },
           {

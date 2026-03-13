@@ -110,6 +110,21 @@ const BulkEmailDialog = ({
 
     if (hasConnectedInbox) {
       try {
+        // Create a batch record to track this mass send
+        let batchId: string | null = null;
+        if (orgId) {
+          const { data: { user } } = await supabase.auth.getUser();
+          const { data: batchRow } = await (supabase.from("email_batches" as any).insert({
+            org_id: orgId,
+            subject: subject.trim() || "(no subject)",
+            total_count: hasTokens ? selectedIds.length : emails.length,
+            sent_count: 0,
+            status: "sending",
+            created_by: user?.id,
+          } as any).select("id").single() as any);
+          batchId = batchRow?.id ?? null;
+        }
+
         if (hasTokens) {
           // Send individual personalized emails per contact
           let successCount = 0;
@@ -128,6 +143,7 @@ const BulkEmailDialog = ({
                   body,
                   preview_text: previewText || undefined,
                   client_id: clientId,
+                  batch_id: batchId,
                 },
               });
               if (error) throw error;
@@ -136,6 +152,14 @@ const BulkEmailDialog = ({
               failCount++;
             }
             setSendProgress(i + 1);
+            // Update batch progress
+            if (batchId) {
+              await (supabase.from("email_batches" as any).update({ sent_count: i + 1 } as any).eq("id", batchId) as any);
+            }
+          }
+          // Mark batch complete
+          if (batchId) {
+            await (supabase.from("email_batches" as any).update({ status: "complete", sent_count: successCount, completed_at: new Date().toISOString() } as any).eq("id", batchId) as any);
           }
 
           if (applyTagId && selectedIds.length > 0) {
@@ -159,9 +183,15 @@ const BulkEmailDialog = ({
               subject,
               body,
               preview_text: previewText || undefined,
+              batch_id: batchId,
             },
           });
           if (error) throw error;
+
+          // Mark batch complete immediately for BCC sends
+          if (batchId) {
+            await (supabase.from("email_batches" as any).update({ status: "complete", sent_count: emails.length, completed_at: new Date().toISOString() } as any).eq("id", batchId) as any);
+          }
 
           if (applyTagId && selectedIds.length > 0) {
             await applyTagToContacts(applyTagId, selectedIds);
