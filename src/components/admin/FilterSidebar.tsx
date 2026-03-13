@@ -1,15 +1,18 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
-import { X, Save, Bookmark, Trash2, Filter, RotateCcw } from "lucide-react";
+import { X, Save, Bookmark, Trash2, Filter, RotateCcw, Check, ChevronsUpDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
+import { Badge } from "@/components/ui/badge";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { cn } from "@/lib/utils";
 
-export type FilterFieldType = "text" | "select" | "multi-select" | "date-range" | "number-range" | "boolean";
+export type FilterFieldType = "text" | "select" | "multi-select" | "searchable-multi-select" | "date-range" | "number-range" | "boolean";
 
 export interface FilterFieldConfig {
   key: string;
@@ -35,6 +38,93 @@ interface FilterSidebarProps {
   filters: FilterValues;
   onFiltersChange: (filters: FilterValues) => void;
 }
+
+const SearchableMultiSelect = ({ field, value, filters, onFiltersChange }: { field: FilterFieldConfig; value: any; filters: FilterValues; onFiltersChange: (f: FilterValues) => void }) => {
+  const [search, setSearch] = useState("");
+  const [open, setOpen] = useState(false);
+  const selected: string[] = Array.isArray(value) ? value : [];
+  const options = field.options || [];
+  const filtered = options.filter(opt => opt.label.toLowerCase().includes(search.toLowerCase()));
+
+  const toggle = (val: string) => {
+    const newVal = selected.includes(val)
+      ? selected.filter(v => v !== val)
+      : [...selected, val];
+    onFiltersChange({ ...filters, [field.key]: newVal });
+  };
+
+  return (
+    <div className="space-y-1.5">
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger asChild>
+          <button
+            type="button"
+            className={cn(
+              "w-full flex items-center justify-between gap-1 px-3 py-1.5 rounded-md border text-xs text-left transition-colors",
+              selected.length > 0 ? "border-accent bg-accent/5" : "border-border hover:border-accent/50"
+            )}
+          >
+            <span className="text-muted-foreground truncate">
+              {selected.length === 0 ? (field.placeholder || `Select ${field.label.toLowerCase()}…`) : `${selected.length} selected`}
+            </span>
+            <ChevronsUpDown className="w-3 h-3 text-muted-foreground shrink-0" />
+          </button>
+        </PopoverTrigger>
+        <PopoverContent className="w-56 p-0" align="start">
+          <div className="p-2 border-b border-border">
+            <Input
+              placeholder="Search…"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="h-7 text-xs"
+              autoFocus
+            />
+          </div>
+          <div className="max-h-48 overflow-y-auto p-1">
+            {filtered.length === 0 ? (
+              <p className="text-xs text-muted-foreground text-center py-3">No matches</p>
+            ) : (
+              filtered.map(opt => (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => toggle(opt.value)}
+                  className={cn(
+                    "w-full flex items-center gap-2 px-2 py-1.5 rounded text-xs transition-colors text-left",
+                    selected.includes(opt.value) ? "bg-accent/10 text-accent-foreground" : "hover:bg-muted text-foreground"
+                  )}
+                >
+                  <div className={cn(
+                    "w-3.5 h-3.5 rounded border flex items-center justify-center shrink-0",
+                    selected.includes(opt.value) ? "bg-accent border-accent" : "border-border"
+                  )}>
+                    {selected.includes(opt.value) && <Check className="w-2.5 h-2.5 text-accent-foreground" />}
+                  </div>
+                  <span className="truncate">{opt.label}</span>
+                </button>
+              ))
+            )}
+          </div>
+        </PopoverContent>
+      </Popover>
+      {selected.length > 0 && (
+        <div className="flex flex-wrap gap-1">
+          {selected.map(val => {
+            const opt = options.find(o => o.value === val);
+            return (
+              <Badge key={val} variant="secondary" className="text-[10px] gap-1 pr-1 font-normal">
+                {opt?.label || val}
+                <button onClick={() => toggle(val)} className="hover:text-destructive transition-colors">
+                  <X className="w-2.5 h-2.5" />
+                </button>
+              </Badge>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+};
 
 const FilterSidebar = ({ open, onOpenChange, section, fields, filters, onFiltersChange }: FilterSidebarProps) => {
   const { user } = useAuth();
@@ -175,6 +265,9 @@ const FilterSidebar = ({ open, onOpenChange, section, fields, filters, onFilters
             ))}
           </div>
         );
+
+      case "searchable-multi-select":
+        return <SearchableMultiSelect field={field} value={value} filters={filters} onFiltersChange={onFiltersChange} />;
 
       case "date-range":
         return (

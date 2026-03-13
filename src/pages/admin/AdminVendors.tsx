@@ -240,7 +240,8 @@ const AdminVendors = () => {
     ...(allTags.length > 0 ? [{
       key: "tags",
       label: "Tags",
-      type: "multi-select" as const,
+      type: "searchable-multi-select" as const,
+      placeholder: "Search tags…",
       options: allTags.map(t => ({ value: t.id, label: t.name })),
     }] : []),
   ], [categoryOptions, allTags]);
