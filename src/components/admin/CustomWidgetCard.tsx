@@ -52,33 +52,68 @@ const CustomWidgetCard = ({ widget }: CustomWidgetCardProps) => {
           const filters = (filter.filters || {}) as Record<string, any>;
           const tableName = section === "contacts" ? "clients" : section === "events" ? "trips" : "vendors";
 
-          // Just count all rows matching the table (with optional status/type filters)
-          // Complex filter keys may not map to columns directly, so only apply safe ones
-          let query = supabase.from(tableName as any).select("id", { count: "exact", head: true });
+          // Handle tag-based filters specially since tags are in a junction table
+          const tagIds = Array.isArray(filters.tags) ? filters.tags : [];
+          const remainingFilters = { ...filters };
+          delete remainingFilters.tags;
 
-          for (const [key, value] of Object.entries(filters)) {
-            if (value === undefined || value === null || value === "" || (Array.isArray(value) && value.length === 0)) continue;
-            // Skip object-type filters (date ranges, nested objects)
-            if (typeof value === "object" && !Array.isArray(value)) continue;
-            if (typeof value === "string") {
-              if (key.includes("date") || key === "search") {
-                // Skip date and search filters — can't apply as column filters
-                continue;
+          if (tagIds.length > 0 && tableName === "clients") {
+            // Get client IDs that have the required tags
+            const { data: taggedClients, error: tagErr } = await supabase
+              .from("contact_tags")
+              .select("client_id")
+              .in("tag_id", tagIds);
+
+            if (tagErr) { console.error("Widget tag query error:", tagErr); setCount(0); setLoading(false); return; }
+
+            const clientIds = [...new Set((taggedClients || []).map(t => t.client_id))];
+            if (clientIds.length === 0) { setCount(0); setLoading(false); return; }
+
+            let query = supabase.from("clients" as any).select("id", { count: "exact", head: true })
+              .in("id", clientIds);
+
+            // Apply remaining filters
+            for (const [key, value] of Object.entries(remainingFilters)) {
+              if (value === undefined || value === null || value === "" || (Array.isArray(value) && value.length === 0)) continue;
+              if (typeof value === "object" && !Array.isArray(value)) continue;
+              if (typeof value === "string") {
+                if (key.includes("date") || key === "search") continue;
+                if (key === "status" || key === "client_type" || key === "source" || key === "category") {
+                  query = query.eq(key, value);
+                } else {
+                  query = query.ilike(key, `%${value}%`);
+                }
+              } else if (Array.isArray(value)) {
+                query = query.in(key, value);
               }
-              // For status/type fields, use eq; for text fields, use ilike
-              if (key === "status" || key === "client_type" || key === "source" || key === "category") {
-                query = query.eq(key, value);
-              } else {
-                query = query.ilike(key, `%${value}%`);
-              }
-            } else if (Array.isArray(value)) {
-              query = query.in(key, value);
             }
-          }
 
-          const { count: resultCount, error: countErr } = await query;
-          if (countErr) console.error("Widget count query error:", countErr, { tableName, filters });
-          setCount(resultCount ?? 0);
+            const { count: resultCount, error: countErr } = await query;
+            if (countErr) console.error("Widget count query error:", countErr);
+            setCount(resultCount ?? 0);
+          } else {
+            // No tag filter — standard query
+            let query = supabase.from(tableName as any).select("id", { count: "exact", head: true });
+
+            for (const [key, value] of Object.entries(remainingFilters)) {
+              if (value === undefined || value === null || value === "" || (Array.isArray(value) && value.length === 0)) continue;
+              if (typeof value === "object" && !Array.isArray(value)) continue;
+              if (typeof value === "string") {
+                if (key.includes("date") || key === "search") continue;
+                if (key === "status" || key === "client_type" || key === "source" || key === "category") {
+                  query = query.eq(key, value);
+                } else {
+                  query = query.ilike(key, `%${value}%`);
+                }
+              } else if (Array.isArray(value)) {
+                query = query.in(key, value);
+              }
+            }
+
+            const { count: resultCount, error: countErr } = await query;
+            if (countErr) console.error("Widget count query error:", countErr, { tableName, filters });
+            setCount(resultCount ?? 0);
+          }
         } else if (widget.type === "manual" && widget.table) {
           let query = supabase.from(widget.table as any).select("id", { count: "exact", head: true });
           if (widget.statusFilter && widget.statusFilter !== "all") {
