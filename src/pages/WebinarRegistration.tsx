@@ -163,11 +163,27 @@ const WebinarRegistration = () => {
         <title>EventQuo Live Demo – Free Webinar Registration</title>
         <meta
           name="description"
-          content="Join the EventQuo Live Demo webinar on March 14. See the CRM in action, ask questions live, and get a special offer."
+          content={`Join the EventQuo Live Demo webinar every Friday at 11 AM PST. See the CRM in action, ask questions live, and get a special offer.`}
         />
       </Helmet>
 
       <div className="min-h-screen bg-primary">
+        {/* Sticky demo banner */}
+        <div className="bg-accent text-accent-foreground">
+          <div className="container mx-auto px-6 py-2.5 flex items-center justify-center gap-3 text-center">
+            <Calendar className="w-4 h-4 shrink-0" />
+            <p className="font-sans text-xs sm:text-sm font-semibold">
+              Next Live Demo: <span className="underline underline-offset-2">{eventDateStr}</span> at 11:00 AM PST — {daysUntil === 0 ? "Happening today!" : `${daysUntil} day${daysUntil !== 1 ? "s" : ""} away`}
+            </p>
+            <button
+              onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+              className="hidden sm:inline-flex items-center gap-1 px-3 py-1 rounded-full bg-accent-foreground/15 hover:bg-accent-foreground/25 text-[10px] font-semibold tracking-widest uppercase transition-colors"
+            >
+              Register Free <ArrowRight className="w-3 h-3" />
+            </button>
+          </div>
+        </div>
+
         {/* Nav bar */}
         <nav className="border-b border-accent/10">
           <div className="container mx-auto px-6 py-4 flex items-center justify-between">
