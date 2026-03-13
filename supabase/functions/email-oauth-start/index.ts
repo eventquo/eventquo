@@ -63,8 +63,13 @@ Deno.serve(async (req) => {
       redirect_uri: CALLBACK_URL,
       response_type: "code",
       state: JSON.stringify({ user_id: userId, provider }),
-      access_type: "online",
     };
+
+    // Google needs offline access for long-lived grants
+    if (provider === "google") {
+      params.access_type = "offline";
+      params.prompt = "consent";
+    }
 
     // Only add provider param for Google/Microsoft; IMAP uses default
     if (nylasProvider) {

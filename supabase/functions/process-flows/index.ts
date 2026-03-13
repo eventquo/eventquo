@@ -534,6 +534,31 @@ async function runScheduledSteps(supabase: any, results: any, flowIdFilter: stri
 // ───────────────────────────────────────────
 
 // Auto Email: always sends via connected inbox, marks step as failed if no inbox
+function isInvalidGrantResponse(sendRes: Response, payload: any) {
+  const type = String(payload?.error?.type || payload?.type || "").toLowerCase();
+  const message = String(payload?.error?.message || payload?.message || payload?.error || "").toLowerCase();
+
+  return (
+    sendRes.status === 401 ||
+    sendRes.status === 403 ||
+    type.includes("authentication_error") ||
+    message.includes("grant status is invalid") ||
+    message.includes("reauthenticate") ||
+    message.includes("request forbidden")
+  );
+}
+
+async function deactivateConnectedAccount(supabase: any, accountId: string) {
+  const { error } = await supabase
+    .from("connected_email_accounts")
+    .update({ is_active: false })
+    .eq("id", accountId);
+
+  if (error) {
+    console.error("Failed to deactivate invalid connected account:", accountId, error);
+  }
+}
+
 async function executeAutoEmail(
   supabase: any,
   step: any,
@@ -559,62 +584,82 @@ async function executeAutoEmail(
     .single();
   const createdBy = orgData?.owner_id || flow.org_id;
 
-  // Must have a connected inbox
-  const { data: connectedAccount } = await supabase
+  // Must have a connected inbox (newest first)
+  const { data: connectedAccounts, error: accountErr } = await supabase
     .from("connected_email_accounts")
-    .select("id, email_address, refresh_token, account_id")
+    .select("id, email_address, refresh_token, account_id, created_at")
     .eq("user_id", createdBy)
     .eq("is_active", true)
-    .limit(1);
+    .order("created_at", { ascending: false });
 
-  if (!connectedAccount || connectedAccount.length === 0) {
+  if (accountErr) {
+    throw new Error(`Failed to read connected inbox: ${accountErr.message}`);
+  }
+
+  if (!connectedAccounts || connectedAccounts.length === 0) {
     throw new Error("No connected inbox found for automated email");
   }
 
-  const emailAccount = connectedAccount[0];
-  const grantId = emailAccount.refresh_token || emailAccount.account_id;
   const NYLAS_API_KEY = Deno.env.get("NYLAS_API_KEY");
-
-  if (!NYLAS_API_KEY || !grantId) {
+  if (!NYLAS_API_KEY) {
     throw new Error("Email integration not configured");
   }
 
-  const sendRes = await fetch(`https://api.us.nylas.com/v3/grants/${grantId}/messages/send`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${NYLAS_API_KEY}`,
-      Accept: "application/json",
-    },
-    body: JSON.stringify({
-      subject,
-      body,
-      to: [{ email: client.email.trim() }],
-      tracking_options: { opens: true, links: true, thread_replies: true },
-    }),
-  });
+  for (const emailAccount of connectedAccounts) {
+    const grantId = emailAccount.refresh_token || emailAccount.account_id;
+    if (!grantId) continue;
 
-  const sendData = await sendRes.json();
+    const sendRes = await fetch(`https://api.us.nylas.com/v3/grants/${grantId}/messages/send`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${NYLAS_API_KEY}`,
+        Accept: "application/json",
+      },
+      body: JSON.stringify({
+        subject,
+        body,
+        to: [{ email: client.email.trim() }],
+        tracking_options: { opens: true, links: true, thread_replies: true },
+      }),
+    });
 
-  if (!sendRes.ok) {
+    const sendRaw = await sendRes.text();
+    let sendData: any = {};
+    try {
+      sendData = sendRaw ? JSON.parse(sendRaw) : {};
+    } catch {
+      sendData = { raw: sendRaw };
+    }
+
+    if (sendRes.ok) {
+      await supabase.from("emails").insert({
+        user_id: createdBy,
+        account_id: emailAccount.id,
+        external_message_id: sendData.data?.id || sendData.id || null,
+        thread_id: sendData.data?.thread_id || null,
+        subject,
+        body,
+        sender: emailAccount.email_address || "",
+        recipient: client.email,
+        direction: "outbound",
+        client_id: enrollment.entity_id,
+        sent_at: new Date().toISOString(),
+      });
+      return;
+    }
+
     console.error("Auto email send failed:", sendData);
+
+    if (isInvalidGrantResponse(sendRes, sendData)) {
+      await deactivateConnectedAccount(supabase, emailAccount.id);
+      continue;
+    }
+
     throw new Error(`Failed to send automated email: ${sendRes.status}`);
   }
 
-  // Store sent email in emails table
-  await supabase.from("emails").insert({
-    user_id: createdBy,
-    account_id: emailAccount.id,
-    external_message_id: sendData.data?.id || sendData.id || null,
-    thread_id: sendData.data?.thread_id || null,
-    subject,
-    body,
-    sender: emailAccount.email_address || "",
-    recipient: client.email,
-    direction: "outbound",
-    client_id: enrollment.entity_id,
-    sent_at: new Date().toISOString(),
-  });
+  throw new Error("Connected inbox authorization expired. Please reconnect your inbox in Email Sync.");
 }
 
 // Email Task: always creates a todo for manual sending (no auto-send)

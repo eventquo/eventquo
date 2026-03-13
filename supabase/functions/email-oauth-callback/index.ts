@@ -64,7 +64,7 @@ Deno.serve(async (req) => {
           user_id,
           account_id: tokenData.grant_id,
           provider_name: provider,
-          access_token: tokenData.access_token || NYLAS_API_KEY,
+          access_token: tokenData.access_token || tokenData.grant_id,
           refresh_token: tokenData.grant_id, // Store grant_id for future API calls
           email_address: tokenData.email || null,
           display_name: tokenData.email || null,
