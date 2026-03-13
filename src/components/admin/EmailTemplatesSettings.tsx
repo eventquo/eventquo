@@ -3,10 +3,11 @@ import { supabase } from "@/integrations/supabase/client";
 import { useOrgId } from "@/hooks/useOrgId";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Plus, Trash2, Pencil, Mail, Type, Palette, Copy, MoreHorizontal, Search, ArrowUpDown, ArrowUp, ArrowDown } from "lucide-react";
+import { Plus, Trash2, Pencil, Mail, Type, Palette, Copy, MoreHorizontal, Search, ArrowUpDown, ArrowUp, ArrowDown, AlertTriangle, Home } from "lucide-react";
 import { toast } from "sonner";
 import EmailBuilder from "./email-builder/EmailBuilder";
 import PlainTextTemplateEditor from "./email-builder/PlainTextTemplateEditor";
+import { useNavigate } from "react-router-dom";
 import { EmailTemplateData } from "./email-builder/types";
 import { renderToHtml } from "./email-builder/renderToHtml";
 import {
@@ -96,6 +97,7 @@ const BrandedThumbnail = ({ template }: { template: Template }) => {
 
 const EmailTemplatesSettings = () => {
   const { orgId, loading: orgLoading } = useOrgId();
+  const navigate = useNavigate();
   const [templates, setTemplates] = useState<Template[]>([]);
   const [loading, setLoading] = useState(true);
   const [editorMode, setEditorMode] = useState<EditorMode>(null);
@@ -103,6 +105,7 @@ const EmailTemplatesSettings = () => {
   const [editingTemplate, setEditingTemplate] = useState<Template | null>(null);
   const [saving, setSaving] = useState(false);
   const [showTypeDialog, setShowTypeDialog] = useState(false);
+  const [hasCaslCompliance, setHasCaslCompliance] = useState(true); // assume true until checked
 
   // Plain text table controls
   const [searchQuery, setSearchQuery] = useState("");
@@ -153,7 +156,31 @@ const EmailTemplatesSettings = () => {
 
   useEffect(() => { if (orgId) fetchTemplates(); }, [orgId]);
 
+  // Check CASL compliance (mailing address set)
+  useEffect(() => {
+    if (!orgId) return;
+    (async () => {
+      const { data: roleData } = await supabase
+        .from("user_roles")
+        .select("org_id")
+        .eq("role", "admin")
+        .limit(1)
+        .maybeSingle();
+      if (!roleData?.org_id) return;
+      const { data: org } = await supabase
+        .from("organizations")
+        .select("mailing_address")
+        .eq("id", roleData.org_id)
+        .maybeSingle();
+      setHasCaslCompliance(!!(org as any)?.mailing_address?.trim());
+    })();
+  }, [orgId]);
+
   const openCreate = () => {
+    if (!hasCaslCompliance) {
+      toast.error("Please add your mailing address in Settings → Company before creating email templates (required for CASL/CAN-SPAM compliance).");
+      return;
+    }
     setEditingId(null);
     setEditingTemplate(null);
     setShowTypeDialog(true);
@@ -289,6 +316,27 @@ const EmailTemplatesSettings = () => {
 
   return (
     <div>
+      {/* CASL compliance banner */}
+      {!hasCaslCompliance && (
+        <div className="flex items-center gap-3 rounded-xl border border-orange-400/30 bg-orange-50 dark:bg-orange-950/20 p-4 text-sm mb-6">
+          <AlertTriangle className="w-5 h-5 text-orange-500 shrink-0" />
+          <div className="flex-1">
+            <p className="font-medium text-orange-700 dark:text-orange-400">CASL / CAN-SPAM Compliance Required</p>
+            <p className="text-muted-foreground text-xs mt-0.5">
+              Before sending marketing emails, you must add your company's mailing address. This is legally required and will appear in your email footers.
+            </p>
+          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            className="shrink-0 gap-1.5"
+            onClick={() => navigate("/admin/settings")}
+          >
+            <Home className="w-3.5 h-3.5" /> Add Address
+          </Button>
+        </div>
+      )}
+
       <div className="flex items-center justify-between mb-6">
         <div>
           <h2 className="text-lg font-serif font-semibold text-foreground">Email Templates</h2>

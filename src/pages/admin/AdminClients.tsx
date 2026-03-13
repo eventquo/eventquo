@@ -475,6 +475,11 @@ const AdminClients = () => {
                   <AlertTriangle className="w-2.5 h-2.5" /> Bounced
                 </span>
               )}
+              {c.email_status === "unsubscribed" && (
+                <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider rounded-full bg-orange-100 text-orange-700 border border-orange-200 dark:bg-orange-950/30 dark:text-orange-400 dark:border-orange-800" title="Contact has unsubscribed from emails">
+                  <AlertTriangle className="w-2.5 h-2.5" /> Unsub
+                </span>
+              )}
               {c.email_status === "complained" && (
                 <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider rounded-full bg-orange-100 text-orange-700 border border-orange-200" title="Spam complaint">
                   <AlertTriangle className="w-2.5 h-2.5" /> Spam

@@ -555,6 +555,28 @@ const AdminClientDetail = () => {
               </Button>
             </div>
           )}
+          {(client as any).email_status === "unsubscribed" && (
+            <div className="flex items-center gap-3 rounded-xl border border-orange-400/30 bg-orange-50 dark:bg-orange-950/20 p-4 text-sm">
+              <XCircle className="w-5 h-5 text-orange-500 shrink-0" />
+              <div>
+                <p className="font-medium text-orange-700 dark:text-orange-400">Unsubscribed</p>
+                <p className="text-muted-foreground">This contact has unsubscribed from marketing emails. You cannot send them emails until they resubscribe.</p>
+              </div>
+              <Button
+                variant="outline"
+                size="sm"
+                className="ml-auto shrink-0"
+                onClick={async () => {
+                  if (!window.confirm("Are you sure you want to resubscribe this contact? They previously opted out of emails.")) return;
+                  await supabase.from("clients").update({ email_status: "active" } as any).eq("id", clientId!);
+                  fetchData();
+                  toast.success("Contact resubscribed");
+                }}
+              >
+                Resubscribe
+              </Button>
+            </div>
+          )}
 
           {/* Contact Identity Card */}
           {isVisible("contact_info") && (
@@ -606,7 +628,7 @@ const AdminClientDetail = () => {
 
             {/* Action Buttons Row */}
             <div className="flex items-center gap-2 pt-3 border-t border-border">
-              {client.email && (
+              {client.email && (client as any).email_status !== "unsubscribed" && (
                 <Button
                   variant="outline"
                   size="sm"
@@ -615,6 +637,25 @@ const AdminClientDetail = () => {
                 >
                   <Mail className="w-3.5 h-3.5" /> Email
                 </Button>
+              )}
+              {client.email && (client as any).email_status === "unsubscribed" && (
+                <TooltipProvider>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        disabled
+                        className="gap-1.5 opacity-50"
+                      >
+                        <XCircle className="w-3.5 h-3.5" /> Email
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      <p>This contact has unsubscribed from emails</p>
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
               )}
               {client.phone && (
                 <>
