@@ -170,9 +170,7 @@ const AdminDashboard = () => {
 
       case "contact_pipeline":
         return (
-          <div className="rounded-xl border bg-card p-5">
-            <h3 className="text-xs font-semibold tracking-widest uppercase text-muted-foreground mb-3 flex items-center gap-2">
-              <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-icon-lavender"><TrendingUp className="w-4 h-4 text-primary" /></span> Contact Pipeline
+          <div className="rounded-xl border bg-card p-5 h-full">
             </h3>
             <div className="space-y-2">
               {[
