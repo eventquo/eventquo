@@ -148,7 +148,7 @@ const AdminDashboard = () => {
 
       case "monthly_earnings":
         return (
-          <div className="rounded-xl border bg-card p-5">
+          <div className="rounded-xl border bg-card p-5 h-full">
             <h3 className="text-xs font-semibold tracking-widest uppercase text-muted-foreground mb-4 flex items-center gap-2">
               <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-icon-champagne"><DollarSign className="w-4 h-4 text-icon-taupe" /></span> Monthly Earnings
             </h3>
