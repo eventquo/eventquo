@@ -127,7 +127,7 @@ const AdminDashboard = () => {
     switch (key) {
       case "stat_cards":
         return (
-          <div className="col-span-2 lg:col-span-4 grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             {statCards.map((s) => (
               <Link key={s.label} to={s.to} className="rounded-xl border bg-card p-5 hover:shadow-md transition-shadow group h-full">
                 <div className="flex items-center justify-between mb-3">
