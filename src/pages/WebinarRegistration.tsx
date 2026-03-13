@@ -288,32 +288,17 @@ const WebinarRegistration = () => {
                       <div className="w-16 h-16 rounded-full bg-accent/15 flex items-center justify-center mx-auto mb-4">
                         <CheckCircle className="w-8 h-8 text-accent" />
                       </div>
-                      <h3 className="text-xl font-serif font-medium text-foreground mb-2">You're Registered!</h3>
-                      <p className="text-muted-foreground font-sans text-sm">Here are your event details:</p>
+                      <h3 className="text-xl font-serif font-medium text-foreground mb-2">Registration Received!</h3>
+                      <p className="text-muted-foreground font-sans text-sm leading-relaxed">
+                        You're all set for the demo on <strong className="text-foreground">{eventDateStr}</strong> at <strong className="text-foreground">{EVENT_TIME}</strong>.
+                      </p>
                     </div>
-                    <div className="bg-secondary rounded-lg p-5 mb-6 space-y-3">
-                      <div className="flex items-center gap-2 text-sm">
-                        <Calendar className="w-4 h-4 text-muted-foreground" />
-                        <span className="font-sans text-foreground font-medium">{EVENT_DATE}</span>
-                      </div>
-                      <div className="flex items-center gap-2 text-sm">
-                        <Clock className="w-4 h-4 text-muted-foreground" />
-                        <span className="font-sans text-foreground font-medium">{EVENT_TIME}</span>
-                      </div>
-                      <div className="flex items-center gap-2 text-sm">
-                        <Video className="w-4 h-4 text-muted-foreground" />
-                        <a href={MEET_LINK} target="_blank" rel="noopener noreferrer" className="font-sans text-foreground font-medium underline underline-offset-2 hover:text-accent transition-colors">
-                          Join Google Meet
-                        </a>
-                      </div>
-                      <p className="text-xs text-muted-foreground font-sans">Or dial: {DIAL_IN}</p>
-                    </div>
-                    <div className="bg-accent/10 rounded-lg p-4 mb-6 flex items-start gap-3">
+                    <div className="bg-accent/10 rounded-lg p-5 mb-6 flex items-start gap-3">
                       <Mail className="w-5 h-5 text-accent mt-0.5 shrink-0" />
                       <div>
-                        <p className="font-sans text-sm font-medium text-foreground mb-1">Mark us as safe!</p>
-                        <p className="font-sans text-xs text-muted-foreground">
-                          Add <strong className="text-foreground">hello@eventquo.com</strong> to your contacts so you never miss updates or reminders.
+                        <p className="font-sans text-sm font-medium text-foreground mb-1">Check your inbox!</p>
+                        <p className="font-sans text-xs text-muted-foreground leading-relaxed">
+                          You will receive a login link <strong className="text-foreground">24 hours before the event</strong>. Add <strong className="text-foreground">hello@eventquo.com</strong> to your contacts so it doesn't land in spam.
                         </p>
                       </div>
                     </div>
