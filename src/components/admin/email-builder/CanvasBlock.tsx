@@ -46,19 +46,30 @@ const CanvasBlock = ({ block, isSelected, onSelect, onDelete, onUpdate }: Canvas
           />
         );
       case 'image':
-      case 'logo':
-        return p.src ? (
-          <div style={{ textAlign: p.align || 'center' }}>
-            <img
-              src={p.src}
-              alt={p.alt || ''}
-              style={{
-                maxWidth: '100%',
-                width: `${p.width || 100}%`,
-                borderRadius: `${p.borderRadius || 0}px`,
-              }}
-            />
-          </div>
+      case 'logo': {
+        if (!p.src) {
+          return (
+            <div className="flex items-center justify-center h-20 bg-muted/40 rounded border border-dashed border-border text-xs text-muted-foreground">
+              {block.type === 'logo' ? 'Drop your logo here' : 'Click to set image'}
+            </div>
+          );
+        }
+        const align = p.align || 'center';
+        const marginMap = { left: '0 auto 0 0', center: '0 auto', right: '0 0 0 auto' };
+        return (
+          <img
+            src={p.src}
+            alt={p.alt || ''}
+            style={{
+              display: 'block',
+              maxWidth: '100%',
+              width: `${p.width || 100}%`,
+              borderRadius: `${p.borderRadius || 0}px`,
+              margin: marginMap[align],
+            }}
+          />
+        );
+      }
         ) : (
           <div className="flex items-center justify-center h-20 bg-muted/40 rounded border border-dashed border-border text-xs text-muted-foreground">
             {block.type === 'logo' ? 'Drop your logo here' : 'Click to set image'}
