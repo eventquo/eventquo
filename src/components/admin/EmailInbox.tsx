@@ -564,22 +564,22 @@ const EmailInbox = () => {
                   return (
                     <div
                       key={email.id}
-                      className={`flex items-start gap-0 border-b hover:bg-muted/50 transition-colors ${
+                      className={`flex items-start gap-0 border-b hover:bg-muted/50 transition-colors group ${
                         selectedEmail?.id === email.id ? "bg-muted" : ""
                       } ${isUnread ? "bg-primary/5" : ""}`}
                     >
-                      {/* Checkbox */}
-                      <div className="flex items-center justify-center pl-3 pt-4 shrink-0">
+                      {/* Checkbox — larger touch target on mobile */}
+                      <div className="flex items-center justify-center pl-3 sm:pl-3 pt-4 sm:pt-4 shrink-0">
                         <Checkbox
                           checked={isChecked}
                           onCheckedChange={() => toggleSelect(email.id)}
-                          className="h-3.5 w-3.5"
+                          className="h-5 w-5 sm:h-4 sm:w-4 rounded"
                           onClick={(e) => e.stopPropagation()}
                         />
                       </div>
                       <button
                         onClick={() => handleSelectEmail(email)}
-                        className="w-full text-left px-3 py-3 min-w-0"
+                        className="w-full text-left px-3 py-3.5 sm:py-3 min-w-0"
                       >
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0 flex-1">
