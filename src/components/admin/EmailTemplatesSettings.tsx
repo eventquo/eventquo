@@ -76,8 +76,13 @@ const BrandedThumbnail = ({ template }: { template: Template }) => {
       <iframe
         srcDoc={html}
         title={template.name}
-        className="w-[600px] h-[750px] origin-top-left pointer-events-none"
-        style={{ transform: "scale(0.28)", transformOrigin: "top left" }}
+        className="w-full h-full origin-top-left"
+        style={{ 
+          minWidth: 600,
+          minHeight: 750,
+          transform: "scale(var(--thumb-scale, 0.28))",
+          transformOrigin: "top left"
+        }}
         sandbox="allow-same-origin"
         tabIndex={-1}
       />
