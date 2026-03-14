@@ -277,6 +277,9 @@ const ExpensesTab = () => {
             {categories.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
           </SelectContent>
         </Select>
+        <Button size="sm" variant="outline" onClick={() => setShowCsvImport(true)} className="gap-1.5">
+          <FileUp className="w-3.5 h-3.5" /> Import CSV
+        </Button>
         <Button size="sm" variant="outline" onClick={() => setShowCategoryDialog(true)} className="gap-1.5">
           <Settings className="w-3.5 h-3.5" /> Categories
         </Button>
