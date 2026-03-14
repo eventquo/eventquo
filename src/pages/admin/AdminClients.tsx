@@ -94,6 +94,7 @@ const STATIC_FILTER_FIELDS: FilterFieldConfig[] = [
     type: "select",
     options: [
       { value: "active", label: "Active" },
+      { value: "unverified", label: "Unverified" },
       { value: "bounced", label: "Bounced" },
       { value: "complained", label: "Complained" },
       { value: "unsubscribed", label: "Unsubscribed" },
