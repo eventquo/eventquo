@@ -503,20 +503,40 @@ const AdminFlowDetail = () => {
         backLabel="Task Flows"
       />
 
-      <Tabs defaultValue="flow" className="w-full">
-        <TabsList className="mb-4">
-          <TabsTrigger value="flow" className="gap-1.5">
-            <GitBranch className="w-3.5 h-3.5" />
-            Flow
-          </TabsTrigger>
-          <TabsTrigger value="analytics" className="gap-1.5">
-            <Eye className="w-3.5 h-3.5" />
-            Analytics
-          </TabsTrigger>
-        </TabsList>
+      <div className="w-full">
+        {/* Pill tab bar */}
+        <div className="flex justify-center mb-4">
+          <div className="inline-flex items-center gap-1 rounded-full bg-muted/80 border border-border/50 p-1 shadow-sm backdrop-blur-sm">
+            <button
+              onClick={() => setActiveTab("flow")}
+              className={cn(
+                "flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-all",
+                activeTab === "flow"
+                  ? "bg-background text-foreground shadow-sm"
+                  : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              <GitBranch className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Flow</span>
+            </button>
+            <button
+              onClick={() => setActiveTab("analytics")}
+              className={cn(
+                "flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-all",
+                activeTab === "analytics"
+                  ? "bg-background text-foreground shadow-sm"
+                  : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              <Eye className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Analytics</span>
+            </button>
+          </div>
+        </div>
 
         {/* ══════ FLOW TAB ══════ */}
-        <TabsContent value="flow" className="space-y-6">
+        {activeTab === "flow" && (
+        <div className="space-y-6">
           {/* Status & Throttle Bar */}
           <div className="rounded-xl border bg-card p-4">
             <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
