@@ -80,6 +80,7 @@ import EmailCallback from "./pages/EmailCallback";
 import Unsubscribe from "./pages/Unsubscribe";
 import { usePageTracker } from "./hooks/usePageTracker";
 import ChatBubble from "./components/chat/ChatBubble";
+import WebinarBanner from "./components/WebinarBanner";
 
 const queryClient = new QueryClient();
 
@@ -104,6 +105,7 @@ const App = () => (
           <AuthProvider>
             <PageTracker />
             <PublicChatWidget />
+            <WebinarBanner />
             <ImpersonationBanner />
             <Routes>
               {/* Public pages */}
