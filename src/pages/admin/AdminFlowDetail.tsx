@@ -277,20 +277,6 @@ const AdminFlowDetail = () => {
     }
   };
 
-  const handleStopFlow = async () => {
-    if (!flow) return;
-    setStoppingFlow(true);
-    try {
-      // Set flow to draft
-      await (supabase.from("flows") as any).update({ status: "draft" }).eq("id", flow.id);
-      setFlow({ ...flow, status: "draft" });
-      toast.success("Flow stopped — scheduled steps are paused and will resume when you go Live again.");
-    } catch (e) {
-      toast.error("Failed to stop flow");
-    } finally {
-      setStoppingFlow(false);
-    }
-  };
 
   // Confirm going live (optionally with backfill)
   const confirmGoLive = async (withBackfill: boolean) => {
