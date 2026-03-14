@@ -103,7 +103,7 @@ async function backfillNewStep(supabase: any, flowId: string, stepId: string, re
   // Get the new step and all steps in the flow
   const { data: allSteps } = await supabase
     .from("flow_steps")
-    .select("id, sort_order, delay_days, delay_time, schedule_type, scheduled_date, status")
+    .select("id, sort_order, delay_days, delay_time, schedule_type, scheduled_date, status, flow_id")
     .eq("flow_id", flowId)
     .order("sort_order");
 
