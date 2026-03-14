@@ -536,18 +536,6 @@ const AdminFlowDetail = () => {
               }}
             />
           </div>
-          {flow.status === "live" && (
-            <Button
-              variant="destructive"
-              size="sm"
-              className="gap-1.5"
-              onClick={handleStopFlow}
-              disabled={stoppingFlow}
-            >
-              {stoppingFlow ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Square className="w-3.5 h-3.5" />}
-              Stop Flow
-            </Button>
-          )}
         </div>
       </AdminPageHeader>
 
