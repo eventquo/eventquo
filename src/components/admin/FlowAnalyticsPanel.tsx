@@ -338,7 +338,7 @@ const FlowAnalyticsPanel = ({ flowId, steps, onStatClick }: FlowAnalyticsPanelPr
                 <AlertTriangle className="w-3 h-3 text-destructive mx-auto mb-0.5" />
                 <p className="text-lg font-bold">{emailStats.bounces.toLocaleString()}</p>
                 <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Bounces</p>
-              </div>
+              </button>
             </div>
 
             {/* Unsubscribes callout */}
