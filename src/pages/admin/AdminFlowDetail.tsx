@@ -558,10 +558,11 @@ const AdminFlowDetail = () => {
               onClick={handleStopFlow}
               disabled={stoppingFlow}
             >
-            {stoppingFlow ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Square className="w-3.5 h-3.5" />}
-            Stop Flow
-          </Button>
-        )}
+              {stoppingFlow ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Square className="w-3.5 h-3.5" />}
+              Stop Flow
+            </Button>
+          )}
+        </div>
       </AdminPageHeader>
 
       <div className="w-full">
