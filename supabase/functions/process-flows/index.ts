@@ -264,16 +264,21 @@ async function enrollNewEntities(supabase: any, flow: any, results: any, isBackf
   if (steps.length === 0) return;
 
   // Get entity IDs that are actively enrolled OR already completed this flow
-  // Only "exited" (manually unenrolled) contacts can re-enroll
-  const { data: existingEnrollments } = await supabase
-    .from("flow_enrollments")
-    .select("entity_id")
-    .eq("flow_id", flow.id)
-    .in("status", ["active", "completed"]);
-
-  const enrolledIds = new Set(
-    (existingEnrollments || []).map((e: any) => e.entity_id)
-  );
+  const enrolledIds = new Set<string>();
+  let enrollPage = 0;
+  const ENROLL_PAGE_SIZE = 5000;
+  while (true) {
+    const { data: batch } = await supabase
+      .from("flow_enrollments")
+      .select("entity_id")
+      .eq("flow_id", flow.id)
+      .in("status", ["active", "completed"])
+      .range(enrollPage * ENROLL_PAGE_SIZE, (enrollPage + 1) * ENROLL_PAGE_SIZE - 1);
+    if (!batch || batch.length === 0) break;
+    for (const e of batch) enrolledIds.add(e.entity_id);
+    if (batch.length < ENROLL_PAGE_SIZE) break;
+    enrollPage++;
+  }
 
   // Find eligible entities based on trigger
   let eligibleEntities: { id: string; created_at: string }[] = [];
@@ -288,68 +293,104 @@ async function enrollNewEntities(supabase: any, flow: any, results: any, isBackf
   const newEntities = eligibleEntities.filter((e) => !enrolledIds.has(e.id));
   console.log("[process-flows] New entities to enroll:", newEntities.length);
 
-  for (const entity of newEntities) {
-    try {
-      // Check stop conditions before enrolling
-      const shouldStop = await checkStopConditions(
-        supabase,
-        flow,
-        entity.id,
-        flow.trigger_entity
-      );
-      if (shouldStop) continue;
+  if (newEntities.length === 0) return;
 
-      // Create enrollment
-      const { data: enrollment, error: enrollErr } = await supabase
-        .from("flow_enrollments")
-        .insert({
-          flow_id: flow.id,
-          entity_id: entity.id,
-          entity_type: flow.trigger_entity,
-          status: "active",
-          triggered_at: new Date().toISOString(),
-        })
-        .select("id")
-        .single();
+  // ── BATCH STOP CONDITION CHECK ──
+  // Pre-fetch stop tag memberships and stop client types in bulk
+  const conditions = flow.conditions || {};
+  const stopTagIds: string[] = conditions.stop_tag_ids || [];
+  const stopClientTypes: string[] = conditions.stop_client_types || [];
+  const stoppedIds = new Set<string>();
 
-      if (enrollErr) {
-        results.errors.push(
-          `Enroll error ${entity.id}: ${enrollErr.message}`
-        );
-        continue;
-      }
+  if (stopTagIds.length > 0) {
+    const entityIds = newEntities.map(e => e.id);
+    for (let i = 0; i < entityIds.length; i += 5000) {
+      const chunk = entityIds.slice(i, i + 5000);
+      const { data: tagged } = await supabase
+        .from("contact_tags")
+        .select("client_id")
+        .in("client_id", chunk)
+        .in("tag_id", stopTagIds);
+      for (const t of tagged || []) stoppedIds.add(t.client_id);
+    }
+  }
 
-      // Schedule the first live step
-      const firstStep = steps.find((s: any) => s.status === "live");
-      if (!firstStep) continue;
+  if (stopClientTypes.length > 0) {
+    const entityIds = newEntities.map(e => e.id);
+    for (let i = 0; i < entityIds.length; i += 5000) {
+      const chunk = entityIds.slice(i, i + 5000);
+      const { data: clients } = await supabase
+        .from("clients")
+        .select("id, client_type")
+        .in("id", chunk)
+        .in("client_type", stopClientTypes);
+      for (const c of clients || []) stoppedIds.add(c.id);
+    }
+  }
 
+  // Filter out stopped contacts
+  const entitiesToEnroll = newEntities.filter(e => !stoppedIds.has(e.id));
+  console.log("[process-flows] After stop conditions:", entitiesToEnroll.length, "Stopped:", stoppedIds.size);
+
+  if (entitiesToEnroll.length === 0) return;
+
+  const firstStep = steps.find((s: any) => s.status === "live");
+  if (!firstStep) return;
+
+  // ── BULK INSERT ENROLLMENTS in chunks of 500 ──
+  const CHUNK_SIZE = 500;
+  for (let i = 0; i < entitiesToEnroll.length; i += CHUNK_SIZE) {
+    const chunk = entitiesToEnroll.slice(i, i + CHUNK_SIZE);
+    const enrollmentRows = chunk.map(entity => ({
+      flow_id: flow.id,
+      entity_id: entity.id,
+      entity_type: flow.trigger_entity,
+      status: "active",
+      triggered_at: new Date().toISOString(),
+    }));
+
+    const { data: inserted, error: enrollErr } = await supabase
+      .from("flow_enrollments")
+      .insert(enrollmentRows)
+      .select("id, entity_id");
+
+    if (enrollErr) {
+      results.errors.push(`Bulk enroll error chunk ${i}: ${enrollErr.message}`);
+      continue;
+    }
+
+    // Bulk insert first step runs for all new enrollments
+    if (inserted && inserted.length > 0) {
       const scheduledAt = computeScheduledAt(firstStep.delay_days, firstStep.delay_time, firstStep.schedule_type, firstStep.scheduled_date);
-
-      await supabase.from("flow_step_runs").insert({
-        enrollment_id: enrollment.id,
+      const stepRunRows = inserted.map((e: any) => ({
+        enrollment_id: e.id,
         step_id: firstStep.id,
         scheduled_at: scheduledAt,
         status: "scheduled",
-      });
+      }));
 
-      results.enrolled++;
-    } catch (e: any) {
-      results.errors.push(`Entity enroll error ${entity.id}: ${e.message}`);
+      const { error: stepErr } = await supabase
+        .from("flow_step_runs")
+        .insert(stepRunRows);
+
+      if (stepErr) {
+        results.errors.push(`Bulk step insert error chunk ${i}: ${stepErr.message}`);
+      }
+
+      results.enrolled += inserted.length;
     }
   }
 
   // Update contact_count on the flow
-  if (newEntities.length > 0) {
-    const { count } = await supabase
-      .from("flow_enrollments")
-      .select("id", { count: "exact", head: true })
-      .eq("flow_id", flow.id);
+  const { count } = await supabase
+    .from("flow_enrollments")
+    .select("id", { count: "exact", head: true })
+    .eq("flow_id", flow.id);
 
-    await supabase
-      .from("flows")
-      .update({ contact_count: count || 0 })
-      .eq("id", flow.id);
-  }
+  await supabase
+    .from("flows")
+    .update({ contact_count: count || 0 })
+    .eq("id", flow.id);
 }
 
 async function getEligibleContacts(supabase: any, flow: any, isBackfill: boolean = false): Promise<{ id: string; created_at: string }[]> {
