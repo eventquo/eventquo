@@ -1388,27 +1388,16 @@ async function scheduleNextStep(
 
   const nextStep = allSteps[0];
 
-  // Deduplication: don't schedule if a run already exists for this enrollment+step
-  const { data: existingRun } = await supabase
-    .from("flow_step_runs")
-    .select("id")
-    .eq("enrollment_id", enrollment.id)
-    .eq("step_id", nextStep.id)
-    .limit(1);
-
-  if (existingRun && existingRun.length > 0) {
-    console.log("[process-flows] Skipping duplicate schedule for enrollment", enrollment.id, "step", nextStep.id);
-    return;
-  }
-
+  // Use upsert with ignoreDuplicates — the unique constraint on (enrollment_id, step_id)
+  // guarantees no duplicate runs even under race conditions
   const scheduledAt = computeScheduledAt(nextStep.delay_days, nextStep.delay_time, nextStep.schedule_type, nextStep.scheduled_date);
 
-  await supabase.from("flow_step_runs").insert({
+  await supabase.from("flow_step_runs").upsert({
     enrollment_id: enrollment.id,
     step_id: nextStep.id,
     scheduled_at: scheduledAt,
     status: "scheduled",
-  });
+  }, { onConflict: "enrollment_id,step_id", ignoreDuplicates: true });
 }
 
 // ───────────────────────────────────────────
