@@ -1425,6 +1425,13 @@ const AdminFlowDetail = () => {
           </div>
         </TabsContent>
       </Tabs>
+
+      <FlowContactsDrilldown
+        open={drilldown.open}
+        onOpenChange={(open) => setDrilldown(prev => ({ ...prev, open }))}
+        title={drilldown.title}
+        contactIds={drilldown.contactIds}
+      />
     </>
   );
 };
