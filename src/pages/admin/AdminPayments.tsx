@@ -374,24 +374,28 @@ const AdminPayments = () => {
       {sectionTab === "main" && <>
 
       {/* Accounting Sub-tabs */}
-      <div className="flex gap-1.5 mb-6">
-        {([
-          { key: "invoices" as const, label: "Invoices", icon: CreditCard },
-          { key: "expenses" as const, label: "Expenses", icon: Receipt },
-          { key: "reports" as const, label: "Reports", icon: BarChart3 },
-        ]).map(tab => (
-          <button
-            key={tab.key}
-            onClick={() => setAccountingTab(tab.key)}
-            className={`flex items-center gap-1.5 px-4 py-2 text-xs font-sans font-semibold tracking-widest uppercase rounded-lg border transition-colors ${
-              accountingTab === tab.key
-                ? "bg-accent text-accent-foreground border-accent shadow-sm"
-                : "bg-background text-muted-foreground border-border hover:border-accent/50 hover:bg-muted/50"
-            }`}
-          >
-            <tab.icon className="w-3.5 h-3.5" /> {tab.label}
-          </button>
-        ))}
+      <div className="flex justify-center mb-6">
+        <div className="inline-flex items-center gap-1 rounded-full bg-muted/80 border border-border/50 p-1 shadow-sm backdrop-blur-sm">
+          {([
+            { key: "invoices" as const, label: "Invoices", icon: CreditCard },
+            { key: "expenses" as const, label: "Expenses", icon: Receipt },
+            { key: "reports" as const, label: "Reports", icon: BarChart3 },
+          ]).map(tab => (
+            <button
+              key={tab.key}
+              onClick={() => setAccountingTab(tab.key)}
+              className={cn(
+                "flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-all",
+                accountingTab === tab.key
+                  ? "bg-background text-foreground shadow-sm"
+                  : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              <tab.icon className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">{tab.label}</span>
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* Expenses Tab */}
