@@ -105,6 +105,7 @@ const App = () => (
           <AuthProvider>
             <PageTracker />
             <PublicChatWidget />
+            <WebinarBanner />
             <ImpersonationBanner />
             <Routes>
               {/* Public pages */}
