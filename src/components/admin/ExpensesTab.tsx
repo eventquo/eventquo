@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState, useMemo, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useOrgId } from "@/hooks/useOrgId";
@@ -9,7 +9,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ResponsiveDialog as Dialog, ResponsiveDialogContent as DialogContent, ResponsiveDialogHeader as DialogHeader, ResponsiveDialogTitle as DialogTitle } from "@/components/ui/responsive-dialog";
 import { Switch } from "@/components/ui/switch";
-import { Plus, Trash2, Receipt, Upload, Search, Pencil, Car, Building, Briefcase, X, Loader2, ExternalLink, Settings } from "lucide-react";
+import { Plus, Trash2, Receipt, Upload, Search, Pencil, Car, Building, Briefcase, X, Loader2, ExternalLink, Settings, FileUp, ChevronDown } from "lucide-react";
+import ExpenseCsvImportDialog from "./ExpenseCsvImportDialog";
 
 interface ExpenseCategory {
   id: string;
@@ -62,6 +63,8 @@ const ExpensesTab = () => {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [showCsvImport, setShowCsvImport] = useState(false);
+  const [inlineCategoryId, setInlineCategoryId] = useState<string | null>(null); // expense id being edited
 
   // Form state
   const [form, setForm] = useState({
@@ -206,7 +209,17 @@ const ExpensesTab = () => {
     fetchAll();
   };
 
-  const handleDeleteCategory = async (id: string) => {
+  const handleInlineCategory = async (expenseId: string, categoryId: string | null) => {
+    await supabase.from("expenses").update({ category_id: categoryId } as any).eq("id", expenseId);
+    setExpenses(prev => prev.map(e => {
+      if (e.id !== expenseId) return e;
+      const cat = categories.find(c => c.id === categoryId);
+      return { ...e, category_id: categoryId, expense_categories: cat ? { name: cat.name, color: cat.color } : null };
+    }));
+    setInlineCategoryId(null);
+  };
+
+
     await supabase.from("expense_categories").delete().eq("id", id);
     toast.success("Category removed");
     fetchAll();
@@ -264,6 +277,9 @@ const ExpensesTab = () => {
             {categories.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
           </SelectContent>
         </Select>
+        <Button size="sm" variant="outline" onClick={() => setShowCsvImport(true)} className="gap-1.5">
+          <FileUp className="w-3.5 h-3.5" /> Import CSV
+        </Button>
         <Button size="sm" variant="outline" onClick={() => setShowCategoryDialog(true)} className="gap-1.5">
           <Settings className="w-3.5 h-3.5" /> Categories
         </Button>
@@ -305,12 +321,46 @@ const ExpensesTab = () => {
                       <span className="ml-2 text-[9px] font-bold uppercase tracking-wider text-green-600 bg-green-100 dark:bg-green-950/30 dark:text-green-400 px-1.5 py-0.5 rounded-full">Deductible</span>
                     )}
                   </td>
-                  <td className="px-4 py-3 hidden md:table-cell">
-                    {e.expense_categories ? (
-                      <span className="text-xs font-semibold tracking-widest uppercase px-2 py-0.5 rounded-full" style={{ backgroundColor: `${e.expense_categories.color}20`, color: e.expense_categories.color }}>
-                        {e.expense_categories.name}
-                      </span>
-                    ) : "—"}
+                  <td className="px-4 py-3 hidden md:table-cell relative">
+                    {inlineCategoryId === e.id ? (
+                      <div className="flex flex-wrap gap-1">
+                        {categories.map(c => (
+                          <button
+                            key={c.id}
+                            onClick={() => handleInlineCategory(e.id, c.id)}
+                            className="text-[10px] font-semibold tracking-wider uppercase px-2 py-0.5 rounded-full transition-all hover:scale-105"
+                            style={{ backgroundColor: `${c.color}20`, color: c.color }}
+                          >
+                            {c.name}
+                          </button>
+                        ))}
+                        <button
+                          onClick={() => { handleInlineCategory(e.id, null); }}
+                          className="text-[10px] font-semibold tracking-wider uppercase px-2 py-0.5 rounded-full bg-muted text-muted-foreground hover:scale-105 transition-all"
+                        >
+                          None
+                        </button>
+                        <button onClick={() => setInlineCategoryId(null)} className="text-muted-foreground hover:text-foreground ml-1">
+                          <X className="w-3 h-3" />
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        onClick={() => setInlineCategoryId(e.id)}
+                        className="group/cat"
+                      >
+                        {e.expense_categories ? (
+                          <span className="text-xs font-semibold tracking-widest uppercase px-2 py-0.5 rounded-full inline-flex items-center gap-1 cursor-pointer hover:opacity-80 transition-opacity" style={{ backgroundColor: `${e.expense_categories.color}20`, color: e.expense_categories.color }}>
+                            {e.expense_categories.name}
+                            <ChevronDown className="w-2.5 h-2.5 opacity-0 group-hover/cat:opacity-100 transition-opacity" />
+                          </span>
+                        ) : (
+                          <span className="text-xs text-muted-foreground/50 hover:text-muted-foreground cursor-pointer transition-colors flex items-center gap-1">
+                            + Categorize
+                          </span>
+                        )}
+                      </button>
+                    )}
                   </td>
                   <td className="px-4 py-3 text-muted-foreground hidden md:table-cell">{e.vendor_name || "—"}</td>
                   <td className="px-4 py-3 text-muted-foreground hidden lg:table-cell">{e.trips?.name || "—"}</td>
@@ -452,6 +502,12 @@ const ExpensesTab = () => {
           </div>
         </DialogContent>
       </Dialog>
+      <ExpenseCsvImportDialog
+        open={showCsvImport}
+        onOpenChange={setShowCsvImport}
+        onImported={fetchAll}
+        categories={categories}
+      />
     </div>
   );
 };
