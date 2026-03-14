@@ -407,7 +407,7 @@ async function getEligibleContacts(supabase: any, flow: any, isBackfill: boolean
     if (!isBackfill && flowCreatedAt) {
       query = query.gte("created_at", flowCreatedAt);
     }
-    const { data } = await query;
+    const { data } = await query.limit(25000);
     return data || [];
   }
 
