@@ -106,16 +106,18 @@ const FlowAnalyticsPanel = ({ flowId, steps, onStatClick }: FlowAnalyticsPanelPr
 
   const fetchEnrollmentBreakdown = async () => {
     const { data } = await (supabase.from("flow_enrollments") as any)
-      .select("status")
+      .select("status, entity_id")
       .eq("flow_id", flowId);
     if (!data) return;
     const breakdown: EnrollmentBreakdown = { active: 0, completed: 0, exited: 0, total: data.length };
+    const ids: Record<string, string[]> = { active: [], completed: [], exited: [] };
     for (const e of data) {
-      if (e.status === "active") breakdown.active++;
-      else if (e.status === "completed") breakdown.completed++;
-      else if (e.status === "exited") breakdown.exited++;
+      if (e.status === "active") { breakdown.active++; ids.active.push(e.entity_id); }
+      else if (e.status === "completed") { breakdown.completed++; ids.completed.push(e.entity_id); }
+      else if (e.status === "exited") { breakdown.exited++; ids.exited.push(e.entity_id); }
     }
     setEnrollment(breakdown);
+    setEnrollmentContactIds(ids);
   };
 
   const fetchStepPerformance = async () => {
