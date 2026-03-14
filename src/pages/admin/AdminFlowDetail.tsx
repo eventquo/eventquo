@@ -1445,8 +1445,9 @@ const AdminFlowDetail = () => {
               </div>
             )}
           </div>
-        </TabsContent>
-      </Tabs>
+        </div>
+        )}
+      </div>
 
       <FlowContactsDrilldown
         open={drilldown.open}
