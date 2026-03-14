@@ -339,7 +339,7 @@ const AdminClients = () => {
       case "client_type": return typeLabels[c.client_type] || c.client_type;
       case "email_status": {
         const status = (c as any).email_status || "active";
-        return status === "active" ? "Active Email" : status === "bounced" ? "Bounced" : status === "complained" ? "Complained" : status;
+        return status === "active" ? "Active Email" : status === "unverified" ? "Unverified" : status === "bounced" ? "Bounced" : status === "complained" ? "Complained" : status;
       }
       case "location": return c.location || "No Location";
       case "source": return c.source || "No Source";
