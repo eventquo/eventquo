@@ -321,12 +321,46 @@ const ExpensesTab = () => {
                       <span className="ml-2 text-[9px] font-bold uppercase tracking-wider text-green-600 bg-green-100 dark:bg-green-950/30 dark:text-green-400 px-1.5 py-0.5 rounded-full">Deductible</span>
                     )}
                   </td>
-                  <td className="px-4 py-3 hidden md:table-cell">
-                    {e.expense_categories ? (
-                      <span className="text-xs font-semibold tracking-widest uppercase px-2 py-0.5 rounded-full" style={{ backgroundColor: `${e.expense_categories.color}20`, color: e.expense_categories.color }}>
-                        {e.expense_categories.name}
-                      </span>
-                    ) : "—"}
+                  <td className="px-4 py-3 hidden md:table-cell relative">
+                    {inlineCategoryId === e.id ? (
+                      <div className="flex flex-wrap gap-1">
+                        {categories.map(c => (
+                          <button
+                            key={c.id}
+                            onClick={() => handleInlineCategory(e.id, c.id)}
+                            className="text-[10px] font-semibold tracking-wider uppercase px-2 py-0.5 rounded-full transition-all hover:scale-105"
+                            style={{ backgroundColor: `${c.color}20`, color: c.color }}
+                          >
+                            {c.name}
+                          </button>
+                        ))}
+                        <button
+                          onClick={() => { handleInlineCategory(e.id, null); }}
+                          className="text-[10px] font-semibold tracking-wider uppercase px-2 py-0.5 rounded-full bg-muted text-muted-foreground hover:scale-105 transition-all"
+                        >
+                          None
+                        </button>
+                        <button onClick={() => setInlineCategoryId(null)} className="text-muted-foreground hover:text-foreground ml-1">
+                          <X className="w-3 h-3" />
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        onClick={() => setInlineCategoryId(e.id)}
+                        className="group/cat"
+                      >
+                        {e.expense_categories ? (
+                          <span className="text-xs font-semibold tracking-widest uppercase px-2 py-0.5 rounded-full inline-flex items-center gap-1 cursor-pointer hover:opacity-80 transition-opacity" style={{ backgroundColor: `${e.expense_categories.color}20`, color: e.expense_categories.color }}>
+                            {e.expense_categories.name}
+                            <ChevronDown className="w-2.5 h-2.5 opacity-0 group-hover/cat:opacity-100 transition-opacity" />
+                          </span>
+                        ) : (
+                          <span className="text-xs text-muted-foreground/50 hover:text-muted-foreground cursor-pointer transition-colors flex items-center gap-1">
+                            + Categorize
+                          </span>
+                        )}
+                      </button>
+                    )}
                   </td>
                   <td className="px-4 py-3 text-muted-foreground hidden md:table-cell">{e.vendor_name || "—"}</td>
                   <td className="px-4 py-3 text-muted-foreground hidden lg:table-cell">{e.trips?.name || "—"}</td>
