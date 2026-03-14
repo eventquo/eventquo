@@ -1388,10 +1388,12 @@ const AdminFlowDetail = () => {
               )}
             </div>
           </div>
-        </TabsContent>
+        </div>
+        )}
 
         {/* ══════ ANALYTICS TAB ══════ */}
-        <TabsContent value="analytics" className="space-y-6">
+        {activeTab === "analytics" && (
+        <div className="space-y-6">
           <div className="max-w-3xl mx-auto">
             <FlowAnalyticsPanel
               flowId={flow.id}
