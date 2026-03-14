@@ -145,7 +145,7 @@ const AdminFlowDetail = () => {
   const [emailMode, setEmailMode] = useState<Record<string, "template" | "custom">>({});
   const [stepCounts, setStepCounts] = useState<Record<string, { completed: number; scheduled: number; failed: number; skipped: number }>>({});
   
-  const [stoppingFlow, setStoppingFlow] = useState(false);
+  
   const [activeTab, setActiveTab] = useState<"flow" | "analytics">("flow");
 
   // Backfill dialog state
