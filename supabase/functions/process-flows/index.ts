@@ -245,7 +245,8 @@ async function backfillEnrollments(supabase: any, enrollments: any[], newStep: a
   // Insert in chunks
   for (let i = 0; i < toInsert.length; i += 50) {
     const chunk = toInsert.slice(i, i + 50);
-    const { error } = await supabase.from("flow_step_runs").insert(chunk);
+    const { error } = await supabase.from("flow_step_runs")
+      .upsert(chunk, { onConflict: "enrollment_id,step_id", ignoreDuplicates: true });
     if (error) {
       results.errors.push(`Backfill insert error: ${error.message}`);
     } else {
