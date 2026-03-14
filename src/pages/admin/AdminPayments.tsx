@@ -53,9 +53,11 @@ interface InvoiceLineItem {
   is_active: boolean;
 }
 
+type AccountingSubTab = "invoices" | "expenses" | "reports";
+
 const AdminPayments = () => {
   const [sectionTab, setSectionTab] = useState<SectionTab>("main");
-  const [payments, setPayments] = useState<PaymentRow[]>([]);
+  const [accountingTab, setAccountingTab] = useState<AccountingSubTab>("invoices");
   const [loading, setLoading] = useState(true);
   const [markingPaid, setMarkingPaid] = useState<string | null>(null);
   const [editingPaymentId, setEditingPaymentId] = useState<string | null>(null);
