@@ -7,11 +7,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ResponsiveDialog as Dialog, ResponsiveDialogContent as DialogContent, ResponsiveDialogHeader as DialogHeader, ResponsiveDialogTitle as DialogTitle } from "@/components/ui/responsive-dialog";
-import { Trash2, Plus, Loader2, DollarSign, CreditCard, Check, CheckCircle2, Pencil, Clock, ArrowDownRight } from "lucide-react";
+import { Trash2, Plus, Loader2, DollarSign, CreditCard, Check, CheckCircle2, Pencil, Clock, ArrowDownRight, Receipt, BarChart3 } from "lucide-react";
 import SectionTabBar, { type SectionTab } from "@/components/admin/SectionTabBar";
 import PaymentsAnalytics from "@/components/admin/analytics/PaymentsAnalytics";
 import PaymentsActivity from "@/components/admin/activity/PaymentsActivity";
 import SectionSettingsPlaceholder from "@/components/admin/SectionSettingsPlaceholder";
+import ExpensesTab from "@/components/admin/ExpensesTab";
+import AccountingReports from "@/components/admin/AccountingReports";
 import { toast } from "sonner";
 import AddTripDialog from "@/components/admin/AddTripDialog";
 
@@ -51,8 +53,11 @@ interface InvoiceLineItem {
   is_active: boolean;
 }
 
+type AccountingSubTab = "invoices" | "expenses" | "reports";
+
 const AdminPayments = () => {
   const [sectionTab, setSectionTab] = useState<SectionTab>("main");
+  const [accountingTab, setAccountingTab] = useState<AccountingSubTab>("invoices");
   const [payments, setPayments] = useState<PaymentRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [markingPaid, setMarkingPaid] = useState<string | null>(null);
@@ -347,22 +352,56 @@ const AdminPayments = () => {
   if (loading) return <p className="text-muted-foreground text-sm">Loading…</p>;
 
   return (
-    <UpgradeGate minTier="package_two" featureName="Payments & Invoicing">
+    <UpgradeGate minTier="package_two" featureName="Accounting">
     <div>
       <AdminPageHeader
-        title="Payments"
-        tabs={<SectionTabBar activeTab={sectionTab} onTabChange={setSectionTab} mainLabel="Payments" mainIcon={CreditCard} />}
+        title="Accounting"
+        tabs={<SectionTabBar activeTab={sectionTab} onTabChange={setSectionTab} mainLabel="Accounting" mainIcon={CreditCard} />}
       >
         {sectionTab === "main" && (
-          <Button size="sm" onClick={() => { resetInvoiceForm(); setEditingPaymentId(null); setShowInvoiceDialog(true); }} className="gap-2">
-            <Plus className="w-4 h-4" /> Create Invoice
-          </Button>
+          <div className="flex items-center gap-2">
+            {accountingTab === "invoices" && (
+              <Button size="sm" onClick={() => { resetInvoiceForm(); setEditingPaymentId(null); setShowInvoiceDialog(true); }} className="gap-2">
+                <Plus className="w-4 h-4" /> Create Invoice
+              </Button>
+            )}
+          </div>
         )}
       </AdminPageHeader>
       {sectionTab === "analytics" && <PaymentsAnalytics />}
       {sectionTab === "activity" && <PaymentsActivity />}
-      {sectionTab === "settings" && <SectionSettingsPlaceholder section="Payments" />}
+      {sectionTab === "settings" && <SectionSettingsPlaceholder section="Accounting" />}
       {sectionTab === "main" && <>
+
+      {/* Accounting Sub-tabs */}
+      <div className="flex gap-1.5 mb-6">
+        {([
+          { key: "invoices" as const, label: "Invoices", icon: CreditCard },
+          { key: "expenses" as const, label: "Expenses", icon: Receipt },
+          { key: "reports" as const, label: "Reports", icon: BarChart3 },
+        ]).map(tab => (
+          <button
+            key={tab.key}
+            onClick={() => setAccountingTab(tab.key)}
+            className={`flex items-center gap-1.5 px-4 py-2 text-xs font-sans font-semibold tracking-widest uppercase rounded-lg border transition-colors ${
+              accountingTab === tab.key
+                ? "bg-accent text-accent-foreground border-accent shadow-sm"
+                : "bg-background text-muted-foreground border-border hover:border-accent/50 hover:bg-muted/50"
+            }`}
+          >
+            <tab.icon className="w-3.5 h-3.5" /> {tab.label}
+          </button>
+        ))}
+      </div>
+
+      {/* Expenses Tab */}
+      {accountingTab === "expenses" && <ExpensesTab />}
+
+      {/* Reports Tab */}
+      {accountingTab === "reports" && <AccountingReports />}
+
+      {/* Invoices Tab (existing payments UI) */}
+      {accountingTab === "invoices" && <>
 
       {/* Stat Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
@@ -690,6 +729,7 @@ const AdminPayments = () => {
           }}
         />
       )}
+      </>}
       </>}
     </div>
     </UpgradeGate>

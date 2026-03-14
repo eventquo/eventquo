@@ -32,7 +32,7 @@ const allNavItems = [
   { to: "/admin/flows", icon: Workflow, label: "Task Flows", minTier: "package_two" },
   { to: "/admin/staff", icon: UserPlus, label: "Staff", minTier: "package_three" },
   { to: "/admin/forms", icon: FileText, label: "Forms", minTier: "package_two" },
-  { to: "/admin/payments", icon: CreditCard, label: "Payments", minTier: "package_two" },
+  { to: "/admin/payments", icon: CreditCard, label: "Accounting", minTier: "package_two" },
 ];
 
 const COLLAPSED_KEY = "eq-sidebar-collapsed";
