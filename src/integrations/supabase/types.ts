@@ -4146,7 +4146,12 @@ export type Database = {
         | "webhook"
       flow_enrollment_status: "active" | "completed" | "cancelled" | "exited"
       flow_status: "draft" | "live"
-      flow_step_run_status: "scheduled" | "completed" | "skipped" | "failed"
+      flow_step_run_status:
+        | "scheduled"
+        | "completed"
+        | "skipped"
+        | "failed"
+        | "processing"
       flow_trigger_entity: "contact" | "vendor" | "event" | "staff"
       flow_trigger_event:
         | "created"
@@ -4315,7 +4320,13 @@ export const Constants = {
       ],
       flow_enrollment_status: ["active", "completed", "cancelled", "exited"],
       flow_status: ["draft", "live"],
-      flow_step_run_status: ["scheduled", "completed", "skipped", "failed"],
+      flow_step_run_status: [
+        "scheduled",
+        "completed",
+        "skipped",
+        "failed",
+        "processing",
+      ],
       flow_trigger_entity: ["contact", "vendor", "event", "staff"],
       flow_trigger_event: [
         "created",
