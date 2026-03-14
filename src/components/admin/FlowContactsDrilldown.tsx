@@ -1,11 +1,14 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, Mail, Tag, UserCog, CheckSquare } from "lucide-react";
+import { Loader2, ExternalLink } from "lucide-react";
 import BulkActionBar from "@/components/admin/BulkActionBar";
+import { useOrgId } from "@/hooks/useOrgId";
+import { useAuth } from "@/hooks/useAuth";
 
 interface Contact {
   id: string;
@@ -22,14 +25,26 @@ interface FlowContactsDrilldownProps {
   contactIds: string[];
 }
 
+const TYPE_COLORS: Record<string, string> = {
+  lead: "bg-blue-500/10 text-blue-700",
+  booked: "bg-emerald-500/10 text-emerald-700",
+  current: "bg-violet-500/10 text-violet-700",
+  past: "bg-muted text-muted-foreground",
+};
+
 const FlowContactsDrilldown = ({ open, onOpenChange, title, contactIds }: FlowContactsDrilldownProps) => {
+  const navigate = useNavigate();
+  const { orgId } = useOrgId();
+  const { user } = useAuth();
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [loading, setLoading] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [tags, setTags] = useState<{ id: string; name: string; color: string }[]>([]);
 
   useEffect(() => {
     if (!open || contactIds.length === 0) return;
     fetchContacts();
+    fetchTags();
     setSelectedIds(new Set());
   }, [open, contactIds]);
 
@@ -49,6 +64,13 @@ const FlowContactsDrilldown = ({ open, onOpenChange, title, contactIds }: FlowCo
     setLoading(false);
   };
 
+  const fetchTags = async () => {
+    const { data } = await (supabase.from("tags") as any)
+      .select("id, name, color")
+      .order("name");
+    if (data) setTags(data);
+  };
+
   const toggleSelect = (id: string) => {
     setSelectedIds(prev => {
       const next = new Set(prev);
@@ -66,20 +88,16 @@ const FlowContactsDrilldown = ({ open, onOpenChange, title, contactIds }: FlowCo
     }
   };
 
-  const TYPE_COLORS: Record<string, string> = {
-    lead: "bg-blue-500/10 text-blue-700",
-    booked: "bg-emerald-500/10 text-emerald-700",
-    current: "bg-violet-500/10 text-violet-700",
-    past: "bg-muted text-muted-foreground",
-  };
+  const selectedContacts = contacts.filter(c => selectedIds.has(c.id));
+  const selectedEmails = selectedContacts.map(c => c.email).filter(Boolean) as string[];
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[80vh] flex flex-col">
+      <DialogContent className="max-w-2xl max-h-[80vh] flex flex-col" onPointerDownOutside={(e) => e.preventDefault()}>
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             {title}
-            <Badge variant="secondary" className="text-xs">{contactIds.length} contact{contactIds.length !== 1 ? "s" : ""}</Badge>
+            <Badge variant="secondary" className="text-xs">{contacts.length} contact{contacts.length !== 1 ? "s" : ""}</Badge>
           </DialogTitle>
         </DialogHeader>
 
@@ -90,66 +108,85 @@ const FlowContactsDrilldown = ({ open, onOpenChange, title, contactIds }: FlowCo
         ) : contacts.length === 0 ? (
           <p className="text-sm text-muted-foreground text-center py-8">No contacts found.</p>
         ) : (
-          <div className="flex-1 overflow-auto -mx-6 px-6">
-            {/* Select all header */}
-            <div className="flex items-center gap-3 py-2 border-b border-border sticky top-0 bg-background z-10">
-              <Checkbox
-                checked={selectedIds.size === contacts.length && contacts.length > 0}
-                onCheckedChange={toggleAll}
-              />
-              <span className="text-xs text-muted-foreground">
-                {selectedIds.size > 0 ? `${selectedIds.size} selected` : `${contacts.length} contacts`}
-              </span>
-            </div>
+          <>
+            {/* Bulk action bar */}
+            {selectedIds.size > 0 && (
+              <div className="-mx-6 px-6 py-2 border-b border-border bg-muted/30">
+                <BulkActionBar
+                  selectedCount={selectedIds.size}
+                  totalCount={contacts.length}
+                  onSelectAll={toggleAll}
+                  onClearSelection={() => setSelectedIds(new Set())}
+                  selectedEmails={selectedEmails}
+                  selectedIds={[...selectedIds]}
+                  tags={tags}
+                  tagConfig={{ table: "contact_tags", fkColumn: "client_id" }}
+                  csvData={selectedContacts.map(c => ({
+                    "First Name": c.first_name,
+                    "Last Name": c.last_name || "",
+                    "Email": c.email || "",
+                    "Type": c.client_type,
+                  }))}
+                  csvFilename="flow-contacts-export.csv"
+                  onTagsAdded={fetchContacts}
+                  userId={user?.id || ""}
+                  onEmailSent={fetchContacts}
+                />
+              </div>
+            )}
 
-            {/* Contact rows */}
-            <div className="divide-y divide-border">
-              {contacts.map(contact => (
-                <div
-                  key={contact.id}
-                  className="flex items-center gap-3 py-2.5 hover:bg-muted/30 transition-colors"
-                >
-                  <Checkbox
-                    checked={selectedIds.has(contact.id)}
-                    onCheckedChange={() => toggleSelect(contact.id)}
-                  />
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium truncate">
-                      {contact.first_name} {contact.last_name || ""}
-                    </p>
-                    {contact.email && (
-                      <p className="text-xs text-muted-foreground truncate">{contact.email}</p>
-                    )}
+            <div className="flex-1 overflow-auto -mx-6 px-6">
+              {/* Select all header */}
+              <div className="flex items-center gap-3 py-2 border-b border-border sticky top-0 bg-background z-10">
+                <Checkbox
+                  checked={selectedIds.size === contacts.length && contacts.length > 0}
+                  onCheckedChange={toggleAll}
+                />
+                <span className="text-xs text-muted-foreground">
+                  {selectedIds.size > 0 ? `${selectedIds.size} selected` : `${contacts.length} contacts`}
+                </span>
+              </div>
+
+              {/* Contact rows */}
+              <div className="divide-y divide-border">
+                {contacts.map(contact => (
+                  <div
+                    key={contact.id}
+                    className="flex items-center gap-3 py-2.5 hover:bg-muted/30 transition-colors cursor-pointer"
+                    onClick={() => toggleSelect(contact.id)}
+                  >
+                    <Checkbox
+                      checked={selectedIds.has(contact.id)}
+                      onCheckedChange={() => toggleSelect(contact.id)}
+                    />
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-medium truncate">
+                        {contact.first_name} {contact.last_name || ""}
+                      </p>
+                      {contact.email && (
+                        <p className="text-xs text-muted-foreground truncate">{contact.email}</p>
+                      )}
+                    </div>
+                    <Badge variant="secondary" className={`text-[10px] shrink-0 ${TYPE_COLORS[contact.client_type] || ""}`}>
+                      {contact.client_type}
+                    </Badge>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-6 w-6 p-0 shrink-0"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onOpenChange(false);
+                        navigate(`/admin/clients/${contact.id}`);
+                      }}
+                    >
+                      <ExternalLink className="w-3 h-3 text-muted-foreground" />
+                    </Button>
                   </div>
-                  <Badge variant="secondary" className={`text-[10px] shrink-0 ${TYPE_COLORS[contact.client_type] || ""}`}>
-                    {contact.client_type}
-                  </Badge>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
-          </div>
-        )}
-
-        {/* Bulk action bar when items selected */}
-        {selectedIds.size > 0 && (
-          <div className="border-t pt-3 mt-2">
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-xs font-medium text-muted-foreground">{selectedIds.size} selected —</span>
-              <Button
-                variant="outline"
-                size="sm"
-                className="gap-1.5 text-xs h-7"
-                onClick={() => {
-                  // Navigate to contacts with these IDs pre-selected
-                  const ids = [...selectedIds].join(",");
-                  window.location.href = `/admin/clients?selected=${ids}`;
-                }}
-              >
-                <UserCog className="w-3 h-3" />
-                View in Contacts
-              </Button>
-            </div>
-          </div>
+          </>
         )}
       </DialogContent>
     </Dialog>
