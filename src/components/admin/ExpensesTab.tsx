@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState, useMemo, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useOrgId } from "@/hooks/useOrgId";
@@ -9,7 +9,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ResponsiveDialog as Dialog, ResponsiveDialogContent as DialogContent, ResponsiveDialogHeader as DialogHeader, ResponsiveDialogTitle as DialogTitle } from "@/components/ui/responsive-dialog";
 import { Switch } from "@/components/ui/switch";
-import { Plus, Trash2, Receipt, Upload, Search, Pencil, Car, Building, Briefcase, X, Loader2, ExternalLink, Settings } from "lucide-react";
+import { Plus, Trash2, Receipt, Upload, Search, Pencil, Car, Building, Briefcase, X, Loader2, ExternalLink, Settings, FileUp, ChevronDown } from "lucide-react";
+import ExpenseCsvImportDialog from "./ExpenseCsvImportDialog";
 
 interface ExpenseCategory {
   id: string;
