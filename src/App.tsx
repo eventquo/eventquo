@@ -62,6 +62,7 @@ import SuperAdminHelpCenter from "./pages/super-admin/SuperAdminHelpCenter";
 import BetaSignup from "./pages/BetaSignup";
 import BetaFull from "./pages/BetaFull";
 import KnownIssues from "./pages/KnownIssues";
+import HelpCenter from "./pages/HelpCenter";
 import Privacy from "./pages/Privacy";
 import Conditions from "./pages/Conditions";
 import NotFound from "./pages/NotFound";
