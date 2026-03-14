@@ -2,7 +2,7 @@ import FullPageLoader from "@/components/FullPageLoader";
 import { Link, Outlet, useLocation, Navigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import {
-  Users, BarChart3, CreditCard, LogOut, Menu, Zap, TrendingUp, Headphones, Megaphone, FlaskConical, ShieldCheck, Bug, FileText, GraduationCap,
+  Users, BarChart3, CreditCard, LogOut, Menu, Zap, TrendingUp, Headphones, Megaphone, FlaskConical, ShieldCheck, Bug, FileText, GraduationCap, BookOpen,
 } from "lucide-react";
 import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -17,6 +17,7 @@ const navItems = [
   { to: "/super-admin/form-attempts", icon: FileText, label: "Form Pulse", color: "bg-teal-500" },
   { to: "/super-admin/team", icon: ShieldCheck, label: "Super Admins", color: "bg-indigo-500" },
   { to: "/super-admin/learning", icon: GraduationCap, label: "Learning", color: "bg-emerald-500" },
+  { to: "/super-admin/help-center", icon: BookOpen, label: "Help Center", color: "bg-sky-500" },
 ];
 
 const useUnreadSupportCount = () => {

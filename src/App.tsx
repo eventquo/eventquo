@@ -58,9 +58,11 @@ import SuperAdminBugReports from "./pages/super-admin/SuperAdminBugReports";
 import SuperAdminTeam from "./pages/super-admin/SuperAdminTeam";
 import SuperAdminFormAttempts from "./pages/super-admin/SuperAdminFormAttempts";
 import SuperAdminLearning from "./pages/super-admin/SuperAdminLearning";
+import SuperAdminHelpCenter from "./pages/super-admin/SuperAdminHelpCenter";
 import BetaSignup from "./pages/BetaSignup";
 import BetaFull from "./pages/BetaFull";
 import KnownIssues from "./pages/KnownIssues";
+import HelpCenter from "./pages/HelpCenter";
 import Privacy from "./pages/Privacy";
 import Conditions from "./pages/Conditions";
 import NotFound from "./pages/NotFound";
@@ -86,7 +88,7 @@ const queryClient = new QueryClient();
 
 const PageTracker = () => { usePageTracker(); return null; };
 
-const PUBLIC_PATHS = ["/", "/about", "/contact", "/auth", "/beta", "/known-issues", "/pricing", "/webinar"];
+const PUBLIC_PATHS = ["/", "/about", "/contact", "/auth", "/beta", "/known-issues", "/pricing", "/webinar", "/help"];
 
 const PublicChatWidget = () => {
   const location = useLocation();
@@ -126,6 +128,7 @@ const App = () => (
               <Route path="/email-callback" element={<EmailCallback />} />
               <Route path="/webinar" element={<WebinarRegistration />} />
               <Route path="/unsubscribe" element={<Unsubscribe />} />
+              <Route path="/help" element={<HelpCenter />} />
 
               {/* Dashboard redirect */}
               <Route path="/dashboard" element={<Dashboard />} />
@@ -200,6 +203,7 @@ const App = () => (
                 <Route path="team" element={<SuperAdminTeam />} />
                 <Route path="form-attempts" element={<SuperAdminFormAttempts />} />
                 <Route path="learning" element={<SuperAdminLearning />} />
+                <Route path="help-center" element={<SuperAdminHelpCenter />} />
               </Route>
 
               <Route path="*" element={<NotFound />} />
