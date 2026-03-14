@@ -57,6 +57,7 @@ interface RecentRun {
 interface FlowAnalyticsPanelProps {
   flowId: string;
   steps: FlowStep[];
+  onStatClick?: (filter: string, contactIds: string[]) => void;
 }
 
 const STATUS_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
