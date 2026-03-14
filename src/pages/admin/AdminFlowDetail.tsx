@@ -530,55 +530,45 @@ const AdminFlowDetail = () => {
           </div>
         }
       >
-        <div className="flex items-center gap-3">
-          <p className="text-xs font-medium text-muted-foreground">Flow Status</p>
-          <Switch
-            checked={flow.status === "live"}
-            onCheckedChange={handleStatusToggle}
-          />
-          <span className={cn("text-xs font-medium", flow.status === "live" ? "text-emerald-600" : "text-muted-foreground")}>
-            {flow.status === "live" ? "Live" : "Draft"}
-          </span>
+        <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2">
+            <p className="text-xs font-medium text-muted-foreground">Flow Status</p>
+            <Switch
+              checked={flow.status === "live"}
+              onCheckedChange={handleStatusToggle}
+            />
+          </div>
+          <div className="h-4 w-px bg-border" />
+          <div className="flex items-center gap-2">
+            <p className="text-xs font-medium text-muted-foreground">Email Throttle</p>
+            <Switch
+              checked={!!flow.conditions?.email_throttle_24h}
+              onCheckedChange={(checked) => {
+                const updated = { ...flow, conditions: { ...flow.conditions, email_throttle_24h: checked } };
+                setFlow(updated);
+                (supabase.from("flows") as any).update({ conditions: updated.conditions }).eq("id", flow.id);
+              }}
+            />
+          </div>
+          {flow.status === "live" && (
+            <Button
+              variant="destructive"
+              size="sm"
+              className="gap-1.5"
+              onClick={handleStopFlow}
+              disabled={stoppingFlow}
+            >
+              {stoppingFlow ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Square className="w-3.5 h-3.5" />}
+              Stop Flow
+            </Button>
+          )}
         </div>
-        {flow.status === "live" && (
-          <Button
-            variant="destructive"
-            size="sm"
-            className="gap-1.5"
-            onClick={handleStopFlow}
-            disabled={stoppingFlow}
-          >
-            {stoppingFlow ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Square className="w-3.5 h-3.5" />}
-            Stop Flow
-          </Button>
-        )}
       </AdminPageHeader>
 
       <div className="w-full">
         {/* ══════ FLOW TAB ══════ */}
         {activeTab === "flow" && (
         <div className="space-y-6">
-          {/* Email Throttle Bar */}
-          <div className="rounded-xl border bg-card p-4">
-            <div className="flex items-center gap-3">
-              <div className="flex items-center gap-2">
-                <p className="text-xs text-muted-foreground">Email Throttle</p>
-                <Switch
-                  checked={!!flow.conditions?.email_throttle_24h}
-                  onCheckedChange={(checked) => {
-                    const updated = { ...flow, conditions: { ...flow.conditions, email_throttle_24h: checked } };
-                    setFlow(updated);
-                    (supabase.from("flows") as any).update({ conditions: updated.conditions }).eq("id", flow.id);
-                  }}
-                />
-              </div>
-              {flow.conditions?.email_throttle_24h && (
-                <p className="text-[10px] text-amber-600 flex items-center gap-1">
-                  <Clock className="w-3 h-3" /> Max 1 per contact / 24h
-                </p>
-              )}
-            </div>
-          </div>
 
           {isLive && (
             <div className="flex items-center gap-3 rounded-xl border border-amber-200 bg-amber-500/10 p-4">
