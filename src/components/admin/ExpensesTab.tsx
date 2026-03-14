@@ -378,10 +378,10 @@ const ExpensesTab = () => {
             </div>
             <div>
               <label className="text-xs font-sans font-semibold tracking-widest uppercase text-muted-foreground mb-2 block">Event (optional)</label>
-              <Select value={form.trip_id} onValueChange={v => setForm(f => ({ ...f, trip_id: v }))}>
+              <Select value={form.trip_id || "none"} onValueChange={v => setForm(f => ({ ...f, trip_id: v === "none" ? "" : v }))}>
                 <SelectTrigger><SelectValue placeholder="Link to event" /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">None</SelectItem>
+                  <SelectItem value="none">None</SelectItem>
                   {trips.map(t => <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>)}
                 </SelectContent>
               </Select>
