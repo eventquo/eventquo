@@ -2,8 +2,8 @@ import { useEffect, useState, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useOrgId } from "@/hooks/useOrgId";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { BarChart3, TrendingUp, TrendingDown, Receipt, DollarSign, PieChart, Users } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 interface Payment {
   id: string;
@@ -129,28 +129,30 @@ const AccountingReports = () => {
   return (
     <div>
       {/* Report Selector + Date Range */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 mb-6">
-        <div className="flex flex-wrap gap-1.5">
+      <div className="flex flex-col items-center gap-4 mb-6">
+        <div className="inline-flex items-center gap-1 rounded-full bg-muted/80 border border-border/50 p-1 shadow-sm backdrop-blur-sm">
           {([
-            { key: "pnl", label: "Profit & Loss", icon: BarChart3 },
-            { key: "tax", label: "Tax Summary", icon: Receipt },
-            { key: "revenue_client", label: "Revenue by Client", icon: Users },
-            { key: "expense_breakdown", label: "Expense Breakdown", icon: PieChart },
+            { key: "pnl", label: "P&L", icon: BarChart3 },
+            { key: "tax", label: "Tax", icon: Receipt },
+            { key: "revenue_client", label: "Revenue", icon: Users },
+            { key: "expense_breakdown", label: "Expenses", icon: PieChart },
           ] as const).map(tab => (
             <button
               key={tab.key}
               onClick={() => setView(tab.key)}
-              className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-sans font-semibold tracking-widest uppercase rounded-full border transition-colors ${
+              className={cn(
+                "flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-all",
                 view === tab.key
-                  ? "bg-accent text-accent-foreground border-accent"
-                  : "bg-background text-muted-foreground border-border hover:border-accent/50"
-              }`}
+                  ? "bg-background text-foreground shadow-sm"
+                  : "text-muted-foreground hover:text-foreground"
+              )}
             >
-              <tab.icon className="w-3 h-3" /> {tab.label}
+              <tab.icon className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">{tab.label}</span>
             </button>
           ))}
         </div>
-        <div className="flex items-center gap-2 ml-auto">
+        <div className="flex items-center gap-2">
           <Input type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)} className="text-xs h-8 w-36" />
           <span className="text-muted-foreground text-xs">to</span>
           <Input type="date" value={dateTo} onChange={e => setDateTo(e.target.value)} className="text-xs h-8 w-36" />
