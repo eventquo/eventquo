@@ -16,6 +16,7 @@ import ExpensesTab from "@/components/admin/ExpensesTab";
 import AccountingReports from "@/components/admin/AccountingReports";
 import { toast } from "sonner";
 import AddTripDialog from "@/components/admin/AddTripDialog";
+import { cn } from "@/lib/utils";
 
 interface PaymentRow {
   id: string;
