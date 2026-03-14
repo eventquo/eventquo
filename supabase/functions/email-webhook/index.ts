@@ -159,6 +159,32 @@ Deno.serve(async (req) => {
           is_read: direction === "outbound",
         });
 
+        // ── Auto-flag unverified contacts (5+ outbound emails, 0 opens) ──
+        if (direction === "outbound" && clientId) {
+          const { data: outboundStats } = await supabaseAdmin
+            .from("emails")
+            .select("id, opens_count")
+            .eq("user_id", emailAccount.user_id)
+            .eq("client_id", clientId)
+            .eq("direction", "outbound");
+
+          if (outboundStats && outboundStats.length >= 5) {
+            const totalOpens = outboundStats.reduce((sum: number, e: any) => sum + (e.opens_count || 0), 0);
+            if (totalOpens === 0) {
+              // Only flag if not already bounced/unsubscribed/complained
+              const { data: currentClient } = await supabaseAdmin
+                .from("clients")
+                .select("email_status")
+                .eq("id", clientId)
+                .single();
+              if (currentClient && currentClient.email_status === "active") {
+                await supabaseAdmin.from("clients").update({ email_status: "unverified" }).eq("id", clientId);
+                console.log(`Auto-flagged client ${clientId} as unverified (5+ emails, 0 opens)`);
+              }
+            }
+          }
+        }
+
         // ── Auto-detect bounce-back emails (runs for BOTH inbound and outbound) ──
         // Gmail threads bounce notifications under original sender, so Nylas may
         // report them as "outbound" — we must check regardless of direction.
@@ -280,7 +306,7 @@ Deno.serve(async (req) => {
 
         const { data: emails } = await supabaseAdmin
           .from("emails")
-          .select("id, opens_count")
+          .select("id, opens_count, client_id")
           .eq("external_message_id", messageId)
           .limit(1);
 
@@ -295,6 +321,15 @@ Deno.serve(async (req) => {
             })
             .eq("id", emails[0].id);
           console.log("message.opened - update result:", updateErr ? updateErr.message : "success");
+
+          // Clear "unverified" status when an email is opened
+          if (emails[0].client_id) {
+            await supabaseAdmin
+              .from("clients")
+              .update({ email_status: "active" })
+              .eq("id", emails[0].client_id)
+              .eq("email_status", "unverified");
+          }
         }
         break;
       }

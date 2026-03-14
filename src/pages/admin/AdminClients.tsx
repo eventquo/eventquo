@@ -94,6 +94,7 @@ const STATIC_FILTER_FIELDS: FilterFieldConfig[] = [
     type: "select",
     options: [
       { value: "active", label: "Active" },
+      { value: "unverified", label: "Unverified" },
       { value: "bounced", label: "Bounced" },
       { value: "complained", label: "Complained" },
       { value: "unsubscribed", label: "Unsubscribed" },
@@ -338,7 +339,7 @@ const AdminClients = () => {
       case "client_type": return typeLabels[c.client_type] || c.client_type;
       case "email_status": {
         const status = (c as any).email_status || "active";
-        return status === "active" ? "Active Email" : status === "bounced" ? "Bounced" : status === "complained" ? "Complained" : status;
+        return status === "active" ? "Active Email" : status === "unverified" ? "Unverified" : status === "bounced" ? "Bounced" : status === "complained" ? "Complained" : status;
       }
       case "location": return c.location || "No Location";
       case "source": return c.source || "No Source";
@@ -472,6 +473,11 @@ const AdminClients = () => {
             <Link to={`/admin/clients/${c.id}`} className="font-sans font-medium text-foreground hover:text-accent transition-colors flex items-center gap-2">
               {!c.is_read && <span className="w-2 h-2 rounded-full bg-accent shrink-0" />}
               {c.first_name} {c.last_name || ''}
+              {c.email_status === "unverified" && (
+                <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider rounded-full bg-yellow-100 text-yellow-700 border border-yellow-200 dark:bg-yellow-950/30 dark:text-yellow-400 dark:border-yellow-800" title="No emails opened — contact may be unverified">
+                  <Shield className="w-2.5 h-2.5" /> Unverified
+                </span>
+              )}
               {c.email_status === "bounced" && (
                 <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider rounded-full bg-destructive/15 text-destructive border border-destructive/20" title="Email bounced">
                   <AlertTriangle className="w-2.5 h-2.5" /> Bounced
