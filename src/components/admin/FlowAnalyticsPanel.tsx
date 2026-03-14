@@ -319,22 +319,22 @@ const FlowAnalyticsPanel = ({ flowId, steps, onStatClick }: FlowAnalyticsPanelPr
           <div className="rounded-xl border bg-card p-4 space-y-3">
             {/* Headline metrics */}
             <div className="grid grid-cols-2 gap-2">
-              <div className="rounded-lg bg-muted/50 p-2.5 text-center">
+              <button onClick={() => onStatClick?.("Emails sent", emailContactIds.sent)} className="rounded-lg bg-muted/50 p-2.5 text-center hover:bg-muted transition-colors cursor-pointer">
                 <Send className="w-3 h-3 text-primary mx-auto mb-0.5" />
                 <p className="text-lg font-bold">{emailStats.sent.toLocaleString()}</p>
                 <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Sent</p>
-              </div>
-              <div className="rounded-lg bg-muted/50 p-2.5 text-center">
+              </button>
+              <button onClick={() => onStatClick?.("Emails opened", emailContactIds.opens)} className="rounded-lg bg-muted/50 p-2.5 text-center hover:bg-muted transition-colors cursor-pointer">
                 <Eye className="w-3 h-3 text-blue-500 mx-auto mb-0.5" />
                 <p className="text-lg font-bold">{emailStats.opens.toLocaleString()}</p>
                 <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Opens</p>
-              </div>
-              <div className="rounded-lg bg-muted/50 p-2.5 text-center">
+              </button>
+              <button onClick={() => onStatClick?.("Emails clicked", emailContactIds.clicks)} className="rounded-lg bg-muted/50 p-2.5 text-center hover:bg-muted transition-colors cursor-pointer">
                 <MousePointerClick className="w-3 h-3 text-emerald-500 mx-auto mb-0.5" />
                 <p className="text-lg font-bold">{emailStats.clicks.toLocaleString()}</p>
                 <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Clicks</p>
-              </div>
-              <div className="rounded-lg bg-muted/50 p-2.5 text-center">
+              </button>
+              <button onClick={() => onStatClick?.("Emails bounced", emailContactIds.bounces)} className="rounded-lg bg-muted/50 p-2.5 text-center hover:bg-muted transition-colors cursor-pointer">
                 <AlertTriangle className="w-3 h-3 text-destructive mx-auto mb-0.5" />
                 <p className="text-lg font-bold">{emailStats.bounces.toLocaleString()}</p>
                 <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Bounces</p>
