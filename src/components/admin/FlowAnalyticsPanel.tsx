@@ -343,13 +343,13 @@ const FlowAnalyticsPanel = ({ flowId, steps, onStatClick }: FlowAnalyticsPanelPr
 
             {/* Unsubscribes callout */}
             {emailStats.unsubscribes > 0 && (
-              <div className="flex items-center justify-between rounded-lg bg-destructive/5 border border-destructive/20 px-3 py-2">
+              <button onClick={() => onStatClick?.("Unsubscribed contacts", emailContactIds.unsubscribes)} className="w-full flex items-center justify-between rounded-lg bg-destructive/5 border border-destructive/20 px-3 py-2 hover:bg-destructive/10 transition-colors cursor-pointer">
                 <div className="flex items-center gap-1.5">
                   <UserX className="w-3.5 h-3.5 text-destructive" />
                   <span className="text-xs font-medium text-destructive">Unsubscribes</span>
                 </div>
                 <span className="text-sm font-bold text-destructive">{emailStats.unsubscribes}</span>
-              </div>
+              </button>
             )}
 
             {/* Failed delivery callout */}
