@@ -441,7 +441,7 @@ async function getEligibleContacts(supabase: any, flow: any, isBackfill: boolean
     if (!isBackfill && flowCreatedAt) {
       query = query.gte("created_at", flowCreatedAt);
     }
-    const { data, error: tagErr } = await query;
+    const { data, error: tagErr } = await query.limit(25000);
 
     console.log("[process-flows] tag_added query result count:", (data || []).length, "error:", tagErr?.message);
 
