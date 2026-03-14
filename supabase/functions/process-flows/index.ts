@@ -464,7 +464,8 @@ async function getEligibleContacts(supabase: any, flow: any, isBackfill: boolean
     const { data } = await supabase
       .from("clients")
       .select("id, created_at")
-      .eq("org_id", orgId);
+      .eq("org_id", orgId)
+      .limit(25000);
     return data || [];
   }
 
