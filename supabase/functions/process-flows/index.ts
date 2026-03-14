@@ -349,9 +349,11 @@ async function enrollNewEntities(supabase: any, flow: any, results: any, isBackf
       triggered_at: new Date().toISOString(),
     }));
 
+    // Use upsert with ignoreDuplicates to prevent duplicate enrollments
+    // The unique constraint on (flow_id, entity_id) will silently skip duplicates
     const { data: inserted, error: enrollErr } = await supabase
       .from("flow_enrollments")
-      .insert(enrollmentRows)
+      .upsert(enrollmentRows, { onConflict: "flow_id,entity_id", ignoreDuplicates: true })
       .select("id, entity_id");
 
     if (enrollErr) {
@@ -360,6 +362,7 @@ async function enrollNewEntities(supabase: any, flow: any, results: any, isBackf
     }
 
     // Bulk insert first step runs for all new enrollments
+    // Use upsert with ignoreDuplicates on (enrollment_id, step_id) to prevent duplicate runs
     if (inserted && inserted.length > 0) {
       const scheduledAt = computeScheduledAt(firstStep.delay_days, firstStep.delay_time, firstStep.schedule_type, firstStep.scheduled_date);
       const stepRunRows = inserted.map((e: any) => ({
@@ -371,7 +374,7 @@ async function enrollNewEntities(supabase: any, flow: any, results: any, isBackf
 
       const { error: stepErr } = await supabase
         .from("flow_step_runs")
-        .insert(stepRunRows);
+        .upsert(stepRunRows, { onConflict: "enrollment_id,step_id", ignoreDuplicates: true });
 
       if (stepErr) {
         results.errors.push(`Bulk step insert error chunk ${i}: ${stepErr.message}`);
