@@ -321,6 +321,15 @@ Deno.serve(async (req) => {
             })
             .eq("id", emails[0].id);
           console.log("message.opened - update result:", updateErr ? updateErr.message : "success");
+
+          // Clear "unverified" status when an email is opened
+          if (emails[0].client_id) {
+            await supabaseAdmin
+              .from("clients")
+              .update({ email_status: "active" })
+              .eq("id", emails[0].client_id)
+              .eq("email_status", "unverified");
+          }
         }
         break;
       }
