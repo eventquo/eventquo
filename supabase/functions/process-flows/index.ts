@@ -454,6 +454,21 @@ async function runScheduledSteps(supabase: any, results: any, flowIdFilter: stri
 
   for (const run of dueRuns || []) {
     try {
+      // ── ATOMIC CLAIM: prevent duplicate processing by cron race conditions ──
+      // Only proceed if we successfully transition from "scheduled" to "processing"
+      const { data: claimed, error: claimErr } = await supabase
+        .from("flow_step_runs")
+        .update({ status: "processing" })
+        .eq("id", run.id)
+        .eq("status", "scheduled")
+        .select("id");
+
+      if (claimErr || !claimed || claimed.length === 0) {
+        // Another cron instance already claimed this run
+        console.log("[process-flows] Skipping already-claimed run:", run.id);
+        continue;
+      }
+
       const step = run.flow_steps;
       const enrollment = run.flow_enrollments;
       const flow = step.flows;
@@ -528,14 +543,14 @@ async function runScheduledSteps(supabase: any, results: any, flowIdFilter: stri
           .limit(1);
 
         if (recentRuns && recentRuns.length > 0) {
-          // Reschedule this run to 24h after the last email was sent
+          // Reschedule this run back to "scheduled" with a future time
           const lastSent = new Date(recentRuns[0].completed_at);
           const nextAllowed = new Date(lastSent.getTime() + 24 * 60 * 60 * 1000);
           console.log(`[process-flows] Throttle: contact ${enrollment.entity_id} received email at ${lastSent.toISOString()}, rescheduling to ${nextAllowed.toISOString()}`);
 
           await supabase
             .from("flow_step_runs")
-            .update({ scheduled_at: nextAllowed.toISOString() })
+            .update({ scheduled_at: nextAllowed.toISOString(), status: "scheduled" })
             .eq("id", run.id);
           continue;
         }
