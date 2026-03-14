@@ -57,6 +57,7 @@ interface RecentRun {
 interface FlowAnalyticsPanelProps {
   flowId: string;
   steps: FlowStep[];
+  onStatClick?: (filter: string, contactIds: string[]) => void;
 }
 
 const STATUS_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
@@ -73,12 +74,14 @@ const STATUS_COLORS: Record<string, string> = {
   skipped: "text-muted-foreground",
 };
 
-const FlowAnalyticsPanel = ({ flowId, steps }: FlowAnalyticsPanelProps) => {
+const FlowAnalyticsPanel = ({ flowId, steps, onStatClick }: FlowAnalyticsPanelProps) => {
   const [loading, setLoading] = useState(true);
   const [enrollment, setEnrollment] = useState<EnrollmentBreakdown>({ active: 0, completed: 0, exited: 0, total: 0 });
   const [stepPerf, setStepPerf] = useState<StepPerformance[]>([]);
   const [emailStats, setEmailStats] = useState<EmailStats>({ sent: 0, opens: 0, clicks: 0, bounces: 0, unsubscribes: 0, delivered: 0, failed: 0 });
   const [recentRuns, setRecentRuns] = useState<RecentRun[]>([]);
+  const [enrollmentContactIds, setEnrollmentContactIds] = useState<Record<string, string[]>>({ active: [], completed: [], exited: [] });
+  const [emailContactIds, setEmailContactIds] = useState<Record<string, string[]>>({ sent: [], opens: [], clicks: [], bounces: [], unsubscribes: [], failed: [] });
 
   useEffect(() => {
     if (!flowId) return;
@@ -103,16 +106,18 @@ const FlowAnalyticsPanel = ({ flowId, steps }: FlowAnalyticsPanelProps) => {
 
   const fetchEnrollmentBreakdown = async () => {
     const { data } = await (supabase.from("flow_enrollments") as any)
-      .select("status")
+      .select("status, entity_id")
       .eq("flow_id", flowId);
     if (!data) return;
     const breakdown: EnrollmentBreakdown = { active: 0, completed: 0, exited: 0, total: data.length };
+    const ids: Record<string, string[]> = { active: [], completed: [], exited: [] };
     for (const e of data) {
-      if (e.status === "active") breakdown.active++;
-      else if (e.status === "completed") breakdown.completed++;
-      else if (e.status === "exited") breakdown.exited++;
+      if (e.status === "active") { breakdown.active++; ids.active.push(e.entity_id); }
+      else if (e.status === "completed") { breakdown.completed++; ids.completed.push(e.entity_id); }
+      else if (e.status === "exited") { breakdown.exited++; ids.exited.push(e.entity_id); }
     }
     setEnrollment(breakdown);
+    setEnrollmentContactIds(ids);
   };
 
   const fetchStepPerformance = async () => {
@@ -170,24 +175,44 @@ const FlowAnalyticsPanel = ({ flowId, steps }: FlowAnalyticsPanelProps) => {
     }
 
     const sent = allEmails.length;
-    const opens = allEmails.filter((e: any) => e.opens_count > 0).length;
-    const clicks = allEmails.filter((e: any) => e.clicks_count > 0).length;
-    const bounces = allEmails.filter((e: any) => e.bounced_at).length;
+    const opensEmails = allEmails.filter((e: any) => e.opens_count > 0);
+    const clicksEmails = allEmails.filter((e: any) => e.clicks_count > 0);
+    const bouncesEmails = allEmails.filter((e: any) => e.bounced_at);
+    const failedEmails = allEmails.filter((e: any) => e.send_status === "failed");
+
+    const opens = opensEmails.length;
+    const clicks = clicksEmails.length;
+    const bounces = bouncesEmails.length;
     const delivered = allEmails.filter((e: any) => e.send_status === "delivered" || e.send_status === "sent").length;
-    const failed = allEmails.filter((e: any) => e.send_status === "failed").length;
+    const failed = failedEmails.length;
 
     // Count unsubscribes
     let unsubscribes = 0;
+    const unsubscribedIds: string[] = [];
     for (let i = 0; i < clientIds.length; i += 50) {
       const chunk = clientIds.slice(i, i + 50);
       const { data: clients } = await (supabase.from("clients") as any)
         .select("id")
         .in("id", chunk)
         .eq("email_status", "unsubscribed");
-      if (clients) unsubscribes += clients.length;
+      if (clients) {
+        unsubscribes += clients.length;
+        unsubscribedIds.push(...clients.map((c: any) => c.id));
+      }
     }
 
     setEmailStats({ sent, opens, clicks, bounces, unsubscribes, delivered, failed });
+
+    // Store unique client IDs per metric
+    const uniqueIds = (emails: any[]) => [...new Set(emails.map((e: any) => e.client_id).filter(Boolean))] as string[];
+    setEmailContactIds({
+      sent: uniqueIds(allEmails),
+      opens: uniqueIds(opensEmails),
+      clicks: uniqueIds(clicksEmails),
+      bounces: uniqueIds(bouncesEmails),
+      unsubscribes: unsubscribedIds,
+      failed: uniqueIds(failedEmails),
+    });
   };
 
   const fetchRecentActivity = async () => {
@@ -268,18 +293,18 @@ const FlowAnalyticsPanel = ({ flowId, steps }: FlowAnalyticsPanelProps) => {
               )}
             </div>
             <div className="grid grid-cols-3 gap-1 text-center">
-              <div>
+              <button onClick={() => onStatClick?.("Active enrollments", enrollmentContactIds.active)} className="hover:bg-muted/50 rounded-lg p-1 transition-colors cursor-pointer">
                 <p className="text-sm font-bold text-blue-600">{enrollment.active}</p>
                 <p className="text-[10px] text-muted-foreground uppercase">Active</p>
-              </div>
-              <div>
+              </button>
+              <button onClick={() => onStatClick?.("Completed enrollments", enrollmentContactIds.completed)} className="hover:bg-muted/50 rounded-lg p-1 transition-colors cursor-pointer">
                 <p className="text-sm font-bold text-emerald-600">{enrollment.completed}</p>
                 <p className="text-[10px] text-muted-foreground uppercase">Done</p>
-              </div>
-              <div>
+              </button>
+              <button onClick={() => onStatClick?.("Exited enrollments", enrollmentContactIds.exited)} className="hover:bg-muted/50 rounded-lg p-1 transition-colors cursor-pointer">
                 <p className="text-sm font-bold text-amber-600">{enrollment.exited}</p>
                 <p className="text-[10px] text-muted-foreground uppercase">Exited</p>
-              </div>
+              </button>
             </div>
           </>
         )}
@@ -294,48 +319,48 @@ const FlowAnalyticsPanel = ({ flowId, steps }: FlowAnalyticsPanelProps) => {
           <div className="rounded-xl border bg-card p-4 space-y-3">
             {/* Headline metrics */}
             <div className="grid grid-cols-2 gap-2">
-              <div className="rounded-lg bg-muted/50 p-2.5 text-center">
+              <button onClick={() => onStatClick?.("Emails sent", emailContactIds.sent)} className="rounded-lg bg-muted/50 p-2.5 text-center hover:bg-muted transition-colors cursor-pointer">
                 <Send className="w-3 h-3 text-primary mx-auto mb-0.5" />
                 <p className="text-lg font-bold">{emailStats.sent.toLocaleString()}</p>
                 <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Sent</p>
-              </div>
-              <div className="rounded-lg bg-muted/50 p-2.5 text-center">
+              </button>
+              <button onClick={() => onStatClick?.("Emails opened", emailContactIds.opens)} className="rounded-lg bg-muted/50 p-2.5 text-center hover:bg-muted transition-colors cursor-pointer">
                 <Eye className="w-3 h-3 text-blue-500 mx-auto mb-0.5" />
                 <p className="text-lg font-bold">{emailStats.opens.toLocaleString()}</p>
                 <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Opens</p>
-              </div>
-              <div className="rounded-lg bg-muted/50 p-2.5 text-center">
+              </button>
+              <button onClick={() => onStatClick?.("Emails clicked", emailContactIds.clicks)} className="rounded-lg bg-muted/50 p-2.5 text-center hover:bg-muted transition-colors cursor-pointer">
                 <MousePointerClick className="w-3 h-3 text-emerald-500 mx-auto mb-0.5" />
                 <p className="text-lg font-bold">{emailStats.clicks.toLocaleString()}</p>
                 <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Clicks</p>
-              </div>
-              <div className="rounded-lg bg-muted/50 p-2.5 text-center">
+              </button>
+              <button onClick={() => onStatClick?.("Emails bounced", emailContactIds.bounces)} className="rounded-lg bg-muted/50 p-2.5 text-center hover:bg-muted transition-colors cursor-pointer">
                 <AlertTriangle className="w-3 h-3 text-destructive mx-auto mb-0.5" />
                 <p className="text-lg font-bold">{emailStats.bounces.toLocaleString()}</p>
                 <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Bounces</p>
-              </div>
+              </button>
             </div>
 
             {/* Unsubscribes callout */}
             {emailStats.unsubscribes > 0 && (
-              <div className="flex items-center justify-between rounded-lg bg-destructive/5 border border-destructive/20 px-3 py-2">
+              <button onClick={() => onStatClick?.("Unsubscribed contacts", emailContactIds.unsubscribes)} className="w-full flex items-center justify-between rounded-lg bg-destructive/5 border border-destructive/20 px-3 py-2 hover:bg-destructive/10 transition-colors cursor-pointer">
                 <div className="flex items-center gap-1.5">
                   <UserX className="w-3.5 h-3.5 text-destructive" />
                   <span className="text-xs font-medium text-destructive">Unsubscribes</span>
                 </div>
                 <span className="text-sm font-bold text-destructive">{emailStats.unsubscribes}</span>
-              </div>
+              </button>
             )}
 
             {/* Failed delivery callout */}
             {emailStats.failed > 0 && (
-              <div className="flex items-center justify-between rounded-lg bg-amber-500/5 border border-amber-200 px-3 py-2">
+              <button onClick={() => onStatClick?.("Failed deliveries", emailContactIds.failed)} className="w-full flex items-center justify-between rounded-lg bg-amber-500/5 border border-amber-200 px-3 py-2 hover:bg-amber-500/10 transition-colors cursor-pointer">
                 <div className="flex items-center gap-1.5">
                   <XCircle className="w-3.5 h-3.5 text-amber-600" />
                   <span className="text-xs font-medium text-amber-700">Failed Deliveries</span>
                 </div>
                 <span className="text-sm font-bold text-amber-700">{emailStats.failed}</span>
-              </div>
+              </button>
             )}
 
             {/* Rates */}
