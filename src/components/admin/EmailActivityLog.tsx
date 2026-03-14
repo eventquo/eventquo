@@ -50,7 +50,7 @@ const FILTER_OPTIONS: { value: ActivityType; label: string; icon: React.ReactNod
   { value: "clicked", label: "Clicked", icon: <MousePointerClick className="w-3 h-3" /> },
 ];
 
-const PAGE_SIZE = 500;
+const PAGE_SIZE = 2000;
 
 const EmailActivityLog = () => {
   const { user } = useAuth();
