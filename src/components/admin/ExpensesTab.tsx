@@ -63,6 +63,8 @@ const ExpensesTab = () => {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [showCsvImport, setShowCsvImport] = useState(false);
+  const [inlineCategoryId, setInlineCategoryId] = useState<string | null>(null); // expense id being edited
 
   // Form state
   const [form, setForm] = useState({
