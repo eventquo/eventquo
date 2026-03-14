@@ -529,10 +529,11 @@ const AdminFlowDetail = () => {
             <p className="text-xs font-medium text-muted-foreground">Email Throttle</p>
             <Switch
               checked={!!flow.conditions?.email_throttle_24h}
-              onCheckedChange={(checked) => {
-                const updated = { ...flow, conditions: { ...flow.conditions, email_throttle_24h: checked } };
-                setFlow(updated);
-                (supabase.from("flows") as any).update({ conditions: updated.conditions }).eq("id", flow.id);
+              onCheckedChange={async (checked) => {
+                const updatedConditions = { ...flow.conditions, email_throttle_24h: checked };
+                setFlow({ ...flow, conditions: updatedConditions });
+                const { error } = await (supabase.from("flows") as any).update({ conditions: updatedConditions }).eq("id", flow.id);
+                if (error) toast.error("Failed to save throttle setting");
               }}
             />
           </div>
