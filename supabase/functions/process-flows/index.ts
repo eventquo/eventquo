@@ -245,7 +245,8 @@ async function backfillEnrollments(supabase: any, enrollments: any[], newStep: a
   // Insert in chunks
   for (let i = 0; i < toInsert.length; i += 50) {
     const chunk = toInsert.slice(i, i + 50);
-    const { error } = await supabase.from("flow_step_runs").insert(chunk);
+    const { error } = await supabase.from("flow_step_runs")
+      .upsert(chunk, { onConflict: "enrollment_id,step_id", ignoreDuplicates: true });
     if (error) {
       results.errors.push(`Backfill insert error: ${error.message}`);
     } else {
@@ -349,9 +350,11 @@ async function enrollNewEntities(supabase: any, flow: any, results: any, isBackf
       triggered_at: new Date().toISOString(),
     }));
 
+    // Use upsert with ignoreDuplicates to prevent duplicate enrollments
+    // The unique constraint on (flow_id, entity_id) will silently skip duplicates
     const { data: inserted, error: enrollErr } = await supabase
       .from("flow_enrollments")
-      .insert(enrollmentRows)
+      .upsert(enrollmentRows, { onConflict: "flow_id,entity_id", ignoreDuplicates: true })
       .select("id, entity_id");
 
     if (enrollErr) {
@@ -360,6 +363,7 @@ async function enrollNewEntities(supabase: any, flow: any, results: any, isBackf
     }
 
     // Bulk insert first step runs for all new enrollments
+    // Use upsert with ignoreDuplicates on (enrollment_id, step_id) to prevent duplicate runs
     if (inserted && inserted.length > 0) {
       const scheduledAt = computeScheduledAt(firstStep.delay_days, firstStep.delay_time, firstStep.schedule_type, firstStep.scheduled_date);
       const stepRunRows = inserted.map((e: any) => ({
@@ -371,7 +375,7 @@ async function enrollNewEntities(supabase: any, flow: any, results: any, isBackf
 
       const { error: stepErr } = await supabase
         .from("flow_step_runs")
-        .insert(stepRunRows);
+        .upsert(stepRunRows, { onConflict: "enrollment_id,step_id", ignoreDuplicates: true });
 
       if (stepErr) {
         results.errors.push(`Bulk step insert error chunk ${i}: ${stepErr.message}`);
@@ -1385,27 +1389,16 @@ async function scheduleNextStep(
 
   const nextStep = allSteps[0];
 
-  // Deduplication: don't schedule if a run already exists for this enrollment+step
-  const { data: existingRun } = await supabase
-    .from("flow_step_runs")
-    .select("id")
-    .eq("enrollment_id", enrollment.id)
-    .eq("step_id", nextStep.id)
-    .limit(1);
-
-  if (existingRun && existingRun.length > 0) {
-    console.log("[process-flows] Skipping duplicate schedule for enrollment", enrollment.id, "step", nextStep.id);
-    return;
-  }
-
+  // Use upsert with ignoreDuplicates — the unique constraint on (enrollment_id, step_id)
+  // guarantees no duplicate runs even under race conditions
   const scheduledAt = computeScheduledAt(nextStep.delay_days, nextStep.delay_time, nextStep.schedule_type, nextStep.scheduled_date);
 
-  await supabase.from("flow_step_runs").insert({
+  await supabase.from("flow_step_runs").upsert({
     enrollment_id: enrollment.id,
     step_id: nextStep.id,
     scheduled_at: scheduledAt,
     status: "scheduled",
-  });
+  }, { onConflict: "enrollment_id,step_id", ignoreDuplicates: true });
 }
 
 // ───────────────────────────────────────────
