@@ -1,0 +1,1 @@
+ALTER TYPE public.flow_step_run_status ADD VALUE IF NOT EXISTS 'processing';
