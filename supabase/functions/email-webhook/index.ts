@@ -306,7 +306,7 @@ Deno.serve(async (req) => {
 
         const { data: emails } = await supabaseAdmin
           .from("emails")
-          .select("id, opens_count")
+          .select("id, opens_count, client_id")
           .eq("external_message_id", messageId)
           .limit(1);
 
