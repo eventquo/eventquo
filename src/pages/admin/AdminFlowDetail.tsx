@@ -23,7 +23,6 @@ import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import { EMAIL_TOKENS } from "@/components/admin/EmailTemplatesSettings";
 import FlowAnalyticsPanel from "@/components/admin/FlowAnalyticsPanel";
 import FlowContactsDrilldown from "@/components/admin/FlowContactsDrilldown";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import {
   Dialog,
   DialogContent,
