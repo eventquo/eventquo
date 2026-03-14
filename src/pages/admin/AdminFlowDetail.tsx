@@ -501,7 +501,58 @@ const AdminFlowDetail = () => {
         title={flow.name || "Task Flow"}
         backTo="/admin/flows"
         backLabel="Task Flows"
-      />
+        tabs={
+          <div className="inline-flex items-center gap-1 rounded-full bg-muted/80 border border-border/50 p-1 shadow-sm backdrop-blur-sm">
+            <button
+              onClick={() => setActiveTab("flow")}
+              className={cn(
+                "flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-all",
+                activeTab === "flow"
+                  ? "bg-background text-foreground shadow-sm"
+                  : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              <GitBranch className="w-3.5 h-3.5" />
+              Flow
+            </button>
+            <button
+              onClick={() => setActiveTab("analytics")}
+              className={cn(
+                "flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-all",
+                activeTab === "analytics"
+                  ? "bg-background text-foreground shadow-sm"
+                  : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              <Eye className="w-3.5 h-3.5" />
+              Analytics
+            </button>
+          </div>
+        }
+      >
+        <div className="flex items-center gap-3">
+          <p className="text-xs font-medium text-muted-foreground">Flow Status</p>
+          <Switch
+            checked={flow.status === "live"}
+            onCheckedChange={handleStatusToggle}
+          />
+          <span className={cn("text-xs font-medium", flow.status === "live" ? "text-emerald-600" : "text-muted-foreground")}>
+            {flow.status === "live" ? "Live" : "Draft"}
+          </span>
+        </div>
+        {flow.status === "live" && (
+          <Button
+            variant="destructive"
+            size="sm"
+            className="gap-1.5"
+            onClick={handleStopFlow}
+            disabled={stoppingFlow}
+          >
+            {stoppingFlow ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Square className="w-3.5 h-3.5" />}
+            Stop Flow
+          </Button>
+        )}
+      </AdminPageHeader>
 
       <div className="w-full">
         {/* Pill tab bar */}
