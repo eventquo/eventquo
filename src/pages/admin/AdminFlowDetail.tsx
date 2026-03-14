@@ -806,6 +806,13 @@ const AdminFlowDetail = () => {
                                   : step.delay_days === 0
                                     ? "Immediately"
                                     : `After ${step.delay_days} day${step.delay_days !== 1 ? "s" : ""} at ${step.delay_time?.slice(0, 5) || "09:00"}`}
+                                {(() => {
+                                  const idx = steps.findIndex((s: FlowStep) => s.id === step.id);
+                                  const cumulative = steps.slice(0, idx + 1).reduce((sum: number, s: FlowStep) => sum + (s.schedule_type === "specific_date" ? 0 : s.delay_days), 0);
+                                  return cumulative > 0 ? (
+                                    <span className="ml-1.5 text-primary font-medium">(Day {cumulative})</span>
+                                  ) : null;
+                                })()}
                                 {step.conditions?.filters?.length ? (
                                   <span className="inline-flex items-center gap-1 ml-2 text-primary">
                                     <GitBranch className="w-3 h-3 inline" />

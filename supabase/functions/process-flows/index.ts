@@ -103,7 +103,7 @@ async function backfillNewStep(supabase: any, flowId: string, stepId: string, re
   // Get the new step and all steps in the flow
   const { data: allSteps } = await supabase
     .from("flow_steps")
-    .select("id, sort_order, delay_days, delay_time, schedule_type, scheduled_date, status")
+    .select("id, sort_order, delay_days, delay_time, schedule_type, scheduled_date, status, flow_id")
     .eq("flow_id", flowId)
     .order("sort_order");
 
@@ -174,17 +174,71 @@ async function backfillEnrollments(supabase: any, enrollments: any[], newStep: a
     }
   }
 
-  // Schedule runs for enrollments that don't have one yet
-  const scheduledAt = computeScheduledAt(newStep.delay_days, newStep.delay_time, newStep.schedule_type, newStep.scheduled_date);
+  // For each enrollment, find when the previous step completed so we can schedule
+  // relative to that time (not from now). This ensures cumulative delays are respected.
+  // e.g. step1=instant, step2=3days, step3=4days → step3 fires 4 days after step2 completed
+  const enrollmentsToSchedule = enrollments.filter((e: any) => !existingRunsMap.has(e.id));
 
-  const toInsert = enrollments
-    .filter((e: any) => !existingRunsMap.has(e.id))
-    .map((e: any) => ({
+  // Get the previous step's completed_at for each enrollment
+  const prevStepCompletionMap = new Map<string, string>(); // enrollment_id -> completed_at
+
+  // Get all steps in the flow to find the previous step
+  const { data: allFlowSteps } = await supabase
+    .from("flow_steps")
+    .select("id, sort_order, status")
+    .eq("flow_id", newStep.flow_id || (enrollments[0] as any)?.flow_id)
+    .eq("status", "live")
+    .order("sort_order")
+    .lt("sort_order", newStep.sort_order);
+
+  const prevStepId = allFlowSteps && allFlowSteps.length > 0
+    ? allFlowSteps[allFlowSteps.length - 1].id
+    : null;
+
+  if (prevStepId && enrollmentsToSchedule.length > 0) {
+    // Fetch completed runs for the previous step in chunks
+    for (let i = 0; i < enrollmentsToSchedule.length; i += 50) {
+      const chunk = enrollmentsToSchedule.slice(i, i + 50).map((e: any) => e.id);
+      const { data: prevRuns } = await supabase
+        .from("flow_step_runs")
+        .select("enrollment_id, completed_at")
+        .eq("step_id", prevStepId)
+        .eq("status", "completed")
+        .in("enrollment_id", chunk);
+
+      for (const pr of prevRuns || []) {
+        if (pr.completed_at) {
+          prevStepCompletionMap.set(pr.enrollment_id, pr.completed_at);
+        }
+      }
+    }
+  }
+
+  const toInsert = enrollmentsToSchedule.map((e: any) => {
+    const prevCompleted = prevStepCompletionMap.get(e.id);
+    let scheduledAt: string;
+
+    if (prevCompleted && newStep.delay_days > 0) {
+      // Schedule relative to when the previous step completed
+      const base = new Date(prevCompleted);
+      const target = new Date(base.getTime() + newStep.delay_days * 24 * 60 * 60 * 1000);
+      if (newStep.delay_time) {
+        const [hours, minutes] = newStep.delay_time.split(":").map(Number);
+        target.setUTCHours(hours, minutes, 0, 0);
+      }
+      scheduledAt = target.toISOString();
+    } else {
+      // No previous step or instant → use standard computation from now
+      scheduledAt = computeScheduledAt(newStep.delay_days, newStep.delay_time, newStep.schedule_type, newStep.scheduled_date);
+    }
+
+    return {
       enrollment_id: e.id,
       step_id: stepId,
       scheduled_at: scheduledAt,
       status: "scheduled",
-    }));
+    };
+  });
 
   console.log("[process-flows] Backfilling", toInsert.length, "step runs for step", stepId);
 
