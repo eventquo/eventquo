@@ -293,18 +293,18 @@ const FlowAnalyticsPanel = ({ flowId, steps, onStatClick }: FlowAnalyticsPanelPr
               )}
             </div>
             <div className="grid grid-cols-3 gap-1 text-center">
-              <div>
+              <button onClick={() => onStatClick?.("Active enrollments", enrollmentContactIds.active)} className="hover:bg-muted/50 rounded-lg p-1 transition-colors cursor-pointer">
                 <p className="text-sm font-bold text-blue-600">{enrollment.active}</p>
                 <p className="text-[10px] text-muted-foreground uppercase">Active</p>
-              </div>
-              <div>
+              </button>
+              <button onClick={() => onStatClick?.("Completed enrollments", enrollmentContactIds.completed)} className="hover:bg-muted/50 rounded-lg p-1 transition-colors cursor-pointer">
                 <p className="text-sm font-bold text-emerald-600">{enrollment.completed}</p>
                 <p className="text-[10px] text-muted-foreground uppercase">Done</p>
-              </div>
-              <div>
+              </button>
+              <button onClick={() => onStatClick?.("Exited enrollments", enrollmentContactIds.exited)} className="hover:bg-muted/50 rounded-lg p-1 transition-colors cursor-pointer">
                 <p className="text-sm font-bold text-amber-600">{enrollment.exited}</p>
                 <p className="text-[10px] text-muted-foreground uppercase">Exited</p>
-              </div>
+              </button>
             </div>
           </>
         )}
