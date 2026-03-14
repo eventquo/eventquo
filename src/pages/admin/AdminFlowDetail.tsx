@@ -843,7 +843,20 @@ const AdminFlowDetail = () => {
                               </span>
                               <Switch
                                 checked={step.status === "live"}
-                                onCheckedChange={(checked) => handleUpdateStep(step.id, { status: checked ? "live" : "draft" })}
+                                onCheckedChange={async (checked) => {
+                                  const newStatus = checked ? "live" : "draft";
+                                  handleUpdateStep(step.id, { status: newStatus });
+                                  // When toggling a step to live, backfill runs for enrollments that missed it
+                                  if (checked && flow?.id && flow.status === "live") {
+                                    try {
+                                      await supabase.functions.invoke("process-flows", {
+                                        body: { backfill_step_id: step.id, flow_id: flow.id },
+                                      });
+                                    } catch (e) {
+                                      console.error("Backfill failed:", e);
+                                    }
+                                  }
+                                }}
                                 onClick={(e) => e.stopPropagation()}
                               />
                               <Button
