@@ -74,12 +74,14 @@ const STATUS_COLORS: Record<string, string> = {
   skipped: "text-muted-foreground",
 };
 
-const FlowAnalyticsPanel = ({ flowId, steps }: FlowAnalyticsPanelProps) => {
+const FlowAnalyticsPanel = ({ flowId, steps, onStatClick }: FlowAnalyticsPanelProps) => {
   const [loading, setLoading] = useState(true);
   const [enrollment, setEnrollment] = useState<EnrollmentBreakdown>({ active: 0, completed: 0, exited: 0, total: 0 });
   const [stepPerf, setStepPerf] = useState<StepPerformance[]>([]);
   const [emailStats, setEmailStats] = useState<EmailStats>({ sent: 0, opens: 0, clicks: 0, bounces: 0, unsubscribes: 0, delivered: 0, failed: 0 });
   const [recentRuns, setRecentRuns] = useState<RecentRun[]>([]);
+  const [enrollmentContactIds, setEnrollmentContactIds] = useState<Record<string, string[]>>({ active: [], completed: [], exited: [] });
+  const [emailContactIds, setEmailContactIds] = useState<Record<string, string[]>>({ sent: [], opens: [], clicks: [], bounces: [], unsubscribes: [], failed: [] });
 
   useEffect(() => {
     if (!flowId) return;
