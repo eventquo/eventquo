@@ -23,10 +23,21 @@ Deno.serve(async (req) => {
   try { body = await req.json(); } catch (_) { /* cron call has no body */ }
   const backfillFlowId: string | null = body?.backfill_flow_id || null;
   const filterOrgId: string | null = body?.org_id || null;
+  const backfillStepId: string | null = body?.backfill_step_id || null;
+  const backfillForFlowId: string | null = body?.flow_id || null;
 
   const results = { enrolled: 0, stepsRun: 0, errors: [] as string[] };
 
   try {
+    // ── STEP BACKFILL MODE: schedule runs for a newly-live step ──
+    if (backfillStepId && backfillForFlowId) {
+      console.log("[process-flows] Step backfill mode. step:", backfillStepId, "flow:", backfillForFlowId);
+      await backfillNewStep(supabase, backfillForFlowId, backfillStepId, results);
+      return new Response(JSON.stringify(results), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     console.log("[process-flows] Starting. backfill:", backfillFlowId, "org:", filterOrgId);
     
     // ── PART 1: ENROLLMENT ENGINE ──
