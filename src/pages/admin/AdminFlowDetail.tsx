@@ -12,7 +12,7 @@ import {
   ArrowLeft, Plus, Trash2, Mail, Phone, MessageSquare, CheckSquare, Loader2,
   Tag, X, ChevronDown, ZapOff, LayoutTemplate, PenLine, Users, Zap,
   AlertCircle, ListTodo, Layers, Lock, GitBranch, Filter, Webhook, UserCog, TagIcon,
-  Clock, CalendarIcon, Square, Send, Eye, MousePointerClick, AlertTriangle, MailX, UserX
+  Clock, CalendarIcon, Send, Eye, MousePointerClick, AlertTriangle, MailX, UserX
 } from "lucide-react";
 import { useConnectedInbox } from "@/hooks/useConnectedInbox";
 import StepFilterEditor, { StepConditions } from "@/components/admin/StepFilterEditor";
@@ -145,7 +145,7 @@ const AdminFlowDetail = () => {
   const [emailMode, setEmailMode] = useState<Record<string, "template" | "custom">>({});
   const [stepCounts, setStepCounts] = useState<Record<string, { completed: number; scheduled: number; failed: number; skipped: number }>>({});
   
-  const [stoppingFlow, setStoppingFlow] = useState(false);
+  
   const [activeTab, setActiveTab] = useState<"flow" | "analytics">("flow");
 
   // Backfill dialog state
@@ -269,28 +269,14 @@ const AdminFlowDetail = () => {
         toast.success("Flow is now live. New contacts will be enrolled going forward.");
       }
     } else {
-      // Going from live → draft: pause the flow, preserve enrollment state
+      // Going from live → draft: stop the flow, preserve enrollment state
       const updatedFlow = { ...flow, status: newStatus };
       setFlow(updatedFlow);
       await (supabase.from("flows") as any).update({ status: newStatus }).eq("id", flow.id);
-      toast.success("Flow paused — scheduled steps are preserved and will resume when set back to Live.");
+      toast.success("Flow stopped — scheduled steps are paused and will resume when you go Live again.");
     }
   };
 
-  const handleStopFlow = async () => {
-    if (!flow) return;
-    setStoppingFlow(true);
-    try {
-      // Set flow to draft
-      await (supabase.from("flows") as any).update({ status: "draft" }).eq("id", flow.id);
-      setFlow({ ...flow, status: "draft" });
-      toast.success("Flow stopped — scheduled steps are paused and will resume when you go Live again.");
-    } catch (e) {
-      toast.error("Failed to stop flow");
-    } finally {
-      setStoppingFlow(false);
-    }
-  };
 
   // Confirm going live (optionally with backfill)
   const confirmGoLive = async (withBackfill: boolean) => {
@@ -550,18 +536,6 @@ const AdminFlowDetail = () => {
               }}
             />
           </div>
-          {flow.status === "live" && (
-            <Button
-              variant="destructive"
-              size="sm"
-              className="gap-1.5"
-              onClick={handleStopFlow}
-              disabled={stoppingFlow}
-            >
-              {stoppingFlow ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Square className="w-3.5 h-3.5" />}
-              Stop Flow
-            </Button>
-          )}
         </div>
       </AdminPageHeader>
 
