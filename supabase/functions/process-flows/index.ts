@@ -650,7 +650,7 @@ async function runScheduledSteps(supabase: any, results: any, flowIdFilter: stri
     .eq("status", "scheduled")
     .lte("scheduled_at", now)
     .eq("flow_enrollments.status", "active")
-    .limit(100);
+    .limit(500);
 
   if (flowIdFilter) {
     query = query.eq("flow_enrollments.flow_id", flowIdFilter);
