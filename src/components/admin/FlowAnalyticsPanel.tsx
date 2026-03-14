@@ -354,13 +354,13 @@ const FlowAnalyticsPanel = ({ flowId, steps, onStatClick }: FlowAnalyticsPanelPr
 
             {/* Failed delivery callout */}
             {emailStats.failed > 0 && (
-              <div className="flex items-center justify-between rounded-lg bg-amber-500/5 border border-amber-200 px-3 py-2">
+              <button onClick={() => onStatClick?.("Failed deliveries", emailContactIds.failed)} className="w-full flex items-center justify-between rounded-lg bg-amber-500/5 border border-amber-200 px-3 py-2 hover:bg-amber-500/10 transition-colors cursor-pointer">
                 <div className="flex items-center gap-1.5">
                   <XCircle className="w-3.5 h-3.5 text-amber-600" />
                   <span className="text-xs font-medium text-amber-700">Failed Deliveries</span>
                 </div>
                 <span className="text-sm font-bold text-amber-700">{emailStats.failed}</span>
-              </div>
+              </button>
             )}
 
             {/* Rates */}
