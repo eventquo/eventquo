@@ -568,27 +568,6 @@ const AdminFlowDetail = () => {
         {/* ══════ FLOW TAB ══════ */}
         {activeTab === "flow" && (
         <div className="space-y-6">
-          {/* Email Throttle Bar */}
-          <div className="rounded-xl border bg-card p-4">
-            <div className="flex items-center gap-3">
-              <div className="flex items-center gap-2">
-                <p className="text-xs text-muted-foreground">Email Throttle</p>
-                <Switch
-                  checked={!!flow.conditions?.email_throttle_24h}
-                  onCheckedChange={(checked) => {
-                    const updated = { ...flow, conditions: { ...flow.conditions, email_throttle_24h: checked } };
-                    setFlow(updated);
-                    (supabase.from("flows") as any).update({ conditions: updated.conditions }).eq("id", flow.id);
-                  }}
-                />
-              </div>
-              {flow.conditions?.email_throttle_24h && (
-                <p className="text-[10px] text-amber-600 flex items-center gap-1">
-                  <Clock className="w-3 h-3" /> Max 1 per contact / 24h
-                </p>
-              )}
-            </div>
-          </div>
 
           {isLive && (
             <div className="flex items-center gap-3 rounded-xl border border-amber-200 bg-amber-500/10 p-4">
