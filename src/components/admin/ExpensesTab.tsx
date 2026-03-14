@@ -502,6 +502,12 @@ const ExpensesTab = () => {
           </div>
         </DialogContent>
       </Dialog>
+      <ExpenseCsvImportDialog
+        open={showCsvImport}
+        onOpenChange={setShowCsvImport}
+        onImported={fetchAll}
+        categories={categories}
+      />
     </div>
   );
 };
