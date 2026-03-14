@@ -209,7 +209,17 @@ const ExpensesTab = () => {
     fetchAll();
   };
 
-  const handleDeleteCategory = async (id: string) => {
+  const handleInlineCategory = async (expenseId: string, categoryId: string | null) => {
+    await supabase.from("expenses").update({ category_id: categoryId } as any).eq("id", expenseId);
+    setExpenses(prev => prev.map(e => {
+      if (e.id !== expenseId) return e;
+      const cat = categories.find(c => c.id === categoryId);
+      return { ...e, category_id: categoryId, expense_categories: cat ? { name: cat.name, color: cat.color } : null };
+    }));
+    setInlineCategoryId(null);
+  };
+
+
     await supabase.from("expense_categories").delete().eq("id", id);
     toast.success("Category removed");
     fetchAll();
