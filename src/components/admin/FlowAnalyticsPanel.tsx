@@ -175,24 +175,44 @@ const FlowAnalyticsPanel = ({ flowId, steps, onStatClick }: FlowAnalyticsPanelPr
     }
 
     const sent = allEmails.length;
-    const opens = allEmails.filter((e: any) => e.opens_count > 0).length;
-    const clicks = allEmails.filter((e: any) => e.clicks_count > 0).length;
-    const bounces = allEmails.filter((e: any) => e.bounced_at).length;
+    const opensEmails = allEmails.filter((e: any) => e.opens_count > 0);
+    const clicksEmails = allEmails.filter((e: any) => e.clicks_count > 0);
+    const bouncesEmails = allEmails.filter((e: any) => e.bounced_at);
+    const failedEmails = allEmails.filter((e: any) => e.send_status === "failed");
+
+    const opens = opensEmails.length;
+    const clicks = clicksEmails.length;
+    const bounces = bouncesEmails.length;
     const delivered = allEmails.filter((e: any) => e.send_status === "delivered" || e.send_status === "sent").length;
-    const failed = allEmails.filter((e: any) => e.send_status === "failed").length;
+    const failed = failedEmails.length;
 
     // Count unsubscribes
     let unsubscribes = 0;
+    const unsubscribedIds: string[] = [];
     for (let i = 0; i < clientIds.length; i += 50) {
       const chunk = clientIds.slice(i, i + 50);
       const { data: clients } = await (supabase.from("clients") as any)
         .select("id")
         .in("id", chunk)
         .eq("email_status", "unsubscribed");
-      if (clients) unsubscribes += clients.length;
+      if (clients) {
+        unsubscribes += clients.length;
+        unsubscribedIds.push(...clients.map((c: any) => c.id));
+      }
     }
 
     setEmailStats({ sent, opens, clicks, bounces, unsubscribes, delivered, failed });
+
+    // Store unique client IDs per metric
+    const uniqueIds = (emails: any[]) => [...new Set(emails.map((e: any) => e.client_id).filter(Boolean))] as string[];
+    setEmailContactIds({
+      sent: uniqueIds(allEmails),
+      opens: uniqueIds(opensEmails),
+      clicks: uniqueIds(clicksEmails),
+      bounces: uniqueIds(bouncesEmails),
+      unsubscribes: unsubscribedIds,
+      failed: uniqueIds(failedEmails),
+    });
   };
 
   const fetchRecentActivity = async () => {
