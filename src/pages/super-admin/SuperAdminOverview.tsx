@@ -61,7 +61,7 @@ const SuperAdminOverview = () => {
     const since = subDays(new Date(), 90).toISOString();
     const [orgsR, pvR, tripsR, clientsR, adminsR] = await Promise.all([
       supabase.from("organizations").select("id, name, plan, is_active, trial_ends_at, created_at, stripe_subscription_id"),
-      supabase.from("page_views").select("created_at, path, referrer, country, region, city, ip_address").gte("created_at", since).order("created_at", { ascending: true }),
+      supabase.from("page_views").select("created_at, path, referrer, country, region, city, ip_address").gte("created_at", since).order("created_at", { ascending: true }).limit(5000),
       supabase.from("trips").select("id, created_at, status, destination"),
       supabase.from("clients").select("id, created_at, client_type"),
       supabase.from("user_roles").select("id").eq("role", "admin"),
