@@ -153,6 +153,7 @@ const AdminFlowDetail = () => {
   const [pendingStatus, setPendingStatus] = useState<string | null>(null);
   const [backfillLoading, setBackfillLoading] = useState(false);
   const [eligibleCount, setEligibleCount] = useState<number>(0);
+  const [drilldown, setDrilldown] = useState<{ open: boolean; title: string; contactIds: string[] }>({ open: false, title: "", contactIds: [] });
   const { hasConnectedInbox } = useConnectedInbox();
 
   const fetchData = async () => {
