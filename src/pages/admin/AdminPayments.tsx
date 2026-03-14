@@ -7,11 +7,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ResponsiveDialog as Dialog, ResponsiveDialogContent as DialogContent, ResponsiveDialogHeader as DialogHeader, ResponsiveDialogTitle as DialogTitle } from "@/components/ui/responsive-dialog";
-import { Trash2, Plus, Loader2, DollarSign, CreditCard, Check, CheckCircle2, Pencil, Clock, ArrowDownRight } from "lucide-react";
+import { Trash2, Plus, Loader2, DollarSign, CreditCard, Check, CheckCircle2, Pencil, Clock, ArrowDownRight, Receipt, BarChart3 } from "lucide-react";
 import SectionTabBar, { type SectionTab } from "@/components/admin/SectionTabBar";
 import PaymentsAnalytics from "@/components/admin/analytics/PaymentsAnalytics";
 import PaymentsActivity from "@/components/admin/activity/PaymentsActivity";
 import SectionSettingsPlaceholder from "@/components/admin/SectionSettingsPlaceholder";
+import ExpensesTab from "@/components/admin/ExpensesTab";
+import AccountingReports from "@/components/admin/AccountingReports";
 import { toast } from "sonner";
 import AddTripDialog from "@/components/admin/AddTripDialog";
 
