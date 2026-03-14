@@ -1373,7 +1373,15 @@ const AdminFlowDetail = () => {
         {/* ══════ ANALYTICS TAB ══════ */}
         <TabsContent value="analytics" className="space-y-6">
           <div className="max-w-3xl mx-auto">
-            <FlowAnalyticsPanel flowId={flow.id} steps={steps} />
+            <FlowAnalyticsPanel
+              flowId={flow.id}
+              steps={steps}
+              onStatClick={(filter, contactIds) => {
+                if (contactIds.length > 0) {
+                  setDrilldown({ open: true, title: filter, contactIds });
+                }
+              }}
+            />
 
             {flow.trigger_event === "tag_added" && triggerTagName && (
               <div className="rounded-xl border bg-card p-4 space-y-2 mt-4">
