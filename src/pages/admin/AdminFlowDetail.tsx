@@ -269,11 +269,11 @@ const AdminFlowDetail = () => {
         toast.success("Flow is now live. New contacts will be enrolled going forward.");
       }
     } else {
-      // Going from live → draft: pause the flow, preserve enrollment state
+      // Going from live → draft: stop the flow, preserve enrollment state
       const updatedFlow = { ...flow, status: newStatus };
       setFlow(updatedFlow);
       await (supabase.from("flows") as any).update({ status: newStatus }).eq("id", flow.id);
-      toast.success("Flow paused — scheduled steps are preserved and will resume when set back to Live.");
+      toast.success("Flow stopped — scheduled steps are paused and will resume when you go Live again.");
     }
   };
 
