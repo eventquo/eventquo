@@ -85,6 +85,14 @@ const ExpensesTab = ({ onAddRef }: ExpensesTabProps) => {
     receipt_file_name: "",
   });
 
+  // Expose add trigger to parent
+  useEffect(() => {
+    if (onAddRef) {
+      onAddRef.current = () => { resetForm(); setShowDialog(true); };
+      return () => { onAddRef.current = null; };
+    }
+  });
+
   // Category form
   const [catForm, setCatForm] = useState({ name: "", color: "#6b7280" });
 
