@@ -116,9 +116,11 @@ const HelpCenter = () => {
 
   return (
     <>
-      <Helmet>
-        <title>Help Center | EventQuo</title>
-        <meta name="description" content="Find answers and walkthroughs for using EventQuo. Search our help center for guides on contacts, events, invoicing, and more." />
+      <SEO
+        title="Help Center | EventQuo"
+        description="Find answers and walkthroughs for using EventQuo. Search our help center for guides on contacts, events, invoicing, and more."
+        path="/help"
+      />
       </Helmet>
       <Navbar />
 
