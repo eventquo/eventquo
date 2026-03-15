@@ -123,6 +123,7 @@ const AdminClients = () => {
 
   // View settings (auto-persisted to localStorage)
   const { visibleColumns, groupBy, sort, columnWidths, setVisibleColumns, setGroupBy, setSort, setColumnWidths } = useCrmViewSettings("contacts", DEFAULT_VISIBLE);
+  const { filterFields: cfFilterFields, matchesCustomFilters } = useCustomFieldFilters("contact");
 
   const CONTACT_SECTIONS: SectionDef[] = [
     { key: "stat_cards", label: "Stat Cards", description: "Overview metrics at the top of the page" },
