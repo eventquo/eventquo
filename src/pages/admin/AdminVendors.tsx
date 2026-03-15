@@ -246,7 +246,8 @@ const AdminVendors = () => {
       placeholder: "Search tags…",
       options: allTags.map(t => ({ value: t.id, label: t.name })),
     }] : []),
-  ], [categoryOptions, allTags]);
+    ...cfFilterFields,
+  ], [categoryOptions, allTags, cfFilterFields]);
 
   const activeFilterCount = Object.values(filters).filter(v => v !== "" && v !== undefined && v !== null && !(Array.isArray(v) && v.length === 0) && !(typeof v === "object" && !Array.isArray(v) && !v.from && !v.to && !v.min && !v.max)).length;
 
