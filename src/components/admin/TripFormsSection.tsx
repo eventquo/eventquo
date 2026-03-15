@@ -12,6 +12,7 @@ import {
 import { ClipboardList, Plus, Trash2, Loader2, Eye, Check, Printer } from "lucide-react";
 import { toast } from "sonner";
 import { format } from "date-fns";
+import { useOrgId } from "@/hooks/useOrgId";
 
 interface FormField {
   id: string;
@@ -46,6 +47,7 @@ interface AvailableForm {
 }
 
 const TripFormsSection = ({ tripId }: { tripId: string }) => {
+  const { orgId } = useOrgId();
   const [tripForms, setTripForms] = useState<TripForm[]>([]);
   const [availableForms, setAvailableForms] = useState<AvailableForm[]>([]);
   const [selectedFormId, setSelectedFormId] = useState("");
@@ -55,6 +57,7 @@ const TripFormsSection = ({ tripId }: { tripId: string }) => {
   const [previewSub, setPreviewSub] = useState<{ sub: Submission; form: TripForm["forms"] } | null>(null);
 
   const fetchData = async () => {
+    if (!orgId) return;
     const [{ data: tf }, { data: allForms }] = await Promise.all([
       (supabase.from("trip_forms" as any) as any)
         .select("id, form_id, forms:form_id(id, name, description, is_active, fields)")
@@ -63,6 +66,7 @@ const TripFormsSection = ({ tripId }: { tripId: string }) => {
         .select("id, name")
         .eq("is_active", true)
         .eq("form_type", "internal")
+        .eq("org_id", orgId)
         .order("name"),
     ]);
     const tripFormsList = (tf as TripForm[]) || [];
@@ -83,7 +87,7 @@ const TripFormsSection = ({ tripId }: { tripId: string }) => {
     }
   };
 
-  useEffect(() => { fetchData(); }, [tripId]);
+  useEffect(() => { fetchData(); }, [tripId, orgId]);
 
   const addForm = async () => {
     if (!selectedFormId) return;

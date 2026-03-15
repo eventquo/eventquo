@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 import { getInputFields } from "@/lib/form-types";
 import { parseSchema } from "@/components/FormRenderer";
+import { useOrgId } from "@/hooks/useOrgId";
 
 interface Form {
   id: string;
@@ -23,6 +24,7 @@ interface Form {
 }
 
 const AdminForms = () => {
+  const { orgId } = useOrgId();
   const [forms, setForms] = useState<Form[]>([]);
   const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
@@ -31,9 +33,11 @@ const AdminForms = () => {
   const [filterType, setFilterType] = useState<"all" | "external" | "internal">("all");
 
   const fetchForms = async () => {
+    if (!orgId) return;
     const { data } = await supabase
       .from("forms" as any)
       .select("*, form_submissions(count)")
+      .eq("org_id", orgId)
       .order("created_at", { ascending: false }) as any;
     const mapped = (data || []).map((f: any) => ({
       ...f,
@@ -43,7 +47,7 @@ const AdminForms = () => {
     setLoading(false);
   };
 
-  useEffect(() => { fetchForms(); }, []);
+  useEffect(() => { fetchForms(); }, [orgId]);
 
   const createForm = async (type: "external" | "internal") => {
     setCreating(true);
@@ -64,6 +68,7 @@ const AdminForms = () => {
       name: type === "external" ? "New Lead Form" : "New Internal Form",
       fields: defaultFields,
       form_type: type,
+      org_id: orgId,
     }).select().single();
     setCreating(false);
     if (error) { toast.error("Failed to create form"); return; }
