@@ -24,7 +24,7 @@ interface Form {
 }
 
 const AdminForms = () => {
-  const [forms, setForms] = useState<Form[]>([]);
+  const { orgId } = useOrgId();
   const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
   const [createType, setCreateType] = useState<"external" | "internal" | null>(null);
