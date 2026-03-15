@@ -756,7 +756,7 @@ const AdminTrips = () => {
         open={showFilters}
         onOpenChange={setShowFilters}
         section="events"
-        fields={FILTER_FIELDS}
+        fields={[...FILTER_FIELDS, ...cfFilterFields]}
         filters={filters}
         onFiltersChange={setFilters}
       />
