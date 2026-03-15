@@ -58,6 +58,7 @@ interface InvoiceLineItem {
 type AccountingSubTab = "invoices" | "expenses" | "reports";
 
 const AdminPayments = () => {
+  const { orgId, loading: orgLoading } = useOrgId();
   const [sectionTab, setSectionTab] = useState<SectionTab>("main");
   const [accountingTab, setAccountingTab] = useState<AccountingSubTab>("invoices");
   const [payments, setPayments] = useState<PaymentRow[]>([]);
