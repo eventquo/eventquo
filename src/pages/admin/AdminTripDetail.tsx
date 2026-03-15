@@ -908,7 +908,7 @@ const AdminTripDetail = () => {
 
 
       {/* Custom Fields */}
-      <CustomFieldsCard entityType="event" entityId={tripId} />
+      <CustomFieldsCard entityType="event" entityId={tripId} entityClassification={trip?.event_type_id || undefined} />
 
       {/* Event Vendors - only show when booked or complete */}
       {(trip.status === "booked" || trip.status === "complete") && isVisible("event_vendors") && (
