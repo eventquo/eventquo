@@ -1,4 +1,4 @@
-import { Helmet } from "react-helmet-async";
+import SEO from "@/components/SEO";
 import { motion } from "framer-motion";
 import { Check, X, Loader2 } from "lucide-react";
 import { useState } from "react";
