@@ -47,7 +47,7 @@ interface AvailableForm {
 }
 
 const TripFormsSection = ({ tripId }: { tripId: string }) => {
-  const [tripForms, setTripForms] = useState<TripForm[]>([]);
+  const { orgId } = useOrgId();
   const [availableForms, setAvailableForms] = useState<AvailableForm[]>([]);
   const [selectedFormId, setSelectedFormId] = useState("");
   const [adding, setAdding] = useState(false);
