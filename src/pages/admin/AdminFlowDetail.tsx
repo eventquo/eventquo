@@ -161,11 +161,11 @@ const AdminFlowDetail = () => {
     const [{ data: flowData }, { data: stepsData }, { data: tagsData }, { data: templatesData }, { data: runCounts }, { data: formsData }, { data: tagGroupsData }] = await Promise.all([
       (supabase.from("flows") as any).select("*").eq("id", flowId).single(),
       (supabase.from("flow_steps") as any).select("*").eq("flow_id", flowId).order("sort_order"),
-      (supabase.from("tags") as any).select("id, name, color, group_id").order("name"),
+      (supabase.from("tags") as any).select("id, name, color, group_id").eq("org_id", orgId).order("name"),
       (supabase.from("message_templates") as any).select("id, name, body").eq("org_id", orgId).order("name"),
       (supabase.from("flow_step_runs") as any).select("step_id, status"),
-      (supabase.from("forms") as any).select("id, name").eq("is_active", true).order("name"),
-      (supabase.from("tag_groups") as any).select("id, name, color").order("name"),
+      (supabase.from("forms") as any).select("id, name").eq("org_id", orgId).eq("is_active", true).order("name"),
+      (supabase.from("tag_groups") as any).select("id, name, color").eq("org_id", orgId).order("name"),
     ]);
     if (flowData) setFlow(flowData as Flow);
     if (stepsData) setSteps(stepsData as FlowStep[]);

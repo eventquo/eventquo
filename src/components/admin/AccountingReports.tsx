@@ -47,7 +47,8 @@ const AccountingReports = () => {
     Promise.all([
       supabase
         .from("payments")
-        .select("id, amount, status, created_at, client_id, trip_id, clients(first_name, last_name), trips(name)")
+        .select("id, amount, status, created_at, client_id, trip_id, clients!inner(first_name, last_name, org_id), trips(name)")
+        .eq("clients.org_id", orgId)
         .eq("status", "paid")
         .order("created_at", { ascending: false }),
       supabase

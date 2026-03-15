@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useOrgId } from "@/hooks/useOrgId";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import UpgradeGate from "@/components/admin/UpgradeGate";
 import { supabase } from "@/integrations/supabase/client";
@@ -57,6 +58,7 @@ interface InvoiceLineItem {
 type AccountingSubTab = "invoices" | "expenses" | "reports";
 
 const AdminPayments = () => {
+  const { orgId, loading: orgLoading } = useOrgId();
   const [sectionTab, setSectionTab] = useState<SectionTab>("main");
   const [accountingTab, setAccountingTab] = useState<AccountingSubTab>("invoices");
   const [payments, setPayments] = useState<PaymentRow[]>([]);
@@ -90,26 +92,30 @@ const AdminPayments = () => {
   const addons = lineItems.filter(i => i.item_type === "addon" && i.is_active);
 
   const fetchLineItems = async () => {
-    const { data } = await supabase.from("invoice_line_items").select("*").eq("is_active", true).order("sort_order");
+    if (!orgId) return;
+    const { data } = await supabase.from("invoice_line_items").select("*").eq("org_id", orgId).eq("is_active", true).order("sort_order");
     setLineItems((data as InvoiceLineItem[]) || []);
   };
 
   const fetchPayments = async () => {
+    if (!orgId) return;
     setLoading(true);
     const { data } = await supabase
       .from("payments")
-      .select("id, amount, currency, status, package_type, stripe_session_id, created_at, trip_id, client_id, clients(first_name, last_name, stripe_customer_id), trips(name)")
+      .select("id, amount, currency, status, package_type, stripe_session_id, created_at, trip_id, client_id, clients!inner(first_name, last_name, stripe_customer_id, org_id), trips(name)")
+      .eq("clients.org_id", orgId)
       .order("created_at", { ascending: false });
     setPayments((data as any[]) || []);
     setLoading(false);
   };
 
   const fetchClients = async () => {
-    const { data } = await supabase.from("clients").select("id, first_name, last_name").order("first_name");
+    if (!orgId) return;
+    const { data } = await supabase.from("clients").select("id, first_name, last_name").eq("org_id", orgId).order("first_name");
     setClients((data as ClientOption[]) || []);
   };
 
-  useEffect(() => { fetchPayments(); fetchClients(); fetchLineItems(); }, []);
+  useEffect(() => { if (orgId) { fetchPayments(); fetchClients(); fetchLineItems(); } }, [orgId]);
 
   const fetchClientTrips = async (clientId: string) => {
     // Get trips where client is primary

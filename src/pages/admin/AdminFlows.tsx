@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useOrgId } from "@/hooks/useOrgId";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import UpgradeGate from "@/components/admin/UpgradeGate";
 import { useNavigate } from "react-router-dom";
@@ -51,6 +52,7 @@ const ENTITY_CONFIG: Record<string, { icon: React.ElementType; label: string; co
 };
 
 const AdminFlows = () => {
+  const { orgId } = useOrgId();
   const { user } = useAuth();
   const navigate = useNavigate();
   const [sectionTab, setSectionTab] = useState<SectionTab>("main");
@@ -61,15 +63,17 @@ const AdminFlows = () => {
   const [deleteFlowId, setDeleteFlowId] = useState<string | null>(null);
 
   const fetchFlows = async () => {
+    if (!orgId) { setLoading(false); return; }
     const { data, error } = await (supabase.from("flows") as any)
       .select("*")
+      .eq("org_id", orgId)
       .order("created_at", { ascending: false });
     if (error) { toast.error("Failed to load flows"); setLoading(false); return; }
     setFlows((data as Flow[]) || []);
     setLoading(false);
   };
 
-  useEffect(() => { fetchFlows(); }, []);
+  useEffect(() => { if (orgId) fetchFlows(); }, [orgId]);
 
   const handleDeleteFlow = async () => {
     if (!deleteFlowId) return;

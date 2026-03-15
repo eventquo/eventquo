@@ -163,7 +163,7 @@ const AdminClients = () => {
         .select("id, first_name, last_name, email, phone, created_at, client_type, is_read, has_portal_access, notes, company_name, website, location, source, email_status")
         .eq("org_id", orgId)
         .order("created_at", { ascending: false }),
-      supabase.from("tags" as any).select("id, name, color").order("name") as any,
+      supabase.from("tags" as any).select("id, name, color").eq("org_id", orgId).order("name") as any,
       supabase.from("contact_tags" as any).select("client_id, tag_id") as any,
       supabase.from("client_comments").select("client_id, created_at").eq("comm_type", "email").order("created_at", { ascending: false }),
       supabase.from("client_types").select("key, label, color").eq("org_id", orgId).order("sort_order"),
