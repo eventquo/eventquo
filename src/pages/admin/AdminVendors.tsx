@@ -300,7 +300,7 @@ const AdminVendors = () => {
     }
 
     return result;
-  }, [vendors, search, filters, vendorTagMap, sort]);
+  }, [vendors, search, filters, vendorTagMap, sort, matchesCustomFilters]);
 
   // Grouping
   const getGroupValue = (v: Vendor, key: string): string => {
