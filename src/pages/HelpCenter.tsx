@@ -121,7 +121,7 @@ const HelpCenter = () => {
         description="Find answers and walkthroughs for using EventQuo. Search our help center for guides on contacts, events, invoicing, and more."
         path="/help"
       />
-      </Helmet>
+      
       <Navbar />
 
       <main className="min-h-screen bg-background">
