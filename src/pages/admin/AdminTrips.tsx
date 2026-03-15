@@ -117,6 +117,7 @@ const AdminTrips = () => {
 
   // View settings (auto-persisted to localStorage)
   const { visibleColumns, groupBy, sort, columnWidths, setVisibleColumns, setGroupBy, setSort, setColumnWidths } = useCrmViewSettings("events", DEFAULT_VISIBLE);
+  const { filterFields: cfFilterFields, matchesCustomFilters } = useCustomFieldFilters("event");
 
   const EVENT_SECTIONS: SectionDef[] = [
     { key: "calendar", label: "Calendar", description: "Visual calendar view of events" },

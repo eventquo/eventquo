@@ -90,6 +90,7 @@ const AdminVendors = () => {
   const { orgId, loading: orgLoading } = useOrgId();
   const { user } = useAuth();
   const { contactCount, contactLimit, isOverContactLimit } = usePlanLimits();
+  const { filterFields: cfFilterFields, matchesCustomFilters } = useCustomFieldFilters("vendor");
   const [sectionTab, setSectionTab] = useState<SectionTab>("main");
   const [vendors, setVendors] = useState<Vendor[]>([]);
   const [search, setSearch] = useState("");
