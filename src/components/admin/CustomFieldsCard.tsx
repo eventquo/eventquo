@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useOrgId } from "@/hooks/useOrgId";
-import { useCustomFields, useCustomFieldValues } from "@/hooks/useCustomFields";
+import { useCustomFields, useCustomFieldValues, isFieldVisible } from "@/hooks/useCustomFields";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -13,9 +13,11 @@ import { toast } from "sonner";
 interface CustomFieldsCardProps {
   entityType: "contact" | "vendor" | "event";
   entityId: string | undefined;
+  /** The current classification value (e.g. client_type key, vendor category id, event type id) */
+  entityClassification?: string;
 }
 
-const CustomFieldsCard = ({ entityType, entityId }: CustomFieldsCardProps) => {
+const CustomFieldsCard = ({ entityType, entityId, entityClassification }: CustomFieldsCardProps) => {
   const { orgId } = useOrgId();
   const { fields, loading: fieldsLoading } = useCustomFields(entityType);
   const { values, loading: valuesLoading, saveValue } = useCustomFieldValues(entityId, fields);
@@ -40,12 +42,14 @@ const CustomFieldsCard = ({ entityType, entityId }: CustomFieldsCardProps) => {
   }, [values]);
 
   if (fieldsLoading || valuesLoading) return null;
-  if (fields.length === 0) return null;
+
+  const visibleFields = fields.filter((f) => isFieldVisible(f, entityClassification));
+  if (visibleFields.length === 0) return null;
 
   const handleSave = async () => {
     setSaving(true);
     try {
-      for (const field of fields) {
+      for (const field of visibleFields) {
         const val = draft[field.id] ?? "";
         if (val !== (values[field.id] ?? "")) {
           await saveValue(field.id, val);
@@ -68,7 +72,6 @@ const CustomFieldsCard = ({ entityType, entityId }: CustomFieldsCardProps) => {
     const val = editing ? (draft[field.id] ?? "") : (values[field.id] ?? "");
 
     if (!editing) {
-      // Display mode
       if (!val) return <span className="text-muted-foreground text-xs italic">—</span>;
 
       if (field.field_type === "multiselect") {
@@ -100,7 +103,6 @@ const CustomFieldsCard = ({ entityType, entityId }: CustomFieldsCardProps) => {
       return <span className="text-sm whitespace-pre-wrap">{val}</span>;
     }
 
-    // Edit mode
     switch (field.field_type) {
       case "textarea":
         return (
@@ -216,7 +218,7 @@ const CustomFieldsCard = ({ entityType, entityId }: CustomFieldsCardProps) => {
       </div>
 
       <div className="space-y-3">
-        {fields.map((field) => (
+        {visibleFields.map((field) => (
           <div key={field.id}>
             <p className="text-xs text-muted-foreground mb-1">
               {field.field_name}

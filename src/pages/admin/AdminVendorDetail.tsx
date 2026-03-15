@@ -547,7 +547,7 @@ const AdminVendorDetail = () => {
           )}
 
           {/* Custom Fields */}
-          <CustomFieldsCard entityType="vendor" entityId={vendorId} />
+          <CustomFieldsCard entityType="vendor" entityId={vendorId} entityClassification={vendor?.category || undefined} />
 
           {/* Communications */}
           {isVisible("communications") && (

@@ -1215,7 +1215,7 @@ const AdminClientDetail = () => {
 
         {/* Custom Fields — mobile only */}
         <div className="lg:hidden">
-          <CustomFieldsCard entityType="contact" entityId={clientId} />
+          <CustomFieldsCard entityType="contact" entityId={clientId} entityClassification={client?.client_type} />
         </div>
 
         {/* Right Sidebar — Stats (sticky) */}
@@ -1264,7 +1264,7 @@ const AdminClientDetail = () => {
             </div>
 
             {/* Custom Fields */}
-            <CustomFieldsCard entityType="contact" entityId={clientId} />
+            <CustomFieldsCard entityType="contact" entityId={clientId} entityClassification={client?.client_type} />
           </div>
         </div>
       </div>

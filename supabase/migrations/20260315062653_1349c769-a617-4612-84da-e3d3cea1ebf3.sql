@@ -1,0 +1,1 @@
+ALTER TABLE public.custom_fields ADD COLUMN IF NOT EXISTS visibility_rule jsonb NOT NULL DEFAULT '{"mode":"always"}'::jsonb;

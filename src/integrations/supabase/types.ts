@@ -851,6 +851,7 @@ export type Database = {
           org_id: string
           sort_order: number
           updated_at: string
+          visibility_rule: Json
         }
         Insert: {
           created_at?: string
@@ -863,6 +864,7 @@ export type Database = {
           org_id: string
           sort_order?: number
           updated_at?: string
+          visibility_rule?: Json
         }
         Update: {
           created_at?: string
@@ -875,6 +877,7 @@ export type Database = {
           org_id?: string
           sort_order?: number
           updated_at?: string
+          visibility_rule?: Json
         }
         Relationships: [
           {
