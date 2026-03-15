@@ -74,15 +74,20 @@ const AdminTodos = () => {
       orgId
         ? (supabase.from("todos" as any) as any).select("*").eq("org_id", orgId).order("created_at", { ascending: false })
         : Promise.resolve({ data: [] }),
-      supabase.from("clients").select("id, first_name, last_name").order("first_name"),
+      orgId
+        ? supabase.from("clients").select("id, first_name, last_name").eq("org_id", orgId).order("first_name")
+        : Promise.resolve({ data: [] }),
       orgId
         ? supabase.from("user_roles").select("user_id").eq("org_id", orgId).in("role", ["admin", "staff"] as any[])
         : Promise.resolve({ data: [] }),
       // Fetch event todos assigned to "planner"
-      supabase.from("event_todos")
-        .select("id, title, description, priority, status, due_date, category, completed_at, created_at, updated_at, created_by, trip_id, assigned_type")
-        .eq("assigned_type", "planner")
-        .order("created_at", { ascending: false }),
+      orgId
+        ? supabase.from("event_todos")
+          .select("id, title, description, priority, status, due_date, category, completed_at, created_at, updated_at, created_by, trip_id, assigned_type")
+          .eq("org_id", orgId)
+          .eq("assigned_type", "planner")
+          .order("created_at", { ascending: false })
+        : Promise.resolve({ data: [] }),
     ]);
 
     // Get trip names for event todos

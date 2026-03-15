@@ -61,8 +61,10 @@ const AdminFlows = () => {
   const [deleteFlowId, setDeleteFlowId] = useState<string | null>(null);
 
   const fetchFlows = async () => {
+    if (!orgId) { setLoading(false); return; }
     const { data, error } = await (supabase.from("flows") as any)
       .select("*")
+      .eq("org_id", orgId)
       .order("created_at", { ascending: false });
     if (error) { toast.error("Failed to load flows"); setLoading(false); return; }
     setFlows((data as Flow[]) || []);
