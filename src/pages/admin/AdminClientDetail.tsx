@@ -1257,6 +1257,10 @@ const AdminClientDetail = () => {
                 {typeLabel}
               </Badge>
             </div>
+           </div>
+
+            {/* Custom Fields */}
+            <CustomFieldsCard entityType="contact" entityId={clientId} />
           </div>
         </div>
       </div>
