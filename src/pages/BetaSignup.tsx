@@ -177,13 +177,11 @@ const BetaSignup = () => {
 
   return (
     <>
-      <Helmet>
-        <title>Beta Program | EventQuo — Free Access for Life</title>
-        <meta
-          name="description"
-          content="Claim one of 25 beta spots to get EventQuo's Base Package FREE for life, or 50% off any higher tier. Limited spots available."
-        />
-      </Helmet>
+      <SEO
+        title="Beta Program | EventQuo — Free Access for Life"
+        description="Claim one of 25 beta spots to get EventQuo's Base Package FREE for life, or 50% off any higher tier. Limited spots available."
+        path="/beta"
+      />
 
       <Navbar />
       <main>
