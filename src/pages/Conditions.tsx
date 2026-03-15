@@ -5,10 +5,11 @@ import { Link } from "react-router-dom";
 
 const Conditions = () => (
   <>
-    <Helmet>
-      <title>Terms of Service | EventQuo</title>
-      <meta name="description" content="EventQuo Terms of Service — Master Service Agreement governing your use of the EventQuo platform." />
-    </Helmet>
+    <SEO
+      title="Terms of Service | EventQuo"
+      description="EventQuo Terms of Service — Master Service Agreement governing your use of the EventQuo platform."
+      path="/conditions"
+    />
     <Navbar />
     <main className="pt-24 pb-16 min-h-screen bg-background">
       <div className="container mx-auto px-6 max-w-3xl prose prose-neutral dark:prose-invert">
