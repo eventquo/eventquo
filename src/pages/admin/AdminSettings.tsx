@@ -21,6 +21,7 @@ import EmailSyncSettings from "@/components/admin/EmailSyncSettings";
 import UpgradeGate from "@/components/admin/UpgradeGate";
 import AdminLearn from "@/pages/admin/AdminLearn";
 import BatchesSettings from "@/components/admin/BatchesSettings";
+import CustomFieldsSettings from "@/components/admin/CustomFieldsSettings";
 
 interface SettingsSection {
   id: string;
