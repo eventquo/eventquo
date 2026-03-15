@@ -287,9 +287,11 @@ const ExpensesTab = ({ onAddRef }: ExpensesTabProps) => {
         <Button size="sm" variant="outline" onClick={() => setShowCategoryDialog(true)} className="gap-1.5">
           <Settings className="w-3.5 h-3.5" /> Categories
         </Button>
-        <Button size="sm" onClick={() => { resetForm(); setShowDialog(true); }} className="gap-2">
-          <Plus className="w-4 h-4" /> Add Expense
-        </Button>
+        {!onAddRef && (
+          <Button size="sm" onClick={() => { resetForm(); setShowDialog(true); }} className="gap-2">
+            <Plus className="w-4 h-4" /> Add Expense
+          </Button>
+        )}
       </div>
 
       {/* Expenses table */}
