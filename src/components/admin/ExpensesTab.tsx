@@ -49,7 +49,11 @@ const DEFAULT_CATEGORIES = [
   { name: "Other", color: "#6b7280", icon: "receipt" },
 ];
 
-const ExpensesTab = () => {
+interface ExpensesTabProps {
+  onAddRef?: React.MutableRefObject<(() => void) | null>;
+}
+
+const ExpensesTab = ({ onAddRef }: ExpensesTabProps) => {
   const { user } = useAuth();
   const { orgId } = useOrgId();
   const [expenses, setExpenses] = useState<Expense[]>([]);
