@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX IF NOT EXISTS flow_step_runs_enrollment_step_unique ON public.flow_step_runs (enrollment_id, step_id);
