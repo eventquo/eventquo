@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX IF NOT EXISTS flow_enrollments_flow_entity_unique ON public.flow_enrollments (flow_id, entity_id);
