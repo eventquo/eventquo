@@ -84,7 +84,7 @@ const TripFormsSection = ({ tripId }: { tripId: string }) => {
     }
   };
 
-  useEffect(() => { fetchData(); }, [tripId]);
+  useEffect(() => { fetchData(); }, [tripId, orgId]);
 
   const addForm = async () => {
     if (!selectedFormId) return;
