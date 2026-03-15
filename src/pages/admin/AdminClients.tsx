@@ -210,7 +210,8 @@ const AdminClients = () => {
       placeholder: "Search tags…",
       options: allTags.map(t => ({ value: t.id, label: t.name })),
     }] : []),
-  ], [allTags, clientTypes]);
+    ...cfFilterFields,
+  ], [allTags, clientTypes, cfFilterFields]);
 
   useEffect(() => { if (!orgLoading && orgId) fetchClients(); }, [orgId, orgLoading]);
 
