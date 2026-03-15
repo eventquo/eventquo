@@ -157,7 +157,7 @@ const AdminFlowDetail = () => {
   const { hasConnectedInbox } = useConnectedInbox();
 
   const fetchData = async () => {
-    if (!flowId) return;
+    if (!flowId || !orgId) return;
     const [{ data: flowData }, { data: stepsData }, { data: tagsData }, { data: templatesData }, { data: runCounts }, { data: formsData }, { data: tagGroupsData }] = await Promise.all([
       (supabase.from("flows") as any).select("*").eq("id", flowId).single(),
       (supabase.from("flow_steps") as any).select("*").eq("flow_id", flowId).order("sort_order"),
