@@ -32,9 +32,11 @@ const AdminForms = () => {
   const [filterType, setFilterType] = useState<"all" | "external" | "internal">("all");
 
   const fetchForms = async () => {
+    if (!orgId) return;
     const { data } = await supabase
       .from("forms" as any)
       .select("*, form_submissions(count)")
+      .eq("org_id", orgId)
       .order("created_at", { ascending: false }) as any;
     const mapped = (data || []).map((f: any) => ({
       ...f,
