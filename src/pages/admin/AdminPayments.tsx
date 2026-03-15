@@ -61,6 +61,7 @@ const AdminPayments = () => {
   const { orgId, loading: orgLoading } = useOrgId();
   const [sectionTab, setSectionTab] = useState<SectionTab>("main");
   const [accountingTab, setAccountingTab] = useState<AccountingSubTab>("invoices");
+  const addExpenseRef = useRef<(() => void) | null>(null);
   const [payments, setPayments] = useState<PaymentRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [markingPaid, setMarkingPaid] = useState<string | null>(null);
