@@ -44,7 +44,7 @@ const AdminForms = () => {
     setLoading(false);
   };
 
-  useEffect(() => { fetchForms(); }, []);
+  useEffect(() => { fetchForms(); }, [orgId]);
 
   const createForm = async (type: "external" | "internal") => {
     setCreating(true);
