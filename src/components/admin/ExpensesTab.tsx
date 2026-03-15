@@ -49,7 +49,11 @@ const DEFAULT_CATEGORIES = [
   { name: "Other", color: "#6b7280", icon: "receipt" },
 ];
 
-const ExpensesTab = () => {
+interface ExpensesTabProps {
+  onAddRef?: React.MutableRefObject<(() => void) | null>;
+}
+
+const ExpensesTab = ({ onAddRef }: ExpensesTabProps) => {
   const { user } = useAuth();
   const { orgId } = useOrgId();
   const [expenses, setExpenses] = useState<Expense[]>([]);
@@ -79,6 +83,14 @@ const ExpensesTab = () => {
     tax_amount: "",
     receipt_url: "",
     receipt_file_name: "",
+  });
+
+  // Expose add trigger to parent
+  useEffect(() => {
+    if (onAddRef) {
+      onAddRef.current = () => { resetForm(); setShowDialog(true); };
+      return () => { onAddRef.current = null; };
+    }
   });
 
   // Category form
@@ -283,9 +295,11 @@ const ExpensesTab = () => {
         <Button size="sm" variant="outline" onClick={() => setShowCategoryDialog(true)} className="gap-1.5">
           <Settings className="w-3.5 h-3.5" /> Categories
         </Button>
-        <Button size="sm" onClick={() => { resetForm(); setShowDialog(true); }} className="gap-2">
-          <Plus className="w-4 h-4" /> Add Expense
-        </Button>
+        {!onAddRef && (
+          <Button size="sm" onClick={() => { resetForm(); setShowDialog(true); }} className="gap-2">
+            <Plus className="w-4 h-4" /> Add Expense
+          </Button>
+        )}
       </div>
 
       {/* Expenses table */}

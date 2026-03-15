@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { useOrgId } from "@/hooks/useOrgId";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import UpgradeGate from "@/components/admin/UpgradeGate";
@@ -61,6 +61,7 @@ const AdminPayments = () => {
   const { orgId, loading: orgLoading } = useOrgId();
   const [sectionTab, setSectionTab] = useState<SectionTab>("main");
   const [accountingTab, setAccountingTab] = useState<AccountingSubTab>("invoices");
+  const addExpenseRef = useRef<(() => void) | null>(null);
   const [payments, setPayments] = useState<PaymentRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [markingPaid, setMarkingPaid] = useState<string | null>(null);
@@ -372,6 +373,11 @@ const AdminPayments = () => {
                 <Plus className="w-4 h-4" /> Create Invoice
               </Button>
             )}
+            {accountingTab === "expenses" && (
+              <Button size="sm" onClick={() => addExpenseRef.current?.()} className="gap-2">
+                <Plus className="w-4 h-4" /> Add Expense
+              </Button>
+            )}
           </div>
         )}
       </AdminPageHeader>
@@ -406,7 +412,7 @@ const AdminPayments = () => {
       </div>
 
       {/* Expenses Tab */}
-      {accountingTab === "expenses" && <ExpensesTab />}
+      {accountingTab === "expenses" && <ExpensesTab onAddRef={addExpenseRef} />}
 
       {/* Reports Tab */}
       {accountingTab === "reports" && <AccountingReports />}
