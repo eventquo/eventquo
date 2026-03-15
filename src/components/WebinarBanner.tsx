@@ -24,7 +24,7 @@ function getDaysUntil(d: Date): number {
   return Math.max(0, Math.ceil((d.getTime() - pstNow.getTime()) / (1000 * 60 * 60 * 24)));
 }
 
-const EXCLUDED_PATHS = ["/webinar", "/admin", "/portal", "/vendor-portal", "/staff", "/super-admin"];
+const EXCLUDED_PATHS = ["/webinar", "/admin", "/super-admin"];
 
 const WebinarBanner = () => {
   const [dismissed, setDismissed] = useState(false);
