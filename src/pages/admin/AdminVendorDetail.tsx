@@ -545,6 +545,9 @@ const AdminVendorDetail = () => {
             <VendorRoomsSection vendorId={vendorId!} />
           )}
 
+          {/* Custom Fields */}
+          <CustomFieldsCard entityType="vendor" entityId={vendorId} />
+
           {/* Communications */}
           {isVisible("communications") && (
           <div className="rounded-xl border bg-card p-6 space-y-4">
