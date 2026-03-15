@@ -219,6 +219,7 @@ const AdminTrips = () => {
       if (filters.package_type && !(t.package_type?.toLowerCase().includes(filters.package_type.toLowerCase()))) return false;
 
       if (typeFilter !== "all" && t.event_type_id !== typeFilter) return false;
+      if (!matchesCustomFilters(t.id, filters)) return false;
 
       return true;
     });
