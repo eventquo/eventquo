@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Helmet } from "react-helmet-async";
+import SEO from "@/components/SEO";
 import { motion } from "framer-motion";
 import { Check, X, Loader2, CheckCircle2, ArrowRight, TrendingDown, DollarSign, Clock, Users } from "lucide-react";
 import { Link } from "react-router-dom";

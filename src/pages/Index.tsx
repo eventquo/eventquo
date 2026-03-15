@@ -38,14 +38,11 @@ const Index = () => {
 
   return (
     <>
-      <Helmet>
-        <title>EventQuo | The CRM Built for Event Planners & Vendors</title>
-        <meta
-          name="description"
-          content="EventQuo is the all-in-one CRM for event planners and vendors. Manage clients, events, vendors, invoicing, and more. Start your 14-day free trial today."
-        />
-        <link rel="canonical" href="https://eventquo.lovable.app" />
-      </Helmet>
+      <SEO
+        title="EventQuo | The CRM Built for Event Planners & Vendors"
+        description="EventQuo is the all-in-one CRM for event planners and vendors. Manage clients, events, vendors, invoicing, and more. Start your 14-day free trial today."
+        path="/"
+      />
 
       <Navbar />
       <main>

@@ -61,14 +61,11 @@ const features = [
 const About = () => {
   return (
     <>
-      <Helmet>
-        <title>About EventQuo | CRM for Event & Wedding Planners</title>
-        <meta
-          name="description"
-          content="EventQuo is the all-in-one CRM built for event and wedding planners. Manage contacts, build itineraries, collect payments, and delight clients with a branded portal."
-        />
-        <link rel="canonical" href="https://eventquo.lovable.app/about" />
-      </Helmet>
+      <SEO
+        title="About EventQuo | CRM for Event & Wedding Planners"
+        description="EventQuo is the all-in-one CRM built for event and wedding planners. Manage contacts, build itineraries, collect payments, and delight clients with a branded portal."
+        path="/about"
+      />
 
       <Navbar />
 
