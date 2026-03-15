@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { Helmet } from "react-helmet-async";
+import SEO from "@/components/SEO";
 import { Bug, Clock, CheckCircle2, AlertTriangle, ThumbsUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
@@ -99,10 +99,11 @@ const KnownIssues = () => {
 
   return (
     <>
-      <Helmet>
-        <title>Known Issues | EventQuo</title>
-        <meta name="description" content="View currently known issues, their status, and estimated resolution dates." />
-      </Helmet>
+      <SEO
+        title="Known Issues | EventQuo"
+        description="View currently known issues, their status, and estimated resolution dates."
+        path="/known-issues"
+      />
       <Navbar />
       <main className="min-h-screen bg-background pt-24 pb-16">
         <div className="max-w-4xl mx-auto px-4 sm:px-6">

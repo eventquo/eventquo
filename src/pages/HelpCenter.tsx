@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from "react";
 import { useSearchParams, Link } from "react-router-dom";
-import { Helmet } from "react-helmet-async";
+import SEO from "@/components/SEO";
 import { supabase } from "@/integrations/supabase/client";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
@@ -116,10 +116,12 @@ const HelpCenter = () => {
 
   return (
     <>
-      <Helmet>
-        <title>Help Center | EventQuo</title>
-        <meta name="description" content="Find answers and walkthroughs for using EventQuo. Search our help center for guides on contacts, events, invoicing, and more." />
-      </Helmet>
+      <SEO
+        title="Help Center | EventQuo"
+        description="Find answers and walkthroughs for using EventQuo. Search our help center for guides on contacts, events, invoicing, and more."
+        path="/help"
+      />
+      
       <Navbar />
 
       <main className="min-h-screen bg-background">

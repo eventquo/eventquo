@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Helmet } from "react-helmet-async";
+import SEO from "@/components/SEO";
 import { motion } from "framer-motion";
 import { Check, X, Loader2, CheckCircle2, ArrowRight, TrendingDown, DollarSign, Clock, Users } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -75,10 +75,11 @@ const Pricing = () => {
 
   return (
     <>
-      <Helmet>
-        <title>Pricing — Save Money with EventQuo | Event Planning CRM</title>
-        <meta name="description" content={`EventQuo starts at $${PLAN_TIERS.package_one.price}/mo — save $${yearlySavings}+ per year compared to HoneyBook, Dubsado & others. All-in-one event CRM with no hidden fees.`} />
-      </Helmet>
+      <SEO
+        title="Pricing — Save Money with EventQuo | Event Planning CRM"
+        description={`EventQuo starts at $${PLAN_TIERS.package_one.price}/mo — save $${yearlySavings}+ per year compared to HoneyBook, Dubsado & others. All-in-one event CRM with no hidden fees.`}
+        path="/pricing"
+      />
 
       <Navbar />
 

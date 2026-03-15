@@ -1,4 +1,4 @@
-import { Helmet } from "react-helmet-async";
+import SEO from "@/components/SEO";
 import { motion } from "framer-motion";
 import { Check, X, Loader2 } from "lucide-react";
 import { useState } from "react";
@@ -69,10 +69,11 @@ const Services = () => {
 
   return (
     <>
-      <Helmet>
-        <title>Pricing & Plans | EventQuo</title>
-        <meta name="description" content="Choose the right EventQuo plan for your business. Starter, Professional, or Business — all with flexible overage billing." />
-      </Helmet>
+      <SEO
+        title="Plans & Features | EventQuo"
+        description="Choose the right EventQuo plan for your business. Starter, Professional, or Business — all with flexible overage billing."
+        path="/services"
+      />
 
       <Navbar />
 

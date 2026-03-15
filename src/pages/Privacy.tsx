@@ -1,13 +1,14 @@
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
-import { Helmet } from "react-helmet-async";
+import SEO from "@/components/SEO";
 
 const Privacy = () => (
   <>
-    <Helmet>
-      <title>Privacy Policy | EventQuo</title>
-      <meta name="description" content="EventQuo privacy policy – how we collect, use, and protect your data." />
-    </Helmet>
+    <SEO
+      title="Privacy Policy | EventQuo"
+      description="EventQuo privacy policy – how we collect, use, and protect your data."
+      path="/privacy"
+    />
     <Navbar />
     <main className="pt-24 pb-16 min-h-screen bg-background">
       <div className="container mx-auto px-6 max-w-3xl prose prose-neutral dark:prose-invert">
