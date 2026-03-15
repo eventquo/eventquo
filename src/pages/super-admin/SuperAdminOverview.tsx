@@ -25,10 +25,12 @@ interface OrgRow {
 }
 interface PageViewRow { created_at: string; path: string; referrer: string | null; country: string | null; region: string | null; city: string | null; ip_address: string | null }
 
-/** Only count views on the public marketing site */
-const MARKETING_PATHS = ["/", "/about", "/contact", "/beta", "/pricing"];
-const isMarketingView = (path: string) =>
-  MARKETING_PATHS.includes(path) || path.startsWith("/forms/");
+/** Count all public-facing views (exclude admin/super-admin/staff internal routes) */
+const EXCLUDED_PREFIXES = ["/admin", "/super-admin", "/staff"];
+const isMarketingView = (path: string) => {
+  const lower = path.toLowerCase();
+  return !EXCLUDED_PREFIXES.some((prefix) => lower.startsWith(prefix));
+};
 interface TripRow { id: string; created_at: string; status: string; destination: string | null }
 interface ClientRow { id: string; created_at: string; client_type: string }
 
