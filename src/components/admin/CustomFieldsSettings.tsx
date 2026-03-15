@@ -14,8 +14,9 @@ import {
   ResponsiveDialogHeader as DialogHeader,
   ResponsiveDialogTitle as DialogTitle,
 } from "@/components/ui/responsive-dialog";
-import { Plus, Pencil, Trash2, GripVertical, X, Loader2, Users, ShoppingBag, Calendar } from "lucide-react";
+import { Plus, Pencil, Trash2, GripVertical, X, Loader2, Users, ShoppingBag, Calendar, Eye } from "lucide-react";
 import { toast } from "sonner";
+import type { VisibilityRule } from "@/hooks/useCustomFields";
 
 interface CustomField {
   id: string;
@@ -25,6 +26,7 @@ interface CustomField {
   field_options: string[];
   is_required: boolean;
   sort_order: number;
+  visibility_rule: VisibilityRule;
 }
 
 const FIELD_TYPES = [
@@ -58,6 +60,11 @@ const CustomFieldsSettings = () => {
   const [fieldType, setFieldType] = useState("text");
   const [isRequired, setIsRequired] = useState(false);
   const [options, setOptions] = useState<string[]>([""]);
+  const [visibilityMode, setVisibilityMode] = useState<"always" | "type_match">("always");
+  const [visibilityTypes, setVisibilityTypes] = useState<string[]>([]);
+
+  // Classification options per entity type
+  const [classificationOptions, setClassificationOptions] = useState<{ value: string; label: string }[]>([]);
 
   const fetchFields = async () => {
     if (!orgId) return;
@@ -69,14 +76,51 @@ const CustomFieldsSettings = () => {
       (data || []).map((f: any) => ({
         ...f,
         field_options: Array.isArray(f.field_options) ? f.field_options : [],
+        visibility_rule: f.visibility_rule && typeof f.visibility_rule === "object" ? f.visibility_rule : { mode: "always" },
       }))
     );
     setLoading(false);
   };
 
+  const fetchClassifications = async (entityType: string) => {
+    if (!orgId) return;
+    if (entityType === "contact") {
+      const { data } = await (supabase.from("client_types") as any)
+        .select("key, label")
+        .eq("org_id", orgId)
+        .order("sort_order");
+      if (data && data.length > 0) {
+        setClassificationOptions(data.map((t: any) => ({ value: t.key, label: t.label })));
+      } else {
+        setClassificationOptions([
+          { value: "lead", label: "Lead" },
+          { value: "booked", label: "Booked" },
+          { value: "current", label: "Current Contact" },
+          { value: "past", label: "Past Contact" },
+        ]);
+      }
+    } else if (entityType === "vendor") {
+      const { data } = await (supabase.from("vendor_categories") as any)
+        .select("id, name")
+        .eq("org_id", orgId)
+        .order("sort_order");
+      setClassificationOptions((data || []).map((c: any) => ({ value: c.id, label: c.name })));
+    } else if (entityType === "event") {
+      const { data } = await (supabase.from("event_types") as any)
+        .select("id, name")
+        .eq("org_id", orgId)
+        .order("sort_order");
+      setClassificationOptions((data || []).map((t: any) => ({ value: t.id, label: t.name })));
+    }
+  };
+
   useEffect(() => {
     fetchFields();
   }, [orgId]);
+
+  useEffect(() => {
+    fetchClassifications(activeTab);
+  }, [activeTab, orgId]);
 
   const openAdd = () => {
     setEditing(null);
@@ -84,6 +128,8 @@ const CustomFieldsSettings = () => {
     setFieldType("text");
     setIsRequired(false);
     setOptions([""]);
+    setVisibilityMode("always");
+    setVisibilityTypes([]);
     setShowDialog(true);
   };
 
@@ -93,6 +139,8 @@ const CustomFieldsSettings = () => {
     setFieldType(field.field_type);
     setIsRequired(field.is_required);
     setOptions(field.field_options.length > 0 ? field.field_options : [""]);
+    setVisibilityMode(field.visibility_rule?.mode || "always");
+    setVisibilityTypes(field.visibility_rule?.types || []);
     setShowDialog(true);
   };
 
@@ -104,6 +152,10 @@ const CustomFieldsSettings = () => {
       ? options.filter((o) => o.trim() !== "")
       : [];
 
+    const visibilityRule: VisibilityRule = visibilityMode === "always"
+      ? { mode: "always" }
+      : { mode: "type_match", types: visibilityTypes };
+
     const tabFields = fields.filter((f) => f.entity_type === activeTab);
 
     if (editing) {
@@ -113,6 +165,7 @@ const CustomFieldsSettings = () => {
           field_type: fieldType,
           is_required: isRequired,
           field_options: cleanOptions,
+          visibility_rule: visibilityRule,
         })
         .eq("id", editing.id);
       if (error) toast.error("Failed to update field");
@@ -126,6 +179,7 @@ const CustomFieldsSettings = () => {
         is_required: isRequired,
         field_options: cleanOptions,
         sort_order: tabFields.length,
+        visibility_rule: visibilityRule,
       });
       if (error) toast.error("Failed to create field");
       else toast.success("Field created");
@@ -144,12 +198,24 @@ const CustomFieldsSettings = () => {
     fetchFields();
   };
 
-  const tabFields = fields.filter((f) => f.entity_type === activeTab);
-
   const typeLabel = (type: string) =>
     FIELD_TYPES.find((t) => t.value === type)?.label || type;
 
   const showOptions = fieldType === "select" || fieldType === "multiselect";
+
+  const getVisibilityLabel = (rule: VisibilityRule) => {
+    if (!rule || rule.mode === "always") return null;
+    if (rule.types && rule.types.length > 0) {
+      const labels = rule.types.map((t) => {
+        const match = classificationOptions.find((o) => o.value === t);
+        return match?.label || t;
+      });
+      return labels.join(", ");
+    }
+    return "No types selected";
+  };
+
+  const entityTypeLabel = activeTab === "contact" ? "contact type" : activeTab === "vendor" ? "vendor category" : "event type";
 
   return (
     <div>
@@ -197,38 +263,47 @@ const CustomFieldsSettings = () => {
               <div className="rounded-lg border border-border bg-card divide-y divide-border">
                 {fields
                   .filter((f) => f.entity_type === tab.value)
-                  .map((field) => (
-                    <div
-                      key={field.id}
-                      className="flex items-center gap-3 px-4 py-3 hover:bg-accent/30 transition-colors"
-                    >
-                      <GripVertical className="w-4 h-4 text-muted-foreground/40 shrink-0" />
-                      <div className="flex-1 min-w-0">
-                        <p className="text-sm font-medium truncate">{field.field_name}</p>
-                        <div className="flex items-center gap-2 mt-0.5">
-                          <Badge variant="secondary" className="text-[10px]">
-                            {typeLabel(field.field_type)}
-                          </Badge>
-                          {field.is_required && (
-                            <Badge variant="outline" className="text-[10px] text-amber-600 border-amber-300">
-                              Required
+                  .map((field) => {
+                    const visLabel = getVisibilityLabel(field.visibility_rule);
+                    return (
+                      <div
+                        key={field.id}
+                        className="flex items-center gap-3 px-4 py-3 hover:bg-accent/30 transition-colors"
+                      >
+                        <GripVertical className="w-4 h-4 text-muted-foreground/40 shrink-0" />
+                        <div className="flex-1 min-w-0">
+                          <p className="text-sm font-medium truncate">{field.field_name}</p>
+                          <div className="flex items-center gap-2 mt-0.5 flex-wrap">
+                            <Badge variant="secondary" className="text-[10px]">
+                              {typeLabel(field.field_type)}
                             </Badge>
-                          )}
-                          {field.field_options.length > 0 && (
-                            <span className="text-[10px] text-muted-foreground">
-                              {field.field_options.length} option{field.field_options.length !== 1 ? "s" : ""}
-                            </span>
-                          )}
+                            {field.is_required && (
+                              <Badge variant="outline" className="text-[10px] text-amber-600 border-amber-300">
+                                Required
+                              </Badge>
+                            )}
+                            {field.field_options.length > 0 && (
+                              <span className="text-[10px] text-muted-foreground">
+                                {field.field_options.length} option{field.field_options.length !== 1 ? "s" : ""}
+                              </span>
+                            )}
+                            {visLabel && (
+                              <Badge variant="outline" className="text-[10px] gap-0.5">
+                                <Eye className="w-2.5 h-2.5" />
+                                {visLabel}
+                              </Badge>
+                            )}
+                          </div>
                         </div>
+                        <Button variant="ghost" size="sm" className="h-7 w-7 p-0" onClick={() => openEdit(field)}>
+                          <Pencil className="w-3.5 h-3.5" />
+                        </Button>
+                        <Button variant="ghost" size="sm" className="h-7 w-7 p-0 text-destructive" onClick={() => handleDelete(field.id)}>
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </Button>
                       </div>
-                      <Button variant="ghost" size="sm" className="h-7 w-7 p-0" onClick={() => openEdit(field)}>
-                        <Pencil className="w-3.5 h-3.5" />
-                      </Button>
-                      <Button variant="ghost" size="sm" className="h-7 w-7 p-0 text-destructive" onClick={() => handleDelete(field.id)}>
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </Button>
-                    </div>
-                  ))}
+                    );
+                  })}
               </div>
             )}
           </TabsContent>
@@ -313,6 +388,53 @@ const CustomFieldsSettings = () => {
             <div className="flex items-center gap-2">
               <Switch checked={isRequired} onCheckedChange={setIsRequired} />
               <Label className="cursor-pointer">Required field</Label>
+            </div>
+
+            {/* Visibility Rule */}
+            <div className="space-y-2 rounded-lg border border-border p-3">
+              <div className="flex items-center gap-2">
+                <Eye className="w-3.5 h-3.5 text-muted-foreground" />
+                <Label className="text-sm font-medium">Visibility</Label>
+              </div>
+              <Select value={visibilityMode} onValueChange={(v) => setVisibilityMode(v as "always" | "type_match")}>
+                <SelectTrigger className="text-sm">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="always">Always visible</SelectItem>
+                  <SelectItem value="type_match">Only when {entityTypeLabel} is…</SelectItem>
+                </SelectContent>
+              </Select>
+
+              {visibilityMode === "type_match" && classificationOptions.length > 0 && (
+                <div className="flex flex-wrap gap-1.5 pt-1">
+                  {classificationOptions.map((opt) => {
+                    const isSelected = visibilityTypes.includes(opt.value);
+                    return (
+                      <Badge
+                        key={opt.value}
+                        variant={isSelected ? "default" : "outline"}
+                        className="cursor-pointer text-xs"
+                        onClick={() => {
+                          setVisibilityTypes(
+                            isSelected
+                              ? visibilityTypes.filter((t) => t !== opt.value)
+                              : [...visibilityTypes, opt.value]
+                          );
+                        }}
+                      >
+                        {opt.label}
+                      </Badge>
+                    );
+                  })}
+                </div>
+              )}
+
+              {visibilityMode === "type_match" && classificationOptions.length === 0 && (
+                <p className="text-xs text-muted-foreground italic">
+                  No {entityTypeLabel}s configured yet. Add them in Settings first.
+                </p>
+              )}
             </div>
 
             <div className="flex justify-end gap-2 pt-2">

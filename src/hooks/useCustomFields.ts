@@ -51,6 +51,7 @@ export const useCustomFields = (entityType: "contact" | "vendor" | "event") => {
       (data || []).map((f: any) => ({
         ...f,
         field_options: Array.isArray(f.field_options) ? f.field_options : [],
+        visibility_rule: f.visibility_rule && typeof f.visibility_rule === "object" ? f.visibility_rule : { mode: "always" },
       }))
     );
     setLoading(false);
