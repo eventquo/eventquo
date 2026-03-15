@@ -22,6 +22,7 @@ import BlockDateDialog from "@/components/admin/BlockDateDialog";
 import TableViewSettings, { ColumnDef, GroupByOption, SortConfig, ColumnWidths } from "@/components/admin/TableViewSettings";
 import { useCrmViewSettings } from "@/hooks/useCrmViewSettings";
 import { cn } from "@/lib/utils";
+import { useCustomFieldFilters } from "@/hooks/useCustomFieldFilters";
 
 interface TripClient {
   client_id: string;

@@ -30,6 +30,7 @@ import BulkActionBar from "@/components/admin/BulkActionBar";
 import TableViewSettings, { ColumnDef, GroupByOption, SortConfig, ColumnWidths } from "@/components/admin/TableViewSettings";
 import { useCrmViewSettings } from "@/hooks/useCrmViewSettings";
 import { icons } from "lucide-react";
+import { useCustomFieldFilters } from "@/hooks/useCustomFieldFilters";
 
 interface Vendor {
   id: string;
