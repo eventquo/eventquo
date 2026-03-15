@@ -716,6 +716,11 @@ const AdminClientDetail = () => {
           </div>
           )}
 
+          {/* Custom Fields — mobile only */}
+          <div className="lg:hidden">
+            <CustomFieldsCard entityType="contact" entityId={clientId} entityClassification={client?.client_type} />
+          </div>
+
           {/* Notes / Communication Log */}
           {isVisible("notes") && (
           <div className="rounded-xl border bg-card p-6 space-y-4">
