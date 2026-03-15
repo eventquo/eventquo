@@ -1257,6 +1257,9 @@ const AdminClientDetail = () => {
                 {typeLabel}
               </Badge>
             </div>
+
+            {/* Custom Fields */}
+            <CustomFieldsCard entityType="contact" entityId={clientId} />
           </div>
         </div>
       </div>
@@ -1319,10 +1322,6 @@ const AdminClientDetail = () => {
                     </PopoverContent>
                   )}
                 </Popover>
-
-          {/* Custom Fields */}
-          <CustomFieldsCard entityType="contact" entityId={clientId} />
-
 
                 <span className="text-border">|</span>
 
