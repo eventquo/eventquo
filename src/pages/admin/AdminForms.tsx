@@ -67,6 +67,7 @@ const AdminForms = () => {
       name: type === "external" ? "New Lead Form" : "New Internal Form",
       fields: defaultFields,
       form_type: type,
+      org_id: orgId,
     }).select().single();
     setCreating(false);
     if (error) { toast.error("Failed to create form"); return; }

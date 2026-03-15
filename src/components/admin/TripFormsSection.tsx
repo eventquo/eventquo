@@ -56,7 +56,7 @@ const TripFormsSection = ({ tripId }: { tripId: string }) => {
   const [previewSub, setPreviewSub] = useState<{ sub: Submission; form: TripForm["forms"] } | null>(null);
 
   const fetchData = async () => {
-    const [{ data: tf }, { data: allForms }] = await Promise.all([
+    if (!orgId) return;
       (supabase.from("trip_forms" as any) as any)
         .select("id, form_id, forms:form_id(id, name, description, is_active, fields)")
         .eq("trip_id", tripId),
