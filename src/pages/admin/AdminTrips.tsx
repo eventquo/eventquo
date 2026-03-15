@@ -22,6 +22,7 @@ import BlockDateDialog from "@/components/admin/BlockDateDialog";
 import TableViewSettings, { ColumnDef, GroupByOption, SortConfig, ColumnWidths } from "@/components/admin/TableViewSettings";
 import { useCrmViewSettings } from "@/hooks/useCrmViewSettings";
 import { cn } from "@/lib/utils";
+import { useCustomFieldFilters } from "@/hooks/useCustomFieldFilters";
 
 interface TripClient {
   client_id: string;
@@ -116,6 +117,7 @@ const AdminTrips = () => {
 
   // View settings (auto-persisted to localStorage)
   const { visibleColumns, groupBy, sort, columnWidths, setVisibleColumns, setGroupBy, setSort, setColumnWidths } = useCrmViewSettings("events", DEFAULT_VISIBLE);
+  const { filterFields: cfFilterFields, matchesCustomFilters } = useCustomFieldFilters("event");
 
   const EVENT_SECTIONS: SectionDef[] = [
     { key: "calendar", label: "Calendar", description: "Visual calendar view of events" },
@@ -217,6 +219,7 @@ const AdminTrips = () => {
       if (filters.package_type && !(t.package_type?.toLowerCase().includes(filters.package_type.toLowerCase()))) return false;
 
       if (typeFilter !== "all" && t.event_type_id !== typeFilter) return false;
+      if (!matchesCustomFilters(t.id, filters)) return false;
 
       return true;
     });
@@ -282,7 +285,7 @@ const AdminTrips = () => {
     }
 
     return result;
-  }, [events, search, filters, typeFilter, sort, eventTypes]);
+  }, [events, search, filters, typeFilter, sort, eventTypes, matchesCustomFilters]);
 
   // Grouping logic
   const getGroupValue = (event: EventRow, key: string): string => {
@@ -753,7 +756,7 @@ const AdminTrips = () => {
         open={showFilters}
         onOpenChange={setShowFilters}
         section="events"
-        fields={FILTER_FIELDS}
+        fields={[...FILTER_FIELDS, ...cfFilterFields]}
         filters={filters}
         onFiltersChange={setFilters}
       />

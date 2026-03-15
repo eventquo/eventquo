@@ -30,6 +30,7 @@ import BulkActionBar from "@/components/admin/BulkActionBar";
 import TableViewSettings, { ColumnDef, GroupByOption, SortConfig, ColumnWidths } from "@/components/admin/TableViewSettings";
 import { useCrmViewSettings } from "@/hooks/useCrmViewSettings";
 import { icons } from "lucide-react";
+import { useCustomFieldFilters } from "@/hooks/useCustomFieldFilters";
 
 interface Vendor {
   id: string;
@@ -89,6 +90,7 @@ const AdminVendors = () => {
   const { orgId, loading: orgLoading } = useOrgId();
   const { user } = useAuth();
   const { contactCount, contactLimit, isOverContactLimit } = usePlanLimits();
+  const { filterFields: cfFilterFields, matchesCustomFilters } = useCustomFieldFilters("vendor");
   const [sectionTab, setSectionTab] = useState<SectionTab>("main");
   const [vendors, setVendors] = useState<Vendor[]>([]);
   const [search, setSearch] = useState("");
@@ -244,7 +246,8 @@ const AdminVendors = () => {
       placeholder: "Search tags…",
       options: allTags.map(t => ({ value: t.id, label: t.name })),
     }] : []),
-  ], [categoryOptions, allTags]);
+    ...cfFilterFields,
+  ], [categoryOptions, allTags, cfFilterFields]);
 
   const activeFilterCount = Object.values(filters).filter(v => v !== "" && v !== undefined && v !== null && !(Array.isArray(v) && v.length === 0) && !(typeof v === "object" && !Array.isArray(v) && !v.from && !v.to && !v.min && !v.max)).length;
 
@@ -273,6 +276,7 @@ const AdminVendors = () => {
         const vTags = vendorTagMap[v.id] || [];
         if (!selectedTags.some(t => vTags.includes(t))) return false;
       }
+      if (!matchesCustomFilters(v.id, filters)) return false;
       return true;
     });
 
@@ -296,7 +300,7 @@ const AdminVendors = () => {
     }
 
     return result;
-  }, [vendors, search, filters, vendorTagMap, sort]);
+  }, [vendors, search, filters, vendorTagMap, sort, matchesCustomFilters]);
 
   // Grouping
   const getGroupValue = (v: Vendor, key: string): string => {

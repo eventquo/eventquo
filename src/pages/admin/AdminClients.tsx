@@ -23,6 +23,7 @@ import BulkActionBar from "@/components/admin/BulkActionBar";
 import TableViewSettings, { ColumnDef, GroupByOption, SortConfig, ColumnWidths } from "@/components/admin/TableViewSettings";
 import { useCrmViewSettings } from "@/hooks/useCrmViewSettings";
 import { cn } from "@/lib/utils";
+import { useCustomFieldFilters } from "@/hooks/useCustomFieldFilters";
 
 interface Client {
   id: string;
@@ -122,6 +123,7 @@ const AdminClients = () => {
 
   // View settings (auto-persisted to localStorage)
   const { visibleColumns, groupBy, sort, columnWidths, setVisibleColumns, setGroupBy, setSort, setColumnWidths } = useCrmViewSettings("contacts", DEFAULT_VISIBLE);
+  const { filterFields: cfFilterFields, matchesCustomFilters } = useCustomFieldFilters("contact");
 
   const CONTACT_SECTIONS: SectionDef[] = [
     { key: "stat_cards", label: "Stat Cards", description: "Overview metrics at the top of the page" },
@@ -208,7 +210,8 @@ const AdminClients = () => {
       placeholder: "Search tags…",
       options: allTags.map(t => ({ value: t.id, label: t.name })),
     }] : []),
-  ], [allTags, clientTypes]);
+    ...cfFilterFields,
+  ], [allTags, clientTypes, cfFilterFields]);
 
   useEffect(() => { if (!orgLoading && orgId) fetchClients(); }, [orgId, orgLoading]);
 
@@ -280,6 +283,7 @@ const AdminClients = () => {
         }
       }
       if (filters.email_status && (c as any).email_status !== filters.email_status) return false;
+      if (!matchesCustomFilters(c.id, filters)) return false;
       return true;
     });
 
@@ -331,7 +335,7 @@ const AdminClients = () => {
     }
 
     return result;
-  }, [clients, search, filters, contactTagMap, lastEmailMap, sort]);
+  }, [clients, search, filters, contactTagMap, lastEmailMap, sort, matchesCustomFilters]);
 
   // Grouping logic
   const getGroupValue = (c: Client, key: string): string => {

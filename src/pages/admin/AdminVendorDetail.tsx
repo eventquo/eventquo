@@ -22,6 +22,7 @@ import { useCardPreferences } from "@/hooks/useCardPreferences";
 import CardVisibilityToggle from "@/components/admin/CardVisibilityToggle";
 import RichTextEditor from "@/components/admin/RichTextEditor";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import CustomFieldsCard from "@/components/admin/CustomFieldsCard";
 
 const VENDOR_CARDS = [
   { key: "vendor_header", label: "Vendor Header" },
@@ -544,6 +545,9 @@ const AdminVendorDetail = () => {
           {isVisible("venue_rooms") && vendor.vendor_type === "location" && addons.event_seating && (
             <VendorRoomsSection vendorId={vendorId!} />
           )}
+
+          {/* Custom Fields */}
+          <CustomFieldsCard entityType="vendor" entityId={vendorId} />
 
           {/* Communications */}
           {isVisible("communications") && (
