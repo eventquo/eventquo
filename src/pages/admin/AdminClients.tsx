@@ -335,7 +335,7 @@ const AdminClients = () => {
     }
 
     return result;
-  }, [clients, search, filters, contactTagMap, lastEmailMap, sort]);
+  }, [clients, search, filters, contactTagMap, lastEmailMap, sort, matchesCustomFilters]);
 
   // Grouping logic
   const getGroupValue = (c: Client, key: string): string => {
