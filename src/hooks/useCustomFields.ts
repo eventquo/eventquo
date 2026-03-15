@@ -2,6 +2,11 @@ import { useEffect, useState, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useOrgId } from "@/hooks/useOrgId";
 
+export interface VisibilityRule {
+  mode: "always" | "type_match";
+  types?: string[];
+}
+
 export interface CustomField {
   id: string;
   org_id: string;
@@ -11,6 +16,16 @@ export interface CustomField {
   field_options: string[];
   is_required: boolean;
   sort_order: number;
+  visibility_rule: VisibilityRule;
+}
+
+export const isFieldVisible = (field: CustomField, entityClassification?: string): boolean => {
+  const rule = field.visibility_rule;
+  if (!rule || rule.mode === "always") return true;
+  if (rule.mode === "type_match" && rule.types && entityClassification) {
+    return rule.types.includes(entityClassification);
+  }
+  return rule.mode === "type_match" && (!rule.types || rule.types.length === 0);
 }
 
 export interface CustomFieldValue {
