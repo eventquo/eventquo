@@ -276,6 +276,7 @@ const AdminVendors = () => {
         const vTags = vendorTagMap[v.id] || [];
         if (!selectedTags.some(t => vTags.includes(t))) return false;
       }
+      if (!matchesCustomFilters(v.id, filters)) return false;
       return true;
     });
 
