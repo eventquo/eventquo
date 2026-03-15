@@ -1213,6 +1213,10 @@ const AdminClientDetail = () => {
           )}
         </div>
 
+          {/* Custom Fields — mobile only, right after contact card */}
+          <div className="lg:hidden">
+            <CustomFieldsCard entityType="contact" entityId={clientId} entityClassification={client?.client_type} />
+          </div>
 
         {/* Right Sidebar — Stats (sticky) */}
         <div className="w-64 shrink-0 hidden lg:block sticky top-0 self-start">
