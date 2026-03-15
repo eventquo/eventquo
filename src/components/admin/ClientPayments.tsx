@@ -128,7 +128,8 @@ const ClientPayments = ({ clientId }: { clientId: string }) => {
   useEffect(() => { fetchPayments(); fetchTrips(); fetchCardInfo(); fetchLineItems(); }, [clientId]);
 
   const fetchLineItems = async () => {
-    const { data } = await supabase.from("invoice_line_items").select("*").eq("is_active", true).order("sort_order");
+    const { data: orgData } = await supabase.rpc("get_user_org_id");
+    const { data } = await supabase.from("invoice_line_items").select("*").eq("org_id", orgData).eq("is_active", true).order("sort_order");
     setLineItems((data as InvoiceLineItem[]) || []);
   };
   const resetForm = () => {
