@@ -283,6 +283,7 @@ const AdminClients = () => {
         }
       }
       if (filters.email_status && (c as any).email_status !== filters.email_status) return false;
+      if (!matchesCustomFilters(c.id, filters)) return false;
       return true;
     });
 
