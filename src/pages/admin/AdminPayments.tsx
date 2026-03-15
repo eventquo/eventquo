@@ -412,7 +412,7 @@ const AdminPayments = () => {
       </div>
 
       {/* Expenses Tab */}
-      {accountingTab === "expenses" && <ExpensesTab />}
+      {accountingTab === "expenses" && <ExpensesTab onAddRef={addExpenseRef} />}
 
       {/* Reports Tab */}
       {accountingTab === "reports" && <AccountingReports />}
