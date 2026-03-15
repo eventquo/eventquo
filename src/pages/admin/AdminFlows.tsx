@@ -73,7 +73,7 @@ const AdminFlows = () => {
     setLoading(false);
   };
 
-  useEffect(() => { fetchFlows(); }, []);
+  useEffect(() => { if (orgId) fetchFlows(); }, [orgId]);
 
   const handleDeleteFlow = async () => {
     if (!deleteFlowId) return;
