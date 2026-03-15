@@ -1320,10 +1320,6 @@ const AdminClientDetail = () => {
                   )}
                 </Popover>
 
-          {/* Custom Fields */}
-          <CustomFieldsCard entityType="contact" entityId={clientId} />
-
-
                 <span className="text-border">|</span>
 
                 <button
