@@ -373,6 +373,11 @@ const AdminPayments = () => {
                 <Plus className="w-4 h-4" /> Create Invoice
               </Button>
             )}
+            {accountingTab === "expenses" && (
+              <Button size="sm" onClick={() => addExpenseRef.current?.()} className="gap-2">
+                <Plus className="w-4 h-4" /> Add Expense
+              </Button>
+            )}
           </div>
         )}
       </AdminPageHeader>
