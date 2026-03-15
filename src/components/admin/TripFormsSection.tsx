@@ -57,6 +57,7 @@ const TripFormsSection = ({ tripId }: { tripId: string }) => {
 
   const fetchData = async () => {
     if (!orgId) return;
+    const [{ data: tf }, { data: allForms }] = await Promise.all([
       (supabase.from("trip_forms" as any) as any)
         .select("id, form_id, forms:form_id(id, name, description, is_active, fields)")
         .eq("trip_id", tripId),
@@ -64,6 +65,7 @@ const TripFormsSection = ({ tripId }: { tripId: string }) => {
         .select("id, name")
         .eq("is_active", true)
         .eq("form_type", "internal")
+        .eq("org_id", orgId)
         .order("name"),
     ]);
     const tripFormsList = (tf as TripForm[]) || [];
