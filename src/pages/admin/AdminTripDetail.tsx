@@ -905,6 +905,10 @@ const AdminTripDetail = () => {
         </div>
       )}
 
+
+      {/* Custom Fields */}
+      <CustomFieldsCard entityType="event" entityId={tripId} />
+
       {/* Event Vendors - only show when booked or complete */}
       {(trip.status === "booked" || trip.status === "complete") && isVisible("event_vendors") && (
       <div className="rounded-xl border bg-card p-6">
