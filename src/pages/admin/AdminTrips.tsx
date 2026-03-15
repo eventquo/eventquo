@@ -285,7 +285,7 @@ const AdminTrips = () => {
     }
 
     return result;
-  }, [events, search, filters, typeFilter, sort, eventTypes]);
+  }, [events, search, filters, typeFilter, sort, eventTypes, matchesCustomFilters]);
 
   // Grouping logic
   const getGroupValue = (event: EventRow, key: string): string => {
