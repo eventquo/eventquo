@@ -23,6 +23,7 @@ import CreateBookingLinkDialog from "@/components/admin/CreateBookingLinkDialog"
 import EventTodosSection from "@/components/admin/EventTodosSection";
 import { useOrgAddons } from "@/hooks/useOrgAddons";
 import SeatingPlanSection from "@/components/admin/SeatingPlanSection";
+import CustomFieldsCard from "@/components/admin/CustomFieldsCard";
 
 const EVENT_CARDS = [
   { key: "cover_photo", label: "Cover Photo" },

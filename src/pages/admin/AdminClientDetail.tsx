@@ -26,6 +26,7 @@ import RichTextEditor from "@/components/admin/RichTextEditor";
 import { EMAIL_TOKENS } from "@/components/admin/EmailTemplatesSettings";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import EmailTagApply, { applyTagToContacts } from "@/components/admin/EmailTagApply";
+import CustomFieldsCard from "@/components/admin/CustomFieldsCard";
 
 const CLIENT_CARDS = [
   { key: "contact_info", label: "Contact Info" },
