@@ -192,7 +192,7 @@ const AdminFlowDetail = () => {
     setLoading(false);
   };
 
-  useEffect(() => { fetchData(); }, [flowId]);
+  useEffect(() => { fetchData(); }, [flowId, orgId]);
 
   const handleSaveFlow = async () => {
     if (!flow) return;
