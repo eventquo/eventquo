@@ -1,0 +1,1 @@
+ALTER TABLE public.custom_fields ADD COLUMN IF NOT EXISTS field_group text DEFAULT null;
