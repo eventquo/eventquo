@@ -260,6 +260,38 @@ const FeatureContacts = () => (
         </div>
       </section>
 
+      {/* Video — See It in Action */}
+      <section className="py-20 md:py-28 bg-muted">
+        <div className="container mx-auto px-6 max-w-4xl text-center">
+          <motion.p
+            className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3"
+            initial="hidden" whileInView="visible" viewport={{ once: true }} custom={0} variants={fadeUp}
+          >
+            See It in Action
+          </motion.p>
+          <motion.h2
+            className="text-3xl md:text-4xl font-serif font-light text-foreground mb-10"
+            initial="hidden" whileInView="visible" viewport={{ once: true }} custom={1} variants={fadeUp}
+          >
+            Watch How It Works
+          </motion.h2>
+          <motion.div
+            className="relative w-full rounded-lg overflow-hidden shadow-2xl border border-border"
+            style={{ paddingBottom: "56.25%" }}
+            initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.8 }}
+          >
+            <iframe
+              className="absolute inset-0 w-full h-full"
+              src="https://www.youtube.com/embed/ZbeiZQIv0fA"
+              title="EventQuo Contacts Module Demo"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              allowFullScreen
+              loading="lazy"
+            />
+          </motion.div>
+        </div>
+      </section>
+
       {/* CTA */}
       <section className="py-20 bg-primary text-center">
         <div className="container mx-auto px-6">
