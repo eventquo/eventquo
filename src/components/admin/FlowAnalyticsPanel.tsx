@@ -360,8 +360,8 @@ const FlowAnalyticsPanel = ({
       <div className="grid lg:grid-cols-2 gap-6">
         {/* Left: Enrollment */}
         <section>
-          <SectionHeader icon={Users} label="Enrollment" />
           <div className="rounded-xl border border-border bg-card p-5 space-y-4 h-full">
+            <SectionHeader icon={Users} label="Enrollment" />
             <div className="flex items-center justify-between">
               <span className="text-sm text-muted-foreground">Total enrolled</span>
               <span className="text-2xl font-semibold text-foreground">{enrollment.total}</span>
@@ -437,8 +437,8 @@ const FlowAnalyticsPanel = ({
         {/* Right: Rates */}
         {emailStats.sent > 0 && (
           <section>
-            <SectionHeader icon={BarChart3} label="Email Rates" />
             <div className="rounded-xl border border-border bg-card p-5 space-y-4 h-full">
+              <SectionHeader icon={BarChart3} label="Email Rates" />
               <RateBar label="Open rate" value={openRate} colorClass="bg-primary" />
               <RateBar label="Click rate" value={clickRate} colorClass="bg-icon-mint" />
               <RateBar label="Click-to-open" value={clickToOpenRate} colorClass="bg-accent" />
@@ -453,8 +453,8 @@ const FlowAnalyticsPanel = ({
         {/* Left: Step Completion */}
         {stepPerf.some(s => s.total > 0) && (
           <section>
-            <SectionHeader icon={TrendingUp} label="Step Completion" />
             <div className="rounded-xl border border-border bg-card p-5 space-y-3">
+              <SectionHeader icon={TrendingUp} label="Step Completion" />
               {stepPerf.map((sp, idx) => (
                 <div key={sp.stepId} className="space-y-1.5">
                   <div className="flex items-center justify-between gap-2">
@@ -494,8 +494,11 @@ const FlowAnalyticsPanel = ({
         {/* Right: Recent Activity */}
         {recentRuns.length > 0 && (
           <section>
-            <SectionHeader icon={Activity} label="Recent Activity" />
-            <div className="rounded-xl border border-border bg-card divide-y divide-border overflow-hidden">
+            <div className="rounded-xl border border-border bg-card overflow-hidden">
+              <div className="px-4 pt-4 pb-2">
+                <SectionHeader icon={Activity} label="Recent Activity" />
+              </div>
+              <div className="divide-y divide-border">
               {recentRuns.map(run => {
                 const StatusIcon = STATUS_ICONS[run.status] || Clock;
                 const statusColor = STATUS_COLORS[run.status] || "text-muted-foreground";
@@ -512,6 +515,7 @@ const FlowAnalyticsPanel = ({
                   </div>
                 );
               })}
+              </div>
             </div>
           </section>
         )}
@@ -520,8 +524,11 @@ const FlowAnalyticsPanel = ({
       {/* ── Row 4: Top Clicked Links (full width) ── */}
       {topLinks.length > 0 && (
         <section>
-          <SectionHeader icon={Link2} label="Top Clicked Links" />
-          <div className="rounded-xl border border-border bg-card divide-y divide-border overflow-hidden">
+          <div className="rounded-xl border border-border bg-card overflow-hidden">
+            <div className="px-5 pt-4 pb-2">
+              <SectionHeader icon={Link2} label="Top Clicked Links" />
+            </div>
+            <div className="divide-y divide-border">
             {topLinks.map((link, i) => (
               <div key={i} className="flex items-center gap-3 px-5 py-3 hover:bg-muted/50 transition-colors">
                 <span className="text-xs font-mono text-muted-foreground w-5 text-right shrink-0">{i + 1}</span>
@@ -539,6 +546,7 @@ const FlowAnalyticsPanel = ({
                 </span>
               </div>
             ))}
+            </div>
           </div>
         </section>
       )}
@@ -548,7 +556,7 @@ const FlowAnalyticsPanel = ({
 
 /* ── Section header ── */
 const SectionHeader = ({ icon: Icon, label }: { icon: React.ComponentType<{ className?: string }>; label: string }) => (
-  <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground px-1 mb-3 flex items-center gap-2">
+  <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground flex items-center gap-2">
     <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-muted">
       <Icon className="w-3 h-3" />
     </span>
