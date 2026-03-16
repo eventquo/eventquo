@@ -1,0 +1,1 @@
+ALTER TYPE public.flow_trigger_event ADD VALUE IF NOT EXISTS 'date_reached';
