@@ -150,7 +150,10 @@ const CustomFieldsSettings = () => {
   };
 
   const handleSave = async () => {
-    if (!fieldName.trim() || !orgId) return;
+    if (!fieldName.trim() || !fieldGroup.trim() || !orgId) {
+      if (!fieldGroup.trim()) toast.error("Group name is required");
+      return;
+    }
     setSaving(true);
 
     const cleanOptions = (fieldType === "select" || fieldType === "multiselect")
