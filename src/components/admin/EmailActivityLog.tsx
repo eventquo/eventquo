@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import {
   Mail, Send, Eye, MousePointerClick, Loader2, Search,
-  ArrowUpRight, Clock, Filter,
+  ArrowUpRight, Clock, Filter, ExternalLink,
 } from "lucide-react";
 
 type ActivityType = "all" | "sent" | "received" | "opened" | "clicked";
@@ -40,6 +40,13 @@ interface ActivityEvent {
   email: EmailRow;
   timestamp: string;
   client?: Client;
+  clickedUrls?: string[];
+}
+
+interface ClickEvent {
+  email_id: string;
+  clicked_url: string;
+  clicked_at: string;
 }
 
 const FILTER_OPTIONS: { value: ActivityType; label: string; icon: React.ReactNode }[] = [
@@ -56,6 +63,7 @@ const EmailActivityLog = () => {
   const { user } = useAuth();
   const [emails, setEmails] = useState<EmailRow[]>([]);
   const [clients, setClients] = useState<Map<string, Client>>(new Map());
+  const [clickEvents, setClickEvents] = useState<Map<string, string[]>>(new Map());
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<ActivityType>("all");
@@ -107,6 +115,27 @@ const EmailActivityLog = () => {
         });
       }
     }
+    // Fetch click events for emails with clicks
+    const clickedEmailIds = rows.filter(e => e.clicks_count > 0).map(e => e.id);
+    if (clickedEmailIds.length > 0) {
+      const { data: clicks } = await (supabase.from("email_click_events") as any)
+        .select("email_id, clicked_url, clicked_at")
+        .in("email_id", clickedEmailIds)
+        .order("clicked_at", { ascending: false });
+      if (clicks) {
+        setClickEvents(prev => {
+          const next = new Map(prev);
+          for (const c of clicks as ClickEvent[]) {
+            const existing = next.get(c.email_id) || [];
+            if (!existing.includes(c.clicked_url)) {
+              next.set(c.email_id, [...existing, c.clicked_url]);
+            }
+          }
+          return next;
+        });
+      }
+    }
+
     setLoading(false);
     setLoadingMore(false);
   }, [user]);
@@ -180,13 +209,14 @@ const EmailActivityLog = () => {
           email,
           timestamp: email.last_clicked_at,
           client,
+          clickedUrls: clickEvents.get(email.id) || [],
         });
       }
     }
 
     events.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
     return events;
-  }, [emails, clients]);
+  }, [emails, clients, clickEvents]);
 
   const q = search.toLowerCase().trim();
 
@@ -384,6 +414,24 @@ const EmailActivityLog = () => {
                             <MousePointerClick className="w-2.5 h-2.5" /> {activity.email.clicks_count} click{activity.email.clicks_count !== 1 ? "s" : ""}
                           </span>
                         )}
+                      </div>
+                    )}
+
+                    {/* Clicked URLs */}
+                    {activity.type === "clicked" && activity.clickedUrls && activity.clickedUrls.length > 0 && (
+                      <div className="mt-1.5 space-y-0.5">
+                        {activity.clickedUrls.map((url, i) => (
+                          <a
+                            key={i}
+                            href={url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="flex items-center gap-1 text-[11px] text-primary hover:underline truncate max-w-md"
+                          >
+                            <ExternalLink className="w-2.5 h-2.5 shrink-0" />
+                            <span className="truncate">{url}</span>
+                          </a>
+                        ))}
                       </div>
                     )}
                   </div>

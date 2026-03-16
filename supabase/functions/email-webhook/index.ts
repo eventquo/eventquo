@@ -341,6 +341,8 @@ Deno.serve(async (req) => {
         const msgId = eventData.object?.message_id || eventData.object?.id || eventData.message_id || eventData.message?.id;
         if (!msgId) break;
 
+        const clickedUrl = eventData.object?.url || eventData.url || eventData.object?.link_url || null;
+
         const { data: emails } = await supabaseAdmin
           .from("emails")
           .select("id, clicks_count")
@@ -355,6 +357,17 @@ Deno.serve(async (req) => {
               last_clicked_at: new Date().toISOString(),
             })
             .eq("id", emails[0].id);
+
+          // Store the clicked URL for activity tracking
+          if (clickedUrl) {
+            await supabaseAdmin
+              .from("email_click_events")
+              .insert({
+                email_id: emails[0].id,
+                clicked_url: clickedUrl,
+                clicked_at: new Date().toISOString(),
+              });
+          }
         }
         break;
       }
