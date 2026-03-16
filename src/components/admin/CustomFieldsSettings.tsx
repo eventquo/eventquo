@@ -171,6 +171,7 @@ const CustomFieldsSettings = () => {
           is_required: isRequired,
           field_options: cleanOptions,
           visibility_rule: visibilityRule,
+          field_group: fieldGroup.trim() || null,
         })
         .eq("id", editing.id);
       if (error) toast.error("Failed to update field");
