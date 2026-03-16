@@ -360,8 +360,8 @@ const FlowAnalyticsPanel = ({
       <div className="grid lg:grid-cols-2 gap-6">
         {/* Left: Enrollment */}
         <section>
-          <SectionHeader icon={Users} label="Enrollment" />
           <div className="rounded-xl border border-border bg-card p-5 space-y-4 h-full">
+            <SectionHeader icon={Users} label="Enrollment" />
             <div className="flex items-center justify-between">
               <span className="text-sm text-muted-foreground">Total enrolled</span>
               <span className="text-2xl font-semibold text-foreground">{enrollment.total}</span>
