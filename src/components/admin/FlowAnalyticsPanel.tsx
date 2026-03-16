@@ -556,7 +556,7 @@ const FlowAnalyticsPanel = ({
 
 /* ── Section header ── */
 const SectionHeader = ({ icon: Icon, label }: { icon: React.ComponentType<{ className?: string }>; label: string }) => (
-  <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground px-1 mb-3 flex items-center gap-2">
+  <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground flex items-center gap-2">
     <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-muted">
       <Icon className="w-3 h-3" />
     </span>
