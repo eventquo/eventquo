@@ -8,6 +8,7 @@ import { AuthProvider } from "@/hooks/useAuth";
 import Index from "./pages/Index";
 import About from "./pages/About";
 import Pricing from "./pages/Pricing";
+import FeatureContacts from "./pages/FeatureContacts";
 
 import Contact from "./pages/Contact";
 import Auth from "./pages/Auth";
