@@ -156,7 +156,7 @@ const AdminDashboard = () => {
         );
 
       case "usage_limits":
-        return <UsageLimits contactCount={stats.totalClients + stats.totalVendors} eventCount={stats.activeEvents} />;
+        return <UsageLimits contactCount={stats.totalClients + stats.totalVendors} eventCount={stats.activeEvents} emailsSentToday={emailsSentToday} />;
 
       case "monthly_earnings":
         return (
