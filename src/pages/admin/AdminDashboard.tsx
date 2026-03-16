@@ -35,6 +35,7 @@ interface Stats {
 const AdminDashboard = () => {
   const [stats, setStats] = useState<Stats | null>(null);
   const [loading, setLoading] = useState(true);
+  const [emailsSentToday, setEmailsSentToday] = useState(0);
   const [showCustomize, setShowCustomize] = useState(false);
   const { orgId, loading: orgLoading } = useOrgId();
 
@@ -95,6 +96,17 @@ const AdminDashboard = () => {
           .filter(t => t.start_date && new Date(t.start_date) >= new Date())
           .slice(0, 5),
       });
+      
+      // Fetch today's email count
+      const todayStart = new Date();
+      todayStart.setUTCHours(0, 0, 0, 0);
+      const { count: emailCount } = await supabase
+        .from("emails")
+        .select("id", { count: "exact", head: true })
+        .eq("direction", "outbound")
+        .gte("sent_at", todayStart.toISOString());
+      setEmailsSentToday(emailCount || 0);
+      
       setLoading(false);
     };
     fetchStats();
@@ -144,7 +156,7 @@ const AdminDashboard = () => {
         );
 
       case "usage_limits":
-        return <UsageLimits contactCount={stats.totalClients + stats.totalVendors} eventCount={stats.activeEvents} />;
+        return <UsageLimits contactCount={stats.totalClients + stats.totalVendors} eventCount={stats.activeEvents} emailsSentToday={emailsSentToday} />;
 
       case "monthly_earnings":
         return (
