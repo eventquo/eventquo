@@ -587,6 +587,8 @@ const AdminFlowDetail = () => {
                       <SelectItem value="vendor">Vendors</SelectItem>
                       <SelectItem value="event">Events</SelectItem>
                       <SelectItem value="staff">Staff</SelectItem>
+                      <SelectItem value="payment">Payments</SelectItem>
+                      <SelectItem value="form_submission">Forms</SelectItem>
                     </SelectContent>
                   </Select>
                   <span className="text-muted-foreground text-xs">when</span>
@@ -599,6 +601,15 @@ const AdminFlowDetail = () => {
                       <SelectItem value="tag_added">has a tag added</SelectItem>
                       <SelectItem value="event_date">reaches event date</SelectItem>
                       <SelectItem value="type_changed">type is changed</SelectItem>
+                      {flow.trigger_entity === "payment" && (
+                        <>
+                          <SelectItem value="payment_created">payment is created</SelectItem>
+                          <SelectItem value="payment_paid">payment is marked paid</SelectItem>
+                        </>
+                      )}
+                      {flow.trigger_entity === "form_submission" && (
+                        <SelectItem value="form_submitted">form is submitted</SelectItem>
+                      )}
                     </SelectContent>
                   </Select>
                   {flow.trigger_event === "tag_added" && (

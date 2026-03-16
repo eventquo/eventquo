@@ -294,6 +294,10 @@ async function enrollNewEntities(supabase: any, flow: any, results: any, isBackf
 
   if (flow.trigger_entity === "contact") {
     eligibleEntities = await getEligibleContacts(supabase, flow, isBackfill);
+  } else if (flow.trigger_entity === "payment") {
+    eligibleEntities = await getEligiblePaymentContacts(supabase, flow, isBackfill);
+  } else if (flow.trigger_entity === "form_submission") {
+    eligibleEntities = await getEligibleFormContacts(supabase, flow, isBackfill);
   }
 
   console.log("[process-flows] Eligible entities:", eligibleEntities.length, "Already enrolled:", enrolledIds.size);
