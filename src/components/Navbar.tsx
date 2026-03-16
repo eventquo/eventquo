@@ -12,8 +12,8 @@ const Navbar = () => {
 
   const links = [
     { to: "/", label: "Home" },
+    { to: "/features/contacts", label: "Features" },
     { to: "/pricing", label: "Pricing" },
-    
     { to: "/about", label: "About" },
     { to: "/contact", label: "Contact" },
   ];
