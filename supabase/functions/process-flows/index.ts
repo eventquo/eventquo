@@ -584,6 +584,127 @@ async function getEligibleFormContacts(supabase: any, flow: any, isBackfill: boo
 }
 
 // ───────────────────────────────────────────
+// DATE REACHED: universal date trigger for all entities
+// ───────────────────────────────────────────
+async function getEligibleByDateReached(supabase: any, flow: any): Promise<{ id: string; created_at: string }[]> {
+  const orgId = flow.org_id;
+  const conditions = flow.conditions || {};
+  const dateField: string = conditions.trigger_date_field;
+  const offset: number = conditions.trigger_date_offset || 0;
+
+  if (!dateField) { console.log("[process-flows] date_reached: no trigger_date_field"); return []; }
+
+  // Calculate target date: today - offset (offset can be negative = before)
+  const now = new Date();
+  const targetDate = new Date(now.getTime() - offset * 24 * 60 * 60 * 1000);
+  const targetDateStr = targetDate.toISOString().split("T")[0];
+
+  const isCustomField = dateField.startsWith("custom:");
+  const entity = flow.trigger_entity;
+
+  // Map entity to table and org filter
+  const TABLE_MAP: Record<string, { table: string; orgFilter: string; idCol: string; contactIdCol?: string }> = {
+    contact: { table: "clients", orgFilter: "org_id", idCol: "id" },
+    vendor: { table: "vendors", orgFilter: "org_id", idCol: "id" },
+    event: { table: "trips", orgFilter: "org_id", idCol: "client_id", contactIdCol: "client_id" },
+    staff: { table: "profiles", orgFilter: "id", idCol: "id" },
+    payment: { table: "payments", orgFilter: "clients.org_id", idCol: "client_id", contactIdCol: "client_id" },
+    form_submission: { table: "form_submissions", orgFilter: "forms.org_id", idCol: "client_id", contactIdCol: "client_id" },
+  };
+
+  const config = TABLE_MAP[entity];
+  if (!config) return [];
+
+  if (isCustomField) {
+    // Custom field: query custom_field_values where value matches target date
+    const customFieldId = dateField.replace("custom:", "");
+    const { data } = await supabase
+      .from("custom_field_values")
+      .select("entity_id, value")
+      .eq("custom_field_id", customFieldId)
+      .gte("value", targetDateStr)
+      .lte("value", targetDateStr + "T23:59:59");
+
+    if (!data || data.length === 0) return [];
+
+    // entity_ids from custom_field_values are the IDs in the entity table
+    // For contact entity, entity_id IS the contact id
+    // For payment/event etc, we need to resolve to client_id
+    if (entity === "contact") {
+      return (data || []).map((d: any) => ({ id: d.entity_id, created_at: targetDateStr }));
+    }
+
+    // For other entities, look up the contact id
+    const entityIds = data.map((d: any) => d.entity_id);
+    if (entity === "event") {
+      const { data: trips } = await supabase.from("trips").select("client_id").in("id", entityIds).eq("org_id", orgId);
+      const seen = new Set<string>();
+      return (trips || []).filter((t: any) => { if (seen.has(t.client_id)) return false; seen.add(t.client_id); return true; })
+        .map((t: any) => ({ id: t.client_id, created_at: targetDateStr }));
+    }
+    if (entity === "payment") {
+      const { data: payments } = await supabase.from("payments").select("client_id, clients!inner(org_id)").in("id", entityIds).eq("clients.org_id", orgId);
+      const seen = new Set<string>();
+      return (payments || []).filter((p: any) => { if (seen.has(p.client_id)) return false; seen.add(p.client_id); return true; })
+        .map((p: any) => ({ id: p.client_id, created_at: targetDateStr }));
+    }
+    // For vendor/staff, the entity itself is enrolled
+    return (data || []).map((d: any) => ({ id: d.entity_id, created_at: targetDateStr }));
+  }
+
+  // System date field
+  if (entity === "contact") {
+    const { data } = await supabase
+      .from("clients")
+      .select("id")
+      .eq("org_id", orgId)
+      .gte(dateField, targetDateStr)
+      .lte(dateField, targetDateStr + "T23:59:59")
+      .limit(25000);
+    return (data || []).map((c: any) => ({ id: c.id, created_at: targetDateStr }));
+  }
+
+  if (entity === "event") {
+    const { data } = await supabase
+      .from("trips")
+      .select("client_id")
+      .eq("org_id", orgId)
+      .gte(dateField, targetDateStr)
+      .lte(dateField, targetDateStr + "T23:59:59")
+      .limit(25000);
+    const seen = new Set<string>();
+    return (data || []).filter((t: any) => t.client_id && !seen.has(t.client_id) && seen.add(t.client_id))
+      .map((t: any) => ({ id: t.client_id, created_at: targetDateStr }));
+  }
+
+  if (entity === "payment") {
+    const { data } = await supabase
+      .from("payments")
+      .select("client_id, clients!inner(org_id)")
+      .eq("clients.org_id", orgId)
+      .gte(dateField, targetDateStr)
+      .lte(dateField, targetDateStr + "T23:59:59")
+      .limit(25000);
+    const seen = new Set<string>();
+    return (data || []).filter((p: any) => !seen.has(p.client_id) && seen.add(p.client_id))
+      .map((p: any) => ({ id: p.client_id, created_at: targetDateStr }));
+  }
+
+  if (entity === "vendor") {
+    const { data } = await supabase
+      .from("vendors")
+      .select("id")
+      .eq("org_id", orgId)
+      .gte(dateField, targetDateStr)
+      .lte(dateField, targetDateStr + "T23:59:59")
+      .limit(25000);
+    return (data || []).map((v: any) => ({ id: v.id, created_at: targetDateStr }));
+  }
+
+  return [];
+}
+
+// ───────────────────────────────────────────
 // STOP CONDITIONS: check if entity should exit
 // ───────────────────────────────────────────
 async function checkStopConditions(
