@@ -27,6 +27,7 @@ interface CustomField {
   is_required: boolean;
   sort_order: number;
   visibility_rule: VisibilityRule;
+  field_group: string | null;
 }
 
 const FIELD_TYPES = [
