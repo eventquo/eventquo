@@ -397,6 +397,19 @@ const CustomFieldsSettings = () => {
               <Label className="cursor-pointer">Required field</Label>
             </div>
 
+            <div>
+              <Label>Group (optional)</Label>
+              <Input
+                value={fieldGroup}
+                onChange={(e) => setFieldGroup(e.target.value)}
+                placeholder="e.g. Financial Details, Preferences"
+                className="mt-1"
+              />
+              <p className="text-[11px] text-muted-foreground mt-1">
+                Fields with the same group name will be grouped together.
+              </p>
+            </div>
+
             {/* Visibility Rule */}
             <div className="space-y-2 rounded-lg border border-border p-3">
               <div className="flex items-center gap-2">
