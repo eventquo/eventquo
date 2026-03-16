@@ -494,8 +494,11 @@ const FlowAnalyticsPanel = ({
         {/* Right: Recent Activity */}
         {recentRuns.length > 0 && (
           <section>
-            <SectionHeader icon={Activity} label="Recent Activity" />
-            <div className="rounded-xl border border-border bg-card divide-y divide-border overflow-hidden">
+            <div className="rounded-xl border border-border bg-card overflow-hidden">
+              <div className="px-4 pt-4 pb-2">
+                <SectionHeader icon={Activity} label="Recent Activity" />
+              </div>
+              <div className="divide-y divide-border">
               {recentRuns.map(run => {
                 const StatusIcon = STATUS_ICONS[run.status] || Clock;
                 const statusColor = STATUS_COLORS[run.status] || "text-muted-foreground";
