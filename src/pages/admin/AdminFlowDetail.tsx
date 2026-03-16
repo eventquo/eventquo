@@ -248,6 +248,26 @@ const AdminFlowDetail = () => {
           }
         }
       }
+    } else if (currentFlow.trigger_entity === "payment") {
+      let query = (supabase.from("payments") as any)
+        .select("client_id, clients!inner(org_id)")
+        .eq("clients.org_id", currentFlow.org_id);
+      if (currentFlow.trigger_event === "payment_paid") {
+        query = query.eq("status", "paid");
+      }
+      const { data } = await query;
+      const uniqueClients = new Set((data || []).map((p: any) => p.client_id));
+      count = [...uniqueClients].filter(id => !enrolledIds.has(id)).length;
+    } else if (currentFlow.trigger_entity === "form_submission") {
+      let query = (supabase.from("form_submissions") as any)
+        .select("client_id, forms!inner(org_id)")
+        .eq("forms.org_id", currentFlow.org_id)
+        .not("client_id", "is", null);
+      const formId = currentFlow.conditions?.trigger_form_id;
+      if (formId) query = query.eq("form_id", formId);
+      const { data } = await query;
+      const uniqueClients = new Set((data || []).map((fs: any) => fs.client_id));
+      count = [...uniqueClients].filter(id => !enrolledIds.has(id)).length;
     }
     setEligibleCount(count);
     return count;
@@ -587,6 +607,8 @@ const AdminFlowDetail = () => {
                       <SelectItem value="vendor">Vendors</SelectItem>
                       <SelectItem value="event">Events</SelectItem>
                       <SelectItem value="staff">Staff</SelectItem>
+                      <SelectItem value="payment">Payments</SelectItem>
+                      <SelectItem value="form_submission">Forms</SelectItem>
                     </SelectContent>
                   </Select>
                   <span className="text-muted-foreground text-xs">when</span>
@@ -599,6 +621,15 @@ const AdminFlowDetail = () => {
                       <SelectItem value="tag_added">has a tag added</SelectItem>
                       <SelectItem value="event_date">reaches event date</SelectItem>
                       <SelectItem value="type_changed">type is changed</SelectItem>
+                      {flow.trigger_entity === "payment" && (
+                        <>
+                          <SelectItem value="payment_created">payment is created</SelectItem>
+                          <SelectItem value="payment_paid">payment is marked paid</SelectItem>
+                        </>
+                      )}
+                      {flow.trigger_entity === "form_submission" && (
+                        <SelectItem value="form_submitted">form is submitted</SelectItem>
+                      )}
                     </SelectContent>
                   </Select>
                   {flow.trigger_event === "tag_added" && (
@@ -652,6 +683,25 @@ const AdminFlowDetail = () => {
                           </SelectContent>
                         </Select>
                       )}
+                    </>
+                  )}
+                  {flow.trigger_event === "form_submitted" && (
+                    <>
+                      <span className="text-muted-foreground text-xs">—</span>
+                      <Select
+                        value={flow.conditions?.trigger_form_id || ""}
+                        onValueChange={(v) => setFlow({ ...flow, conditions: { ...flow.conditions, trigger_form_id: v || null } })}
+                      >
+                        <SelectTrigger className={cn("h-8 w-auto text-sm gap-1.5", flow.conditions?.trigger_form_id ? "border-solid" : "border-dashed")}>
+                          <SelectValue placeholder="Any form (or pick one)" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="">Any Form</SelectItem>
+                          {orgForms.map(f => (
+                            <SelectItem key={f.id} value={f.id}>{f.name}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                     </>
                   )}
                 </div>

@@ -7,7 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Workflow, Users, Building2, Calendar, UserPlus, ArrowRight, Zap, CheckCircle2, Clock, CircleDot, Trash2 } from "lucide-react";
+import { Plus, Workflow, Users, Building2, Calendar, UserPlus, ArrowRight, Zap, CheckCircle2, Clock, CircleDot, Trash2, CreditCard, FileText } from "lucide-react";
 import SectionTabBar, { type SectionTab } from "@/components/admin/SectionTabBar";
 import FlowsAnalytics from "@/components/admin/analytics/FlowsAnalytics";
 import FlowsActivity from "@/components/admin/activity/FlowsActivity";
@@ -42,6 +42,9 @@ const TRIGGER_LABELS: Record<string, string> = {
   tag_added: "Tag Added",
   event_date: "Event Date",
   type_changed: "Type Changed",
+  payment_created: "Payment Created",
+  payment_paid: "Payment Paid",
+  form_submitted: "Form Submitted",
 };
 
 const ENTITY_CONFIG: Record<string, { icon: React.ElementType; label: string; color: string; bg: string }> = {
@@ -49,6 +52,8 @@ const ENTITY_CONFIG: Record<string, { icon: React.ElementType; label: string; co
   vendor: { icon: Building2, label: "Vendors", color: "text-purple-500", bg: "bg-purple-500/10" },
   event: { icon: Calendar, label: "Events", color: "text-green-500", bg: "bg-green-500/10" },
   staff: { icon: UserPlus, label: "Staff", color: "text-orange-500", bg: "bg-orange-500/10" },
+  payment: { icon: CreditCard, label: "Payments", color: "text-emerald-500", bg: "bg-emerald-500/10" },
+  form_submission: { icon: FileText, label: "Forms", color: "text-pink-500", bg: "bg-pink-500/10" },
 };
 
 const AdminFlows = () => {

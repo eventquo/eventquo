@@ -294,6 +294,10 @@ async function enrollNewEntities(supabase: any, flow: any, results: any, isBackf
 
   if (flow.trigger_entity === "contact") {
     eligibleEntities = await getEligibleContacts(supabase, flow, isBackfill);
+  } else if (flow.trigger_entity === "payment") {
+    eligibleEntities = await getEligiblePaymentContacts(supabase, flow, isBackfill);
+  } else if (flow.trigger_entity === "form_submission") {
+    eligibleEntities = await getEligibleFormContacts(supabase, flow, isBackfill);
   }
 
   console.log("[process-flows] Eligible entities:", eligibleEntities.length, "Already enrolled:", enrolledIds.size);
@@ -353,7 +357,7 @@ async function enrollNewEntities(supabase: any, flow: any, results: any, isBackf
     const enrollmentRows = chunk.map(entity => ({
       flow_id: flow.id,
       entity_id: entity.id,
-      entity_type: flow.trigger_entity,
+      entity_type: (flow.trigger_entity === "payment" || flow.trigger_entity === "form_submission") ? "contact" : flow.trigger_entity,
       status: "active",
       triggered_at: new Date().toISOString(),
     }));
@@ -499,6 +503,82 @@ async function getEligibleContacts(supabase: any, flow: any, isBackfill: boolean
   }
 
   return [];
+}
+
+// ───────────────────────────────────────────
+// PAYMENT TRIGGERS: enroll contacts linked to payments
+// ───────────────────────────────────────────
+async function getEligiblePaymentContacts(supabase: any, flow: any, isBackfill: boolean = false): Promise<{ id: string; created_at: string }[]> {
+  const orgId = flow.org_id;
+  const flowCreatedAt = flow.created_at;
+
+  // Get payments via trips that belong to this org
+  let statusFilter: string | null = null;
+  if (flow.trigger_event === "payment_created") {
+    statusFilter = null; // all payments
+  } else if (flow.trigger_event === "payment_paid") {
+    statusFilter = "paid";
+  }
+
+  let query = supabase
+    .from("payments")
+    .select("client_id, created_at, clients!inner(org_id)")
+    .eq("clients.org_id", orgId);
+
+  if (statusFilter) {
+    query = query.eq("status", statusFilter);
+  }
+  if (!isBackfill && flowCreatedAt) {
+    query = query.gte("created_at", flowCreatedAt);
+  }
+
+  const { data } = await query.limit(25000);
+
+  // Deduplicate by client_id
+  const seen = new Set<string>();
+  const results: { id: string; created_at: string }[] = [];
+  for (const p of data || []) {
+    if (!seen.has(p.client_id)) {
+      seen.add(p.client_id);
+      results.push({ id: p.client_id, created_at: p.created_at });
+    }
+  }
+  return results;
+}
+
+// ───────────────────────────────────────────
+// FORM SUBMISSION TRIGGERS: enroll contacts linked to form submissions
+// ───────────────────────────────────────────
+async function getEligibleFormContacts(supabase: any, flow: any, isBackfill: boolean = false): Promise<{ id: string; created_at: string }[]> {
+  const orgId = flow.org_id;
+  const flowCreatedAt = flow.created_at;
+  const targetFormId = flow.conditions?.trigger_form_id || null;
+
+  let query = supabase
+    .from("form_submissions")
+    .select("client_id, created_at, forms!inner(org_id)")
+    .eq("forms.org_id", orgId)
+    .not("client_id", "is", null);
+
+  if (targetFormId) {
+    query = query.eq("form_id", targetFormId);
+  }
+  if (!isBackfill && flowCreatedAt) {
+    query = query.gte("created_at", flowCreatedAt);
+  }
+
+  const { data } = await query.limit(25000);
+
+  // Deduplicate by client_id
+  const seen = new Set<string>();
+  const results: { id: string; created_at: string }[] = [];
+  for (const fs of data || []) {
+    if (!seen.has(fs.client_id)) {
+      seen.add(fs.client_id);
+      results.push({ id: fs.client_id, created_at: fs.created_at });
+    }
+  }
+  return results;
 }
 
 // ───────────────────────────────────────────
