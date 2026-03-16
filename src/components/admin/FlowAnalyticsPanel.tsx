@@ -102,6 +102,7 @@ const FlowAnalyticsPanel = ({ flowId, steps, onStatClick }: FlowAnalyticsPanelPr
         fetchStepPerformance(),
         fetchEmailStats(),
         fetchRecentActivity(),
+        fetchTopClickedLinks(),
       ]);
     } catch (e) {
       console.error("Analytics fetch error:", e);
