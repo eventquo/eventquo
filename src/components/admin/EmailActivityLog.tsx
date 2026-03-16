@@ -115,6 +115,27 @@ const EmailActivityLog = () => {
         });
       }
     }
+    // Fetch click events for emails with clicks
+    const clickedEmailIds = rows.filter(e => e.clicks_count > 0).map(e => e.id);
+    if (clickedEmailIds.length > 0) {
+      const { data: clicks } = await (supabase.from("email_click_events") as any)
+        .select("email_id, clicked_url, clicked_at")
+        .in("email_id", clickedEmailIds)
+        .order("clicked_at", { ascending: false });
+      if (clicks) {
+        setClickEvents(prev => {
+          const next = new Map(prev);
+          for (const c of clicks as ClickEvent[]) {
+            const existing = next.get(c.email_id) || [];
+            if (!existing.includes(c.clicked_url)) {
+              next.set(c.email_id, [...existing, c.clicked_url]);
+            }
+          }
+          return next;
+        });
+      }
+    }
+
     setLoading(false);
     setLoadingMore(false);
   }, [user]);
