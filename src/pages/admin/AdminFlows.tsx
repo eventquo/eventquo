@@ -173,8 +173,8 @@ const AdminFlows = () => {
               )}
             >
               <div className="flex items-center justify-between mb-3">
-                <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center">
-                  <Icon className="w-5 h-5 text-primary-foreground" />
+                <div className={`w-10 h-10 rounded-xl ${stat.iconBg} flex items-center justify-center`}>
+                  <Icon className={`w-5 h-5 ${stat.iconColor}`} />
                 </div>
               </div>
               <p className="text-2xl font-semibold text-foreground">{stat.value}</p>
