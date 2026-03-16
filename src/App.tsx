@@ -11,6 +11,7 @@ import Pricing from "./pages/Pricing";
 import FeatureContacts from "./pages/FeatureContacts";
 import FeatureVendors from "./pages/FeatureVendors";
 import FeatureEvents from "./pages/FeatureEvents";
+import Features from "./pages/Features";
 
 import Contact from "./pages/Contact";
 import Auth from "./pages/Auth";
