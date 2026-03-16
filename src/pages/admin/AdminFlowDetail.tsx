@@ -708,6 +708,68 @@ const AdminFlowDetail = () => {
                       </Select>
                     </>
                   )}
+                  {flow.trigger_event === "date_reached" && (() => {
+                    // System date fields per entity
+                    const SYSTEM_DATE_FIELDS: Record<string, { value: string; label: string }[]> = {
+                      contact: [{ value: "created_at", label: "Created Date" }],
+                      vendor: [{ value: "created_at", label: "Created Date" }],
+                      event: [
+                        { value: "event_date", label: "Event Date" },
+                        { value: "end_date", label: "End Date" },
+                        { value: "created_at", label: "Created Date" },
+                      ],
+                      staff: [{ value: "created_at", label: "Created Date" }],
+                      payment: [
+                        { value: "due_date", label: "Due Date" },
+                        { value: "created_at", label: "Created Date" },
+                      ],
+                      form_submission: [{ value: "created_at", label: "Submitted Date" }],
+                    };
+                    // Map trigger entity to custom field entity_type
+                    const entityTypeMap: Record<string, string> = {
+                      contact: "client", vendor: "vendor", event: "trip",
+                      staff: "staff", payment: "payment", form_submission: "form_submission",
+                    };
+                    const systemFields = SYSTEM_DATE_FIELDS[flow.trigger_entity] || [];
+                    const cfEntity = entityTypeMap[flow.trigger_entity] || flow.trigger_entity;
+                    const entityCustomDateFields = customDateFields.filter(cf => cf.entity_type === cfEntity);
+
+                    return (
+                      <>
+                        <span className="text-muted-foreground text-xs">—</span>
+                        <Select
+                          value={flow.conditions?.trigger_date_field || ""}
+                          onValueChange={(v) => setFlow({ ...flow, conditions: { ...flow.conditions, trigger_date_field: v } })}
+                        >
+                          <SelectTrigger className={cn("h-8 w-auto text-sm gap-1.5", flow.conditions?.trigger_date_field ? "border-solid" : "border-dashed border-destructive/60")}>
+                            <CalendarIcon className="w-3 h-3" />
+                            <SelectValue placeholder="Select date field…" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {systemFields.map(sf => (
+                              <SelectItem key={sf.value} value={sf.value}>{sf.label}</SelectItem>
+                            ))}
+                            {entityCustomDateFields.length > 0 && (
+                              <>
+                                <div className="px-2 py-1.5 text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Custom Fields</div>
+                                {entityCustomDateFields.map(cf => (
+                                  <SelectItem key={`custom:${cf.id}`} value={`custom:${cf.id}`}>{cf.field_name}</SelectItem>
+                                ))}
+                              </>
+                            )}
+                          </SelectContent>
+                        </Select>
+                        <span className="text-muted-foreground text-xs">offset</span>
+                        <Input
+                          type="number"
+                          className="h-8 w-20 text-sm"
+                          value={flow.conditions?.trigger_date_offset ?? 0}
+                          onChange={(e) => setFlow({ ...flow, conditions: { ...flow.conditions, trigger_date_offset: parseInt(e.target.value) || 0 } })}
+                        />
+                        <span className="text-muted-foreground text-xs">days {(flow.conditions?.trigger_date_offset ?? 0) < 0 ? "before" : (flow.conditions?.trigger_date_offset ?? 0) > 0 ? "after" : "(on the day)"}</span>
+                      </>
+                    );
+                  })()}
                 </div>
 
                 <Button onClick={handleSaveFlow} disabled={saving} size="sm" className="w-full sm:w-auto">
