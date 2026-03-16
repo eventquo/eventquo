@@ -145,6 +145,7 @@ const CustomFieldsSettings = () => {
     setOptions(field.field_options.length > 0 ? field.field_options : [""]);
     setVisibilityMode(field.visibility_rule?.mode || "always");
     setVisibilityTypes(field.visibility_rule?.types || []);
+    setFieldGroup(field.field_group || "");
     setShowDialog(true);
   };
 
