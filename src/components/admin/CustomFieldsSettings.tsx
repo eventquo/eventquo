@@ -300,6 +300,11 @@ const CustomFieldsSettings = () => {
                                 {visLabel}
                               </Badge>
                             )}
+                            {field.field_group && (
+                              <Badge variant="outline" className="text-[10px] text-muted-foreground">
+                                {field.field_group}
+                              </Badge>
+                            )}
                           </div>
                         </div>
                         <Button variant="ghost" size="sm" className="h-7 w-7 p-0" onClick={() => openEdit(field)}>
