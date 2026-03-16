@@ -10,6 +10,7 @@ import About from "./pages/About";
 import Pricing from "./pages/Pricing";
 import FeatureContacts from "./pages/FeatureContacts";
 import FeatureVendors from "./pages/FeatureVendors";
+import FeatureEvents from "./pages/FeatureEvents";
 
 import Contact from "./pages/Contact";
 import Auth from "./pages/Auth";
