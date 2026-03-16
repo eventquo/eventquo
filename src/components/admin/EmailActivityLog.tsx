@@ -416,6 +416,24 @@ const EmailActivityLog = () => {
                         )}
                       </div>
                     )}
+
+                    {/* Clicked URLs */}
+                    {activity.type === "clicked" && activity.clickedUrls && activity.clickedUrls.length > 0 && (
+                      <div className="mt-1.5 space-y-0.5">
+                        {activity.clickedUrls.map((url, i) => (
+                          <a
+                            key={i}
+                            href={url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="flex items-center gap-1 text-[11px] text-primary hover:underline truncate max-w-md"
+                          >
+                            <ExternalLink className="w-2.5 h-2.5 shrink-0" />
+                            <span className="truncate">{url}</span>
+                          </a>
+                        ))}
+                      </div>
+                    )}
                   </div>
 
                   {/* Timestamp */}
