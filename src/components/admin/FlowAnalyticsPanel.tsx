@@ -453,8 +453,8 @@ const FlowAnalyticsPanel = ({
         {/* Left: Step Completion */}
         {stepPerf.some(s => s.total > 0) && (
           <section>
-            <SectionHeader icon={TrendingUp} label="Step Completion" />
             <div className="rounded-xl border border-border bg-card p-5 space-y-3">
+              <SectionHeader icon={TrendingUp} label="Step Completion" />
               {stepPerf.map((sp, idx) => (
                 <div key={sp.stepId} className="space-y-1.5">
                   <div className="flex items-center justify-between gap-2">
