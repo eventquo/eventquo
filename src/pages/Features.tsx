@@ -39,6 +39,13 @@ const features = [
     img: eventsImg,
     to: "/features/events",
   },
+  {
+    icon: Workflow,
+    title: "Task Flow Automation",
+    desc: "Automate follow-ups, emails, and workflows with intelligent triggers across contacts, payments, forms, and events.",
+    img: flowsImg,
+    to: "/features/task-flows",
+  },
 ];
 
 const Features = () => (
