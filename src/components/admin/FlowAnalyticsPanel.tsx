@@ -46,6 +46,11 @@ interface EmailStats {
   failed: number;
 }
 
+interface ClickedLink {
+  url: string;
+  count: number;
+}
+
 interface RecentRun {
   id: string;
   stepName: string;
