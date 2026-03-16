@@ -63,6 +63,7 @@ const CustomFieldsSettings = () => {
   const [options, setOptions] = useState<string[]>([""]);
   const [visibilityMode, setVisibilityMode] = useState<"always" | "type_match">("always");
   const [visibilityTypes, setVisibilityTypes] = useState<string[]>([]);
+  const [fieldGroup, setFieldGroup] = useState("");
 
   // Classification options per entity type
   const [classificationOptions, setClassificationOptions] = useState<{ value: string; label: string }[]>([]);
