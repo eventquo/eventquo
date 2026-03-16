@@ -35,6 +35,7 @@ interface Stats {
 const AdminDashboard = () => {
   const [stats, setStats] = useState<Stats | null>(null);
   const [loading, setLoading] = useState(true);
+  const [emailsSentToday, setEmailsSentToday] = useState(0);
   const [showCustomize, setShowCustomize] = useState(false);
   const { orgId, loading: orgLoading } = useOrgId();
 
