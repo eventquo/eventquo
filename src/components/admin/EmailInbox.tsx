@@ -166,7 +166,7 @@ const SwipeableEmailRow = ({
 
         {/* Main row content */}
         <div
-          className={`relative flex items-start gap-0 bg-card transition-transform ${
+          className={`relative z-10 flex items-start gap-0 bg-card transition-transform ${
             swiping ? "" : "duration-200"
           } ${isActive ? "bg-muted" : ""} ${isUnread ? "bg-primary/5" : ""}`}
           style={{ transform: isMobile ? `translateX(${swipeX}px)` : undefined }}
