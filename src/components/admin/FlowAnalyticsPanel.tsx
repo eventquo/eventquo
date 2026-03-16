@@ -437,8 +437,8 @@ const FlowAnalyticsPanel = ({
         {/* Right: Rates */}
         {emailStats.sent > 0 && (
           <section>
-            <SectionHeader icon={BarChart3} label="Email Rates" />
             <div className="rounded-xl border border-border bg-card p-5 space-y-4 h-full">
+              <SectionHeader icon={BarChart3} label="Email Rates" />
               <RateBar label="Open rate" value={openRate} colorClass="bg-primary" />
               <RateBar label="Click rate" value={clickRate} colorClass="bg-icon-mint" />
               <RateBar label="Click-to-open" value={clickToOpenRate} colorClass="bg-accent" />
