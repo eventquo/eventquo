@@ -1,18 +1,34 @@
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { Menu, X, LogOut } from "lucide-react";
+import { Menu, X, LogOut, ChevronDown } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import logoWhite from "@/assets/logo-eventquo-white.png";
 import logoColor from "@/assets/logo-dark-long.png";
 
+const featureLinks = [
+  { to: "/features/contacts", label: "Contact & Lead Management" },
+  { to: "/features/vendors", label: "Vendor Management" },
+];
+
 const Navbar = () => {
   const [open, setOpen] = useState(false);
+  const [featuresOpen, setFeaturesOpen] = useState(false);
+  const featuresRef = useRef<HTMLDivElement>(null);
   const location = useLocation();
   const { user, role, signOut } = useAuth();
 
+  useEffect(() => {
+    const handler = (e: MouseEvent) => {
+      if (featuresRef.current && !featuresRef.current.contains(e.target as Node)) {
+        setFeaturesOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, []);
+
   const links = [
     { to: "/", label: "Home" },
-    { to: "/features/contacts", label: "Features" },
     { to: "/pricing", label: "Pricing" },
     { to: "/about", label: "About" },
     { to: "/contact", label: "Contact" },
@@ -36,7 +52,47 @@ const Navbar = () => {
           <img src={logoWhite} alt="EventQuo" className="h-10 hidden dark:block" />
         </Link>
         <div className="hidden md:flex items-center gap-8">
-          {links.map((link) => (
+          {/* Home link */}
+          <Link
+            to="/"
+            className={`text-sm font-sans font-medium tracking-widest uppercase transition-colors hover:text-accent ${
+              location.pathname === "/" ? "text-accent" : "text-foreground"
+            }`}
+          >
+            Home
+          </Link>
+
+          {/* Features dropdown */}
+          <div ref={featuresRef} className="relative">
+            <button
+              onClick={() => setFeaturesOpen(!featuresOpen)}
+              className={`flex items-center gap-1 text-sm font-sans font-medium tracking-widest uppercase transition-colors hover:text-accent ${
+                location.pathname.startsWith("/features") ? "text-accent" : "text-foreground"
+              }`}
+            >
+              Features
+              <ChevronDown className={`w-3.5 h-3.5 transition-transform ${featuresOpen ? "rotate-180" : ""}`} />
+            </button>
+            {featuresOpen && (
+              <div className="absolute top-full left-0 mt-2 w-64 bg-background border border-border rounded-md shadow-lg py-2 z-50">
+                {featureLinks.map((fl) => (
+                  <Link
+                    key={fl.to}
+                    to={fl.to}
+                    onClick={() => setFeaturesOpen(false)}
+                    className={`block px-4 py-2.5 text-sm font-sans font-medium hover:bg-muted transition-colors ${
+                      location.pathname === fl.to ? "text-accent" : "text-foreground"
+                    }`}
+                  >
+                    {fl.label}
+                  </Link>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Remaining links (Pricing, About, Contact) */}
+          {links.slice(1).map((link) => (
             <Link
               key={link.to}
               to={link.to}
@@ -91,7 +147,19 @@ const Navbar = () => {
       </div>
       {open && (
         <div className="md:hidden bg-background border-t border-border px-6 py-4 space-y-4">
-          {links.map((link) => (
+          <Link to="/" onClick={() => setOpen(false)} className="block text-sm font-sans font-medium tracking-widest uppercase text-foreground hover:text-accent transition-colors">Home</Link>
+          <p className="text-xs font-sans font-semibold tracking-widest uppercase text-muted-foreground pt-1">Features</p>
+          {featureLinks.map((fl) => (
+            <Link
+              key={fl.to}
+              to={fl.to}
+              onClick={() => setOpen(false)}
+              className="block pl-3 text-sm font-sans font-medium text-foreground hover:text-accent transition-colors"
+            >
+              {fl.label}
+            </Link>
+          ))}
+          {links.slice(1).map((link) => (
             <Link
               key={link.to}
               to={link.to}
