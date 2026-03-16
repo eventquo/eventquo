@@ -8,6 +8,7 @@ import logoColor from "@/assets/logo-dark-long.png";
 const featureLinks = [
   { to: "/features/contacts", label: "Contact & Lead Management" },
   { to: "/features/vendors", label: "Vendor Management" },
+  { to: "/features/events", label: "Event Budget Management" },
 ];
 
 const Navbar = () => {
