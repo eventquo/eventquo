@@ -139,6 +139,7 @@ const AdminFlowDetail = () => {
   const [tagGroups, setTagGroups] = useState<TagGroupRow[]>([]);
   const [templates, setTemplates] = useState<MessageTemplate[]>([]);
   const [orgForms, setOrgForms] = useState<{ id: string; name: string }[]>([]);
+  const [customDateFields, setCustomDateFields] = useState<{ id: string; field_name: string; entity_type: string }[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [expandedStep, setExpandedStep] = useState<string | null>(null);
@@ -158,7 +159,7 @@ const AdminFlowDetail = () => {
 
   const fetchData = async () => {
     if (!flowId || !orgId) return;
-    const [{ data: flowData }, { data: stepsData }, { data: tagsData }, { data: templatesData }, { data: runCounts }, { data: formsData }, { data: tagGroupsData }] = await Promise.all([
+    const [{ data: flowData }, { data: stepsData }, { data: tagsData }, { data: templatesData }, { data: runCounts }, { data: formsData }, { data: tagGroupsData }, { data: dateFieldsData }] = await Promise.all([
       (supabase.from("flows") as any).select("*").eq("id", flowId).single(),
       (supabase.from("flow_steps") as any).select("*").eq("flow_id", flowId).order("sort_order"),
       (supabase.from("tags") as any).select("id, name, color, group_id").eq("org_id", orgId).order("name"),
@@ -166,6 +167,7 @@ const AdminFlowDetail = () => {
       (supabase.from("flow_step_runs") as any).select("step_id, status, enrollment_id, flow_enrollments!inner(status, flow_id)").eq("flow_enrollments.flow_id", flowId).in("flow_enrollments.status", ["active", "completed"]),
       (supabase.from("forms") as any).select("id, name").eq("org_id", orgId).eq("is_active", true).order("name"),
       (supabase.from("tag_groups") as any).select("id, name, color").eq("org_id", orgId).order("name"),
+      (supabase.from("custom_fields") as any).select("id, field_name, entity_type").eq("org_id", orgId).in("field_type", ["date", "datetime"]).order("field_name"),
     ]);
     if (flowData) setFlow(flowData as Flow);
     if (stepsData) setSteps(stepsData as FlowStep[]);
@@ -173,6 +175,7 @@ const AdminFlowDetail = () => {
     if (tagGroupsData) setTagGroups((tagGroupsData as TagGroupRow[]) || []);
     if (templatesData) setTemplates((templatesData as MessageTemplate[]) || []);
     if (formsData) setOrgForms(formsData as { id: string; name: string }[]);
+    if (dateFieldsData) setCustomDateFields(dateFieldsData as { id: string; field_name: string; entity_type: string }[]);
 
     // Build step counts from run data
     const counts: Record<string, { completed: number; scheduled: number; failed: number; skipped: number }> = {};
@@ -621,6 +624,7 @@ const AdminFlowDetail = () => {
                       <SelectItem value="tag_added">has a tag added</SelectItem>
                       <SelectItem value="event_date">reaches event date</SelectItem>
                       <SelectItem value="type_changed">type is changed</SelectItem>
+                      <SelectItem value="date_reached">date is reached</SelectItem>
                       {flow.trigger_entity === "payment" && (
                         <>
                           <SelectItem value="payment_created">payment is created</SelectItem>
@@ -704,6 +708,68 @@ const AdminFlowDetail = () => {
                       </Select>
                     </>
                   )}
+                  {flow.trigger_event === "date_reached" && (() => {
+                    // System date fields per entity
+                    const SYSTEM_DATE_FIELDS: Record<string, { value: string; label: string }[]> = {
+                      contact: [{ value: "created_at", label: "Created Date" }],
+                      vendor: [{ value: "created_at", label: "Created Date" }],
+                      event: [
+                        { value: "event_date", label: "Event Date" },
+                        { value: "end_date", label: "End Date" },
+                        { value: "created_at", label: "Created Date" },
+                      ],
+                      staff: [{ value: "created_at", label: "Created Date" }],
+                      payment: [
+                        { value: "due_date", label: "Due Date" },
+                        { value: "created_at", label: "Created Date" },
+                      ],
+                      form_submission: [{ value: "created_at", label: "Submitted Date" }],
+                    };
+                    // Map trigger entity to custom field entity_type
+                    const entityTypeMap: Record<string, string> = {
+                      contact: "client", vendor: "vendor", event: "trip",
+                      staff: "staff", payment: "payment", form_submission: "form_submission",
+                    };
+                    const systemFields = SYSTEM_DATE_FIELDS[flow.trigger_entity] || [];
+                    const cfEntity = entityTypeMap[flow.trigger_entity] || flow.trigger_entity;
+                    const entityCustomDateFields = customDateFields.filter(cf => cf.entity_type === cfEntity);
+
+                    return (
+                      <>
+                        <span className="text-muted-foreground text-xs">—</span>
+                        <Select
+                          value={flow.conditions?.trigger_date_field || ""}
+                          onValueChange={(v) => setFlow({ ...flow, conditions: { ...flow.conditions, trigger_date_field: v } })}
+                        >
+                          <SelectTrigger className={cn("h-8 w-auto text-sm gap-1.5", flow.conditions?.trigger_date_field ? "border-solid" : "border-dashed border-destructive/60")}>
+                            <CalendarIcon className="w-3 h-3" />
+                            <SelectValue placeholder="Select date field…" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {systemFields.map(sf => (
+                              <SelectItem key={sf.value} value={sf.value}>{sf.label}</SelectItem>
+                            ))}
+                            {entityCustomDateFields.length > 0 && (
+                              <>
+                                <div className="px-2 py-1.5 text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Custom Fields</div>
+                                {entityCustomDateFields.map(cf => (
+                                  <SelectItem key={`custom:${cf.id}`} value={`custom:${cf.id}`}>{cf.field_name}</SelectItem>
+                                ))}
+                              </>
+                            )}
+                          </SelectContent>
+                        </Select>
+                        <span className="text-muted-foreground text-xs">offset</span>
+                        <Input
+                          type="number"
+                          className="h-8 w-20 text-sm"
+                          value={flow.conditions?.trigger_date_offset ?? 0}
+                          onChange={(e) => setFlow({ ...flow, conditions: { ...flow.conditions, trigger_date_offset: parseInt(e.target.value) || 0 } })}
+                        />
+                        <span className="text-muted-foreground text-xs">days {(flow.conditions?.trigger_date_offset ?? 0) < 0 ? "before" : (flow.conditions?.trigger_date_offset ?? 0) > 0 ? "after" : "(on the day)"}</span>
+                      </>
+                    );
+                  })()}
                 </div>
 
                 <Button onClick={handleSaveFlow} disabled={saving} size="sm" className="w-full sm:w-auto">

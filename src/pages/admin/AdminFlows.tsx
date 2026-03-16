@@ -45,6 +45,7 @@ const TRIGGER_LABELS: Record<string, string> = {
   payment_created: "Payment Created",
   payment_paid: "Payment Paid",
   form_submitted: "Form Submitted",
+  date_reached: "Date Reached",
 };
 
 const ENTITY_CONFIG: Record<string, { icon: React.ElementType; label: string; color: string; bg: string }> = {

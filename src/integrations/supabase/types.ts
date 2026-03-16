@@ -4364,6 +4364,7 @@ export type Database = {
         | "payment_created"
         | "payment_paid"
         | "form_submitted"
+        | "date_reached"
       item_note_type: "important" | "update" | "general"
       itinerary_category:
         | "dining"
@@ -4542,6 +4543,7 @@ export const Constants = {
         "payment_created",
         "payment_paid",
         "form_submitted",
+        "date_reached",
       ],
       item_note_type: ["important", "update", "general"],
       itinerary_category: [
