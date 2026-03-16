@@ -43,12 +43,14 @@ Deno.serve(async (req) => {
     const email = tokenRecord.email;
 
     if (action === "status") {
-      // Check current unsubscribe status
-      const { data: client } = await supabaseAdmin
+      // Check current unsubscribe status — use limit(1) since multiple clients may share the same email
+      const { data: clients } = await supabaseAdmin
         .from("clients")
         .select("email_status, first_name")
         .eq("email", email)
-        .maybeSingle();
+        .limit(1);
+
+      const client = clients?.[0] || null;
 
       return new Response(JSON.stringify({
         email,
