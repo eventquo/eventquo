@@ -423,6 +423,32 @@ const FlowAnalyticsPanel = ({ flowId, steps, onStatClick }: FlowAnalyticsPanelPr
               <RateBar label="Bounce rate" value={bounceRate} color="bg-destructive" warning={bounceRate > 5} />
             </div>
           </div>
+
+          {/* Top Clicked Links */}
+          {topLinks.length > 0 && (
+            <>
+              <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground px-1 flex items-center gap-1.5 mt-1">
+                <Link2 className="w-3 h-3" /> Top Clicked Links
+              </p>
+              <div className="rounded-xl border bg-card divide-y divide-border">
+                {topLinks.map((link, i) => (
+                  <div key={i} className="flex items-center gap-2 px-3 py-2">
+                    <span className="text-[10px] font-mono text-muted-foreground w-4 text-right shrink-0">{i + 1}</span>
+                    <a
+                      href={link.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-xs text-primary hover:underline truncate flex-1 min-w-0 flex items-center gap-1"
+                    >
+                      <ExternalLink className="w-2.5 h-2.5 shrink-0" />
+                      <span className="truncate">{link.url}</span>
+                    </a>
+                    <span className="text-[10px] font-semibold text-muted-foreground shrink-0">{link.count} click{link.count !== 1 ? "s" : ""}</span>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
         </>
       )}
 
