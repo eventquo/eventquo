@@ -357,7 +357,7 @@ async function enrollNewEntities(supabase: any, flow: any, results: any, isBackf
     const enrollmentRows = chunk.map(entity => ({
       flow_id: flow.id,
       entity_id: entity.id,
-      entity_type: flow.trigger_entity,
+      entity_type: (flow.trigger_entity === "payment" || flow.trigger_entity === "form_submission") ? "contact" : flow.trigger_entity,
       status: "active",
       triggered_at: new Date().toISOString(),
     }));
