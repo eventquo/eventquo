@@ -1261,8 +1261,7 @@ const AdminClientDetail = () => {
               </Badge>
             </div>
 
-            {/* Custom Fields */}
-            <CustomFieldsCard entityType="contact" entityId={clientId} entityClassification={client?.client_type} />
+            {/* Custom Fields moved to main column */}
           </div>
         </div>
       </div>

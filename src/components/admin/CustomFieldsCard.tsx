@@ -190,8 +190,23 @@ const CustomFieldsCard = ({ entityType, entityId, entityClassification }: Custom
     }
   };
 
+  // Group fields by field_group
+  const grouped = visibleFields.reduce<{ group: string | null; fields: typeof visibleFields }[]>(
+    (acc, field) => {
+      const g = field.field_group || null;
+      const existing = acc.find((a) => a.group === g);
+      if (existing) {
+        existing.fields.push(field);
+      } else {
+        acc.push({ group: g, fields: [field] });
+      }
+      return acc;
+    },
+    []
+  );
+
   return (
-    <div className="rounded-xl border bg-card p-5 space-y-3">
+    <div className="rounded-xl border bg-card p-5 space-y-4">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <div className="w-7 h-7 rounded-lg bg-primary/10 flex items-center justify-center">
@@ -217,14 +232,23 @@ const CustomFieldsCard = ({ entityType, entityId, entityClassification }: Custom
         )}
       </div>
 
-      <div className="space-y-3">
-        {visibleFields.map((field) => (
-          <div key={field.id}>
-            <p className="text-xs text-muted-foreground mb-1">
-              {field.field_name}
-              {field.is_required && <span className="text-destructive ml-0.5">*</span>}
-            </p>
-            {renderField(field)}
+      <div className="space-y-4">
+        {grouped.map(({ group, fields: groupFields }) => (
+          <div key={group || "__ungrouped"} className="space-y-3">
+            {group && (
+              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide border-b border-border pb-1">
+                {group}
+              </p>
+            )}
+            {groupFields.map((field) => (
+              <div key={field.id}>
+                <p className="text-xs text-muted-foreground mb-1">
+                  {field.field_name}
+                  {field.is_required && <span className="text-destructive ml-0.5">*</span>}
+                </p>
+                {renderField(field)}
+              </div>
+            ))}
           </div>
         ))}
       </div>
