@@ -96,6 +96,17 @@ const AdminDashboard = () => {
           .filter(t => t.start_date && new Date(t.start_date) >= new Date())
           .slice(0, 5),
       });
+      
+      // Fetch today's email count
+      const todayStart = new Date();
+      todayStart.setUTCHours(0, 0, 0, 0);
+      const { count: emailCount } = await supabase
+        .from("emails")
+        .select("id", { count: "exact", head: true })
+        .eq("direction", "outbound")
+        .gte("sent_at", todayStart.toISOString());
+      setEmailsSentToday(emailCount || 0);
+      
       setLoading(false);
     };
     fetchStats();
