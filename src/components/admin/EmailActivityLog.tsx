@@ -40,6 +40,13 @@ interface ActivityEvent {
   email: EmailRow;
   timestamp: string;
   client?: Client;
+  clickedUrls?: string[];
+}
+
+interface ClickEvent {
+  email_id: string;
+  clicked_url: string;
+  clicked_at: string;
 }
 
 const FILTER_OPTIONS: { value: ActivityType; label: string; icon: React.ReactNode }[] = [
