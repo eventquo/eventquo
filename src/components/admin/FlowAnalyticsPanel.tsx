@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 import {
   Send, Eye, MousePointerClick, AlertTriangle, UserX, Users,
   CheckCircle2, Clock, XCircle, SkipForward, TrendingUp,
-  BarChart3, Activity, ArrowRight, Loader2
+  BarChart3, Activity, ArrowRight, Loader2, ExternalLink, Link2
 } from "lucide-react";
 
 interface FlowStep {
