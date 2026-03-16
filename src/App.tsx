@@ -11,6 +11,7 @@ import Pricing from "./pages/Pricing";
 import FeatureContacts from "./pages/FeatureContacts";
 import FeatureVendors from "./pages/FeatureVendors";
 import FeatureEvents from "./pages/FeatureEvents";
+import Features from "./pages/Features";
 
 import Contact from "./pages/Contact";
 import Auth from "./pages/Auth";
@@ -91,7 +92,7 @@ const queryClient = new QueryClient();
 
 const PageTracker = () => { usePageTracker(); return null; };
 
-const PUBLIC_PATHS = ["/", "/about", "/contact", "/auth", "/beta", "/known-issues", "/pricing", "/webinar", "/help", "/features/contacts", "/features/vendors", "/features/events"];
+const PUBLIC_PATHS = ["/", "/about", "/contact", "/auth", "/beta", "/known-issues", "/pricing", "/webinar", "/help", "/features", "/features/contacts", "/features/vendors", "/features/events"];
 
 const PublicChatWidget = () => {
   const location = useLocation();
@@ -117,6 +118,7 @@ const App = () => (
               <Route path="/" element={<Index />} />
               <Route path="/about" element={<About />} />
               <Route path="/pricing" element={<Pricing />} />
+              <Route path="/features" element={<Features />} />
               <Route path="/features/contacts" element={<FeatureContacts />} />
               <Route path="/features/vendors" element={<FeatureVendors />} />
               <Route path="/features/events" element={<FeatureEvents />} />
