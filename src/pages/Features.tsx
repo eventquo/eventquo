@@ -3,10 +3,11 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
-import { Users, Building2, CalendarDays, ArrowRight } from "lucide-react";
+import { Users, Building2, CalendarDays, Workflow, ArrowRight } from "lucide-react";
 import contactsImg from "@/assets/feature-contacts-list.png";
 import vendorsImg from "@/assets/screenshot-vendors.png";
 import eventsImg from "@/assets/screenshot-events-calendar.png";
+import flowsImg from "@/assets/screenshot-task-flows-list.png";
 
 const fadeUp = {
   hidden: { opacity: 0, y: 30 },
