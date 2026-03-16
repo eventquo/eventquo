@@ -184,15 +184,9 @@ Deno.serve(async (req) => {
     // Create unsubscribe token for the primary recipient
     const unsubToken = crypto.randomUUID();
     if (primaryRecipient) {
-      await supabaseAdmin.from("email_unsubscribe_tokens").upsert(
-        { email: primaryRecipient.trim(), token: unsubToken },
-        { onConflict: "email", ignoreDuplicates: false }
-      ).then(() => {}).catch(() => {
-        // Fallback: insert if upsert isn't supported by constraint
-        return supabaseAdmin.from("email_unsubscribe_tokens").insert({
-          email: primaryRecipient.trim(),
-          token: unsubToken,
-        });
+      await supabaseAdmin.from("email_unsubscribe_tokens").insert({
+        email: primaryRecipient.trim(),
+        token: unsubToken,
       });
     }
 
