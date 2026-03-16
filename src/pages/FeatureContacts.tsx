@@ -304,12 +304,20 @@ const FeatureContacts = () => (
             <p className="text-primary-foreground/60 font-sans tracking-wide max-w-xl mx-auto mb-8">
               Join event planners who save hours every week with EventQuo's relationship management tools.
             </p>
-            <Link
-              to="/auth?tab=signup"
-              className="inline-block px-10 py-4 bg-accent text-accent-foreground font-sans font-semibold text-sm tracking-widest uppercase rounded-sm hover:bg-accent/90 transition-colors"
-            >
-              Start Your Free Trial
-            </Link>
+            <div className="flex flex-col sm:flex-row gap-4 justify-center">
+              <Link
+                to="/auth?tab=signup"
+                className="inline-block px-10 py-4 bg-accent text-accent-foreground font-sans font-semibold text-sm tracking-widest uppercase rounded-sm hover:bg-accent/90 transition-colors"
+              >
+                Start Your Free Trial
+              </Link>
+              <Link
+                to="/features"
+                className="inline-block px-10 py-4 border border-primary-foreground/30 text-primary-foreground font-sans font-semibold text-sm tracking-widest uppercase rounded-sm hover:bg-primary-foreground/10 transition-colors"
+              >
+                Explore All Features
+              </Link>
+            </div>
           </motion.div>
         </div>
       </section>
