@@ -1491,7 +1491,6 @@ const AdminFlowDetail = () => {
         {/* ══════ ANALYTICS TAB ══════ */}
         {activeTab === "analytics" && (
         <div className="space-y-6">
-          <div className="max-w-3xl mx-auto">
             <FlowAnalyticsPanel
               flowId={flow.id}
               steps={steps}
@@ -1500,48 +1499,11 @@ const AdminFlowDetail = () => {
                   setDrilldown({ open: true, title: filter, contactIds });
                 }
               }}
+              triggerTagName={flow.trigger_event === "tag_added" ? triggerTagName : undefined}
+              stopTags={stopTagIds.length > 0 ? stopTagIds.map(id => tags.find(t => t.id === id)).filter(Boolean) as { id: string; name: string; color: string }[] : undefined}
+              hasExplodedSteps={steps.some(s => s.action_type === "todo" && !s.is_batch)}
+              explodedStepCount={steps.filter(s => s.action_type === "todo" && !s.is_batch).length}
             />
-
-            {flow.trigger_event === "tag_added" && triggerTagName && (
-              <div className="rounded-xl border bg-card p-4 space-y-2 mt-4">
-                <p className="text-xs font-medium text-muted-foreground">Triggered by</p>
-                <Badge variant="secondary" className="text-xs gap-1.5">
-                  <Tag className="w-3 h-3" />
-                  {triggerTagName}
-                </Badge>
-              </div>
-            )}
-
-            {stopTagIds.length > 0 && (
-              <div className="rounded-xl border bg-card p-4 space-y-2 mt-4">
-                <p className="text-xs font-medium text-muted-foreground">Exits on tags</p>
-                <div className="flex flex-wrap gap-1.5">
-                  {stopTagIds.map(id => {
-                    const tag = tags.find(t => t.id === id);
-                    if (!tag) return null;
-                    return (
-                      <Badge key={id} variant="outline" className="text-xs gap-1">
-                        <div className="w-1.5 h-1.5 rounded-full" style={{ background: tag.color }} />
-                        {tag.name}
-                      </Badge>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-
-            {steps.some(s => s.action_type === "todo" && !s.is_batch) && (
-              <div className="rounded-xl border border-orange-200 bg-orange-500/5 p-4 space-y-1.5 mt-4">
-                <div className="flex items-center gap-1.5">
-                  <Layers className="w-3.5 h-3.5 text-orange-500" />
-                  <p className="text-xs font-medium text-orange-700">Exploded Steps</p>
-                </div>
-                <p className="text-xs text-orange-600">
-                  {steps.filter(s => s.action_type === "todo" && !s.is_batch).length} step{steps.filter(s => s.action_type === "todo" && !s.is_batch).length !== 1 ? "s" : ""} will create individual tasks per contact.
-                </p>
-              </div>
-            )}
-          </div>
         </div>
         )}
       </div>
