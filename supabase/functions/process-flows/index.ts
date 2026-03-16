@@ -292,7 +292,9 @@ async function enrollNewEntities(supabase: any, flow: any, results: any, isBackf
   // Find eligible entities based on trigger
   let eligibleEntities: { id: string; created_at: string }[] = [];
 
-  if (flow.trigger_entity === "contact") {
+  if (flow.trigger_event === "date_reached") {
+    eligibleEntities = await getEligibleByDateReached(supabase, flow);
+  } else if (flow.trigger_entity === "contact") {
     eligibleEntities = await getEligibleContacts(supabase, flow, isBackfill);
   } else if (flow.trigger_entity === "payment") {
     eligibleEntities = await getEligiblePaymentContacts(supabase, flow, isBackfill);
