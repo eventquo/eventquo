@@ -685,6 +685,25 @@ const AdminFlowDetail = () => {
                       )}
                     </>
                   )}
+                  {flow.trigger_event === "form_submitted" && (
+                    <>
+                      <span className="text-muted-foreground text-xs">—</span>
+                      <Select
+                        value={flow.conditions?.trigger_form_id || ""}
+                        onValueChange={(v) => setFlow({ ...flow, conditions: { ...flow.conditions, trigger_form_id: v || null } })}
+                      >
+                        <SelectTrigger className={cn("h-8 w-auto text-sm gap-1.5", flow.conditions?.trigger_form_id ? "border-solid" : "border-dashed")}>
+                          <SelectValue placeholder="Any form (or pick one)" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="">Any Form</SelectItem>
+                          {orgForms.map(f => (
+                            <SelectItem key={f.id} value={f.id}>{f.name}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </>
+                  )}
                 </div>
 
                 <Button onClick={handleSaveFlow} disabled={saving} size="sm" className="w-full sm:w-auto">
