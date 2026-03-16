@@ -17,6 +17,7 @@ export interface CustomField {
   is_required: boolean;
   sort_order: number;
   visibility_rule: VisibilityRule;
+  field_group: string | null;
 }
 
 export const isFieldVisible = (field: CustomField, entityClassification?: string): boolean => {

@@ -843,6 +843,7 @@ export type Database = {
         Row: {
           created_at: string
           entity_type: string
+          field_group: string | null
           field_name: string
           field_options: Json | null
           field_type: string
@@ -856,6 +857,7 @@ export type Database = {
         Insert: {
           created_at?: string
           entity_type: string
+          field_group?: string | null
           field_name: string
           field_options?: Json | null
           field_type: string
@@ -869,6 +871,7 @@ export type Database = {
         Update: {
           created_at?: string
           entity_type?: string
+          field_group?: string | null
           field_name?: string
           field_options?: Json | null
           field_type?: string

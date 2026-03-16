@@ -27,6 +27,7 @@ interface CustomField {
   is_required: boolean;
   sort_order: number;
   visibility_rule: VisibilityRule;
+  field_group: string | null;
 }
 
 const FIELD_TYPES = [
@@ -62,6 +63,7 @@ const CustomFieldsSettings = () => {
   const [options, setOptions] = useState<string[]>([""]);
   const [visibilityMode, setVisibilityMode] = useState<"always" | "type_match">("always");
   const [visibilityTypes, setVisibilityTypes] = useState<string[]>([]);
+  const [fieldGroup, setFieldGroup] = useState("");
 
   // Classification options per entity type
   const [classificationOptions, setClassificationOptions] = useState<{ value: string; label: string }[]>([]);
@@ -77,6 +79,7 @@ const CustomFieldsSettings = () => {
         ...f,
         field_options: Array.isArray(f.field_options) ? f.field_options : [],
         visibility_rule: f.visibility_rule && typeof f.visibility_rule === "object" ? f.visibility_rule : { mode: "always" },
+        field_group: f.field_group || null,
       }))
     );
     setLoading(false);
@@ -130,6 +133,7 @@ const CustomFieldsSettings = () => {
     setOptions([""]);
     setVisibilityMode("always");
     setVisibilityTypes([]);
+    setFieldGroup("");
     setShowDialog(true);
   };
 
@@ -141,6 +145,7 @@ const CustomFieldsSettings = () => {
     setOptions(field.field_options.length > 0 ? field.field_options : [""]);
     setVisibilityMode(field.visibility_rule?.mode || "always");
     setVisibilityTypes(field.visibility_rule?.types || []);
+    setFieldGroup(field.field_group || "");
     setShowDialog(true);
   };
 
@@ -166,6 +171,7 @@ const CustomFieldsSettings = () => {
           is_required: isRequired,
           field_options: cleanOptions,
           visibility_rule: visibilityRule,
+          field_group: fieldGroup.trim() || null,
         })
         .eq("id", editing.id);
       if (error) toast.error("Failed to update field");
@@ -180,6 +186,7 @@ const CustomFieldsSettings = () => {
         field_options: cleanOptions,
         sort_order: tabFields.length,
         visibility_rule: visibilityRule,
+        field_group: fieldGroup.trim() || null,
       });
       if (error) toast.error("Failed to create field");
       else toast.success("Field created");
@@ -293,6 +300,11 @@ const CustomFieldsSettings = () => {
                                 {visLabel}
                               </Badge>
                             )}
+                            {field.field_group && (
+                              <Badge variant="outline" className="text-[10px] text-muted-foreground">
+                                {field.field_group}
+                              </Badge>
+                            )}
                           </div>
                         </div>
                         <Button variant="ghost" size="sm" className="h-7 w-7 p-0" onClick={() => openEdit(field)}>
@@ -388,6 +400,19 @@ const CustomFieldsSettings = () => {
             <div className="flex items-center gap-2">
               <Switch checked={isRequired} onCheckedChange={setIsRequired} />
               <Label className="cursor-pointer">Required field</Label>
+            </div>
+
+            <div>
+              <Label>Group (optional)</Label>
+              <Input
+                value={fieldGroup}
+                onChange={(e) => setFieldGroup(e.target.value)}
+                placeholder="e.g. Financial Details, Preferences"
+                className="mt-1"
+              />
+              <p className="text-[11px] text-muted-foreground mt-1">
+                Fields with the same group name will be grouped together.
+              </p>
             </div>
 
             {/* Visibility Rule */}

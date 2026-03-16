@@ -716,10 +716,8 @@ const AdminClientDetail = () => {
           </div>
           )}
 
-          {/* Custom Fields — mobile only */}
-          <div className="lg:hidden">
-            <CustomFieldsCard entityType="contact" entityId={clientId} entityClassification={client?.client_type} />
-          </div>
+          {/* Custom Fields — under main card */}
+          <CustomFieldsCard entityType="contact" entityId={clientId} entityClassification={client?.client_type} />
 
           {/* Notes / Communication Log */}
           {isVisible("notes") && (
@@ -1263,8 +1261,7 @@ const AdminClientDetail = () => {
               </Badge>
             </div>
 
-            {/* Custom Fields */}
-            <CustomFieldsCard entityType="contact" entityId={clientId} entityClassification={client?.client_type} />
+            {/* Custom Fields moved to main column */}
           </div>
         </div>
       </div>
