@@ -52,7 +52,47 @@ const Navbar = () => {
           <img src={logoWhite} alt="EventQuo" className="h-10 hidden dark:block" />
         </Link>
         <div className="hidden md:flex items-center gap-8">
-          {links.map((link) => (
+          {/* Home link */}
+          <Link
+            to="/"
+            className={`text-sm font-sans font-medium tracking-widest uppercase transition-colors hover:text-accent ${
+              location.pathname === "/" ? "text-accent" : "text-foreground"
+            }`}
+          >
+            Home
+          </Link>
+
+          {/* Features dropdown */}
+          <div ref={featuresRef} className="relative">
+            <button
+              onClick={() => setFeaturesOpen(!featuresOpen)}
+              className={`flex items-center gap-1 text-sm font-sans font-medium tracking-widest uppercase transition-colors hover:text-accent ${
+                location.pathname.startsWith("/features") ? "text-accent" : "text-foreground"
+              }`}
+            >
+              Features
+              <ChevronDown className={`w-3.5 h-3.5 transition-transform ${featuresOpen ? "rotate-180" : ""}`} />
+            </button>
+            {featuresOpen && (
+              <div className="absolute top-full left-0 mt-2 w-64 bg-background border border-border rounded-md shadow-lg py-2 z-50">
+                {featureLinks.map((fl) => (
+                  <Link
+                    key={fl.to}
+                    to={fl.to}
+                    onClick={() => setFeaturesOpen(false)}
+                    className={`block px-4 py-2.5 text-sm font-sans font-medium hover:bg-muted transition-colors ${
+                      location.pathname === fl.to ? "text-accent" : "text-foreground"
+                    }`}
+                  >
+                    {fl.label}
+                  </Link>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Remaining links (Pricing, About, Contact) */}
+          {links.slice(1).map((link) => (
             <Link
               key={link.to}
               to={link.to}
