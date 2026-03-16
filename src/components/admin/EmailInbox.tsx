@@ -152,12 +152,12 @@ const SwipeableEmailRow = ({
         {isMobile && (
           <>
             {/* Right swipe background (tag) — brand gold */}
-            <div className="absolute inset-y-0 left-0 w-full flex items-center pl-5" style={{ backgroundColor: "#e2dad4" }}>
+            <div className="absolute inset-y-0 left-0 w-full z-0 flex items-center pl-5" style={{ backgroundColor: "#e2dad4" }}>
               <Tag className="w-5 h-5" style={{ color: "#131919" }} />
               <span className="ml-2 text-sm font-medium" style={{ color: "#131919" }}>Tag</span>
             </div>
             {/* Left swipe background (delete) */}
-            <div className="absolute inset-y-0 right-0 w-full flex items-center justify-end pr-5 bg-destructive text-destructive-foreground">
+            <div className="absolute inset-y-0 right-0 w-full z-0 flex items-center justify-end pr-5 bg-destructive text-destructive-foreground">
               <span className="mr-2 text-sm font-medium">Delete</span>
               <Trash2 className="w-5 h-5" />
             </div>
@@ -166,7 +166,7 @@ const SwipeableEmailRow = ({
 
         {/* Main row content */}
         <div
-          className={`relative flex items-start gap-0 bg-card transition-transform ${
+          className={`relative z-10 flex items-start gap-0 bg-card transition-transform ${
             swiping ? "" : "duration-200"
           } ${isActive ? "bg-muted" : ""} ${isUnread ? "bg-primary/5" : ""}`}
           style={{ transform: isMobile ? `translateX(${swipeX}px)` : undefined }}
