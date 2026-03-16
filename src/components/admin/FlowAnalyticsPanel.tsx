@@ -87,6 +87,7 @@ const FlowAnalyticsPanel = ({ flowId, steps, onStatClick }: FlowAnalyticsPanelPr
   const [recentRuns, setRecentRuns] = useState<RecentRun[]>([]);
   const [enrollmentContactIds, setEnrollmentContactIds] = useState<Record<string, string[]>>({ active: [], completed: [], exited: [] });
   const [emailContactIds, setEmailContactIds] = useState<Record<string, string[]>>({ sent: [], opens: [], clicks: [], bounces: [], unsubscribes: [], failed: [] });
+  const [topLinks, setTopLinks] = useState<ClickedLink[]>([]);
 
   useEffect(() => {
     if (!flowId) return;
