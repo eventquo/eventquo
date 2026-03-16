@@ -63,6 +63,7 @@ const EmailActivityLog = () => {
   const { user } = useAuth();
   const [emails, setEmails] = useState<EmailRow[]>([]);
   const [clients, setClients] = useState<Map<string, Client>>(new Map());
+  const [clickEvents, setClickEvents] = useState<Map<string, string[]>>(new Map());
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<ActivityType>("all");
