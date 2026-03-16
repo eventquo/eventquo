@@ -556,15 +556,16 @@ const AdminFlowDetail = () => {
           )}
 
           <div className={cn(isLive && "opacity-60 pointer-events-none select-none")}>
-            {/* Flow Identity Card */}
-            <div className="rounded-xl border bg-card p-6 space-y-5">
-              <div className="flex items-start justify-between gap-4">
-                <div className="flex-1 space-y-1">
+            {/* Two-column grid: Start Trigger + Stop Conditions */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              {/* Flow Identity / Start Trigger Card */}
+              <div className="rounded-xl border bg-card p-5 space-y-4">
+                <div className="space-y-1">
                   <input
                     value={flow.name}
                     onChange={(e) => setFlow({ ...flow, name: e.target.value })}
                     placeholder="Flow name…"
-                    className="w-full text-xl font-semibold bg-transparent border-none outline-none focus:ring-0 placeholder:text-muted-foreground/40"
+                    className="w-full text-lg font-semibold bg-transparent border-none outline-none focus:ring-0 placeholder:text-muted-foreground/40"
                   />
                   <input
                     value={flow.description || ""}
@@ -573,166 +574,166 @@ const AdminFlowDetail = () => {
                     className="w-full text-sm text-muted-foreground bg-transparent border-none outline-none focus:ring-0 placeholder:text-muted-foreground/30"
                   />
                 </div>
-              </div>
 
-              {/* Trigger Row */}
-              <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-border">
-                <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Trigger</span>
-                <Select value={flow.trigger_entity} onValueChange={(v) => setFlow({ ...flow, trigger_entity: v })}>
-                  <SelectTrigger className="h-8 w-auto text-sm border-dashed gap-1.5">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="contact">Contacts</SelectItem>
-                    <SelectItem value="vendor">Vendors</SelectItem>
-                    <SelectItem value="event">Events</SelectItem>
-                    <SelectItem value="staff">Staff</SelectItem>
-                  </SelectContent>
-                </Select>
-                <span className="text-muted-foreground text-xs">when</span>
-                <Select value={flow.trigger_event} onValueChange={(v) => setFlow({ ...flow, trigger_event: v })}>
-                  <SelectTrigger className="h-8 w-auto text-sm border-dashed gap-1.5">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="created">is created</SelectItem>
-                    <SelectItem value="tag_added">has a tag added</SelectItem>
-                    <SelectItem value="event_date">reaches event date</SelectItem>
-                    <SelectItem value="type_changed">type is changed</SelectItem>
-                  </SelectContent>
-                </Select>
-                {flow.trigger_event === "tag_added" && (
-                  <>
-                    <span className="text-muted-foreground text-xs">—</span>
-                    <Select value={triggerTagType} onValueChange={setTriggerTagType}>
-                      <SelectTrigger className="h-8 w-auto text-sm border-dashed gap-1.5">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="tag">Specific Tag</SelectItem>
-                        <SelectItem value="tag_group">Tag Group</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    <span className="text-muted-foreground text-xs">→</span>
-                    {triggerTagType === "tag_group" ? (
-                      <Select value={triggerTagId} onValueChange={setTriggerTag}>
-                        <SelectTrigger className={cn("h-8 w-auto text-sm gap-1.5", triggerTagId ? "border-solid" : "border-dashed border-destructive/60")}>
-                          <Layers className="w-3 h-3" />
-                          <SelectValue placeholder="Select group…" />
+                {/* Trigger Row */}
+                <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-border">
+                  <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Trigger</span>
+                  <Select value={flow.trigger_entity} onValueChange={(v) => setFlow({ ...flow, trigger_entity: v })}>
+                    <SelectTrigger className="h-8 w-auto text-sm border-dashed gap-1.5">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="contact">Contacts</SelectItem>
+                      <SelectItem value="vendor">Vendors</SelectItem>
+                      <SelectItem value="event">Events</SelectItem>
+                      <SelectItem value="staff">Staff</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <span className="text-muted-foreground text-xs">when</span>
+                  <Select value={flow.trigger_event} onValueChange={(v) => setFlow({ ...flow, trigger_event: v })}>
+                    <SelectTrigger className="h-8 w-auto text-sm border-dashed gap-1.5">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="created">is created</SelectItem>
+                      <SelectItem value="tag_added">has a tag added</SelectItem>
+                      <SelectItem value="event_date">reaches event date</SelectItem>
+                      <SelectItem value="type_changed">type is changed</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  {flow.trigger_event === "tag_added" && (
+                    <>
+                      <span className="text-muted-foreground text-xs">—</span>
+                      <Select value={triggerTagType} onValueChange={setTriggerTagType}>
+                        <SelectTrigger className="h-8 w-auto text-sm border-dashed gap-1.5">
+                          <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                          {tagGroups.map(group => (
-                            <SelectItem key={group.id} value={group.id}>
-                              <div className="flex items-center gap-2">
-                                <div className="w-2 h-2 rounded-full" style={{ background: group.color }} />
-                                {group.name}
-                                <span className="text-[10px] text-muted-foreground ml-1">
-                                  ({tags.filter(t => t.group_id === group.id).length} tags)
-                                </span>
-                              </div>
-                            </SelectItem>
-                          ))}
+                          <SelectItem value="tag">Specific Tag</SelectItem>
+                          <SelectItem value="tag_group">Tag Group</SelectItem>
                         </SelectContent>
                       </Select>
-                    ) : (
-                      <Select value={triggerTagId} onValueChange={setTriggerTag}>
-                        <SelectTrigger className={cn("h-8 w-auto text-sm gap-1.5", triggerTagId ? "border-solid" : "border-dashed border-destructive/60")}>
-                          <Tag className="w-3 h-3" />
-                          <SelectValue placeholder="Select tag…" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {tags.map(tag => (
-                            <SelectItem key={tag.id} value={tag.id}>
-                              <div className="flex items-center gap-2">
-                                <div className="w-2 h-2 rounded-full" style={{ background: tag.color || "#6b7280" }} />
-                                {tag.name}
-                              </div>
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    )}
-                  </>
-                )}
-              </div>
-
-              <Button onClick={handleSaveFlow} disabled={saving} size="sm" className="w-full sm:w-auto">
-                {saving && <Loader2 className="w-3.5 h-3.5 animate-spin mr-1.5" />}
-                Save Settings
-              </Button>
-            </div>
-
-            {/* Stop Flow Conditions Card */}
-            <div className="rounded-xl border bg-card p-5 space-y-3 mt-6">
-              <div className="flex items-center gap-2">
-                <div className="w-7 h-7 rounded-lg bg-destructive/10 flex items-center justify-center">
-                  <ZapOff className="w-3.5 h-3.5 text-destructive" />
-                </div>
-                <div>
-                  <p className="text-sm font-medium">Stop Flow Conditions</p>
-                  <p className="text-xs text-muted-foreground">Exit a contact from this flow when any condition is met</p>
-                </div>
-              </div>
-
-              {/* Stop by Tag */}
-              <div className="space-y-2">
-                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Tag is added</p>
-                <div className="flex flex-wrap gap-2 min-h-[36px] p-3 rounded-lg border border-dashed bg-muted/30 items-center">
-                  {stopTagIds.length === 0 && (
-                    <span className="text-xs text-muted-foreground">No tags — click below to add</span>
+                      <span className="text-muted-foreground text-xs">→</span>
+                      {triggerTagType === "tag_group" ? (
+                        <Select value={triggerTagId} onValueChange={setTriggerTag}>
+                          <SelectTrigger className={cn("h-8 w-auto text-sm gap-1.5", triggerTagId ? "border-solid" : "border-dashed border-destructive/60")}>
+                            <Layers className="w-3 h-3" />
+                            <SelectValue placeholder="Select group…" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {tagGroups.map(group => (
+                              <SelectItem key={group.id} value={group.id}>
+                                <div className="flex items-center gap-2">
+                                  <div className="w-2 h-2 rounded-full" style={{ background: group.color }} />
+                                  {group.name}
+                                  <span className="text-[10px] text-muted-foreground ml-1">
+                                    ({tags.filter(t => t.group_id === group.id).length} tags)
+                                  </span>
+                                </div>
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      ) : (
+                        <Select value={triggerTagId} onValueChange={setTriggerTag}>
+                          <SelectTrigger className={cn("h-8 w-auto text-sm gap-1.5", triggerTagId ? "border-solid" : "border-dashed border-destructive/60")}>
+                            <Tag className="w-3 h-3" />
+                            <SelectValue placeholder="Select tag…" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {tags.map(tag => (
+                              <SelectItem key={tag.id} value={tag.id}>
+                                <div className="flex items-center gap-2">
+                                  <div className="w-2 h-2 rounded-full" style={{ background: tag.color || "#6b7280" }} />
+                                  {tag.name}
+                                </div>
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      )}
+                    </>
                   )}
-                  {stopTagIds.map(id => {
-                    const tag = tags.find(t => t.id === id);
-                    if (!tag) return null;
-                    return (
-                      <Badge key={id} variant="secondary" className="gap-1.5 pr-1 text-xs">
-                        <div className="w-2 h-2 rounded-full" style={{ background: tag.color }} />
-                        {tag.name}
-                        <button onClick={() => toggleStopTag(id)} className="hover:text-destructive transition-colors ml-0.5">
-                          <X className="w-3 h-3" />
-                        </button>
-                      </Badge>
-                    );
-                  })}
                 </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {tags.filter(t => !stopTagIds.includes(t.id)).map(tag => (
-                    <button
-                      key={tag.id}
-                      onClick={() => toggleStopTag(tag.id)}
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs border border-border bg-background hover:border-destructive/60 hover:bg-destructive/5 transition-all"
-                    >
-                      <div className="w-1.5 h-1.5 rounded-full" style={{ background: tag.color }} />
-                      {tag.name}
-                      <Plus className="w-3 h-3 text-muted-foreground" />
-                    </button>
-                  ))}
-                </div>
+
+                <Button onClick={handleSaveFlow} disabled={saving} size="sm" className="w-full sm:w-auto">
+                  {saving && <Loader2 className="w-3.5 h-3.5 animate-spin mr-1.5" />}
+                  Save Settings
+                </Button>
               </div>
 
-              {/* Stop by Lead Status */}
-              <div className="space-y-2 pt-1 border-t border-border">
-                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Lead status changes to</p>
-                <div className="flex flex-wrap gap-1.5">
-                  {CONTACT_STATUSES.map(status => {
-                    const isSelected = stopClientTypes.includes(status.value);
-                    return (
+              {/* Stop Flow Conditions Card */}
+              <div className="rounded-xl border bg-card p-5 space-y-3">
+                <div className="flex items-center gap-2">
+                  <div className="w-7 h-7 rounded-lg bg-destructive/10 flex items-center justify-center">
+                    <ZapOff className="w-3.5 h-3.5 text-destructive" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium">Stop Conditions</p>
+                    <p className="text-xs text-muted-foreground">Exit when any condition is met</p>
+                  </div>
+                </div>
+
+                {/* Stop by Tag */}
+                <div className="space-y-1.5">
+                  <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Tag is added</p>
+                  <div className="flex flex-wrap gap-1.5 min-h-[32px] p-2 rounded-lg border border-dashed bg-muted/30 items-center">
+                    {stopTagIds.length === 0 && (
+                      <span className="text-xs text-muted-foreground">No tags — click below to add</span>
+                    )}
+                    {stopTagIds.map(id => {
+                      const tag = tags.find(t => t.id === id);
+                      if (!tag) return null;
+                      return (
+                        <Badge key={id} variant="secondary" className="gap-1.5 pr-1 text-[11px]">
+                          <div className="w-1.5 h-1.5 rounded-full" style={{ background: tag.color }} />
+                          {tag.name}
+                          <button onClick={() => toggleStopTag(id)} className="hover:text-destructive transition-colors ml-0.5">
+                            <X className="w-3 h-3" />
+                          </button>
+                        </Badge>
+                      );
+                    })}
+                  </div>
+                  <div className="flex flex-wrap gap-1 max-h-24 overflow-y-auto">
+                    {tags.filter(t => !stopTagIds.includes(t.id)).map(tag => (
                       <button
-                        key={status.value}
-                        onClick={() => toggleStopClientType(status.value)}
-                        className={cn(
-                          "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs border transition-all",
-                          isSelected
-                            ? "border-destructive/60 bg-destructive/10 text-destructive font-medium"
-                            : "border-border bg-background hover:border-destructive/60 hover:bg-destructive/5"
-                        )}
+                        key={tag.id}
+                        onClick={() => toggleStopTag(tag.id)}
+                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] border border-border bg-background hover:border-destructive/60 hover:bg-destructive/5 transition-all"
                       >
-                        {isSelected && <X className="w-3 h-3" />}
-                        {status.label}
-                        {!isSelected && <Plus className="w-3 h-3 text-muted-foreground" />}
+                        <div className="w-1.5 h-1.5 rounded-full" style={{ background: tag.color }} />
+                        {tag.name}
+                        <Plus className="w-2.5 h-2.5 text-muted-foreground" />
                       </button>
-                    );
-                  })}
+                    ))}
+                  </div>
+                </div>
+
+                {/* Stop by Lead Status */}
+                <div className="space-y-1.5 pt-2 border-t border-border">
+                  <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Lead status changes to</p>
+                  <div className="flex flex-wrap gap-1">
+                    {CONTACT_STATUSES.map(status => {
+                      const isSelected = stopClientTypes.includes(status.value);
+                      return (
+                        <button
+                          key={status.value}
+                          onClick={() => toggleStopClientType(status.value)}
+                          className={cn(
+                            "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] border transition-all",
+                            isSelected
+                              ? "border-destructive/60 bg-destructive/10 text-destructive font-medium"
+                              : "border-border bg-background hover:border-destructive/60 hover:bg-destructive/5"
+                          )}
+                        >
+                          {isSelected && <X className="w-2.5 h-2.5" />}
+                          {status.label}
+                          {!isSelected && <Plus className="w-2.5 h-2.5 text-muted-foreground" />}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
             </div>
