@@ -9,6 +9,7 @@ const featureLinks = [
   { to: "/features/contacts", label: "Contact & Lead Management" },
   { to: "/features/vendors", label: "Vendor Management" },
   { to: "/features/events", label: "Event Budget Management" },
+  { to: "/features/task-flows", label: "Task Flow Automation" },
 ];
 
 const Navbar = () => {
