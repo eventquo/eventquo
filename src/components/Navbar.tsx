@@ -1,18 +1,34 @@
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { Menu, X, LogOut } from "lucide-react";
+import { Menu, X, LogOut, ChevronDown } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import logoWhite from "@/assets/logo-eventquo-white.png";
 import logoColor from "@/assets/logo-dark-long.png";
 
+const featureLinks = [
+  { to: "/features/contacts", label: "Contact & Lead Management" },
+  { to: "/features/vendors", label: "Vendor Management" },
+];
+
 const Navbar = () => {
   const [open, setOpen] = useState(false);
+  const [featuresOpen, setFeaturesOpen] = useState(false);
+  const featuresRef = useRef<HTMLDivElement>(null);
   const location = useLocation();
   const { user, role, signOut } = useAuth();
 
+  useEffect(() => {
+    const handler = (e: MouseEvent) => {
+      if (featuresRef.current && !featuresRef.current.contains(e.target as Node)) {
+        setFeaturesOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, []);
+
   const links = [
     { to: "/", label: "Home" },
-    { to: "/features/contacts", label: "Features" },
     { to: "/pricing", label: "Pricing" },
     { to: "/about", label: "About" },
     { to: "/contact", label: "Contact" },
