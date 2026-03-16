@@ -178,9 +178,10 @@ Deno.serve(async (req) => {
 
     // Generate unsubscribe token and append compliance footer
     const toArray = to ? (Array.isArray(to) ? to : [to]) : [];
-    const primaryRecipient = toArray[0] || "";
+    const bccArray = bcc ? (Array.isArray(bcc) ? bcc : [bcc]) : [];
+    const primaryRecipient = toArray[0] || bccArray[0] || "";
 
-    // Create unsubscribe token
+    // Create unsubscribe token for the primary recipient
     const unsubToken = crypto.randomUUID();
     if (primaryRecipient) {
       await supabaseAdmin.from("email_unsubscribe_tokens").insert({
