@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import {
   Mail, Send, Eye, MousePointerClick, Loader2, Search,
-  ArrowUpRight, Clock, Filter,
+  ArrowUpRight, Clock, Filter, ExternalLink,
 } from "lucide-react";
 
 type ActivityType = "all" | "sent" | "received" | "opened" | "clicked";
