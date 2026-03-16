@@ -133,6 +133,7 @@ const CustomFieldsSettings = () => {
     setOptions([""]);
     setVisibilityMode("always");
     setVisibilityTypes([]);
+    setFieldGroup("");
     setShowDialog(true);
   };
 
