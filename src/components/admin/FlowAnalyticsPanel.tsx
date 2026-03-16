@@ -1,12 +1,11 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { cn } from "@/lib/utils";
 import {
   Send, Eye, MousePointerClick, AlertTriangle, UserX, Users,
   CheckCircle2, Clock, XCircle, SkipForward, TrendingUp,
-  BarChart3, Activity, ArrowRight, Loader2, ExternalLink, Link2
+  BarChart3, Activity, Loader2, ExternalLink, Link2, Ban
 } from "lucide-react";
 
 interface FlowStep {
@@ -73,8 +72,8 @@ const STATUS_ICONS: Record<string, React.ComponentType<{ className?: string }>> 
 };
 
 const STATUS_COLORS: Record<string, string> = {
-  completed: "text-emerald-600",
-  scheduled: "text-blue-500",
+  completed: "text-icon-mint",
+  scheduled: "text-primary",
   failed: "text-destructive",
   skipped: "text-muted-foreground",
 };
@@ -161,7 +160,6 @@ const FlowAnalyticsPanel = ({ flowId, steps, onStatClick }: FlowAnalyticsPanelPr
   };
 
   const fetchEmailStats = async () => {
-    // Get all enrolled entity_ids
     const { data: enrollments } = await (supabase.from("flow_enrollments") as any)
       .select("entity_id")
       .eq("flow_id", flowId);
@@ -169,7 +167,6 @@ const FlowAnalyticsPanel = ({ flowId, steps, onStatClick }: FlowAnalyticsPanelPr
 
     const clientIds = [...new Set(enrollments.map((e: any) => e.entity_id))] as string[];
 
-    // Fetch emails in chunks
     let allEmails: any[] = [];
     for (let i = 0; i < clientIds.length; i += 50) {
       const chunk = clientIds.slice(i, i + 50);
@@ -193,7 +190,6 @@ const FlowAnalyticsPanel = ({ flowId, steps, onStatClick }: FlowAnalyticsPanelPr
     const delivered = allEmails.filter((e: any) => e.send_status === "delivered" || e.send_status === "sent").length;
     const failed = failedEmails.length;
 
-    // Count unsubscribes
     let unsubscribes = 0;
     const unsubscribedIds: string[] = [];
     for (let i = 0; i < clientIds.length; i += 50) {
@@ -210,7 +206,6 @@ const FlowAnalyticsPanel = ({ flowId, steps, onStatClick }: FlowAnalyticsPanelPr
 
     setEmailStats({ sent, opens, clicks, bounces, unsubscribes, delivered, failed });
 
-    // Store unique client IDs per metric
     const uniqueIds = (emails: any[]) => [...new Set(emails.map((e: any) => e.client_id).filter(Boolean))] as string[];
     setEmailContactIds({
       sent: uniqueIds(allEmails),
@@ -299,8 +294,8 @@ const FlowAnalyticsPanel = ({ flowId, steps, onStatClick }: FlowAnalyticsPanelPr
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center py-8">
-        <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
+      <div className="flex items-center justify-center py-12">
+        <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
       </div>
     );
   }
@@ -310,181 +305,168 @@ const FlowAnalyticsPanel = ({ flowId, steps, onStatClick }: FlowAnalyticsPanelPr
   const bounceRate = emailStats.sent > 0 ? Math.round((emailStats.bounces / emailStats.sent) * 100) : 0;
   const clickToOpenRate = emailStats.opens > 0 ? Math.round((emailStats.clicks / emailStats.opens) * 100) : 0;
 
+  const emailStatCards = [
+    { label: "Sent", value: emailStats.sent, icon: Send, iconBg: "bg-icon-sky", iconColor: "text-primary", key: "sent", contactKey: "sent" },
+    { label: "Opens", value: emailStats.opens, icon: Eye, iconBg: "bg-icon-sage", iconColor: "text-icon-mint", key: "opens", contactKey: "opens" },
+    { label: "Clicks", value: emailStats.clicks, icon: MousePointerClick, iconBg: "bg-icon-lavender", iconColor: "text-primary", key: "clicks", contactKey: "clicks" },
+    { label: "Bounces", value: emailStats.bounces, icon: AlertTriangle, iconBg: "bg-icon-rose", iconColor: "text-destructive", key: "bounces", contactKey: "bounces" },
+    { label: "Unsubscribed", value: emailStats.unsubscribes, icon: Ban, iconBg: "bg-icon-champagne", iconColor: "text-icon-taupe", key: "unsubscribes", contactKey: "unsubscribes" },
+  ];
+
   return (
-    <div className="space-y-3">
+    <div className="space-y-6">
       {/* ── Enrollment Funnel ── */}
-      <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground px-1 flex items-center gap-1.5">
-        <Users className="w-3 h-3" /> Enrollment
-      </p>
-      <div className="rounded-xl border bg-card p-4 space-y-3">
-        <div className="flex items-center justify-between">
-          <span className="text-xs text-muted-foreground">Total enrolled</span>
-          <span className="text-xl font-bold">{enrollment.total}</span>
-        </div>
-        {enrollment.total > 0 && (
-          <>
-            {/* Stacked bar */}
-            <div className="h-2.5 rounded-full overflow-hidden flex bg-muted">
-              {enrollment.active > 0 && (
-                <div
-                  className="bg-blue-500 h-full transition-all"
-                  style={{ width: `${(enrollment.active / enrollment.total) * 100}%` }}
-                />
-              )}
-              {enrollment.completed > 0 && (
-                <div
-                  className="bg-emerald-500 h-full transition-all"
-                  style={{ width: `${(enrollment.completed / enrollment.total) * 100}%` }}
-                />
-              )}
-              {enrollment.exited > 0 && (
-                <div
-                  className="bg-amber-500 h-full transition-all"
-                  style={{ width: `${(enrollment.exited / enrollment.total) * 100}%` }}
-                />
-              )}
-            </div>
-            <div className="grid grid-cols-3 gap-1 text-center">
-              <button onClick={() => onStatClick?.("Active enrollments", enrollmentContactIds.active)} className="hover:bg-muted/50 rounded-lg p-1 transition-colors cursor-pointer">
-                <p className="text-sm font-bold text-blue-600">{enrollment.active}</p>
-                <p className="text-[10px] text-muted-foreground uppercase">Active</p>
-              </button>
-              <button onClick={() => onStatClick?.("Completed enrollments", enrollmentContactIds.completed)} className="hover:bg-muted/50 rounded-lg p-1 transition-colors cursor-pointer">
-                <p className="text-sm font-bold text-emerald-600">{enrollment.completed}</p>
-                <p className="text-[10px] text-muted-foreground uppercase">Done</p>
-              </button>
-              <button onClick={() => onStatClick?.("Exited enrollments", enrollmentContactIds.exited)} className="hover:bg-muted/50 rounded-lg p-1 transition-colors cursor-pointer">
-                <p className="text-sm font-bold text-amber-600">{enrollment.exited}</p>
-                <p className="text-[10px] text-muted-foreground uppercase">Exited</p>
-              </button>
-            </div>
-          </>
-        )}
-      </div>
-
-      {/* ── Email Engagement ── */}
-      {emailStats.sent > 0 && (
-        <>
-          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground px-1 flex items-center gap-1.5">
-            <BarChart3 className="w-3 h-3" /> Email Performance
-          </p>
-          <div className="rounded-xl border bg-card p-4 space-y-3">
-            {/* Headline metrics */}
-            <div className="grid grid-cols-2 gap-2">
-              <button onClick={() => onStatClick?.("Emails sent", emailContactIds.sent)} className="rounded-lg bg-muted/50 p-2.5 text-center hover:bg-muted transition-colors cursor-pointer">
-                <Send className="w-3 h-3 text-primary mx-auto mb-0.5" />
-                <p className="text-lg font-bold">{emailStats.sent.toLocaleString()}</p>
-                <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Sent</p>
-              </button>
-              <button onClick={() => onStatClick?.("Emails opened", emailContactIds.opens)} className="rounded-lg bg-muted/50 p-2.5 text-center hover:bg-muted transition-colors cursor-pointer">
-                <Eye className="w-3 h-3 text-blue-500 mx-auto mb-0.5" />
-                <p className="text-lg font-bold">{emailStats.opens.toLocaleString()}</p>
-                <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Opens</p>
-              </button>
-              <button onClick={() => onStatClick?.("Emails clicked", emailContactIds.clicks)} className="rounded-lg bg-muted/50 p-2.5 text-center hover:bg-muted transition-colors cursor-pointer">
-                <MousePointerClick className="w-3 h-3 text-emerald-500 mx-auto mb-0.5" />
-                <p className="text-lg font-bold">{emailStats.clicks.toLocaleString()}</p>
-                <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Clicks</p>
-              </button>
-              <button onClick={() => onStatClick?.("Emails bounced", emailContactIds.bounces)} className="rounded-lg bg-muted/50 p-2.5 text-center hover:bg-muted transition-colors cursor-pointer">
-                <AlertTriangle className="w-3 h-3 text-destructive mx-auto mb-0.5" />
-                <p className="text-lg font-bold">{emailStats.bounces.toLocaleString()}</p>
-                <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Bounces</p>
-              </button>
-            </div>
-
-            {/* Unsubscribes callout */}
-            {emailStats.unsubscribes > 0 && (
-              <button onClick={() => onStatClick?.("Unsubscribed contacts", emailContactIds.unsubscribes)} className="w-full flex items-center justify-between rounded-lg bg-destructive/5 border border-destructive/20 px-3 py-2 hover:bg-destructive/10 transition-colors cursor-pointer">
-                <div className="flex items-center gap-1.5">
-                  <UserX className="w-3.5 h-3.5 text-destructive" />
-                  <span className="text-xs font-medium text-destructive">Unsubscribes</span>
-                </div>
-                <span className="text-sm font-bold text-destructive">{emailStats.unsubscribes}</span>
-              </button>
-            )}
-
-            {/* Failed delivery callout */}
-            {emailStats.failed > 0 && (
-              <button onClick={() => onStatClick?.("Failed deliveries", emailContactIds.failed)} className="w-full flex items-center justify-between rounded-lg bg-amber-500/5 border border-amber-200 px-3 py-2 hover:bg-amber-500/10 transition-colors cursor-pointer">
-                <div className="flex items-center gap-1.5">
-                  <XCircle className="w-3.5 h-3.5 text-amber-600" />
-                  <span className="text-xs font-medium text-amber-700">Failed Deliveries</span>
-                </div>
-                <span className="text-sm font-bold text-amber-700">{emailStats.failed}</span>
-              </button>
-            )}
-
-            {/* Rates */}
-            <div className="space-y-2 pt-1 border-t border-border">
-              <RateBar label="Open rate" value={openRate} color="bg-blue-500" />
-              <RateBar label="Click rate" value={clickRate} color="bg-emerald-500" />
-              <RateBar label="Click-to-open" value={clickToOpenRate} color="bg-violet-500" />
-              <RateBar label="Bounce rate" value={bounceRate} color="bg-destructive" warning={bounceRate > 5} />
-            </div>
+      <section>
+        <SectionHeader icon={Users} label="Enrollment" />
+        <div className="rounded-xl border border-border bg-card p-5 space-y-4">
+          <div className="flex items-center justify-between">
+            <span className="text-sm text-muted-foreground">Total enrolled</span>
+            <span className="text-2xl font-semibold text-foreground">{enrollment.total}</span>
           </div>
-
-          {/* Top Clicked Links */}
-          {topLinks.length > 0 && (
+          {enrollment.total > 0 && (
             <>
-              <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground px-1 flex items-center gap-1.5 mt-1">
-                <Link2 className="w-3 h-3" /> Top Clicked Links
-              </p>
-              <div className="rounded-xl border bg-card divide-y divide-border">
-                {topLinks.map((link, i) => (
-                  <div key={i} className="flex items-center gap-2 px-3 py-2">
-                    <span className="text-[10px] font-mono text-muted-foreground w-4 text-right shrink-0">{i + 1}</span>
-                    <a
-                      href={link.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-xs text-primary hover:underline truncate flex-1 min-w-0 flex items-center gap-1"
-                    >
-                      <ExternalLink className="w-2.5 h-2.5 shrink-0" />
-                      <span className="truncate">{link.url}</span>
-                    </a>
-                    <span className="text-[10px] font-semibold text-muted-foreground shrink-0">{link.count} click{link.count !== 1 ? "s" : ""}</span>
-                  </div>
+              <div className="h-2.5 rounded-full overflow-hidden flex bg-muted">
+                {enrollment.active > 0 && (
+                  <div className="bg-primary h-full transition-all" style={{ width: `${(enrollment.active / enrollment.total) * 100}%` }} />
+                )}
+                {enrollment.completed > 0 && (
+                  <div className="bg-icon-mint h-full transition-all" style={{ width: `${(enrollment.completed / enrollment.total) * 100}%` }} />
+                )}
+                {enrollment.exited > 0 && (
+                  <div className="bg-icon-taupe h-full transition-all" style={{ width: `${(enrollment.exited / enrollment.total) * 100}%` }} />
+                )}
+              </div>
+              <div className="grid grid-cols-3 gap-2">
+                {[
+                  { label: "Active", value: enrollment.active, iconBg: "bg-icon-sky", iconColor: "text-primary", ids: enrollmentContactIds.active, filter: "Active enrollments" },
+                  { label: "Done", value: enrollment.completed, iconBg: "bg-icon-sage", iconColor: "text-icon-mint", ids: enrollmentContactIds.completed, filter: "Completed enrollments" },
+                  { label: "Exited", value: enrollment.exited, iconBg: "bg-icon-champagne", iconColor: "text-icon-taupe", ids: enrollmentContactIds.exited, filter: "Exited enrollments" },
+                ].map((item) => (
+                  <button
+                    key={item.label}
+                    onClick={() => onStatClick?.(item.filter, item.ids)}
+                    className="rounded-xl border border-border bg-card p-3 hover:shadow-md transition-shadow cursor-pointer text-center"
+                  >
+                    <p className="text-lg font-semibold text-foreground">{item.value}</p>
+                    <p className="text-[10px] tracking-widest uppercase text-muted-foreground mt-0.5">{item.label}</p>
+                  </button>
                 ))}
               </div>
             </>
           )}
-        </>
+        </div>
+      </section>
+
+      {/* ── Email Performance Stat Cards ── */}
+      {emailStats.sent > 0 && (
+        <section>
+          <SectionHeader icon={BarChart3} label="Email Performance" />
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+            {emailStatCards.map((stat) => (
+              <button
+                key={stat.key}
+                onClick={() => onStatClick?.(
+                  stat.key === "sent" ? "Emails sent" :
+                  stat.key === "opens" ? "Emails opened" :
+                  stat.key === "clicks" ? "Emails clicked" :
+                  stat.key === "bounces" ? "Emails bounced" :
+                  "Unsubscribed contacts",
+                  emailContactIds[stat.contactKey] || []
+                )}
+                className="rounded-xl border border-border bg-card p-4 hover:shadow-md transition-shadow cursor-pointer group"
+              >
+                <div className="flex items-center justify-between mb-3">
+                  <div className={`w-10 h-10 rounded-xl ${stat.iconBg} flex items-center justify-center`}>
+                    <stat.icon className={`w-5 h-5 ${stat.iconColor}`} />
+                  </div>
+                </div>
+                <p className="text-2xl font-semibold text-foreground">{stat.value.toLocaleString()}</p>
+                <p className="text-[10px] tracking-widest uppercase text-muted-foreground mt-1">{stat.label}</p>
+              </button>
+            ))}
+          </div>
+
+          {/* Failed delivery callout */}
+          {emailStats.failed > 0 && (
+            <button
+              onClick={() => onStatClick?.("Failed deliveries", emailContactIds.failed)}
+              className="w-full mt-3 flex items-center justify-between rounded-xl border border-destructive/20 bg-icon-rose px-4 py-3 hover:shadow-md transition-shadow cursor-pointer"
+            >
+              <div className="flex items-center gap-2">
+                <XCircle className="w-4 h-4 text-destructive" />
+                <span className="text-xs font-semibold text-foreground">Failed Deliveries</span>
+              </div>
+              <span className="text-lg font-semibold text-foreground">{emailStats.failed}</span>
+            </button>
+          )}
+
+          {/* Rate bars */}
+          <div className="rounded-xl border border-border bg-card p-4 mt-3 space-y-3">
+            <RateBar label="Open rate" value={openRate} colorClass="bg-primary" />
+            <RateBar label="Click rate" value={clickRate} colorClass="bg-icon-mint" />
+            <RateBar label="Click-to-open" value={clickToOpenRate} colorClass="bg-accent" />
+            <RateBar label="Bounce rate" value={bounceRate} colorClass="bg-destructive" warning={bounceRate > 5} />
+          </div>
+        </section>
+      )}
+
+      {/* ── Top Clicked Links ── */}
+      {topLinks.length > 0 && (
+        <section>
+          <SectionHeader icon={Link2} label="Top Clicked Links" />
+          <div className="rounded-xl border border-border bg-card divide-y divide-border overflow-hidden">
+            {topLinks.map((link, i) => (
+              <div key={i} className="flex items-center gap-3 px-4 py-3 hover:bg-muted/50 transition-colors">
+                <span className="text-xs font-mono text-muted-foreground w-5 text-right shrink-0">{i + 1}</span>
+                <a
+                  href={link.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-sm text-primary hover:underline truncate flex-1 min-w-0 flex items-center gap-1.5"
+                >
+                  <ExternalLink className="w-3 h-3 shrink-0" />
+                  <span className="truncate">{link.url}</span>
+                </a>
+                <span className="text-xs font-semibold text-muted-foreground shrink-0 bg-muted px-2 py-0.5 rounded-full">
+                  {link.count} click{link.count !== 1 ? "s" : ""}
+                </span>
+              </div>
+            ))}
+          </div>
+        </section>
       )}
 
       {/* ── Per-Step Funnel ── */}
       {stepPerf.some(s => s.total > 0) && (
-        <>
-          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground px-1 flex items-center gap-1.5">
-            <TrendingUp className="w-3 h-3" /> Step Completion
-          </p>
-          <div className="rounded-xl border bg-card p-4 space-y-2.5">
+        <section>
+          <SectionHeader icon={TrendingUp} label="Step Completion" />
+          <div className="rounded-xl border border-border bg-card p-4 space-y-3">
             {stepPerf.map((sp, idx) => (
-              <div key={sp.stepId} className="space-y-1">
+              <div key={sp.stepId} className="space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5 min-w-0">
-                    <span className="text-[10px] font-mono text-muted-foreground w-4 text-right shrink-0">{idx + 1}</span>
-                    <span className="text-xs font-medium truncate">{sp.stepName || "Untitled"}</span>
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="text-xs font-mono text-muted-foreground w-5 text-right shrink-0">{idx + 1}</span>
+                    <span className="text-sm font-medium text-foreground truncate">{sp.stepName || "Untitled"}</span>
                   </div>
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    <span className="text-xs font-bold">{sp.completionRate}%</span>
-                    <span className="text-[10px] text-muted-foreground">({sp.completed}/{sp.total})</span>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span className="text-sm font-semibold text-foreground">{sp.completionRate}%</span>
+                    <span className="text-xs text-muted-foreground">({sp.completed}/{sp.total})</span>
                   </div>
                 </div>
-                <div className="h-1.5 rounded-full overflow-hidden flex bg-muted">
+                <div className="h-2 rounded-full overflow-hidden flex bg-muted">
                   {sp.completed > 0 && (
-                    <div className="bg-emerald-500 h-full" style={{ width: `${(sp.completed / sp.total) * 100}%` }} />
+                    <div className="bg-primary h-full transition-all" style={{ width: `${(sp.completed / sp.total) * 100}%` }} />
                   )}
                   {sp.failed > 0 && (
-                    <div className="bg-destructive h-full" style={{ width: `${(sp.failed / sp.total) * 100}%` }} />
+                    <div className="bg-destructive h-full transition-all" style={{ width: `${(sp.failed / sp.total) * 100}%` }} />
                   )}
                   {sp.skipped > 0 && (
-                    <div className="bg-muted-foreground/30 h-full" style={{ width: `${(sp.skipped / sp.total) * 100}%` }} />
+                    <div className="bg-muted-foreground/30 h-full transition-all" style={{ width: `${(sp.skipped / sp.total) * 100}%` }} />
                   )}
                 </div>
                 {(sp.failed > 0 || sp.skipped > 0) && (
-                  <div className="flex gap-2 text-[10px]">
-                    {sp.scheduled > 0 && <span className="text-blue-500">{sp.scheduled} queued</span>}
+                  <div className="flex gap-3 text-xs pl-7">
+                    {sp.scheduled > 0 && <span className="text-primary">{sp.scheduled} queued</span>}
                     {sp.failed > 0 && <span className="text-destructive">{sp.failed} failed</span>}
                     {sp.skipped > 0 && <span className="text-muted-foreground">{sp.skipped} skipped</span>}
                   </div>
@@ -492,16 +474,14 @@ const FlowAnalyticsPanel = ({ flowId, steps, onStatClick }: FlowAnalyticsPanelPr
               </div>
             ))}
           </div>
-        </>
+        </section>
       )}
 
       {/* ── Recent Activity ── */}
       {recentRuns.length > 0 && (
-        <>
-          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground px-1 flex items-center gap-1.5">
-            <Activity className="w-3 h-3" /> Recent Activity
-          </p>
-          <div className="rounded-xl border bg-card divide-y divide-border">
+        <section>
+          <SectionHeader icon={Activity} label="Recent Activity" />
+          <div className="rounded-xl border border-border bg-card divide-y divide-border overflow-hidden">
             {recentRuns.map(run => {
               const StatusIcon = STATUS_ICONS[run.status] || Clock;
               const statusColor = STATUS_COLORS[run.status] || "text-muted-foreground";
@@ -511,29 +491,39 @@ const FlowAnalyticsPanel = ({ flowId, steps, onStatClick }: FlowAnalyticsPanelPr
                   ? `scheduled ${formatTimeAgo(run.scheduledAt)}`
                   : formatTimeAgo(run.scheduledAt);
               return (
-                <div key={run.id} className="flex items-center gap-2 px-3 py-2">
-                  <StatusIcon className={cn("w-3 h-3 shrink-0", statusColor)} />
-                  <span className="text-xs truncate flex-1">{run.stepName}</span>
-                  <span className="text-[10px] text-muted-foreground shrink-0">{timeStr}</span>
+                <div key={run.id} className="flex items-center gap-3 px-4 py-3">
+                  <StatusIcon className={cn("w-4 h-4 shrink-0", statusColor)} />
+                  <span className="text-sm text-foreground truncate flex-1">{run.stepName}</span>
+                  <span className="text-xs text-muted-foreground shrink-0">{timeStr}</span>
                 </div>
               );
             })}
           </div>
-        </>
+        </section>
       )}
     </div>
   );
 };
 
+/* ── Section header ── */
+const SectionHeader = ({ icon: Icon, label }: { icon: React.ComponentType<{ className?: string }>; label: string }) => (
+  <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground px-1 mb-3 flex items-center gap-2">
+    <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-muted">
+      <Icon className="w-3 h-3" />
+    </span>
+    {label}
+  </p>
+);
+
 /* ── Rate bar sub-component ── */
-const RateBar = ({ label, value, color, warning }: { label: string; value: number; color: string; warning?: boolean }) => (
-  <div className="space-y-1">
-    <div className="flex items-center justify-between text-xs">
+const RateBar = ({ label, value, colorClass, warning }: { label: string; value: number; colorClass: string; warning?: boolean }) => (
+  <div className="space-y-1.5">
+    <div className="flex items-center justify-between text-sm">
       <span className="text-muted-foreground">{label}</span>
-      <span className={cn("font-semibold", warning && "text-destructive")}>{value}%</span>
+      <span className={cn("font-semibold text-foreground", warning && "text-destructive")}>{value}%</span>
     </div>
-    <div className="h-1.5 rounded-full bg-muted overflow-hidden">
-      <div className={cn("h-full rounded-full transition-all", color)} style={{ width: `${Math.min(value, 100)}%` }} />
+    <div className="h-2 rounded-full bg-muted overflow-hidden">
+      <div className={cn("h-full rounded-full transition-all", colorClass)} style={{ width: `${Math.min(value, 100)}%` }} />
     </div>
   </div>
 );
