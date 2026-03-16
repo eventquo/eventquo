@@ -248,6 +248,26 @@ const AdminFlowDetail = () => {
           }
         }
       }
+    } else if (currentFlow.trigger_entity === "payment") {
+      let query = (supabase.from("payments") as any)
+        .select("client_id, clients!inner(org_id)")
+        .eq("clients.org_id", currentFlow.org_id);
+      if (currentFlow.trigger_event === "payment_paid") {
+        query = query.eq("status", "paid");
+      }
+      const { data } = await query;
+      const uniqueClients = new Set((data || []).map((p: any) => p.client_id));
+      count = [...uniqueClients].filter(id => !enrolledIds.has(id)).length;
+    } else if (currentFlow.trigger_entity === "form_submission") {
+      let query = (supabase.from("form_submissions") as any)
+        .select("client_id, forms!inner(org_id)")
+        .eq("forms.org_id", currentFlow.org_id)
+        .not("client_id", "is", null);
+      const formId = currentFlow.conditions?.trigger_form_id;
+      if (formId) query = query.eq("form_id", formId);
+      const { data } = await query;
+      const uniqueClients = new Set((data || []).map((fs: any) => fs.client_id));
+      count = [...uniqueClients].filter(id => !enrolledIds.has(id)).length;
     }
     setEligibleCount(count);
     return count;
