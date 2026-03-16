@@ -1,61 +1,86 @@
 import { useState, useEffect } from "react";
-import { supabase } from "@/integrations/supabase/client";
-import { useOrgId } from "@/hooks/useOrgId";
 import { useCustomFields, useCustomFieldValues, isFieldVisible } from "@/hooks/useCustomFields";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Pencil, Save, X, Building2, Loader2 } from "lucide-react";
+import { Pencil, Save, X, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
 interface CustomFieldsCardProps {
   entityType: "contact" | "vendor" | "event";
   entityId: string | undefined;
-  /** The current classification value (e.g. client_type key, vendor category id, event type id) */
   entityClassification?: string;
 }
 
 const CustomFieldsCard = ({ entityType, entityId, entityClassification }: CustomFieldsCardProps) => {
-  const { orgId } = useOrgId();
   const { fields, loading: fieldsLoading } = useCustomFields(entityType);
   const { values, loading: valuesLoading, saveValue } = useCustomFieldValues(entityId, fields);
-  const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState<Record<string, string>>({});
-  const [saving, setSaving] = useState(false);
-  const [orgName, setOrgName] = useState("");
-
-  useEffect(() => {
-    if (!orgId) return;
-    (supabase.from("organizations") as any)
-      .select("name")
-      .eq("id", orgId)
-      .maybeSingle()
-      .then(({ data }: any) => {
-        if (data?.name) setOrgName(data.name);
-      });
-  }, [orgId]);
-
-  useEffect(() => {
-    setDraft({ ...values });
-  }, [values]);
 
   if (fieldsLoading || valuesLoading) return null;
 
   const visibleFields = fields.filter((f) => isFieldVisible(f, entityClassification));
   if (visibleFields.length === 0) return null;
 
+  // Group fields by field_group
+  const grouped = visibleFields.reduce<{ group: string; fields: typeof visibleFields }[]>(
+    (acc, field) => {
+      const g = field.field_group || "Other";
+      const existing = acc.find((a) => a.group === g);
+      if (existing) {
+        existing.fields.push(field);
+      } else {
+        acc.push({ group: g, fields: [field] });
+      }
+      return acc;
+    },
+    []
+  );
+
+  return (
+    <>
+      {grouped.map(({ group, fields: groupFields }) => (
+        <GroupCard
+          key={group}
+          groupName={group}
+          fields={groupFields}
+          values={values}
+          saveValue={saveValue}
+          entityId={entityId}
+        />
+      ))}
+    </>
+  );
+};
+
+interface GroupCardProps {
+  groupName: string;
+  fields: ReturnType<typeof useCustomFields>["fields"];
+  values: Record<string, string>;
+  saveValue: (fieldId: string, value: string) => Promise<void>;
+  entityId: string | undefined;
+}
+
+const GroupCard = ({ groupName, fields, values, saveValue }: GroupCardProps) => {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState<Record<string, string>>({});
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    setDraft({ ...values });
+  }, [values]);
+
   const handleSave = async () => {
     setSaving(true);
     try {
-      for (const field of visibleFields) {
+      for (const field of fields) {
         const val = draft[field.id] ?? "";
         if (val !== (values[field.id] ?? "")) {
           await saveValue(field.id, val);
         }
       }
-      toast.success("Custom fields saved");
+      toast.success("Saved");
       setEditing(false);
     } catch {
       toast.error("Failed to save");
@@ -190,30 +215,10 @@ const CustomFieldsCard = ({ entityType, entityId, entityClassification }: Custom
     }
   };
 
-  // Group fields by field_group
-  const grouped = visibleFields.reduce<{ group: string | null; fields: typeof visibleFields }[]>(
-    (acc, field) => {
-      const g = field.field_group || null;
-      const existing = acc.find((a) => a.group === g);
-      if (existing) {
-        existing.fields.push(field);
-      } else {
-        acc.push({ group: g, fields: [field] });
-      }
-      return acc;
-    },
-    []
-  );
-
   return (
     <div className="rounded-xl border bg-card p-5 space-y-4">
       <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <div className="w-7 h-7 rounded-lg bg-primary/10 flex items-center justify-center">
-            <Building2 className="w-3.5 h-3.5 text-primary" />
-          </div>
-          <h3 className="font-medium text-sm">{orgName ? `${orgName} Info` : "Custom Info"}</h3>
-        </div>
+        <h3 className="font-medium text-sm">{groupName}</h3>
         {editing ? (
           <div className="flex gap-1.5">
             <Button variant="ghost" size="sm" className="h-7 gap-1 text-xs" onClick={handleCancel}>
@@ -232,23 +237,14 @@ const CustomFieldsCard = ({ entityType, entityId, entityClassification }: Custom
         )}
       </div>
 
-      <div className="space-y-4">
-        {grouped.map(({ group, fields: groupFields }) => (
-          <div key={group || "__ungrouped"} className="space-y-3">
-            {group && (
-              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide border-b border-border pb-1">
-                {group}
-              </p>
-            )}
-            {groupFields.map((field) => (
-              <div key={field.id}>
-                <p className="text-xs text-muted-foreground mb-1">
-                  {field.field_name}
-                  {field.is_required && <span className="text-destructive ml-0.5">*</span>}
-                </p>
-                {renderField(field)}
-              </div>
-            ))}
+      <div className="space-y-3">
+        {fields.map((field) => (
+          <div key={field.id}>
+            <p className="text-xs text-muted-foreground mb-1">
+              {field.field_name}
+              {field.is_required && <span className="text-destructive ml-0.5">*</span>}
+            </p>
+            {renderField(field)}
           </div>
         ))}
       </div>
