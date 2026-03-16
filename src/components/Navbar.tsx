@@ -76,6 +76,16 @@ const Navbar = () => {
             </button>
             {featuresOpen && (
               <div className="absolute top-full left-0 mt-2 w-64 bg-background border border-border rounded-md shadow-lg py-2 z-50">
+                <Link
+                  to="/features"
+                  onClick={() => setFeaturesOpen(false)}
+                  className={`block px-4 py-2.5 text-sm font-sans font-semibold hover:bg-muted transition-colors ${
+                    location.pathname === "/features" ? "text-accent" : "text-foreground"
+                  }`}
+                >
+                  All Features
+                </Link>
+                <div className="border-t border-border my-1" />
                 {featureLinks.map((fl) => (
                   <Link
                     key={fl.to}
