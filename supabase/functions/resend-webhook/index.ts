@@ -17,14 +17,166 @@ Deno.serve(async (req) => {
 
     const eventType = payload.type;
 
-    // Only process bounce and complaint events
-    if (!["email.bounced", "email.complained", "email.delivery_delayed"].includes(eventType)) {
+    const supportedEvents = [
+      "email.bounced",
+      "email.complained",
+      "email.delivery_delayed",
+      "email.opened",
+      "email.clicked",
+      "email.delivered",
+    ];
+
+    if (!supportedEvents.includes(eventType)) {
       return new Response(JSON.stringify({ ok: true, skipped: eventType }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
     const data = payload.data;
+
+    const supabase = createClient(
+      Deno.env.get("SUPABASE_URL")!,
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+    );
+
+    // ── Click tracking ──
+    if (eventType === "email.clicked") {
+      const clickedUrl = data?.click?.url || data?.url || null;
+      const resendEmailId = data?.email_id || null;
+      const recipientEmail = data?.to?.[0] || null;
+
+      if (resendEmailId || recipientEmail) {
+        // Try to find the email record by external_message_id or recipient
+        let emailRow: any = null;
+
+        if (resendEmailId) {
+          const { data: rows } = await supabase
+            .from("emails")
+            .select("id, clicks_count")
+            .eq("external_message_id", resendEmailId)
+            .limit(1);
+          if (rows && rows.length > 0) emailRow = rows[0];
+        }
+
+        if (!emailRow && recipientEmail) {
+          const { data: rows } = await supabase
+            .from("emails")
+            .select("id, clicks_count")
+            .eq("recipient", recipientEmail)
+            .eq("direction", "outbound")
+            .order("created_at", { ascending: false })
+            .limit(1);
+          if (rows && rows.length > 0) emailRow = rows[0];
+        }
+
+        if (emailRow) {
+          await supabase
+            .from("emails")
+            .update({
+              clicks_count: (emailRow.clicks_count || 0) + 1,
+              last_clicked_at: new Date().toISOString(),
+            })
+            .eq("id", emailRow.id);
+
+          if (clickedUrl) {
+            await supabase
+              .from("email_click_events")
+              .insert({
+                email_id: emailRow.id,
+                clicked_url: clickedUrl,
+                clicked_at: new Date().toISOString(),
+              });
+          }
+
+          console.log(`Tracked click for email ${emailRow.id}, url: ${clickedUrl}`);
+        }
+      }
+
+      return new Response(JSON.stringify({ ok: true, processed: eventType }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    // ── Open tracking ──
+    if (eventType === "email.opened") {
+      const resendEmailId = data?.email_id || null;
+      const recipientEmail = data?.to?.[0] || null;
+
+      let emailRow: any = null;
+      if (resendEmailId) {
+        const { data: rows } = await supabase
+          .from("emails")
+          .select("id, opens_count")
+          .eq("external_message_id", resendEmailId)
+          .limit(1);
+        if (rows && rows.length > 0) emailRow = rows[0];
+      }
+      if (!emailRow && recipientEmail) {
+        const { data: rows } = await supabase
+          .from("emails")
+          .select("id, opens_count")
+          .eq("recipient", recipientEmail)
+          .eq("direction", "outbound")
+          .order("created_at", { ascending: false })
+          .limit(1);
+        if (rows && rows.length > 0) emailRow = rows[0];
+      }
+
+      if (emailRow) {
+        await supabase
+          .from("emails")
+          .update({
+            opens_count: (emailRow.opens_count || 0) + 1,
+            last_opened_at: new Date().toISOString(),
+          })
+          .eq("id", emailRow.id);
+        console.log(`Tracked open for email ${emailRow.id}`);
+      }
+
+      return new Response(JSON.stringify({ ok: true, processed: eventType }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    // ── Delivered tracking ──
+    if (eventType === "email.delivered") {
+      const resendEmailId = data?.email_id || null;
+      const recipientEmail = data?.to?.[0] || null;
+
+      let emailRow: any = null;
+      if (resendEmailId) {
+        const { data: rows } = await supabase
+          .from("emails")
+          .select("id")
+          .eq("external_message_id", resendEmailId)
+          .limit(1);
+        if (rows && rows.length > 0) emailRow = rows[0];
+      }
+      if (!emailRow && recipientEmail) {
+        const { data: rows } = await supabase
+          .from("emails")
+          .select("id")
+          .eq("recipient", recipientEmail)
+          .eq("direction", "outbound")
+          .order("created_at", { ascending: false })
+          .limit(1);
+        if (rows && rows.length > 0) emailRow = rows[0];
+      }
+
+      if (emailRow) {
+        await supabase
+          .from("emails")
+          .update({ send_status: "delivered" })
+          .eq("id", emailRow.id);
+        console.log(`Marked email ${emailRow.id} as delivered`);
+      }
+
+      return new Response(JSON.stringify({ ok: true, processed: eventType }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    // ── Bounce / Complaint / Delay handling (existing logic) ──
     const recipientEmail = data?.to?.[0] || data?.email_id;
     const bounceType = eventType === "email.bounced" ? "hard"
       : eventType === "email.complained" ? "complaint"
@@ -38,11 +190,6 @@ Deno.serve(async (req) => {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
-
-    const supabase = createClient(
-      Deno.env.get("SUPABASE_URL")!,
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
-    );
 
     // 1. Update the most recent email record to this recipient
     const { data: emailRows } = await supabase
@@ -75,7 +222,6 @@ Deno.serve(async (req) => {
     }
 
     // 3. Also try to match by email address on client records directly
-    // (in case the email wasn't linked to a client_id)
     if (bounceType !== "delayed") {
       const { data: clients } = await supabase
         .from("clients")

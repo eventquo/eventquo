@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 import {
   Send, Eye, MousePointerClick, AlertTriangle, UserX, Users,
   CheckCircle2, Clock, XCircle, SkipForward, TrendingUp,
-  BarChart3, Activity, ArrowRight, Loader2
+  BarChart3, Activity, ArrowRight, Loader2, ExternalLink, Link2
 } from "lucide-react";
 
 interface FlowStep {
@@ -46,6 +46,11 @@ interface EmailStats {
   failed: number;
 }
 
+interface ClickedLink {
+  url: string;
+  count: number;
+}
+
 interface RecentRun {
   id: string;
   stepName: string;
@@ -82,6 +87,7 @@ const FlowAnalyticsPanel = ({ flowId, steps, onStatClick }: FlowAnalyticsPanelPr
   const [recentRuns, setRecentRuns] = useState<RecentRun[]>([]);
   const [enrollmentContactIds, setEnrollmentContactIds] = useState<Record<string, string[]>>({ active: [], completed: [], exited: [] });
   const [emailContactIds, setEmailContactIds] = useState<Record<string, string[]>>({ sent: [], opens: [], clicks: [], bounces: [], unsubscribes: [], failed: [] });
+  const [topLinks, setTopLinks] = useState<ClickedLink[]>([]);
 
   useEffect(() => {
     if (!flowId) return;
@@ -96,6 +102,7 @@ const FlowAnalyticsPanel = ({ flowId, steps, onStatClick }: FlowAnalyticsPanelPr
         fetchStepPerformance(),
         fetchEmailStats(),
         fetchRecentActivity(),
+        fetchTopClickedLinks(),
       ]);
     } catch (e) {
       console.error("Analytics fetch error:", e);
@@ -232,6 +239,51 @@ const FlowAnalyticsPanel = ({ flowId, steps, onStatClick }: FlowAnalyticsPanelPr
       completedAt: r.completed_at,
       scheduledAt: r.scheduled_at,
     })));
+  };
+
+  const fetchTopClickedLinks = async () => {
+    const { data: enrollments } = await (supabase.from("flow_enrollments") as any)
+      .select("entity_id")
+      .eq("flow_id", flowId);
+    if (!enrollments || enrollments.length === 0) return;
+
+    const clientIds = [...new Set(enrollments.map((e: any) => e.entity_id))] as string[];
+
+    let allEmailIds: string[] = [];
+    for (let i = 0; i < clientIds.length; i += 50) {
+      const chunk = clientIds.slice(i, i + 50);
+      const { data: emails } = await (supabase.from("emails") as any)
+        .select("id")
+        .in("client_id", chunk)
+        .eq("direction", "outbound")
+        .gt("clicks_count", 0)
+        .limit(5000);
+      if (emails) allEmailIds = allEmailIds.concat(emails.map((e: any) => e.id));
+    }
+
+    if (allEmailIds.length === 0) { setTopLinks([]); return; }
+
+    let allClicks: any[] = [];
+    for (let i = 0; i < allEmailIds.length; i += 50) {
+      const chunk = allEmailIds.slice(i, i + 50);
+      const { data: clicks } = await (supabase.from("email_click_events") as any)
+        .select("clicked_url")
+        .in("email_id", chunk);
+      if (clicks) allClicks = allClicks.concat(clicks);
+    }
+
+    const urlCounts: Record<string, number> = {};
+    for (const c of allClicks) {
+      if (!c.clicked_url) continue;
+      urlCounts[c.clicked_url] = (urlCounts[c.clicked_url] || 0) + 1;
+    }
+
+    const sorted = Object.entries(urlCounts)
+      .map(([url, count]) => ({ url, count }))
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 10);
+
+    setTopLinks(sorted);
   };
 
   const formatTimeAgo = (dateStr: string) => {
@@ -371,6 +423,32 @@ const FlowAnalyticsPanel = ({ flowId, steps, onStatClick }: FlowAnalyticsPanelPr
               <RateBar label="Bounce rate" value={bounceRate} color="bg-destructive" warning={bounceRate > 5} />
             </div>
           </div>
+
+          {/* Top Clicked Links */}
+          {topLinks.length > 0 && (
+            <>
+              <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground px-1 flex items-center gap-1.5 mt-1">
+                <Link2 className="w-3 h-3" /> Top Clicked Links
+              </p>
+              <div className="rounded-xl border bg-card divide-y divide-border">
+                {topLinks.map((link, i) => (
+                  <div key={i} className="flex items-center gap-2 px-3 py-2">
+                    <span className="text-[10px] font-mono text-muted-foreground w-4 text-right shrink-0">{i + 1}</span>
+                    <a
+                      href={link.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-xs text-primary hover:underline truncate flex-1 min-w-0 flex items-center gap-1"
+                    >
+                      <ExternalLink className="w-2.5 h-2.5 shrink-0" />
+                      <span className="truncate">{link.url}</span>
+                    </a>
+                    <span className="text-[10px] font-semibold text-muted-foreground shrink-0">{link.count} click{link.count !== 1 ? "s" : ""}</span>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
         </>
       )}
 
