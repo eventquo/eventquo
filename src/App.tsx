@@ -91,7 +91,7 @@ const queryClient = new QueryClient();
 
 const PageTracker = () => { usePageTracker(); return null; };
 
-const PUBLIC_PATHS = ["/", "/about", "/contact", "/auth", "/beta", "/known-issues", "/pricing", "/webinar", "/help", "/features/contacts", "/features/vendors"];
+const PUBLIC_PATHS = ["/", "/about", "/contact", "/auth", "/beta", "/known-issues", "/pricing", "/webinar", "/help", "/features/contacts", "/features/vendors", "/features/events"];
 
 const PublicChatWidget = () => {
   const location = useLocation();
