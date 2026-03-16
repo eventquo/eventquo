@@ -150,7 +150,10 @@ const CustomFieldsSettings = () => {
   };
 
   const handleSave = async () => {
-    if (!fieldName.trim() || !orgId) return;
+    if (!fieldName.trim() || !fieldGroup.trim() || !orgId) {
+      if (!fieldGroup.trim()) toast.error("Group name is required");
+      return;
+    }
     setSaving(true);
 
     const cleanOptions = (fieldType === "select" || fieldType === "multiselect")
@@ -171,7 +174,7 @@ const CustomFieldsSettings = () => {
           is_required: isRequired,
           field_options: cleanOptions,
           visibility_rule: visibilityRule,
-          field_group: fieldGroup.trim() || null,
+          field_group: fieldGroup.trim(),
         })
         .eq("id", editing.id);
       if (error) toast.error("Failed to update field");
@@ -186,7 +189,7 @@ const CustomFieldsSettings = () => {
         field_options: cleanOptions,
         sort_order: tabFields.length,
         visibility_rule: visibilityRule,
-        field_group: fieldGroup.trim() || null,
+        field_group: fieldGroup.trim(),
       });
       if (error) toast.error("Failed to create field");
       else toast.success("Field created");
