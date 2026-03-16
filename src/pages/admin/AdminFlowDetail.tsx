@@ -159,7 +159,7 @@ const AdminFlowDetail = () => {
 
   const fetchData = async () => {
     if (!flowId || !orgId) return;
-    const [{ data: flowData }, { data: stepsData }, { data: tagsData }, { data: templatesData }, { data: runCounts }, { data: formsData }, { data: tagGroupsData }] = await Promise.all([
+    const [{ data: flowData }, { data: stepsData }, { data: tagsData }, { data: templatesData }, { data: runCounts }, { data: formsData }, { data: tagGroupsData }, { data: dateFieldsData }] = await Promise.all([
       (supabase.from("flows") as any).select("*").eq("id", flowId).single(),
       (supabase.from("flow_steps") as any).select("*").eq("flow_id", flowId).order("sort_order"),
       (supabase.from("tags") as any).select("id, name, color, group_id").eq("org_id", orgId).order("name"),
@@ -167,6 +167,7 @@ const AdminFlowDetail = () => {
       (supabase.from("flow_step_runs") as any).select("step_id, status, enrollment_id, flow_enrollments!inner(status, flow_id)").eq("flow_enrollments.flow_id", flowId).in("flow_enrollments.status", ["active", "completed"]),
       (supabase.from("forms") as any).select("id, name").eq("org_id", orgId).eq("is_active", true).order("name"),
       (supabase.from("tag_groups") as any).select("id, name, color").eq("org_id", orgId).order("name"),
+      (supabase.from("custom_fields") as any).select("id, field_name, entity_type").eq("org_id", orgId).in("field_type", ["date", "datetime"]).order("field_name"),
     ]);
     if (flowData) setFlow(flowData as Flow);
     if (stepsData) setSteps(stepsData as FlowStep[]);
@@ -174,6 +175,7 @@ const AdminFlowDetail = () => {
     if (tagGroupsData) setTagGroups((tagGroupsData as TagGroupRow[]) || []);
     if (templatesData) setTemplates((templatesData as MessageTemplate[]) || []);
     if (formsData) setOrgForms(formsData as { id: string; name: string }[]);
+    if (dateFieldsData) setCustomDateFields(dateFieldsData as { id: string; field_name: string; entity_type: string }[]);
 
     // Build step counts from run data
     const counts: Record<string, { completed: number; scheduled: number; failed: number; skipped: number }> = {};
