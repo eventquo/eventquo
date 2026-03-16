@@ -241,6 +241,51 @@ const FlowAnalyticsPanel = ({ flowId, steps, onStatClick }: FlowAnalyticsPanelPr
     })));
   };
 
+  const fetchTopClickedLinks = async () => {
+    const { data: enrollments } = await (supabase.from("flow_enrollments") as any)
+      .select("entity_id")
+      .eq("flow_id", flowId);
+    if (!enrollments || enrollments.length === 0) return;
+
+    const clientIds = [...new Set(enrollments.map((e: any) => e.entity_id))] as string[];
+
+    let allEmailIds: string[] = [];
+    for (let i = 0; i < clientIds.length; i += 50) {
+      const chunk = clientIds.slice(i, i + 50);
+      const { data: emails } = await (supabase.from("emails") as any)
+        .select("id")
+        .in("client_id", chunk)
+        .eq("direction", "outbound")
+        .gt("clicks_count", 0)
+        .limit(5000);
+      if (emails) allEmailIds = allEmailIds.concat(emails.map((e: any) => e.id));
+    }
+
+    if (allEmailIds.length === 0) { setTopLinks([]); return; }
+
+    let allClicks: any[] = [];
+    for (let i = 0; i < allEmailIds.length; i += 50) {
+      const chunk = allEmailIds.slice(i, i + 50);
+      const { data: clicks } = await (supabase.from("email_click_events") as any)
+        .select("clicked_url")
+        .in("email_id", chunk);
+      if (clicks) allClicks = allClicks.concat(clicks);
+    }
+
+    const urlCounts: Record<string, number> = {};
+    for (const c of allClicks) {
+      if (!c.clicked_url) continue;
+      urlCounts[c.clicked_url] = (urlCounts[c.clicked_url] || 0) + 1;
+    }
+
+    const sorted = Object.entries(urlCounts)
+      .map(([url, count]) => ({ url, count }))
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 10);
+
+    setTopLinks(sorted);
+  };
+
   const formatTimeAgo = (dateStr: string) => {
     const diff = Date.now() - new Date(dateStr).getTime();
     const mins = Math.floor(diff / 60000);
