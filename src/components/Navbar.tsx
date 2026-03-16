@@ -147,7 +147,19 @@ const Navbar = () => {
       </div>
       {open && (
         <div className="md:hidden bg-background border-t border-border px-6 py-4 space-y-4">
-          {links.map((link) => (
+          <Link to="/" onClick={() => setOpen(false)} className="block text-sm font-sans font-medium tracking-widest uppercase text-foreground hover:text-accent transition-colors">Home</Link>
+          <p className="text-xs font-sans font-semibold tracking-widest uppercase text-muted-foreground pt-1">Features</p>
+          {featureLinks.map((fl) => (
+            <Link
+              key={fl.to}
+              to={fl.to}
+              onClick={() => setOpen(false)}
+              className="block pl-3 text-sm font-sans font-medium text-foreground hover:text-accent transition-colors"
+            >
+              {fl.label}
+            </Link>
+          ))}
+          {links.slice(1).map((link) => (
             <Link
               key={link.to}
               to={link.to}
