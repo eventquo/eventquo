@@ -186,6 +186,7 @@ const CustomFieldsSettings = () => {
         field_options: cleanOptions,
         sort_order: tabFields.length,
         visibility_rule: visibilityRule,
+        field_group: fieldGroup.trim() || null,
       });
       if (error) toast.error("Failed to create field");
       else toast.success("Field created");
