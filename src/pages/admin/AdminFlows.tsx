@@ -118,10 +118,10 @@ const AdminFlows = () => {
   const totalEnrolled = flows.reduce((sum, f) => sum + (f.contact_count || 0), 0);
 
   const stats = [
-    { label: "Total Flows", value: flows.length, icon: Workflow, filterKey: null },
-    { label: "Live", value: liveFlows.length, icon: CheckCircle2, filterKey: "live" },
-    { label: "Drafts", value: draftFlows.length, icon: Clock, filterKey: "draft" },
-    { label: "Total Enrolled", value: totalEnrolled, icon: CircleDot, filterKey: null },
+    { label: "Total Flows", value: flows.length, icon: Workflow, filterKey: null, iconBg: "bg-icon-sage", iconColor: "text-icon-mint" },
+    { label: "Live", value: liveFlows.length, icon: CheckCircle2, filterKey: "live", iconBg: "bg-icon-sky", iconColor: "text-primary" },
+    { label: "Drafts", value: draftFlows.length, icon: Clock, filterKey: "draft", iconBg: "bg-icon-champagne", iconColor: "text-icon-taupe" },
+    { label: "Total Enrolled", value: totalEnrolled, icon: CircleDot, filterKey: null, iconBg: "bg-icon-lavender", iconColor: "text-primary" },
   ];
 
   const filtered = activeFilter
@@ -173,8 +173,8 @@ const AdminFlows = () => {
               )}
             >
               <div className="flex items-center justify-between mb-3">
-                <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center">
-                  <Icon className="w-5 h-5 text-primary-foreground" />
+                <div className={`w-10 h-10 rounded-xl ${stat.iconBg} flex items-center justify-center`}>
+                  <Icon className={`w-5 h-5 ${stat.iconColor}`} />
                 </div>
               </div>
               <p className="text-2xl font-semibold text-foreground">{stat.value}</p>
