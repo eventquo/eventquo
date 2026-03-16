@@ -515,6 +515,7 @@ const FlowAnalyticsPanel = ({
                   </div>
                 );
               })}
+              </div>
             </div>
           </section>
         )}
