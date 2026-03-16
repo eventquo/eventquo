@@ -209,6 +209,7 @@ const EmailActivityLog = () => {
           email,
           timestamp: email.last_clicked_at,
           client,
+          clickedUrls: clickEvents.get(email.id) || [],
         });
       }
     }
