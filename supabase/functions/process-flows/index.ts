@@ -281,6 +281,14 @@ async function enrollNewEntities(supabase: any, flow: any, results: any, isBackf
     enrollPage++;
   }
 
+  // Delete exited enrollments so contacts can be re-enrolled
+  // (the unique constraint on flow_id,entity_id would block re-insert otherwise)
+  await supabase
+    .from("flow_enrollments")
+    .delete()
+    .eq("flow_id", flow.id)
+    .eq("status", "exited");
+
   // Find eligible entities based on trigger
   let eligibleEntities: { id: string; created_at: string }[] = [];
 
