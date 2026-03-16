@@ -163,7 +163,7 @@ const AdminFlowDetail = () => {
       (supabase.from("flow_steps") as any).select("*").eq("flow_id", flowId).order("sort_order"),
       (supabase.from("tags") as any).select("id, name, color, group_id").eq("org_id", orgId).order("name"),
       (supabase.from("message_templates") as any).select("id, name, body").eq("org_id", orgId).order("name"),
-      (supabase.from("flow_step_runs") as any).select("step_id, status"),
+      (supabase.from("flow_step_runs") as any).select("step_id, status, enrollment_id, flow_enrollments!inner(status, flow_id)").eq("flow_enrollments.flow_id", flowId).in("flow_enrollments.status", ["active", "completed"]),
       (supabase.from("forms") as any).select("id, name").eq("org_id", orgId).eq("is_active", true).order("name"),
       (supabase.from("tag_groups") as any).select("id, name, color").eq("org_id", orgId).order("name"),
     ]);
