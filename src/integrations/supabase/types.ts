@@ -960,6 +960,38 @@ export type Database = {
           },
         ]
       }
+      email_click_events: {
+        Row: {
+          clicked_at: string
+          clicked_url: string
+          created_at: string
+          email_id: string
+          id: string
+        }
+        Insert: {
+          clicked_at?: string
+          clicked_url: string
+          created_at?: string
+          email_id: string
+          id?: string
+        }
+        Update: {
+          clicked_at?: string
+          clicked_url?: string
+          created_at?: string
+          email_id?: string
+          id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "email_click_events_email_id_fkey"
+            columns: ["email_id"]
+            isOneToOne: false
+            referencedRelation: "emails"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       email_send_log: {
         Row: {
           created_at: string
