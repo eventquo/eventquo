@@ -524,8 +524,11 @@ const FlowAnalyticsPanel = ({
       {/* ── Row 4: Top Clicked Links (full width) ── */}
       {topLinks.length > 0 && (
         <section>
-          <SectionHeader icon={Link2} label="Top Clicked Links" />
-          <div className="rounded-xl border border-border bg-card divide-y divide-border overflow-hidden">
+          <div className="rounded-xl border border-border bg-card overflow-hidden">
+            <div className="px-5 pt-4 pb-2">
+              <SectionHeader icon={Link2} label="Top Clicked Links" />
+            </div>
+            <div className="divide-y divide-border">
             {topLinks.map((link, i) => (
               <div key={i} className="flex items-center gap-3 px-5 py-3 hover:bg-muted/50 transition-colors">
                 <span className="text-xs font-mono text-muted-foreground w-5 text-right shrink-0">{i + 1}</span>
