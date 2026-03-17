@@ -174,7 +174,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   }, []);
 
   // Track whether initial load is complete to avoid flashing loading state on token refresh
-  const initialLoadDone = React.useRef(false);
+  const initialLoadDone = useRef(false);
 
   useEffect(() => {
     // Detect if URL hash contains auth tokens (magic link callback)
