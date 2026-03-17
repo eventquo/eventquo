@@ -678,8 +678,17 @@ const AdminClients = () => {
 
   return (
     <div>
+      {viewingOrgName && (
+        <div className="bg-accent/60 border-b border-accent px-4 py-2 flex items-center gap-2 text-sm">
+          <Building2 className="w-4 h-4 text-primary" />
+          <span>Viewing contacts for <strong>{viewingOrgName}</strong></span>
+          <Link to="/admin/clients" className="ml-auto text-xs text-primary hover:underline">
+            Back to my contacts
+          </Link>
+        </div>
+      )}
       <AdminPageHeader
-        title="Contacts"
+        title={viewingOrgName ? `${viewingOrgName} — Contacts` : "Contacts"}
         tabs={<SectionTabBar activeTab={sectionTab} onTabChange={setSectionTab} mainLabel="Contacts" mainIcon={Users} />}
       >
         {sectionTab === "main" && <>
