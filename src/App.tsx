@@ -80,6 +80,7 @@ import VendorEventDetail from "./pages/VendorEventDetail";
 import ImpersonationBanner from "./components/ImpersonationBanner";
 import StaffLayout from "./components/staff/StaffLayout";
 import StaffDashboard from "./pages/staff/StaffDashboard";
+import StaffEvents from "./pages/staff/StaffEvents";
 import StaffEventDetail from "./pages/staff/StaffEventDetail";
 import StaffOpenShifts from "./pages/staff/StaffOpenShifts";
 import StaffProfile from "./pages/staff/StaffProfile";
