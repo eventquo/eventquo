@@ -543,16 +543,29 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
   };
 
   /* ─── Rounded-back chair seat rendering ─── */
-  const renderChairSeat = (cx: number, cy: number, rotation: number, key: string, isHighlight = false) => {
+  const renderChairSeat = (cx: number, cy: number, rotation: number, key: string, isHighlight = false, flags?: SeatFlag[]) => {
     const size = 10;
+    const hasFlags = flags && flags.length > 0;
+    const flagColor = hasFlags ? SEAT_FLAGS.find(f => f.key === flags[0])?.color : undefined;
     return (
       <g key={key} transform={`translate(${cx}, ${cy}) rotate(${rotation})`}>
         <path
           d={CHAIR_PATH(size)}
-          fill={isHighlight ? "hsl(var(--accent) / 0.4)" : "hsl(var(--muted))"}
-          stroke="hsl(var(--border))"
-          strokeWidth={0.8}
+          fill={flagColor ? flagColor + "40" : isHighlight ? "hsl(var(--accent) / 0.4)" : "hsl(var(--muted))"}
+          stroke={flagColor || "hsl(var(--border))"}
+          strokeWidth={hasFlags ? 1.2 : 0.8}
         />
+        {hasFlags && (
+          <text
+            textAnchor="middle"
+            dominantBaseline="central"
+            fontSize={6}
+            style={{ pointerEvents: "none", userSelect: "none" }}
+            transform={`rotate(${-rotation})`}
+          >
+            {SEAT_FLAGS.find(f => f.key === flags[0])?.emoji}
+          </text>
+        )}
       </g>
     );
   };
