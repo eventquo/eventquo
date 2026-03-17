@@ -1045,6 +1045,43 @@ function isInvalidGrantResponse(sendRes: Response, payload: any) {
   );
 }
 
+function buildComplianceFooter(
+  org: { name?: string | null; mailing_address?: string | null; contact_email?: string | null } | null,
+  unsubUrl: string
+): string {
+  const companyName = org?.name || "this organization";
+  const mailingAddress = org?.mailing_address || "";
+  const contactEmail = org?.contact_email || "";
+
+  const parts: string[] = [];
+  if (companyName) parts.push(companyName);
+  if (mailingAddress) parts.push(mailingAddress);
+  if (contactEmail) parts.push(contactEmail);
+
+  const infoLine = parts.filter(Boolean).join(" · ");
+
+  return `
+<div style="margin-top:32px;padding-top:16px;border-top:1px solid #e5e5e5;">
+  <table width="100%" cellpadding="0" cellspacing="0" border="0">
+    <tr><td style="text-align:center;padding:16px 24px;">
+      ${infoLine ? `<p style="font-family:'Raleway',Arial,sans-serif;font-size:11px;color:#999999;margin:0 0 6px 0;line-height:1.5;">${infoLine}</p>` : ""}
+      <p style="font-family:'Raleway',Arial,sans-serif;font-size:11px;color:#999999;margin:0;line-height:1.5;">
+        You received this email because you are a contact of ${companyName}.
+        <a href="${unsubUrl}" style="color:#999999;text-decoration:underline;" target="_blank">Unsubscribe</a>
+      </p>
+    </td></tr>
+  </table>
+</div>`;
+}
+
+function injectComplianceFooter(html: string, footer: string): string {
+  if (!footer) return html;
+  if (/<\/body>/i.test(html)) {
+    return html.replace(/<\/body>/i, `${footer}</body>`);
+  }
+  return html + footer;
+}
+
 async function deactivateConnectedAccount(supabase: any, accountId: string) {
   const { error } = await supabase
     .from("connected_email_accounts")
@@ -1076,10 +1113,26 @@ async function executeAutoEmail(
 
   const { data: orgData } = await supabase
     .from("organizations")
-    .select("owner_id")
+    .select("owner_id, name, contact_email, mailing_address")
     .eq("id", flow.org_id)
     .single();
   const createdBy = orgData?.owner_id || flow.org_id;
+
+  const appUrl = Deno.env.get("APP_URL") || "https://eventquo.lovable.app";
+  const unsubToken = crypto.randomUUID();
+  const unsubUrl = `${appUrl}/unsubscribe?token=${unsubToken}`;
+
+  const { error: unsubInsertError } = await supabase.from("email_unsubscribe_tokens").insert({
+    email: client.email.trim(),
+    token: unsubToken,
+  });
+
+  if (unsubInsertError) {
+    console.error("Failed to create unsubscribe token for auto email:", unsubInsertError);
+  }
+
+  const complianceFooter = buildComplianceFooter(orgData, unsubUrl);
+  const finalBody = injectComplianceFooter(body, complianceFooter);
 
   // Must have a connected inbox (newest first)
   const { data: connectedAccounts, error: accountErr } = await supabase
@@ -1115,9 +1168,13 @@ async function executeAutoEmail(
       },
       body: JSON.stringify({
         subject,
-        body,
+        body: finalBody,
         to: [{ email: client.email.trim() }],
         tracking_options: { opens: true, links: true, thread_replies: true },
+        headers: {
+          "List-Unsubscribe": `<${unsubUrl}>`,
+          "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+        },
       }),
     });
 
@@ -1136,7 +1193,7 @@ async function executeAutoEmail(
         external_message_id: sendData.data?.id || sendData.id || null,
         thread_id: sendData.data?.thread_id || null,
         subject,
-        body,
+        body: finalBody,
         sender: emailAccount.email_address || "",
         recipient: client.email,
         direction: "outbound",
