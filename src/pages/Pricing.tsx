@@ -365,16 +365,19 @@ const Pricing = () => {
         <section className="py-20 bg-accent/5 border-t border-border">
           <div className="container mx-auto px-6 text-center">
             <h2 className="text-3xl md:text-4xl font-serif font-medium text-foreground mb-4">
-              Ready to Save?
+              Today's Price. Yours Forever.
             </h2>
-            <p className="text-muted-foreground font-sans mb-8 max-w-xl mx-auto">
-              Switch to EventQuo and keep more money in your pocket — without sacrificing the tools you need.
+            <p className="text-muted-foreground font-sans mb-4 max-w-xl mx-auto">
+              We're growing fast, and these introductory founder prices won't be around much longer. Lock yours in today and we'll honor it for life.
+            </p>
+            <p className="text-accent font-sans text-sm font-medium mb-8">
+              🔒 No surprise price increases — ever.
             </p>
             <Link
               to="/auth"
               className="inline-flex items-center gap-2 px-10 py-4 bg-accent text-accent-foreground font-sans font-semibold text-sm tracking-widest uppercase rounded-sm hover:bg-accent/90 transition-colors"
             >
-              Start Your Free Trial <ArrowRight className="w-4 h-4" />
+              Claim Your Founder Price <ArrowRight className="w-4 h-4" />
             </Link>
           </div>
         </section>
