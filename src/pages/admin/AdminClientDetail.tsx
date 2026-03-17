@@ -986,7 +986,37 @@ const AdminClientDetail = () => {
           </div>
           )}
 
-          {/* Tasks Section */}
+          {/* Email Preview Dialog */}
+          {previewEmail && (
+            <AlertDialog open={!!previewEmail} onOpenChange={(open) => { if (!open) setPreviewEmail(null); }}>
+              <AlertContent className="sm:max-w-2xl max-h-[85vh] overflow-y-auto">
+                <AlertDialogHeader>
+                  <AlertTitle className="flex items-center gap-2 text-base">
+                    {previewEmail.direction === "outbound" ? <Send className="h-4 w-4 text-primary" /> : <Mail className="h-4 w-4" />}
+                    {previewEmail.subject}
+                  </AlertTitle>
+                  <AlertDialogDescription asChild>
+                    <div className="space-y-3 text-sm">
+                      <div className="flex flex-wrap gap-x-4 gap-y-1 text-muted-foreground text-xs border-b border-border pb-3">
+                        {previewEmail.from && <span><strong className="text-foreground">From:</strong> {previewEmail.from}</span>}
+                        {previewEmail.to && <span><strong className="text-foreground">To:</strong> {previewEmail.to}</span>}
+                        {previewEmail.cc && <span><strong className="text-foreground">CC:</strong> {previewEmail.cc}</span>}
+                        <span>{previewEmail.date}</span>
+                      </div>
+                      <div
+                        className="prose prose-sm max-w-none dark:prose-invert"
+                        dangerouslySetInnerHTML={{ __html: previewEmail.body || "<em>No content</em>" }}
+                      />
+                    </div>
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogAction onClick={() => setPreviewEmail(null)}>Close</AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertContent>
+            </AlertDialog>
+          )}
+
           {isVisible("tasks") && clientId && (
             <div className="rounded-xl border bg-card p-6">
               <ContactTodos clientId={clientId} onTaskCompleted={fetchData} />
