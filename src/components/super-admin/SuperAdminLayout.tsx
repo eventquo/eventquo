@@ -8,18 +8,46 @@ import {
 import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 
-const navItems = [
-  { to: "/super-admin", icon: BarChart3, label: "Overview", end: true, color: "bg-blue-500" },
-  { to: "/super-admin/subscriptions", icon: CreditCard, label: "Subscriptions", color: "bg-purple-500" },
-  { to: "/super-admin/support", icon: Headphones, label: "Support", color: "bg-rose-500" },
-  { to: "/super-admin/memos", icon: Megaphone, label: "Memos", color: "bg-orange-500" },
-  { to: "/super-admin/beta-testers", icon: FlaskConical, label: "Beta Testers", color: "bg-cyan-500" },
-  { to: "/super-admin/bugs", icon: Bug, label: "Bugs & Suggestions", color: "bg-red-500" },
-  { to: "/super-admin/form-attempts", icon: FileText, label: "Form Pulse", color: "bg-teal-500" },
-  { to: "/super-admin/team", icon: ShieldCheck, label: "Super Admins", color: "bg-indigo-500" },
-  { to: "/super-admin/learning", icon: GraduationCap, label: "Learning", color: "bg-emerald-500" },
-  { to: "/super-admin/users", icon: Users, label: "Registered Users", color: "bg-amber-500" },
-  { to: "/super-admin/help-center", icon: BookOpen, label: "Help Center", color: "bg-sky-500" },
+interface NavItem {
+  to: string;
+  icon: React.ElementType;
+  label: string;
+  end?: boolean;
+  color: string;
+}
+
+interface NavGroup {
+  title: string;
+  items: NavItem[];
+}
+
+const navGroups: NavGroup[] = [
+  {
+    title: "",
+    items: [
+      { to: "/super-admin", icon: BarChart3, label: "Overview", end: true, color: "bg-blue-500" },
+      { to: "/super-admin/subscriptions", icon: CreditCard, label: "Subscriptions", color: "bg-purple-500" },
+      { to: "/super-admin/team", icon: ShieldCheck, label: "Super Admins", color: "bg-indigo-500" },
+    ],
+  },
+  {
+    title: "Site Health",
+    items: [
+      { to: "/super-admin/form-attempts", icon: FileText, label: "Form Pulse", color: "bg-teal-500" },
+      { to: "/super-admin/users", icon: Users, label: "Registered Users", color: "bg-amber-500" },
+      { to: "/super-admin/beta-testers", icon: FlaskConical, label: "Beta Testers", color: "bg-cyan-500" },
+      { to: "/super-admin/bugs", icon: Bug, label: "Bugs & Suggestions", color: "bg-red-500" },
+    ],
+  },
+  {
+    title: "Site Communication",
+    items: [
+      { to: "/super-admin/support", icon: Headphones, label: "Support", color: "bg-rose-500" },
+      { to: "/super-admin/learning", icon: GraduationCap, label: "Learning", color: "bg-emerald-500" },
+      { to: "/super-admin/memos", icon: Megaphone, label: "Memos", color: "bg-orange-500" },
+      { to: "/super-admin/help-center", icon: BookOpen, label: "Help Center", color: "bg-sky-500" },
+    ],
+  },
 ];
 
 const useUnreadSupportCount = () => {
