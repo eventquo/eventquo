@@ -1,7 +1,7 @@
 import { useState } from "react";
 import SEO from "@/components/SEO";
 import { motion } from "framer-motion";
-import { Check, X, Loader2, CheckCircle2, ArrowRight, TrendingDown, DollarSign, Clock, Users } from "lucide-react";
+import { Check, X, Loader2, CheckCircle2, ArrowRight, TrendingDown, DollarSign, Clock, Users, Rocket, ShieldCheck } from "lucide-react";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { PLAN_TIERS } from "@/hooks/useAuth";
@@ -88,15 +88,19 @@ const Pricing = () => {
         <section className="container mx-auto px-6 text-center mb-20">
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
             <span className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-accent/10 text-accent text-xs font-sans font-semibold tracking-widest uppercase mb-6">
-              <TrendingDown className="w-3.5 h-3.5" /> Lower cost, more features
+              <Rocket className="w-3.5 h-3.5" /> Startup Founder Pricing
             </span>
             <h1 className="text-4xl md:text-5xl lg:text-6xl font-serif font-light text-foreground leading-tight max-w-3xl mx-auto">
-              Stop Overpaying for Your Planning Software
+              Lock In Today's Prices — <span className="text-accent italic">Before They Go Up</span>
             </h1>
             <p className="mt-5 text-lg text-muted-foreground font-sans max-w-2xl mx-auto">
-              EventQuo gives you everything HoneyBook, Dubsado, and Aisle Planner charge premium prices for —
-              at a fraction of the cost.
+              We're a startup, and we're keeping prices low to grow alongside early adopters like you.
+              These rates won't last forever — but if you sign up now, <strong className="text-foreground">your price is locked in for life</strong>.
             </p>
+            <div className="mt-4 inline-flex items-center gap-2 text-accent font-sans text-sm font-medium">
+              <ShieldCheck className="w-4 h-4" />
+              <span>Founder pricing guaranteed — we'll honor your rate forever</span>
+            </div>
           </motion.div>
         </section>
 
@@ -194,11 +198,14 @@ const Pricing = () => {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
           >
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-accent/10 text-accent text-[10px] font-sans font-bold tracking-widest uppercase mb-4">
+              🔒 Founder Rates — Locked In For Life
+            </span>
             <h2 className="text-3xl md:text-4xl font-serif font-medium text-foreground mb-3">
-              Simple, Transparent Plans
+              Startup Pricing That Won't Last
             </h2>
             <p className="text-muted-foreground font-sans">
-              Start free for 14 days. No credit card required.
+              These are our introductory prices. Sign up today and this rate is yours forever — guaranteed.
             </p>
           </motion.div>
 
@@ -253,7 +260,7 @@ const Pricing = () => {
                 >
                   {pkg.featured && (
                     <span className="absolute -top-3 left-1/2 -translate-x-1/2 px-4 py-1 bg-accent text-accent-foreground text-xs font-sans font-bold tracking-widest uppercase rounded-full whitespace-nowrap">
-                      Most Popular
+                      Best Value — Founder Rate
                     </span>
                   )}
                   <h3 className="text-xl font-serif font-medium text-foreground">{pkg.name}</h3>
@@ -285,7 +292,7 @@ const Pricing = () => {
                         : "bg-primary text-primary-foreground hover:bg-primary/90"
                     }`}
                   >
-                    Start Free Trial
+                    Lock In This Price
                   </Link>
                 </motion.div>
               );
@@ -349,7 +356,7 @@ const Pricing = () => {
               </table>
             </div>
             <p className="text-center text-xs text-muted-foreground mt-6">
-              All plans include a 14-day free trial. Overages are billed at the end of each billing cycle based on peak usage.
+              All plans include a 14-day free trial. No credit card required. Your founder rate is honored for as long as you remain a member.
             </p>
           </motion.div>
         </section>
@@ -358,16 +365,19 @@ const Pricing = () => {
         <section className="py-20 bg-accent/5 border-t border-border">
           <div className="container mx-auto px-6 text-center">
             <h2 className="text-3xl md:text-4xl font-serif font-medium text-foreground mb-4">
-              Ready to Save?
+              Today's Price. Yours Forever.
             </h2>
-            <p className="text-muted-foreground font-sans mb-8 max-w-xl mx-auto">
-              Switch to EventQuo and keep more money in your pocket — without sacrificing the tools you need.
+            <p className="text-muted-foreground font-sans mb-4 max-w-xl mx-auto">
+              We're growing fast, and these introductory founder prices won't be around much longer. Lock yours in today and we'll honor it for life.
+            </p>
+            <p className="text-accent font-sans text-sm font-medium mb-8">
+              🔒 No surprise price increases — ever.
             </p>
             <Link
               to="/auth"
               className="inline-flex items-center gap-2 px-10 py-4 bg-accent text-accent-foreground font-sans font-semibold text-sm tracking-widest uppercase rounded-sm hover:bg-accent/90 transition-colors"
             >
-              Start Your Free Trial <ArrowRight className="w-4 h-4" />
+              Claim Your Founder Price <ArrowRight className="w-4 h-4" />
             </Link>
           </div>
         </section>
