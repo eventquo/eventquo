@@ -60,10 +60,11 @@ const TypeSettings = () => {
   const [eventTypes, setEventTypes] = useState<TypeRow[]>([]);
   const [clientTypes, setClientTypes] = useState<TypeRow[]>([]);
   const [vendorCategories, setVendorCategories] = useState<TypeRow[]>([]);
+  const [templateCategories, setTemplateCategories] = useState<TypeRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<TypeRow | null>(null);
-  const [formMode, setFormMode] = useState<"event" | "client" | "vendor">("event");
+  const [formMode, setFormMode] = useState<"event" | "client" | "vendor" | "template">("event");
   const [form, setForm] = useState({ name: "", key: "", color: "#3b82f6", icon: "package" });
   const [saving, setSaving] = useState(false);
   const [activeTab, setActiveTab] = useState("client");
