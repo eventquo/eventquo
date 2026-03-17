@@ -63,7 +63,7 @@ const DashboardEditableWidget = ({ card, isEditing, onSetColSpan, onToggleVisibi
       }`}
     >
       {/* Edit overlay toolbar */}
-      <div className="absolute -top-3 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1 bg-card border rounded-full px-2 py-1 shadow-md">
+      <div className="absolute -top-3 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1 bg-card border rounded-full px-2 py-1 shadow-md touch-none">
         {/* Drag handle */}
         <button
           {...attributes}
