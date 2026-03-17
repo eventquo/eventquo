@@ -215,16 +215,19 @@ const Index = () => {
         <section className="py-24 bg-primary">
           <div className="container mx-auto px-6 text-center">
             <h2 className="text-3xl md:text-4xl font-serif font-medium text-primary-foreground mb-4">
-              Ready to Streamline Your Planning Business?
+              Today's Price. Yours Forever.
             </h2>
-            <p className="text-gold-light/80 font-sans mb-8 max-w-xl mx-auto">
-              Join hundreds of event planners who save hours every week with EventQuo.
+            <p className="text-gold-light/80 font-sans mb-4 max-w-xl mx-auto">
+              We're a startup, and these introductory prices won't last. Lock in your founder rate today — we'll honor it for as long as you're a member.
+            </p>
+            <p className="text-accent/80 font-sans text-sm mb-8">
+              🔒 Founder price guarantee — no surprise increases, ever.
             </p>
             <Link
               to="/auth?tab=signup"
               className="inline-block px-10 py-4 bg-accent text-accent-foreground font-sans font-semibold text-sm tracking-widest uppercase rounded-sm hover:bg-gold-dark transition-colors"
             >
-              Start Your Free Trial
+              Claim Your Founder Price
             </Link>
           </div>
         </section>
