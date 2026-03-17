@@ -429,7 +429,7 @@ const SuperAdminUsers = () => {
               variant="outline"
               onClick={handleSave}
               disabled={saving}
-              className="border-[hsl(220,15%,22%)] text-white hover:bg-[hsl(220,15%,20%)]"
+              className="border-[hsl(220,15%,22%)] bg-[hsl(220,15%,18%)] text-[hsl(220,10%,70%)] hover:bg-[hsl(220,15%,22%)] hover:text-white"
             >
               {saving ? <Loader2 className="w-4 h-4 animate-spin mr-1" /> : null}
               Save
