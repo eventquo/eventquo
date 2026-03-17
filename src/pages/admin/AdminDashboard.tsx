@@ -1,8 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useOrgId } from "@/hooks/useOrgId";
-import { Users, CalendarCheck, Building2, CreditCard, ArrowRight, Calendar, TrendingUp, Clock, DollarSign, Settings2 } from "lucide-react";
+import { Users, CalendarCheck, Building2, CreditCard, ArrowRight, Calendar, TrendingUp, Clock, DollarSign, Settings2, Pencil, Check, Plus, RotateCcw } from "lucide-react";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
 import UsageLimits from "@/components/admin/UsageLimits";
 import OnboardingChecklist from "@/components/admin/OnboardingChecklist";
@@ -11,9 +11,24 @@ import TodosWidget from "@/components/admin/TodosWidget";
 import EmailActivityWidget from "@/components/admin/EmailActivityWidget";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import CustomWidgetCard from "@/components/admin/CustomWidgetCard";
-import DashboardCustomizeDialog from "@/components/admin/DashboardCustomizeDialog";
+import DashboardEditableWidget from "@/components/admin/DashboardEditableWidget";
+import DashboardAddWidgetSheet from "@/components/admin/DashboardAddWidgetSheet";
 import { useDashboardLayout } from "@/hooks/useDashboardLayout";
 import { Button } from "@/components/ui/button";
+import {
+  DndContext,
+  closestCenter,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  DragEndEvent,
+} from "@dnd-kit/core";
+import {
+  SortableContext,
+  sortableKeyboardCoordinates,
+  rectSortingStrategy,
+} from "@dnd-kit/sortable";
 
 interface MonthlyEarning { month: string; amount: number; }
 
@@ -36,13 +51,19 @@ const AdminDashboard = () => {
   const [stats, setStats] = useState<Stats | null>(null);
   const [loading, setLoading] = useState(true);
   const [emailsSentToday, setEmailsSentToday] = useState(0);
-  const [showCustomize, setShowCustomize] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
+  const [showAddWidget, setShowAddWidget] = useState(false);
   const { orgId, loading: orgLoading } = useOrgId();
 
   const {
     layout, loaded, moveCard, setColSpan, toggleVisibility,
     addCustomWidget, removeCard, resetLayout,
   } = useDashboardLayout();
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  );
 
   useEffect(() => {
     if (orgLoading || !orgId) return;
@@ -97,7 +118,6 @@ const AdminDashboard = () => {
           .slice(0, 5),
       });
       
-      // Fetch today's email count
       const todayStart = new Date();
       todayStart.setUTCHours(0, 0, 0, 0);
       const { count: emailCount } = await supabase
@@ -111,6 +131,18 @@ const AdminDashboard = () => {
     };
     fetchStats();
   }, [orgId, orgLoading]);
+
+  const handleDragEnd = useCallback((event: DragEndEvent) => {
+    const { active, over } = event;
+    if (!over || active.id === over.id) return;
+
+    const visibleCards = layout.filter(c => isEditing ? true : c.visible);
+    const oldIndex = visibleCards.findIndex(c => c.key === active.id);
+    const newIndex = visibleCards.findIndex(c => c.key === over.id);
+    if (oldIndex !== -1 && newIndex !== -1) {
+      moveCard(oldIndex, newIndex);
+    }
+  }, [layout, isEditing, moveCard]);
 
   if (loading) return <p className="text-muted-foreground">Loading…</p>;
   if (!stats) return null;
@@ -129,9 +161,7 @@ const AdminDashboard = () => {
     { label: "Payments", description: "Track payments", icon: CreditCard, to: "/admin/payments" },
   ];
 
-  // Map card keys to render functions
   const renderCard = (key: string, colSpan: number, widget?: any) => {
-    // Custom widgets
     if (key.startsWith("custom_") && widget) {
       return <CustomWidgetCard widget={widget} />;
     }
@@ -154,10 +184,8 @@ const AdminDashboard = () => {
             ))}
           </div>
         );
-
       case "usage_limits":
         return <UsageLimits contactCount={stats.totalClients + stats.totalVendors} eventCount={stats.activeEvents} emailsSentToday={emailsSentToday} />;
-
       case "monthly_earnings":
         return (
           <div className="rounded-xl border bg-card p-5 h-full">
@@ -176,10 +204,8 @@ const AdminDashboard = () => {
             </div>
           </div>
         );
-
       case "tasks":
         return <TodosWidget />;
-
       case "contact_pipeline":
         return (
           <div className="rounded-xl border bg-card p-5 h-full">
@@ -203,7 +229,6 @@ const AdminDashboard = () => {
             </div>
           </div>
         );
-
       case "upcoming_events":
         return (
           <div className="rounded-xl border bg-card p-5 h-full">
@@ -231,7 +256,6 @@ const AdminDashboard = () => {
             )}
           </div>
         );
-
       case "recent_contacts":
         return (
           <div className="rounded-xl border bg-card p-5 h-full">
@@ -260,10 +284,8 @@ const AdminDashboard = () => {
             </div>
           </div>
         );
-
       case "email_activity":
         return <EmailActivityWidget />;
-
       case "quick_links":
         return (
           <div>
@@ -279,16 +301,12 @@ const AdminDashboard = () => {
             </div>
           </div>
         );
-
       default:
         return null;
     }
   };
 
-  // Convert colSpan to Tailwind grid classes
   const colSpanClass = (span: number) => {
-    // Mobile: 1-3 cols → full width (col-span-2), 4 cols → 1 col (col-span-1)
-    // Desktop: use actual span on 4-col grid
     switch (span) {
       case 1: return "col-span-2 lg:col-span-1";
       case 2: return "col-span-2 lg:col-span-2";
@@ -298,39 +316,76 @@ const AdminDashboard = () => {
     }
   };
 
+  // In edit mode, show all cards (including hidden ones); otherwise only visible
+  const displayCards = isEditing ? layout : layout.filter(c => c.visible);
+  const sortableIds = displayCards.map(c => c.key);
+
   return (
     <div>
       <AdminPageHeader title="Welcome Back">
-        <Button variant="outline" size="sm" onClick={() => setShowCustomize(true)} className="gap-2">
-          <Settings2 className="w-4 h-4" /> Customize
-        </Button>
+        <div className="flex items-center gap-2">
+          {isEditing && (
+            <>
+              <Button variant="outline" size="sm" onClick={resetLayout} className="gap-2">
+                <RotateCcw className="w-4 h-4" /> Reset
+              </Button>
+              <Button variant="outline" size="sm" onClick={() => setShowAddWidget(true)} className="gap-2">
+                <Plus className="w-4 h-4" /> Add Widget
+              </Button>
+            </>
+          )}
+          <Button
+            variant={isEditing ? "default" : "outline"}
+            size="sm"
+            onClick={() => setIsEditing(!isEditing)}
+            className="gap-2"
+          >
+            {isEditing ? (
+              <><Check className="w-4 h-4" /> Done</>
+            ) : (
+              <><Pencil className="w-4 h-4" /> Edit</>
+            )}
+          </Button>
+        </div>
       </AdminPageHeader>
+
+      {isEditing && (
+        <div className="mb-4 px-4 py-3 rounded-xl bg-primary/5 border border-primary/20 text-sm text-muted-foreground">
+          <strong className="text-foreground">Edit Mode:</strong> Drag widgets to reorder, use the toolbar to resize or hide. Click <strong>Done</strong> when finished.
+        </div>
+      )}
 
       <SystemMemoBanner />
       <OnboardingChecklist />
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 items-stretch">
-        {layout.filter(c => c.visible).map((card) => {
-          const content = renderCard(card.key, card.colSpan, card.widget);
-          if (!content) return null;
-          return (
-            <div key={card.key} className={`${colSpanClass(card.colSpan)} ${card.key !== "stat_cards" && card.key !== "quick_links" ? "[&>*]:h-full [&>div]:flex [&>div]:flex-col" : ""}`}>
-              {content}
-            </div>
-          );
-        })}
-      </div>
+      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+        <SortableContext items={sortableIds} strategy={rectSortingStrategy}>
+          <div className={`grid grid-cols-2 lg:grid-cols-4 gap-4 items-stretch ${isEditing ? "pt-4" : ""}`}>
+            {displayCards.map((card) => {
+              const content = renderCard(card.key, card.colSpan, card.widget);
+              if (!content) return null;
+              return (
+                <div key={card.key} className={`${colSpanClass(card.colSpan)} ${card.key !== "stat_cards" && card.key !== "quick_links" ? "[&>*]:h-full [&>div]:flex [&>div]:flex-col" : ""}`}>
+                  <DashboardEditableWidget
+                    card={card}
+                    isEditing={isEditing}
+                    onSetColSpan={setColSpan}
+                    onToggleVisibility={toggleVisibility}
+                    onRemoveCard={removeCard}
+                  >
+                    {content}
+                  </DashboardEditableWidget>
+                </div>
+              );
+            })}
+          </div>
+        </SortableContext>
+      </DndContext>
 
-      <DashboardCustomizeDialog
-        open={showCustomize}
-        onOpenChange={setShowCustomize}
-        layout={layout}
-        onMoveCard={moveCard}
-        onSetColSpan={setColSpan}
-        onToggleVisibility={toggleVisibility}
+      <DashboardAddWidgetSheet
+        open={showAddWidget}
+        onOpenChange={setShowAddWidget}
         onAddCustomWidget={addCustomWidget}
-        onRemoveCard={removeCard}
-        onResetLayout={resetLayout}
       />
     </div>
   );
