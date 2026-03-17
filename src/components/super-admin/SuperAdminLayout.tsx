@@ -1,4 +1,5 @@
 import FullPageLoader from "@/components/FullPageLoader";
+import { registerPWAIfAdmin } from "@/lib/registerPWA";
 import { Link, Outlet, useLocation, Navigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import {
@@ -62,7 +63,9 @@ const SuperAdminLayout = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const unreadCount = useUnreadSupportCount();
 
-  if (loading) return <FullPageLoader dark />;
+  useEffect(() => { registerPWAIfAdmin(); }, []);
+
+  if (loading) return <FullPageLoader />;
   if (role !== "super_admin") return <Navigate to="/dashboard" replace />;
 
   return (

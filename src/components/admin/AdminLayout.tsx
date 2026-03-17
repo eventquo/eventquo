@@ -1,4 +1,5 @@
 import FullPageLoader from "@/components/FullPageLoader";
+import { registerPWAIfAdmin } from "@/lib/registerPWA";
 import { Link, Outlet, useLocation, Navigate, useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import logoWhite from "@/assets/logo-eventquo-white.png";
@@ -173,6 +174,8 @@ const AdminLayout = () => {
       supabase.removeChannel(supportChannel);
     };
   }, [adminOrgId]);
+
+  useEffect(() => { registerPWAIfAdmin(); }, []);
 
   if (loading) return <FullPageLoader />;
   if (role !== "admin" && role !== "super_admin") return <Navigate to="/dashboard" replace />;
