@@ -198,6 +198,9 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
   const [exportShowSafety, setExportShowSafety] = useState(false);
   const [exportShowGuests, setExportShowGuests] = useState(true);
 
+  // Expanded seat flag toggles (per seat key like "tableId-seatIndex")
+  const [expandedSeatFlags, setExpandedSeatFlags] = useState<Set<string>>(new Set());
+
   // Save to vendor
   const [showSaveToVendor, setShowSaveToVendor] = useState(false);
   const [locationVendors, setLocationVendors] = useState<{ id: string; name: string }[]>([]);
