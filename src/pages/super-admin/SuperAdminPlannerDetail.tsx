@@ -126,7 +126,7 @@ const SuperAdminPlannerDetail = () => {
     setSaving(false);
   };
 
-  const handleImpersonate = async () => {
+  const handleImpersonate = async (redirectTo = "/admin") => {
     if (!org) return;
     setImpersonating(true);
     try {
@@ -146,7 +146,7 @@ const SuperAdminPlannerDetail = () => {
       if (sessionError) throw sessionError;
       clearOrgIdCache();
       sessionStorage.setItem("impersonating_as", data.email);
-      window.location.href = "/admin";
+      window.location.href = redirectTo;
     } catch (e: any) {
       console.error("Impersonation failed:", e);
       toast.error("Impersonation failed: " + (e.message || "Unknown error"));
@@ -267,15 +267,27 @@ const SuperAdminPlannerDetail = () => {
         </Link>
         <div className="flex items-center justify-between">
           <h1 className="text-xl font-semibold text-white truncate">{org.name}</h1>
-          <Button
-            onClick={handleImpersonate}
-            disabled={impersonating}
-            size="sm"
-            className="gap-1.5 bg-[hsl(210,100%,55%)] hover:bg-[hsl(210,100%,45%)] text-white"
-          >
-            {impersonating ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <LogIn className="w-3.5 h-3.5" />}
-            Log In As User
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button
+              onClick={() => handleImpersonate("/admin/clients")}
+              disabled={impersonating}
+              size="sm"
+              variant="outline"
+              className="gap-1.5 border-[hsl(220,15%,25%)] text-[hsl(220,10%,70%)] hover:bg-[hsl(220,15%,18%)] hover:text-white"
+            >
+              <Users className="w-3.5 h-3.5" />
+              View Contacts
+            </Button>
+            <Button
+              onClick={() => handleImpersonate()}
+              disabled={impersonating}
+              size="sm"
+              className="gap-1.5 bg-[hsl(210,100%,55%)] hover:bg-[hsl(210,100%,45%)] text-white"
+            >
+              {impersonating ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <LogIn className="w-3.5 h-3.5" />}
+              Log In As User
+            </Button>
+          </div>
         </div>
       </div>
 
