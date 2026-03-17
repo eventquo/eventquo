@@ -106,6 +106,7 @@ const AdminClientDetail = () => {
   const [noteForm, setNoteForm] = useState({ content: "", comm_type: "other", subject: "" });
   const [postingNote, setPostingNote] = useState(false);
   const [noteSearch, setNoteSearch] = useState("");
+  const [previewEmail, setPreviewEmail] = useState<{ subject: string; body: string; from: string; to: string; cc?: string; date: string; direction: string } | null>(null);
 
   // Connected inbox state
   const [hasConnectedInbox, setHasConnectedInbox] = useState(false);
