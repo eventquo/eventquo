@@ -2395,6 +2395,7 @@ export type Database = {
         Row: {
           body: string
           builder_data: Json | null
+          category_id: string | null
           channel: string
           created_at: string
           id: string
@@ -2406,6 +2407,7 @@ export type Database = {
         Insert: {
           body?: string
           builder_data?: Json | null
+          category_id?: string | null
           channel?: string
           created_at?: string
           id?: string
@@ -2417,6 +2419,7 @@ export type Database = {
         Update: {
           body?: string
           builder_data?: Json | null
+          category_id?: string | null
           channel?: string
           created_at?: string
           id?: string
@@ -2426,6 +2429,13 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "message_templates_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "template_categories"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "message_templates_org_id_fkey"
             columns: ["org_id"]
@@ -3578,6 +3588,44 @@ export type Database = {
           },
           {
             foreignKeyName: "tags_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      template_categories: {
+        Row: {
+          color: string
+          created_at: string
+          id: string
+          name: string
+          org_id: string
+          sort_order: number
+          updated_at: string
+        }
+        Insert: {
+          color?: string
+          created_at?: string
+          id?: string
+          name: string
+          org_id: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          color?: string
+          created_at?: string
+          id?: string
+          name?: string
+          org_id?: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "template_categories_org_id_fkey"
             columns: ["org_id"]
             isOneToOne: false
             referencedRelation: "organizations"
