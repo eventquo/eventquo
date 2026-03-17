@@ -190,7 +190,7 @@ const TypeSettings = () => {
     fetchTypes();
   };
 
-  const renderTypeList = (types: TypeRow[], mode: "event" | "client" | "vendor", emptyIcon: React.ReactNode, emptyText: string) => {
+  const renderTypeList = (types: TypeRow[], mode: "event" | "client" | "vendor" | "template", emptyIcon: React.ReactNode, emptyText: string) => {
     if (types.length === 0) {
       return (
         <div className="border border-dashed border-border rounded-lg p-8 text-center">
@@ -218,7 +218,7 @@ const TypeSettings = () => {
                 <span className="w-4 h-4 rounded-full shrink-0" style={{ backgroundColor: t.color }} />
               )}
               <div>
-                <span className="text-sm font-medium text-foreground">{mode === "event" ? t.name : mode === "vendor" ? t.name : t.label}</span>
+                <span className="text-sm font-medium text-foreground">{mode === "event" || mode === "vendor" || mode === "template" ? t.name : t.label}</span>
                 {mode === "client" && t.key && (
                   <span className="text-[10px] text-muted-foreground ml-2 font-mono bg-muted px-1.5 py-0.5 rounded">{t.key}</span>
                 )}
