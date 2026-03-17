@@ -1,4 +1,5 @@
 import FullPageLoader from "@/components/FullPageLoader";
+import { registerPWAIfAdmin } from "@/lib/registerPWA";
 import { Link, Outlet, useLocation, Navigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import {
