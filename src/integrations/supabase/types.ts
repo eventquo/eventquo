@@ -2464,6 +2464,78 @@ export type Database = {
           },
         ]
       }
+      open_shifts: {
+        Row: {
+          block_id: string | null
+          created_at: string
+          created_by: string
+          description: string | null
+          end_time: string | null
+          hourly_rate: number | null
+          id: string
+          org_id: string
+          shift_date: string | null
+          slots_available: number
+          slots_filled: number
+          start_time: string | null
+          status: string
+          title: string
+          trip_id: string | null
+          updated_at: string
+        }
+        Insert: {
+          block_id?: string | null
+          created_at?: string
+          created_by: string
+          description?: string | null
+          end_time?: string | null
+          hourly_rate?: number | null
+          id?: string
+          org_id: string
+          shift_date?: string | null
+          slots_available?: number
+          slots_filled?: number
+          start_time?: string | null
+          status?: string
+          title: string
+          trip_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          block_id?: string | null
+          created_at?: string
+          created_by?: string
+          description?: string | null
+          end_time?: string | null
+          hourly_rate?: number | null
+          id?: string
+          org_id?: string
+          shift_date?: string | null
+          slots_available?: number
+          slots_filled?: number
+          start_time?: string | null
+          status?: string
+          title?: string
+          trip_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "open_shifts_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "open_shifts_trip_id_fkey"
+            columns: ["trip_id"]
+            isOneToOne: false
+            referencedRelation: "trips"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       org_addons: {
         Row: {
           activated_at: string | null
@@ -3152,6 +3224,41 @@ export type Database = {
           },
         ]
       }
+      shift_claims: {
+        Row: {
+          approved_at: string | null
+          claimed_at: string
+          id: string
+          shift_id: string
+          status: string
+          user_id: string
+        }
+        Insert: {
+          approved_at?: string | null
+          claimed_at?: string
+          id?: string
+          shift_id: string
+          status?: string
+          user_id: string
+        }
+        Update: {
+          approved_at?: string | null
+          claimed_at?: string
+          id?: string
+          shift_id?: string
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shift_claims_shift_id_fkey"
+            columns: ["shift_id"]
+            isOneToOne: false
+            referencedRelation: "open_shifts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       staff_assignments: {
         Row: {
           block_id: string
@@ -3180,6 +3287,116 @@ export type Database = {
             columns: ["block_id"]
             isOneToOne: false
             referencedRelation: "itinerary_blocks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      staff_profiles: {
+        Row: {
+          availability_notes: string | null
+          created_at: string
+          hourly_rate: number | null
+          id: string
+          org_id: string
+          phone: string | null
+          position: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          availability_notes?: string | null
+          created_at?: string
+          hourly_rate?: number | null
+          id?: string
+          org_id: string
+          phone?: string | null
+          position?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          availability_notes?: string | null
+          created_at?: string
+          hourly_rate?: number | null
+          id?: string
+          org_id?: string
+          phone?: string | null
+          position?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "staff_profiles_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      staff_timesheets: {
+        Row: {
+          actual_hours: number | null
+          block_id: string | null
+          clock_in: string | null
+          clock_out: string | null
+          created_at: string
+          id: string
+          notes: string | null
+          org_id: string
+          scheduled_end: string | null
+          scheduled_start: string | null
+          status: string
+          trip_id: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          actual_hours?: number | null
+          block_id?: string | null
+          clock_in?: string | null
+          clock_out?: string | null
+          created_at?: string
+          id?: string
+          notes?: string | null
+          org_id: string
+          scheduled_end?: string | null
+          scheduled_start?: string | null
+          status?: string
+          trip_id?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          actual_hours?: number | null
+          block_id?: string | null
+          clock_in?: string | null
+          clock_out?: string | null
+          created_at?: string
+          id?: string
+          notes?: string | null
+          org_id?: string
+          scheduled_end?: string | null
+          scheduled_start?: string | null
+          status?: string
+          trip_id?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "staff_timesheets_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "staff_timesheets_trip_id_fkey"
+            columns: ["trip_id"]
+            isOneToOne: false
+            referencedRelation: "trips"
             referencedColumns: ["id"]
           },
         ]
