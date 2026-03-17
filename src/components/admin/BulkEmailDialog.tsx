@@ -415,7 +415,10 @@ const BulkEmailDialog = ({
                     })()}
                   </div>
                 </PopoverContent>
-              )}
+            </Popover>
+
+            <Popover>
+              <PopoverTrigger asChild>
                 <Button variant="outline" size="sm" className="h-7 text-xs gap-1.5">
                   <Braces className="w-3 h-3" />
                   Tokens
