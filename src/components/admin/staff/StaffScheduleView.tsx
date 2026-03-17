@@ -82,7 +82,7 @@ const StaffScheduleView = ({ blocks }: Props) => {
         return (
           <div key={dateKey}>
             <div className="flex items-center gap-2 mb-2">
-              {isToday && <span className="w-2 h-2 rounded-full bg-accent animate-pulse" />}
+              {isToday && <span className="w-2 h-2 rounded-full bg-primary animate-pulse" />}
               <h3 className={`text-sm font-semibold ${isToday ? "text-accent" : "text-foreground"}`}>
                 {isToday ? "Today" : dateLabel}
               </h3>
