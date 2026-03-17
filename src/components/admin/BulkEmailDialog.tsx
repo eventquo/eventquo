@@ -81,9 +81,14 @@ const BulkEmailDialog = ({
       setShowSaveTemplate(false);
       setSaveTemplateName("");
       setApplyTagId(null);
+      setSelectedCategoryId(null);
       (async () => {
-        const { data } = await (supabase.from("message_templates" as any).select("id, name, subject, body").eq("org_id", orgId).order("name") as any);
-        setTemplates((data as MsgTemplate[]) || []);
+        const [{ data: tplData }, { data: catData }] = await Promise.all([
+          (supabase.from("message_templates" as any).select("id, name, subject, body, category_id").eq("org_id", orgId).order("name") as any),
+          (supabase.from("template_categories" as any).select("id, name, color").eq("org_id", orgId).order("sort_order").order("name") as any),
+        ]);
+        setTemplates((tplData as MsgTemplate[]) || []);
+        setCategories((catData as TemplateCategory[]) || []);
       })();
     }
   }, [open]);
