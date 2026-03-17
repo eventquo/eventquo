@@ -878,7 +878,18 @@ const AdminClientDetail = () => {
                     const e = item.data;
                     const isOutbound = e.direction === "outbound";
                     return (
-                      <div key={`email-${e.id}`} className={`rounded-lg px-4 py-3 group hover:brightness-95 transition-all border-l-[3px] ${isOutbound ? "bg-icon-lavender/15 border-icon-lavender" : "bg-muted/50 border-transparent"}`}>
+                      <div key={`email-${e.id}`}
+                        className={`rounded-lg px-4 py-3 group hover:brightness-95 transition-all border-l-[3px] cursor-pointer ${isOutbound ? "bg-icon-lavender/15 border-icon-lavender" : "bg-muted/50 border-transparent"}`}
+                        onClick={() => setPreviewEmail({
+                          subject: e.subject || "(no subject)",
+                          body: e.body || "",
+                          from: e.sender,
+                          to: e.recipient,
+                          cc: e.cc || undefined,
+                          date: new Date(item.timestamp).toLocaleString(),
+                          direction: e.direction,
+                        })}
+                      >
                         <div className="flex items-start justify-between gap-2">
                           <div className="flex items-start gap-3 min-w-0">
                             {isOutbound ? (
@@ -896,7 +907,7 @@ const AdminClientDetail = () => {
                               <p className="text-xs text-muted-foreground mt-0.5">
                                 {isOutbound ? `To: ${e.recipient}` : `From: ${e.sender}`}
                               </p>
-                              <p className="text-sm text-foreground mt-1 line-clamp-3 whitespace-pre-wrap">
+                              <p className="text-sm text-foreground mt-1 line-clamp-1">
                                 {stripHtml(e.body || "")}
                               </p>
                               <p className="text-xs text-muted-foreground mt-1">
