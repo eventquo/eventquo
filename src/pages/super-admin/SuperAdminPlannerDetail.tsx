@@ -269,8 +269,7 @@ const SuperAdminPlannerDetail = () => {
           <h1 className="text-xl font-semibold text-white truncate">{org.name}</h1>
           <div className="flex items-center gap-2">
             <Button
-              onClick={() => handleImpersonate("/admin/clients")}
-              disabled={impersonating}
+              onClick={() => navigate(`/admin/clients?org=${orgId}`)}
               size="sm"
               variant="outline"
               className="gap-1.5 border-[hsl(220,15%,25%)] text-[hsl(220,10%,70%)] hover:bg-[hsl(220,15%,18%)] hover:text-white"

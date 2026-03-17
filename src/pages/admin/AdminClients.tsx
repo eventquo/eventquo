@@ -1,10 +1,10 @@
 import { useEffect, useState, useMemo, useRef, useCallback } from "react";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useOrgId } from "@/hooks/useOrgId";
 import { formatPhone } from "@/lib/utils";
-import { Plus, Search, Trash2, Upload, Filter, Check, ArrowUp, ArrowDown, Users, UserCheck, Sparkles, Shield, AlertTriangle } from "lucide-react";
+import { Plus, Search, Trash2, Upload, Filter, Check, ArrowUp, ArrowDown, Users, UserCheck, Sparkles, Shield, AlertTriangle, Building2 } from "lucide-react";
 import SectionTabBar, { type SectionTab } from "@/components/admin/SectionTabBar";
 import ContactsAnalytics from "@/components/admin/analytics/ContactsAnalytics";
 import ContactsActivity from "@/components/admin/activity/ContactsActivity";
@@ -104,8 +104,13 @@ const STATIC_FILTER_FIELDS: FilterFieldConfig[] = [
 ];
 
 const AdminClients = () => {
-  const { orgId, loading: orgLoading } = useOrgId();
-  const { user } = useAuth();
+  const { orgId: myOrgId, loading: orgLoading } = useOrgId();
+  const { user, role } = useAuth();
+  const [searchParams] = useSearchParams();
+  const isSuperAdmin = role === "super_admin";
+  const overrideOrgId = isSuperAdmin ? searchParams.get("org") : null;
+  const orgId = overrideOrgId || myOrgId;
+  const [viewingOrgName, setViewingOrgName] = useState<string | null>(null);
   const { contactCount, contactLimit, isOverContactLimit } = usePlanLimits();
   const [sectionTab, setSectionTab] = useState<SectionTab>("main");
   const [clients, setClients] = useState<Client[]>([]);
@@ -216,6 +221,13 @@ const AdminClients = () => {
 
   useEffect(() => { if (!orgLoading && orgId) fetchClients(); }, [orgId, orgLoading]);
 
+  // Fetch org name when viewing another org's contacts
+  useEffect(() => {
+    if (!overrideOrgId) { setViewingOrgName(null); return; }
+    supabase.from("organizations").select("name").eq("id", overrideOrgId).maybeSingle().then(({ data }) => {
+      setViewingOrgName(data?.name || "Unknown Org");
+    });
+  }, [overrideOrgId]);
 
   const deleteClient = async (id: string) => {
     if (!window.confirm("Delete this contact and all associated data?")) return;
@@ -666,8 +678,17 @@ const AdminClients = () => {
 
   return (
     <div>
+      {viewingOrgName && (
+        <div className="bg-accent/60 border-b border-accent px-4 py-2 flex items-center gap-2 text-sm">
+          <Building2 className="w-4 h-4 text-primary" />
+          <span>Viewing contacts for <strong>{viewingOrgName}</strong></span>
+          <Link to="/admin/clients" className="ml-auto text-xs text-primary hover:underline">
+            Back to my contacts
+          </Link>
+        </div>
+      )}
       <AdminPageHeader
-        title="Contacts"
+        title={viewingOrgName ? `${viewingOrgName} — Contacts` : "Contacts"}
         tabs={<SectionTabBar activeTab={sectionTab} onTabChange={setSectionTab} mainLabel="Contacts" mainIcon={Users} />}
       >
         {sectionTab === "main" && <>
