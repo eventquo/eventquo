@@ -249,7 +249,24 @@ const AdminClients = () => {
     // Delete related records first, then clients — in batches of 50
     for (let i = 0; i < ids.length; i += 50) {
       const batch = ids.slice(i, i + 50);
-      // Remove FK references that might block deletion
+
+      // Clean up flow enrollments & step runs for these contacts
+      const { data: enrollments } = await (supabase.from("flow_enrollments" as any) as any)
+        .select("id")
+        .in("entity_id", batch);
+      if (enrollments && enrollments.length > 0) {
+        const enrollmentIds = enrollments.map((e: any) => e.id);
+        // Delete step runs first (FK to enrollments)
+        for (let j = 0; j < enrollmentIds.length; j += 50) {
+          await (supabase.from("flow_step_runs" as any) as any).delete().in("enrollment_id", enrollmentIds.slice(j, j + 50));
+        }
+        // Then delete enrollments
+        for (let j = 0; j < enrollmentIds.length; j += 50) {
+          await (supabase.from("flow_enrollments" as any) as any).delete().in("id", enrollmentIds.slice(j, j + 50));
+        }
+      }
+
+      // Remove other FK references that might block deletion
       await supabase.from("contact_tags").delete().in("client_id", batch);
       await supabase.from("client_comments").delete().in("client_id", batch);
       await supabase.from("emails").delete().in("client_id", batch);
