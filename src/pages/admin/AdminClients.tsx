@@ -241,53 +241,87 @@ const AdminClients = () => {
 
   const bulkDelete = async () => {
     const count = selectedIds.size;
+    if (count === 0) return;
     if (!window.confirm(`Delete ${count} selected contact${count > 1 ? "s" : ""} and all associated data?`)) return;
+
     const ids = Array.from(selectedIds);
     let deleted = 0;
-    let errors = 0;
+    let failed = 0;
+    let lastClientDeleteError: string | null = null;
+
     setDeleteProgress({ current: 0, total: count });
 
-    // Delete related records first, then clients — in batches of 50
-    for (let i = 0; i < ids.length; i += 50) {
-      const batch = ids.slice(i, i + 50);
+    try {
+      for (let i = 0; i < ids.length; i += 50) {
+        const batch = ids.slice(i, i + 50);
 
-      // Clean up flow enrollments & step runs for these contacts
-      const { data: enrollments } = await (supabase.from("flow_enrollments" as any) as any)
-        .select("id")
-        .in("entity_id", batch);
-      if (enrollments && enrollments.length > 0) {
-        const enrollmentIds = enrollments.map((e: any) => e.id);
-        // Delete step runs first (FK to enrollments)
-        for (let j = 0; j < enrollmentIds.length; j += 50) {
-          await (supabase.from("flow_step_runs" as any) as any).delete().in("enrollment_id", enrollmentIds.slice(j, j + 50));
+        // Clean up flow enrollments & step runs for these contacts
+        const { data: enrollments } = await (supabase.from("flow_enrollments" as any) as any)
+          .select("id")
+          .in("entity_id", batch);
+
+        if (enrollments && enrollments.length > 0) {
+          const enrollmentIds = enrollments.map((e: any) => e.id);
+
+          for (let j = 0; j < enrollmentIds.length; j += 50) {
+            await (supabase.from("flow_step_runs" as any) as any)
+              .delete()
+              .in("enrollment_id", enrollmentIds.slice(j, j + 50));
+          }
+
+          for (let j = 0; j < enrollmentIds.length; j += 50) {
+            await (supabase.from("flow_enrollments" as any) as any)
+              .delete()
+              .in("id", enrollmentIds.slice(j, j + 50));
+          }
         }
-        // Then delete enrollments
-        for (let j = 0; j < enrollmentIds.length; j += 50) {
-          await (supabase.from("flow_enrollments" as any) as any).delete().in("id", enrollmentIds.slice(j, j + 50));
+
+        // Remove/clear FK references that can block client deletion
+        await (supabase.from("event_todos" as any) as any)
+          .update({ assigned_client_id: null })
+          .in("assigned_client_id", batch);
+
+        await (supabase.from("contact_tags" as any) as any).delete().in("client_id", batch);
+        await (supabase.from("sa_client_tags" as any) as any).delete().in("client_id", batch);
+        await (supabase.from("client_comments" as any) as any).delete().in("client_id", batch);
+        await (supabase.from("chat_messages" as any) as any).delete().in("client_id", batch);
+        await (supabase.from("emails" as any) as any).delete().in("client_id", batch);
+        await (supabase.from("form_submissions" as any) as any).delete().in("client_id", batch);
+        await (supabase.from("payments" as any) as any).delete().in("client_id", batch);
+        await (supabase.from("todos" as any) as any).delete().in("client_id", batch);
+        await (supabase.from("trip_clients" as any) as any).delete().in("client_id", batch);
+        await (supabase.from("trips" as any) as any).delete().in("client_id", batch);
+
+        const { data: deletedRows, error: clientDeleteError } = await (supabase.from("clients") as any)
+          .delete()
+          .in("id", batch)
+          .select("id");
+
+        const deletedThisBatch = deletedRows?.length ?? 0;
+        deleted += deletedThisBatch;
+
+        if (clientDeleteError) {
+          console.error("Client batch delete error:", clientDeleteError);
+          failed += batch.length;
+          lastClientDeleteError = clientDeleteError.message;
+        } else {
+          failed += batch.length - deletedThisBatch;
         }
-      }
 
-      // Remove other FK references that might block deletion
-      await supabase.from("contact_tags").delete().in("client_id", batch);
-      await supabase.from("client_comments").delete().in("client_id", batch);
-      await supabase.from("emails").delete().in("client_id", batch);
-
-      const { error } = await supabase.from("clients").delete().in("id", batch);
-      if (error) {
-        console.error("Batch delete error:", error);
-        errors += batch.length;
-      } else {
-        deleted += batch.length;
+        setDeleteProgress({ current: Math.min(i + batch.length, count), total: count });
       }
-      setDeleteProgress({ current: Math.min(i + batch.length, count), total: count });
+    } finally {
+      setDeleteProgress(null);
     }
-    setDeleteProgress(null);
+
     setSelectedIds(new Set());
-    if (errors > 0) {
-      toast.error(`Deleted ${deleted} contacts, ${errors} failed`);
+
+    if (failed > 0) {
+      toast.error(`Deleted ${deleted} contacts, ${failed} failed${lastClientDeleteError ? ` (${lastClientDeleteError})` : ""}`);
     } else {
       toast.success(`Deleted ${deleted} contacts`);
     }
+
     fetchClients();
   };
 
