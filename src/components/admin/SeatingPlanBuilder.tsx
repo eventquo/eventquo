@@ -6,7 +6,7 @@ import {
   ArrowLeft, Save, Trash2, RotateCw, Loader2, Grid3X3,
   Circle, Square, RectangleHorizontal, Armchair, Music, UtensilsCrossed,
   Wine, Theater, Sofa, ZoomIn, ZoomOut, Eye, EyeOff, Camera, Lightbulb, Rows3,
-  Triangle, Minus, TreePine, Flower2, Shrub, TreeDeciduous, Bath,
+  Triangle, Minus, TreePine, Flower2, Shrub, TreeDeciduous, Bath, Copy,
   Upload, Settings2, Download, Users, ChevronDown, ChevronRight,
   Pen, MousePointer, BookmarkPlus,
 } from "lucide-react";
@@ -270,6 +270,25 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
   const updateTable = (id: string, updates: Partial<TableItem>) => {
     setTables((prev) => prev.map((t) => (t.id === id ? { ...t, ...updates } : t)));
   };
+
+  const duplicateSelected = useCallback(() => {
+    if (!selectedId) return;
+    const source = tables.find((t) => t.id === selectedId);
+    if (!source) return;
+    const clone: TableItem = {
+      ...source,
+      id: crypto.randomUUID(),
+      x: source.x + 30,
+      y: source.y + 30,
+      seatNames: source.seatNames ? { ...source.seatNames } : undefined,
+      seatFlags: source.seatFlags
+        ? Object.fromEntries(Object.entries(source.seatFlags).map(([k, v]) => [k, [...v]]))
+        : undefined,
+      points: source.points ? source.points.map((p) => ({ ...p })) : undefined,
+    };
+    setTables((prev) => [...prev, clone]);
+    setSelectedId(clone.id);
+  }, [selectedId, tables]);
 
   const deleteSelected = useCallback(() => {
     if (!selectedId) return;
@@ -1851,9 +1870,14 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
 
                   <Separator />
 
-                  <Button size="sm" variant="destructive" className="w-full" onClick={deleteSelected}>
-                    <Trash2 className="w-3.5 h-3.5 mr-1" /> Delete
-                  </Button>
+                  <div className="grid grid-cols-2 gap-2">
+                    <Button size="sm" variant="outline" className="w-full" onClick={duplicateSelected}>
+                      <Copy className="w-3.5 h-3.5 mr-1" /> Duplicate
+                    </Button>
+                    <Button size="sm" variant="destructive" className="w-full" onClick={deleteSelected}>
+                      <Trash2 className="w-3.5 h-3.5 mr-1" /> Delete
+                    </Button>
+                  </div>
                 </div>
               ) : (
                 <div className="text-center py-8">
