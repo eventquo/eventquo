@@ -3,7 +3,7 @@ import { Link, Outlet, useLocation, Navigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import logoWhite from "@/assets/logo-eventquo-white.png";
 import {
-  CalendarCheck, LogOut, Menu, LayoutDashboard, ChevronUp,
+  CalendarCheck, LogOut, Menu, LayoutDashboard, ChevronUp, HandCoins, User, Megaphone, FileText,
 } from "lucide-react";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
@@ -13,7 +13,12 @@ import { supabase } from "@/integrations/supabase/client";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 
 const navItems = [
-  { to: "/staff", icon: LayoutDashboard, label: "My Events", end: true },
+  { to: "/staff", icon: LayoutDashboard, label: "Dashboard", end: true },
+  { to: "/staff/events", icon: CalendarCheck, label: "My Events", end: false },
+  { to: "/staff/shifts", icon: HandCoins, label: "Open Shifts", end: true },
+  { to: "/staff/communications", icon: Megaphone, label: "Communications", end: true },
+  { to: "/staff/documents", icon: FileText, label: "Documents", end: true },
+  { to: "/staff/profile", icon: User, label: "My Profile", end: true },
 ];
 
 const StaffLayout = () => {
@@ -34,7 +39,6 @@ const StaffLayout = () => {
         setProfileEmail(user.email || null);
       }
     });
-    // Fetch org logo for staff
     const fetchOrgLogo = async () => {
       const { data: roleData } = await supabase
         .from("user_roles")
@@ -70,7 +74,7 @@ const StaffLayout = () => {
         <div className="p-6 border-b border-navy-light flex items-center justify-center">
           <img src={orgLogoUrl || logoWhite} alt="EventQuo" className="h-10" />
         </div>
-        <nav className="flex-1 py-4 space-y-1 px-3">
+        <nav className="flex-1 py-4 space-y-1 px-3 overflow-y-auto">
           {navItems.map((item) => {
             const active = item.end
               ? location.pathname === item.to
