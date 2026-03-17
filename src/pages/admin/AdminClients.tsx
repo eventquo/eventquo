@@ -936,7 +936,7 @@ const AdminClients = () => {
             </p>
           </div>
         </div>
-      )
+      )}
 
       <AddClientDialog open={showAdd} onOpenChange={setShowAdd} onCreated={fetchClients} />
       <CsvImportDialog
