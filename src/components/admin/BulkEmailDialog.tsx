@@ -29,6 +29,13 @@ interface MsgTemplate {
   name: string;
   subject: string | null;
   body: string;
+  category_id: string | null;
+}
+
+interface TemplateCategory {
+  id: string;
+  name: string;
+  color: string;
 }
 
 interface BulkEmailDialogProps {
@@ -60,6 +67,8 @@ const BulkEmailDialog = ({
   const [applyTagId, setApplyTagId] = useState<string | null>(null);
   const [savingTemplate, setSavingTemplate] = useState(false);
   const [showSaveTemplate, setShowSaveTemplate] = useState(false);
+  const [categories, setCategories] = useState<TemplateCategory[]>([]);
+  const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
   const { hasConnectedInbox } = useConnectedInbox();
   const { orgId } = useOrgId();
 
@@ -72,9 +81,14 @@ const BulkEmailDialog = ({
       setShowSaveTemplate(false);
       setSaveTemplateName("");
       setApplyTagId(null);
+      setSelectedCategoryId(null);
       (async () => {
-        const { data } = await (supabase.from("message_templates" as any).select("id, name, subject, body").eq("org_id", orgId).order("name") as any);
-        setTemplates((data as MsgTemplate[]) || []);
+        const [{ data: tplData }, { data: catData }] = await Promise.all([
+          (supabase.from("message_templates" as any).select("id, name, subject, body, category_id").eq("org_id", orgId).order("name") as any),
+          (supabase.from("template_categories" as any).select("id, name, color").eq("org_id", orgId).order("sort_order").order("name") as any),
+        ]);
+        setTemplates((tplData as MsgTemplate[]) || []);
+        setCategories((catData as TemplateCategory[]) || []);
       })();
     }
   }, [open]);
@@ -279,7 +293,7 @@ const BulkEmailDialog = ({
     toast.success("Saved as template");
     setShowSaveTemplate(false);
     setSaveTemplateName("");
-    const { data } = await (supabase.from("message_templates" as any).select("id, name, subject, body").eq("org_id", orgId).order("name") as any);
+    const { data } = await (supabase.from("message_templates" as any).select("id, name, subject, body, category_id").eq("org_id", orgId).order("name") as any);
     setTemplates((data as MsgTemplate[]) || []);
   };
 
@@ -345,17 +359,60 @@ const BulkEmailDialog = ({
                 </Button>
               </PopoverTrigger>
               {templates.length > 0 && (
-                <PopoverContent className="w-56 p-1.5" align="start" side="bottom">
-                  <div className="max-h-48 overflow-y-auto space-y-0.5">
-                    {templates.map(tpl => (
+                <PopoverContent className="w-72 p-0" align="start" side="bottom">
+                  {/* Category tabs */}
+                  {categories.length > 0 && (
+                    <div className="flex items-center gap-1 px-2 pt-2 pb-1 flex-wrap border-b border-border">
                       <button
-                        key={tpl.id}
-                        onClick={() => applyTemplate(tpl)}
-                        className="w-full text-left px-2.5 py-1.5 text-xs hover:bg-muted rounded-md transition-colors truncate text-foreground"
+                        onClick={() => setSelectedCategoryId(null)}
+                        className={`px-2 py-1 rounded text-[11px] font-medium transition-colors ${
+                          selectedCategoryId === null
+                            ? "bg-primary/15 text-primary"
+                            : "text-muted-foreground hover:bg-muted"
+                        }`}
                       >
-                        {tpl.name}
+                        All
                       </button>
-                    ))}
+                      {categories.map(cat => (
+                        <button
+                          key={cat.id}
+                          onClick={() => setSelectedCategoryId(cat.id)}
+                          className={`px-2 py-1 rounded text-[11px] font-medium transition-colors ${
+                            selectedCategoryId === cat.id
+                              ? "text-primary"
+                              : "text-muted-foreground hover:bg-muted"
+                          }`}
+                          style={selectedCategoryId === cat.id ? { backgroundColor: `${cat.color}20` } : undefined}
+                        >
+                          <span className="inline-block w-2 h-2 rounded-full mr-1" style={{ backgroundColor: cat.color }} />
+                          {cat.name}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  {/* Template list */}
+                  <div className="max-h-64 overflow-y-auto p-1.5 space-y-0.5">
+                    {(() => {
+                      const filtered = selectedCategoryId
+                        ? templates.filter(t => t.category_id === selectedCategoryId)
+                        : templates;
+                      if (filtered.length === 0) {
+                        return (
+                          <p className="text-xs text-muted-foreground text-center py-4">
+                            No templates in this category
+                          </p>
+                        );
+                      }
+                      return filtered.map(tpl => (
+                        <button
+                          key={tpl.id}
+                          onClick={() => applyTemplate(tpl)}
+                          className="w-full text-left px-2.5 py-1.5 text-xs hover:bg-muted rounded-md transition-colors truncate text-foreground"
+                        >
+                          {tpl.name}
+                        </button>
+                      ));
+                    })()}
                   </div>
                 </PopoverContent>
               )}
