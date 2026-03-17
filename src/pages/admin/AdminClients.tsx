@@ -221,6 +221,13 @@ const AdminClients = () => {
 
   useEffect(() => { if (!orgLoading && orgId) fetchClients(); }, [orgId, orgLoading]);
 
+  // Fetch org name when viewing another org's contacts
+  useEffect(() => {
+    if (!overrideOrgId) { setViewingOrgName(null); return; }
+    supabase.from("organizations").select("name").eq("id", overrideOrgId).maybeSingle().then(({ data }) => {
+      setViewingOrgName(data?.name || "Unknown Org");
+    });
+  }, [overrideOrgId]);
 
   const deleteClient = async (id: string) => {
     if (!window.confirm("Delete this contact and all associated data?")) return;
