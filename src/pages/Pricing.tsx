@@ -88,15 +88,19 @@ const Pricing = () => {
         <section className="container mx-auto px-6 text-center mb-20">
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
             <span className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-accent/10 text-accent text-xs font-sans font-semibold tracking-widest uppercase mb-6">
-              <TrendingDown className="w-3.5 h-3.5" /> Lower cost, more features
+              <Rocket className="w-3.5 h-3.5" /> Startup Founder Pricing
             </span>
             <h1 className="text-4xl md:text-5xl lg:text-6xl font-serif font-light text-foreground leading-tight max-w-3xl mx-auto">
-              Stop Overpaying for Your Planning Software
+              Lock In Today's Prices — <span className="text-accent italic">Before They Go Up</span>
             </h1>
             <p className="mt-5 text-lg text-muted-foreground font-sans max-w-2xl mx-auto">
-              EventQuo gives you everything HoneyBook, Dubsado, and Aisle Planner charge premium prices for —
-              at a fraction of the cost.
+              We're a startup, and we're keeping prices low to grow alongside early adopters like you.
+              These rates won't last forever — but if you sign up now, <strong className="text-foreground">your price is locked in for life</strong>.
             </p>
+            <div className="mt-4 inline-flex items-center gap-2 text-accent font-sans text-sm font-medium">
+              <ShieldCheck className="w-4 h-4" />
+              <span>Founder pricing guaranteed — we'll honor your rate forever</span>
+            </div>
           </motion.div>
         </section>
 
