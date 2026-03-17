@@ -278,7 +278,7 @@ const AdminStaffPreview = () => {
       const { data: trips } = await supabase.from("trips").select("id, name, destination, start_date").in("id", tripIds as string[]);
       const tripMap = new Map((trips || []).map((t) => [t.id, t]));
 
-      const mapped: AssignedBlock[] = blks.map((b: any) => {
+      const mapped = blks.map((b: any) => {
         const trip = tripMap.get(b.trip_id);
         return {
           blockId: b.id,
