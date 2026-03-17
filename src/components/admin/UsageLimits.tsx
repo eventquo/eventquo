@@ -48,7 +48,7 @@ const UsageLimits = ({ contactCount, eventCount, emailsSentToday = 0 }: UsageLim
         </Link>
       </div>
 
-      <div className="grid grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6">
         {/* Contacts */}
         <div>
           <div className="flex items-center justify-between mb-1.5">
