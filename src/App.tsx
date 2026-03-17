@@ -80,7 +80,12 @@ import VendorEventDetail from "./pages/VendorEventDetail";
 import ImpersonationBanner from "./components/ImpersonationBanner";
 import StaffLayout from "./components/staff/StaffLayout";
 import StaffDashboard from "./pages/staff/StaffDashboard";
+import StaffEvents from "./pages/staff/StaffEvents";
 import StaffEventDetail from "./pages/staff/StaffEventDetail";
+import StaffOpenShifts from "./pages/staff/StaffOpenShifts";
+import StaffProfile from "./pages/staff/StaffProfile";
+import StaffCommunications from "./pages/staff/StaffCommunications";
+import StaffDocuments from "./pages/staff/StaffDocuments";
 import BookingWizard from "./pages/BookingWizard";
 import WebinarRegistration from "./pages/WebinarRegistration";
 import SignupConfirm from "./pages/SignupConfirm";
@@ -168,7 +173,12 @@ const App = () => (
               {/* Staff portal */}
               <Route path="/staff" element={<StaffLayout />}>
                 <Route index element={<StaffDashboard />} />
+                <Route path="events" element={<StaffEvents />} />
                 <Route path="events/:tripId" element={<StaffEventDetail />} />
+                <Route path="shifts" element={<StaffOpenShifts />} />
+                <Route path="profile" element={<StaffProfile />} />
+                <Route path="communications" element={<StaffCommunications />} />
+                <Route path="documents" element={<StaffDocuments />} />
               </Route>
 
               {/* Full-screen floor plan builder (outside layout) */}
