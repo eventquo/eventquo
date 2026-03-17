@@ -2,10 +2,11 @@ import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth, PLAN_TIERS } from "@/hooks/useAuth";
 import { toast } from "sonner";
+import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Loader2, Send, Trash2, UserPlus, Shield, Clock, Users, RotateCw, Info } from "lucide-react";
+import { Loader2, Send, Trash2, UserPlus, Shield, Clock, Users, RotateCw, Info, Eye } from "lucide-react";
 
 interface AdminInvite {
   id: string;
@@ -223,7 +224,7 @@ const TeamSettings = () => {
           </h3>
           <div className="space-y-2">
             {staffMembers.map((m) => (
-              <div key={m.user_id} className="flex items-center justify-between bg-muted rounded-sm px-4 py-3">
+              <div key={m.user_id} className="flex items-center justify-between bg-muted rounded-sm px-4 py-3 group">
                 <div className="flex items-center gap-3">
                   <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center">
                     <Users className="w-4 h-4 text-primary" />
@@ -233,6 +234,15 @@ const TeamSettings = () => {
                     <p className="text-xs text-muted-foreground capitalize">{m.role}</p>
                   </div>
                 </div>
+                <Link
+                  to={`/admin/staff/preview?user=${m.user_id}&name=${encodeURIComponent(m.email)}`}
+                  className="opacity-0 group-hover:opacity-100 transition-opacity"
+                >
+                  <Button size="sm" variant="ghost" className="gap-1.5 text-xs">
+                    <Eye className="w-3.5 h-3.5" />
+                    Preview
+                  </Button>
+                </Link>
               </div>
             ))}
           </div>
