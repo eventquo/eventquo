@@ -474,7 +474,7 @@ const SuperAdminUsers = () => {
             <Button
               variant="outline"
               onClick={() => setDeleteUser(null)}
-              className="border-[hsl(220,15%,22%)] text-white hover:bg-[hsl(220,15%,20%)]"
+              className="border-[hsl(220,15%,22%)] bg-[hsl(220,15%,18%)] text-[hsl(220,10%,70%)] hover:bg-[hsl(220,15%,22%)] hover:text-white"
             >
               Cancel
             </Button>
