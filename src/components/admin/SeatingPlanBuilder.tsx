@@ -1093,11 +1093,20 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
 
           <Tooltip>
             <TooltipTrigger asChild>
-              <Button size="sm" variant="outline" onClick={exportPDF}>
+              <Button size="sm" variant="outline" onClick={() => setShowExportDialog(true)}>
                 <Download className="w-3.5 h-3.5 mr-1" /> Export
               </Button>
             </TooltipTrigger>
             <TooltipContent>Export as Image</TooltipContent>
+          </Tooltip>
+
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button size="sm" variant="outline" onClick={openSaveToVendor}>
+                <BookmarkPlus className="w-3.5 h-3.5 mr-1" /> Save to Venue
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>Save as venue room template</TooltipContent>
           </Tooltip>
 
           <Button size="sm" onClick={handleSave} disabled={saving}>
