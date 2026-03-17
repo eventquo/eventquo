@@ -484,35 +484,35 @@ const EmailTemplatesSettings = () => {
                 </Select>
               </div>
 
-              <div className="rounded-md border border-border overflow-hidden">
+              <div className="rounded-lg border border-border overflow-hidden">
                 <Table>
                   <TableHeader>
-                    <TableRow className="bg-muted/30 hover:bg-muted/30">
+                    <TableRow className="bg-muted/20 hover:bg-muted/20 border-b border-border">
                       <TableHead
-                        className="text-xs font-semibold cursor-pointer select-none hover:text-foreground transition-colors"
+                        className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground cursor-pointer select-none hover:text-foreground transition-colors pl-6"
                         onClick={() => toggleSort("name")}
                       >
                         <span className="inline-flex items-center">Name <SortIcon field="name" /></span>
                       </TableHead>
                       <TableHead
-                        className="text-xs font-semibold cursor-pointer select-none hover:text-foreground transition-colors"
+                        className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground cursor-pointer select-none hover:text-foreground transition-colors"
                         onClick={() => toggleSort("category")}
                       >
                         <span className="inline-flex items-center">Category <SortIcon field="category" /></span>
                       </TableHead>
                       <TableHead
-                        className="text-xs font-semibold cursor-pointer select-none hover:text-foreground transition-colors"
+                        className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground cursor-pointer select-none hover:text-foreground transition-colors"
                         onClick={() => toggleSort("subject")}
                       >
                         <span className="inline-flex items-center">Subject <SortIcon field="subject" /></span>
                       </TableHead>
                       <TableHead
-                        className="text-xs font-semibold w-32 cursor-pointer select-none hover:text-foreground transition-colors"
+                        className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground w-32 cursor-pointer select-none hover:text-foreground transition-colors"
                         onClick={() => toggleSort("updated_at")}
                       >
                         <span className="inline-flex items-center">Updated <SortIcon field="updated_at" /></span>
                       </TableHead>
-                      <TableHead className="text-xs font-semibold w-12" />
+                      <TableHead className="w-12" />
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -526,15 +526,25 @@ const EmailTemplatesSettings = () => {
                       filteredPlainTemplates.map((t) => (
                         <TableRow
                           key={t.id}
-                          className="cursor-pointer hover:bg-muted/40"
+                          className="cursor-pointer hover:bg-muted/30 border-b border-border/50 last:border-b-0"
                           onClick={() => openEdit(t)}
                         >
-                          <TableCell className="font-medium text-sm text-foreground">{t.name}</TableCell>
-                          <TableCell>{getCategoryBadge(t.category_id) || <span className="text-xs text-muted-foreground">—</span>}</TableCell>
-                          <TableCell className="text-sm text-muted-foreground">{t.subject || "—"}</TableCell>
-                          <TableCell className="text-xs text-muted-foreground">{formatDate(t.updated_at)}</TableCell>
-                          <TableCell onClick={(e) => e.stopPropagation()}>
-                            <ActionMenu t={t} />
+                          <TableCell className="pl-6 py-4">
+                            <div className="flex items-center gap-2.5">
+                              <span className="w-2 h-2 rounded-full bg-primary/40 shrink-0" />
+                              <span className="font-medium text-sm text-primary">{t.name}</span>
+                            </div>
+                          </TableCell>
+                          <TableCell className="py-4">{getCategoryBadge(t.category_id) || <span className="text-sm text-muted-foreground">—</span>}</TableCell>
+                          <TableCell className="text-sm text-muted-foreground py-4">{t.subject || "—"}</TableCell>
+                          <TableCell className="text-sm text-muted-foreground py-4">{formatDate(t.updated_at)}</TableCell>
+                          <TableCell className="py-4" onClick={(e) => e.stopPropagation()}>
+                            <button
+                              onClick={() => handleDelete(t.id)}
+                              className="p-1.5 rounded-md text-muted-foreground/50 hover:text-destructive hover:bg-destructive/10 transition-colors"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
                           </TableCell>
                         </TableRow>
                       ))
