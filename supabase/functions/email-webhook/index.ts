@@ -341,33 +341,37 @@ Deno.serve(async (req) => {
         const msgId = eventData.object?.message_id || eventData.object?.id || eventData.message_id || eventData.message?.id;
         if (!msgId) break;
 
-        // Log full payload for debugging URL extraction
-        console.log("LINK_CLICKED full payload:", JSON.stringify(eventData).substring(0, 2000));
+        // Nylas sends ALL links in link_data but only the clicked one(s) in recents.
+        // recents[].link_index maps to link_data[index].url
+        const linkDataArr: any[] = eventData.object?.link_data || eventData.link_data || [];
+        const recentsArr: any[] = eventData.object?.recents || eventData.recents || [];
 
-        // Collect all clicked URLs from link_data array (Nylas sends one event per click,
-        // but link_data may contain multiple entries)
-        const linkDataArr: any[] =
-          eventData.object?.link_data || eventData.link_data || [];
+        // Extract actually clicked URLs using link_index from recents
+        let clickedUrls: string[] = [];
+        if (recentsArr.length > 0 && linkDataArr.length > 0) {
+          for (const r of recentsArr) {
+            const idx = parseInt(r.link_index, 10);
+            if (!isNaN(idx) && linkDataArr[idx]?.url) {
+              clickedUrls.push(linkDataArr[idx].url);
+            }
+          }
+        }
 
-        // Build list of unique URLs from link_data entries
-        const urlsFromLinkData: string[] = linkDataArr
-          .map((ld: any) => ld?.url || ld?.original_url || ld?.redirect_url || null)
-          .filter(Boolean);
+        // Fallback: if no recents, try single URL fields
+        if (clickedUrls.length === 0) {
+          const singleUrl =
+            eventData.object?.link_url ||
+            eventData.object?.url ||
+            eventData.link_url ||
+            eventData.url ||
+            null;
+          if (singleUrl) clickedUrls.push(singleUrl);
+        }
 
-        // Fallback: single URL fields
-        const singleUrl =
-          eventData.object?.link_url ||
-          eventData.object?.url ||
-          eventData.object?.original_url ||
-          eventData.link_url ||
-          eventData.url ||
-          eventData.original_url ||
-          null;
+        // Deduplicate
+        clickedUrls = [...new Set(clickedUrls)];
 
-        // Deduplicated list of all URLs
-        const allUrls = [...new Set([...urlsFromLinkData, ...(singleUrl ? [singleUrl] : [])])];
-
-        console.log("LINK_CLICKED - msgId:", msgId, "allUrls:", allUrls);
+        console.log("LINK_CLICKED - msgId:", msgId, "clickedUrls:", clickedUrls);
 
         const { data: emails } = await supabaseAdmin
           .from("emails")
@@ -384,12 +388,12 @@ Deno.serve(async (req) => {
             })
             .eq("id", emails[0].id);
 
-          // Store each clicked URL for activity tracking
+          // Store only the actually clicked URL(s)
           const now = new Date().toISOString();
-          if (allUrls.length > 0) {
+          if (clickedUrls.length > 0) {
             await supabaseAdmin
               .from("email_click_events")
-              .insert(allUrls.map(url => ({
+              .insert(clickedUrls.map(url => ({
                 email_id: emails[0].id,
                 clicked_url: url,
                 clicked_at: now,
