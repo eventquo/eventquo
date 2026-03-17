@@ -272,6 +272,28 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
     return () => window.removeEventListener("keydown", handler);
   }, [deleteSelected, drawingMode, drawingPoints]);
 
+  // Fetch org logo for export branding
+  useEffect(() => {
+    (async () => {
+      const { data: role } = await supabase
+        .from("user_roles")
+        .select("org_id")
+        .eq("role", "admin")
+        .limit(1)
+        .maybeSingle();
+      if (!role?.org_id) return;
+      const { data: org } = await supabase
+        .from("organizations")
+        .select("name, logo_url")
+        .eq("id", role.org_id)
+        .maybeSingle();
+      if (org) {
+        setOrgName((org as any).name || "");
+        setOrgLogoUrl((org as any).logo_url || null);
+      }
+    })();
+  }, []);
+
   // Load venue rooms for the trip's location vendors
   useEffect(() => {
     if (!plan.trip_id) return;
