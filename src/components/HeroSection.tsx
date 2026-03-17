@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
-import { ArrowRight, Play } from "lucide-react";
+import { ArrowRight, Rocket, ShieldCheck } from "lucide-react";
 
 const HeroSection = () => {
   return (
@@ -14,13 +14,14 @@ const HeroSection = () => {
 
       <div className="relative z-10 container mx-auto px-6 text-center">
         <motion.div
-          className="inline-block mb-6 px-4 py-1.5 border border-accent/30 rounded-full"
+          className="inline-flex items-center gap-2 mb-6 px-4 py-1.5 border border-accent/30 rounded-full"
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6 }}
         >
+          <Rocket className="w-3.5 h-3.5 text-accent" />
           <span className="text-xs font-sans font-semibold tracking-widest uppercase text-accent">
-            14-Day Free Trial — No Credit Card
+            Early-Stage Startup — Lock In Founder Pricing
           </span>
         </motion.div>
 
@@ -40,10 +41,21 @@ const HeroSection = () => {
           animate={{ opacity: 1 }}
           transition={{ duration: 0.8, delay: 0.5 }}
         >
-          Manage clients, events, vendors, invoicing, and communications — all in one beautiful platform.
+          We're a young startup building the future of event planning software. Sign up today and your price is locked in forever — even as we grow and prices go up.
         </motion.p>
+
         <motion.div
-          className="mt-10 flex flex-col sm:flex-row gap-4 justify-center"
+          className="mt-6 inline-flex items-center gap-2 text-accent/90 font-sans text-sm"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.8, delay: 0.65 }}
+        >
+          <ShieldCheck className="w-4 h-4" />
+          <span>Founder pricing honored for life — guaranteed</span>
+        </motion.div>
+
+        <motion.div
+          className="mt-8 flex flex-col sm:flex-row gap-4 justify-center"
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.8, delay: 0.8 }}
@@ -52,7 +64,7 @@ const HeroSection = () => {
             to="/auth?tab=signup"
             className="px-10 py-4 bg-accent text-accent-foreground font-sans font-semibold text-sm tracking-widest uppercase rounded-sm hover:bg-gold-dark transition-colors flex items-center justify-center gap-2"
           >
-            Start Free Trial <ArrowRight className="w-4 h-4" />
+            Claim Your Founder Price <ArrowRight className="w-4 h-4" />
           </Link>
           <Link
             to="/pricing"
