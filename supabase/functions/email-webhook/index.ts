@@ -341,17 +341,33 @@ Deno.serve(async (req) => {
         const msgId = eventData.object?.message_id || eventData.object?.id || eventData.message_id || eventData.message?.id;
         if (!msgId) break;
 
-        // Nylas v3 CloudEvents: URL can be in many places depending on event shape
-        const clickedUrl =
-          eventData.object?.link_data?.[0]?.url ||
+        // Log full payload for debugging URL extraction
+        console.log("LINK_CLICKED full payload:", JSON.stringify(eventData).substring(0, 2000));
+
+        // Collect all clicked URLs from link_data array (Nylas sends one event per click,
+        // but link_data may contain multiple entries)
+        const linkDataArr: any[] =
+          eventData.object?.link_data || eventData.link_data || [];
+
+        // Build list of unique URLs from link_data entries
+        const urlsFromLinkData: string[] = linkDataArr
+          .map((ld: any) => ld?.url || ld?.original_url || ld?.redirect_url || null)
+          .filter(Boolean);
+
+        // Fallback: single URL fields
+        const singleUrl =
           eventData.object?.link_url ||
           eventData.object?.url ||
-          eventData.link_data?.[0]?.url ||
+          eventData.object?.original_url ||
           eventData.link_url ||
           eventData.url ||
+          eventData.original_url ||
           null;
 
-        console.log("message.link_clicked - msgId:", msgId, "clickedUrl:", clickedUrl, "eventData.object keys:", eventData.object ? Object.keys(eventData.object) : "N/A", "full payload snippet:", JSON.stringify(eventData).substring(0, 600));
+        // Deduplicated list of all URLs
+        const allUrls = [...new Set([...urlsFromLinkData, ...(singleUrl ? [singleUrl] : [])])];
+
+        console.log("LINK_CLICKED - msgId:", msgId, "allUrls:", allUrls);
 
         const { data: emails } = await supabaseAdmin
           .from("emails")
@@ -368,15 +384,16 @@ Deno.serve(async (req) => {
             })
             .eq("id", emails[0].id);
 
-          // Store the clicked URL for activity tracking
-          if (clickedUrl) {
+          // Store each clicked URL for activity tracking
+          const now = new Date().toISOString();
+          if (allUrls.length > 0) {
             await supabaseAdmin
               .from("email_click_events")
-              .insert({
+              .insert(allUrls.map(url => ({
                 email_id: emails[0].id,
-                clicked_url: clickedUrl,
-                clicked_at: new Date().toISOString(),
-              });
+                clicked_url: url,
+                clicked_at: now,
+              })));
           }
         }
         break;
