@@ -167,11 +167,13 @@ const TypeSettings = () => {
     fetchTypes();
   };
 
-  const handleDelete = async (id: string, mode: "event" | "client" | "vendor") => {
+  const handleDelete = async (id: string, mode: "event" | "client" | "vendor" | "template") => {
     const msg = mode === "event"
       ? "Delete this event type? Events using it will become uncategorized."
       : mode === "vendor"
       ? "Delete this vendor category? Vendors using it will become uncategorized."
+      : mode === "template"
+      ? "Delete this template category? Templates using it will become uncategorized."
       : "Delete this contact status? Contacts using it will keep their current status text.";
     if (!window.confirm(msg)) return;
 
@@ -179,6 +181,8 @@ const TypeSettings = () => {
       await (supabase.from("event_types" as any).delete().eq("id", id) as any);
     } else if (mode === "vendor") {
       await (supabase.from("vendor_categories" as any).delete().eq("id", id) as any);
+    } else if (mode === "template") {
+      await (supabase.from("template_categories" as any).delete().eq("id", id) as any);
     } else {
       await (supabase.from("client_types" as any).delete().eq("id", id) as any);
     }
