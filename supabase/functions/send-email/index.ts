@@ -195,19 +195,26 @@ Deno.serve(async (req) => {
 
     // Check if body is a full HTML document (from branded builder)
     if (finalBody.includes("</body>")) {
-      // For branded templates, inject inside the outer wrapper table so the
-      // footer is centered and visible within the email body.
-      // The branded builder outputs: ...inner content...</td></tr></table></td></tr></table></body>
-      // We inject a new row before the outer table closes so the footer sits
-      // inside the centered, padded wrapper.
-      const outerTableClose = "</td></tr>\n</table>\n</body>";
-      const altOuterClose1 = "</td></tr></table></body>";
-      if (finalBody.includes(outerTableClose)) {
-        finalBody = finalBody.replace(outerTableClose, complianceFooter + "</td></tr>\n</table>\n</body>");
-      } else if (finalBody.includes(altOuterClose1)) {
-        finalBody = finalBody.replace(altOuterClose1, complianceFooter + "</td></tr></table></body>");
+      // Branded templates have a nested table structure:
+      //   <table>(outer bg) > <td> > <table>(inner content)...</table> + FOOTER HERE </td>...</table></body>
+      // We inject the footer inside the centered <td> cell, after the inner content table,
+      // so it remains centered and visible in all email clients.
+      // Find the position of </body> then walk backwards to find the right injection point.
+      const bodyCloseIdx = finalBody.lastIndexOf("</body>");
+      // Find the last </table> before </body> — that's the outer wrapper table close.
+      // We want to inject BEFORE the second-to-last </table> (i.e., after inner content table closes).
+      const beforeBody = finalBody.substring(0, bodyCloseIdx);
+      const lastTableClose = beforeBody.lastIndexOf("</table>");
+      if (lastTableClose > 0) {
+        const secondLastTableClose = beforeBody.lastIndexOf("</table>", lastTableClose - 1);
+        if (secondLastTableClose > 0) {
+          // Inject right after the inner content table closes (after secondLastTableClose + "</table>".length)
+          const insertAt = secondLastTableClose + "</table>".length;
+          finalBody = finalBody.substring(0, insertAt) + complianceFooter + finalBody.substring(insertAt);
+        } else {
+          finalBody = finalBody.replace("</body>", complianceFooter + "</body>");
+        }
       } else {
-        // Fallback: insert before </body>
         finalBody = finalBody.replace("</body>", complianceFooter + "</body>");
       }
     } else {
