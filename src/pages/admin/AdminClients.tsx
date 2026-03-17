@@ -126,6 +126,7 @@ const AdminClients = () => {
   const [lastEmailMap, setLastEmailMap] = useState<Record<string, string>>({});
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [clientTypes, setClientTypes] = useState<{ key: string; label: string; color: string }[]>([]);
+  const [deleteProgress, setDeleteProgress] = useState<{ current: number; total: number } | null>(null);
 
   // View settings (auto-persisted to localStorage)
   const { visibleColumns, groupBy, sort, columnWidths, setVisibleColumns, setGroupBy, setSort, setColumnWidths } = useCrmViewSettings("contacts", DEFAULT_VISIBLE);
