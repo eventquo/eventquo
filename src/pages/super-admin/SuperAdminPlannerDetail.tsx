@@ -126,7 +126,7 @@ const SuperAdminPlannerDetail = () => {
     setSaving(false);
   };
 
-  const handleImpersonate = async () => {
+  const handleImpersonate = async (redirectTo = "/admin") => {
     if (!org) return;
     setImpersonating(true);
     try {
@@ -146,7 +146,7 @@ const SuperAdminPlannerDetail = () => {
       if (sessionError) throw sessionError;
       clearOrgIdCache();
       sessionStorage.setItem("impersonating_as", data.email);
-      window.location.href = "/admin";
+      window.location.href = redirectTo;
     } catch (e: any) {
       console.error("Impersonation failed:", e);
       toast.error("Impersonation failed: " + (e.message || "Unknown error"));
