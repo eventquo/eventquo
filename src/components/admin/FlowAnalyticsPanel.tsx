@@ -522,34 +522,36 @@ const FlowAnalyticsPanel = ({
       </div>
 
       {/* ── Row 4: Top Clicked Links (full width) ── */}
-      {topLinks.length > 0 && (
-        <section>
-          <div className="rounded-xl border border-border bg-card overflow-hidden">
-            <div className="px-5 pt-4 pb-2">
-              <SectionHeader icon={Link2} label="Top Clicked Links" />
-            </div>
-            <div className="divide-y divide-border">
-            {topLinks.map((link, i) => (
-              <div key={i} className="flex items-center gap-3 px-5 py-3 hover:bg-muted/50 transition-colors">
-                <span className="text-xs font-mono text-muted-foreground w-5 text-right shrink-0">{i + 1}</span>
-                <a
-                  href={link.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-sm text-primary hover:underline truncate flex-1 min-w-0 flex items-center gap-1.5"
-                >
-                  <ExternalLink className="w-3 h-3 shrink-0" />
-                  <span className="truncate">{link.url}</span>
-                </a>
-                <span className="text-xs font-semibold text-muted-foreground shrink-0 bg-muted px-2.5 py-0.5 rounded-full">
-                  {link.count} click{link.count !== 1 ? "s" : ""}
-                </span>
-              </div>
-            ))}
-            </div>
+      <section>
+        <div className="rounded-xl border border-border bg-card overflow-hidden">
+          <div className="px-5 pt-4 pb-2">
+            <SectionHeader icon={Link2} label="Top Clicked Links" />
           </div>
-        </section>
-      )}
+          {topLinks.length > 0 ? (
+            <div className="divide-y divide-border">
+              {topLinks.map((link, i) => (
+                <div key={i} className="flex items-center gap-3 px-5 py-3 hover:bg-muted/50 transition-colors">
+                  <span className="text-xs font-mono text-muted-foreground w-5 text-right shrink-0">{i + 1}</span>
+                  <a
+                    href={link.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-sm text-primary hover:underline truncate flex-1 min-w-0 flex items-center gap-1.5"
+                  >
+                    <ExternalLink className="w-3 h-3 shrink-0" />
+                    <span className="truncate">{link.url}</span>
+                  </a>
+                  <span className="text-xs font-semibold text-muted-foreground shrink-0 bg-muted px-2.5 py-0.5 rounded-full">
+                    {link.count} click{link.count !== 1 ? "s" : ""}
+                  </span>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="text-sm text-muted-foreground text-center px-5 py-6">No link clicks tracked yet</p>
+          )}
+        </div>
+      </section>
     </div>
   );
 };
