@@ -29,6 +29,13 @@ interface MsgTemplate {
   name: string;
   subject: string | null;
   body: string;
+  category_id: string | null;
+}
+
+interface TemplateCategory {
+  id: string;
+  name: string;
+  color: string;
 }
 
 interface BulkEmailDialogProps {
