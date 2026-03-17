@@ -106,6 +106,7 @@ const AdminClientDetail = () => {
   const [noteForm, setNoteForm] = useState({ content: "", comm_type: "other", subject: "" });
   const [postingNote, setPostingNote] = useState(false);
   const [noteSearch, setNoteSearch] = useState("");
+  const [previewEmail, setPreviewEmail] = useState<{ subject: string; body: string; from: string; to: string; cc?: string; date: string; direction: string } | null>(null);
 
   // Connected inbox state
   const [hasConnectedInbox, setHasConnectedInbox] = useState(false);
@@ -824,7 +825,22 @@ const AdminClientDetail = () => {
                       const typeInfo = COMM_TYPES.find(t => t.value === n.comm_type) || COMM_TYPES[3];
                       const Icon = typeInfo.icon;
                       return (
-                        <div key={`note-${n.id}`} className="rounded-lg px-4 py-3 group hover:brightness-95 transition-all border-l-[3px]" style={{ backgroundColor: `hsl(${typeInfo.accent} / 0.15)`, borderLeftColor: `hsl(${typeInfo.accent})` }}>
+                        <div key={`note-${n.id}`}
+                          className={`rounded-lg px-4 py-3 group hover:brightness-95 transition-all border-l-[3px] ${n.comm_type === "email" ? "cursor-pointer" : ""}`}
+                          style={{ backgroundColor: `hsl(${typeInfo.accent} / 0.15)`, borderLeftColor: `hsl(${typeInfo.accent})` }}
+                          onClick={() => {
+                            if (n.comm_type === "email") {
+                              setPreviewEmail({
+                                subject: n.subject || "(no subject)",
+                                body: n.content,
+                                from: "",
+                                to: "",
+                                date: new Date(n.created_at).toLocaleString(),
+                                direction: "outbound",
+                              });
+                            }
+                          }}
+                        >
                           <div className="flex items-start justify-between gap-2">
                             <div className="flex items-start gap-3 min-w-0">
                               <div className="w-7 h-7 rounded-full flex items-center justify-center shrink-0 mt-0.5" style={{ backgroundColor: `hsl(${typeInfo.accent} / 0.3)` }}>
@@ -835,9 +851,13 @@ const AdminClientDetail = () => {
                                   <span className="text-xs font-semibold tracking-wide uppercase text-muted-foreground">{typeInfo.label}</span>
                                   {n.subject && <span className="text-sm font-medium text-foreground">— {n.subject}</span>}
                                 </div>
-                                <p className="text-sm text-foreground mt-1 whitespace-pre-wrap">{n.content}</p>
+                                {n.comm_type === "email" ? (
+                                  <p className="text-sm text-foreground mt-1 line-clamp-1">{stripHtml(n.content)}</p>
+                                ) : (
+                                  <p className="text-sm text-foreground mt-1 whitespace-pre-wrap">{n.content}</p>
+                                )}
                                 {n.file_name && n.file_url && (
-                                  <a href={n.file_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 mt-1.5 text-xs text-primary hover:text-primary/80 transition-colors">
+                                  <a href={n.file_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 mt-1.5 text-xs text-primary hover:text-primary/80 transition-colors" onClick={(e) => e.stopPropagation()}>
                                     <Paperclip className="w-3 h-3" /> {n.file_name}
                                   </a>
                                 )}
@@ -846,7 +866,7 @@ const AdminClientDetail = () => {
                                 </p>
                               </div>
                             </div>
-                            <button onClick={() => deleteNote(n.id)} className="opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-destructive transition-all">
+                            <button onClick={(e) => { e.stopPropagation(); deleteNote(n.id); }} className="opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-destructive transition-all">
                               <Trash2 className="w-4 h-4" />
                             </button>
                           </div>
@@ -858,7 +878,18 @@ const AdminClientDetail = () => {
                     const e = item.data;
                     const isOutbound = e.direction === "outbound";
                     return (
-                      <div key={`email-${e.id}`} className={`rounded-lg px-4 py-3 group hover:brightness-95 transition-all border-l-[3px] ${isOutbound ? "bg-icon-lavender/15 border-icon-lavender" : "bg-muted/50 border-transparent"}`}>
+                      <div key={`email-${e.id}`}
+                        className={`rounded-lg px-4 py-3 group hover:brightness-95 transition-all border-l-[3px] cursor-pointer ${isOutbound ? "bg-icon-lavender/15 border-icon-lavender" : "bg-muted/50 border-transparent"}`}
+                        onClick={() => setPreviewEmail({
+                          subject: e.subject || "(no subject)",
+                          body: e.body || "",
+                          from: e.sender,
+                          to: e.recipient,
+                          cc: undefined,
+                          date: new Date(item.timestamp).toLocaleString(),
+                          direction: e.direction,
+                        })}
+                      >
                         <div className="flex items-start justify-between gap-2">
                           <div className="flex items-start gap-3 min-w-0">
                             {isOutbound ? (
@@ -876,7 +907,7 @@ const AdminClientDetail = () => {
                               <p className="text-xs text-muted-foreground mt-0.5">
                                 {isOutbound ? `To: ${e.recipient}` : `From: ${e.sender}`}
                               </p>
-                              <p className="text-sm text-foreground mt-1 line-clamp-3 whitespace-pre-wrap">
+                              <p className="text-sm text-foreground mt-1 line-clamp-1">
                                 {stripHtml(e.body || "")}
                               </p>
                               <p className="text-xs text-muted-foreground mt-1">
@@ -955,7 +986,37 @@ const AdminClientDetail = () => {
           </div>
           )}
 
-          {/* Tasks Section */}
+          {/* Email Preview Dialog */}
+          {previewEmail && (
+            <AlertDialog open={!!previewEmail} onOpenChange={(open) => { if (!open) setPreviewEmail(null); }}>
+              <AlertContent className="sm:max-w-2xl max-h-[85vh] overflow-y-auto">
+                <AlertDialogHeader>
+                  <AlertTitle className="flex items-center gap-2 text-base">
+                    {previewEmail.direction === "outbound" ? <Send className="h-4 w-4 text-primary" /> : <Mail className="h-4 w-4" />}
+                    {previewEmail.subject}
+                  </AlertTitle>
+                  <AlertDialogDescription asChild>
+                    <div className="space-y-3 text-sm">
+                      <div className="flex flex-wrap gap-x-4 gap-y-1 text-muted-foreground text-xs border-b border-border pb-3">
+                        {previewEmail.from && <span><strong className="text-foreground">From:</strong> {previewEmail.from}</span>}
+                        {previewEmail.to && <span><strong className="text-foreground">To:</strong> {previewEmail.to}</span>}
+                        {previewEmail.cc && <span><strong className="text-foreground">CC:</strong> {previewEmail.cc}</span>}
+                        <span>{previewEmail.date}</span>
+                      </div>
+                      <div
+                        className="prose prose-sm max-w-none dark:prose-invert"
+                        dangerouslySetInnerHTML={{ __html: previewEmail.body || "<em>No content</em>" }}
+                      />
+                    </div>
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogAction onClick={() => setPreviewEmail(null)}>Close</AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertContent>
+            </AlertDialog>
+          )}
+
           {isVisible("tasks") && clientId && (
             <div className="rounded-xl border bg-card p-6">
               <ContactTodos clientId={clientId} onTaskCompleted={fetchData} />
