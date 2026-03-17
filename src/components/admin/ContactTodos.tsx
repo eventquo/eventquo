@@ -1,11 +1,20 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { useOrgId } from "@/hooks/useOrgId";
 import { Button } from "@/components/ui/button";
-import { CheckCircle2, Circle, Clock, XCircle, Plus, AlertTriangle } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { CheckCircle2, Circle, Clock, XCircle, Plus, AlertTriangle, X } from "lucide-react";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 interface Todo {
   id: string;
@@ -26,9 +35,15 @@ interface ContactTodosProps {
 
 const ContactTodos = ({ clientId, onTaskCompleted }: ContactTodosProps) => {
   const { user } = useAuth();
+  const { orgId } = useOrgId();
   const [todos, setTodos] = useState<Todo[]>([]);
   const [loading, setLoading] = useState(true);
   const [showCompleted, setShowCompleted] = useState(false);
+  const [showForm, setShowForm] = useState(false);
+  const [newTitle, setNewTitle] = useState("");
+  const [newPriority, setNewPriority] = useState("medium");
+  const [newDueDate, setNewDueDate] = useState("");
+  const [creating, setCreating] = useState(false);
 
   const fetchTodos = async () => {
     const { data } = await (supabase.from("todos" as any) as any)
@@ -40,6 +55,29 @@ const ContactTodos = ({ clientId, onTaskCompleted }: ContactTodosProps) => {
   };
 
   useEffect(() => { fetchTodos(); }, [clientId]);
+
+  const handleCreate = async () => {
+    if (!newTitle.trim() || !user || !orgId) return;
+    setCreating(true);
+    const { error } = await (supabase.from("todos" as any) as any).insert({
+      title: newTitle.trim(),
+      priority: newPriority,
+      due_date: newDueDate || null,
+      client_id: clientId,
+      created_by: user.id,
+      org_id: orgId,
+      status: "open",
+    });
+    setCreating(false);
+    if (error) { toast.error("Failed to create task"); return; }
+    toast.success("Task created");
+    setNewTitle("");
+    setNewPriority("medium");
+    setNewDueDate("");
+    setShowForm(false);
+    fetchTodos();
+    onTaskCompleted?.();
+  };
 
   const quickComplete = async (todo: Todo) => {
     const { error } = await (supabase.from("todos" as any) as any)
@@ -86,9 +124,59 @@ const ContactTodos = ({ clientId, onTaskCompleted }: ContactTodosProps) => {
             </span>
           )}
         </h2>
+        {!showForm && (
+          <Button variant="ghost" size="sm" onClick={() => setShowForm(true)} className="gap-1.5 text-xs">
+            <Plus className="w-3.5 h-3.5" /> Add Task
+          </Button>
+        )}
       </div>
 
-      {active.length === 0 && completed.length === 0 && (
+      {/* Inline create form */}
+      {showForm && (
+        <div className="rounded-lg border border-border bg-muted/30 p-3 mb-3 space-y-2">
+          <div className="flex items-center gap-2">
+            <Input
+              value={newTitle}
+              onChange={(e) => setNewTitle(e.target.value)}
+              placeholder="Task title…"
+              className="h-8 text-sm flex-1"
+              autoFocus
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && newTitle.trim()) handleCreate();
+                if (e.key === "Escape") setShowForm(false);
+              }}
+            />
+            <button onClick={() => setShowForm(false)} className="p-1 text-muted-foreground hover:text-foreground transition-colors">
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+          <div className="flex items-center gap-2 flex-wrap">
+            <Select value={newPriority} onValueChange={setNewPriority}>
+              <SelectTrigger className="w-[110px] h-7 text-xs">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="low">Low</SelectItem>
+                <SelectItem value="medium">Medium</SelectItem>
+                <SelectItem value="high">High</SelectItem>
+                <SelectItem value="urgent">Urgent</SelectItem>
+              </SelectContent>
+            </Select>
+            <Input
+              type="date"
+              value={newDueDate}
+              onChange={(e) => setNewDueDate(e.target.value)}
+              className="w-[140px] h-7 text-xs"
+            />
+            <div className="flex-1" />
+            <Button size="sm" onClick={handleCreate} disabled={creating || !newTitle.trim()} className="h-7 text-xs px-3">
+              {creating ? "Creating…" : "Create"}
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {active.length === 0 && completed.length === 0 && !showForm && (
         <p className="text-muted-foreground text-sm">No tasks linked to this contact.</p>
       )}
 
