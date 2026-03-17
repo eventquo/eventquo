@@ -126,6 +126,7 @@ const AdminClients = () => {
   const [lastEmailMap, setLastEmailMap] = useState<Record<string, string>>({});
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [clientTypes, setClientTypes] = useState<{ key: string; label: string; color: string }[]>([]);
+  const [deleteProgress, setDeleteProgress] = useState<{ current: number; total: number } | null>(null);
 
   // View settings (auto-persisted to localStorage)
   const { visibleColumns, groupBy, sort, columnWidths, setVisibleColumns, setGroupBy, setSort, setColumnWidths } = useCrmViewSettings("contacts", DEFAULT_VISIBLE);
@@ -236,15 +237,39 @@ const AdminClients = () => {
     fetchClients();
   };
 
+
   const bulkDelete = async () => {
     const count = selectedIds.size;
     if (!window.confirm(`Delete ${count} selected contact${count > 1 ? "s" : ""} and all associated data?`)) return;
     const ids = Array.from(selectedIds);
+    let deleted = 0;
+    let errors = 0;
+    setDeleteProgress({ current: 0, total: count });
+
+    // Delete related records first, then clients — in batches of 50
     for (let i = 0; i < ids.length; i += 50) {
-      await supabase.from("clients").delete().in("id", ids.slice(i, i + 50));
+      const batch = ids.slice(i, i + 50);
+      // Remove FK references that might block deletion
+      await supabase.from("contact_tags").delete().in("client_id", batch);
+      await supabase.from("client_comments").delete().in("client_id", batch);
+      await supabase.from("emails").delete().in("client_id", batch);
+
+      const { error } = await supabase.from("clients").delete().in("id", batch);
+      if (error) {
+        console.error("Batch delete error:", error);
+        errors += batch.length;
+      } else {
+        deleted += batch.length;
+      }
+      setDeleteProgress({ current: Math.min(i + batch.length, count), total: count });
     }
+    setDeleteProgress(null);
     setSelectedIds(new Set());
-    toast.success(`Deleted ${count} contacts`);
+    if (errors > 0) {
+      toast.error(`Deleted ${deleted} contacts, ${errors} failed`);
+    } else {
+      toast.success(`Deleted ${deleted} contacts`);
+    }
     fetchClients();
   };
 
@@ -893,6 +918,25 @@ const AdminClients = () => {
         onDeleteSelected={bulkDelete}
         onMarkAsRead={bulkMarkAsRead}
       />
+
+      {deleteProgress && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 backdrop-blur-sm">
+          <div className="bg-card border border-border rounded-xl shadow-xl p-6 w-full max-w-sm space-y-3">
+            <p className="text-sm font-medium text-foreground">
+              Deleting contacts… {deleteProgress.current} / {deleteProgress.total}
+            </p>
+            <div className="relative h-2.5 w-full overflow-hidden rounded-full bg-muted">
+              <div
+                className="h-full bg-destructive transition-all duration-300 rounded-full"
+                style={{ width: `${Math.round((deleteProgress.current / deleteProgress.total) * 100)}%` }}
+              />
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Please don't close this page.
+            </p>
+          </div>
+        </div>
+      )}
 
       <AddClientDialog open={showAdd} onOpenChange={setShowAdd} onCreated={fetchClients} />
       <CsvImportDialog
