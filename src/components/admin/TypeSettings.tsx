@@ -335,8 +335,8 @@ const TypeSettings = () => {
           <DialogHeader>
             <DialogTitle>
               {editing
-                ? (formMode === "event" ? "Edit Event Type" : formMode === "vendor" ? "Edit Vendor Category" : "Edit Contact Status")
-                : (formMode === "event" ? "New Event Type" : formMode === "vendor" ? "New Vendor Category" : "New Contact Status")}
+                ? (formMode === "event" ? "Edit Event Type" : formMode === "vendor" ? "Edit Vendor Category" : formMode === "template" ? "Edit Template Category" : "Edit Contact Status")
+                : (formMode === "event" ? "New Event Type" : formMode === "vendor" ? "New Vendor Category" : formMode === "template" ? "New Template Category" : "New Contact Status")}
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-4 pt-2">
