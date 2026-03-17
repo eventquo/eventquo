@@ -181,8 +181,9 @@ const App = () => (
                 <Route path="documents" element={<StaffDocuments />} />
               </Route>
 
-              {/* Full-screen floor plan builder (outside layout) */}
+              {/* Full-screen pages outside layout */}
               <Route path="/admin/events/:tripId/floor-plan/:planId" element={<AdminFloorPlan />} />
+              <Route path="/admin/staff/preview" element={<AdminStaffPreview />} />
 
               {/* Admin CRM */}
               <Route path="/admin" element={<AdminLayout />}>
@@ -204,7 +205,6 @@ const App = () => (
                 <Route path="billing" element={<AdminBilling />} />
                 <Route path="settings" element={<AdminSettings />} />
                 <Route path="staff" element={<AdminStaff />} />
-                <Route path="staff/preview" element={<AdminStaffPreview />} />
                 <Route path="todos" element={<AdminTodos />} />
                 <Route path="todos/:id" element={<AdminTodoDetail />} />
                 <Route path="flows" element={<AdminFlows />} />
