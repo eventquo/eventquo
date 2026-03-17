@@ -8,8 +8,15 @@ import {
   Wine, Theater, Sofa, ZoomIn, ZoomOut, Eye, EyeOff, Camera, Lightbulb, Rows3,
   Triangle, Minus, TreePine, Flower2, Shrub, TreeDeciduous, Bath,
   Upload, Settings2, Download, Users, ChevronDown, ChevronRight,
-  Pen, MousePointer,
+  Pen, MousePointer, BookmarkPlus,
 } from "lucide-react";
+import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription,
+} from "@/components/ui/dialog";
+import {
+  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+} from "@/components/ui/select";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Slider } from "@/components/ui/slider";
