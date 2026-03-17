@@ -19,6 +19,16 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import eqLogo from "@/assets/logo-dark-long.png";
 
+/* ─── Guest Seat Flags ─── */
+type SeatFlag = "child" | "wheelchair" | "dietary" | "vip" | "plusone";
+const SEAT_FLAGS: { key: SeatFlag; label: string; emoji: string; color: string }[] = [
+  { key: "child", label: "Child", emoji: "👶", color: "#f59e0b" },
+  { key: "wheelchair", label: "Wheelchair", emoji: "♿", color: "#3b82f6" },
+  { key: "dietary", label: "Dietary", emoji: "🍽️", color: "#10b981" },
+  { key: "vip", label: "VIP", emoji: "⭐", color: "#8b5cf6" },
+  { key: "plusone", label: "+1", emoji: "👥", color: "#ec4899" },
+];
+
 /* ─── Types ─── */
 interface TableItem {
   id: string;
@@ -39,6 +49,7 @@ interface TableItem {
   chairCols?: number;
   curvature?: number; // 0 = flat, 1 = max arc
   seatNames?: Record<number, string>;
+  seatFlags?: Record<number, SeatFlag[]>; // per-seat attribute flags
   sideTop?: boolean;
   sideBottom?: boolean;
   sideLeft?: boolean;
@@ -166,6 +177,10 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
   // Accordion state
   const [openCategories, setOpenCategories] = useState<Record<string, boolean>>({ Tables: true });
 
+  // Org logo for export
+  const [orgLogoUrl, setOrgLogoUrl] = useState<string | null>(null);
+  const [orgName, setOrgName] = useState<string>("");
+
   // Drawing mode
   const [drawingMode, setDrawingMode] = useState(false);
   const [drawingPoints, setDrawingPoints] = useState<{ x: number; y: number }[]>([]);
@@ -257,6 +272,28 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
     return () => window.removeEventListener("keydown", handler);
   }, [deleteSelected, drawingMode, drawingPoints]);
 
+  // Fetch org logo for export branding
+  useEffect(() => {
+    (async () => {
+      const { data: role } = await supabase
+        .from("user_roles")
+        .select("org_id")
+        .eq("role", "admin")
+        .limit(1)
+        .maybeSingle();
+      if (!role?.org_id) return;
+      const { data: org } = await supabase
+        .from("organizations")
+        .select("name, logo_url")
+        .eq("id", role.org_id)
+        .maybeSingle();
+      if (org) {
+        setOrgName((org as any).name || "");
+        setOrgLogoUrl((org as any).logo_url || null);
+      }
+    })();
+  }, []);
+
   // Load venue rooms for the trip's location vendors
   useEffect(() => {
     if (!plan.trip_id) return;
@@ -335,10 +372,21 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
       assetCounts[key] = (assetCounts[key] || 0) + 1;
     });
 
-    const totalSeats = tables.reduce(
-      (a, t) => a + getTableSeatCount(t),
-      0
-    );
+    const totalSeats = tables.reduce((a, t) => a + getTableSeatCount(t), 0);
+
+    // Collect active flags
+    const activeFlags = new Set<SeatFlag>();
+    tables.forEach(t => {
+      if (t.seatFlags) Object.values(t.seatFlags).forEach(flags => flags.forEach(f => activeFlags.add(f)));
+    });
+    const flagArr = SEAT_FLAGS.filter(f => activeFlags.has(f.key));
+
+    // Build guest list data
+    const guestListTables = seatedTables.filter(t => {
+      const sc = getTableSeatCount(t);
+      for (let i = 0; i < sc; i++) { if (t.seatNames?.[i]) return true; }
+      return false;
+    });
 
     const clone = svgEl.cloneNode(true) as SVGSVGElement;
     clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
@@ -347,48 +395,191 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
     const svgBlob = new Blob([svgStr], { type: "image/svg+xml;charset=utf-8" });
     const svgUrl = URL.createObjectURL(svgBlob);
 
+    // Load logo
+    const logoUrl = orgLogoUrl || eqLogo;
+    const logoImg = new Image();
+    logoImg.crossOrigin = "anonymous";
+    const logoReady = new Promise<HTMLImageElement>((resolve) => {
+      logoImg.onload = () => resolve(logoImg);
+      logoImg.onerror = () => resolve(logoImg);
+      logoImg.src = logoUrl;
+    });
+
     const img = new Image();
-    img.onload = () => {
+    img.onload = async () => {
+      const loadedLogo = await logoReady;
       const scale = 2;
-      const padding = 120;
-      const legendHeight = 200;
+      const headerH = 100;
+      const legendH = flagArr.length > 0 ? 60 : 0;
+      const assetLegendH = 80;
+      const guestListH = guestListTables.length > 0
+        ? 60 + guestListTables.reduce((a, t) => a + 36 + getTableSeatCount(t) * 22, 0)
+        : 0;
+      const footerH = 50;
       const canvasW = canvasWidth * scale;
-      const canvasH = canvasHeight * scale + padding * 2 + legendHeight;
+      const totalH = headerH + canvasHeight * scale + legendH + assetLegendH + guestListH + footerH;
 
       const c = document.createElement("canvas");
       c.width = canvasW;
-      c.height = canvasH;
+      c.height = totalH;
       const ctx = c.getContext("2d")!;
 
-      ctx.fillStyle = "#fff";
-      ctx.fillRect(0, 0, canvasW, canvasH);
+      // Background
+      ctx.fillStyle = "#fafaf8";
+      ctx.fillRect(0, 0, canvasW, totalH);
 
+      // ── Header ──
       ctx.fillStyle = "#131919";
-      ctx.fillRect(0, 0, canvasW, 80);
+      ctx.fillRect(0, 0, canvasW, headerH);
+
+      // Logo
+      if (loadedLogo.complete && loadedLogo.naturalWidth > 0) {
+        const logoH = 36;
+        const logoW = (loadedLogo.naturalWidth / loadedLogo.naturalHeight) * logoH;
+        ctx.drawImage(loadedLogo, 30, (headerH - logoH) / 2, logoW, logoH);
+      }
+
+      // Plan name + stats
       ctx.fillStyle = "#e2dad4";
-      ctx.font = "bold 28px sans-serif";
-      ctx.fillText(planName, 30, 50);
-      ctx.font = "16px sans-serif";
-      ctx.fillText(`${totalSeats} total seats`, canvasW - 200, 50);
+      ctx.font = "bold 28px 'Poppins', sans-serif";
+      ctx.textAlign = "right";
+      ctx.fillText(planName, canvasW - 30, 42);
+      ctx.font = "14px 'Raleway', sans-serif";
+      ctx.fillStyle = "#b0a898";
+      ctx.fillText(`${totalSeats} seats · ${seatedTables.length} tables`, canvasW - 30, 68);
+      ctx.textAlign = "left";
 
-      ctx.drawImage(img, 0, padding, canvasWidth * scale, canvasHeight * scale);
+      // ── Floor Plan ──
+      let y = headerH;
+      ctx.save();
+      ctx.shadowColor = "rgba(0,0,0,0.08)";
+      ctx.shadowBlur = 20;
+      ctx.shadowOffsetY = 4;
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(20, y + 10, canvasW - 40, canvasHeight * scale + 4);
+      ctx.restore();
+      ctx.drawImage(img, 20, y + 12, canvasWidth * scale - 40, canvasHeight * scale);
+      y += canvasHeight * scale + 24;
 
-      const legendY = padding + canvasHeight * scale + 20;
+      // ── Seat Flag Legend ──
+      if (flagArr.length > 0) {
+        ctx.fillStyle = "#131919";
+        ctx.font = "bold 14px 'Poppins', sans-serif";
+        ctx.fillText("Seat Legend", 30, y + 20);
+        let lx = 160;
+        flagArr.forEach((flag) => {
+          ctx.fillStyle = flag.color;
+          ctx.beginPath();
+          ctx.arc(lx, y + 16, 6, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#555";
+          ctx.font = "12px 'Raleway', sans-serif";
+          ctx.fillText(`${flag.emoji} ${flag.label}`, lx + 12, y + 20);
+          lx += ctx.measureText(`${flag.emoji} ${flag.label}`).width + 36;
+        });
+        y += legendH;
+      }
+
+      // ── Asset Legend ──
       ctx.fillStyle = "#131919";
-      ctx.font = "bold 18px sans-serif";
-      ctx.fillText("Asset Legend", 30, legendY);
-
-      ctx.font = "14px sans-serif";
+      ctx.font = "bold 14px 'Poppins', sans-serif";
+      ctx.fillText("Assets", 30, y + 20);
+      ctx.font = "12px 'Raleway', sans-serif";
       ctx.fillStyle = "#555";
-      let col = 0;
-      let row = 0;
+      let acol = 0;
+      let arow = 0;
       Object.entries(assetCounts).forEach(([name, count]) => {
-        const lx = 30 + col * 280;
-        const ly = legendY + 30 + row * 24;
-        ctx.fillText(`${name}: ${count}`, lx, ly);
-        col++;
-        if (col >= 3) { col = 0; row++; }
+        const ax = 30 + acol * 260;
+        const ay = y + 40 + arow * 22;
+        ctx.fillText(`${name} × ${count}`, ax, ay);
+        acol++;
+        if (acol >= Math.floor(canvasW / 260)) { acol = 0; arow++; }
       });
+      y += assetLegendH;
+
+      // ── Guest List ──
+      if (guestListTables.length > 0) {
+        // Divider
+        ctx.strokeStyle = "#e2dad4";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(30, y);
+        ctx.lineTo(canvasW - 30, y);
+        ctx.stroke();
+        y += 10;
+
+        ctx.fillStyle = "#131919";
+        ctx.font = "bold 18px 'Poppins', sans-serif";
+        ctx.fillText("Guest Seating List", 30, y + 24);
+        y += 46;
+
+        guestListTables.forEach((table) => {
+          const sc = getTableSeatCount(table);
+          // Table header
+          ctx.fillStyle = table.color + "18";
+          ctx.fillRect(30, y, canvasW - 60, 28);
+          ctx.fillStyle = table.color;
+          ctx.beginPath();
+          ctx.arc(48, y + 14, 5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#131919";
+          ctx.font = "bold 13px 'Poppins', sans-serif";
+          ctx.fillText(table.label, 60, y + 18);
+          ctx.fillStyle = "#888";
+          ctx.font = "11px 'Raleway', sans-serif";
+          ctx.textAlign = "right";
+          ctx.fillText(`${sc} seats`, canvasW - 40, y + 18);
+          ctx.textAlign = "left";
+          y += 32;
+
+          // Guests
+          for (let i = 0; i < sc; i++) {
+            const name = table.seatNames?.[i];
+            const flags = table.seatFlags?.[i] || [];
+            if (!name && flags.length === 0) {
+              // Empty seat
+              ctx.fillStyle = "#ccc";
+              ctx.font = "11px 'Raleway', sans-serif";
+              ctx.fillText(`Seat ${i + 1}: —`, 60, y + 14);
+            } else {
+              ctx.fillStyle = "#333";
+              ctx.font = "12px 'Raleway', sans-serif";
+              ctx.fillText(`Seat ${i + 1}: ${name || "—"}`, 60, y + 14);
+              // Flag badges
+              if (flags.length > 0) {
+                let bx = 62 + ctx.measureText(`Seat ${i + 1}: ${name || "—"}`).width + 10;
+                flags.forEach((fk) => {
+                  const flag = SEAT_FLAGS.find(f => f.key === fk);
+                  if (!flag) return;
+                  ctx.fillStyle = flag.color + "25";
+                  const badgeW = ctx.measureText(`${flag.emoji} ${flag.label}`).width + 14;
+                  ctx.fillRect(bx, y + 4, badgeW, 16);
+                  ctx.fillStyle = flag.color;
+                  ctx.font = "9px 'Raleway', sans-serif";
+                  ctx.fillText(`${flag.emoji} ${flag.label}`, bx + 6, y + 14);
+                  ctx.font = "12px 'Raleway', sans-serif";
+                  bx += badgeW + 6;
+                });
+              }
+            }
+            y += 20;
+          }
+          y += 8;
+        });
+      }
+
+      // ── Footer ──
+      ctx.strokeStyle = "#e2dad4";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(30, y + 4);
+      ctx.lineTo(canvasW - 30, y + 4);
+      ctx.stroke();
+      ctx.fillStyle = "#b0a898";
+      ctx.font = "10px 'Raleway', sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(`Generated by ${orgName || "EventQuo"} · ${new Date().toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}`, canvasW / 2, y + 24);
+      ctx.textAlign = "left";
 
       c.toBlob((blob) => {
         if (!blob) return;
@@ -532,16 +723,29 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
   };
 
   /* ─── Rounded-back chair seat rendering ─── */
-  const renderChairSeat = (cx: number, cy: number, rotation: number, key: string, isHighlight = false) => {
+  const renderChairSeat = (cx: number, cy: number, rotation: number, key: string, isHighlight = false, flags?: SeatFlag[]) => {
     const size = 10;
+    const hasFlags = flags && flags.length > 0;
+    const flagColor = hasFlags ? SEAT_FLAGS.find(f => f.key === flags[0])?.color : undefined;
     return (
       <g key={key} transform={`translate(${cx}, ${cy}) rotate(${rotation})`}>
         <path
           d={CHAIR_PATH(size)}
-          fill={isHighlight ? "hsl(var(--accent) / 0.4)" : "hsl(var(--muted))"}
-          stroke="hsl(var(--border))"
-          strokeWidth={0.8}
+          fill={flagColor ? flagColor + "40" : isHighlight ? "hsl(var(--accent) / 0.4)" : "hsl(var(--muted))"}
+          stroke={flagColor || "hsl(var(--border))"}
+          strokeWidth={hasFlags ? 1.2 : 0.8}
         />
+        {hasFlags && (
+          <text
+            textAnchor="middle"
+            dominantBaseline="central"
+            fontSize={6}
+            style={{ pointerEvents: "none", userSelect: "none" }}
+            transform={`rotate(${-rotation})`}
+          >
+            {SEAT_FLAGS.find(f => f.key === flags[0])?.emoji}
+          </text>
+        )}
       </g>
     );
   };
@@ -550,6 +754,7 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
   const renderSeats = (table: TableItem) => {
     if (table.seats <= 0) return null;
     const seatEls: React.ReactNode[] = [];
+    const getFlags = (idx: number) => table.seatFlags?.[idx] || undefined;
 
     if (table.shape === "round" || table.shape === "highboy" || table.shape === "triangle") {
       const dist = (table.radius || 35) + 12;
@@ -557,8 +762,8 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
         const angle = (2 * Math.PI * i) / table.seats - Math.PI / 2;
         const cx = Math.cos(angle) * dist;
         const cy = Math.sin(angle) * dist;
-        const rotDeg = (angle * 180) / Math.PI + 90; // face center
-        seatEls.push(renderChairSeat(cx, cy, rotDeg, `s${i}`));
+        const rotDeg = (angle * 180) / Math.PI + 90;
+        seatEls.push(renderChairSeat(cx, cy, rotDeg, `s${i}`, false, getFlags(i)));
       }
     } else {
       const tw = table.w || 80;
@@ -578,19 +783,19 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
       let seatIdx = 0;
       if (showTop) {
         for (let i = 0; i < perSide && seatIdx < table.seats; i++, seatIdx++) {
-          seatEls.push(renderChairSeat(startX + i * gap, -(th / 2 + 10), 180, `t${i}`));
+          seatEls.push(renderChairSeat(startX + i * gap, -(th / 2 + 10), 180, `t${i}`, false, getFlags(seatIdx)));
         }
       }
       if (showBottom) {
         for (let i = 0; i < perSide && seatIdx < table.seats; i++, seatIdx++) {
-          seatEls.push(renderChairSeat(startX + i * gap, th / 2 + 10, 0, `b${i}`));
+          seatEls.push(renderChairSeat(startX + i * gap, th / 2 + 10, 0, `b${i}`, false, getFlags(seatIdx)));
         }
       }
       if (table.headLeft) {
-        seatEls.push(renderChairSeat(-(tw / 2 + 10), 0, 90, "hl", true));
+        seatEls.push(renderChairSeat(-(tw / 2 + 10), 0, 90, "hl", true, getFlags(table.seats)));
       }
       if (table.headRight) {
-        seatEls.push(renderChairSeat(tw / 2 + 10, 0, -90, "hr", true));
+        seatEls.push(renderChairSeat(tw / 2 + 10, 0, -90, "hr", true, getFlags(table.seats + (table.headLeft ? 1 : 0))));
       }
     }
     return seatEls;
@@ -983,22 +1188,56 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
                             </div>
                             <span className="text-[10px] text-muted-foreground">{totalSeats} seats</span>
                           </div>
-                          <div className="space-y-1">
-                            {Array.from({ length: totalSeats }).map((_, i) => (
-                              <div key={i} className="flex items-center gap-2">
-                                <span className="text-[9px] text-muted-foreground/60 w-10 shrink-0">Seat {i + 1}</span>
-                                <Input
-                                  className="h-6 text-[11px] px-2 border-border/40"
-                                  placeholder="Guest name..."
-                                  value={table.seatNames?.[i] || ""}
-                                  onClick={(e) => e.stopPropagation()}
-                                  onChange={(e) => {
-                                    const newNames = { ...(table.seatNames || {}), [i]: e.target.value };
-                                    updateTable(table.id, { seatNames: newNames });
-                                  }}
-                                />
-                              </div>
-                            ))}
+                          <div className="space-y-2">
+                            {Array.from({ length: totalSeats }).map((_, i) => {
+                              const flags = table.seatFlags?.[i] || [];
+                              return (
+                                <div key={i} className="space-y-1">
+                                  <div className="flex items-center gap-2">
+                                    <span className="text-[9px] text-muted-foreground/60 w-10 shrink-0">Seat {i + 1}</span>
+                                    <Input
+                                      className="h-6 text-[11px] px-2 border-border/40"
+                                      placeholder="Guest name..."
+                                      value={table.seatNames?.[i] || ""}
+                                      onClick={(e) => e.stopPropagation()}
+                                      onChange={(e) => {
+                                        const newNames = { ...(table.seatNames || {}), [i]: e.target.value };
+                                        updateTable(table.id, { seatNames: newNames });
+                                      }}
+                                    />
+                                  </div>
+                                  {/* Seat attribute flags */}
+                                  <div className="flex gap-1 ml-12 flex-wrap">
+                                    {SEAT_FLAGS.map((flag) => {
+                                      const isActive = flags.includes(flag.key);
+                                      return (
+                                        <button
+                                          key={flag.key}
+                                          type="button"
+                                          title={flag.label}
+                                          onClick={(e) => {
+                                            e.stopPropagation();
+                                            const newFlags = isActive
+                                              ? flags.filter(f => f !== flag.key)
+                                              : [...flags, flag.key];
+                                            const allFlags = { ...(table.seatFlags || {}), [i]: newFlags };
+                                            updateTable(table.id, { seatFlags: allFlags });
+                                          }}
+                                          className={`text-[9px] px-1.5 py-0.5 rounded-full border transition-all ${
+                                            isActive
+                                              ? "border-current font-semibold"
+                                              : "border-border/40 text-muted-foreground/50 hover:text-muted-foreground"
+                                          }`}
+                                          style={isActive ? { color: flag.color, backgroundColor: flag.color + "18" } : {}}
+                                        >
+                                          {flag.emoji} {flag.label}
+                                        </button>
+                                      );
+                                    })}
+                                  </div>
+                                </div>
+                              );
+                            })}
                           </div>
                         </div>
                       );
@@ -1220,6 +1459,43 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
                   </g>
                 );
               })}
+
+              {/* ── Canvas Legend ── */}
+              {(() => {
+                // Collect all active flags across all tables
+                const activeFlags = new Set<SeatFlag>();
+                tables.forEach(t => {
+                  if (t.seatFlags) {
+                    Object.values(t.seatFlags).forEach(flags => {
+                      flags.forEach(f => activeFlags.add(f));
+                    });
+                  }
+                });
+                if (activeFlags.size === 0) return null;
+                const flagArr = SEAT_FLAGS.filter(f => activeFlags.has(f.key));
+                const lx = 12;
+                const ly = canvasHeight - 12 - flagArr.length * 18;
+                return (
+                  <g>
+                    <rect
+                      x={lx - 4} y={ly - 20}
+                      width={120} height={flagArr.length * 18 + 28}
+                      rx={6}
+                      fill="white" fillOpacity={0.92}
+                      stroke="#ddd" strokeWidth={0.8}
+                    />
+                    <text x={lx + 2} y={ly - 6} fontSize={9} fontWeight={600} fill="#131919">Legend</text>
+                    {flagArr.map((flag, idx) => (
+                      <g key={flag.key} transform={`translate(${lx + 2}, ${ly + idx * 18 + 8})`}>
+                        <circle cx={6} cy={0} r={5} fill={flag.color + "40"} stroke={flag.color} strokeWidth={0.8} />
+                        <text x={16} y={0} fontSize={8} fill="#555" dominantBaseline="central" style={{ userSelect: "none" }}>
+                          {flag.emoji} {flag.label}
+                        </text>
+                      </g>
+                    ))}
+                  </g>
+                );
+              })()}
             </svg>
           </div>
         </div>
