@@ -885,7 +885,7 @@ const AdminClientDetail = () => {
                           body: e.body || "",
                           from: e.sender,
                           to: e.recipient,
-                          cc: e.cc || undefined,
+                          cc: undefined,
                           date: new Date(item.timestamp).toLocaleString(),
                           direction: e.direction,
                         })}
