@@ -311,6 +311,22 @@ const TypeSettings = () => {
               "No vendor categories yet. Create one to categorize your vendors."
             )}
           </TabsContent>
+
+          <TabsContent value="template">
+            <div className="flex items-center justify-between mb-4">
+              <div>
+                <h3 className="text-sm font-medium text-foreground">Template Categories</h3>
+                <p className="text-xs text-muted-foreground">Organize your email templates by category (e.g., Follow-up, Welcome, Promotional).</p>
+              </div>
+              <Button onClick={() => openAdd("template")} size="sm"><Plus className="w-4 h-4 mr-1.5" /> Add Category</Button>
+            </div>
+            {renderTypeList(
+              templateCategories,
+              "template",
+              <Mail className="w-8 h-8 text-muted-foreground mx-auto mb-2" />,
+              "No template categories yet. Create one to organize your email templates."
+            )}
+          </TabsContent>
         </Tabs>
       )}
 
