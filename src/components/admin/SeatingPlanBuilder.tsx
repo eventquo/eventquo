@@ -177,6 +177,10 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
   // Accordion state
   const [openCategories, setOpenCategories] = useState<Record<string, boolean>>({ Tables: true });
 
+  // Org logo for export
+  const [orgLogoUrl, setOrgLogoUrl] = useState<string | null>(null);
+  const [orgName, setOrgName] = useState<string>("");
+
   // Drawing mode
   const [drawingMode, setDrawingMode] = useState(false);
   const [drawingPoints, setDrawingPoints] = useState<{ x: number; y: number }[]>([]);
