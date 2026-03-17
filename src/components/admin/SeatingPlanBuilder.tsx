@@ -192,9 +192,22 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
   const [drawingMode, setDrawingMode] = useState(false);
   const [drawingPoints, setDrawingPoints] = useState<{ x: number; y: number }[]>([]);
 
+  // Export dialog
+  const [showExportDialog, setShowExportDialog] = useState(false);
+  const [exportShowGrid, setExportShowGrid] = useState(false);
+  const [exportShowSafety, setExportShowSafety] = useState(false);
+  const [exportShowGuests, setExportShowGuests] = useState(true);
+
+  // Save to vendor
+  const [showSaveToVendor, setShowSaveToVendor] = useState(false);
+  const [locationVendors, setLocationVendors] = useState<{ id: string; name: string }[]>([]);
+  const [selectedVendorId, setSelectedVendorId] = useState<string>("");
+  const [savingToVendor, setSavingToVendor] = useState(false);
+  const [roomTemplateName, setRoomTemplateName] = useState("");
+
   const canvasRef = useRef<SVGSVGElement>(null);
   const dragRef = useRef<{ id: string; offsetX: number; offsetY: number } | null>(null);
-  const justSelectedRef = useRef(false);
+  const justSelectedRef = useRef(false;
   const bgInputRef = useRef<HTMLInputElement>(null);
 
   const selected = tables.find((t) => t.id === selectedId);
