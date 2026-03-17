@@ -92,7 +92,7 @@ const StaffScheduleView = ({ blocks }: Props) => {
               {dayBlocks.map((block) => (
                 <div
                   key={block.assignmentId}
-                  className="bg-card border border-border rounded-lg px-4 py-3 flex items-center gap-4 hover:border-accent/30 transition-colors"
+                  className="bg-card border border-border rounded-lg px-4 py-3 flex items-center gap-4 hover:border-primary/30 transition-colors"
                 >
                   {block.blockStartTime && (
                     <div className="shrink-0 w-14 text-center">
