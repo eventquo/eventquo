@@ -14,6 +14,7 @@ interface UserProfile {
   roles: { role: string; org_id: string | null }[];
   orgName: string | null;
   emailConfirmed: boolean;
+  lastSignIn: string | null;
 }
 
 const SuperAdminUsers = () => {
