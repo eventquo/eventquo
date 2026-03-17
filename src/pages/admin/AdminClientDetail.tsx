@@ -825,7 +825,22 @@ const AdminClientDetail = () => {
                       const typeInfo = COMM_TYPES.find(t => t.value === n.comm_type) || COMM_TYPES[3];
                       const Icon = typeInfo.icon;
                       return (
-                        <div key={`note-${n.id}`} className="rounded-lg px-4 py-3 group hover:brightness-95 transition-all border-l-[3px]" style={{ backgroundColor: `hsl(${typeInfo.accent} / 0.15)`, borderLeftColor: `hsl(${typeInfo.accent})` }}>
+                        <div key={`note-${n.id}`}
+                          className={`rounded-lg px-4 py-3 group hover:brightness-95 transition-all border-l-[3px] ${n.comm_type === "email" ? "cursor-pointer" : ""}`}
+                          style={{ backgroundColor: `hsl(${typeInfo.accent} / 0.15)`, borderLeftColor: `hsl(${typeInfo.accent})` }}
+                          onClick={() => {
+                            if (n.comm_type === "email") {
+                              setPreviewEmail({
+                                subject: n.subject || "(no subject)",
+                                body: n.content,
+                                from: "",
+                                to: "",
+                                date: new Date(n.created_at).toLocaleString(),
+                                direction: "outbound",
+                              });
+                            }
+                          }}
+                        >
                           <div className="flex items-start justify-between gap-2">
                             <div className="flex items-start gap-3 min-w-0">
                               <div className="w-7 h-7 rounded-full flex items-center justify-center shrink-0 mt-0.5" style={{ backgroundColor: `hsl(${typeInfo.accent} / 0.3)` }}>
@@ -836,9 +851,13 @@ const AdminClientDetail = () => {
                                   <span className="text-xs font-semibold tracking-wide uppercase text-muted-foreground">{typeInfo.label}</span>
                                   {n.subject && <span className="text-sm font-medium text-foreground">— {n.subject}</span>}
                                 </div>
-                                <p className="text-sm text-foreground mt-1 whitespace-pre-wrap">{n.content}</p>
+                                {n.comm_type === "email" ? (
+                                  <p className="text-sm text-foreground mt-1 line-clamp-1">{stripHtml(n.content)}</p>
+                                ) : (
+                                  <p className="text-sm text-foreground mt-1 whitespace-pre-wrap">{n.content}</p>
+                                )}
                                 {n.file_name && n.file_url && (
-                                  <a href={n.file_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 mt-1.5 text-xs text-primary hover:text-primary/80 transition-colors">
+                                  <a href={n.file_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 mt-1.5 text-xs text-primary hover:text-primary/80 transition-colors" onClick={(e) => e.stopPropagation()}>
                                     <Paperclip className="w-3 h-3" /> {n.file_name}
                                   </a>
                                 )}
@@ -847,7 +866,7 @@ const AdminClientDetail = () => {
                                 </p>
                               </div>
                             </div>
-                            <button onClick={() => deleteNote(n.id)} className="opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-destructive transition-all">
+                            <button onClick={(e) => { e.stopPropagation(); deleteNote(n.id); }} className="opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-destructive transition-all">
                               <Trash2 className="w-4 h-4" />
                             </button>
                           </div>
