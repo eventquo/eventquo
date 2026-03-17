@@ -6,7 +6,7 @@ import {
   ArrowLeft, Save, Trash2, RotateCw, Loader2, Grid3X3,
   Circle, Square, RectangleHorizontal, Armchair, Music, UtensilsCrossed,
   Wine, Theater, Sofa, ZoomIn, ZoomOut, Eye, EyeOff, Camera, Lightbulb, Rows3,
-  Triangle, Minus, TreePine, Flower2, Shrub, TreeDeciduous, Bath,
+  Triangle, Minus, TreePine, Flower2, Shrub, TreeDeciduous, Bath, Copy,
   Upload, Settings2, Download, Users, ChevronDown, ChevronRight,
   Pen, MousePointer, BookmarkPlus,
 } from "lucide-react";
