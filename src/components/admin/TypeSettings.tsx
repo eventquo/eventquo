@@ -72,14 +72,16 @@ const TypeSettings = () => {
   const fetchTypes = async () => {
     if (!orgId) return;
     setLoading(true);
-    const [{ data: eventData }, { data: clientData }, { data: vendorData }] = await Promise.all([
+    const [{ data: eventData }, { data: clientData }, { data: vendorData }, { data: templateData }] = await Promise.all([
       (supabase.from("event_types" as any).select("*").eq("org_id", orgId).order("sort_order").order("name") as any),
       (supabase.from("client_types" as any).select("*").eq("org_id", orgId).order("sort_order").order("label") as any),
       (supabase.from("vendor_categories" as any).select("*").eq("org_id", orgId).order("sort_order").order("name") as any),
+      (supabase.from("template_categories" as any).select("*").eq("org_id", orgId).order("sort_order").order("name") as any),
     ]);
     setEventTypes((eventData as TypeRow[]) || []);
     setClientTypes((clientData as TypeRow[]) || []);
     setVendorCategories((vendorData as TypeRow[]) || []);
+    setTemplateCategories((templateData as TypeRow[]) || []);
     setLoading(false);
   };
 
