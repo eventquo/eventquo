@@ -79,11 +79,6 @@ const AdminStaffPreview = () => {
   const [events, setEvents] = useState<AssignedEvent[]>([]);
   const [eventsLoading, setEventsLoading] = useState(true);
 
-  /* ---- Auth guard ---- */
-  if (authLoading) return <FullPageLoader />;
-  if (role !== "admin" && role !== "super_admin") return <Navigate to="/dashboard" replace />;
-  if (!staffUserId) return <Navigate to="/admin/staff" replace />;
-
   /* ---- Tab switcher ---- */
   const setTab = (tab: string) => {
     const params = new URLSearchParams(searchParams);
@@ -93,6 +88,138 @@ const AdminStaffPreview = () => {
 
   /* ---- Fetch dashboard data ---- */
   useEffect(() => {
+    if (!staffUserId || activeTab !== "dashboard") return;
+    setDashLoading(true);
+    const fetchDash = async () => {
+      const now = new Date();
+      const yearStart = startOfYear(now);
+      const twoWeeksOut = addDays(now, 14);
+
+      const { data: staffProfile } = await supabase
+        .from("staff_profiles")
+        .select("hourly_rate")
+        .eq("user_id", staffUserId)
+        .maybeSingle();
+      const rate = (staffProfile as any)?.hourly_rate ?? 0;
+      setHourlyRate(rate);
+
+      // YTD timesheets
+      const { data: timesheets } = await (supabase
+        .from("staff_timesheets" as any)
+        .select("clock_in, clock_out")
+        .eq("user_id", staffUserId)
+        .gte("clock_in", yearStart.toISOString()) as any);
+      let hours = 0;
+      (timesheets || []).forEach((t: any) => {
+        if (t.clock_in && t.clock_out) {
+          hours += (new Date(t.clock_out).getTime() - new Date(t.clock_in).getTime()) / 3600000;
+        }
+      });
+      setTotalHours(Math.round(hours * 10) / 10);
+      setYtdEarnings(Math.round(hours * rate * 100) / 100);
+
+      // Assignments
+      const { data: assignments } = await (supabase
+        .from("staff_assignments" as any)
+        .select("block_id, staff_note")
+        .eq("user_id", staffUserId) as any);
+      if (!assignments || assignments.length === 0) {
+        setBlocks([]);
+        setUpcomingCount(0);
+        setDashLoading(false);
+        return;
+      }
+      const noteMap: Record<string, string> = {};
+      assignments.forEach((a: any) => { if (a.staff_note) noteMap[a.block_id] = a.staff_note; });
+      const blockIds = assignments.map((a: any) => a.block_id);
+
+      const { data: blks } = await (supabase
+        .from("itinerary_blocks" as any)
+        .select("id, title, start_time, end_time, item_date, trip_id, location_name")
+        .in("id", blockIds) as any);
+      if (!blks || blks.length === 0) {
+        setBlocks([]);
+        setDashLoading(false);
+        return;
+      }
+      const tripIds = [...new Set(blks.map((b: any) => b.trip_id))];
+      const { data: trips } = await supabase.from("trips").select("id, name, destination, start_date").in("id", tripIds as string[]);
+      const tripMap = new Map((trips || []).map((t) => [t.id, t]));
+
+      const mapped: AssignedBlock[] = blks.map((b: any) => {
+        const trip = tripMap.get(b.trip_id);
+        return {
+          blockId: b.id, blockTitle: b.title, startTime: b.start_time, endTime: b.end_time,
+          itemDate: b.item_date, tripId: b.trip_id, tripName: trip?.name || "Unknown Event",
+          destination: trip?.destination || null, locationName: b.location_name, note: noteMap[b.id] || null,
+        };
+      });
+
+      let upcoming = 0;
+      mapped.forEach((b) => {
+        if (b.itemDate) {
+          const d = parseISO(b.itemDate);
+          if (isAfter(d, now) && isBefore(d, twoWeeksOut)) upcoming++;
+        }
+      });
+      setUpcomingCount(upcoming);
+      mapped.sort((a, b) => (a.itemDate || "").localeCompare(b.itemDate || ""));
+      setBlocks(mapped);
+      setDashLoading(false);
+    };
+    fetchDash();
+  }, [staffUserId, activeTab]);
+
+  /* ---- Fetch events data ---- */
+  useEffect(() => {
+    if (!staffUserId || activeTab !== "events") return;
+    setEventsLoading(true);
+    const fetchEvents = async () => {
+      const { data: assignments } = await (supabase
+        .from("staff_assignments" as any)
+        .select("block_id")
+        .eq("user_id", staffUserId) as any);
+      if (!assignments || assignments.length === 0) { setEvents([]); setEventsLoading(false); return; }
+
+      const blockIds = assignments.map((a: any) => a.block_id);
+      const { data: blks } = await (supabase
+        .from("itinerary_blocks" as any)
+        .select("id, title, start_time, item_date, trip_id")
+        .in("id", blockIds) as any);
+      if (!blks || blks.length === 0) { setEvents([]); setEventsLoading(false); return; }
+
+      const tripIds = [...new Set(blks.map((b: any) => b.trip_id))];
+      const { data: trips } = await supabase.from("trips").select("id, name, destination, start_date, end_date, status").in("id", tripIds as string[]);
+
+      const eventMap = new Map<string, AssignedEvent>();
+      for (const trip of (trips || [])) {
+        const assignedBlockIds = new Set(blockIds);
+        const tripBlocks = blks.filter((b: any) => b.trip_id === trip.id && assignedBlockIds.has(b.id))
+          .map((b: any) => ({ id: b.id, title: b.title, startTime: b.start_time, itemDate: b.item_date }));
+        eventMap.set(trip.id, {
+          tripId: trip.id, tripName: trip.name, destination: trip.destination,
+          startDate: trip.start_date, endDate: trip.end_date, status: trip.status, blocks: tripBlocks,
+        });
+      }
+      setEvents(Array.from(eventMap.values()).sort((a, b) => (a.startDate || "").localeCompare(b.startDate || "")));
+      setEventsLoading(false);
+    };
+    fetchEvents();
+  }, [staffUserId, activeTab]);
+
+  /* ---- Upcoming blocks for dashboard ---- */
+  const upcomingBlocks = useMemo(() => {
+    const now = new Date();
+    const twoWeeks = addDays(now, 14);
+    return blocks
+      .filter((b) => b.itemDate && isAfter(parseISO(b.itemDate), now) && isBefore(parseISO(b.itemDate), twoWeeks))
+      .slice(0, 8);
+  }, [blocks]);
+
+  /* ---- Auth guard (after all hooks) ---- */
+  if (authLoading) return <FullPageLoader />;
+  if (role !== "admin" && role !== "super_admin") return <Navigate to="/dashboard" replace />;
+  if (!staffUserId) return <Navigate to="/admin/staff" replace />;
     if (!staffUserId || activeTab !== "dashboard") return;
     setDashLoading(true);
     const fetchDash = async () => {
