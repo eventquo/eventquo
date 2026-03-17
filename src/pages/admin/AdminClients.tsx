@@ -4,7 +4,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useOrgId } from "@/hooks/useOrgId";
 import { formatPhone } from "@/lib/utils";
-import { Plus, Search, Trash2, Upload, Filter, Check, ArrowUp, ArrowDown, Users, UserCheck, Sparkles, Shield, AlertTriangle, Building2 } from "lucide-react";
+import { Plus, Search, Trash2, Upload, Filter, Check, ArrowUp, ArrowDown, Users, UserCheck, Sparkles, Shield, ShieldCheck, AlertTriangle, Building2 } from "lucide-react";
 import SectionTabBar, { type SectionTab } from "@/components/admin/SectionTabBar";
 import ContactsAnalytics from "@/components/admin/analytics/ContactsAnalytics";
 import ContactsActivity from "@/components/admin/activity/ContactsActivity";
@@ -95,6 +95,7 @@ const STATIC_FILTER_FIELDS: FilterFieldConfig[] = [
     type: "select",
     options: [
       { value: "active", label: "Active" },
+      { value: "verified", label: "Verified" },
       { value: "unverified", label: "Unverified" },
       { value: "bounced", label: "Bounced" },
       { value: "complained", label: "Complained" },
@@ -356,7 +357,7 @@ const AdminClients = () => {
       case "client_type": return typeLabels[c.client_type] || c.client_type;
       case "email_status": {
         const status = (c as any).email_status || "active";
-        return status === "active" ? "Active Email" : status === "unverified" ? "Unverified" : status === "bounced" ? "Bounced" : status === "complained" ? "Complained" : status;
+        return status === "verified" ? "Verified" : status === "active" ? "Active" : status === "unverified" ? "Unverified" : status === "bounced" ? "Bounced" : status === "complained" ? "Complained" : status;
       }
       case "location": return c.location || "No Location";
       case "source": return c.source || "No Source";
@@ -490,6 +491,11 @@ const AdminClients = () => {
             <Link to={`/admin/clients/${c.id}`} className="font-sans font-medium text-foreground hover:text-accent transition-colors flex items-center gap-2">
               {!c.is_read && <span className="w-2 h-2 rounded-full bg-accent shrink-0" />}
               {c.first_name} {c.last_name || ''}
+              {c.email_status === "verified" && (
+                <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider rounded-full bg-emerald-100 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/30 dark:text-emerald-400 dark:border-emerald-800" title="Contact has opened an email">
+                  <ShieldCheck className="w-2.5 h-2.5" /> Verified
+                </span>
+              )}
               {c.email_status === "unverified" && (
                 <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider rounded-full bg-yellow-100 text-yellow-700 border border-yellow-200 dark:bg-yellow-950/30 dark:text-yellow-400 dark:border-yellow-800" title="No emails opened — contact may be unverified">
                   <Shield className="w-2.5 h-2.5" /> Unverified
