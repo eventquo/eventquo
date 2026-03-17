@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, ReactNode, useCallback } from "react";
+import { createContext, useContext, useEffect, useState, useRef, ReactNode, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { clearOrgIdCache } from "@/hooks/useOrgId";
 import type { User, Session } from "@supabase/supabase-js";
@@ -173,22 +173,32 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     }
   }, []);
 
+  // Track whether initial load is complete to avoid flashing loading state on token refresh
+  const initialLoadDone = useRef(false);
+
   useEffect(() => {
     // Detect if URL hash contains auth tokens (magic link callback)
     const hashHasAuthTokens = window.location.hash.includes("access_token") || window.location.hash.includes("type=");
 
     const { data: { subscription: authSub } } = supabase.auth.onAuthStateChange(
-      (_event, session) => {
+      (event, session) => {
         setSession(session);
         setUser(session?.user ?? null);
         if (session?.user) {
-          setLoading(true);
+          // Only show loading on the very first auth resolution, not on TOKEN_REFRESHED
+          if (!initialLoadDone.current) {
+            setLoading(true);
+          }
           setTimeout(() => {
-            fetchRole(session.user.id).then(() => setLoading(false));
+            fetchRole(session.user.id).then(() => {
+              initialLoadDone.current = true;
+              setLoading(false);
+            });
           }, 0);
         } else {
           setRole(null);
           setSubscription(defaultSubscription);
+          initialLoadDone.current = true;
           setLoading(false);
         }
       }
@@ -198,9 +208,13 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       setSession(session);
       setUser(session?.user ?? null);
       if (session?.user) {
-        fetchRole(session.user.id).then(() => setLoading(false));
+        fetchRole(session.user.id).then(() => {
+          initialLoadDone.current = true;
+          setLoading(false);
+        });
       } else if (!hashHasAuthTokens) {
         // Only set loading false if there are no auth tokens pending in the URL
+        initialLoadDone.current = true;
         setLoading(false);
       }
       // If hash has auth tokens, onAuthStateChange will handle setting loading=false
@@ -213,6 +227,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         setLoading((prev) => {
           if (prev) {
             console.warn("Auth token processing timed out");
+            initialLoadDone.current = true;
             return false;
           }
           return prev;
