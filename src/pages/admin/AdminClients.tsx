@@ -236,15 +236,40 @@ const AdminClients = () => {
     fetchClients();
   };
 
+  const [deleteProgress, setDeleteProgress] = useState<{ current: number; total: number } | null>(null);
+
   const bulkDelete = async () => {
     const count = selectedIds.size;
     if (!window.confirm(`Delete ${count} selected contact${count > 1 ? "s" : ""} and all associated data?`)) return;
     const ids = Array.from(selectedIds);
+    let deleted = 0;
+    let errors = 0;
+    setDeleteProgress({ current: 0, total: count });
+
+    // Delete related records first, then clients — in batches of 50
     for (let i = 0; i < ids.length; i += 50) {
-      await supabase.from("clients").delete().in("id", ids.slice(i, i + 50));
+      const batch = ids.slice(i, i + 50);
+      // Remove FK references that might block deletion
+      await supabase.from("contact_tags").delete().in("client_id", batch);
+      await supabase.from("client_comments").delete().in("client_id", batch);
+      await supabase.from("emails").delete().in("client_id", batch);
+
+      const { error } = await supabase.from("clients").delete().in("id", batch);
+      if (error) {
+        console.error("Batch delete error:", error);
+        errors += batch.length;
+      } else {
+        deleted += batch.length;
+      }
+      setDeleteProgress({ current: Math.min(i + batch.length, count), total: count });
     }
+    setDeleteProgress(null);
     setSelectedIds(new Set());
-    toast.success(`Deleted ${count} contacts`);
+    if (errors > 0) {
+      toast.error(`Deleted ${deleted} contacts, ${errors} failed`);
+    } else {
+      toast.success(`Deleted ${deleted} contacts`);
+    }
     fetchClients();
   };
 
