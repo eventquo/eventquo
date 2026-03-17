@@ -58,10 +58,10 @@ const Index = () => {
               viewport={{ once: true }}
             >
               <h2 className="text-3xl md:text-4xl font-serif font-medium text-foreground mb-4">
-                Everything You Need to Run Your Planning Business
+                Get In Early — Before Prices Go Up
               </h2>
               <p className="text-muted-foreground font-sans max-w-2xl mx-auto">
-                Stop juggling spreadsheets, emails, and sticky notes. EventQuo brings it all together.
+                We're building the best CRM for event planners. Early adopters get today's startup pricing locked in forever — no matter how much we grow.
               </p>
             </motion.div>
             <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
