@@ -297,14 +297,17 @@ const Auth = () => {
                   </button>
                 </div>
 
-                <div className="mt-6 text-center">
+                <div className="mt-6 text-center border-t border-border pt-5">
+                  <p className="text-sm font-sans text-muted-foreground mb-2">
+                    {mode === "signup"
+                      ? "Already have an account?"
+                      : "Don't have an account?"}
+                  </p>
                   <button
                     onClick={() => { setMode(mode === "signup" ? "login" : "signup"); setError(""); setIsSuperAdmin(false); }}
-                    className="text-sm font-sans text-accent hover:underline block w-full"
+                    className="w-full py-2.5 border border-foreground rounded-sm font-sans font-semibold text-xs tracking-widest uppercase text-foreground hover:bg-muted transition-colors"
                   >
-                    {mode === "signup"
-                      ? "Already have an account? Sign in →"
-                      : "Don't have an account? Start free trial →"}
+                    {mode === "signup" ? "Sign In" : "Start Free Trial"}
                   </button>
                 </div>
               </>
