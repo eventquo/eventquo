@@ -207,7 +207,7 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
 
   const canvasRef = useRef<SVGSVGElement>(null);
   const dragRef = useRef<{ id: string; offsetX: number; offsetY: number } | null>(null);
-  const justSelectedRef = useRef(false;
+  const justSelectedRef = useRef(false);
   const bgInputRef = useRef<HTMLInputElement>(null);
 
   const selected = tables.find((t) => t.id === selectedId);
