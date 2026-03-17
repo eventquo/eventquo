@@ -1875,6 +1875,108 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
           </div>
         </div>
       </div>
+
+      {/* ── Export Options Dialog ── */}
+      <Dialog open={showExportDialog} onOpenChange={setShowExportDialog}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Export Floor Plan</DialogTitle>
+            <DialogDescription>Choose what to include in the exported image.</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-2">
+            <label className="flex items-center gap-3 cursor-pointer">
+              <Checkbox
+                checked={exportShowGrid}
+                onCheckedChange={(v) => setExportShowGrid(!!v)}
+              />
+              <div>
+                <p className="text-sm font-medium">Show Grid</p>
+                <p className="text-xs text-muted-foreground">Include the grid overlay on the floor plan</p>
+              </div>
+            </label>
+            <label className="flex items-center gap-3 cursor-pointer">
+              <Checkbox
+                checked={exportShowSafety}
+                onCheckedChange={(v) => setExportShowSafety(!!v)}
+              />
+              <div>
+                <p className="text-sm font-medium">Show Safety Clearance</p>
+                <p className="text-xs text-muted-foreground">Include the 3ft safety clearance rings</p>
+              </div>
+            </label>
+            <label className="flex items-center gap-3 cursor-pointer">
+              <Checkbox
+                checked={exportShowGuests}
+                onCheckedChange={(v) => setExportShowGuests(!!v)}
+              />
+              <div>
+                <p className="text-sm font-medium">Show Guest List</p>
+                <p className="text-xs text-muted-foreground">Include the guest seating list below the floor plan</p>
+              </div>
+            </label>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowExportDialog(false)}>Cancel</Button>
+            <Button onClick={() => {
+              setShowExportDialog(false);
+              exportPDF({ showGrid: exportShowGrid, showSafety: exportShowSafety, showGuests: exportShowGuests });
+            }}>
+              <Download className="w-3.5 h-3.5 mr-1" /> Export
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* ── Save to Vendor Dialog ── */}
+      <Dialog open={showSaveToVendor} onOpenChange={setShowSaveToVendor}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Save as Venue Template</DialogTitle>
+            <DialogDescription>Save this layout as a reusable room template for a location vendor.</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-2">
+            <div>
+              <label className="text-sm font-medium mb-1.5 block">Template Name</label>
+              <Input
+                value={roomTemplateName}
+                onChange={(e) => setRoomTemplateName(e.target.value)}
+                placeholder="e.g. Grand Ballroom"
+              />
+            </div>
+            <div>
+              <label className="text-sm font-medium mb-1.5 block">Location Vendor</label>
+              {locationVendors.length === 0 ? (
+                <p className="text-sm text-muted-foreground">No location vendors found. Add a vendor with type "Location" first.</p>
+              ) : (
+                <Select value={selectedVendorId} onValueChange={setSelectedVendorId}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select a venue..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {locationVendors.map((v) => (
+                      <SelectItem key={v.id} value={v.id}>{v.name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+            </div>
+            <div className="text-xs text-muted-foreground bg-muted/50 rounded-lg p-3">
+              <p>Dimensions: {Math.round(canvasWidth / 12)} × {Math.round(canvasHeight / 12)} ft</p>
+              <p>{tables.length} objects · {tables.reduce((a, t) => a + getTableSeatCount(t), 0)} seats</p>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowSaveToVendor(false)}>Cancel</Button>
+            <Button
+              onClick={handleSaveToVendor}
+              disabled={!selectedVendorId || !roomTemplateName.trim() || savingToVendor}
+            >
+              {savingToVendor ? <Loader2 className="w-3.5 h-3.5 animate-spin mr-1" /> : <BookmarkPlus className="w-3.5 h-3.5 mr-1" />}
+              Save Template
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
