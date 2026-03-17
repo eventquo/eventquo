@@ -259,6 +259,9 @@ const TypeSettings = () => {
             <TabsTrigger value="vendor" className="gap-1.5">
               <Package className="w-3.5 h-3.5" /> Vendor Categories
             </TabsTrigger>
+            <TabsTrigger value="template" className="gap-1.5">
+              <Mail className="w-3.5 h-3.5" /> Template Categories
+            </TabsTrigger>
           </TabsList>
 
           <TabsContent value="client">
