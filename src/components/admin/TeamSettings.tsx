@@ -2,10 +2,11 @@ import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth, PLAN_TIERS } from "@/hooks/useAuth";
 import { toast } from "sonner";
+import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Loader2, Send, Trash2, UserPlus, Shield, Clock, Users, RotateCw, Info } from "lucide-react";
+import { Loader2, Send, Trash2, UserPlus, Shield, Clock, Users, RotateCw, Info, Eye } from "lucide-react";
 
 interface AdminInvite {
   id: string;
