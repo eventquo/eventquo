@@ -195,8 +195,21 @@ Deno.serve(async (req) => {
 
     // Check if body is a full HTML document (from branded builder)
     if (finalBody.includes("</body>")) {
-      // Insert footer before closing </body>
-      finalBody = finalBody.replace("</body>", complianceFooter + "</body>");
+      // For branded templates, inject inside the outer wrapper table so the
+      // footer is centered and visible within the email body.
+      // The branded builder outputs: ...inner content...</td></tr></table></td></tr></table></body>
+      // We inject a new row before the outer table closes so the footer sits
+      // inside the centered, padded wrapper.
+      const outerTableClose = "</td></tr>\n</table>\n</body>";
+      const altOuterClose1 = "</td></tr></table></body>";
+      if (finalBody.includes(outerTableClose)) {
+        finalBody = finalBody.replace(outerTableClose, complianceFooter + "</td></tr>\n</table>\n</body>");
+      } else if (finalBody.includes(altOuterClose1)) {
+        finalBody = finalBody.replace(altOuterClose1, complianceFooter + "</td></tr></table></body>");
+      } else {
+        // Fallback: insert before </body>
+        finalBody = finalBody.replace("</body>", complianceFooter + "</body>");
+      }
     } else {
       // Plain HTML — just append
       finalBody = finalBody + complianceFooter;
