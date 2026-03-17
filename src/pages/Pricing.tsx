@@ -260,7 +260,7 @@ const Pricing = () => {
                 >
                   {pkg.featured && (
                     <span className="absolute -top-3 left-1/2 -translate-x-1/2 px-4 py-1 bg-accent text-accent-foreground text-xs font-sans font-bold tracking-widest uppercase rounded-full whitespace-nowrap">
-                      Most Popular
+                      Best Value — Founder Rate
                     </span>
                   )}
                   <h3 className="text-xl font-serif font-medium text-foreground">{pkg.name}</h3>
