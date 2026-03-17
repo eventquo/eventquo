@@ -341,7 +341,17 @@ Deno.serve(async (req) => {
         const msgId = eventData.object?.message_id || eventData.object?.id || eventData.message_id || eventData.message?.id;
         if (!msgId) break;
 
-        const clickedUrl = eventData.object?.url || eventData.url || eventData.object?.link_url || null;
+        // Nylas v3 CloudEvents: URL can be in many places depending on event shape
+        const clickedUrl =
+          eventData.object?.link_data?.[0]?.url ||
+          eventData.object?.link_url ||
+          eventData.object?.url ||
+          eventData.link_data?.[0]?.url ||
+          eventData.link_url ||
+          eventData.url ||
+          null;
+
+        console.log("message.link_clicked - msgId:", msgId, "clickedUrl:", clickedUrl, "eventData.object keys:", eventData.object ? Object.keys(eventData.object) : "N/A", "full payload snippet:", JSON.stringify(eventData).substring(0, 600));
 
         const { data: emails } = await supabaseAdmin
           .from("emails")
