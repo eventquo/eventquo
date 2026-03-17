@@ -1416,9 +1416,9 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
                       <path
                         d={`M ${gridSize} 0 L 0 0 0 ${gridSize}`}
                         fill="none"
-                        stroke="#999"
-                        strokeWidth="0.8"
-                        opacity="0.35"
+                        stroke="#ccc"
+                        strokeWidth="0.5"
+                        opacity="0.4"
                       />
                     </pattern>
                     <pattern id="grid-major" width={gridSize * 5} height={gridSize * 5} patternUnits="userSpaceOnUse">
