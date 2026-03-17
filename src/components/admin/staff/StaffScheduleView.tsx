@@ -82,8 +82,8 @@ const StaffScheduleView = ({ blocks }: Props) => {
         return (
           <div key={dateKey}>
             <div className="flex items-center gap-2 mb-2">
-              {isToday && <span className="w-2 h-2 rounded-full bg-accent animate-pulse" />}
-              <h3 className={`text-sm font-semibold ${isToday ? "text-accent" : "text-foreground"}`}>
+              {isToday && <span className="w-2 h-2 rounded-full bg-primary animate-pulse" />}
+              <h3 className={`text-sm font-semibold ${isToday ? "text-primary" : "text-foreground"}`}>
                 {isToday ? "Today" : dateLabel}
               </h3>
               <span className="text-xs text-muted-foreground">({dayBlocks.length} assignment{dayBlocks.length !== 1 ? "s" : ""})</span>
@@ -92,7 +92,7 @@ const StaffScheduleView = ({ blocks }: Props) => {
               {dayBlocks.map((block) => (
                 <div
                   key={block.assignmentId}
-                  className="bg-card border border-border rounded-lg px-4 py-3 flex items-center gap-4 hover:border-accent/30 transition-colors"
+                  className="bg-card border border-border rounded-lg px-4 py-3 flex items-center gap-4 hover:border-primary/30 transition-colors"
                 >
                   {block.blockStartTime && (
                     <div className="shrink-0 w-14 text-center">

@@ -158,10 +158,10 @@ const StaffRosterTable = ({ members, orgId, onRefresh }: Props) => {
                       {isEditing ? (
                         <>
                           <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => saveEdit(m)}>
-                            <Check className="w-3.5 h-3.5 text-green-600" />
+                            <Check className="w-3.5 h-3.5 text-primary" />
                           </Button>
                           <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => setEditingId(null)}>
-                            <X className="w-3.5 h-3.5" />
+                            <X className="w-3.5 h-3.5 text-muted-foreground" />
                           </Button>
                         </>
                       ) : (
