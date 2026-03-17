@@ -1279,6 +1279,43 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
                   </g>
                 );
               })}
+
+              {/* ── Canvas Legend ── */}
+              {(() => {
+                // Collect all active flags across all tables
+                const activeFlags = new Set<SeatFlag>();
+                tables.forEach(t => {
+                  if (t.seatFlags) {
+                    Object.values(t.seatFlags).forEach(flags => {
+                      flags.forEach(f => activeFlags.add(f));
+                    });
+                  }
+                });
+                if (activeFlags.size === 0) return null;
+                const flagArr = SEAT_FLAGS.filter(f => activeFlags.has(f.key));
+                const lx = 12;
+                const ly = canvasHeight - 12 - flagArr.length * 18;
+                return (
+                  <g>
+                    <rect
+                      x={lx - 4} y={ly - 20}
+                      width={120} height={flagArr.length * 18 + 28}
+                      rx={6}
+                      fill="white" fillOpacity={0.92}
+                      stroke="#ddd" strokeWidth={0.8}
+                    />
+                    <text x={lx + 2} y={ly - 6} fontSize={9} fontWeight={600} fill="#131919">Legend</text>
+                    {flagArr.map((flag, idx) => (
+                      <g key={flag.key} transform={`translate(${lx + 2}, ${ly + idx * 18 + 8})`}>
+                        <circle cx={6} cy={0} r={5} fill={flag.color + "40"} stroke={flag.color} strokeWidth={0.8} />
+                        <text x={16} y={0} fontSize={8} fill="#555" dominantBaseline="central" style={{ userSelect: "none" }}>
+                          {flag.emoji} {flag.label}
+                        </text>
+                      </g>
+                    ))}
+                  </g>
+                );
+              })()}
             </svg>
           </div>
         </div>
