@@ -491,6 +491,11 @@ const AdminClients = () => {
             <Link to={`/admin/clients/${c.id}`} className="font-sans font-medium text-foreground hover:text-accent transition-colors flex items-center gap-2">
               {!c.is_read && <span className="w-2 h-2 rounded-full bg-accent shrink-0" />}
               {c.first_name} {c.last_name || ''}
+              {c.email_status === "verified" && (
+                <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider rounded-full bg-emerald-100 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/30 dark:text-emerald-400 dark:border-emerald-800" title="Contact has opened an email">
+                  <ShieldCheck className="w-2.5 h-2.5" /> Verified
+                </span>
+              )}
               {c.email_status === "unverified" && (
                 <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider rounded-full bg-yellow-100 text-yellow-700 border border-yellow-200 dark:bg-yellow-950/30 dark:text-yellow-400 dark:border-yellow-800" title="No emails opened — contact may be unverified">
                   <Shield className="w-2.5 h-2.5" /> Unverified
