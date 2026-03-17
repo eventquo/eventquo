@@ -355,6 +355,11 @@ const AdminStaffPreview = () => {
       .slice(0, 8);
   }, [blocks]);
 
+  /* ---- Auth guard (after all hooks) ---- */
+  if (authLoading) return <FullPageLoader />;
+  if (role !== "admin" && role !== "super_admin") return <Navigate to="/dashboard" replace />;
+  if (!staffUserId) return <Navigate to="/admin/staff" replace />;
+
   return (
     <>
       <Helmet>
