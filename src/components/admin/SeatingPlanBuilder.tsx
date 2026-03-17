@@ -7,7 +7,7 @@ import {
   Circle, Square, RectangleHorizontal, Armchair, Music, UtensilsCrossed,
   Wine, Theater, Sofa, ZoomIn, ZoomOut, Eye, EyeOff, Camera, Lightbulb, Rows3,
   Triangle, Minus, TreePine, Flower2, Shrub, TreeDeciduous, Bath, Copy,
-  Upload, Settings2, Download, Users, ChevronDown, ChevronRight,
+  Upload, Settings2, Download, Users, ChevronDown, ChevronRight, Plus,
   Pen, MousePointer, BookmarkPlus,
 } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
