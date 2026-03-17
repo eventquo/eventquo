@@ -415,6 +415,7 @@ const BulkEmailDialog = ({
                     })()}
                   </div>
                 </PopoverContent>
+              )}
             </Popover>
 
             <Popover>
