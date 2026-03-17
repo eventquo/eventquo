@@ -19,6 +19,16 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import eqLogo from "@/assets/logo-dark-long.png";
 
+/* ─── Guest Seat Flags ─── */
+type SeatFlag = "child" | "wheelchair" | "dietary" | "vip" | "plusone";
+const SEAT_FLAGS: { key: SeatFlag; label: string; emoji: string; color: string }[] = [
+  { key: "child", label: "Child", emoji: "👶", color: "#f59e0b" },
+  { key: "wheelchair", label: "Wheelchair", emoji: "♿", color: "#3b82f6" },
+  { key: "dietary", label: "Dietary", emoji: "🍽️", color: "#10b981" },
+  { key: "vip", label: "VIP", emoji: "⭐", color: "#8b5cf6" },
+  { key: "plusone", label: "+1", emoji: "👥", color: "#ec4899" },
+];
+
 /* ─── Types ─── */
 interface TableItem {
   id: string;
@@ -39,6 +49,7 @@ interface TableItem {
   chairCols?: number;
   curvature?: number; // 0 = flat, 1 = max arc
   seatNames?: Record<number, string>;
+  seatFlags?: Record<number, SeatFlag[]>; // per-seat attribute flags
   sideTop?: boolean;
   sideBottom?: boolean;
   sideLeft?: boolean;
