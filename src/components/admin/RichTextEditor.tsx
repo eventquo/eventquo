@@ -461,28 +461,70 @@ const RichTextEditor = ({ content, onChange, placeholder, tokens, onInsertToken,
           height: 0;
           pointer-events: none;
         }
-        .tiptap.ProseMirror h1,
-        .tiptap.ProseMirror h2,
-        .tiptap.ProseMirror h3 {
+        .tiptap.ProseMirror p {
+          margin-bottom: 0.75em;
+          line-height: 1.7;
+        }
+        .tiptap.ProseMirror h1 {
+          font-size: 1.875em;
+          font-weight: 700;
           color: hsl(var(--foreground));
+          margin-top: 1.25em;
+          margin-bottom: 0.6em;
+          line-height: 1.2;
+        }
+        .tiptap.ProseMirror h2 {
+          font-size: 1.5em;
+          font-weight: 600;
+          color: hsl(var(--foreground));
+          margin-top: 1.15em;
+          margin-bottom: 0.5em;
+          line-height: 1.3;
+        }
+        .tiptap.ProseMirror h3 {
+          font-size: 1.25em;
+          font-weight: 600;
+          color: hsl(var(--foreground));
+          margin-top: 1em;
+          margin-bottom: 0.4em;
+          line-height: 1.4;
         }
         .tiptap.ProseMirror blockquote {
           border-left: 3px solid hsl(var(--border));
           padding-left: 1rem;
+          margin: 1em 0;
           color: hsl(var(--muted-foreground));
+          font-style: italic;
         }
-        .tiptap.ProseMirror ul,
-        .tiptap.ProseMirror ol {
+        .tiptap.ProseMirror ul {
+          list-style-type: disc;
           padding-left: 1.5rem;
+          margin: 0.75em 0;
+        }
+        .tiptap.ProseMirror ol {
+          list-style-type: decimal;
+          padding-left: 1.5rem;
+          margin: 0.75em 0;
+        }
+        .tiptap.ProseMirror ul li,
+        .tiptap.ProseMirror ol li {
+          margin-bottom: 0.35em;
+          line-height: 1.6;
+        }
+        .tiptap.ProseMirror ul li p,
+        .tiptap.ProseMirror ol li p {
+          margin-bottom: 0.25em;
         }
         .tiptap.ProseMirror hr {
-          border-color: hsl(var(--border));
+          border: none;
+          border-top: 1px solid hsl(var(--border));
+          margin: 1.5em 0;
         }
         .tiptap.ProseMirror img {
           max-width: 100%;
           height: auto;
           border-radius: 0.375rem;
-          margin: 0.5rem 0;
+          margin: 0.75rem 0;
           cursor: default;
         }
         .tiptap.ProseMirror img.ProseMirror-selectednode {
