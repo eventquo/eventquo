@@ -342,12 +342,12 @@ const TypeSettings = () => {
           <div className="space-y-4 pt-2">
             <div>
               <label className="text-sm font-medium text-foreground mb-1.5 block">
-                {formMode === "event" ? "Name" : formMode === "vendor" ? "Name" : "Label"}
+                {formMode === "event" || formMode === "vendor" || formMode === "template" ? "Name" : "Label"}
               </label>
               <Input
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
-                placeholder={formMode === "event" ? "e.g. Wedding, Corporate, Social" : formMode === "vendor" ? "e.g. Florist, Photographer, DJ" : "e.g. Lead, Booked, Current, Past"}
+                placeholder={formMode === "event" ? "e.g. Wedding, Corporate, Social" : formMode === "vendor" ? "e.g. Florist, Photographer, DJ" : formMode === "template" ? "e.g. Follow-up, Welcome, Promotional" : "e.g. Lead, Booked, Current, Past"}
               />
             </div>
 
