@@ -292,7 +292,7 @@ const Pricing = () => {
                         : "bg-primary text-primary-foreground hover:bg-primary/90"
                     }`}
                   >
-                    Start Free Trial
+                    Lock In This Price
                   </Link>
                 </motion.div>
               );
