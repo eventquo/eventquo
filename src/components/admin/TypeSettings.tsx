@@ -138,6 +138,14 @@ const TypeSettings = () => {
         await (supabase.from("vendor_categories" as any).insert({ name: form.name.trim(), color: form.color, icon: form.icon, sort_order: vendorCategories.length, org_id: orgId } as any) as any);
         toast.success("Vendor category created");
       }
+    } else if (formMode === "template") {
+      if (editing) {
+        await (supabase.from("template_categories" as any).update({ name: form.name.trim(), color: form.color } as any).eq("id", editing.id) as any);
+        toast.success("Template category updated");
+      } else {
+        await (supabase.from("template_categories" as any).insert({ name: form.name.trim(), color: form.color, sort_order: templateCategories.length, org_id: orgId } as any) as any);
+        toast.success("Template category created");
+      }
     } else {
       const key = form.key.trim() || form.name.trim().toLowerCase().replace(/\s+/g, "_").replace(/[^a-z0-9_]/g, "");
       if (editing) {
