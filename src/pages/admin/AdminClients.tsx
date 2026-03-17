@@ -972,17 +972,15 @@ const AdminClients = () => {
       />
 
       {deleteProgress && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 backdrop-blur-sm">
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-background/80 backdrop-blur-sm">
           <div className="bg-card border border-border rounded-xl shadow-xl p-6 w-full max-w-sm space-y-3">
             <p className="text-sm font-medium text-foreground">
               Deleting contacts… {deleteProgress.current} / {deleteProgress.total}
             </p>
-            <div className="relative h-2.5 w-full overflow-hidden rounded-full bg-muted">
-              <div
-                className="h-full bg-destructive transition-all duration-300 rounded-full"
-                style={{ width: `${Math.round((deleteProgress.current / deleteProgress.total) * 100)}%` }}
-              />
-            </div>
+            <Progress
+              className="h-2.5"
+              value={deleteProgress.total > 0 ? (deleteProgress.current / deleteProgress.total) * 100 : 0}
+            />
             <p className="text-xs text-muted-foreground">
               Please don't close this page.
             </p>
