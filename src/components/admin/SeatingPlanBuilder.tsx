@@ -382,9 +382,21 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
   };
 
   /* ─── PDF Export ─── */
-  const exportPDF = async () => {
+  const exportPDF = async (opts: { showGrid: boolean; showSafety: boolean; showGuests: boolean }) => {
     const svgEl = canvasRef.current;
     if (!svgEl) return;
+
+    // Temporarily toggle grid/clearance state for the SVG clone
+    const prevGrid = showGrid;
+    const prevClearance = showClearance;
+    setShowGrid(opts.showGrid);
+    setShowClearance(opts.showSafety);
+
+    // Wait for re-render
+    await new Promise((r) => setTimeout(r, 100));
+
+    const freshSvg = canvasRef.current;
+    if (!freshSvg) return;
 
     const assetCounts: Record<string, number> = {};
     tables.forEach((t) => {
@@ -402,18 +414,24 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
     const flagArr = SEAT_FLAGS.filter(f => activeFlags.has(f.key));
 
     // Build guest list data
-    const guestListTables = seatedTables.filter(t => {
-      const sc = getTableSeatCount(t);
-      for (let i = 0; i < sc; i++) { if (t.seatNames?.[i]) return true; }
-      return false;
-    });
+    const guestListTables = opts.showGuests
+      ? seatedTables.filter(t => {
+          const sc = getTableSeatCount(t);
+          for (let i = 0; i < sc; i++) { if (t.seatNames?.[i]) return true; }
+          return false;
+        })
+      : [];
 
-    const clone = svgEl.cloneNode(true) as SVGSVGElement;
+    const clone = freshSvg.cloneNode(true) as SVGSVGElement;
     clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
 
     const svgStr = new XMLSerializer().serializeToString(clone);
     const svgBlob = new Blob([svgStr], { type: "image/svg+xml;charset=utf-8" });
     const svgUrl = URL.createObjectURL(svgBlob);
+
+    // Restore original states
+    setShowGrid(prevGrid);
+    setShowClearance(prevClearance);
 
     // Load logo
     const logoUrl = orgLogoUrl || eqLogo;
@@ -557,7 +575,6 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
             const name = table.seatNames?.[i];
             const flags = table.seatFlags?.[i] || [];
             if (!name && flags.length === 0) {
-              // Empty seat
               ctx.fillStyle = "#ccc";
               ctx.font = "11px 'Raleway', sans-serif";
               ctx.fillText(`Seat ${i + 1}: —`, 60, y + 14);
@@ -565,7 +582,6 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
               ctx.fillStyle = "#333";
               ctx.font = "12px 'Raleway', sans-serif";
               ctx.fillText(`Seat ${i + 1}: ${name || "—"}`, 60, y + 14);
-              // Flag badges
               if (flags.length > 0) {
                 let bx = 62 + ctx.measureText(`Seat ${i + 1}: ${name || "—"}`).width + 10;
                 flags.forEach((fk) => {
@@ -614,6 +630,57 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
       }, "image/png");
     };
     img.src = svgUrl;
+  };
+
+  /* ─── Save to Location Vendor ─── */
+  const openSaveToVendor = async () => {
+    // Fetch location vendors for the org
+    const { data: role } = await supabase
+      .from("user_roles")
+      .select("org_id")
+      .eq("role", "admin")
+      .limit(1)
+      .maybeSingle();
+    if (!role?.org_id) { toast.error("Could not determine organization"); return; }
+    const { data: vendors } = await (supabase
+      .from("vendors" as any)
+      .select("id, name")
+      .eq("org_id", role.org_id)
+      .eq("vendor_type", "location")
+      .order("name") as any);
+    setLocationVendors((vendors as any[]) || []);
+    setRoomTemplateName(planName);
+    setSelectedVendorId("");
+    setShowSaveToVendor(true);
+  };
+
+  const handleSaveToVendor = async () => {
+    if (!selectedVendorId || !roomTemplateName.trim()) return;
+    setSavingToVendor(true);
+    try {
+      // Get the next sort_order
+      const { data: existing } = await (supabase
+        .from("vendor_rooms" as any)
+        .select("sort_order")
+        .eq("vendor_id", selectedVendorId)
+        .order("sort_order", { ascending: false })
+        .limit(1) as any);
+      const nextOrder = ((existing as any[])?.[0]?.sort_order ?? -1) + 1;
+
+      await (supabase.from("vendor_rooms" as any) as any).insert({
+        vendor_id: selectedVendorId,
+        name: roomTemplateName.trim(),
+        width_ft: Math.round(canvasWidth / 12),
+        height_ft: Math.round(canvasHeight / 12),
+        canvas_data: { tables, bgImageUrl, bgOpacity },
+        sort_order: nextOrder,
+      });
+      toast.success("Saved as venue room template");
+      setShowSaveToVendor(false);
+    } catch {
+      toast.error("Failed to save template");
+    }
+    setSavingToVendor(false);
   };
 
   /* ─── SVG coordinate helper ─── */
