@@ -106,11 +106,11 @@ const TypeSettings = () => {
     setShowForm(true);
   };
 
-  const openEdit = (t: TypeRow, mode: "event" | "client" | "vendor") => {
+  const openEdit = (t: TypeRow, mode: "event" | "client" | "vendor" | "template") => {
     setEditing(t);
     setFormMode(mode);
     setForm({
-      name: mode === "event" ? (t.name || "") : mode === "vendor" ? (t.name || "") : (t.label || ""),
+      name: mode === "event" ? (t.name || "") : mode === "vendor" ? (t.name || "") : mode === "template" ? (t.name || "") : (t.label || ""),
       key: t.key || "",
       color: t.color,
       icon: t.icon || "package",
