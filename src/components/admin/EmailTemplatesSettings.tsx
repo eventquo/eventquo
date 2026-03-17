@@ -484,10 +484,10 @@ const EmailTemplatesSettings = () => {
                 </Select>
               </div>
 
-              <div className="rounded-lg border border-border overflow-hidden">
+              <div className="rounded-lg border border-border overflow-hidden bg-card">
                 <Table>
                   <TableHeader>
-                    <TableRow className="bg-muted/20 hover:bg-muted/20 border-b border-border">
+                    <TableRow className="bg-muted/30 hover:bg-muted/30 border-b border-border">
                       <TableHead
                         className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground cursor-pointer select-none hover:text-foreground transition-colors pl-6"
                         onClick={() => toggleSort("name")}
