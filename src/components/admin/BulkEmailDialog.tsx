@@ -359,24 +359,63 @@ const BulkEmailDialog = ({
                 </Button>
               </PopoverTrigger>
               {templates.length > 0 && (
-                <PopoverContent className="w-56 p-1.5" align="start" side="bottom">
-                  <div className="max-h-48 overflow-y-auto space-y-0.5">
-                    {templates.map(tpl => (
+                <PopoverContent className="w-72 p-0" align="start" side="bottom">
+                  {/* Category tabs */}
+                  {categories.length > 0 && (
+                    <div className="flex items-center gap-1 px-2 pt-2 pb-1 flex-wrap border-b border-border">
                       <button
-                        key={tpl.id}
-                        onClick={() => applyTemplate(tpl)}
-                        className="w-full text-left px-2.5 py-1.5 text-xs hover:bg-muted rounded-md transition-colors truncate text-foreground"
+                        onClick={() => setSelectedCategoryId(null)}
+                        className={`px-2 py-1 rounded text-[11px] font-medium transition-colors ${
+                          selectedCategoryId === null
+                            ? "bg-primary/15 text-primary"
+                            : "text-muted-foreground hover:bg-muted"
+                        }`}
                       >
-                        {tpl.name}
+                        All
                       </button>
-                    ))}
+                      {categories.map(cat => (
+                        <button
+                          key={cat.id}
+                          onClick={() => setSelectedCategoryId(cat.id)}
+                          className={`px-2 py-1 rounded text-[11px] font-medium transition-colors ${
+                            selectedCategoryId === cat.id
+                              ? "text-primary"
+                              : "text-muted-foreground hover:bg-muted"
+                          }`}
+                          style={selectedCategoryId === cat.id ? { backgroundColor: `${cat.color}20` } : undefined}
+                        >
+                          <span className="inline-block w-2 h-2 rounded-full mr-1" style={{ backgroundColor: cat.color }} />
+                          {cat.name}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  {/* Template list */}
+                  <div className="max-h-64 overflow-y-auto p-1.5 space-y-0.5">
+                    {(() => {
+                      const filtered = selectedCategoryId
+                        ? templates.filter(t => t.category_id === selectedCategoryId)
+                        : templates;
+                      if (filtered.length === 0) {
+                        return (
+                          <p className="text-xs text-muted-foreground text-center py-4">
+                            No templates in this category
+                          </p>
+                        );
+                      }
+                      return filtered.map(tpl => (
+                        <button
+                          key={tpl.id}
+                          onClick={() => applyTemplate(tpl)}
+                          className="w-full text-left px-2.5 py-1.5 text-xs hover:bg-muted rounded-md transition-colors truncate text-foreground"
+                        >
+                          {tpl.name}
+                        </button>
+                      ));
+                    })()}
                   </div>
                 </PopoverContent>
               )}
-            </Popover>
-
-            <Popover>
-              <PopoverTrigger asChild>
                 <Button variant="outline" size="sm" className="h-7 text-xs gap-1.5">
                   <Braces className="w-3 h-3" />
                   Tokens
