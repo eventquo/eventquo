@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Progress } from "@/components/ui/progress";
 import AddClientDialog from "@/components/admin/AddClientDialog";
 import CsvImportDialog from "@/components/admin/CsvImportDialog";
 import FilterSidebar, { FilterFieldConfig, FilterValues } from "@/components/admin/FilterSidebar";
