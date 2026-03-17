@@ -14,6 +14,7 @@ interface UserProfile {
   roles: { role: string; org_id: string | null }[];
   orgName: string | null;
   emailConfirmed: boolean;
+  lastSignIn: string | null;
 }
 
 const SuperAdminUsers = () => {
@@ -26,20 +27,23 @@ const SuperAdminUsers = () => {
   const fetchData = async () => {
     setLoading(true);
 
-    // Fetch all profiles
+    // Fetch auth users via secure RPC (includes users without profiles)
+    const { data: authUsers } = await supabase.rpc("get_all_auth_users");
+
+    // Fetch all profiles for name lookups
     const { data: profiles } = await supabase
       .from("profiles")
-      .select("id, full_name, email, created_at")
-      .order("created_at", { ascending: false })
+      .select("id, full_name")
       .limit(5000);
 
-    if (!profiles || profiles.length === 0) {
+    if (!authUsers || authUsers.length === 0) {
       setUsers([]);
       setLoading(false);
       return;
     }
 
-    const userIds = profiles.map((p) => p.id);
+    const profileMap = new Map((profiles || []).map((p) => [p.id, p.full_name]));
+    const userIds = authUsers.map((u) => u.id);
 
     // Fetch roles and orgs in parallel
     const [{ data: roles }, { data: orgs }] = await Promise.all([
@@ -57,22 +61,19 @@ const SuperAdminUsers = () => {
       roleMap.get(r.user_id)!.push({ role: r.role, org_id: r.org_id });
     }
 
-    // Check email confirmation via auth — we can't directly query auth.users,
-    // so we check if the user has email_confirmed_at by looking at whether
-    // they have any role (as setup-account runs post-verification).
-    // Users without roles are likely unverified.
-    const mapped: UserProfile[] = profiles.map((p) => {
-      const userRoles = roleMap.get(p.id) || [];
+    const mapped: UserProfile[] = authUsers.map((u) => {
+      const userRoles = roleMap.get(u.id) || [];
       const adminRole = userRoles.find((r) => r.role === "admin" && r.org_id);
       const orgName = adminRole?.org_id ? orgMap.get(adminRole.org_id) || null : null;
       return {
-        id: p.id,
-        full_name: p.full_name,
-        email: p.email,
-        created_at: p.created_at,
+        id: u.id,
+        full_name: profileMap.get(u.id) || null,
+        email: u.email,
+        created_at: u.created_at,
         roles: userRoles,
         orgName,
-        emailConfirmed: userRoles.length > 0,
+        emailConfirmed: !!u.email_confirmed_at,
+        lastSignIn: u.last_sign_in_at,
       };
     });
 

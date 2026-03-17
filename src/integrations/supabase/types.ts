@@ -4280,6 +4280,16 @@ export type Database = {
         Returns: number
       }
       get_active_beta_count: { Args: never; Returns: number }
+      get_all_auth_users: {
+        Args: never
+        Returns: {
+          created_at: string
+          email: string
+          email_confirmed_at: string
+          id: string
+          last_sign_in_at: string
+        }[]
+      }
       get_client_id_for_user: { Args: never; Returns: string }
       get_staff_org_id: { Args: never; Returns: string }
       get_user_org_id: { Args: never; Returns: string }
