@@ -1870,9 +1870,14 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
 
                   <Separator />
 
-                  <Button size="sm" variant="destructive" className="w-full" onClick={deleteSelected}>
-                    <Trash2 className="w-3.5 h-3.5 mr-1" /> Delete
-                  </Button>
+                  <div className="grid grid-cols-2 gap-2">
+                    <Button size="sm" variant="outline" className="w-full" onClick={duplicateSelected}>
+                      <Copy className="w-3.5 h-3.5 mr-1" /> Duplicate
+                    </Button>
+                    <Button size="sm" variant="destructive" className="w-full" onClick={deleteSelected}>
+                      <Trash2 className="w-3.5 h-3.5 mr-1" /> Delete
+                    </Button>
+                  </div>
                 </div>
               ) : (
                 <div className="text-center py-8">
