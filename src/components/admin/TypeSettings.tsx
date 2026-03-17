@@ -99,7 +99,7 @@ const TypeSettings = () => {
     fetchTypes();
   };
 
-  const openAdd = (mode: "event" | "client" | "vendor") => {
+  const openAdd = (mode: "event" | "client" | "vendor" | "template") => {
     setEditing(null);
     setFormMode(mode);
     setForm({ name: "", key: "", color: "#3b82f6", icon: "package" });
