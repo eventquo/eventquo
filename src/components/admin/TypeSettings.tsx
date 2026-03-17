@@ -242,7 +242,7 @@ const TypeSettings = () => {
     <div>
       <div className="mb-6">
         <h2 className="text-lg font-serif font-medium text-foreground">Types & Statuses</h2>
-        <p className="text-sm text-muted-foreground">Customize categories for your events, contacts, and vendors.</p>
+        <p className="text-sm text-muted-foreground">Customize categories for your events, contacts, vendors, and email templates.</p>
       </div>
 
       {loading || orgLoading ? (
