@@ -1087,13 +1087,21 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
           <Separator orientation="vertical" className="h-6" />
 
           {/* Grid scale */}
-          <div className="flex items-center gap-1 mx-2">
-            {GRID_SCALES.map((s) => (
-              <Button key={s.value} size="sm" variant={gridSize === s.value ? "secondary" : "ghost"} className="h-7 text-xs px-2" onClick={() => setGridSize(s.value)}>
-                {s.label}
-              </Button>
-            ))}
-          </div>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <div className="flex items-center gap-1 mx-2">
+                <span className="text-[10px] text-muted-foreground mr-1">Snap</span>
+                {GRID_SCALES.map((s) => (
+                  <Button key={s.value} size="sm" variant={gridSize === s.value ? "secondary" : "ghost"} className="h-7 text-xs px-2" onClick={() => setGridSize(s.value)}>
+                    {s.label}
+                  </Button>
+                ))}
+              </div>
+            </TooltipTrigger>
+            <TooltipContent side="bottom" className="max-w-[200px] text-center">
+              Grid snap spacing — elements will snap to this distance when dragged
+            </TooltipContent>
+          </Tooltip>
 
           <Separator orientation="vertical" className="h-6" />
 
