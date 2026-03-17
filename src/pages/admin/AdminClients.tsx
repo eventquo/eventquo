@@ -105,9 +105,8 @@ const STATIC_FILTER_FIELDS: FilterFieldConfig[] = [
 
 const AdminClients = () => {
   const { orgId: myOrgId, loading: orgLoading } = useOrgId();
-  const { user, roles } = useAuth();
   const [searchParams] = useSearchParams();
-  const isSuperAdmin = roles?.includes("super_admin");
+  const isSuperAdmin = role === "super_admin";
   const overrideOrgId = isSuperAdmin ? searchParams.get("org") : null;
   const orgId = overrideOrgId || myOrgId;
   const [viewingOrgName, setViewingOrgName] = useState<string | null>(null);
