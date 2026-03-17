@@ -63,6 +63,8 @@ const SuperAdminLayout = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const unreadCount = useUnreadSupportCount();
 
+  useEffect(() => { registerPWAIfAdmin(); }, []);
+
   if (loading) return <FullPageLoader />;
   if (role !== "super_admin") return <Navigate to="/dashboard" replace />;
 

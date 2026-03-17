@@ -175,6 +175,8 @@ const AdminLayout = () => {
     };
   }, [adminOrgId]);
 
+  useEffect(() => { registerPWAIfAdmin(); }, []);
+
   if (loading) return <FullPageLoader />;
   if (role !== "admin" && role !== "super_admin") return <Navigate to="/dashboard" replace />;
 
