@@ -271,6 +271,25 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
     setTables((prev) => prev.map((t) => (t.id === id ? { ...t, ...updates } : t)));
   };
 
+  const duplicateSelected = useCallback(() => {
+    if (!selectedId) return;
+    const source = tables.find((t) => t.id === selectedId);
+    if (!source) return;
+    const clone: TableItem = {
+      ...source,
+      id: crypto.randomUUID(),
+      x: source.x + 30,
+      y: source.y + 30,
+      seatNames: source.seatNames ? { ...source.seatNames } : undefined,
+      seatFlags: source.seatFlags
+        ? Object.fromEntries(Object.entries(source.seatFlags).map(([k, v]) => [k, [...v]]))
+        : undefined,
+      points: source.points ? source.points.map((p) => ({ ...p })) : undefined,
+    };
+    setTables((prev) => [...prev, clone]);
+    setSelectedId(clone.id);
+  }, [selectedId, tables]);
+
   const deleteSelected = useCallback(() => {
     if (!selectedId) return;
     setTables((prev) => prev.filter((t) => t.id !== selectedId));
