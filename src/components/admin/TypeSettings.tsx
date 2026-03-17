@@ -3,7 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useOrgId } from "@/hooks/useOrgId";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Plus, Pencil, Trash2, Palette, Users, Calendar, Package } from "lucide-react";
+import { Plus, Pencil, Trash2, Palette, Users, Calendar, Package, Mail } from "lucide-react";
 import { toast } from "sonner";
 import {
   ResponsiveDialog as Dialog,
@@ -60,10 +60,11 @@ const TypeSettings = () => {
   const [eventTypes, setEventTypes] = useState<TypeRow[]>([]);
   const [clientTypes, setClientTypes] = useState<TypeRow[]>([]);
   const [vendorCategories, setVendorCategories] = useState<TypeRow[]>([]);
+  const [templateCategories, setTemplateCategories] = useState<TypeRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<TypeRow | null>(null);
-  const [formMode, setFormMode] = useState<"event" | "client" | "vendor">("event");
+  const [formMode, setFormMode] = useState<"event" | "client" | "vendor" | "template">("event");
   const [form, setForm] = useState({ name: "", key: "", color: "#3b82f6", icon: "package" });
   const [saving, setSaving] = useState(false);
   const [activeTab, setActiveTab] = useState("client");
@@ -71,14 +72,16 @@ const TypeSettings = () => {
   const fetchTypes = async () => {
     if (!orgId) return;
     setLoading(true);
-    const [{ data: eventData }, { data: clientData }, { data: vendorData }] = await Promise.all([
+    const [{ data: eventData }, { data: clientData }, { data: vendorData }, { data: templateData }] = await Promise.all([
       (supabase.from("event_types" as any).select("*").eq("org_id", orgId).order("sort_order").order("name") as any),
       (supabase.from("client_types" as any).select("*").eq("org_id", orgId).order("sort_order").order("label") as any),
       (supabase.from("vendor_categories" as any).select("*").eq("org_id", orgId).order("sort_order").order("name") as any),
+      (supabase.from("template_categories" as any).select("*").eq("org_id", orgId).order("sort_order").order("name") as any),
     ]);
     setEventTypes((eventData as TypeRow[]) || []);
     setClientTypes((clientData as TypeRow[]) || []);
     setVendorCategories((vendorData as TypeRow[]) || []);
+    setTemplateCategories((templateData as TypeRow[]) || []);
     setLoading(false);
   };
 
@@ -96,18 +99,18 @@ const TypeSettings = () => {
     fetchTypes();
   };
 
-  const openAdd = (mode: "event" | "client" | "vendor") => {
+  const openAdd = (mode: "event" | "client" | "vendor" | "template") => {
     setEditing(null);
     setFormMode(mode);
     setForm({ name: "", key: "", color: "#3b82f6", icon: "package" });
     setShowForm(true);
   };
 
-  const openEdit = (t: TypeRow, mode: "event" | "client" | "vendor") => {
+  const openEdit = (t: TypeRow, mode: "event" | "client" | "vendor" | "template") => {
     setEditing(t);
     setFormMode(mode);
     setForm({
-      name: mode === "event" ? (t.name || "") : mode === "vendor" ? (t.name || "") : (t.label || ""),
+      name: mode === "event" ? (t.name || "") : mode === "vendor" ? (t.name || "") : mode === "template" ? (t.name || "") : (t.label || ""),
       key: t.key || "",
       color: t.color,
       icon: t.icon || "package",
@@ -135,6 +138,14 @@ const TypeSettings = () => {
         await (supabase.from("vendor_categories" as any).insert({ name: form.name.trim(), color: form.color, icon: form.icon, sort_order: vendorCategories.length, org_id: orgId } as any) as any);
         toast.success("Vendor category created");
       }
+    } else if (formMode === "template") {
+      if (editing) {
+        await (supabase.from("template_categories" as any).update({ name: form.name.trim(), color: form.color } as any).eq("id", editing.id) as any);
+        toast.success("Template category updated");
+      } else {
+        await (supabase.from("template_categories" as any).insert({ name: form.name.trim(), color: form.color, sort_order: templateCategories.length, org_id: orgId } as any) as any);
+        toast.success("Template category created");
+      }
     } else {
       const key = form.key.trim() || form.name.trim().toLowerCase().replace(/\s+/g, "_").replace(/[^a-z0-9_]/g, "");
       if (editing) {
@@ -156,11 +167,13 @@ const TypeSettings = () => {
     fetchTypes();
   };
 
-  const handleDelete = async (id: string, mode: "event" | "client" | "vendor") => {
+  const handleDelete = async (id: string, mode: "event" | "client" | "vendor" | "template") => {
     const msg = mode === "event"
       ? "Delete this event type? Events using it will become uncategorized."
       : mode === "vendor"
       ? "Delete this vendor category? Vendors using it will become uncategorized."
+      : mode === "template"
+      ? "Delete this template category? Templates using it will become uncategorized."
       : "Delete this contact status? Contacts using it will keep their current status text.";
     if (!window.confirm(msg)) return;
 
@@ -168,6 +181,8 @@ const TypeSettings = () => {
       await (supabase.from("event_types" as any).delete().eq("id", id) as any);
     } else if (mode === "vendor") {
       await (supabase.from("vendor_categories" as any).delete().eq("id", id) as any);
+    } else if (mode === "template") {
+      await (supabase.from("template_categories" as any).delete().eq("id", id) as any);
     } else {
       await (supabase.from("client_types" as any).delete().eq("id", id) as any);
     }
@@ -175,7 +190,7 @@ const TypeSettings = () => {
     fetchTypes();
   };
 
-  const renderTypeList = (types: TypeRow[], mode: "event" | "client" | "vendor", emptyIcon: React.ReactNode, emptyText: string) => {
+  const renderTypeList = (types: TypeRow[], mode: "event" | "client" | "vendor" | "template", emptyIcon: React.ReactNode, emptyText: string) => {
     if (types.length === 0) {
       return (
         <div className="border border-dashed border-border rounded-lg p-8 text-center">
@@ -203,7 +218,7 @@ const TypeSettings = () => {
                 <span className="w-4 h-4 rounded-full shrink-0" style={{ backgroundColor: t.color }} />
               )}
               <div>
-                <span className="text-sm font-medium text-foreground">{mode === "event" ? t.name : mode === "vendor" ? t.name : t.label}</span>
+                <span className="text-sm font-medium text-foreground">{mode === "event" || mode === "vendor" || mode === "template" ? t.name : t.label}</span>
                 {mode === "client" && t.key && (
                   <span className="text-[10px] text-muted-foreground ml-2 font-mono bg-muted px-1.5 py-0.5 rounded">{t.key}</span>
                 )}
@@ -227,7 +242,7 @@ const TypeSettings = () => {
     <div>
       <div className="mb-6">
         <h2 className="text-lg font-serif font-medium text-foreground">Types & Statuses</h2>
-        <p className="text-sm text-muted-foreground">Customize categories for your events, contacts, and vendors.</p>
+        <p className="text-sm text-muted-foreground">Customize categories for your events, contacts, vendors, and email templates.</p>
       </div>
 
       {loading || orgLoading ? (
@@ -243,6 +258,9 @@ const TypeSettings = () => {
             </TabsTrigger>
             <TabsTrigger value="vendor" className="gap-1.5">
               <Package className="w-3.5 h-3.5" /> Vendor Categories
+            </TabsTrigger>
+            <TabsTrigger value="template" className="gap-1.5">
+              <Mail className="w-3.5 h-3.5" /> Template Categories
             </TabsTrigger>
           </TabsList>
 
@@ -293,6 +311,22 @@ const TypeSettings = () => {
               "No vendor categories yet. Create one to categorize your vendors."
             )}
           </TabsContent>
+
+          <TabsContent value="template">
+            <div className="flex items-center justify-between mb-4">
+              <div>
+                <h3 className="text-sm font-medium text-foreground">Template Categories</h3>
+                <p className="text-xs text-muted-foreground">Organize your email templates by category (e.g., Follow-up, Welcome, Promotional).</p>
+              </div>
+              <Button onClick={() => openAdd("template")} size="sm"><Plus className="w-4 h-4 mr-1.5" /> Add Category</Button>
+            </div>
+            {renderTypeList(
+              templateCategories,
+              "template",
+              <Mail className="w-8 h-8 text-muted-foreground mx-auto mb-2" />,
+              "No template categories yet. Create one to organize your email templates."
+            )}
+          </TabsContent>
         </Tabs>
       )}
 
@@ -301,19 +335,19 @@ const TypeSettings = () => {
           <DialogHeader>
             <DialogTitle>
               {editing
-                ? (formMode === "event" ? "Edit Event Type" : formMode === "vendor" ? "Edit Vendor Category" : "Edit Contact Status")
-                : (formMode === "event" ? "New Event Type" : formMode === "vendor" ? "New Vendor Category" : "New Contact Status")}
+                ? (formMode === "event" ? "Edit Event Type" : formMode === "vendor" ? "Edit Vendor Category" : formMode === "template" ? "Edit Template Category" : "Edit Contact Status")
+                : (formMode === "event" ? "New Event Type" : formMode === "vendor" ? "New Vendor Category" : formMode === "template" ? "New Template Category" : "New Contact Status")}
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-4 pt-2">
             <div>
               <label className="text-sm font-medium text-foreground mb-1.5 block">
-                {formMode === "event" ? "Name" : formMode === "vendor" ? "Name" : "Label"}
+                {formMode === "event" || formMode === "vendor" || formMode === "template" ? "Name" : "Label"}
               </label>
               <Input
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
-                placeholder={formMode === "event" ? "e.g. Wedding, Corporate, Social" : formMode === "vendor" ? "e.g. Florist, Photographer, DJ" : "e.g. Lead, Booked, Current, Past"}
+                placeholder={formMode === "event" ? "e.g. Wedding, Corporate, Social" : formMode === "vendor" ? "e.g. Florist, Photographer, DJ" : formMode === "template" ? "e.g. Follow-up, Welcome, Promotional" : "e.g. Lead, Booked, Current, Past"}
               />
             </div>
 

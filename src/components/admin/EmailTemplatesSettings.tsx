@@ -37,6 +37,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Badge } from "@/components/ui/badge";
 
 interface Template {
   id: string;
@@ -45,8 +46,16 @@ interface Template {
   body: string;
   channel: string;
   builder_data: EmailTemplateData | null;
+  category_id: string | null;
   created_at: string;
   updated_at: string;
+}
+
+export interface TemplateCategory {
+  id: string;
+  name: string;
+  color: string;
+  sort_order: number;
 }
 
 export const EMAIL_TOKENS = [
@@ -60,7 +69,7 @@ export const EMAIL_TOKENS = [
 ];
 
 type EditorMode = null | "plain" | "branded";
-type SortField = "name" | "subject" | "updated_at";
+type SortField = "name" | "subject" | "updated_at" | "category";
 type SortDir = "asc" | "desc";
 
 /* Tiny iframe thumbnail for branded templates */
@@ -72,8 +81,7 @@ const BrandedThumbnail = ({ template }: { template: Template }) => {
 
   if (!html) return null;
 
-  // Scale to fit 200px width, show full width, cut off bottom at 200px
-  const scale = 200 / 600; // 200px container / 600px email width
+  const scale = 200 / 600;
 
   return (
     <div className="w-[200px] h-[200px] rounded-md overflow-hidden border border-border bg-muted/20 relative group">
@@ -99,19 +107,20 @@ const EmailTemplatesSettings = () => {
   const { orgId, loading: orgLoading } = useOrgId();
   const navigate = useNavigate();
   const [templates, setTemplates] = useState<Template[]>([]);
+  const [categories, setCategories] = useState<TemplateCategory[]>([]);
   const [loading, setLoading] = useState(true);
   const [editorMode, setEditorMode] = useState<EditorMode>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingTemplate, setEditingTemplate] = useState<Template | null>(null);
   const [saving, setSaving] = useState(false);
   const [showTypeDialog, setShowTypeDialog] = useState(false);
-  const [hasCaslCompliance, setHasCaslCompliance] = useState(true); // assume true until checked
+  const [hasCaslCompliance, setHasCaslCompliance] = useState(true);
 
   // Plain text table controls
   const [searchQuery, setSearchQuery] = useState("");
   const [sortField, setSortField] = useState<SortField>("name");
   const [sortDir, setSortDir] = useState<SortDir>("asc");
-  const [subjectFilter, setSubjectFilter] = useState<"all" | "with" | "without">("all");
+  const [categoryFilter, setCategoryFilter] = useState<string>("all");
 
   const brandedTemplates = useMemo(() => templates.filter((t) => t.builder_data), [templates]);
   const plainTemplates = useMemo(() => templates.filter((t) => !t.builder_data), [templates]);
@@ -131,9 +140,12 @@ const EmailTemplatesSettings = () => {
       );
     }
 
-    // Filter by subject
-    if (subjectFilter === "with") list = list.filter((t) => t.subject);
-    if (subjectFilter === "without") list = list.filter((t) => !t.subject);
+    // Filter by category
+    if (categoryFilter === "uncategorized") {
+      list = list.filter((t) => !t.category_id);
+    } else if (categoryFilter !== "all") {
+      list = list.filter((t) => t.category_id === categoryFilter);
+    }
 
     // Sort
     list.sort((a, b) => {
@@ -141,11 +153,16 @@ const EmailTemplatesSettings = () => {
       if (sortField === "name") cmp = a.name.localeCompare(b.name);
       else if (sortField === "subject") cmp = (a.subject || "").localeCompare(b.subject || "");
       else if (sortField === "updated_at") cmp = new Date(a.updated_at).getTime() - new Date(b.updated_at).getTime();
+      else if (sortField === "category") {
+        const catA = categories.find(c => c.id === a.category_id)?.name || "";
+        const catB = categories.find(c => c.id === b.category_id)?.name || "";
+        cmp = catA.localeCompare(catB);
+      }
       return sortDir === "asc" ? cmp : -cmp;
     });
 
     return list;
-  }, [plainTemplates, searchQuery, sortField, sortDir, subjectFilter]);
+  }, [plainTemplates, searchQuery, sortField, sortDir, categoryFilter, categories]);
 
   const fetchTemplates = async () => {
     if (!orgId) return;
@@ -154,7 +171,18 @@ const EmailTemplatesSettings = () => {
     setLoading(false);
   };
 
-  useEffect(() => { if (orgId) fetchTemplates(); }, [orgId]);
+  const fetchCategories = async () => {
+    if (!orgId) return;
+    const { data } = await (supabase.from("template_categories" as any).select("*").eq("org_id", orgId).order("sort_order").order("name") as any);
+    setCategories((data as TemplateCategory[]) || []);
+  };
+
+  useEffect(() => {
+    if (orgId) {
+      fetchTemplates();
+      fetchCategories();
+    }
+  }, [orgId]);
 
   // Check CASL compliance (mailing address set)
   useEffect(() => {
@@ -197,7 +225,7 @@ const EmailTemplatesSettings = () => {
     setEditorMode(t.builder_data ? "branded" : "plain");
   };
 
-  const handleSave = async (data: { name: string; subject: string; body: string; builderData: EmailTemplateData | null }) => {
+  const handleSave = async (data: { name: string; subject: string; body: string; builderData: EmailTemplateData | null; categoryId?: string | null }) => {
     setSaving(true);
     if (editingId) {
       const { error } = await (supabase.from("message_templates" as any) as any).update({
@@ -205,6 +233,7 @@ const EmailTemplatesSettings = () => {
         subject: data.subject || null,
         body: data.body,
         builder_data: data.builderData,
+        category_id: data.categoryId !== undefined ? data.categoryId : undefined,
       }).eq("id", editingId);
       if (error) { toast.error("Failed to update template"); setSaving(false); return; }
       toast.success("Template updated");
@@ -216,6 +245,7 @@ const EmailTemplatesSettings = () => {
         builder_data: data.builderData,
         channel: "email",
         org_id: orgId,
+        category_id: data.categoryId || null,
       });
       if (error) { toast.error("Failed to create template"); setSaving(false); return; }
       toast.success("Template created");
@@ -240,6 +270,7 @@ const EmailTemplatesSettings = () => {
       builder_data: t.builder_data,
       channel: "email",
       org_id: orgId,
+      category_id: t.category_id,
     });
     if (error) { toast.error("Failed to duplicate"); return; }
     toast.success("Template duplicated");
@@ -265,6 +296,21 @@ const EmailTemplatesSettings = () => {
       : <ArrowDown className="w-3 h-3 ml-1 text-primary" />;
   };
 
+  const getCategoryBadge = (categoryId: string | null) => {
+    if (!categoryId) return null;
+    const cat = categories.find(c => c.id === categoryId);
+    if (!cat) return null;
+    return (
+      <Badge
+        variant="outline"
+        className="text-[10px] px-1.5 py-0 font-medium border-current/20"
+        style={{ color: cat.color, backgroundColor: `${cat.color}15` }}
+      >
+        {cat.name}
+      </Badge>
+    );
+  };
+
   if (loading || orgLoading) return <p className="text-sm text-muted-foreground">Loading templates…</p>;
 
   if (editorMode === "branded") {
@@ -286,6 +332,10 @@ const EmailTemplatesSettings = () => {
         templateName={editingTemplate?.name || ""}
         templateSubject={editingTemplate?.subject || ""}
         templateBody={editingTemplate?.body || ""}
+        templateCategoryId={editingTemplate?.category_id || null}
+        categories={categories}
+        orgId={orgId || ""}
+        onCategoryCreated={fetchCategories}
         onSave={handleSave}
         onClose={() => setEditorMode(null)}
         saving={saving}
@@ -377,7 +427,10 @@ const EmailTemplatesSettings = () => {
                           {t.subject && (
                             <p className="text-[11px] text-muted-foreground truncate mt-0.5">{t.subject}</p>
                           )}
-                          <p className="text-[10px] text-muted-foreground mt-1">{formatDate(t.updated_at)}</p>
+                          <div className="flex items-center gap-1.5 mt-1">
+                            {getCategoryBadge(t.category_id)}
+                            <p className="text-[10px] text-muted-foreground">{formatDate(t.updated_at)}</p>
+                          </div>
                         </div>
                         <div onClick={(e) => e.stopPropagation()}>
                           <ActionMenu t={t} />
@@ -412,14 +465,21 @@ const EmailTemplatesSettings = () => {
                     className="pl-8 h-8 text-sm"
                   />
                 </div>
-                <Select value={subjectFilter} onValueChange={(v) => setSubjectFilter(v as any)}>
-                  <SelectTrigger className="w-[160px] h-8 text-xs">
-                    <SelectValue placeholder="Filter by subject" />
+                <Select value={categoryFilter} onValueChange={setCategoryFilter}>
+                  <SelectTrigger className="w-[180px] h-8 text-xs">
+                    <SelectValue placeholder="Filter by category" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="all">All templates</SelectItem>
-                    <SelectItem value="with">Has subject</SelectItem>
-                    <SelectItem value="without">No subject</SelectItem>
+                    <SelectItem value="all">All categories</SelectItem>
+                    <SelectItem value="uncategorized">Uncategorized</SelectItem>
+                    {categories.map(cat => (
+                      <SelectItem key={cat.id} value={cat.id}>
+                        <span className="flex items-center gap-1.5">
+                          <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: cat.color }} />
+                          {cat.name}
+                        </span>
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
@@ -433,6 +493,12 @@ const EmailTemplatesSettings = () => {
                         onClick={() => toggleSort("name")}
                       >
                         <span className="inline-flex items-center">Name <SortIcon field="name" /></span>
+                      </TableHead>
+                      <TableHead
+                        className="text-xs font-semibold cursor-pointer select-none hover:text-foreground transition-colors"
+                        onClick={() => toggleSort("category")}
+                      >
+                        <span className="inline-flex items-center">Category <SortIcon field="category" /></span>
                       </TableHead>
                       <TableHead
                         className="text-xs font-semibold cursor-pointer select-none hover:text-foreground transition-colors"
@@ -452,8 +518,8 @@ const EmailTemplatesSettings = () => {
                   <TableBody>
                     {filteredPlainTemplates.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={4} className="text-center text-sm text-muted-foreground py-8">
-                          No templates match your search.
+                        <TableCell colSpan={5} className="text-center text-sm text-muted-foreground py-8">
+                          No templates match your filters.
                         </TableCell>
                       </TableRow>
                     ) : (
@@ -464,6 +530,7 @@ const EmailTemplatesSettings = () => {
                           onClick={() => openEdit(t)}
                         >
                           <TableCell className="font-medium text-sm text-foreground">{t.name}</TableCell>
+                          <TableCell>{getCategoryBadge(t.category_id) || <span className="text-xs text-muted-foreground">—</span>}</TableCell>
                           <TableCell className="text-sm text-muted-foreground">{t.subject || "—"}</TableCell>
                           <TableCell className="text-xs text-muted-foreground">{formatDate(t.updated_at)}</TableCell>
                           <TableCell onClick={(e) => e.stopPropagation()}>
