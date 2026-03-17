@@ -1,10 +1,19 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { Search, Send, Loader2, CheckCircle, XCircle, Building2 } from "lucide-react";
+import { Search, Send, Loader2, CheckCircle, XCircle, Building2, Pencil, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { format } from "date-fns";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+  DialogDescription,
+} from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
 
 interface UserProfile {
   id: string;
@@ -24,13 +33,21 @@ const SuperAdminUsers = () => {
   const [resending, setResending] = useState<string | null>(null);
   const [filter, setFilter] = useState<"all" | "no_role" | "unverified">("all");
 
+  // Edit state
+  const [editUser, setEditUser] = useState<UserProfile | null>(null);
+  const [editName, setEditName] = useState("");
+  const [editEmail, setEditEmail] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  // Delete state
+  const [deleteUser, setDeleteUser] = useState<UserProfile | null>(null);
+  const [deleting, setDeleting] = useState(false);
+
   const fetchData = async () => {
     setLoading(true);
 
-    // Fetch auth users via secure RPC (includes users without profiles)
     const { data: authUsers } = await supabase.rpc("get_all_auth_users");
 
-    // Fetch all profiles for name lookups
     const { data: profiles } = await supabase
       .from("profiles")
       .select("id, full_name")
@@ -45,7 +62,6 @@ const SuperAdminUsers = () => {
     const profileMap = new Map((profiles || []).map((p) => [p.id, p.full_name]));
     const userIds = authUsers.map((u) => u.id);
 
-    // Fetch roles and orgs in parallel
     const [{ data: roles }, { data: orgs }] = await Promise.all([
       supabase
         .from("user_roles")
@@ -98,6 +114,90 @@ const SuperAdminUsers = () => {
       toast.error(err.message || "Failed to resend verification");
     }
     setResending(null);
+  };
+
+  const openEdit = (u: UserProfile) => {
+    setEditUser(u);
+    setEditName(u.full_name || "");
+    setEditEmail(u.email || "");
+  };
+
+  const handleSave = async () => {
+    if (!editUser) return;
+    setSaving(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("manage-auth-user", {
+        body: {
+          action: "update",
+          userId: editUser.id,
+          email: editEmail !== editUser.email ? editEmail : undefined,
+          fullName: editName !== editUser.full_name ? editName : undefined,
+        },
+      });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      toast.success("User updated");
+      setEditUser(null);
+      fetchData();
+    } catch (err: any) {
+      toast.error(err.message || "Failed to update user");
+    }
+    setSaving(false);
+  };
+
+  const handleResendFromEdit = async () => {
+    if (!editUser || !editEmail) return;
+    setSaving(true);
+    try {
+      // Save changes first if any
+      const emailChanged = editEmail !== editUser.email;
+      const nameChanged = editName !== editUser.full_name;
+
+      if (emailChanged || nameChanged) {
+        const { data, error } = await supabase.functions.invoke("manage-auth-user", {
+          body: {
+            action: "update",
+            userId: editUser.id,
+            email: emailChanged ? editEmail : undefined,
+            fullName: nameChanged ? editName : undefined,
+          },
+        });
+        if (error) throw error;
+        if (data?.error) throw new Error(data.error);
+      }
+
+      // Resend verification
+      const { data, error } = await supabase.functions.invoke("resend-verification", {
+        body: { email: editEmail },
+      });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+
+      toast.success(`Changes saved & verification resent to ${editEmail}`);
+      setEditUser(null);
+      fetchData();
+    } catch (err: any) {
+      toast.error(err.message || "Failed to save & resend");
+    }
+    setSaving(false);
+  };
+
+  const handleDelete = async () => {
+    if (!deleteUser) return;
+    setDeleting(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("manage-auth-user", {
+        body: { action: "delete", userId: deleteUser.id },
+      });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      toast.success(`User ${deleteUser.email || deleteUser.id} deleted`);
+      setDeleteUser(null);
+      fetchData();
+    } catch (err: any) {
+      toast.error(err.message || "Failed to delete user");
+    }
+    setDeleting(false);
   };
 
   const filtered = users.filter((u) => {
@@ -243,22 +343,40 @@ const SuperAdminUsers = () => {
                   {format(new Date(u.created_at), "MMM d, yyyy")}
                 </td>
                 <td className="px-4 py-3 text-right">
-                  {!u.emailConfirmed && u.email && (
+                  <div className="flex items-center justify-end gap-1">
+                    {!u.emailConfirmed && u.email && (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => resendVerification(u.email!, u.id)}
+                        disabled={resending === u.id}
+                        className="text-[hsl(210,100%,55%)] hover:text-[hsl(210,100%,70%)] hover:bg-[hsl(210,100%,55%,0.1)] text-xs gap-1.5"
+                      >
+                        {resending === u.id ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        ) : (
+                          <Send className="w-3.5 h-3.5" />
+                        )}
+                        Resend
+                      </Button>
+                    )}
                     <Button
                       size="sm"
                       variant="ghost"
-                      onClick={() => resendVerification(u.email!, u.id)}
-                      disabled={resending === u.id}
-                      className="text-[hsl(210,100%,55%)] hover:text-[hsl(210,100%,70%)] hover:bg-[hsl(210,100%,55%,0.1)] text-xs gap-1.5"
+                      onClick={() => openEdit(u)}
+                      className="text-[hsl(220,10%,55%)] hover:text-white hover:bg-[hsl(220,15%,20%)] text-xs gap-1.5"
                     >
-                      {resending === u.id ? (
-                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                      ) : (
-                        <Send className="w-3.5 h-3.5" />
-                      )}
-                      Resend
+                      <Pencil className="w-3.5 h-3.5" />
                     </Button>
-                  )}
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => setDeleteUser(u)}
+                      className="text-[hsl(220,10%,55%)] hover:text-red-400 hover:bg-red-500/10 text-xs gap-1.5"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </Button>
+                  </div>
                 </td>
               </tr>
             ))}
@@ -275,6 +393,102 @@ const SuperAdminUsers = () => {
           </tbody>
         </table>
       </div>
+
+      {/* Edit Dialog */}
+      <Dialog open={!!editUser} onOpenChange={(open) => !open && setEditUser(null)}>
+        <DialogContent className="bg-[hsl(220,15%,13%)] border-[hsl(220,15%,22%)] text-white sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Edit User</DialogTitle>
+            <DialogDescription className="text-[hsl(220,10%,50%)]">
+              Update user details. Save & Resend will also send a new verification email.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-2">
+            <div className="space-y-2">
+              <Label className="text-[hsl(220,10%,70%)]">Full Name</Label>
+              <Input
+                value={editName}
+                onChange={(e) => setEditName(e.target.value)}
+                className="bg-[hsl(220,15%,15%)] border-[hsl(220,15%,22%)] text-white"
+                placeholder="Full name"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label className="text-[hsl(220,10%,70%)]">Email</Label>
+              <Input
+                value={editEmail}
+                onChange={(e) => setEditEmail(e.target.value)}
+                className="bg-[hsl(220,15%,15%)] border-[hsl(220,15%,22%)] text-white"
+                placeholder="Email address"
+                type="email"
+              />
+            </div>
+          </div>
+          <DialogFooter className="flex gap-2 sm:gap-2">
+            <Button
+              variant="outline"
+              onClick={handleSave}
+              disabled={saving}
+              className="border-[hsl(220,15%,22%)] text-white hover:bg-[hsl(220,15%,20%)]"
+            >
+              {saving ? <Loader2 className="w-4 h-4 animate-spin mr-1" /> : null}
+              Save
+            </Button>
+            <Button
+              onClick={handleResendFromEdit}
+              disabled={saving || !editEmail}
+              className="bg-[hsl(210,100%,55%)] hover:bg-[hsl(210,100%,45%)] text-white"
+            >
+              {saving ? <Loader2 className="w-4 h-4 animate-spin mr-1" /> : <Send className="w-4 h-4 mr-1" />}
+              Save & Resend
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete Confirmation Dialog */}
+      <Dialog open={!!deleteUser} onOpenChange={(open) => !open && setDeleteUser(null)}>
+        <DialogContent className="bg-[hsl(220,15%,13%)] border-[hsl(220,15%,22%)] text-white sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Delete User</DialogTitle>
+            <DialogDescription className="text-[hsl(220,10%,50%)]">
+              This will permanently delete the user account, roles, and profile. This cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="py-2">
+            <div className="rounded-lg bg-red-500/10 border border-red-500/20 p-3 space-y-1">
+              <p className="text-sm text-white font-medium">{deleteUser?.full_name || "No name"}</p>
+              <p className="text-xs text-[hsl(220,10%,55%)]">{deleteUser?.email}</p>
+              {deleteUser?.roles && deleteUser.roles.length > 0 && (
+                <div className="flex flex-wrap gap-1 mt-1">
+                  {deleteUser.roles.map((r, i) => (
+                    <span key={i} className={`px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider ${roleBadge(r.role)}`}>
+                      {r.role.replace("_", " ")}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setDeleteUser(null)}
+              className="border-[hsl(220,15%,22%)] text-white hover:bg-[hsl(220,15%,20%)]"
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={handleDelete}
+              disabled={deleting}
+              className="bg-red-600 hover:bg-red-700 text-white"
+            >
+              {deleting ? <Loader2 className="w-4 h-4 animate-spin mr-1" /> : <Trash2 className="w-4 h-4 mr-1" />}
+              Delete User
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
