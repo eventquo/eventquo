@@ -109,11 +109,14 @@ const Index = () => {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
             >
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-accent/10 text-accent text-[10px] font-sans font-bold tracking-widest uppercase mb-4">
+                🔒 Founder Pricing — Locked In For Life
+              </span>
               <h2 className="text-3xl md:text-4xl font-serif font-medium text-foreground mb-4">
-                Simple, Transparent Pricing
+                Startup Pricing That Won't Last
               </h2>
               <p className="text-muted-foreground font-sans">
-                Start free for 14 days. No credit card required.
+                These are our lowest prices ever. Sign up now and you'll keep this rate forever — even when we raise prices.
               </p>
             </motion.div>
 
