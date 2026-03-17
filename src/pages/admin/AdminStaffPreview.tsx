@@ -1,5 +1,5 @@
 import { useEffect, useState, useMemo } from "react";
-import { useSearchParams, Link, useLocation } from "react-router-dom";
+import { useSearchParams, Link, Navigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Helmet } from "react-helmet-async";
@@ -10,8 +10,8 @@ import {
   DollarSign, TrendingUp, Briefcase,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { Navigate } from "react-router-dom";
 import FullPageLoader from "@/components/FullPageLoader";
+import { format, addDays, startOfYear, isAfter, isBefore, parseISO } from "date-fns";
 import { format, addDays, startOfYear, isAfter, isBefore, parseISO } from "date-fns";
 
 /* ------------------------------------------------------------------ */
