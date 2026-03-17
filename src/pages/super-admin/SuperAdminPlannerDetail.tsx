@@ -269,13 +269,36 @@ const SuperAdminPlannerDetail = () => {
           <h1 className="text-xl font-semibold text-white truncate">{org.name}</h1>
           <div className="flex items-center gap-2">
             <Button
-              onClick={() => navigate(`/admin/clients?org=${orgId}`)}
+              onClick={async () => {
+                // Find this subscriber as a contact in the super admin's own CRM
+                const ownerEmail = owner?.email;
+                if (!ownerEmail) {
+                  toast.error("No email found for this subscriber");
+                  return;
+                }
+                const { data: myOrgId } = await supabase.rpc("get_user_org_id");
+                if (!myOrgId) {
+                  toast.error("Could not determine your organization");
+                  return;
+                }
+                const { data: match } = await supabase
+                  .from("clients")
+                  .select("id")
+                  .eq("org_id", myOrgId)
+                  .eq("email", ownerEmail)
+                  .limit(1);
+                if (match && match.length > 0) {
+                  navigate(`/admin/clients/${match[0].id}`);
+                } else {
+                  toast.error("No matching contact found in your CRM for " + ownerEmail);
+                }
+              }}
               size="sm"
               variant="outline"
               className="gap-1.5 border-[hsl(220,15%,25%)] text-[hsl(220,10%,70%)] hover:bg-[hsl(220,15%,18%)] hover:text-white"
             >
               <Users className="w-3.5 h-3.5" />
-              View Contacts
+              View Contact
             </Button>
             <Button
               onClick={() => handleImpersonate()}
