@@ -237,7 +237,6 @@ const AdminClients = () => {
     fetchClients();
   };
 
-  const [deleteProgress, setDeleteProgress] = useState<{ current: number; total: number } | null>(null);
 
   const bulkDelete = async () => {
     const count = selectedIds.size;
