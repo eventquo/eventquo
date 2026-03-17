@@ -3,7 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useOrgId } from "@/hooks/useOrgId";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Plus, Pencil, Trash2, Palette, Users, Calendar, Package } from "lucide-react";
+import { Plus, Pencil, Trash2, Palette, Users, Calendar, Package, Mail } from "lucide-react";
 import { toast } from "sonner";
 import {
   ResponsiveDialog as Dialog,
