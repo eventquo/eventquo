@@ -1008,22 +1008,56 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
                             </div>
                             <span className="text-[10px] text-muted-foreground">{totalSeats} seats</span>
                           </div>
-                          <div className="space-y-1">
-                            {Array.from({ length: totalSeats }).map((_, i) => (
-                              <div key={i} className="flex items-center gap-2">
-                                <span className="text-[9px] text-muted-foreground/60 w-10 shrink-0">Seat {i + 1}</span>
-                                <Input
-                                  className="h-6 text-[11px] px-2 border-border/40"
-                                  placeholder="Guest name..."
-                                  value={table.seatNames?.[i] || ""}
-                                  onClick={(e) => e.stopPropagation()}
-                                  onChange={(e) => {
-                                    const newNames = { ...(table.seatNames || {}), [i]: e.target.value };
-                                    updateTable(table.id, { seatNames: newNames });
-                                  }}
-                                />
-                              </div>
-                            ))}
+                          <div className="space-y-2">
+                            {Array.from({ length: totalSeats }).map((_, i) => {
+                              const flags = table.seatFlags?.[i] || [];
+                              return (
+                                <div key={i} className="space-y-1">
+                                  <div className="flex items-center gap-2">
+                                    <span className="text-[9px] text-muted-foreground/60 w-10 shrink-0">Seat {i + 1}</span>
+                                    <Input
+                                      className="h-6 text-[11px] px-2 border-border/40"
+                                      placeholder="Guest name..."
+                                      value={table.seatNames?.[i] || ""}
+                                      onClick={(e) => e.stopPropagation()}
+                                      onChange={(e) => {
+                                        const newNames = { ...(table.seatNames || {}), [i]: e.target.value };
+                                        updateTable(table.id, { seatNames: newNames });
+                                      }}
+                                    />
+                                  </div>
+                                  {/* Seat attribute flags */}
+                                  <div className="flex gap-1 ml-12 flex-wrap">
+                                    {SEAT_FLAGS.map((flag) => {
+                                      const isActive = flags.includes(flag.key);
+                                      return (
+                                        <button
+                                          key={flag.key}
+                                          type="button"
+                                          title={flag.label}
+                                          onClick={(e) => {
+                                            e.stopPropagation();
+                                            const newFlags = isActive
+                                              ? flags.filter(f => f !== flag.key)
+                                              : [...flags, flag.key];
+                                            const allFlags = { ...(table.seatFlags || {}), [i]: newFlags };
+                                            updateTable(table.id, { seatFlags: allFlags });
+                                          }}
+                                          className={`text-[9px] px-1.5 py-0.5 rounded-full border transition-all ${
+                                            isActive
+                                              ? "border-current font-semibold"
+                                              : "border-border/40 text-muted-foreground/50 hover:text-muted-foreground"
+                                          }`}
+                                          style={isActive ? { color: flag.color, backgroundColor: flag.color + "18" } : {}}
+                                        >
+                                          {flag.emoji} {flag.label}
+                                        </button>
+                                      );
+                                    })}
+                                  </div>
+                                </div>
+                              );
+                            })}
                           </div>
                         </div>
                       );
