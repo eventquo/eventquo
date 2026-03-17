@@ -172,7 +172,12 @@ const App = () => (
               {/* Staff portal */}
               <Route path="/staff" element={<StaffLayout />}>
                 <Route index element={<StaffDashboard />} />
+                <Route path="events" element={<StaffDashboard />} />
                 <Route path="events/:tripId" element={<StaffEventDetail />} />
+                <Route path="shifts" element={<StaffOpenShifts />} />
+                <Route path="profile" element={<StaffProfile />} />
+                <Route path="communications" element={<StaffCommunications />} />
+                <Route path="documents" element={<StaffDocuments />} />
               </Route>
 
               {/* Full-screen floor plan builder (outside layout) */}
