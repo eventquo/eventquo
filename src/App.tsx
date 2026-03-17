@@ -214,6 +214,7 @@ const App = () => (
                 <Route path="team" element={<SuperAdminTeam />} />
                 <Route path="form-attempts" element={<SuperAdminFormAttempts />} />
                 <Route path="learning" element={<SuperAdminLearning />} />
+                <Route path="users" element={<SuperAdminUsers />} />
                 <Route path="help-center" element={<SuperAdminHelpCenter />} />
               </Route>
 
