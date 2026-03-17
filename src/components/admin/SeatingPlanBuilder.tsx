@@ -1352,11 +1352,80 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
                     </div>
                   )}
 
-                  {/* Polygon shape info */}
+                  {/* Polygon shape controls */}
                   {selected.shape === "polygon" && (
-                    <div>
-                      <label className="text-[11px] text-muted-foreground mb-1 block">Vertices</label>
-                      <p className="text-xs text-muted-foreground">{selected.points?.length || 0} points</p>
+                    <div className="space-y-3">
+                      <div>
+                        <label className="text-[11px] text-muted-foreground mb-1 block">Vertices</label>
+                        <p className="text-xs text-muted-foreground">{selected.points?.length || 0} points</p>
+                      </div>
+
+                      <div>
+                        <label className="text-[11px] text-muted-foreground mb-1.5 block">Fill Color</label>
+                        <div className="flex items-center gap-2">
+                          <input
+                            type="color"
+                            value={(() => {
+                              const fc = selected.fillColor || selected.color || TABLE_COLORS[0];
+                              // strip alpha suffix if present
+                              return fc.replace(/[0-9a-f]{2}$/i, "").length === 7 ? fc.slice(0, 7) : fc.startsWith("#") ? fc.slice(0, 7) : "#cccccc";
+                            })()}
+                            onChange={(e) => updateTable(selected.id, { fillColor: e.target.value + "30" })}
+                            className="w-8 h-8 rounded border border-border cursor-pointer bg-transparent p-0"
+                          />
+                          <Input
+                            className="h-8 text-xs flex-1 font-mono"
+                            value={selected.fillColor || (selected.color || TABLE_COLORS[0]) + "18"}
+                            onChange={(e) => updateTable(selected.id, { fillColor: e.target.value })}
+                            placeholder="#color + opacity"
+                          />
+                        </div>
+                        <div className="flex gap-1 mt-1.5 flex-wrap">
+                          {["18", "30", "50", "80", "cc", "ff"].map((alpha) => (
+                            <button
+                              key={alpha}
+                              className="text-[9px] px-1.5 py-0.5 rounded border border-border text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+                              onClick={() => {
+                                const base = (selected.strokeColor || selected.color || TABLE_COLORS[0]).replace(/[0-9a-f]{2}$/i, "").slice(0, 7);
+                                updateTable(selected.id, { fillColor: base + alpha });
+                              }}
+                            >
+                              {Math.round((parseInt(alpha, 16) / 255) * 100)}%
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="text-[11px] text-muted-foreground mb-1.5 block">Stroke Color</label>
+                        <div className="flex items-center gap-2">
+                          <input
+                            type="color"
+                            value={(() => {
+                              const sc = selected.strokeColor || selected.color || TABLE_COLORS[0];
+                              return sc.startsWith("#") && sc.length >= 7 ? sc.slice(0, 7) : "#cccccc";
+                            })()}
+                            onChange={(e) => updateTable(selected.id, { strokeColor: e.target.value })}
+                            className="w-8 h-8 rounded border border-border cursor-pointer bg-transparent p-0"
+                          />
+                          <Input
+                            className="h-8 text-xs flex-1 font-mono"
+                            value={selected.strokeColor || selected.color || TABLE_COLORS[0]}
+                            onChange={(e) => updateTable(selected.id, { strokeColor: e.target.value })}
+                            placeholder="#stroke color"
+                          />
+                        </div>
+                        <div className="flex gap-1 mt-1.5 flex-wrap">
+                          {TABLE_COLORS.map((c) => (
+                            <button
+                              key={c}
+                              className={`w-5 h-5 rounded-full border-2 transition-all ${selected.strokeColor === c ? "border-foreground scale-110" : "border-transparent"}`}
+                              style={{ backgroundColor: c }}
+                              onClick={() => updateTable(selected.id, { strokeColor: c, fillColor: c + "30" })}
+                            />
+                          ))}
+                        </div>
+                      </div>
                     </div>
                   )}
 
