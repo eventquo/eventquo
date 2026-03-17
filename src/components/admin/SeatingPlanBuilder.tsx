@@ -574,6 +574,7 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
   const renderSeats = (table: TableItem) => {
     if (table.seats <= 0) return null;
     const seatEls: React.ReactNode[] = [];
+    const getFlags = (idx: number) => table.seatFlags?.[idx] || undefined;
 
     if (table.shape === "round" || table.shape === "highboy" || table.shape === "triangle") {
       const dist = (table.radius || 35) + 12;
@@ -581,8 +582,8 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
         const angle = (2 * Math.PI * i) / table.seats - Math.PI / 2;
         const cx = Math.cos(angle) * dist;
         const cy = Math.sin(angle) * dist;
-        const rotDeg = (angle * 180) / Math.PI + 90; // face center
-        seatEls.push(renderChairSeat(cx, cy, rotDeg, `s${i}`));
+        const rotDeg = (angle * 180) / Math.PI + 90;
+        seatEls.push(renderChairSeat(cx, cy, rotDeg, `s${i}`, false, getFlags(i)));
       }
     } else {
       const tw = table.w || 80;
@@ -602,19 +603,19 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
       let seatIdx = 0;
       if (showTop) {
         for (let i = 0; i < perSide && seatIdx < table.seats; i++, seatIdx++) {
-          seatEls.push(renderChairSeat(startX + i * gap, -(th / 2 + 10), 180, `t${i}`));
+          seatEls.push(renderChairSeat(startX + i * gap, -(th / 2 + 10), 180, `t${i}`, false, getFlags(seatIdx)));
         }
       }
       if (showBottom) {
         for (let i = 0; i < perSide && seatIdx < table.seats; i++, seatIdx++) {
-          seatEls.push(renderChairSeat(startX + i * gap, th / 2 + 10, 0, `b${i}`));
+          seatEls.push(renderChairSeat(startX + i * gap, th / 2 + 10, 0, `b${i}`, false, getFlags(seatIdx)));
         }
       }
       if (table.headLeft) {
-        seatEls.push(renderChairSeat(-(tw / 2 + 10), 0, 90, "hl", true));
+        seatEls.push(renderChairSeat(-(tw / 2 + 10), 0, 90, "hl", true, getFlags(table.seats)));
       }
       if (table.headRight) {
-        seatEls.push(renderChairSeat(tw / 2 + 10, 0, -90, "hr", true));
+        seatEls.push(renderChairSeat(tw / 2 + 10, 0, -90, "hr", true, getFlags(table.seats + (table.headLeft ? 1 : 0))));
       }
     }
     return seatEls;
