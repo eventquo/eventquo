@@ -185,7 +185,12 @@ const AdminLayout = () => {
   const shouldEnforceTiers = role !== "super_admin" || isImpersonating;
   const currentTierLevel = subscription.tier ? (TIER_LEVEL[subscription.tier] ?? 0) : 0;
 
-  const navItems = allNavItems.filter(item => !('requiresInbox' in item && item.requiresInbox) || hasConnectedInbox);
+  const isMobile = useIsMobile();
+  const navItems = allNavItems.filter(item => {
+    if ('requiresInbox' in item && item.requiresInbox && !hasConnectedInbox) return false;
+    if ('hideOnMobile' in item && item.hideOnMobile && isMobile) return false;
+    return true;
+  });
 
   const NavItem = ({ item }: { item: typeof allNavItems[number] }) => {
     const active = item.end
