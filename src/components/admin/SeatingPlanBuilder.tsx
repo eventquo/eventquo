@@ -99,6 +99,7 @@ const ASSET_CATEGORIES = [
     label: "Seating",
     items: [
       { key: "chair", label: "Chair", shape: "rect" as const, w: 18, h: 18, seats: 0, icon: Armchair },
+      { key: "single-chair", label: "Single Chair", shape: "rect" as const, w: 18, h: 18, seats: 1, icon: Armchair },
       { key: "ceremony-chairs", label: "Ceremony Chairs", shape: "rect" as const, w: 120, h: 18, seats: 0, icon: Rows3 },
       { key: "lounge", label: "Lounge Set", shape: "rect" as const, w: 72, h: 36, seats: 0, icon: Sofa },
       { key: "bench", label: "Bench", shape: "rect" as const, w: 60, h: 18, seats: 0, icon: RectangleHorizontal },
