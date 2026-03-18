@@ -423,6 +423,15 @@ const AdminLayout = () => {
                     <CreditCard className="w-4 h-4 mr-2" /> Billing
                   </Link>
                 </DropdownMenuItem>
+                {pushNotifications.supported && (
+                  <DropdownMenuItem onClick={pushNotifications.toggle} disabled={pushNotifications.loading}>
+                    {pushNotifications.enabled ? (
+                      <><BellOff className="w-4 h-4 mr-2" /> Disable Notifications</>
+                    ) : (
+                      <><Bell className="w-4 h-4 mr-2" /> Enable Notifications</>
+                    )}
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuItem onClick={signOut}>
                   <LogOut className="w-4 h-4 mr-2" /> Sign Out
                 </DropdownMenuItem>
