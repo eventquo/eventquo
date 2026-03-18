@@ -142,17 +142,42 @@ const ClientDesignReview = ({ tripId }: ClientDesignReviewProps) => {
     if (!selectedImage || !user) return;
     if (!window.confirm("Are you sure you want to approve this page? This confirms the design is final and ready for production.")) return;
     setApproving(true);
+
+    // Fetch client name for the approval record
+    const { data: profileData } = await supabase
+      .from("profiles")
+      .select("full_name")
+      .eq("id", user.id)
+      .single();
+    const clientName = profileData?.full_name || user.email || "Client";
+    const approvedAt = new Date();
+    const formattedDate = approvedAt.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
+
     const { error } = await (supabase.from("proof_images" as any) as any)
-      .update({ status: "approved", approved_at: new Date().toISOString(), approved_by: user.id })
+      .update({ status: "approved", approved_at: approvedAt.toISOString(), approved_by: user.id })
       .eq("id", selectedImage.id);
     if (error) toast.error("Failed to approve");
     else {
+      // Leave a permanent approval comment
+      const { data: imgData } = await (supabase.from("proof_images" as any) as any)
+        .select("org_id").eq("id", selectedImage.id).limit(1);
+      const orgId = imgData?.[0]?.org_id;
+      if (orgId) {
+        await (supabase.from("proof_comments" as any) as any).insert({
+          proof_image_id: selectedImage.id,
+          org_id: orgId,
+          user_id: user.id,
+          sender_role: "system_approval",
+          content: `✅ Approved on ${formattedDate} by ${clientName}`,
+        });
+      }
+
       toast.success("Page approved ✓");
       fetchImages(selectedSet!.id);
       fetchSets();
       // Notify planner
       supabase.functions.invoke("notify-proof-comment", {
-        body: { proof_image_id: selectedImage.id, comment: `Page "${selectedImage.file_name}" has been approved.`, sender_role: "system_approval" },
+        body: { proof_image_id: selectedImage.id, comment: `Page "${selectedImage.file_name}" approved on ${formattedDate} by ${clientName}.`, sender_role: "system_approval" },
       }).catch(() => {});
     }
     setApproving(false);
