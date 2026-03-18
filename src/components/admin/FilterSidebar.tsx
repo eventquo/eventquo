@@ -243,7 +243,7 @@ const FilterSidebar = ({ open, onOpenChange, section, fields, filters, onFilters
       case "multi-select":
         const selected: string[] = Array.isArray(value) ? value : [];
         return (
-          <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto">
+          <div className="flex flex-wrap gap-1.5 max-h-28 sm:max-h-24 overflow-y-auto">
             {field.options?.map((opt) => (
               <button
                 key={opt.value}
