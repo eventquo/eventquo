@@ -90,6 +90,7 @@ const ASSET_CATEGORIES = [
     items: [
       { key: "round", label: "Round Table", shape: "round" as const, radius: 30, seats: 8, icon: Circle },
       { key: "rect", label: "Rect Table", shape: "rect" as const, w: 72, h: 30, seats: 6, icon: RectangleHorizontal },
+      { key: "cake-table", label: "Cake Table", shape: "round" as const, radius: 20, seats: 0, icon: Cake },
       { key: "highboy-sq", label: "Square High-top", shape: "highboy" as const, radius: 15, seats: 0, icon: Square, isSquare: true },
       { key: "highboy-ci", label: "Circle High-top", shape: "highboy" as const, radius: 15, seats: 0, icon: Circle },
     ],
