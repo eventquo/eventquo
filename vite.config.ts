@@ -51,7 +51,7 @@ export default defineConfig(({ mode }) => ({
         short_name: "EventQuo",
         description: "The all-in-one CRM for event planners and wedding vendors.",
         theme_color: "#1a2e2e",
-        background_color: "#ffffff",
+        background_color: "#1a2e2e",
         display: "standalone",
         orientation: "portrait-primary",
         scope: "/",
