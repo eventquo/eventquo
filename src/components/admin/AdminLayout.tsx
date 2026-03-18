@@ -431,16 +431,55 @@ const AdminLayout = () => {
         {/* Main */}
         <div className="flex-1 flex flex-col h-screen overflow-hidden min-w-0">
           <TrialBanner />
-          <button
-            onClick={() => setSidebarOpen(true)}
-            className="fixed bottom-6 right-6 z-30 lg:hidden w-12 h-12 rounded-full bg-primary text-primary-foreground shadow-lg flex items-center justify-center hover:bg-primary-foreground/10 transition-colors"
-          >
-            <Menu className="w-5 h-5" />
-          </button>
-          <main className="flex-1 overflow-auto px-3 sm:px-6 lg:px-8 pb-3 sm:pb-6 lg:pb-8">
+          <main className="flex-1 overflow-auto px-3 sm:px-6 lg:px-8 pb-20 sm:pb-6 lg:pb-8">
             <Outlet />
           </main>
           <BugReportButton triggerRef={bugReportTrigger} />
+
+          {/* Mobile bottom navigation bar */}
+          <div className="fixed bottom-0 left-0 right-0 z-30 lg:hidden bg-primary border-t border-primary-foreground/10 flex items-center justify-around px-2 py-1.5 safe-bottom">
+            {[
+              { to: "/admin", icon: LayoutDashboard, label: "Dashboard", end: true },
+              { to: "/admin/clients", icon: Users, label: "Contacts" },
+              { to: "/admin/vendors", icon: Building2, label: "Vendors" },
+              { to: "/admin/events", icon: CalendarCheck, label: "Events" },
+            ].map((item) => {
+              const active = item.end
+                ? location.pathname === item.to
+                : location.pathname.startsWith(item.to);
+              const notifyCount = item.to === "/admin/clients" ? unreadClientsCount : 0;
+              return (
+                <Link
+                  key={item.to}
+                  to={item.to}
+                  className={cn(
+                    "flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-lg transition-colors relative",
+                    active
+                      ? "text-primary-foreground"
+                      : "text-primary-foreground/50"
+                  )}
+                >
+                  <item.icon className="w-5 h-5" />
+                  <span className="text-[9px] font-sans font-medium tracking-wide">{item.label}</span>
+                  {notifyCount > 0 && (
+                    <span className="absolute -top-0.5 right-1 min-w-[14px] h-[14px] px-0.5 rounded-full bg-destructive text-destructive-foreground text-[8px] font-semibold flex items-center justify-center">
+                      {notifyCount > 99 ? "99+" : notifyCount}
+                    </span>
+                  )}
+                </Link>
+              );
+            })}
+            <button
+              onClick={() => setSidebarOpen(true)}
+              className={cn(
+                "flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-lg transition-colors",
+                "text-primary-foreground/50"
+              )}
+            >
+              <Menu className="w-5 h-5" />
+              <span className="text-[9px] font-sans font-medium tracking-wide">More</span>
+            </button>
+          </div>
         </div>
       </div>
     </TooltipProvider>
