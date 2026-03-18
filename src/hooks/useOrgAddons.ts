@@ -10,7 +10,7 @@ interface AddonStatuses {
 }
 
 export const useOrgAddons = () => {
-  const [addons, setAddons] = useState<AddonStatuses>({ event_todos: false, event_seating: false });
+  const [addons, setAddons] = useState<AddonStatuses>({ event_todos: false, event_seating: false, design_review: false });
   const [loading, setLoading] = useState(true);
   const { orgId, loading: orgLoading } = useOrgId();
 
