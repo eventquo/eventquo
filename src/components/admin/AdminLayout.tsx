@@ -5,7 +5,7 @@ import { useAuth } from "@/hooks/useAuth";
 import logoWhite from "@/assets/logo-eventquo-white.png";
 import logoMark from "@/assets/logo-mark-white.png";
 import {
-  Users, CalendarCheck, Building2, CreditCard, LogOut, Menu, LayoutDashboard, MessageCircle, UserPlus, Settings, FileText, ChevronUp, Bug, Shield, CheckSquare, Workflow, PanelLeftClose, PanelLeft, Lock, Mail, GraduationCap, X,
+  Users, CalendarCheck, Building2, CreditCard, LogOut, Menu, LayoutDashboard, MessageCircle, UserPlus, Settings, FileText, ChevronUp, Bug, Shield, CheckSquare, Workflow, PanelLeftClose, PanelLeft, Lock, Mail, GraduationCap, X, Bell, BellOff,
 } from "lucide-react";
 import { useLearnProgress } from "@/hooks/useLearnProgress";
 import { Progress } from "@/components/ui/progress";
@@ -22,6 +22,7 @@ import { cn } from "@/lib/utils";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useConnectedInbox } from "@/hooks/useConnectedInbox";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { usePushNotifications } from "@/hooks/usePushNotifications";
 
 const allNavItems = [
   { to: "/admin", icon: LayoutDashboard, label: "Dashboard", end: true },
@@ -63,6 +64,7 @@ const AdminLayout = () => {
   const [orgLogoUrl, setOrgLogoUrl] = useState<string | null>(null);
   const bugReportTrigger = useRef<(() => void) | null>(null);
   const { hasConnectedInbox } = useConnectedInbox();
+  const pushNotifications = usePushNotifications();
 
   const toggleCollapsed = () => {
     setCollapsed((prev) => {
@@ -421,6 +423,15 @@ const AdminLayout = () => {
                     <CreditCard className="w-4 h-4 mr-2" /> Billing
                   </Link>
                 </DropdownMenuItem>
+                {pushNotifications.supported && (
+                  <DropdownMenuItem onClick={pushNotifications.toggle} disabled={pushNotifications.loading}>
+                    {pushNotifications.enabled ? (
+                      <><BellOff className="w-4 h-4 mr-2" /> Disable Notifications</>
+                    ) : (
+                      <><Bell className="w-4 h-4 mr-2" /> Enable Notifications</>
+                    )}
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuItem onClick={signOut}>
                   <LogOut className="w-4 h-4 mr-2" /> Sign Out
                 </DropdownMenuItem>
