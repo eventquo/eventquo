@@ -21,6 +21,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useConnectedInbox } from "@/hooks/useConnectedInbox";
+import { useIsMobile } from "@/hooks/use-mobile";
 
 const allNavItems = [
   { to: "/admin", icon: LayoutDashboard, label: "Dashboard", end: true },
