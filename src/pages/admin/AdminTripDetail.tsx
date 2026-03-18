@@ -23,6 +23,7 @@ import CreateBookingLinkDialog from "@/components/admin/CreateBookingLinkDialog"
 import EventTodosSection from "@/components/admin/EventTodosSection";
 import { useOrgAddons } from "@/hooks/useOrgAddons";
 import SeatingPlanSection from "@/components/admin/SeatingPlanSection";
+import DesignReviewSection from "@/components/admin/DesignReviewSection";
 import CustomFieldsCard from "@/components/admin/CustomFieldsCard";
 
 const EVENT_CARDS = [
