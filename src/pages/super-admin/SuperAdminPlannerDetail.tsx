@@ -554,6 +554,7 @@ const SuperAdminPlannerDetail = () => {
               {[
                 { key: "event_todos", label: "Event To-Do List", description: "Event-specific tasks assigned to contacts", price: "$5.99/mo" },
                 { key: "event_seating", label: "Seating Chart Planner", description: "Drag-and-drop floor plans with guest seat assignments", price: "$7.99/mo" },
+                { key: "design_review", label: "Design Review", description: "Proof uploads with per-page client commenting & approval", price: "$5.99/mo" },
               ].map((addon) => {
                 const isActive = orgAddons[addon.key] ?? false;
                 const isSaving = savingAddon === addon.key;
