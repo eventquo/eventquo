@@ -37,3 +37,9 @@ project_id = "wbidlizbdvoqneagxddb"
     verify_jwt = false
   [functions.handle-email-unsubscribe]
     verify_jwt = false
+  [functions.setup-push]
+    verify_jwt = false
+  [functions.send-push-notification]
+    verify_jwt = false
+  [functions.subscribe-push]
+    verify_jwt = false
