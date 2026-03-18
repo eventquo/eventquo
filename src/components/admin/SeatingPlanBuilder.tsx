@@ -104,7 +104,7 @@ const ASSET_CATEGORIES = [
     ],
   },
   {
-    label: "Structural",
+    label: "Event Features",
     items: [
       { key: "stage", label: "Stage", shape: "rect" as const, w: 144, h: 96, seats: 0, icon: Theater },
       { key: "dancefloor", label: "Dance Floor", shape: "rect" as const, w: 144, h: 144, seats: 0, icon: Music },
