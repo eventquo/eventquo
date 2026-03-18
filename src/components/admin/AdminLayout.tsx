@@ -64,6 +64,7 @@ const AdminLayout = () => {
   const [orgLogoUrl, setOrgLogoUrl] = useState<string | null>(null);
   const bugReportTrigger = useRef<(() => void) | null>(null);
   const { hasConnectedInbox } = useConnectedInbox();
+  const pushNotifications = usePushNotifications();
 
   const toggleCollapsed = () => {
     setCollapsed((prev) => {
