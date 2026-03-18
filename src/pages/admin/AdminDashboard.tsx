@@ -325,14 +325,14 @@ const AdminDashboard = () => {
   return (
     <div>
       <AdminPageHeader title="Welcome Back">
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 sm:gap-2">
           {isEditing && (
             <>
-              <Button variant="outline" size="sm" onClick={resetLayout} className="gap-2">
-                <RotateCcw className="w-4 h-4" /> Reset
+              <Button variant="outline" size="sm" onClick={resetLayout} className="gap-1.5 shrink-0">
+                <RotateCcw className="w-4 h-4" /> <span className="hidden sm:inline">Reset</span>
               </Button>
-              <Button variant="outline" size="sm" onClick={() => setShowAddWidget(true)} className="gap-2">
-                <Plus className="w-4 h-4" /> Add Widget
+              <Button variant="outline" size="sm" onClick={() => setShowAddWidget(true)} className="gap-1.5 shrink-0">
+                <Plus className="w-4 h-4" /> <span className="hidden sm:inline">Add Widget</span>
               </Button>
             </>
           )}
@@ -340,12 +340,12 @@ const AdminDashboard = () => {
             variant={isEditing ? "default" : "outline"}
             size="sm"
             onClick={() => setIsEditing(!isEditing)}
-            className="gap-2"
+            className="gap-1.5 shrink-0"
           >
             {isEditing ? (
-              <><Check className="w-4 h-4" /> Done</>
+              <><Check className="w-4 h-4" /> <span className="hidden sm:inline">Done</span></>
             ) : (
-              <><Pencil className="w-4 h-4" /> Edit</>
+              <><Pencil className="w-4 h-4" /> <span className="hidden sm:inline">Edit</span></>
             )}
           </Button>
         </div>
