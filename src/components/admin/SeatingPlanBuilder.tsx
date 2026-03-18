@@ -403,6 +403,36 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
     if (bgInputRef.current) bgInputRef.current.value = "";
   };
 
+  /* ─── Build Inventory ─── */
+  const buildInventory = () => {
+    const inv: { label: string; size: string; qty: number }[] = [];
+    const counts = new Map<string, { label: string; size: string; qty: number }>();
+    tables.forEach((t) => {
+      let size = "";
+      if (t.shape === "round" || t.shape === "highboy" || t.shape === "triangle") {
+        const diam = ((t.radius || 30) * 2) / 12;
+        size = `${Math.round(diam * 10) / 10} ft`;
+      } else if (t.shape === "rect") {
+        const wFt = Math.round(((t.w || 80) / 12) * 10) / 10;
+        const hFt = Math.round(((t.h || 50) / 12) * 10) / 10;
+        size = `${wFt} × ${hFt} ft`;
+      } else if (t.shape === "ceremony-chairs") {
+        size = `${t.chairRows || 5}×${t.chairCols || 8}`;
+      } else if (t.shape === "polygon") {
+        size = "Custom";
+      }
+      const key = `${t.label}|${size}`;
+      const existing = counts.get(key);
+      if (existing) {
+        existing.qty++;
+      } else {
+        counts.set(key, { label: t.label, size, qty: 1 });
+      }
+    });
+    counts.forEach((v) => inv.push(v));
+    return inv;
+  };
+
   /* ─── PDF Export ─── */
   const exportPDF = async (opts: { showGrid: boolean; showSafety: boolean; showGuests: boolean }) => {
     const svgEl = canvasRef.current;
@@ -420,12 +450,7 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
     const freshSvg = canvasRef.current;
     if (!freshSvg) return;
 
-    const assetCounts: Record<string, number> = {};
-    tables.forEach((t) => {
-      const key = t.label;
-      assetCounts[key] = (assetCounts[key] || 0) + 1;
-    });
-
+    const inventory = buildInventory();
     const totalSeats = tables.reduce((a, t) => a + getTableSeatCount(t), 0);
 
     // Collect active flags
@@ -469,174 +494,288 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
     img.onload = async () => {
       const loadedLogo = await logoReady;
       const scale = 2;
-      const headerH = 100;
-      const legendH = flagArr.length > 0 ? 60 : 0;
-      const assetLegendH = 80;
+      const headerH = 120;
+      const statsBarH = 56;
+      const inventoryRowH = 28;
+      const inventoryCols = 3;
+      const inventoryRows = Math.ceil(inventory.length / inventoryCols);
+      const inventoryH = inventory.length > 0 ? 44 + inventoryRows * inventoryRowH + 20 : 0;
+      const legendH = flagArr.length > 0 ? 56 : 0;
       const guestListH = guestListTables.length > 0
-        ? 60 + guestListTables.reduce((a, t) => a + 36 + getTableSeatCount(t) * 22, 0)
+        ? 70 + guestListTables.reduce((a, t) => a + 40 + getTableSeatCount(t) * 24, 0)
         : 0;
-      const footerH = 50;
+      const footerH = 56;
       const canvasW = canvasWidth * scale;
-      const totalH = headerH + canvasHeight * scale + legendH + assetLegendH + guestListH + footerH;
+      const canvasSectionH = canvasHeight * scale;
+      const totalH = headerH + statsBarH + canvasSectionH + 40 + inventoryH + legendH + guestListH + footerH;
 
       const c = document.createElement("canvas");
       c.width = canvasW;
       c.height = totalH;
       const ctx = c.getContext("2d")!;
 
-      // Background
-      ctx.fillStyle = "#fafaf8";
+      // ── Full Background ──
+      ctx.fillStyle = "#f8f7f5";
       ctx.fillRect(0, 0, canvasW, totalH);
 
       // ── Header ──
-      ctx.fillStyle = "#131919";
+      // Subtle gradient header
+      const headerGrad = ctx.createLinearGradient(0, 0, canvasW, 0);
+      headerGrad.addColorStop(0, "#1a1f1f");
+      headerGrad.addColorStop(1, "#2a2f2f");
+      ctx.fillStyle = headerGrad;
       ctx.fillRect(0, 0, canvasW, headerH);
 
-      // Logo
+      // Logo (left)
       if (loadedLogo.complete && loadedLogo.naturalWidth > 0) {
-        const logoH = 36;
+        const logoH = 40;
         const logoW = (loadedLogo.naturalWidth / loadedLogo.naturalHeight) * logoH;
-        ctx.drawImage(loadedLogo, 30, (headerH - logoH) / 2, logoW, logoH);
+        ctx.drawImage(loadedLogo, 40, (headerH - logoH) / 2, logoW, logoH);
       }
 
-      // Plan name + stats
-      ctx.fillStyle = "#e2dad4";
-      ctx.font = "bold 28px 'Poppins', sans-serif";
+      // Plan name + meta (right aligned)
       ctx.textAlign = "right";
-      ctx.fillText(planName, canvasW - 30, 42);
-      ctx.font = "14px 'Raleway', sans-serif";
-      ctx.fillStyle = "#b0a898";
-      ctx.fillText(`${totalSeats} seats · ${seatedTables.length} tables`, canvasW - 30, 68);
+      ctx.fillStyle = "#e8e2db";
+      ctx.font = "600 30px 'Poppins', system-ui, sans-serif";
+      ctx.fillText(planName, canvasW - 40, headerH / 2 - 6);
+      ctx.font = "400 13px 'Raleway', system-ui, sans-serif";
+      ctx.fillStyle = "#9a9490";
+      ctx.fillText(new Date().toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }), canvasW - 40, headerH / 2 + 18);
       ctx.textAlign = "left";
 
-      // ── Floor Plan ──
+      // ── Stats Bar ──
       let y = headerH;
+      ctx.fillStyle = "#f0ece8";
+      ctx.fillRect(0, y, canvasW, statsBarH);
+      ctx.strokeStyle = "#e2ded8";
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(0, y + statsBarH); ctx.lineTo(canvasW, y + statsBarH); ctx.stroke();
+
+      const stats = [
+        { label: "Tables", value: String(seatedTables.length) },
+        { label: "Total Seats", value: String(totalSeats) },
+        { label: "Objects", value: String(tables.filter(t => t.seats <= 0 && t.shape !== "ceremony-chairs").length) },
+        { label: "Dimensions", value: `${Math.round(canvasWidth / 12)} × ${Math.round(canvasHeight / 12)} ft` },
+      ];
+      const statW = canvasW / stats.length;
+      stats.forEach((stat, idx) => {
+        const sx = statW * idx + statW / 2;
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#1a1f1f";
+        ctx.font = "700 18px 'Poppins', system-ui, sans-serif";
+        ctx.fillText(stat.value, sx, y + 24);
+        ctx.fillStyle = "#8a8580";
+        ctx.font = "400 10px 'Raleway', system-ui, sans-serif";
+        ctx.fillText(stat.label.toUpperCase(), sx, y + 42);
+        // Divider between stats
+        if (idx < stats.length - 1) {
+          ctx.strokeStyle = "#ddd8d2";
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(statW * (idx + 1), y + 12);
+          ctx.lineTo(statW * (idx + 1), y + statsBarH - 12);
+          ctx.stroke();
+        }
+      });
+      ctx.textAlign = "left";
+      y += statsBarH;
+
+      // ── Floor Plan Canvas ──
+      y += 16;
+      // Card shadow
       ctx.save();
-      ctx.shadowColor = "rgba(0,0,0,0.08)";
-      ctx.shadowBlur = 20;
-      ctx.shadowOffsetY = 4;
-      ctx.fillStyle = "#fff";
-      ctx.fillRect(20, y + 10, canvasW - 40, canvasHeight * scale + 4);
+      ctx.shadowColor = "rgba(0,0,0,0.06)";
+      ctx.shadowBlur = 24;
+      ctx.shadowOffsetY = 6;
+      ctx.fillStyle = "#ffffff";
+      const cardX = 32;
+      const cardW = canvasW - 64;
+      ctx.beginPath();
+      ctx.roundRect(cardX, y, cardW, canvasSectionH + 8, 12);
+      ctx.fill();
       ctx.restore();
-      ctx.drawImage(img, 20, y + 12, canvasWidth * scale - 40, canvasHeight * scale);
-      y += canvasHeight * scale + 24;
+      // Border
+      ctx.strokeStyle = "#e8e4e0";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(cardX, y, cardW, canvasSectionH + 8, 12);
+      ctx.stroke();
+      ctx.drawImage(img, cardX + 4, y + 4, cardW - 8, canvasSectionH);
+      y += canvasSectionH + 24;
+
+      // ── Inventory Section ──
+      if (inventory.length > 0) {
+        // Section header with accent line
+        ctx.fillStyle = "#c4a882";
+        ctx.fillRect(40, y, 3, 18);
+        ctx.fillStyle = "#1a1f1f";
+        ctx.font = "600 15px 'Poppins', system-ui, sans-serif";
+        ctx.fillText("INVENTORY", 52, y + 14);
+        y += 36;
+
+        // Inventory table
+        const colW = (canvasW - 80) / inventoryCols;
+        inventory.forEach((item, idx) => {
+          const col = idx % inventoryCols;
+          const row = Math.floor(idx / inventoryCols);
+          const ix = 40 + col * colW;
+          const iy = y + row * inventoryRowH;
+
+          // Alternating row bg
+          if (row % 2 === 0) {
+            ctx.fillStyle = "#f4f1ed";
+            ctx.fillRect(ix, iy, colW - 8, inventoryRowH);
+          }
+
+          // Item name
+          ctx.fillStyle = "#333";
+          ctx.font = "500 12px 'Raleway', system-ui, sans-serif";
+          ctx.fillText(item.label, ix + 10, iy + 12);
+
+          // Size
+          ctx.fillStyle = "#999";
+          ctx.font = "400 10px 'Raleway', system-ui, sans-serif";
+          ctx.fillText(item.size, ix + 10, iy + 24);
+
+          // Quantity badge
+          ctx.textAlign = "right";
+          ctx.fillStyle = "#c4a882";
+          ctx.font = "700 13px 'Poppins', system-ui, sans-serif";
+          ctx.fillText(`×${item.qty}`, ix + colW - 18, iy + 18);
+          ctx.textAlign = "left";
+        });
+        y += inventoryRows * inventoryRowH + 20;
+      }
 
       // ── Seat Flag Legend ──
       if (flagArr.length > 0) {
-        ctx.fillStyle = "#131919";
-        ctx.font = "bold 14px 'Poppins', sans-serif";
-        ctx.fillText("Seat Legend", 30, y + 20);
-        let lx = 160;
+        ctx.fillStyle = "#c4a882";
+        ctx.fillRect(40, y, 3, 18);
+        ctx.fillStyle = "#1a1f1f";
+        ctx.font = "600 15px 'Poppins', system-ui, sans-serif";
+        ctx.fillText("LEGEND", 52, y + 14);
+        let lx = 140;
         flagArr.forEach((flag) => {
-          ctx.fillStyle = flag.color;
+          // Pill background
+          const text = `${flag.emoji} ${flag.label}`;
+          const tw = ctx.measureText(text).width + 24;
+          ctx.fillStyle = flag.color + "15";
           ctx.beginPath();
-          ctx.arc(lx, y + 16, 6, 0, Math.PI * 2);
+          ctx.roundRect(lx, y + 2, tw, 22, 11);
           ctx.fill();
-          ctx.fillStyle = "#555";
-          ctx.font = "12px 'Raleway', sans-serif";
-          ctx.fillText(`${flag.emoji} ${flag.label}`, lx + 12, y + 20);
-          lx += ctx.measureText(`${flag.emoji} ${flag.label}`).width + 36;
+          ctx.strokeStyle = flag.color + "40";
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.roundRect(lx, y + 2, tw, 22, 11);
+          ctx.stroke();
+          ctx.fillStyle = flag.color;
+          ctx.font = "500 11px 'Raleway', system-ui, sans-serif";
+          ctx.fillText(text, lx + 12, y + 17);
+          lx += tw + 10;
         });
         y += legendH;
       }
 
-      // ── Asset Legend ──
-      ctx.fillStyle = "#131919";
-      ctx.font = "bold 14px 'Poppins', sans-serif";
-      ctx.fillText("Assets", 30, y + 20);
-      ctx.font = "12px 'Raleway', sans-serif";
-      ctx.fillStyle = "#555";
-      let acol = 0;
-      let arow = 0;
-      Object.entries(assetCounts).forEach(([name, count]) => {
-        const ax = 30 + acol * 260;
-        const ay = y + 40 + arow * 22;
-        ctx.fillText(`${name} × ${count}`, ax, ay);
-        acol++;
-        if (acol >= Math.floor(canvasW / 260)) { acol = 0; arow++; }
-      });
-      y += assetLegendH;
-
       // ── Guest List ──
       if (guestListTables.length > 0) {
         // Divider
-        ctx.strokeStyle = "#e2dad4";
+        ctx.strokeStyle = "#e4e0dc";
         ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(30, y);
-        ctx.lineTo(canvasW - 30, y);
-        ctx.stroke();
-        y += 10;
+        ctx.beginPath(); ctx.moveTo(40, y + 4); ctx.lineTo(canvasW - 40, y + 4); ctx.stroke();
+        y += 16;
 
-        ctx.fillStyle = "#131919";
-        ctx.font = "bold 18px 'Poppins', sans-serif";
-        ctx.fillText("Guest Seating List", 30, y + 24);
-        y += 46;
+        ctx.fillStyle = "#c4a882";
+        ctx.fillRect(40, y, 3, 18);
+        ctx.fillStyle = "#1a1f1f";
+        ctx.font = "600 15px 'Poppins', system-ui, sans-serif";
+        ctx.fillText("GUEST SEATING", 52, y + 14);
+        y += 40;
 
         guestListTables.forEach((table) => {
           const sc = getTableSeatCount(table);
-          // Table header
-          ctx.fillStyle = table.color + "18";
-          ctx.fillRect(30, y, canvasW - 60, 28);
+          // Table header pill
+          ctx.fillStyle = table.color + "12";
+          ctx.beginPath();
+          ctx.roundRect(40, y, canvasW - 80, 32, 8);
+          ctx.fill();
+          ctx.strokeStyle = table.color + "30";
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.roundRect(40, y, canvasW - 80, 32, 8);
+          ctx.stroke();
+
           ctx.fillStyle = table.color;
           ctx.beginPath();
-          ctx.arc(48, y + 14, 5, 0, Math.PI * 2);
+          ctx.arc(58, y + 16, 5, 0, Math.PI * 2);
           ctx.fill();
-          ctx.fillStyle = "#131919";
-          ctx.font = "bold 13px 'Poppins', sans-serif";
-          ctx.fillText(table.label, 60, y + 18);
-          ctx.fillStyle = "#888";
-          ctx.font = "11px 'Raleway', sans-serif";
+          ctx.fillStyle = "#1a1f1f";
+          ctx.font = "600 13px 'Poppins', system-ui, sans-serif";
+          ctx.fillText(table.label, 70, y + 20);
+          ctx.fillStyle = "#8a8580";
+          ctx.font = "400 11px 'Raleway', system-ui, sans-serif";
           ctx.textAlign = "right";
-          ctx.fillText(`${sc} seats`, canvasW - 40, y + 18);
+          ctx.fillText(`${sc} seats`, canvasW - 50, y + 20);
           ctx.textAlign = "left";
-          y += 32;
+          y += 36;
 
           // Guests
           for (let i = 0; i < sc; i++) {
             const name = table.seatNames?.[i];
             const flags = table.seatFlags?.[i] || [];
-            if (!name && flags.length === 0) {
-              ctx.fillStyle = "#ccc";
-              ctx.font = "11px 'Raleway', sans-serif";
-              ctx.fillText(`Seat ${i + 1}: —`, 60, y + 14);
-            } else {
-              ctx.fillStyle = "#333";
-              ctx.font = "12px 'Raleway', sans-serif";
-              ctx.fillText(`Seat ${i + 1}: ${name || "—"}`, 60, y + 14);
-              if (flags.length > 0) {
-                let bx = 62 + ctx.measureText(`Seat ${i + 1}: ${name || "—"}`).width + 10;
-                flags.forEach((fk) => {
-                  const flag = SEAT_FLAGS.find(f => f.key === fk);
-                  if (!flag) return;
-                  ctx.fillStyle = flag.color + "25";
-                  const badgeW = ctx.measureText(`${flag.emoji} ${flag.label}`).width + 14;
-                  ctx.fillRect(bx, y + 4, badgeW, 16);
-                  ctx.fillStyle = flag.color;
-                  ctx.font = "9px 'Raleway', sans-serif";
-                  ctx.fillText(`${flag.emoji} ${flag.label}`, bx + 6, y + 14);
-                  ctx.font = "12px 'Raleway', sans-serif";
-                  bx += badgeW + 6;
-                });
-              }
+            
+            // Subtle row divider
+            if (i > 0) {
+              ctx.strokeStyle = "#f0ece8";
+              ctx.lineWidth = 0.5;
+              ctx.beginPath(); ctx.moveTo(60, y); ctx.lineTo(canvasW - 60, y); ctx.stroke();
             }
-            y += 20;
+
+            ctx.fillStyle = "#8a8580";
+            ctx.font = "500 10px 'Raleway', system-ui, sans-serif";
+            ctx.fillText(`${i + 1}`, 60, y + 14);
+
+            if (name) {
+              ctx.fillStyle = "#333";
+              ctx.font = "400 12px 'Raleway', system-ui, sans-serif";
+              ctx.fillText(name, 82, y + 14);
+            } else {
+              ctx.fillStyle = "#ccc";
+              ctx.font = "italic 11px 'Raleway', system-ui, sans-serif";
+              ctx.fillText("—", 82, y + 14);
+            }
+
+            if (flags.length > 0) {
+              let bx = 82 + ctx.measureText(name || "—").width + 14;
+              flags.forEach((fk) => {
+                const flag = SEAT_FLAGS.find(f => f.key === fk);
+                if (!flag) return;
+                const badgeText = `${flag.emoji} ${flag.label}`;
+                const badgeW = ctx.measureText(badgeText).width + 16;
+                ctx.fillStyle = flag.color + "15";
+                ctx.beginPath();
+                ctx.roundRect(bx, y + 3, badgeW, 16, 8);
+                ctx.fill();
+                ctx.fillStyle = flag.color;
+                ctx.font = "500 9px 'Raleway', system-ui, sans-serif";
+                ctx.fillText(badgeText, bx + 8, y + 14);
+                ctx.font = "400 12px 'Raleway', system-ui, sans-serif";
+                bx += badgeW + 6;
+              });
+            }
+            y += 22;
           }
-          y += 8;
+          y += 10;
         });
       }
 
       // ── Footer ──
-      ctx.strokeStyle = "#e2dad4";
+      ctx.strokeStyle = "#e4e0dc";
       ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(30, y + 4);
-      ctx.lineTo(canvasW - 30, y + 4);
-      ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(40, y + 4); ctx.lineTo(canvasW - 40, y + 4); ctx.stroke();
       ctx.fillStyle = "#b0a898";
-      ctx.font = "10px 'Raleway', sans-serif";
+      ctx.font = "400 10px 'Raleway', system-ui, sans-serif";
       ctx.textAlign = "center";
-      ctx.fillText(`Generated by ${orgName || "EventQuo"} · ${new Date().toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}`, canvasW / 2, y + 24);
+      ctx.fillText(`Generated by ${orgName || "EventQuo"}`, canvasW / 2, y + 28);
       ctx.textAlign = "left";
 
       c.toBlob((blob) => {
