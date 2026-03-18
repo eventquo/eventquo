@@ -30,9 +30,9 @@ const allNavItems = [
   { to: "/admin/clients", icon: Users, label: "Contacts", notifyKey: "clients" as const },
   { to: "/admin/vendors", icon: Building2, label: "Vendors" },
   { to: "/admin/events", icon: CalendarCheck, label: "Events" },
-  { to: "/admin/flows", icon: Workflow, label: "Task Flows", minTier: "package_two" },
+  { to: "/admin/flows", icon: Workflow, label: "Task Flows", minTier: "package_two", hideOnMobile: true },
   { to: "/admin/staff", icon: UserPlus, label: "Staff", minTier: "package_three" },
-  { to: "/admin/forms", icon: FileText, label: "Forms", minTier: "package_two" },
+  { to: "/admin/forms", icon: FileText, label: "Forms", minTier: "package_two", hideOnMobile: true },
   { to: "/admin/payments", icon: CreditCard, label: "Accounting", minTier: "package_two" },
 ];
 
