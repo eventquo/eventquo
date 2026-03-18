@@ -148,27 +148,25 @@ const SwipeableEmailRow = ({
   return (
     <>
       <div ref={rowRef} className="relative overflow-hidden border-b">
-        {/* Swipe backgrounds — only on mobile */}
-        {isMobile && (
-          <>
-            {/* Right swipe background (tag) — brand gold */}
-            <div className="absolute inset-y-0 left-0 w-full z-0 flex items-center pl-5" style={{ backgroundColor: "#e2dad4" }}>
-              <Tag className="w-5 h-5" style={{ color: "#131919" }} />
-              <span className="ml-2 text-sm font-medium" style={{ color: "#131919" }}>Tag</span>
-            </div>
-            {/* Left swipe background (delete) */}
-            <div className="absolute inset-y-0 right-0 w-full z-0 flex items-center justify-end pr-5 bg-destructive text-destructive-foreground">
-              <span className="mr-2 text-sm font-medium">Delete</span>
-              <Trash2 className="w-5 h-5" />
-            </div>
-          </>
+        {/* Swipe backgrounds — only on mobile, shown conditionally */}
+        {isMobile && swiping && swipeX > 0 && (
+          <div className="absolute inset-y-0 left-0 w-full z-0 flex items-center pl-5 bg-accent/20">
+            <Tag className="w-5 h-5 text-accent-foreground" />
+            <span className="ml-2 text-sm font-medium text-accent-foreground">Tag</span>
+          </div>
+        )}
+        {isMobile && swiping && swipeX < 0 && (
+          <div className="absolute inset-y-0 right-0 w-full z-0 flex items-center justify-end pr-5 bg-destructive text-destructive-foreground">
+            <span className="mr-2 text-sm font-medium">Delete</span>
+            <Trash2 className="w-5 h-5" />
+          </div>
         )}
 
         {/* Main row content */}
         <div
-          className={`relative z-10 flex items-start gap-0 bg-card transition-transform ${
+          className={`relative z-10 flex items-start gap-0 transition-transform ${
             swiping ? "" : "duration-200"
-          } ${isActive ? "bg-muted" : ""} ${isUnread ? "bg-primary/5" : ""}`}
+          } ${isActive ? "bg-muted" : isUnread ? "bg-accent/5" : "bg-card"}`}
           style={{ transform: isMobile ? `translateX(${swipeX}px)` : undefined }}
           onTouchStart={isMobile ? handleTouchStart : undefined}
           onTouchMove={isMobile ? handleTouchMove : undefined}
