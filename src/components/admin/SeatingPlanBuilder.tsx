@@ -1450,6 +1450,7 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
                       const totalSeats = getTableSeatCount(table);
                       return (
                         <div
+                          id={`guest-table-${table.id}`}
                           key={table.id}
                           className={`border rounded-lg p-3 transition-all cursor-pointer ${selectedId === table.id ? "border-primary bg-primary/5" : "border-border hover:border-accent/40"}`}
                           onClick={() => setSelectedId(table.id)}
