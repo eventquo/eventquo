@@ -618,6 +618,9 @@ const ClientTripDetail = ({ previewMode = false }: { previewMode?: boolean }) =>
               )}
             </div>
 
+            {/* Design Review */}
+            <ClientDesignReview tripId={trip.id} />
+
             {/* ── Sidebar ── */}
             <aside className="space-y-4">
               <h2 className="text-lg font-serif font-semibold text-foreground">At a Glance</h2>
