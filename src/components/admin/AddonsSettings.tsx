@@ -49,6 +49,19 @@ const AVAILABLE_ADDONS: AddonDef[] = [
       "High-res branded export with legends",
     ],
   },
+  {
+    key: "design_review",
+    name: "Design Review",
+    description: "Upload proofs for albums, stationery, décor mockups, and more. Clients comment on each page, approve designs, and you get a clear audit trail before ordering.",
+    price: "$5.99/mo",
+    icon: Eye,
+    features: [
+      "Upload multi-page proof sets per event",
+      "Per-page client commenting & approval",
+      "Email alerts on new comments",
+      "Full approval audit trail for ordering",
+    ],
+  },
 ];
 
 const AddonsSettings = () => {
