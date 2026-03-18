@@ -70,7 +70,7 @@ const SearchableMultiSelect = ({ field, value, filters, onFiltersChange }: { fie
             <ChevronsUpDown className="w-3 h-3 text-muted-foreground shrink-0" />
           </button>
         </PopoverTrigger>
-        <PopoverContent className="w-56 p-0" align="start">
+        <PopoverContent className="w-56 p-0 max-h-[50vh]" align="start">
           <div className="p-2 border-b border-border">
             <Input
               placeholder="Search…"
