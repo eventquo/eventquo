@@ -211,7 +211,7 @@ const FilterSidebar = ({ open, onOpenChange, section, fields, filters, onFilters
 
       case "select":
         return (
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap gap-1.5 max-h-28 sm:max-h-none overflow-y-auto">
             <button
               type="button"
               onClick={() => onFiltersChange({ ...filters, [field.key]: "" })}
