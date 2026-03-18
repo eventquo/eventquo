@@ -554,19 +554,19 @@ const AdminTrips = () => {
         tabs={<SectionTabBar activeTab={sectionTab} onTabChange={setSectionTab} mainLabel="Events" mainIcon={Calendar} />}
       >
         {sectionTab === "main" && <>
-          <Button onClick={() => handleBlockDate(new Date())} size="sm" variant="outline" className="gap-2">
-            <Ban className="w-4 h-4" /> Block Dates
+          <Button onClick={() => handleBlockDate(new Date())} size="sm" variant="outline" className="gap-1.5 shrink-0">
+            <Ban className="w-4 h-4" /> <span className="hidden sm:inline">Block Dates</span>
           </Button>
-          <Button onClick={() => setShowFilters(true)} size="sm" variant="outline" className="gap-2 relative">
-            <Filter className="w-4 h-4" /> Filters
+          <Button onClick={() => setShowFilters(true)} size="sm" variant="outline" className="gap-1.5 relative shrink-0">
+            <Filter className="w-4 h-4" /> <span className="hidden sm:inline">Filters</span>
             {activeFilterCount > 0 && (
               <span className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-primary text-primary-foreground text-[10px] font-bold flex items-center justify-center">
                 {activeFilterCount}
               </span>
             )}
           </Button>
-          <Button onClick={() => setShowAddDialog(true)} size="sm">
-            <Plus className="w-4 h-4 mr-1.5" /> {isOverEventLimit ? `Over Limit (${eventCount}/${eventLimit})` : "New Event"}
+          <Button onClick={() => setShowAddDialog(true)} size="sm" className="shrink-0">
+            <Plus className="w-4 h-4 sm:mr-1.5" /> <span className="hidden sm:inline">{isOverEventLimit ? `Over Limit (${eventCount}/${eventLimit})` : "New Event"}</span>
           </Button>
         </>}
       </AdminPageHeader>
