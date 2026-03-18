@@ -180,6 +180,8 @@ const AdminLayout = () => {
 
   useEffect(() => { registerPWAIfAdmin(); }, []);
 
+  const isMobile = useIsMobile();
+
   if (loading) return <FullPageLoader />;
   if (role !== "admin" && role !== "super_admin") return <Navigate to="/dashboard" replace />;
 
@@ -187,7 +189,6 @@ const AdminLayout = () => {
   const shouldEnforceTiers = role !== "super_admin" || isImpersonating;
   const currentTierLevel = subscription.tier ? (TIER_LEVEL[subscription.tier] ?? 0) : 0;
 
-  const isMobile = useIsMobile();
   const navItems = allNavItems.filter(item => {
     if ('requiresInbox' in item && item.requiresInbox && !hasConnectedInbox) return false;
     if ('hideOnMobile' in item && item.hideOnMobile && isMobile) return false;
