@@ -900,8 +900,16 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
       dragRef.current = { id: table.id, offsetX: pt.x - table.x, offsetY: pt.y - table.y };
       setSelectedId(table.id);
       justSelectedRef.current = true;
+
+      // If in guests tab and it's a seated table, scroll to it
+      if (sidebarTab === "guests" && (table.seats > 0 || table.shape === "ceremony-chairs")) {
+        setTimeout(() => {
+          const el = document.getElementById(`guest-table-${table.id}`);
+          el?.scrollIntoView({ behavior: "smooth", block: "start" });
+        }, 50);
+      }
     },
-    [getSVGPoint, drawingMode]
+    [getSVGPoint, drawingMode, sidebarTab]
   );
 
   const onPointerMove = useCallback(
