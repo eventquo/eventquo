@@ -6,7 +6,7 @@ import {
   ArrowLeft, Save, Trash2, RotateCw, Loader2, Grid3X3,
   Circle, Square, RectangleHorizontal, Armchair, Music, UtensilsCrossed,
   Wine, Theater, Sofa, ZoomIn, ZoomOut, Eye, EyeOff, Camera, Lightbulb, Rows3,
-  Triangle, Minus, TreePine, Flower2, Shrub, TreeDeciduous, Bath, Copy,
+  Triangle, Minus, TreePine, Flower2, Shrub, TreeDeciduous, Bath, Copy, Cake,
   Upload, Settings2, Download, Users, ChevronDown, ChevronRight, Plus,
   Pen, MousePointer, BookmarkPlus,
 } from "lucide-react";
@@ -90,6 +90,7 @@ const ASSET_CATEGORIES = [
     items: [
       { key: "round", label: "Round Table", shape: "round" as const, radius: 30, seats: 8, icon: Circle },
       { key: "rect", label: "Rect Table", shape: "rect" as const, w: 72, h: 30, seats: 6, icon: RectangleHorizontal },
+      { key: "cake-table", label: "Cake Table", shape: "round" as const, radius: 20, seats: 0, icon: Cake },
       { key: "highboy-sq", label: "Square High-top", shape: "highboy" as const, radius: 15, seats: 0, icon: Square, isSquare: true },
       { key: "highboy-ci", label: "Circle High-top", shape: "highboy" as const, radius: 15, seats: 0, icon: Circle },
     ],
@@ -98,6 +99,7 @@ const ASSET_CATEGORIES = [
     label: "Seating",
     items: [
       { key: "chair", label: "Chair", shape: "rect" as const, w: 18, h: 18, seats: 0, icon: Armchair },
+      { key: "single-chair", label: "Single Chair", shape: "rect" as const, w: 18, h: 18, seats: 1, icon: Armchair },
       { key: "ceremony-chairs", label: "Ceremony Chairs", shape: "rect" as const, w: 120, h: 18, seats: 0, icon: Rows3 },
       { key: "lounge", label: "Lounge Set", shape: "rect" as const, w: 72, h: 36, seats: 0, icon: Sofa },
       { key: "bench", label: "Bench", shape: "rect" as const, w: 60, h: 18, seats: 0, icon: RectangleHorizontal },
@@ -405,31 +407,48 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
 
   /* ─── Build Inventory ─── */
   const buildInventory = () => {
-    const inv: { label: string; size: string; qty: number }[] = [];
-    const counts = new Map<string, { label: string; size: string; qty: number }>();
+    const inv: { label: string; qty: number }[] = [];
+    const counts = new Map<string, { label: string; qty: number }>();
+    let totalChairs = 0;
+
     tables.forEach((t) => {
-      let size = "";
+      let displayLabel = t.label;
       if (t.shape === "round" || t.shape === "highboy" || t.shape === "triangle") {
-        const diam = ((t.radius || 30) * 2) / 12;
-        size = `${Math.round(diam * 10) / 10} ft`;
-      } else if (t.shape === "rect") {
-        const wFt = Math.round(((t.w || 80) / 12) * 10) / 10;
-        const hFt = Math.round(((t.h || 50) / 12) * 10) / 10;
-        size = `${wFt} × ${hFt} ft`;
+        const diamInches = Math.round(((t.radius || 30) * 2));
+        displayLabel = `${diamInches}" ${t.label}`;
+      } else if (t.shape === "rect" && t.category !== "chair" && t.category !== "single-chair") {
+        const wIn = Math.round(t.w || 80);
+        const hIn = Math.round(t.h || 50);
+        displayLabel = `${wIn}"×${hIn}" ${t.label}`;
       } else if (t.shape === "ceremony-chairs") {
-        size = `${t.chairRows || 5}×${t.chairCols || 8}`;
-      } else if (t.shape === "polygon") {
-        size = "Custom";
+        displayLabel = `${t.label} (${t.chairRows || 5}×${t.chairCols || 8})`;
       }
-      const key = `${t.label}|${size}`;
-      const existing = counts.get(key);
+
+      // Count chairs for this item
+      const seatCount = getTableSeatCount(t);
+      if (t.shape === "ceremony-chairs") {
+        totalChairs += seatCount;
+      } else if (t.category === "chair" || t.category === "single-chair") {
+        totalChairs += 1;
+      } else {
+        totalChairs += seatCount;
+      }
+
+      const existing = counts.get(displayLabel);
       if (existing) {
         existing.qty++;
       } else {
-        counts.set(key, { label: t.label, size, qty: 1 });
+        counts.set(displayLabel, { label: displayLabel, qty: 1 });
       }
     });
+
     counts.forEach((v) => inv.push(v));
+
+    // Add total chairs line
+    if (totalChairs > 0) {
+      inv.push({ label: "🪑 Total Chairs Needed", qty: totalChairs });
+    }
+
     return inv;
   };
 
@@ -630,12 +649,7 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
           // Item name
           ctx.fillStyle = "#333";
           ctx.font = "500 12px 'Raleway', system-ui, sans-serif";
-          ctx.fillText(item.label, ix + 10, iy + 12);
-
-          // Size
-          ctx.fillStyle = "#999";
-          ctx.font = "400 10px 'Raleway', system-ui, sans-serif";
-          ctx.fillText(item.size, ix + 10, iy + 24);
+          ctx.fillText(item.label, ix + 10, iy + 18);
 
           // Quantity badge
           ctx.textAlign = "right";
