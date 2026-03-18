@@ -251,6 +251,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const signOut = async () => {
     clearOrgIdCache();
     await supabase.auth.signOut();
+    // Force navigation to login page (especially important for PWA)
+    window.location.href = "/auth";
   };
 
   const refreshRole = async () => {
