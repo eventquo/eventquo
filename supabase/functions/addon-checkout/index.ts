@@ -18,7 +18,7 @@ const ADDONS: Record<string, { price_id: string; name: string }> = {
     name: "Event Seating",
   },
   design_review: {
-    price_id: "price_1TBDesignReviewPlaceholder",
+    price_id: "price_1TC890LsAwzWAa1FdnsD7zjk",
     name: "Design Review",
   },
 };
