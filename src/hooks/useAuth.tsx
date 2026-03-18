@@ -204,36 +204,40 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       }
     );
 
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
-      setUser(session?.user ?? null);
-      if (session?.user) {
-        fetchRole(session.user.id).then(() => {
+    supabase.auth.getSession()
+      .then(({ data: { session } }) => {
+        setSession(session);
+        setUser(session?.user ?? null);
+        if (session?.user) {
+          fetchRole(session.user.id).then(() => {
+            initialLoadDone.current = true;
+            setLoading(false);
+          });
+        } else if (!hashHasAuthTokens) {
+          // Only set loading false if there are no auth tokens pending in the URL
           initialLoadDone.current = true;
           setLoading(false);
-        });
-      } else if (!hashHasAuthTokens) {
-        // Only set loading false if there are no auth tokens pending in the URL
+        }
+        // If hash has auth tokens, onAuthStateChange will handle setting loading=false
+      })
+      .catch((err) => {
+        console.error("getSession failed:", err);
         initialLoadDone.current = true;
         setLoading(false);
-      }
-      // If hash has auth tokens, onAuthStateChange will handle setting loading=false
-    });
+      });
 
-    // Safety timeout: if hash tokens exist but auth never fires (e.g. expired link), stop loading after 5s
+    // Safety timeout: never allow auth loading to hang indefinitely in PWA/mobile refreshes
     let safetyTimer: ReturnType<typeof setTimeout> | undefined;
-    if (hashHasAuthTokens) {
-      safetyTimer = setTimeout(() => {
-        setLoading((prev) => {
-          if (prev) {
-            console.warn("Auth token processing timed out");
-            initialLoadDone.current = true;
-            return false;
-          }
-          return prev;
-        });
-      }, 5000);
-    }
+    safetyTimer = setTimeout(() => {
+      setLoading((prev) => {
+        if (prev) {
+          console.warn("Auth resolution timed out; continuing without blocking UI");
+          initialLoadDone.current = true;
+          return false;
+        }
+        return prev;
+      });
+    }, hashHasAuthTokens ? 5000 : 8000);
 
     return () => {
       authSub.unsubscribe();
