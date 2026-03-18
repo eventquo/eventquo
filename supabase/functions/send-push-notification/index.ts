@@ -96,7 +96,6 @@ Deno.serve(async (req) => {
       tag = "booking-completed";
       url = "/admin/trips";
     } else if (type === "payment_received") {
-      const { amount, client_name } = await req.json().catch(() => ({}));
       const pName = (client_name || contact_name || "").trim();
       title = "Payment Received 💰";
       body = pName ? `${pName} made a payment` : "A payment has been received";
