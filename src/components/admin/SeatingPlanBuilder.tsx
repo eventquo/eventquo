@@ -412,16 +412,23 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
     let totalChairs = 0;
 
     tables.forEach((t) => {
+      // Build a shape-type suffix so inventory always shows type even if label was renamed
+      const shapeType = t.shape === "round" ? "Round Table"
+        : t.shape === "highboy" ? (t.w === t.h ? "Square High-top" : "Circle High-top")
+        : t.shape === "rect" ? "Rect Table"
+        : t.shape === "triangle" ? "Triangle Table"
+        : "";
+
       let displayLabel = t.label;
       if (t.shape === "round" || t.shape === "highboy" || t.shape === "triangle") {
         const diamInches = Math.round(((t.radius || 30) * 2));
-        displayLabel = `${diamInches}" ${t.label}`;
+        displayLabel = `${diamInches}" ${shapeType}`;
       } else if (t.shape === "rect" && t.category !== "chair" && t.category !== "single-chair") {
         const wIn = Math.round(t.w || 80);
         const hIn = Math.round(t.h || 50);
-        displayLabel = `${wIn}"×${hIn}" ${t.label}`;
+        displayLabel = `${wIn}"×${hIn}" ${shapeType}`;
       } else if (t.shape === "ceremony-chairs") {
-        displayLabel = `${t.label} (${t.chairRows || 5}×${t.chairCols || 8})`;
+        displayLabel = `Ceremony Chairs (${t.chairRows || 5}×${t.chairCols || 8})`;
       }
 
       // Count chairs for this item
