@@ -37,6 +37,15 @@ const tierData = [
 
 const Index = () => {
   const [billingInterval, setBillingInterval] = useState<"monthly" | "yearly">("monthly");
+  const { user, role, loading } = useAuth();
+
+  // Redirect logged-in users to their dashboard
+  if (!loading && user && role) {
+    if (role === "super_admin" || role === "admin") return <Navigate to="/admin" replace />;
+    if (role === "vendor") return <Navigate to="/vendor-portal" replace />;
+    if (role === "staff") return <Navigate to="/staff" replace />;
+    if (role === "client") return <Navigate to="/portal" replace />;
+  }
 
   return (
     <>
