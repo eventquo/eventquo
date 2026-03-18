@@ -12,7 +12,7 @@ Deno.serve(async (req) => {
     return new Response(null, { headers: corsHeaders });
 
   try {
-    const { type, org_id, contact_name, contact_email, email_subject, email_sender } =
+    const { type, org_id, contact_name, contact_email, email_subject, email_sender, amount, client_name } =
       await req.json();
 
     if (!org_id) {
@@ -89,6 +89,19 @@ Deno.serve(async (req) => {
       if (email_subject) body += ` — ${email_subject}`;
       tag = "new-email";
       url = "/admin/inbox";
+    } else if (type === "booking_completed") {
+      const name = (contact_name || "").trim();
+      title = "Booking Completed! 🎉";
+      body = name ? `${name} completed their booking` : "A booking has been completed";
+      tag = "booking-completed";
+      url = "/admin/trips";
+    } else if (type === "payment_received") {
+      const pName = (client_name || contact_name || "").trim();
+      title = "Payment Received 💰";
+      body = pName ? `${pName} made a payment` : "A payment has been received";
+      if (amount) body += ` — $${amount}`;
+      tag = "payment-received";
+      url = "/admin/payments";
     }
 
     const payload = { title, body, tag, data: { url } };

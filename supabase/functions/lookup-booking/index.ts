@@ -96,6 +96,34 @@ Deno.serve(async (req) => {
         }
       }
 
+      // Send push notification for booking completion
+      if (bl.org_id) {
+        // Get client name from trip
+        const { data: tripForName } = await supabase
+          .from("trips")
+          .select("client_id, clients(first_name, last_name)")
+          .eq("id", bl.trip_id)
+          .single();
+
+        const clientName = (tripForName as any)?.clients
+          ? `${(tripForName as any).clients.first_name} ${(tripForName as any).clients.last_name || ""}`.trim()
+          : "";
+
+        // Fire and forget — don't block completion
+        fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/send-push-notification`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")}`,
+          },
+          body: JSON.stringify({
+            type: "booking_completed",
+            org_id: bl.org_id,
+            contact_name: clientName,
+          }),
+        }).catch(() => {});
+      }
+
       return new Response(JSON.stringify({ ok: true }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
