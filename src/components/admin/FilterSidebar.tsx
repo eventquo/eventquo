@@ -6,7 +6,7 @@ import { X, Save, Bookmark, Trash2, Filter, RotateCcw, Check, ChevronsUpDown } f
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { ScrollArea } from "@/components/ui/scroll-area";
+
 import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -339,7 +339,7 @@ const FilterSidebar = ({ open, onOpenChange, section, fields, filters, onFilters
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="top" className="max-h-[80vh] p-0 flex flex-col overflow-hidden [&>button:last-of-type]:hidden rounded-b-xl [&>[data-radix-scroll-area-viewport]]:max-h-none">
+      <SheetContent side="top" className="h-[85dvh] max-h-[85dvh] p-0 flex flex-col overflow-hidden [&>button:last-of-type]:hidden rounded-b-xl">
         <SheetHeader className="px-4 pt-4 pb-3 border-b border-border shrink-0">
           <div className="flex items-center justify-between gap-2">
             <SheetTitle className="font-serif text-base flex items-center gap-2 min-w-0">
@@ -364,7 +364,7 @@ const FilterSidebar = ({ open, onOpenChange, section, fields, filters, onFilters
           </div>
         </SheetHeader>
 
-        <ScrollArea className="flex-1 min-h-0">
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain">
           {/* Filter fields in a responsive column grid */}
           <div className="p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
             {fields.map((field) => {
@@ -435,7 +435,7 @@ const FilterSidebar = ({ open, onOpenChange, section, fields, filters, onFilters
               </div>
             )}
           </div>
-        </ScrollArea>
+        </div>
       </SheetContent>
     </Sheet>
   );
