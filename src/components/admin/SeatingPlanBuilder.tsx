@@ -104,7 +104,7 @@ const ASSET_CATEGORIES = [
     ],
   },
   {
-    label: "Structural",
+    label: "Event Features",
     items: [
       { key: "stage", label: "Stage", shape: "rect" as const, w: 144, h: 96, seats: 0, icon: Theater },
       { key: "dancefloor", label: "Dance Floor", shape: "rect" as const, w: 144, h: 144, seats: 0, icon: Music },
@@ -900,8 +900,16 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
       dragRef.current = { id: table.id, offsetX: pt.x - table.x, offsetY: pt.y - table.y };
       setSelectedId(table.id);
       justSelectedRef.current = true;
+
+      // If in guests tab and it's a seated table, scroll to it
+      if (sidebarTab === "guests" && (table.seats > 0 || table.shape === "ceremony-chairs")) {
+        setTimeout(() => {
+          const el = document.getElementById(`guest-table-${table.id}`);
+          el?.scrollIntoView({ behavior: "smooth", block: "start" });
+        }, 50);
+      }
     },
-    [getSVGPoint, drawingMode]
+    [getSVGPoint, drawingMode, sidebarTab]
   );
 
   const onPointerMove = useCallback(
@@ -1442,6 +1450,7 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
                       const totalSeats = getTableSeatCount(table);
                       return (
                         <div
+                          id={`guest-table-${table.id}`}
                           key={table.id}
                           className={`border rounded-lg p-3 transition-all cursor-pointer ${selectedId === table.id ? "border-primary bg-primary/5" : "border-border hover:border-accent/40"}`}
                           onClick={() => setSelectedId(table.id)}
