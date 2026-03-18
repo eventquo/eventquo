@@ -649,12 +649,7 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
           // Item name
           ctx.fillStyle = "#333";
           ctx.font = "500 12px 'Raleway', system-ui, sans-serif";
-          ctx.fillText(item.label, ix + 10, iy + 12);
-
-          // Size
-          ctx.fillStyle = "#999";
-          ctx.font = "400 10px 'Raleway', system-ui, sans-serif";
-          ctx.fillText(item.size, ix + 10, iy + 24);
+          ctx.fillText(item.label, ix + 10, iy + 18);
 
           // Quantity badge
           ctx.textAlign = "right";
