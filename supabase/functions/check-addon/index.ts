@@ -11,6 +11,7 @@ const corsHeaders = {
 const ADDON_PRICE_IDS: Record<string, string> = {
   "price_1T9CqrLsAwzWAa1FXANhtgW1": "event_todos",
   "price_1T9GlqLsAwzWAa1FBUL4g5g5": "event_seating",
+  "price_1TBDesignReviewPlaceholder": "design_review",
 };
 
 serve(async (req) => {
