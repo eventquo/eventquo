@@ -5,6 +5,7 @@ import { useOrgId } from "@/hooks/useOrgId";
 interface AddonStatuses {
   event_todos: boolean;
   event_seating: boolean;
+  design_review: boolean;
   [key: string]: boolean;
 }
 
