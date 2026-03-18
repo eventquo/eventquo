@@ -21,6 +21,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useConnectedInbox } from "@/hooks/useConnectedInbox";
+import { useIsMobile } from "@/hooks/use-mobile";
 
 const allNavItems = [
   { to: "/admin", icon: LayoutDashboard, label: "Dashboard", end: true },
@@ -30,9 +31,9 @@ const allNavItems = [
   { to: "/admin/clients", icon: Users, label: "Contacts", notifyKey: "clients" as const },
   { to: "/admin/vendors", icon: Building2, label: "Vendors" },
   { to: "/admin/events", icon: CalendarCheck, label: "Events" },
-  { to: "/admin/flows", icon: Workflow, label: "Task Flows", minTier: "package_two" },
+  { to: "/admin/flows", icon: Workflow, label: "Task Flows", minTier: "package_two", hideOnMobile: true },
   { to: "/admin/staff", icon: UserPlus, label: "Staff", minTier: "package_three" },
-  { to: "/admin/forms", icon: FileText, label: "Forms", minTier: "package_two" },
+  { to: "/admin/forms", icon: FileText, label: "Forms", minTier: "package_two", hideOnMobile: true },
   { to: "/admin/payments", icon: CreditCard, label: "Accounting", minTier: "package_two" },
 ];
 
@@ -184,7 +185,12 @@ const AdminLayout = () => {
   const shouldEnforceTiers = role !== "super_admin" || isImpersonating;
   const currentTierLevel = subscription.tier ? (TIER_LEVEL[subscription.tier] ?? 0) : 0;
 
-  const navItems = allNavItems.filter(item => !('requiresInbox' in item && item.requiresInbox) || hasConnectedInbox);
+  const isMobile = useIsMobile();
+  const navItems = allNavItems.filter(item => {
+    if ('requiresInbox' in item && item.requiresInbox && !hasConnectedInbox) return false;
+    if ('hideOnMobile' in item && item.hideOnMobile && isMobile) return false;
+    return true;
+  });
 
   const NavItem = ({ item }: { item: typeof allNavItems[number] }) => {
     const active = item.end
