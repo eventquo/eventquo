@@ -364,7 +364,7 @@ const FilterSidebar = ({ open, onOpenChange, section, fields, filters, onFilters
           </div>
         </SheetHeader>
 
-        <ScrollArea className="flex-1">
+        <ScrollArea className="flex-1 min-h-0">
           {/* Filter fields in a responsive column grid */}
           <div className="p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
             {fields.map((field) => {
