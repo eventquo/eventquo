@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
 import { MapPin, Clock, ExternalLink, Download, Loader2, Bell, CalendarDays, ArrowDown, Check, CheckCircle2, FileText, Mail, Users, Phone, User, X, ClipboardList, ArrowLeft, Eye, Star } from "lucide-react";
+import ClientDesignReview from "@/components/client/ClientDesignReview";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -617,6 +618,9 @@ const ClientTripDetail = ({ previewMode = false }: { previewMode?: boolean }) =>
                 </div>
               )}
             </div>
+
+            {/* Design Review */}
+            <ClientDesignReview tripId={trip.id} />
 
             {/* ── Sidebar ── */}
             <aside className="space-y-4">

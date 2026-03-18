@@ -5,11 +5,12 @@ import { useOrgId } from "@/hooks/useOrgId";
 interface AddonStatuses {
   event_todos: boolean;
   event_seating: boolean;
+  design_review: boolean;
   [key: string]: boolean;
 }
 
 export const useOrgAddons = () => {
-  const [addons, setAddons] = useState<AddonStatuses>({ event_todos: false, event_seating: false });
+  const [addons, setAddons] = useState<AddonStatuses>({ event_todos: false, event_seating: false, design_review: false });
   const [loading, setLoading] = useState(true);
   const { orgId, loading: orgLoading } = useOrgId();
 
@@ -26,7 +27,7 @@ export const useOrgAddons = () => {
         if (error) {
           console.error("org_addons query error:", error);
         }
-        const map: AddonStatuses = { event_todos: false, event_seating: false };
+        const map: AddonStatuses = { event_todos: false, event_seating: false, design_review: false };
         (data || []).forEach((row: any) => {
           if (row.is_active) map[row.addon_key] = true;
         });

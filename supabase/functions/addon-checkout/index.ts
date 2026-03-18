@@ -17,6 +17,10 @@ const ADDONS: Record<string, { price_id: string; name: string }> = {
     price_id: "price_1T9GlqLsAwzWAa1FBUL4g5g5",
     name: "Event Seating",
   },
+  design_review: {
+    price_id: "price_1TBDesignReviewPlaceholder",
+    name: "Design Review",
+  },
 };
 
 serve(async (req) => {

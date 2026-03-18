@@ -554,6 +554,7 @@ const SuperAdminPlannerDetail = () => {
               {[
                 { key: "event_todos", label: "Event To-Do List", description: "Event-specific tasks assigned to contacts", price: "$5.99/mo" },
                 { key: "event_seating", label: "Seating Chart Planner", description: "Drag-and-drop floor plans with guest seat assignments", price: "$7.99/mo" },
+                { key: "design_review", label: "Design Review", description: "Proof uploads with per-page client commenting & approval", price: "$5.99/mo" },
               ].map((addon) => {
                 const isActive = orgAddons[addon.key] ?? false;
                 const isSaving = savingAddon === addon.key;
@@ -723,7 +724,7 @@ const SuperAdminPlannerDetail = () => {
         <div className="hidden lg:block w-72 space-y-4 shrink-0">
           {/* Monthly Value */}
           {(() => {
-            const ADDON_PRICES: Record<string, number> = { event_todos: 5.99, event_seating: 7.99 };
+            const ADDON_PRICES: Record<string, number> = { event_todos: 5.99, event_seating: 7.99, design_review: 5.99 };
             const tier = PLAN_TIERS[org.plan as keyof typeof PLAN_TIERS];
             const basePlanPrice = tier ? tier.price : 0;
             const isComplimentary = org.plan === "complimentary" || org.plan === "beta_tester";

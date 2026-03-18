@@ -23,6 +23,7 @@ import CreateBookingLinkDialog from "@/components/admin/CreateBookingLinkDialog"
 import EventTodosSection from "@/components/admin/EventTodosSection";
 import { useOrgAddons } from "@/hooks/useOrgAddons";
 import SeatingPlanSection from "@/components/admin/SeatingPlanSection";
+import DesignReviewSection from "@/components/admin/DesignReviewSection";
 import CustomFieldsCard from "@/components/admin/CustomFieldsCard";
 
 const EVENT_CARDS = [
@@ -35,6 +36,7 @@ const EVENT_CARDS = [
   { key: "agreements", label: "Agreements" },
   { key: "forms", label: "Forms" },
   { key: "event_seating", label: "Event Seating" },
+  { key: "design_review", label: "Design Review" },
   { key: "event_files", label: "Event Files" },
   { key: "management_fee", label: "Management Fee" },
   { key: "event_updates", label: "Event Updates" },
@@ -869,6 +871,13 @@ const AdminTripDetail = () => {
       {(trip.status === "booked" || trip.status === "complete") && orgAddons.event_seating && isVisible("event_seating") && (
       <div className="rounded-xl border bg-card p-6">
         <SeatingPlanSection tripId={tripId!} />
+      </div>
+      )}
+
+      {/* Design Review (add-on) - only show when booked or complete */}
+      {(trip.status === "booked" || trip.status === "complete") && orgAddons.design_review && isVisible("design_review") && (
+      <div className="rounded-xl border bg-card p-6">
+        <DesignReviewSection tripId={tripId!} />
       </div>
       )}
 

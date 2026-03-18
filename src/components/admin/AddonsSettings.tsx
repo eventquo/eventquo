@@ -3,7 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
 import { useSearchParams } from "react-router-dom";
-import { CheckCircle2, Loader2, Zap, ListChecks, LayoutGrid, ExternalLink } from "lucide-react";
+import { CheckCircle2, Loader2, Zap, ListChecks, LayoutGrid, ExternalLink, Eye } from "lucide-react";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
 
 interface AddonStatus {
@@ -47,6 +47,19 @@ const AVAILABLE_ADDONS: AddonDef[] = [
       "Venue room templates from your vendors",
       "Guest name-to-seat assignments",
       "High-res branded export with legends",
+    ],
+  },
+  {
+    key: "design_review",
+    name: "Design Review",
+    description: "Upload proofs for albums, stationery, décor mockups, and more. Clients comment on each page, approve designs, and you get a clear audit trail before ordering.",
+    price: "$5.99/mo",
+    icon: Eye,
+    features: [
+      "Upload multi-page proof sets per event",
+      "Per-page client commenting & approval",
+      "Email alerts on new comments",
+      "Full approval audit trail for ordering",
     ],
   },
 ];
