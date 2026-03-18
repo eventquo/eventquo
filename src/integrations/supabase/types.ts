@@ -3021,6 +3021,156 @@ export type Database = {
         }
         Relationships: []
       }
+      proof_comments: {
+        Row: {
+          content: string
+          created_at: string
+          id: string
+          org_id: string
+          proof_image_id: string
+          sender_role: string
+          user_id: string
+        }
+        Insert: {
+          content: string
+          created_at?: string
+          id?: string
+          org_id: string
+          proof_image_id: string
+          sender_role?: string
+          user_id: string
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          id?: string
+          org_id?: string
+          proof_image_id?: string
+          sender_role?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "proof_comments_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "proof_comments_proof_image_id_fkey"
+            columns: ["proof_image_id"]
+            isOneToOne: false
+            referencedRelation: "proof_images"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      proof_images: {
+        Row: {
+          approved_at: string | null
+          approved_by: string | null
+          created_at: string
+          file_name: string
+          file_url: string
+          id: string
+          org_id: string
+          proof_set_id: string
+          sort_order: number
+          status: string
+        }
+        Insert: {
+          approved_at?: string | null
+          approved_by?: string | null
+          created_at?: string
+          file_name: string
+          file_url: string
+          id?: string
+          org_id: string
+          proof_set_id: string
+          sort_order?: number
+          status?: string
+        }
+        Update: {
+          approved_at?: string | null
+          approved_by?: string | null
+          created_at?: string
+          file_name?: string
+          file_url?: string
+          id?: string
+          org_id?: string
+          proof_set_id?: string
+          sort_order?: number
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "proof_images_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "proof_images_proof_set_id_fkey"
+            columns: ["proof_set_id"]
+            isOneToOne: false
+            referencedRelation: "proof_sets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      proof_sets: {
+        Row: {
+          created_at: string
+          created_by: string
+          description: string | null
+          id: string
+          org_id: string
+          status: string
+          title: string
+          trip_id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by: string
+          description?: string | null
+          id?: string
+          org_id: string
+          status?: string
+          title: string
+          trip_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          description?: string | null
+          id?: string
+          org_id?: string
+          status?: string
+          title?: string
+          trip_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "proof_sets_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "proof_sets_trip_id_fkey"
+            columns: ["trip_id"]
+            isOneToOne: false
+            referencedRelation: "trips"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       sa_client_tags: {
         Row: {
           client_id: string
