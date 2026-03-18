@@ -874,6 +874,13 @@ const AdminTripDetail = () => {
       </div>
       )}
 
+      {/* Design Review (add-on) - only show when booked or complete */}
+      {(trip.status === "booked" || trip.status === "complete") && orgAddons.design_review && isVisible("design_review") && (
+      <div className="rounded-xl border bg-card p-6">
+        <DesignReviewSection tripId={tripId!} />
+      </div>
+      )}
+
       {/* Event Budget - only show when booked or complete */}
       {(trip.status === "booked" || trip.status === "complete") && isVisible("event_budget") && (
         <div className="rounded-xl border bg-card p-5">
