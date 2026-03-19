@@ -35,6 +35,7 @@ const allNavItems = [
   { to: "/admin/staff", icon: UserPlus, label: "Staff", minTier: "package_three" },
   { to: "/admin/forms", icon: FileText, label: "Forms", minTier: "package_two", hideOnMobile: true },
   { to: "/admin/payments", icon: CreditCard, label: "Accounting", minTier: "package_two" },
+  { to: "/admin/communication-hub", icon: Phone, label: "Comm Hub", minTier: "package_one" },
 ];
 
 const COLLAPSED_KEY = "eq-sidebar-collapsed";
