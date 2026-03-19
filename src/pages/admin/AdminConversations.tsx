@@ -808,11 +808,12 @@ const AdminConversations = () => {
     const convos: UnifiedConversation[] = [];
 
     // Chat conversations
-    const { data: chatMsgs } = await supabase
+    const { data: chatMsgs, error: chatErr } = await supabase
       .from("chat_messages")
       .select("client_id, content, created_at, read, sender_role")
       .order("created_at", { ascending: false });
 
+    if (chatErr) console.error("[fetchConversations] chat error:", chatErr);
     if (chatMsgs && chatMsgs.length > 0) {
       const clientIds = [...new Set(chatMsgs.map(m => m.client_id))];
       const { data: clients } = await supabase.from("clients").select("id, first_name, last_name, email").in("id", clientIds);
@@ -834,10 +835,11 @@ const AdminConversations = () => {
 
     // Email conversations
     if (hasConnectedInbox) {
-      const { data: emails } = await supabase.from("emails")
+      const { data: emails, error: emailErr } = await supabase.from("emails")
         .select("id, subject, sender, recipient, direction, created_at, is_read, thread_id, client_id")
         .order("created_at", { ascending: false }).limit(200);
 
+      if (emailErr) console.error("[fetchConversations] email error:", emailErr);
       if (emails && emails.length > 0) {
         const threadMap = new Map<string, typeof emails>();
         for (const e of emails) {
@@ -860,11 +862,12 @@ const AdminConversations = () => {
     }
 
     // SMS conversations (grouped by phone number)
-    const { data: smsMessages } = await (supabase.from("sms_log" as any) as any)
+    const { data: smsMessages, error: smsErr } = await (supabase.from("sms_log" as any) as any)
       .select("id, to_number, from_number, body, status, direction, is_read, created_at")
       .order("created_at", { ascending: false })
       .limit(500);
 
+    if (smsErr) console.error("[fetchConversations] sms error:", smsErr);
     if (smsMessages && smsMessages.length > 0) {
       const phoneMap = new Map<string, typeof smsMessages>();
       for (const sms of smsMessages) {
@@ -911,6 +914,7 @@ const AdminConversations = () => {
       if (!a.lastAt) return 1; if (!b.lastAt) return -1;
       return new Date(b.lastAt).getTime() - new Date(a.lastAt).getTime();
     });
+    console.log("[fetchConversations] total convos:", convos.length, "channels:", convos.map(c => c.channel));
     setConversations(convos);
     setLoading(false);
   }, [orgId, hasConnectedInbox]);
