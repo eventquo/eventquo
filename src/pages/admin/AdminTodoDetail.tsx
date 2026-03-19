@@ -514,17 +514,30 @@ const AdminTodoDetail = () => {
                     size="sm"
                     className="gap-2"
                     onClick={async () => {
-                      try {
-                        await navigator.clipboard.writeText(todo.action_body || "");
-                        toast.success("SMS text copied to clipboard");
-                      } catch { toast.error("Failed to copy"); }
-                      if (todo.action_recipient) {
-                        window.open(`sms:${todo.action_recipient}`, "_blank");
+                      if (addons.communication_hub && todo.action_recipient && todo.action_body) {
+                        try {
+                          const { data, error } = await supabase.functions.invoke("send-sms", {
+                            body: { to: todo.action_recipient, body: todo.action_body },
+                          });
+                          if (error) throw error;
+                          if (data?.error) throw new Error(data.error);
+                          toast.success("SMS sent via Twilio!");
+                        } catch (e: any) {
+                          toast.error(e.message || "Failed to send SMS");
+                        }
+                      } else {
+                        try {
+                          await navigator.clipboard.writeText(todo.action_body || "");
+                          toast.success("SMS text copied to clipboard");
+                        } catch { toast.error("Failed to copy"); }
+                        if (todo.action_recipient) {
+                          window.open(`sms:${todo.action_recipient}`, "_blank");
+                        }
                       }
                     }}
                   >
                     <MessageCircle className="w-4 h-4" />
-                    Copy & Open SMS
+                    {addons.communication_hub ? "Send SMS" : "Copy & Open SMS"}
                   </Button>
                 )}
                 {todo.action_type === "phone" && (
