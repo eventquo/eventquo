@@ -7,7 +7,7 @@ import { useAuth } from "@/hooks/useAuth";
 import {
   MessageSquare, Mail, LifeBuoy, MessageCircle, Smartphone, Phone,
   Loader2, Search, Send, Trash2, ArrowLeft, Plus, X,
-  Voicemail, Play, Pause, PhoneIncoming, Lock, PhoneForwarded,
+  Voicemail, Play, Pause, PhoneIncoming, Lock, PhoneForwarded, BarChart3,
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -21,6 +21,7 @@ import ReadReceipt from "@/components/chat/ReadReceipt";
 import EmailInbox from "@/components/admin/EmailInbox";
 import EmailThreadView from "@/components/admin/EmailThreadView";
 import DialerPanel from "@/components/admin/DialerPanel";
+import EmailActivityLog from "@/components/admin/EmailActivityLog";
 import SmsComposerPanel from "@/components/admin/SmsComposerPanel";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
@@ -807,6 +808,7 @@ const AdminConversations = () => {
   const [directionFilter, setDirectionFilter] = useState<"received" | "sent">("received");
   const [showSmsCompose, setShowSmsCompose] = useState(false);
   const [showDialerOverlay, setShowDialerOverlay] = useState(false);
+  const [showEmailActivity, setShowEmailActivity] = useState(false);
   const [dialerDefaultNumber, setDialerDefaultNumber] = useState("");
   const [smsDefaultNumber, setSmsDefaultNumber] = useState("");
   const [hasTwilio, setHasTwilio] = useState<boolean | null>(null);
@@ -1086,19 +1088,33 @@ const AdminConversations = () => {
   };
 
   // Shared top header with tabs — consistent height across all views
-  const renderHeader = () => (
-    <div className="h-12 flex items-center px-3 sm:px-6 lg:px-8 border-b bg-card shrink-0">
+  const renderHeader = (extra?: React.ReactNode) => (
+    <div className="h-12 flex items-center justify-between px-3 sm:px-6 lg:px-8 border-b bg-card shrink-0">
       {renderTabBar()}
+      {extra && <div className="ml-auto shrink-0">{extra}</div>}
     </div>
   );
 
-  // Email tab → full EmailInbox
+  // Email tab → full EmailInbox or Activity Log
   if (activeChannel === "email" && !selectedConvo) {
+    const emailHeaderExtra = (
+      <Button
+        variant={showEmailActivity ? "default" : "outline"}
+        size="sm"
+        className="gap-1.5 text-xs"
+        onClick={() => setShowEmailActivity(!showEmailActivity)}
+      >
+        <BarChart3 className="w-3.5 h-3.5" />
+        Activity Log
+      </Button>
+    );
     return (
       <UpgradeGate minTier="package_two" featureName="Conversations">
         <div className="h-full min-h-0 flex flex-col overflow-hidden bg-card -mx-3 sm:-mx-6 lg:-mx-8 -mb-20 sm:-mb-6 lg:-mb-8">
-          {renderHeader()}
-          <div className="flex-1 min-h-0 overflow-hidden"><EmailInbox accentColor={activeColor} /></div>
+          {renderHeader(emailHeaderExtra)}
+          <div className="flex-1 min-h-0 overflow-hidden">
+            {showEmailActivity ? <EmailActivityLog /> : <EmailInbox accentColor={activeColor} />}
+          </div>
         </div>
       </UpgradeGate>
     );
