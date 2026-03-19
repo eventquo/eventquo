@@ -711,7 +711,7 @@ const EmailInbox = () => {
   const allFilteredSelected = filtered.length > 0 && filtered.every(e => selectedIds.has(e.id));
 
   return (
-    <div className="h-full flex flex-col overflow-hidden rounded-xl border bg-card">
+    <div className="h-full flex flex-col overflow-hidden bg-card">
       {/* Compose Panel */}
       {showComposer && (
         <div className="border-b p-4 bg-muted/30">
