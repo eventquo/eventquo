@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from "react";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import UpgradeGate from "@/components/admin/UpgradeGate";
 import { supabase } from "@/integrations/supabase/client";
@@ -7,7 +7,7 @@ import { useAuth } from "@/hooks/useAuth";
 import {
   MessageSquare, Mail, LifeBuoy, MessageCircle, Smartphone, Phone,
   Loader2, Search, Send, Trash2, ArrowLeft, Plus, X,
-  Voicemail, Play, Pause, PhoneIncoming,
+  Voicemail, Play, Pause, PhoneIncoming, Lock,
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -764,6 +764,8 @@ const AdminConversations = () => {
   const [showDialerOverlay, setShowDialerOverlay] = useState(false);
   const [dialerDefaultNumber, setDialerDefaultNumber] = useState("");
   const [smsDefaultNumber, setSmsDefaultNumber] = useState("");
+  const [hasTwilio, setHasTwilio] = useState<boolean | null>(null);
+  const navigate = useNavigate();
 
   // Handle navigation state from tel:/sms: link interception
   useEffect(() => {
@@ -786,6 +788,16 @@ const AdminConversations = () => {
     if (!user) return;
     supabase.rpc("get_user_org_id").then(({ data }) => { if (data) setOrgId(data); });
   }, [user]);
+
+  // Check if Twilio is connected
+  useEffect(() => {
+    if (!orgId) return;
+    supabase.functions.invoke("manage-twilio-connection", {
+      body: { action: "check" },
+    }).then(({ data }) => {
+      setHasTwilio(!!data?.connected);
+    }).catch(() => setHasTwilio(false));
+  }, [orgId]);
 
   const fetchConversations = useCallback(async () => {
     if (!orgId) return;
@@ -1039,13 +1051,63 @@ const AdminConversations = () => {
     );
   }
 
+  // Twilio lock gate for Dialer & SMS
+  const TwilioLockGate = ({ children }: { children: React.ReactNode }) => {
+    if (hasTwilio === null) {
+      return (
+        <div className="flex-1 flex items-center justify-center">
+          <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
+        </div>
+      );
+    }
+    if (!hasTwilio) {
+      return (
+        <div className="flex-1 flex items-center justify-center p-8">
+          <div className="text-center max-w-sm space-y-4">
+            <div className="w-16 h-16 rounded-2xl bg-muted/60 flex items-center justify-center mx-auto">
+              <Lock className="w-8 h-8 text-muted-foreground" />
+            </div>
+            <div className="space-y-1.5">
+              <h3 className="text-lg font-semibold text-foreground">Twilio Not Connected</h3>
+              <p className="text-sm text-muted-foreground">
+                You need to connect your Twilio account before you can use calling and SMS features.
+              </p>
+            </div>
+            <Button
+              onClick={() => navigate("/admin/settings", { state: { scrollTo: "twilio" } })}
+              className="gap-2"
+            >
+              <Phone className="w-4 h-4" />
+              Go to Twilio Settings
+            </Button>
+          </div>
+        </div>
+      );
+    }
+    return <>{children}</>;
+  };
+
   // Dialer tab → DialerTabContent
   if (activeChannel === "dialer") {
     return (
       <UpgradeGate minTier="package_two" featureName="Conversations">
         <div className="h-full min-h-0 flex flex-col overflow-hidden bg-card -mx-3 sm:-mx-6 lg:-mx-8 -mb-20 sm:-mb-6 lg:-mb-8">
           {renderHeader()}
-          <DialerTabContent accentColor={activeColor} defaultNumber={dialerDefaultNumber} autoOpen={showDialerOverlay} />
+          <TwilioLockGate>
+            <DialerTabContent accentColor={activeColor} defaultNumber={dialerDefaultNumber} autoOpen={showDialerOverlay} />
+          </TwilioLockGate>
+        </div>
+      </UpgradeGate>
+    );
+  }
+
+  // SMS tab with no Twilio → show lock gate
+  if (activeChannel === "sms" && hasTwilio === false) {
+    return (
+      <UpgradeGate minTier="package_two" featureName="Conversations">
+        <div className="h-full min-h-0 flex flex-col overflow-hidden bg-card -mx-3 sm:-mx-6 lg:-mx-8 -mb-20 sm:-mb-6 lg:-mb-8">
+          {renderHeader()}
+          <TwilioLockGate><></></TwilioLockGate>
         </div>
       </UpgradeGate>
     );
