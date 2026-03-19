@@ -107,6 +107,78 @@ const EmailThreadView = ({ clientId, tripId, contactEmail, embedded }: EmailThre
     );
   }
 
+  // Embedded mode: show the most recent email inline (like a preview pane)
+  if (embedded && emails.length > 0) {
+    const latest = emails[emails.length - 1];
+    const isOutbound = latest.direction === "outbound";
+    const timestamp = latest.sent_at || latest.received_at || latest.created_at;
+    const formattedDate = new Date(timestamp).toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+    });
+
+    return (
+      <div className="space-y-4">
+        {/* Subject & sender */}
+        <div>
+          <h2 className="text-lg font-semibold text-foreground">{latest.subject || "(no subject)"}</h2>
+          <p className="text-sm text-muted-foreground mt-0.5">
+            {isOutbound ? `To: ${latest.recipient}` : `From: ${latest.sender}`}
+          </p>
+        </div>
+
+        {/* Meta line */}
+        <div className="flex items-center gap-2 text-xs text-muted-foreground border-b border-border pb-3">
+          <span>{isOutbound ? "Sent" : "Received"}</span>
+          <span>·</span>
+          <span>{formattedDate}</span>
+          {isOutbound && <TrackingIndicators email={latest} />}
+        </div>
+
+        {/* Email body */}
+        <div
+          className="prose prose-sm max-w-none dark:prose-invert"
+          dangerouslySetInnerHTML={{ __html: latest.body || "<em>No content</em>" }}
+        />
+
+        {/* Reply button */}
+        <div className="pt-4 border-t border-border">
+          <button
+            onClick={() => setShowComposer(!showComposer)}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
+          >
+            <Send className="h-3.5 w-3.5" />
+            {showComposer ? "Cancel Reply" : "Reply"}
+          </button>
+        </div>
+
+        {showComposer && (
+          <EmailComposer
+            clientId={clientId}
+            tripId={tripId}
+            defaultTo={contactEmail || (isOutbound ? latest.recipient : latest.sender)}
+            onSent={() => {
+              fetchEmails();
+              setShowComposer(false);
+            }}
+          />
+        )}
+
+        {/* Older emails in thread */}
+        {emails.length > 1 && (
+          <div className="space-y-3 pt-4 border-t border-border">
+            <p className="text-xs font-medium text-muted-foreground">{emails.length - 1} earlier message{emails.length > 2 ? "s" : ""}</p>
+            {[...emails].reverse().slice(1).map(email => (
+              <EmailRow key={email.id} email={email} />
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
