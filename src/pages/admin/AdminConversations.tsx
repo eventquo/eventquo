@@ -830,6 +830,8 @@ const AdminConversations = () => {
     { key: "support", label: "Support", icon: LifeBuoy, activeColor: "#E0D5E2" },
   ];
 
+  const activeColor = channelTabs.find(t => t.key === activeChannel)?.activeColor;
+
   const renderTabBar = () => (
     <div className="flex flex-wrap items-center gap-1">
       {channelTabs.map(tab => {
@@ -915,7 +917,9 @@ const AdminConversations = () => {
                     <Input placeholder="Search conversations…" value={search} onChange={e => setSearch(e.target.value)} className="pl-8 h-8 text-sm" />
                   </div>
                   {(activeChannel === "sms" || activeChannel === "all") && (
-                    <Button size="sm" variant="outline" className="h-8 shrink-0 gap-1.5 text-xs" onClick={() => setShowSmsCompose(true)}>
+                    <Button size="sm" variant="outline" className="h-8 shrink-0 gap-1.5 text-xs"
+                      style={activeColor ? { borderColor: activeColor, color: activeColor } : undefined}
+                      onClick={() => setShowSmsCompose(true)}>
                       <Plus className="w-3.5 h-3.5" /> SMS
                     </Button>
                   )}
@@ -924,12 +928,18 @@ const AdminConversations = () => {
                   </span>
                 </div>
                 <div className="inline-flex items-center rounded-full border border-border bg-muted p-0.5">
-                  {(["received", "sent"] as const).map(dir => (
-                    <button key={dir} onClick={() => setDirectionFilter(dir)}
-                      className={cn("px-3 py-1 rounded-full text-[11px] font-medium transition-colors",
-                        directionFilter === dir ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
-                      )}>{dir === "received" ? "Received" : "Sent"}</button>
-                  ))}
+                  {(["received", "sent"] as const).map(dir => {
+                    const isActiveDir = directionFilter === dir;
+                    return (
+                      <button key={dir} onClick={() => setDirectionFilter(dir)}
+                        style={isActiveDir && activeColor ? { backgroundColor: activeColor, color: "#fff" } : undefined}
+                        className={cn("px-3 py-1 rounded-full text-[11px] font-medium transition-colors",
+                          isActiveDir && !activeColor ? "bg-background text-foreground shadow-sm" : "",
+                          isActiveDir && activeColor ? "shadow-sm" : "",
+                          !isActiveDir ? "text-muted-foreground hover:text-foreground" : ""
+                        )}>{dir === "received" ? "Received" : "Sent"}</button>
+                    );
+                  })}
                 </div>
               </div>
               <div className="flex-1 overflow-y-auto">
