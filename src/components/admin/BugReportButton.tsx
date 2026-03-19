@@ -19,9 +19,11 @@ type ReportType = "bug" | "feature";
 
 interface BugReportButtonProps {
   triggerRef?: React.MutableRefObject<(() => void) | null>;
+  onDismiss?: () => void;
+  dismissed?: boolean;
 }
 
-const BugReportButton = ({ triggerRef }: BugReportButtonProps) => {
+const BugReportButton = ({ triggerRef, onDismiss, dismissed }: BugReportButtonProps) => {
   const [open, setOpen] = useState(false);
   const [type, setType] = useState<ReportType>("bug");
   const [subject, setSubject] = useState("");
