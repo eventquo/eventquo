@@ -7,11 +7,12 @@ import { useAuth } from "@/hooks/useAuth";
 import {
   MessageSquare, Mail, LifeBuoy, MessageCircle, Smartphone, Phone,
   Loader2, Search, Send, Trash2, ArrowLeft, Plus, X,
-  Voicemail, Play, Pause, PhoneIncoming, Lock,
+  Voicemail, Play, Pause, PhoneIncoming, Lock, PhoneForwarded,
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useConnectedInbox } from "@/hooks/useConnectedInbox";
 import { useTypingIndicator } from "@/hooks/useTypingIndicator";
@@ -372,6 +373,37 @@ const DialerTabContent = ({ accentColor, defaultNumber, autoOpen }: { accentColo
   const [activeView, setActiveView] = useState<"calls" | "voicemails">("calls");
   const [playingId, setPlayingId] = useState<string | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const [forwardEnabled, setForwardEnabled] = useState(false);
+  const [forwardPhone, setForwardPhone] = useState("");
+  const [togglingForward, setTogglingForward] = useState(false);
+
+  // Load forwarding status
+  useEffect(() => {
+    supabase.functions.invoke("manage-twilio-connection", { body: { action: "check" } })
+      .then(({ data }) => {
+        if (data?.connected) {
+          setForwardEnabled(data.forward_enabled ?? false);
+          setForwardPhone(data.forward_phone || "");
+        }
+      });
+  }, []);
+
+  const toggleForwarding = async (enabled: boolean) => {
+    setTogglingForward(true);
+    setForwardEnabled(enabled);
+    try {
+      const { data, error } = await supabase.functions.invoke("manage-twilio-connection", {
+        body: { action: "update_voice_settings", forward_enabled: enabled, forward_phone: forwardPhone || null },
+      });
+      if (error || data?.error) throw new Error(data?.error || "Failed");
+      toast.success(enabled ? "Call forwarding enabled" : "Call forwarding disabled");
+    } catch {
+      setForwardEnabled(!enabled);
+      toast.error("Failed to update forwarding");
+    } finally {
+      setTogglingForward(false);
+    }
+  };
 
   useEffect(() => {
     const fetch = async () => {
@@ -465,10 +497,23 @@ const DialerTabContent = ({ accentColor, defaultNumber, autoOpen }: { accentColo
             </button>
           </div>
         </div>
-        <Button size="sm" onClick={() => setShowDialer(true)}
-          style={accentColor ? { backgroundColor: accentColor, borderColor: accentColor, color: "#fff" } : undefined}>
-          <Phone className="w-4 h-4 mr-1.5" /> New Call
-        </Button>
+        <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 text-xs">
+            <PhoneForwarded className={cn("w-3.5 h-3.5", forwardEnabled ? "text-green-600" : "text-muted-foreground")} />
+            <span className={cn("font-medium hidden sm:inline", forwardEnabled ? "text-foreground" : "text-muted-foreground")}>
+              {forwardEnabled && forwardPhone ? `Fwd: ${forwardPhone}` : "Forwarding"}
+            </span>
+            <Switch
+              checked={forwardEnabled}
+              onCheckedChange={toggleForwarding}
+              disabled={togglingForward}
+            />
+          </div>
+          <Button size="sm" onClick={() => setShowDialer(true)}
+            style={accentColor ? { backgroundColor: accentColor, borderColor: accentColor, color: "#fff" } : undefined}>
+            <Phone className="w-4 h-4 mr-1.5" /> New Call
+          </Button>
+        </div>
       </div>
 
       <div className="flex-1 overflow-y-auto">
