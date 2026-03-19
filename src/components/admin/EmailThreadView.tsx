@@ -73,13 +73,6 @@ const EmailThreadView = ({ clientId, tripId, contactEmail }: EmailThreadViewProp
     setLoading(false);
   };
 
-    if (error) {
-      console.error("Fetch emails error:", error);
-    } else {
-      setEmails((data as Email[]) || []);
-    }
-    setLoading(false);
-  };
 
   useEffect(() => {
     fetchEmails();
