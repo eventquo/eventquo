@@ -1179,8 +1179,8 @@ const AdminConversations = () => {
                         className={cn("relative group w-full text-left px-3 py-3 border-b hover:bg-muted/50 transition-colors cursor-pointer", isActive && "bg-muted")}
                         onClick={() => handleSelectConvo(convo)}>
                         <div className="flex items-start gap-2.5">
-                          <div className="mt-0.5 flex items-center justify-center w-8 h-8 rounded-full shrink-0" style={{ backgroundColor: `${cfg.hex}20` }}>
-                            <Icon className="w-4 h-4" style={{ color: cfg.hex }} />
+                          <div className="mt-0.5 flex items-center justify-center w-8 h-8 rounded-full shrink-0" style={{ backgroundColor: cfg.bg }}>
+                            <Icon className="w-4 h-4" style={{ color: cfg.fg }} />
                           </div>
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center justify-between gap-2">
