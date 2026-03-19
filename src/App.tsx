@@ -202,8 +202,9 @@ const App = () => (
                 <Route path="forms" element={<AdminForms />} />
                 <Route path="forms/:formId" element={<AdminFormDetail />} />
                 <Route path="payments" element={<AdminPayments />} />
-                <Route path="inbox" element={<AdminInbox />} />
-                <Route path="messages" element={<AdminMessages />} />
+                <Route path="conversations" element={<AdminConversations />} />
+                <Route path="inbox" element={<AdminConversations />} />
+                <Route path="messages" element={<AdminConversations />} />
                 <Route path="profile" element={<AdminProfile />} />
                 <Route path="billing" element={<AdminBilling />} />
                 <Route path="settings" element={<AdminSettings />} />
