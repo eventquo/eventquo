@@ -363,10 +363,10 @@ const SmsDetail = ({
 };
 
 /* ── Dialer Tab Content (call log + floating dialer) ── */
-const DialerTabContent = ({ accentColor }: { accentColor?: string }) => {
+const DialerTabContent = ({ accentColor, defaultNumber, autoOpen }: { accentColor?: string; defaultNumber?: string; autoOpen?: boolean }) => {
   const [callLog, setCallLog] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const [showDialer, setShowDialer] = useState(false);
+  const [showDialer, setShowDialer] = useState(!!autoOpen);
 
   useEffect(() => {
     const fetch = async () => {
