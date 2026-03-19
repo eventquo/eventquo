@@ -9,7 +9,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   Mail, Send, Eye, MousePointerClick, Loader2, Search, ArrowLeft,
-  CheckCheck, Plus, Trash2, Tag, X, ChevronDown, Check,
+  CheckCheck, Plus, Trash2, Tag, X, ChevronDown, Check, Reply, Forward,
 } from "lucide-react";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useConnectedInbox } from "@/hooks/useConnectedInbox";
@@ -494,6 +494,7 @@ const EmailInbox = () => {
   const [showComposer, setShowComposer] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [selectMode, setSelectMode] = useState(false);
+  const [replyMode, setReplyMode] = useState<"reply" | "forward" | null>(null);
 
   // Tags state
   const [allTags, setAllTags] = useState<TagRow[]>([]);
@@ -940,7 +941,7 @@ const EmailInbox = () => {
               <>
                 <div className="px-3 sm:px-4 py-3.5 sm:py-3 border-b flex items-center gap-3">
                   {isMobile && (
-                    <button onClick={() => setSelectedEmail(null)} className="text-muted-foreground hover:text-foreground p-1 -ml-1 rounded-lg active:bg-muted">
+                    <button onClick={() => { setSelectedEmail(null); setReplyMode(null); }} className="text-muted-foreground hover:text-foreground p-1 -ml-1 rounded-lg active:bg-muted">
                       <ArrowLeft className="w-6 h-6" />
                     </button>
                   )}
@@ -954,43 +955,82 @@ const EmailInbox = () => {
                         : `From: ${selectedEmail.sender}`}
                     </p>
                   </div>
-                  {selectedEmail.direction === "outbound" && (
+                  <div className="flex items-center gap-1 shrink-0">
+                    {selectedEmail.direction === "outbound" && (
+                      <TooltipProvider>
+                        <div className="flex items-center gap-1.5 mr-1">
+                          {selectedEmail.opens_count > 0 && (
+                            <Tooltip>
+                              <TooltipTrigger>
+                                <div className="flex items-center gap-0.5 text-emerald-600">
+                                  <Eye className="w-3.5 h-3.5" />
+                                  <span className="text-[10px] font-medium">{selectedEmail.opens_count}x</span>
+                                </div>
+                              </TooltipTrigger>
+                              <TooltipContent className="text-xs">
+                                Opened {selectedEmail.opens_count} time{selectedEmail.opens_count !== 1 ? "s" : ""}
+                                {selectedEmail.last_opened_at && <span className="block text-muted-foreground">Last: {new Date(selectedEmail.last_opened_at).toLocaleString()}</span>}
+                              </TooltipContent>
+                            </Tooltip>
+                          )}
+                          {selectedEmail.clicks_count > 0 && (
+                            <Tooltip>
+                              <TooltipTrigger>
+                                <div className="flex items-center gap-0.5 text-blue-600">
+                                  <MousePointerClick className="w-3.5 h-3.5" />
+                                  <span className="text-[10px] font-medium">{selectedEmail.clicks_count}</span>
+                                </div>
+                              </TooltipTrigger>
+                              <TooltipContent className="text-xs">
+                                {selectedEmail.clicks_count} click{selectedEmail.clicks_count !== 1 ? "s" : ""}
+                              </TooltipContent>
+                            </Tooltip>
+                          )}
+                        </div>
+                      </TooltipProvider>
+                    )}
                     <TooltipProvider>
-                      <div className="flex items-center gap-2 shrink-0">
-                        {selectedEmail.opens_count > 0 ? (
-                          <Tooltip>
-                            <TooltipTrigger>
-                              <div className="flex items-center gap-1 text-emerald-600 bg-emerald-50 dark:bg-emerald-950/30 px-2 py-1 rounded-md">
-                                <Eye className="w-3.5 h-3.5" />
-                                <span className="text-xs font-medium">Opened {selectedEmail.opens_count}x</span>
-                              </div>
-                            </TooltipTrigger>
-                            <TooltipContent className="text-xs">
-                              {selectedEmail.last_opened_at && `Last: ${new Date(selectedEmail.last_opened_at).toLocaleString()}`}
-                            </TooltipContent>
-                          </Tooltip>
-                        ) : (
-                          <div className="flex items-center gap-1 text-muted-foreground/50 px-2 py-1 rounded-md">
-                            <Eye className="w-3.5 h-3.5" />
-                            <span className="text-xs">Not opened</span>
-                          </div>
-                        )}
-                        {selectedEmail.clicks_count > 0 && (
-                          <Tooltip>
-                            <TooltipTrigger>
-                              <div className="flex items-center gap-1 text-blue-600 bg-blue-50 dark:bg-blue-950/30 px-2 py-1 rounded-md">
-                                <MousePointerClick className="w-3.5 h-3.5" />
-                                <span className="text-xs font-medium">{selectedEmail.clicks_count} click{selectedEmail.clicks_count !== 1 ? "s" : ""}</span>
-                              </div>
-                            </TooltipTrigger>
-                            <TooltipContent className="text-xs">
-                              {selectedEmail.last_clicked_at && `Last: ${new Date(selectedEmail.last_clicked_at).toLocaleString()}`}
-                            </TooltipContent>
-                          </Tooltip>
-                        )}
-                      </div>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-8 w-8 p-0 text-muted-foreground hover:text-foreground"
+                            onClick={() => setReplyMode(replyMode === "reply" ? null : "reply")}
+                          >
+                            <Reply className="w-4 h-4" />
+                          </Button>
+                        </TooltipTrigger>
+                        <TooltipContent className="text-xs">Reply</TooltipContent>
+                      </Tooltip>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-8 w-8 p-0 text-muted-foreground hover:text-foreground"
+                            onClick={() => setReplyMode(replyMode === "forward" ? null : "forward")}
+                          >
+                            <Forward className="w-4 h-4" />
+                          </Button>
+                        </TooltipTrigger>
+                        <TooltipContent className="text-xs">Forward</TooltipContent>
+                      </Tooltip>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-8 w-8 p-0 text-muted-foreground hover:text-destructive"
+                            onClick={() => handleDeleteSingle(selectedEmail.id)}
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
+                        </TooltipTrigger>
+                        <TooltipContent className="text-xs">Delete</TooltipContent>
+                      </Tooltip>
                     </TooltipProvider>
-                  )}
+                  </div>
                 </div>
                 <div className="flex-1 overflow-y-auto p-4">
                   <div className="flex items-center gap-2 text-xs text-muted-foreground mb-4">
@@ -1035,6 +1075,41 @@ const EmailInbox = () => {
                     className="prose prose-sm max-w-none text-foreground"
                     dangerouslySetInnerHTML={{ __html: selectedEmail.body || "" }}
                   />
+                  {/* Reply / Forward Composer */}
+                  {replyMode && (
+                    <div className="mt-6 pt-4 border-t border-border">
+                      <div className="flex items-center justify-between mb-3">
+                        <h4 className="text-sm font-semibold text-foreground">
+                          {replyMode === "reply" ? "Reply" : "Forward"}
+                        </h4>
+                        <Button variant="ghost" size="sm" onClick={() => setReplyMode(null)} className="h-7 text-xs">
+                          Cancel
+                        </Button>
+                      </div>
+                      <EmailComposer
+                        clientId={selectedEmail.client_id || undefined}
+                        defaultTo={
+                          replyMode === "reply"
+                            ? (selectedEmail.direction === "outbound" ? selectedEmail.recipient : selectedEmail.sender)
+                            : ""
+                        }
+                        defaultSubject={
+                          replyMode === "reply"
+                            ? `Re: ${selectedEmail.subject || ""}`
+                            : `Fwd: ${selectedEmail.subject || ""}`
+                        }
+                        defaultBody={
+                          replyMode === "forward"
+                            ? `<br/><br/>---------- Forwarded message ----------<br/>From: ${selectedEmail.sender}<br/>To: ${selectedEmail.recipient}<br/>Subject: ${selectedEmail.subject || ""}<br/><br/>${selectedEmail.body || ""}`
+                            : undefined
+                        }
+                        onSent={() => {
+                          fetchEmails();
+                          setReplyMode(null);
+                        }}
+                      />
+                    </div>
+                  )}
                 </div>
               </>
             ) : (
