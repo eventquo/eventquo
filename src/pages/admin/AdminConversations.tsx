@@ -661,7 +661,7 @@ const AdminConversations = () => {
             {showList && (
               <div className={cn("flex flex-col border-r bg-card", isMobile ? "w-full" : "w-80 shrink-0")}>
                 {/* Search */}
-                <div className="px-3 py-2.5 border-b">
+                <div className="px-3 py-2.5 border-b space-y-2">
                   <div className="flex items-center gap-2">
                     <div className="relative flex-1">
                       <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
@@ -675,6 +675,20 @@ const AdminConversations = () => {
                     <span className="text-[11px] text-muted-foreground whitespace-nowrap">
                       <span className="font-semibold text-foreground">{filtered.length}</span> of {conversations.length}
                     </span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      onClick={() => setIncomingOnly(!incomingOnly)}
+                      className={cn(
+                        "flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium transition-colors",
+                        incomingOnly
+                          ? "bg-primary text-primary-foreground"
+                          : "bg-muted text-muted-foreground hover:text-foreground"
+                      )}
+                    >
+                      <ArrowDownLeft className="w-3 h-3" />
+                      Incoming
+                    </button>
                   </div>
                 </div>
 
