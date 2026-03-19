@@ -611,11 +611,13 @@ const AdminConversations = () => {
     if (directionFilter === "received") {
       list = list.filter(c => {
         if (c.channel === "email") return c.meta?.hasInbound || c.meta?.direction === "inbound";
+        if (c.channel === "sms") return true; // show all SMS threads in received
         return true;
       });
     } else if (directionFilter === "sent") {
       list = list.filter(c => {
         if (c.channel === "email") return c.meta?.direction === "outbound" && !c.meta?.hasInbound;
+        if (c.channel === "sms") return true; // show all SMS threads in sent
         return false;
       });
     }
