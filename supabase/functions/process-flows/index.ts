@@ -294,6 +294,8 @@ async function enrollNewEntities(supabase: any, flow: any, results: any, isBackf
 
   if (flow.trigger_event === "date_reached") {
     eligibleEntities = await getEligibleByDateReached(supabase, flow);
+  } else if (flow.trigger_event === "call_missed") {
+    eligibleEntities = await getEligibleCallMissedContacts(supabase, flow, isBackfill);
   } else if (flow.trigger_entity === "contact") {
     eligibleEntities = await getEligibleContacts(supabase, flow, isBackfill);
   } else if (flow.trigger_entity === "payment") {
