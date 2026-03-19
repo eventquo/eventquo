@@ -806,6 +806,7 @@ const AdminConversations = () => {
   const fetchConversations = useCallback(async () => {
     if (!orgId) return;
     const convos: UnifiedConversation[] = [];
+    console.log("[fetchConversations] starting, orgId:", orgId, "hasConnectedInbox:", hasConnectedInbox);
 
     // Chat conversations
     const { data: chatMsgs } = await supabase
