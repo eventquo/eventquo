@@ -681,19 +681,21 @@ const AdminConversations = () => {
                       <span className="font-semibold text-foreground">{filtered.length}</span> of {conversations.length}
                     </span>
                   </div>
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      onClick={() => setIncomingOnly(!incomingOnly)}
-                      className={cn(
-                        "flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium transition-colors",
-                        incomingOnly
-                          ? "bg-primary text-primary-foreground"
-                          : "bg-muted text-muted-foreground hover:text-foreground"
-                      )}
-                    >
-                      <ArrowDownLeft className="w-3 h-3" />
-                      Incoming
-                    </button>
+                  <div className="flex items-center gap-1">
+                    {(["all", "received", "sent"] as const).map(dir => (
+                      <button
+                        key={dir}
+                        onClick={() => setDirectionFilter(dir)}
+                        className={cn(
+                          "px-2 py-1 rounded-md text-[11px] font-medium transition-colors",
+                          directionFilter === dir
+                            ? "bg-primary text-primary-foreground"
+                            : "bg-muted text-muted-foreground hover:text-foreground"
+                        )}
+                      >
+                        {dir === "all" ? "All" : dir === "received" ? "Received" : "Sent"}
+                      </button>
+                    ))}
                   </div>
                 </div>
 
