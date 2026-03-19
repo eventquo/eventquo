@@ -17,9 +17,7 @@ import TypingIndicator from "@/components/chat/TypingIndicator";
 import ReadReceipt from "@/components/chat/ReadReceipt";
 import EmailInbox from "@/components/admin/EmailInbox";
 import EmailThreadView from "@/components/admin/EmailThreadView";
-import SmsComposerPanel from "@/components/admin/SmsComposerPanel";
 import DialerPanel from "@/components/admin/DialerPanel";
-import CommunicationLog from "@/components/admin/CommunicationLog";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { format } from "date-fns";
@@ -250,92 +248,113 @@ const SupportDetail = ({ orgId, onBack }: { orgId: string; onBack: () => void })
   );
 };
 
-/* ── SMS Tab Content ── */
-const SmsTabContent = () => {
-  const [showComposer, setShowComposer] = useState(false);
-  const [smsLog, setSmsLog] = useState<any[]>([]);
+/* ── SMS Detail (chat-bubble style) ── */
+const SmsDetail = ({
+  phoneNumber, onBack, onRefresh,
+}: {
+  phoneNumber: string; onBack: () => void; onRefresh?: () => void;
+}) => {
+  const isMobile = useIsMobile();
+  const [messages, setMessages] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [body, setBody] = useState("");
+  const [sending, setSending] = useState(false);
+  const bottomRef = useRef<HTMLDivElement>(null);
+
+  const fetchMessages = useCallback(async () => {
+    const { data } = await (supabase.from("sms_log" as any) as any)
+      .select("id, to_number, from_number, body, status, direction, is_read, created_at")
+      .or(`to_number.eq.${phoneNumber},from_number.eq.${phoneNumber}`)
+      .order("created_at", { ascending: true });
+    setMessages(data || []);
+    setLoading(false);
+    // Mark inbound as read
+    const unreadIds = (data || []).filter((m: any) => m.direction === "inbound" && !m.is_read).map((m: any) => m.id);
+    if (unreadIds.length > 0) {
+      await (supabase.from("sms_log" as any) as any).update({ is_read: true }).in("id", unreadIds);
+      onRefresh?.();
+    }
+  }, [phoneNumber, onRefresh]);
 
   useEffect(() => {
-    const fetch = async () => {
-      const { data } = await (supabase.from("sms_log" as any) as any)
-        .select("id, to_number, from_number, body, status, created_at")
-        .order("created_at", { ascending: false })
-        .limit(100);
-      setSmsLog(data || []);
-      setLoading(false);
-    };
-    fetch();
-  }, []);
+    fetchMessages();
+  }, [fetchMessages]);
 
-  const refreshLog = async () => {
-    const { data } = await (supabase.from("sms_log" as any) as any)
-      .select("id, to_number, from_number, body, status, created_at")
-      .order("created_at", { ascending: false })
-      .limit(100);
-    setSmsLog(data || []);
+  useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: "smooth" }); }, [messages]);
+
+  const handleSend = async () => {
+    const text = body.trim();
+    if (!text) return;
+    setSending(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("send-sms", {
+        body: { to: phoneNumber, body: text },
+      });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      setBody("");
+      toast.success("SMS sent!");
+      fetchMessages();
+      onRefresh?.();
+    } catch (e: any) {
+      toast.error(e.message || "Failed to send SMS");
+    } finally {
+      setSending(false);
+    }
   };
 
   return (
-    <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
-      <div className="px-4 py-3 border-b flex items-center justify-between shrink-0">
-        <div>
-          <p className="text-sm font-semibold text-foreground">SMS Messages</p>
-          <p className="text-xs text-muted-foreground">{smsLog.length} messages</p>
+    <div className="flex flex-col h-full">
+      <div className="px-4 py-3 border-b flex items-center gap-3">
+        {isMobile && <button onClick={onBack} className="text-muted-foreground hover:text-foreground"><ArrowLeft className="w-5 h-5" /></button>}
+        <div className="flex-1 min-w-0">
+          <p className="text-sm font-semibold text-foreground font-mono">{phoneNumber}</p>
+          <p className="text-xs text-muted-foreground">{messages.length} messages</p>
         </div>
-        <Button size="sm" onClick={() => setShowComposer(!showComposer)}>
-          {showComposer ? <><X className="w-4 h-4 mr-1.5" /> Close</> : <><Plus className="w-4 h-4 mr-1.5" /> New SMS</>}
-        </Button>
+        <Badge variant="outline" className="text-amber-600 border-amber-200 bg-amber-50 text-[10px]"><Smartphone className="w-3 h-3 mr-1" /> SMS</Badge>
       </div>
-
-      <div className="flex-1 overflow-y-auto">
-        <AnimatePresence>
-          {showComposer && (
-            <motion.div
-              initial={{ height: 0, opacity: 0 }}
-              animate={{ height: "auto", opacity: 1 }}
-              exit={{ height: 0, opacity: 0 }}
-              className="border-b overflow-hidden"
-            >
-              <div className="p-4">
-                <SmsComposerPanel
-                  onSent={() => { setShowComposer(false); refreshLog(); }}
-                  onClose={() => setShowComposer(false)}
-                />
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-
+      <div className="flex-1 overflow-y-auto p-4 space-y-3">
         {loading ? (
-          <div className="flex justify-center py-12"><Loader2 className="w-5 h-5 animate-spin text-muted-foreground" /></div>
-        ) : smsLog.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 text-muted-foreground">
-            <Smartphone className="w-10 h-10 mb-3 opacity-30" />
-            <p className="text-sm">No SMS messages yet</p>
-            <p className="text-xs mt-1 opacity-60">Click "New SMS" to send your first message.</p>
+          <div className="flex justify-center py-8"><Loader2 className="w-5 h-5 animate-spin text-muted-foreground" /></div>
+        ) : messages.length === 0 ? (
+          <div className="flex flex-col items-center justify-center py-12 text-center">
+            <Smartphone className="w-10 h-10 text-muted-foreground/40 mb-3" />
+            <p className="text-sm text-muted-foreground">No messages yet. Send an SMS to start.</p>
           </div>
         ) : (
-          <div className="divide-y">
-            {smsLog.map((sms: any) => (
-              <div key={sms.id} className="px-4 py-3 hover:bg-muted/50 transition-colors">
-                <div className="flex items-center justify-between mb-1">
-                  <span className="font-mono text-sm text-foreground">{sms.to_number}</span>
-                  <div className="flex items-center gap-2">
-                    <span className={cn(
-                      "text-[10px] font-bold tracking-widest uppercase px-1.5 py-0.5 rounded",
-                      sms.status === "delivered" ? "bg-green-500/10 text-green-600"
-                        : sms.status === "failed" ? "bg-destructive/10 text-destructive"
-                        : "bg-muted text-muted-foreground"
-                    )}>{sms.status}</span>
-                    <span className="text-[11px] text-muted-foreground">{format(new Date(sms.created_at), "MMM d, h:mm a")}</span>
+          messages.map((msg: any) => {
+            const isOutbound = msg.direction !== "inbound";
+            return (
+              <div key={msg.id} className={`flex ${isOutbound ? "justify-end" : "justify-start"}`}>
+                <div className={cn("max-w-[75%] px-3 py-2 rounded-xl text-sm", isOutbound ? "bg-primary text-primary-foreground" : "bg-muted text-foreground")}>
+                  {msg.body}
+                  <div className={cn("flex items-center gap-1 mt-1", isOutbound ? "text-primary-foreground/60 justify-end" : "text-muted-foreground")}>
+                    <span className="text-[10px]">{new Date(msg.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
+                    {isOutbound && (
+                      <span className={cn("text-[9px] font-medium", msg.status === "delivered" ? "text-green-300" : msg.status === "failed" ? "text-red-300" : "")}>
+                        {msg.status === "delivered" ? "✓✓" : msg.status === "failed" ? "✗" : "✓"}
+                      </span>
+                    )}
                   </div>
                 </div>
-                <p className="text-xs text-muted-foreground truncate">{sms.body}</p>
               </div>
-            ))}
-          </div>
+            );
+          })
         )}
+        <div ref={bottomRef} />
+      </div>
+      <div className="p-3 border-t">
+        <div className="flex gap-2">
+          <input type="text" value={body}
+            onChange={e => setBody(e.target.value)}
+            onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); handleSend(); } }}
+            placeholder="Type an SMS…"
+            className="flex-1 px-3 py-2 border rounded-lg text-sm bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+          />
+          <button onClick={handleSend} disabled={sending || !body.trim()} className="px-3 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors disabled:opacity-50">
+            <Send className="w-4 h-4" />
+          </button>
+        </div>
       </div>
     </div>
   );
@@ -515,7 +534,34 @@ const AdminConversations = () => {
       }
     }
 
-    // Support conversation
+    // SMS conversations (grouped by phone number)
+    const { data: smsMessages } = await (supabase.from("sms_log" as any) as any)
+      .select("id, to_number, from_number, body, status, direction, is_read, created_at")
+      .order("created_at", { ascending: false })
+      .limit(500);
+
+    if (smsMessages && smsMessages.length > 0) {
+      const phoneMap = new Map<string, typeof smsMessages>();
+      for (const sms of smsMessages) {
+        const phone = sms.direction === "inbound" ? sms.from_number : sms.to_number;
+        if (!phone) continue;
+        if (!phoneMap.has(phone)) phoneMap.set(phone, []);
+        phoneMap.get(phone)!.push(sms);
+      }
+      for (const [phone, msgs] of phoneMap) {
+        const latest = msgs[0];
+        const unread = msgs.filter((m: any) => m.direction === "inbound" && !m.is_read).length;
+        convos.push({
+          id: `sms-${phone}`, channel: "sms",
+          contactName: phone,
+          lastMessage: latest.body || "(no content)",
+          lastAt: latest.created_at,
+          unreadCount: unread,
+          meta: { phoneNumber: phone },
+        });
+      }
+    }
+
     const { data: supportMsgs } = await supabase.from("support_messages")
       .select("id, content, created_at, read, sender_role")
       .eq("org_id", orgId).order("created_at", { ascending: false }).limit(1);
@@ -550,23 +596,26 @@ const AdminConversations = () => {
     const ch1 = supabase.channel("conv-rt-chat").on("postgres_changes", { event: "*", schema: "public", table: "chat_messages" }, () => fetchConversations()).subscribe();
     const ch2 = supabase.channel("conv-rt-support").on("postgres_changes", { event: "*", schema: "public", table: "support_messages" }, () => fetchConversations()).subscribe();
     const ch3 = supabase.channel("conv-rt-email").on("postgres_changes", { event: "*", schema: "public", table: "emails" }, () => fetchConversations()).subscribe();
-    return () => { supabase.removeChannel(ch1); supabase.removeChannel(ch2); supabase.removeChannel(ch3); };
+    const ch4 = supabase.channel("conv-rt-sms").on("postgres_changes", { event: "*", schema: "public", table: "sms_log" }, () => fetchConversations()).subscribe();
+    return () => { supabase.removeChannel(ch1); supabase.removeChannel(ch2); supabase.removeChannel(ch3); supabase.removeChannel(ch4); };
   }, [orgId, fetchConversations]);
 
   const q = search.toLowerCase().trim();
   const filtered = useMemo(() => {
     let list = conversations;
-    if (activeChannel !== "all" && activeChannel !== "sms" && activeChannel !== "dialer") {
+    if (activeChannel !== "all" && activeChannel !== "dialer") {
       list = list.filter(c => c.channel === activeChannel);
     }
     if (directionFilter === "received") {
       list = list.filter(c => {
         if (c.channel === "email") return c.meta?.hasInbound || c.meta?.direction === "inbound";
+        if (c.channel === "sms") return true; // show all SMS threads in received
         return true;
       });
     } else if (directionFilter === "sent") {
       list = list.filter(c => {
         if (c.channel === "email") return c.meta?.direction === "outbound" && !c.meta?.hasInbound;
+        if (c.channel === "sms") return true; // show all SMS threads in sent
         return false;
       });
     }
@@ -663,35 +712,7 @@ const AdminConversations = () => {
     );
   }
 
-  // SMS tab → SmsTabContent
-  if (activeChannel === "sms") {
-    return (
-      <UpgradeGate minTier="package_two" featureName="Conversations">
-        <div className="h-full min-h-0 flex flex-col overflow-hidden bg-card -mx-3 sm:-mx-6 lg:-mx-8 -mb-20 sm:-mb-6 lg:-mb-8">
-          <div className="px-3 sm:px-6 lg:px-8 pt-3 pb-2 border-b bg-card shrink-0">
-            <div className="inline-flex items-center gap-1 rounded-full border border-border bg-muted p-0.5 overflow-x-auto">
-              {channelTabs.map(tab => {
-                const Icon = tab.icon;
-                const count = counts[tab.key];
-                return (
-                  <button key={tab.key} onClick={() => { setActiveChannel(tab.key); setSelectedConvo(null); }}
-                    className={cn("flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium whitespace-nowrap transition-colors",
-                      activeChannel === tab.key ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
-                    )}>
-                    <Icon className="w-4 h-4" />{tab.label}
-                    {count > 0 && <span className={cn("min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold flex items-center justify-center",
-                      activeChannel === tab.key ? "bg-primary text-primary-foreground" : "bg-destructive text-destructive-foreground"
-                    )}>{count > 99 ? "99+" : count}</span>}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-          <SmsTabContent />
-        </div>
-      </UpgradeGate>
-    );
-  }
+  // SMS tab → use same split-pane as chat (no standalone view)
 
   // Dialer tab → DialerTabContent
   if (activeChannel === "dialer") {
@@ -846,6 +867,8 @@ const AdminConversations = () => {
                     <EmailThreadView contactEmail={selectedConvo.contactEmail} embedded />
                   </div>
                 </div>
+              ) : selectedConvo.channel === "sms" ? (
+                <SmsDetail phoneNumber={selectedConvo.meta?.phoneNumber} onBack={handleBack} onRefresh={fetchConversations} />
               ) : (
                 <div className="flex-1 flex items-center justify-center"><p className="text-sm text-muted-foreground">Coming soon</p></div>
               )}
