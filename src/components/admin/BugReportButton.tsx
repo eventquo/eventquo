@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useLocation } from "react-router-dom";
 import { Bug, Lightbulb, Camera, Loader2, Send, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -19,9 +19,11 @@ type ReportType = "bug" | "feature";
 
 interface BugReportButtonProps {
   triggerRef?: React.MutableRefObject<(() => void) | null>;
+  onDismiss?: () => void;
+  dismissed?: boolean;
 }
 
-const BugReportButton = ({ triggerRef }: BugReportButtonProps) => {
+const BugReportButton = ({ triggerRef, onDismiss, dismissed }: BugReportButtonProps) => {
   const [open, setOpen] = useState(false);
   const [type, setType] = useState<ReportType>("bug");
   const [subject, setSubject] = useState("");
@@ -125,15 +127,26 @@ const BugReportButton = ({ triggerRef }: BugReportButtonProps) => {
 
   return (
     <>
-      {/* Floating button — desktop only */}
-      <button
-        onClick={handleOpen}
-        className="fixed bottom-6 right-6 z-50 hidden lg:flex items-center gap-2 px-4 py-2.5 rounded-full bg-primary text-primary-foreground shadow-lg hover:bg-primary/90 transition-all text-sm font-sans font-medium group"
-        title="Report a bug or request a feature"
-      >
-        <Bug className="w-4 h-4" />
-        <span className="group-hover:inline">Feedback</span>
-      </button>
+      {/* Floating button — desktop only, hidden when dismissed */}
+      {!dismissed && (
+        <div className="fixed bottom-6 right-6 z-50 hidden lg:flex items-center gap-1">
+          <button
+            onClick={handleOpen}
+            className="flex items-center gap-2 px-4 py-2.5 rounded-full bg-primary text-primary-foreground shadow-lg hover:bg-primary/90 transition-all text-sm font-sans font-medium group"
+            title="Report a bug or request a feature"
+          >
+            <Bug className="w-4 h-4" />
+            <span className="group-hover:inline">Feedback</span>
+          </button>
+          <button
+            onClick={onDismiss}
+            className="flex items-center justify-center w-6 h-6 rounded-full bg-primary/80 text-primary-foreground shadow-lg hover:bg-primary/70 transition-all"
+            title="Dismiss feedback button"
+          >
+            <X className="w-3 h-3" />
+          </button>
+        </div>
+      )}
 
       <Dialog open={open} onOpenChange={(v) => { if (!v) setOpen(false); }}>
         <DialogContent className="sm:max-w-lg">

@@ -62,6 +62,7 @@ const AdminLayout = () => {
   const [profileEmail, setProfileEmail] = useState<string | null>(null);
   const [orgLogoUrl, setOrgLogoUrl] = useState<string | null>(null);
   const bugReportTrigger = useRef<(() => void) | null>(null);
+  const [feedbackDismissed, setFeedbackDismissed] = useState(() => localStorage.getItem("feedback-btn-dismissed") === "true");
   const { hasConnectedInbox } = useConnectedInbox();
   const pushNotifications = usePushNotifications();
 
@@ -336,14 +337,15 @@ const AdminLayout = () => {
               <NavItem key={item.to} item={item} />
             ))}
 
-            {/* Feedback — mobile only */}
+            {/* Feedback — mobile always, desktop when dismissed */}
             <button
               onClick={() => {
                 setSidebarOpen(false);
                 setTimeout(() => bugReportTrigger.current?.(), 300);
               }}
               className={cn(
-                "flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-sans text-primary-foreground/60 hover:bg-primary-foreground/10 hover:text-primary-foreground transition-all w-full lg:hidden",
+                "flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-sans text-primary-foreground/60 hover:bg-primary-foreground/10 hover:text-primary-foreground transition-all w-full",
+                !feedbackDismissed && "lg:hidden",
                 collapsed && "justify-center"
               )}
             >
@@ -450,7 +452,14 @@ const AdminLayout = () => {
           <main className="flex-1 overflow-auto px-3 sm:px-6 lg:px-8 pb-20 sm:pb-6 lg:pb-8">
             <Outlet />
           </main>
-          <BugReportButton triggerRef={bugReportTrigger} />
+          <BugReportButton
+            triggerRef={bugReportTrigger}
+            dismissed={feedbackDismissed}
+            onDismiss={() => {
+              setFeedbackDismissed(true);
+              localStorage.setItem("feedback-btn-dismissed", "true");
+            }}
+          />
 
           {/* Mobile bottom navigation bar */}
           <div className="fixed bottom-0 left-0 right-0 z-30 lg:hidden bg-primary border-t border-primary-foreground/10 flex items-center justify-around px-2 py-1.5 safe-bottom">
