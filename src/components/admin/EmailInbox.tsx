@@ -480,7 +480,7 @@ const InboxFilterBar = ({
 };
 
 /* ═══ Main EmailInbox ═══ */
-const EmailInbox = () => {
+const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
   const { user } = useAuth();
   const isMobile = useIsMobile();
   const { hasConnectedInbox } = useConnectedInbox();
