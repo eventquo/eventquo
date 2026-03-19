@@ -9,7 +9,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   Mail, Send, Eye, MousePointerClick, Loader2, Search, ArrowLeft,
-  CheckCheck, Plus, Trash2, Tag, X, ChevronDown, Check,
+  CheckCheck, Plus, Trash2, Tag, X, ChevronDown, Check, Reply, Forward,
 } from "lucide-react";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useConnectedInbox } from "@/hooks/useConnectedInbox";
