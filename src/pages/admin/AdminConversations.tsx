@@ -21,6 +21,7 @@ import ReadReceipt from "@/components/chat/ReadReceipt";
 import EmailInbox from "@/components/admin/EmailInbox";
 import EmailThreadView from "@/components/admin/EmailThreadView";
 import DialerPanel from "@/components/admin/DialerPanel";
+import EmailActivityLog from "@/components/admin/EmailActivityLog";
 import SmsComposerPanel from "@/components/admin/SmsComposerPanel";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
