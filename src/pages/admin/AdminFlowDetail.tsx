@@ -628,6 +628,7 @@ const AdminFlowDetail = () => {
                       <SelectItem value="event_date">reaches event date</SelectItem>
                       <SelectItem value="type_changed">type is changed</SelectItem>
                       <SelectItem value="date_reached">date is reached</SelectItem>
+                      <SelectItem value="call_missed">call is missed</SelectItem>
                       {flow.trigger_entity === "payment" && (
                         <>
                           <SelectItem value="payment_created">payment is created</SelectItem>
