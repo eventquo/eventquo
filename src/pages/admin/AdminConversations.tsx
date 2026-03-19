@@ -16,6 +16,7 @@ import TypingIndicator from "@/components/chat/TypingIndicator";
 import ReadReceipt from "@/components/chat/ReadReceipt";
 import EmailInbox from "@/components/admin/EmailInbox";
 import { cn } from "@/lib/utils";
+import { toast } from "sonner";
 
 /* ── Types ── */
 type Channel = "all" | "email" | "chat" | "support" | "sms";
@@ -537,6 +538,26 @@ const AdminConversations = () => {
     setSelectedConvo(convo);
   };
 
+  const handleDeleteConvo = async (convo: UnifiedConversation, e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (convo.channel === "email") {
+      // Delete all emails in this thread
+      const threadId = convo.meta?.threadId || convo.id;
+      if (convo.meta?.threadId) {
+        await supabase.from("emails").delete().eq("thread_id", threadId);
+      } else {
+        await supabase.from("emails").delete().eq("id", convo.id);
+      }
+    } else if (convo.channel === "chat") {
+      await supabase.from("chat_messages").delete().eq("client_id", convo.id);
+    } else if (convo.channel === "support") {
+      await (supabase.from("support_messages" as any) as any).delete().eq("id", convo.id);
+    }
+    setConversations(prev => prev.filter(c => c.id !== convo.id));
+    if (selectedConvo?.id === convo.id) setSelectedConvo(null);
+    toast.success("Conversation deleted");
+  };
+
   const handleBack = () => setSelectedConvo(null);
 
   const showList = !isMobile || !selectedConvo;
@@ -716,13 +737,13 @@ const AdminConversations = () => {
                       const Icon = cfg.icon;
                       const isActive = selectedConvo?.id === convo.id;
                       return (
-                        <button
+                        <div
                           key={convo.id}
-                          onClick={() => handleSelectConvo(convo)}
                           className={cn(
-                            "w-full text-left px-3 py-3 border-b hover:bg-muted/50 transition-colors",
+                            "relative group w-full text-left px-3 py-3 border-b hover:bg-muted/50 transition-colors cursor-pointer",
                             isActive && "bg-muted"
                           )}
+                          onClick={() => handleSelectConvo(convo)}
                         >
                           <div className="flex items-start gap-2.5">
                             <div className={cn("mt-0.5 flex items-center justify-center w-8 h-8 rounded-full shrink-0", cfg.bg)}>
@@ -736,9 +757,18 @@ const AdminConversations = () => {
                                 )}>
                                   {convo.contactName}
                                 </p>
-                                <span className="text-[10px] text-muted-foreground whitespace-nowrap shrink-0">
-                                  {formatTime(convo.lastAt)}
-                                </span>
+                                <div className="flex items-center gap-1 shrink-0">
+                                  <button
+                                    onClick={(e) => handleDeleteConvo(convo, e)}
+                                    className="opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded-md hover:bg-destructive/10 text-muted-foreground hover:text-destructive"
+                                    title="Delete conversation"
+                                  >
+                                    <Trash2 className="w-3.5 h-3.5" />
+                                  </button>
+                                  <span className="text-[10px] text-muted-foreground whitespace-nowrap">
+                                    {formatTime(convo.lastAt)}
+                                  </span>
+                                </div>
                               </div>
                               <div className="flex items-center gap-1.5 mt-0.5">
                                 <Badge variant="outline" className={cn("text-[9px] px-1 py-0 h-4 shrink-0", cfg.color, "border-current/20")}>
@@ -755,7 +785,7 @@ const AdminConversations = () => {
                               )}
                             </div>
                           </div>
-                        </button>
+                        </div>
                       );
                     })
                   )}
