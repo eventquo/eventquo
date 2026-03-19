@@ -749,7 +749,7 @@ const SmsComposeView = ({ onClose, onSent }: { onClose: () => void; onSent: () =
 
 /* ── Main Conversations Page ── */
 const AdminConversations = () => {
-  const { user } = useAuth();
+  const { user, role } = useAuth();
   const isMobile = useIsMobile();
   const { hasConnectedInbox } = useConnectedInbox();
   const location = useLocation();
@@ -789,15 +789,19 @@ const AdminConversations = () => {
     supabase.rpc("get_user_org_id").then(({ data }) => { if (data) setOrgId(data); });
   }, [user]);
 
-  // Check if Twilio is connected
+  // Check if Twilio is connected (super admins bypass)
   useEffect(() => {
     if (!orgId) return;
+    if (role === "super_admin") {
+      setHasTwilio(true);
+      return;
+    }
     supabase.functions.invoke("manage-twilio-connection", {
       body: { action: "check" },
     }).then(({ data }) => {
       setHasTwilio(!!data?.connected);
     }).catch(() => setHasTwilio(false));
-  }, [orgId]);
+  }, [orgId, role]);
 
   const fetchConversations = useCallback(async () => {
     if (!orgId) return;
