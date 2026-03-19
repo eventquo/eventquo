@@ -1226,8 +1226,8 @@ const AdminFlowDetail = () => {
                                 </div>
                               )}
 
-                              {/* ── SMS step ── */}
-                              {step.action_type === "sms" && (
+                              {/* ── SMS / AUTO_SMS step ── */}
+                              {(step.action_type === "sms" || step.action_type === "auto_sms") && (
                                 <div className="space-y-3">
                                   <div className="space-y-1.5">
                                     <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Subject</label>
@@ -1248,6 +1248,22 @@ const AdminFlowDetail = () => {
                                       className="text-sm resize-none"
                                     />
                                   </div>
+                                  {step.action_type === "auto_sms" && (
+                                    <div className="flex items-start gap-2 px-3 py-2 rounded-lg bg-fuchsia-500/10 border border-fuchsia-200">
+                                      <Zap className="w-3.5 h-3.5 text-fuchsia-600 shrink-0 mt-0.5" />
+                                      <p className="text-xs text-fuchsia-700">
+                                        This SMS will be <strong>automatically sent</strong> via your connected Twilio number when the scheduled date is reached.
+                                      </p>
+                                    </div>
+                                  )}
+                                  {step.action_type === "sms" && (
+                                    <div className="flex items-start gap-2 px-3 py-2 rounded-lg bg-purple-500/10 border border-purple-200">
+                                      <MessageSquare className="w-3.5 h-3.5 text-purple-600 shrink-0 mt-0.5" />
+                                      <p className="text-xs text-purple-700">
+                                        A task will be created for you to manually send this SMS when the scheduled date is reached.
+                                      </p>
+                                    </div>
+                                  )}
                                 </div>
                               )}
 

@@ -990,6 +990,8 @@ async function runScheduledSteps(supabase: any, results: any, flowIdFilter: stri
         await executeOrAppendBatchTodo(supabase, step, enrollment, flow, run.id);
       } else if (step.action_type === "auto_email") {
         await executeAutoEmail(supabase, step, enrollment, flow, run.id);
+      } else if (step.action_type === "auto_sms") {
+        await executeAutoSms(supabase, step, enrollment, flow, run.id);
       } else if (step.action_type === "email") {
         await executeCreateEmailTodo(supabase, step, enrollment, flow, run.id);
       } else if (step.action_type === "sms") {
