@@ -586,6 +586,38 @@ async function getEligibleFormContacts(supabase: any, flow: any, isBackfill: boo
 }
 
 // ───────────────────────────────────────────
+// CALL MISSED: enroll contacts linked to missed/voicemail calls
+// ───────────────────────────────────────────
+async function getEligibleCallMissedContacts(supabase: any, flow: any, isBackfill: boolean = false): Promise<{ id: string; created_at: string }[]> {
+  const orgId = flow.org_id;
+  const flowCreatedAt = flow.created_at;
+
+  let query = supabase
+    .from("call_log")
+    .select("client_id, created_at")
+    .eq("org_id", orgId)
+    .eq("direction", "inbound")
+    .in("status", ["voicemail", "no-answer", "busy", "failed"])
+    .not("client_id", "is", null);
+
+  if (!isBackfill && flowCreatedAt) {
+    query = query.gte("created_at", flowCreatedAt);
+  }
+
+  const { data } = await query.limit(25000);
+
+  const seen = new Set<string>();
+  const results: { id: string; created_at: string }[] = [];
+  for (const c of data || []) {
+    if (!seen.has(c.client_id)) {
+      seen.add(c.client_id);
+      results.push({ id: c.client_id, created_at: c.created_at });
+    }
+  }
+  return results;
+}
+
+// ───────────────────────────────────────────
 // DATE REACHED: universal date trigger for all entities
 // ───────────────────────────────────────────
 async function getEligibleByDateReached(supabase: any, flow: any): Promise<{ id: string; created_at: string }[]> {
