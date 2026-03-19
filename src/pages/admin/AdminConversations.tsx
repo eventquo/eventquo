@@ -624,7 +624,7 @@ const AdminConversations = () => {
               })}
             </div>
           </div>
-          <div className="flex-1 min-h-0 px-3 sm:px-6 lg:px-8 pt-3">
+          <div className="flex-1 min-h-0">
             <EmailInbox />
           </div>
         </div>
@@ -827,9 +827,10 @@ const AdminConversations = () => {
                         <p className="text-sm font-medium truncate">{selectedConvo.contactName}</p>
                       </div>
                     )}
-                    <div className="flex-1 overflow-y-auto">
+                    <div className="flex-1 overflow-y-auto p-4">
                       <EmailThreadView
                         contactEmail={selectedConvo.contactEmail}
+                        embedded
                       />
                     </div>
                   </div>
