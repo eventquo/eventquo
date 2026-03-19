@@ -239,8 +239,23 @@ const AdminVendorDetail = () => {
       await copyAndOpenMailto({ to: vendor.email, subject: composeSubject, htmlBody: composeBody });
       toast.success("Formatted email copied — paste into your email body");
     } else if (composeMode === "sms" && vendor.phone) {
-      const smsBody = plainBody ? `?body=${encodeURIComponent(plainBody)}` : "";
-      window.open(`sms:${vendor.phone}${smsBody}`, "_blank");
+      if (addons.communication_hub) {
+        try {
+          const { data, error } = await supabase.functions.invoke("send-sms", {
+            body: { to: vendor.phone, body: plainBody },
+          });
+          if (error) throw error;
+          if (data?.error) throw new Error(data.error);
+          toast.success("SMS sent via Twilio!");
+        } catch (e: any) {
+          toast.error(e.message || "Failed to send SMS");
+          setComposeSending(false);
+          return;
+        }
+      } else {
+        const smsBody = plainBody ? `?body=${encodeURIComponent(plainBody)}` : "";
+        window.open(`sms:${vendor.phone}${smsBody}`, "_blank");
+      }
     }
 
     // Log as vendor communication

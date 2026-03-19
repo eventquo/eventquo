@@ -432,8 +432,23 @@ const AdminClientDetail = () => {
         toast.success("Formatted email copied — paste into your email body");
       }
     } else if (composeMode === "sms" && client.phone) {
-      const smsBody = plainBody ? `?body=${encodeURIComponent(plainBody)}` : "";
-      window.open(`sms:${client.phone}${smsBody}`, "_blank");
+      if (addons.communication_hub) {
+        try {
+          const { data, error } = await supabase.functions.invoke("send-sms", {
+            body: { to: client.phone, body: plainBody, client_id: clientId },
+          });
+          if (error) throw error;
+          if (data?.error) throw new Error(data.error);
+          toast.success("SMS sent via Twilio!");
+        } catch (e: any) {
+          toast.error(e.message || "Failed to send SMS");
+          setComposeSending(false);
+          return;
+        }
+      } else {
+        const smsBody = plainBody ? `?body=${encodeURIComponent(plainBody)}` : "";
+        window.open(`sms:${client.phone}${smsBody}`, "_blank");
+      }
     }
 
     // Log as note for non-connected flows (connected inbox stores email body in emails table)
