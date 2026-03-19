@@ -755,6 +755,7 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
                         variant="default"
                         size="sm"
                         className="h-9 sm:h-8 text-xs gap-1.5 rounded-lg"
+                        style={accentColor ? { backgroundColor: accentColor, borderColor: accentColor, color: "#fff" } : undefined}
                         onClick={() => { setShowComposer(!showComposer); setSelectedEmail(null); }}
                       >
                         <Plus className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
