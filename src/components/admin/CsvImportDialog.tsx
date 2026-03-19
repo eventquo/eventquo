@@ -269,7 +269,7 @@ const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMa
         }
         // skip: do nothing
       } else {
-        newRows.push(row);
+        newRows.push({ ...row, is_read: true });
       }
     }
 
