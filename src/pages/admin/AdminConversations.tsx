@@ -1101,6 +1101,18 @@ const AdminConversations = () => {
     );
   }
 
+  // SMS tab with no Twilio → show lock gate
+  if (activeChannel === "sms" && hasTwilio === false) {
+    return (
+      <UpgradeGate minTier="package_two" featureName="Conversations">
+        <div className="h-full min-h-0 flex flex-col overflow-hidden bg-card -mx-3 sm:-mx-6 lg:-mx-8 -mb-20 sm:-mb-6 lg:-mb-8">
+          {renderHeader()}
+          <TwilioLockGate><></></TwilioLockGate>
+        </div>
+      </UpgradeGate>
+    );
+  }
+
   return (
     <UpgradeGate minTier="package_two" featureName="Conversations">
       <div className="h-full min-h-0 flex flex-col overflow-hidden bg-card -mx-3 sm:-mx-6 lg:-mx-8 -mb-20 sm:-mb-6 lg:-mb-8">
