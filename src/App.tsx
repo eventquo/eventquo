@@ -89,6 +89,7 @@ import StaffDocuments from "./pages/staff/StaffDocuments";
 import BookingWizard from "./pages/BookingWizard";
 import WebinarRegistration from "./pages/WebinarRegistration";
 import SignupConfirm from "./pages/SignupConfirm";
+import ResetPassword from "./pages/ResetPassword";
 import EmailCallback from "./pages/EmailCallback";
 import Unsubscribe from "./pages/Unsubscribe";
 import { usePageTracker } from "./hooks/usePageTracker";
@@ -141,6 +142,7 @@ const App = () => (
               <Route path="/known-issues" element={<KnownIssues />} />
               <Route path="/book/:token" element={<BookingWizard />} />
               <Route path="/signup-confirm" element={<SignupConfirm />} />
+              <Route path="/reset-password" element={<ResetPassword />} />
               <Route path="/email-callback" element={<EmailCallback />} />
               <Route path="/webinar" element={<WebinarRegistration />} />
               <Route path="/unsubscribe" element={<Unsubscribe />} />
