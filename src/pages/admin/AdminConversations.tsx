@@ -5,7 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import {
   MessageSquare, Mail, LifeBuoy, MessageCircle, Smartphone,
-  Loader2, Search, Send, Trash2, ArrowLeft, MoreHorizontal,
+  Loader2, Search, Send, Trash2, ArrowLeft, MoreHorizontal, ArrowDownLeft,
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
