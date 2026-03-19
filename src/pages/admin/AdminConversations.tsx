@@ -589,7 +589,7 @@ const AdminConversations = () => {
   if (activeChannel === "email" && !selectedConvo) {
     return (
       <UpgradeGate minTier="package_two" featureName="Conversations">
-        <div className="h-full flex flex-col -mx-3 sm:-mx-6 lg:-mx-8 -mb-20 sm:-mb-6 lg:-mb-8">
+        <div className="h-full min-h-0 flex flex-col overflow-hidden bg-card -mx-3 sm:-mx-6 lg:-mx-8 -mb-20 sm:-mb-6 lg:-mb-8">
           {/* Channel tabs */}
           <div className="px-3 sm:px-6 lg:px-8 pt-3 pb-2 border-b bg-card">
             <div className="inline-flex items-center gap-1 rounded-full border border-border bg-muted p-0.5 overflow-x-auto">
@@ -624,7 +624,7 @@ const AdminConversations = () => {
               })}
             </div>
           </div>
-          <div className="flex-1 min-h-0">
+          <div className="flex-1 min-h-0 overflow-hidden">
             <EmailInbox />
           </div>
         </div>
@@ -634,7 +634,7 @@ const AdminConversations = () => {
 
   return (
     <UpgradeGate minTier="package_two" featureName="Conversations">
-      <div className="h-full flex flex-col -mx-3 sm:-mx-6 lg:-mx-8 -mb-20 sm:-mb-6 lg:-mb-8">
+      <div className="h-full min-h-0 flex flex-col overflow-hidden bg-card -mx-3 sm:-mx-6 lg:-mx-8 -mb-20 sm:-mb-6 lg:-mb-8">
         {/* Channel tabs */}
         <div className="px-3 sm:px-6 lg:px-8 pt-3 pb-2 border-b bg-card shrink-0">
           <div className="inline-flex items-center gap-1 rounded-full border border-border bg-muted p-0.5 overflow-x-auto">
@@ -796,7 +796,7 @@ const AdminConversations = () => {
 
             {/* Right: Detail */}
             {showDetail && (
-              <div className="flex-1 flex flex-col min-w-0 bg-background">
+              <div className="flex-1 flex flex-col min-w-0 overflow-hidden bg-card">
                 {!selectedConvo ? (
                   <div className="flex-1 flex items-center justify-center">
                     <div className="text-center">
