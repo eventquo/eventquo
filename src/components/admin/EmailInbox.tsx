@@ -1075,6 +1075,41 @@ const EmailInbox = () => {
                     className="prose prose-sm max-w-none text-foreground"
                     dangerouslySetInnerHTML={{ __html: selectedEmail.body || "" }}
                   />
+                  {/* Reply / Forward Composer */}
+                  {replyMode && (
+                    <div className="mt-6 pt-4 border-t border-border">
+                      <div className="flex items-center justify-between mb-3">
+                        <h4 className="text-sm font-semibold text-foreground">
+                          {replyMode === "reply" ? "Reply" : "Forward"}
+                        </h4>
+                        <Button variant="ghost" size="sm" onClick={() => setReplyMode(null)} className="h-7 text-xs">
+                          Cancel
+                        </Button>
+                      </div>
+                      <EmailComposer
+                        clientId={selectedEmail.client_id || undefined}
+                        defaultTo={
+                          replyMode === "reply"
+                            ? (selectedEmail.direction === "outbound" ? selectedEmail.recipient : selectedEmail.sender)
+                            : ""
+                        }
+                        defaultSubject={
+                          replyMode === "reply"
+                            ? `Re: ${selectedEmail.subject || ""}`
+                            : `Fwd: ${selectedEmail.subject || ""}`
+                        }
+                        defaultBody={
+                          replyMode === "forward"
+                            ? `<br/><br/>---------- Forwarded message ----------<br/>From: ${selectedEmail.sender}<br/>To: ${selectedEmail.recipient}<br/>Subject: ${selectedEmail.subject || ""}<br/><br/>${selectedEmail.body || ""}`
+                            : undefined
+                        }
+                        onSent={() => {
+                          fetchEmails();
+                          setReplyMode(null);
+                        }}
+                      />
+                    </div>
+                  )}
                 </div>
               </>
             ) : (
