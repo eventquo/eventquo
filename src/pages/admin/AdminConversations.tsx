@@ -764,6 +764,8 @@ const AdminConversations = () => {
   const [showDialerOverlay, setShowDialerOverlay] = useState(false);
   const [dialerDefaultNumber, setDialerDefaultNumber] = useState("");
   const [smsDefaultNumber, setSmsDefaultNumber] = useState("");
+  const [hasTwilio, setHasTwilio] = useState<boolean | null>(null);
+  const navigate = useNavigate();
 
   // Handle navigation state from tel:/sms: link interception
   useEffect(() => {
