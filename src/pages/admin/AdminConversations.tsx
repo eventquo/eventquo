@@ -43,7 +43,7 @@ interface UnifiedConversation {
 /* ── Channel config ── */
 const CHANNEL_CONFIG: Record<string, { icon: typeof Mail; label: string; hex: string }> = {
   email: { icon: Mail, label: "Email", hex: "#7F91A1" },
-  chat: { icon: MessageCircle, label: "Chat", hex: "#A9C3A9" },
+  chat: { icon: MessageCircle, label: "Chat", hex: "#E2D5D8" },
   support: { icon: LifeBuoy, label: "Support", hex: "#E0D5E2" },
   sms: { icon: Smartphone, label: "SMS", hex: "#A9C3A9" },
 };
