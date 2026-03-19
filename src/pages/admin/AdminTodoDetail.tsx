@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback } from "react";
+import { useOrgAddons } from "@/hooks/useOrgAddons";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
