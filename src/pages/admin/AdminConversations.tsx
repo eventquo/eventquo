@@ -344,6 +344,7 @@ const AdminConversations = () => {
   const [search, setSearch] = useState("");
   const [selectedConvo, setSelectedConvo] = useState<UnifiedConversation | null>(null);
   const [orgId, setOrgId] = useState<string | null>(null);
+  const [incomingOnly, setIncomingOnly] = useState(false);
 
   // Get org ID
   useEffect(() => {
