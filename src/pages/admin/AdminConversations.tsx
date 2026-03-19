@@ -41,11 +41,11 @@ interface UnifiedConversation {
 }
 
 /* ── Channel config ── */
-const CHANNEL_CONFIG: Record<string, { icon: typeof Mail; label: string; hex: string }> = {
-  email: { icon: Mail, label: "Email", hex: "#7F91A1" },
-  chat: { icon: MessageCircle, label: "Chat", hex: "#A9C3A9" },
-  support: { icon: LifeBuoy, label: "Support", hex: "#E0D5E2" },
-  sms: { icon: Smartphone, label: "SMS", hex: "#A9C3A9" },
+const CHANNEL_CONFIG: Record<string, { icon: typeof Mail; label: string; bg: string; fg: string }> = {
+  email: { icon: Mail, label: "Email", bg: "#7F91A120", fg: "#4A5A6A" },
+  chat: { icon: MessageCircle, label: "Chat", bg: "#E2D5D820", fg: "#8A6B73" },
+  support: { icon: LifeBuoy, label: "Support", bg: "#E0D5E220", fg: "#7A6B80" },
+  sms: { icon: Smartphone, label: "SMS", bg: "#A9C3A920", fg: "#5A7A5A" },
 };
 
 /* ── Chat Detail ── */
@@ -1179,8 +1179,8 @@ const AdminConversations = () => {
                         className={cn("relative group w-full text-left px-3 py-3 border-b hover:bg-muted/50 transition-colors cursor-pointer", isActive && "bg-muted")}
                         onClick={() => handleSelectConvo(convo)}>
                         <div className="flex items-start gap-2.5">
-                          <div className="mt-0.5 flex items-center justify-center w-8 h-8 rounded-full shrink-0" style={{ backgroundColor: `${cfg.hex}20` }}>
-                            <Icon className="w-4 h-4" style={{ color: cfg.hex }} />
+                          <div className="mt-0.5 flex items-center justify-center w-8 h-8 rounded-full shrink-0" style={{ backgroundColor: cfg.bg }}>
+                            <Icon className="w-4 h-4" style={{ color: cfg.fg }} />
                           </div>
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center justify-between gap-2">
@@ -1194,7 +1194,7 @@ const AdminConversations = () => {
                               </div>
                             </div>
                             <div className="flex items-center gap-1.5 mt-0.5">
-                              <Badge variant="outline" className="text-[9px] px-1 py-0 h-4 shrink-0 border-current/20" style={{ color: cfg.hex }}>{cfg.label}</Badge>
+                              <Badge variant="outline" className="text-[9px] px-1 py-0 h-4 shrink-0 border-current/20" style={{ color: cfg.fg }}>{cfg.label}</Badge>
                               <p className="text-xs text-muted-foreground truncate">{convo.lastMessage}</p>
                             </div>
                             {convo.unreadCount > 0 && (
