@@ -16,6 +16,7 @@ import TypingIndicator from "@/components/chat/TypingIndicator";
 import ReadReceipt from "@/components/chat/ReadReceipt";
 import EmailInbox from "@/components/admin/EmailInbox";
 import { cn } from "@/lib/utils";
+import { toast } from "sonner";
 
 /* ── Types ── */
 type Channel = "all" | "email" | "chat" | "support" | "sms";
