@@ -851,7 +851,12 @@ const AdminConversations = () => {
 
           {showDetail && (
             <div className="flex-1 flex flex-col min-w-0 overflow-hidden bg-card">
-              {!selectedConvo ? (
+              {showSmsCompose ? (
+                <SmsComposeView
+                  onClose={() => setShowSmsCompose(false)}
+                  onSent={() => { setShowSmsCompose(false); fetchConversations(); }}
+                />
+              ) : !selectedConvo ? (
                 <div className="flex-1 flex items-center justify-center">
                   <div className="text-center">
                     <MessageSquare className="w-10 h-10 text-muted-foreground/30 mx-auto mb-3" />
