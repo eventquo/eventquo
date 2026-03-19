@@ -453,6 +453,7 @@ const DialerTabContent = ({ accentColor, defaultNumber, autoOpen }: { accentColo
             className="absolute bottom-4 right-4 w-72 z-50 shadow-xl rounded-xl overflow-hidden"
           >
             <DialerPanel
+              defaultTo={defaultNumber}
               onClose={() => setShowDialer(false)}
               onCalled={() => { setShowDialer(false); refreshLog(); }}
             />
