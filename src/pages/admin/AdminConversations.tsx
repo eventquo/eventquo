@@ -7,7 +7,7 @@ import { useAuth } from "@/hooks/useAuth";
 import {
   MessageSquare, Mail, LifeBuoy, MessageCircle, Smartphone, Phone,
   Loader2, Search, Send, Trash2, ArrowLeft, Plus, X,
-  Voicemail, Play, Pause, PhoneIncoming, Lock,
+  Voicemail, Play, Pause, PhoneIncoming, Lock, PhoneForwarded,
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
