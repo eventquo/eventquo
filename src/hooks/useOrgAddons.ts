@@ -6,11 +6,12 @@ interface AddonStatuses {
   event_todos: boolean;
   event_seating: boolean;
   design_review: boolean;
+  communication_hub: boolean;
   [key: string]: boolean;
 }
 
 export const useOrgAddons = () => {
-  const [addons, setAddons] = useState<AddonStatuses>({ event_todos: false, event_seating: false, design_review: false });
+  const [addons, setAddons] = useState<AddonStatuses>({ event_todos: false, event_seating: false, design_review: false, communication_hub: false });
   const [loading, setLoading] = useState(true);
   const { orgId, loading: orgLoading } = useOrgId();
 
@@ -27,7 +28,7 @@ export const useOrgAddons = () => {
         if (error) {
           console.error("org_addons query error:", error);
         }
-        const map: AddonStatuses = { event_todos: false, event_seating: false, design_review: false };
+        const map: AddonStatuses = { event_todos: false, event_seating: false, design_review: false, communication_hub: false };
         (data || []).forEach((row: any) => {
           if (row.is_active) map[row.addon_key] = true;
         });

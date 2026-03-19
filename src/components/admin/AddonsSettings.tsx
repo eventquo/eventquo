@@ -3,7 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
 import { useSearchParams } from "react-router-dom";
-import { CheckCircle2, Loader2, Zap, ListChecks, LayoutGrid, ExternalLink, Eye } from "lucide-react";
+import { CheckCircle2, Loader2, Zap, ListChecks, LayoutGrid, ExternalLink, Eye, Phone } from "lucide-react";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
 
 interface AddonStatus {
@@ -23,6 +23,19 @@ interface AddonDef {
 }
 
 const AVAILABLE_ADDONS: AddonDef[] = [
+  {
+    key: "communication_hub",
+    name: "Communication Hub",
+    description: "Integrated calling, SMS messaging, and automated marketing flows — all powered by your own Twilio account and phone numbers.",
+    price: "$7.99/mo",
+    icon: Phone,
+    features: [
+      "Send SMS directly from contact & event pages",
+      "Click-to-call dialer with activity logging",
+      "Automated SMS flows with merge tags",
+      "Full communication activity log",
+    ],
+  },
   {
     key: "event_todos",
     name: "Event To-Do List",

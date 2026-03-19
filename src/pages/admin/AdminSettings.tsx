@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import { useSearchParams } from "react-router-dom";
 import PaymentTermsSettings from "@/components/admin/PaymentTermsSettings";
-import { UserCog, Key, FileText, Percent, Building2, Users, ScrollText, ChevronLeft, Tag, CreditCard, Layers, Mail, Receipt, Puzzle, Inbox, GraduationCap, Mails, SlidersHorizontal } from "lucide-react";
+import { UserCog, Key, FileText, Percent, Building2, Users, ScrollText, ChevronLeft, Tag, CreditCard, Layers, Mail, Receipt, Puzzle, Inbox, GraduationCap, Mails, SlidersHorizontal, Plug } from "lucide-react";
 import { useLearnProgress } from "@/hooks/useLearnProgress";
 import { Button } from "@/components/ui/button";
 import AdminProfile from "./AdminProfile";
@@ -22,6 +22,7 @@ import UpgradeGate from "@/components/admin/UpgradeGate";
 import AdminLearn from "@/pages/admin/AdminLearn";
 import BatchesSettings from "@/components/admin/BatchesSettings";
 import CustomFieldsSettings from "@/components/admin/CustomFieldsSettings";
+import ConnectionsApiSettings from "@/components/admin/ConnectionsApiSettings";
 
 interface SettingsSection {
   id: string;
@@ -48,6 +49,7 @@ const sections: SettingsSection[] = [
   { id: "email_sync", label: "Email Sync", description: "Connect Gmail or Outlook for 2-way email sync", icon: Inbox, component: EmailSyncSettings, minTier: "package_two" },
   { id: "batches", label: "Batches", description: "Track mass email sends and engagement stats", icon: Mails, component: BatchesSettings },
   { id: "custom_fields", label: "Custom Fields", description: "Define custom data fields for contacts, vendors & events", icon: SlidersHorizontal, component: CustomFieldsSettings },
+  { id: "connections", label: "Connections & APIs", description: "Manage Stripe, Twilio, and other integrations", icon: Plug, component: ConnectionsApiSettings },
   { id: "addons", label: "Add-ons", description: "Extend your plan with powerful extra features", icon: Puzzle, component: AddonsSettings },
 ];
 
@@ -107,7 +109,7 @@ const AdminSettings = () => {
   // Group sections by category
   const accountSections = allSections.filter(s => ["company", "team", "profile", "billing", "learning"].includes(s.id));
   const billingSections = allSections.filter(s => ["fees", "invoices", "stripe", "payment_terms", "addons"].includes(s.id));
-  const contentSections = allSections.filter(s => ["agreements", "email_templates", "email_sync", "batches", "tags", "types", "custom_fields"].includes(s.id));
+  const contentSections = allSections.filter(s => ["agreements", "email_templates", "email_sync", "batches", "tags", "types", "custom_fields", "connections"].includes(s.id));
 
   const renderGroup = (title: string, items: SettingsSection[]) => (
     <div>
