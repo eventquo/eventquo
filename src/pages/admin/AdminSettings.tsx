@@ -22,6 +22,7 @@ import UpgradeGate from "@/components/admin/UpgradeGate";
 import AdminLearn from "@/pages/admin/AdminLearn";
 import BatchesSettings from "@/components/admin/BatchesSettings";
 import CustomFieldsSettings from "@/components/admin/CustomFieldsSettings";
+import ConnectionsApiSettings from "@/components/admin/ConnectionsApiSettings";
 
 interface SettingsSection {
   id: string;
