@@ -24,6 +24,19 @@ interface AddonDef {
 
 const AVAILABLE_ADDONS: AddonDef[] = [
   {
+    key: "communication_hub",
+    name: "Communication Hub",
+    description: "Integrated calling, SMS messaging, and automated marketing flows — all powered by your own Twilio account and phone numbers.",
+    price: "$7.99/mo",
+    icon: Phone,
+    features: [
+      "Send SMS directly from contact & event pages",
+      "Click-to-call dialer with activity logging",
+      "Automated SMS flows with merge tags",
+      "Full communication activity log",
+    ],
+  },
+  {
     key: "event_todos",
     name: "Event To-Do List",
     description: "Create event-specific tasks assigned to contacts associated with the event. Stay on top of everything that needs done and know who's responsible.",
