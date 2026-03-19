@@ -749,7 +749,7 @@ const SmsComposeView = ({ onClose, onSent }: { onClose: () => void; onSent: () =
 
 /* ── Main Conversations Page ── */
 const AdminConversations = () => {
-  const { user } = useAuth();
+  const { user, role } = useAuth();
   const isMobile = useIsMobile();
   const { hasConnectedInbox } = useConnectedInbox();
   const location = useLocation();
