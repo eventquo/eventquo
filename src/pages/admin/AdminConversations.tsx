@@ -12,6 +12,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useConnectedInbox } from "@/hooks/useConnectedInbox";
 import { useTypingIndicator } from "@/hooks/useTypingIndicator";
