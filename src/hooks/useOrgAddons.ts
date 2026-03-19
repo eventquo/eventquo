@@ -6,6 +6,7 @@ interface AddonStatuses {
   event_todos: boolean;
   event_seating: boolean;
   design_review: boolean;
+  communication_hub: boolean;
   [key: string]: boolean;
 }
 
