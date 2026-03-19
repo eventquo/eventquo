@@ -1,0 +1,145 @@
+import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
+import { createClient } from "npm:@supabase/supabase-js@2.49.1";
+
+// This is a PUBLIC webhook called by Twilio — no JWT auth needed.
+// Twilio sends form-encoded POST with call details.
+
+serve(async (req) => {
+  // CORS not needed for Twilio webhooks, but handle GET for testing
+  if (req.method === "GET") {
+    return new Response("Twilio Voice Webhook OK", { status: 200 });
+  }
+
+  const supabaseAdmin = createClient(
+    Deno.env.get("SUPABASE_URL")!,
+    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+    { auth: { persistSession: false } }
+  );
+
+  try {
+    const formData = await req.formData();
+    const calledNumber = formData.get("Called")?.toString() || formData.get("To")?.toString() || "";
+    const callerNumber = formData.get("Caller")?.toString() || formData.get("From")?.toString() || "";
+    const callSid = formData.get("CallSid")?.toString() || "";
+
+    console.log(`Incoming call from ${callerNumber} to ${calledNumber}, SID: ${callSid}`);
+
+    // Find the org by their Twilio phone number
+    const { data: twilioConn } = await supabaseAdmin
+      .from("org_twilio_connections")
+      .select("org_id, phone_number, forward_phone, voicemail_greeting")
+      .eq("phone_number", calledNumber)
+      .eq("is_active", true)
+      .single();
+
+    if (!twilioConn) {
+      // No org found for this number — play a generic message
+      const twiml = `<?xml version="1.0" encoding="UTF-8"?>
+<Response>
+  <Say>Sorry, this number is not configured. Goodbye.</Say>
+  <Hangup/>
+</Response>`;
+      return new Response(twiml, {
+        headers: { "Content-Type": "text/xml" },
+      });
+    }
+
+    // Try to match caller to a client
+    let clientId: string | null = null;
+    const normalizedCaller = callerNumber.replace(/\D/g, "").slice(-10);
+    if (normalizedCaller.length >= 10) {
+      const { data: clients } = await supabaseAdmin
+        .from("clients")
+        .select("id, phone")
+        .eq("org_id", twilioConn.org_id)
+        .not("phone", "is", null);
+
+      if (clients) {
+        const match = clients.find((c) => {
+          const cPhone = (c.phone || "").replace(/\D/g, "").slice(-10);
+          return cPhone === normalizedCaller;
+        });
+        if (match) clientId = match.id;
+      }
+    }
+
+    // Log the inbound call
+    await supabaseAdmin.from("call_log").insert({
+      org_id: twilioConn.org_id,
+      to_number: calledNumber,
+      from_number: callerNumber,
+      status: "ringing",
+      twilio_sid: callSid,
+      client_id: clientId,
+      direction: "inbound",
+    });
+
+    // Send push notification
+    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    try {
+      await fetch(`${supabaseUrl}/functions/v1/send-push-notification`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${serviceKey}`,
+        },
+        body: JSON.stringify({
+          type: "incoming_call",
+          org_id: twilioConn.org_id,
+          caller_number: callerNumber,
+        }),
+      });
+    } catch (e) {
+      console.error("Failed to send push notification:", e);
+    }
+
+    const voicemailGreeting = twilioConn.voicemail_greeting || "Please leave a message after the beep.";
+    const voicemailCallbackUrl = `${supabaseUrl}/functions/v1/twilio-voicemail-callback?org_id=${twilioConn.org_id}&call_sid=${callSid}&from=${encodeURIComponent(callerNumber)}&to=${encodeURIComponent(calledNumber)}${clientId ? `&client_id=${clientId}` : ""}`;
+
+    let twiml: string;
+
+    if (twilioConn.forward_phone) {
+      // Forward to cell phone, with voicemail fallback after 25 seconds
+      twiml = `<?xml version="1.0" encoding="UTF-8"?>
+<Response>
+  <Dial timeout="25" action="${voicemailCallbackUrl}&answered={{DialCallStatus}}">
+    <Number>${twilioConn.forward_phone}</Number>
+  </Dial>
+</Response>`;
+    } else {
+      // No forwarding — ring for 20s (in-app notification sent above), then voicemail
+      twiml = `<?xml version="1.0" encoding="UTF-8"?>
+<Response>
+  <Pause length="20"/>
+  <Say>${escapeXml(voicemailGreeting)}</Say>
+  <Record maxLength="120" playBeep="true" action="${voicemailCallbackUrl}" recordingStatusCallback="${voicemailCallbackUrl}" recordingStatusCallbackMethod="POST"/>
+  <Say>No message was recorded. Goodbye.</Say>
+  <Hangup/>
+</Response>`;
+    }
+
+    return new Response(twiml, {
+      headers: { "Content-Type": "text/xml" },
+    });
+  } catch (error: any) {
+    console.error("Error handling voice webhook:", error);
+    const twiml = `<?xml version="1.0" encoding="UTF-8"?>
+<Response>
+  <Say>An error occurred. Please try again later.</Say>
+  <Hangup/>
+</Response>`;
+    return new Response(twiml, {
+      headers: { "Content-Type": "text/xml" },
+    });
+  }
+});
+
+function escapeXml(str: string): string {
+  return str
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&apos;");
+}
