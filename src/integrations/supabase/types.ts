@@ -521,6 +521,57 @@ export type Database = {
           },
         ]
       }
+      call_log: {
+        Row: {
+          client_id: string | null
+          created_at: string | null
+          duration: number | null
+          from_number: string | null
+          id: string
+          org_id: string
+          status: string | null
+          to_number: string
+          twilio_sid: string | null
+        }
+        Insert: {
+          client_id?: string | null
+          created_at?: string | null
+          duration?: number | null
+          from_number?: string | null
+          id?: string
+          org_id: string
+          status?: string | null
+          to_number: string
+          twilio_sid?: string | null
+        }
+        Update: {
+          client_id?: string | null
+          created_at?: string | null
+          duration?: number | null
+          from_number?: string | null
+          id?: string
+          org_id?: string
+          status?: string | null
+          to_number?: string
+          twilio_sid?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "call_log_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "call_log_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       chat_messages: {
         Row: {
           client_id: string
@@ -2705,6 +2756,50 @@ export type Database = {
           },
         ]
       }
+      org_twilio_connections: {
+        Row: {
+          account_name: string | null
+          account_sid: string
+          auth_token: string
+          created_at: string | null
+          id: string
+          is_active: boolean | null
+          org_id: string
+          phone_number: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          account_name?: string | null
+          account_sid: string
+          auth_token: string
+          created_at?: string | null
+          id?: string
+          is_active?: boolean | null
+          org_id: string
+          phone_number?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          account_name?: string | null
+          account_sid?: string
+          auth_token?: string
+          created_at?: string | null
+          id?: string
+          is_active?: boolean | null
+          org_id?: string
+          phone_number?: string | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "org_twilio_connections_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: true
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       organizations: {
         Row: {
           brand_color: string | null
@@ -3470,6 +3565,127 @@ export type Database = {
             columns: ["shift_id"]
             isOneToOne: false
             referencedRelation: "open_shifts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sms_automations: {
+        Row: {
+          created_at: string | null
+          from_number: string | null
+          id: string
+          is_active: boolean | null
+          name: string
+          org_id: string
+          template_body: string
+          trigger_config: Json | null
+          trigger_type: string
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          from_number?: string | null
+          id?: string
+          is_active?: boolean | null
+          name: string
+          org_id: string
+          template_body: string
+          trigger_config?: Json | null
+          trigger_type: string
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          from_number?: string | null
+          id?: string
+          is_active?: boolean | null
+          name?: string
+          org_id?: string
+          template_body?: string
+          trigger_config?: Json | null
+          trigger_type?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sms_automations_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sms_log: {
+        Row: {
+          automation_id: string | null
+          body: string
+          client_id: string | null
+          created_at: string | null
+          direction: string | null
+          from_number: string | null
+          id: string
+          org_id: string
+          status: string | null
+          to_number: string
+          trip_id: string | null
+          twilio_sid: string | null
+        }
+        Insert: {
+          automation_id?: string | null
+          body: string
+          client_id?: string | null
+          created_at?: string | null
+          direction?: string | null
+          from_number?: string | null
+          id?: string
+          org_id: string
+          status?: string | null
+          to_number: string
+          trip_id?: string | null
+          twilio_sid?: string | null
+        }
+        Update: {
+          automation_id?: string | null
+          body?: string
+          client_id?: string | null
+          created_at?: string | null
+          direction?: string | null
+          from_number?: string | null
+          id?: string
+          org_id?: string
+          status?: string | null
+          to_number?: string
+          trip_id?: string | null
+          twilio_sid?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sms_log_automation_id_fkey"
+            columns: ["automation_id"]
+            isOneToOne: false
+            referencedRelation: "sms_automations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sms_log_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sms_log_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sms_log_trip_id_fkey"
+            columns: ["trip_id"]
+            isOneToOne: false
+            referencedRelation: "trips"
             referencedColumns: ["id"]
           },
         ]
