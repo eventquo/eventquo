@@ -538,6 +538,26 @@ const AdminConversations = () => {
     setSelectedConvo(convo);
   };
 
+  const handleDeleteConvo = async (convo: UnifiedConversation, e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (convo.channel === "email") {
+      // Delete all emails in this thread
+      const threadId = convo.meta?.threadId || convo.id;
+      if (convo.meta?.threadId) {
+        await supabase.from("emails").delete().eq("thread_id", threadId);
+      } else {
+        await supabase.from("emails").delete().eq("id", convo.id);
+      }
+    } else if (convo.channel === "chat") {
+      await supabase.from("chat_messages").delete().eq("client_id", convo.id);
+    } else if (convo.channel === "support") {
+      await (supabase.from("support_messages" as any) as any).delete().eq("id", convo.id);
+    }
+    setConversations(prev => prev.filter(c => c.id !== convo.id));
+    if (selectedConvo?.id === convo.id) setSelectedConvo(null);
+    toast.success("Conversation deleted");
+  };
+
   const handleBack = () => setSelectedConvo(null);
 
   const showList = !isMobile || !selectedConvo;
