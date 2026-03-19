@@ -42,7 +42,7 @@ const AdminPageHeader = ({ title, subtitle, children, backTo, backLabel, tabs }:
         </div>
       )}
       <div className="flex-1 min-w-2" />
-      {children && <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 ml-auto overflow-x-auto max-w-[60vw] sm:max-w-none scrollbar-hide">{children}</div>}
+      {children && <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 ml-auto overflow-visible max-w-[60vw] sm:max-w-none scrollbar-hide">{children}</div>}
     </div>
   );
 };
