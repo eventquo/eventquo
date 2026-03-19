@@ -66,6 +66,28 @@ const AdminLayout = () => {
   const [feedbackDismissed, setFeedbackDismissed] = useState(() => localStorage.getItem("feedback-btn-dismissed") === "true");
   const { hasConnectedInbox } = useConnectedInbox();
   const pushNotifications = usePushNotifications();
+  const { addons } = useOrgAddons();
+
+  // Intercept tel: and sms: links when communication hub is active
+  useEffect(() => {
+    if (!addons.communication_hub) return;
+    const handler = (e: MouseEvent) => {
+      const anchor = (e.target as HTMLElement).closest("a");
+      if (!anchor) return;
+      const href = anchor.getAttribute("href") || "";
+      if (href.startsWith("tel:")) {
+        e.preventDefault();
+        const number = href.replace("tel:", "").trim();
+        navigate("/admin/conversations", { state: { openDialer: true, dialerNumber: number } });
+      } else if (href.startsWith("sms:")) {
+        e.preventDefault();
+        const number = href.replace(/sms:([^?]*).*/, "$1").trim();
+        navigate("/admin/conversations", { state: { openSms: true, smsNumber: number } });
+      }
+    };
+    document.addEventListener("click", handler, true);
+    return () => document.removeEventListener("click", handler, true);
+  }, [addons.communication_hub, navigate]);
 
   const toggleCollapsed = () => {
     setCollapsed((prev) => {
