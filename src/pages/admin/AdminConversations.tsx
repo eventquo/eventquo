@@ -774,12 +774,17 @@ const AdminConversations = () => {
         <div className="flex-1 flex min-h-0">
           {showList && (
             <div className={cn("flex flex-col border-r bg-card", isMobile ? "w-full" : "w-80 shrink-0")}>
-              <div className="px-3 py-2.5 border-b space-y-2">
+               <div className="px-3 py-2.5 border-b space-y-2">
                 <div className="flex items-center gap-2">
                   <div className="relative flex-1">
                     <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
                     <Input placeholder="Search conversations…" value={search} onChange={e => setSearch(e.target.value)} className="pl-8 h-8 text-sm" />
                   </div>
+                  {(activeChannel === "sms" || activeChannel === "all") && (
+                    <Button size="sm" variant="outline" className="h-8 shrink-0 gap-1.5 text-xs" onClick={() => setShowSmsCompose(true)}>
+                      <Plus className="w-3.5 h-3.5" /> SMS
+                    </Button>
+                  )}
                   <span className="text-[11px] text-muted-foreground whitespace-nowrap">
                     <span className="font-semibold text-foreground">{filtered.length}</span> of {conversations.length}
                   </span>
