@@ -13,6 +13,8 @@ interface EmailComposerProps {
   clientId?: string;
   tripId?: string;
   defaultTo?: string;
+  defaultSubject?: string;
+  defaultBody?: string;
   threadId?: string;
   replyToMessageId?: string;
   onSent?: () => void;
@@ -22,15 +24,17 @@ const EmailComposer = ({
   clientId,
   tripId,
   defaultTo = "",
+  defaultSubject = "",
+  defaultBody = "",
   threadId,
   replyToMessageId,
   onSent,
 }: EmailComposerProps) => {
   const [to, setTo] = useState(defaultTo);
   const [cc, setCc] = useState("");
-  const [subject, setSubject] = useState("");
+  const [subject, setSubject] = useState(defaultSubject);
   const [previewText, setPreviewText] = useState("");
-  const [body, setBody] = useState("");
+  const [body, setBody] = useState(defaultBody);
   const [sending, setSending] = useState(false);
   const [showCc, setShowCc] = useState(false);
   const [applyTagId, setApplyTagId] = useState<string | null>(null);
