@@ -824,11 +824,31 @@ const AdminConversations = () => {
   const channelTabs: { key: Channel; label: string; icon: typeof MessageSquare }[] = [
     { key: "all", label: "All", icon: MessageSquare },
     { key: "email", label: "Email", icon: Mail },
-    { key: "chat", label: "Chat", icon: MessageCircle },
-    { key: "sms", label: "SMS", icon: Smartphone },
     { key: "dialer", label: "Dialer", icon: Phone },
+    { key: "sms", label: "SMS", icon: Smartphone },
+    { key: "chat", label: "Web Chat", icon: MessageCircle },
     { key: "support", label: "Support", icon: LifeBuoy },
   ];
+
+  const renderTabBar = () => (
+    <div className="inline-flex items-center gap-1 rounded-full border border-border bg-muted p-0.5 overflow-x-auto">
+      {channelTabs.map(tab => {
+        const Icon = tab.icon;
+        const count = counts[tab.key];
+        return (
+          <button key={tab.key} onClick={() => { setActiveChannel(tab.key); setSelectedConvo(null); setShowSmsCompose(false); }}
+            className={cn("flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium whitespace-nowrap transition-colors",
+              activeChannel === tab.key ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
+            )}>
+            <Icon className="w-4 h-4" />{tab.label}
+            {count > 0 && <span className={cn("min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold flex items-center justify-center",
+              activeChannel === tab.key ? "bg-primary text-primary-foreground" : "bg-destructive text-destructive-foreground"
+            )}>{count > 99 ? "99+" : count}</span>}
+          </button>
+        );
+      })}
+    </div>
+  );
 
   const formatTime = (ts: string) => {
     if (!ts) return "";
