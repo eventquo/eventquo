@@ -251,7 +251,13 @@ const EmailActivityLog = () => {
     return list;
   }, [activities, filter, q]);
 
-  // Final filtered with date
+  // All activities within the selected date range (for denominator)
+  const dateFiltered = useMemo(() => {
+    if (dateRange === "all") return activities;
+    return activities.filter(a => new Date(a.timestamp).getTime() >= dateCutoff);
+  }, [activities, dateRange, dateCutoff]);
+
+  // Final filtered with date + type + search
   const filtered = useMemo(() => {
     if (dateRange === "all") return typeFiltered;
     return typeFiltered.filter(a => new Date(a.timestamp).getTime() >= dateCutoff);
@@ -343,11 +349,7 @@ const EmailActivityLog = () => {
             />
           </div>
           <span className="text-xs text-muted-foreground whitespace-nowrap shrink-0">
-            {dateRange !== "all" ? (
-              <><span className="font-semibold text-foreground">{filtered.length}</span> / {totalCount.toLocaleString()} total {dateRangeLabel}</>
-            ) : (
-              <><span className="font-semibold text-foreground">{filtered.length}</span> / {totalCount.toLocaleString()} total</>
-            )}
+            <span className="font-semibold text-foreground">{filtered.length}</span> / {dateFiltered.length.toLocaleString()}{dateRangeLabel ? ` ${dateRangeLabel}` : " total"}
           </span>
         </div>
       </div>
