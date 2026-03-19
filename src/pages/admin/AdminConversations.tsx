@@ -5,7 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import {
   MessageSquare, Mail, LifeBuoy, MessageCircle, Smartphone,
-  Loader2, Search, Send, Trash2, ArrowLeft, MoreHorizontal,
+  Loader2, Search, Send, Trash2, ArrowLeft, MoreHorizontal, ArrowDownLeft,
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -344,6 +344,7 @@ const AdminConversations = () => {
   const [search, setSearch] = useState("");
   const [selectedConvo, setSelectedConvo] = useState<UnifiedConversation | null>(null);
   const [orgId, setOrgId] = useState<string | null>(null);
+  const [incomingOnly, setIncomingOnly] = useState(false);
 
   // Get org ID
   useEffect(() => {
@@ -408,6 +409,8 @@ const AdminConversations = () => {
           const latest = threadEmails[0];
           const contact = latest.direction === "inbound" ? latest.sender : latest.recipient;
           const unread = threadEmails.filter(e => e.direction === "inbound" && !e.is_read).length;
+          const hasInbound = threadEmails.some(e => e.direction === "inbound");
+          const latestDirection = latest.direction;
           convos.push({
             id: `email-${threadKey}`,
             channel: "email",
@@ -416,7 +419,7 @@ const AdminConversations = () => {
             lastMessage: latest.subject || "(no subject)",
             lastAt: latest.created_at,
             unreadCount: unread,
-            meta: { threadId: threadKey, emailId: latest.id },
+            meta: { threadId: threadKey, emailId: latest.id, direction: latestDirection, hasInbound },
           });
         }
       }
@@ -499,6 +502,12 @@ const AdminConversations = () => {
     if (activeChannel !== "all") {
       list = list.filter(c => c.channel === activeChannel);
     }
+    if (incomingOnly) {
+      list = list.filter(c => {
+        if (c.channel === "email") return c.meta?.hasInbound || c.meta?.direction === "inbound";
+        return true; // chat/support are always "incoming" by nature
+      });
+    }
     if (q) {
       list = list.filter(c =>
         c.contactName.toLowerCase().includes(q) ||
@@ -507,7 +516,7 @@ const AdminConversations = () => {
       );
     }
     return list;
-  }, [conversations, activeChannel, q]);
+  }, [conversations, activeChannel, q, incomingOnly]);
 
   // Count per channel
   const counts = useMemo(() => {
@@ -652,7 +661,7 @@ const AdminConversations = () => {
             {showList && (
               <div className={cn("flex flex-col border-r bg-card", isMobile ? "w-full" : "w-80 shrink-0")}>
                 {/* Search */}
-                <div className="px-3 py-2.5 border-b">
+                <div className="px-3 py-2.5 border-b space-y-2">
                   <div className="flex items-center gap-2">
                     <div className="relative flex-1">
                       <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
@@ -666,6 +675,20 @@ const AdminConversations = () => {
                     <span className="text-[11px] text-muted-foreground whitespace-nowrap">
                       <span className="font-semibold text-foreground">{filtered.length}</span> of {conversations.length}
                     </span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      onClick={() => setIncomingOnly(!incomingOnly)}
+                      className={cn(
+                        "flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium transition-colors",
+                        incomingOnly
+                          ? "bg-primary text-primary-foreground"
+                          : "bg-muted text-muted-foreground hover:text-foreground"
+                      )}
+                    >
+                      <ArrowDownLeft className="w-3 h-3" />
+                      Incoming
+                    </button>
                   </div>
                 </div>
 
