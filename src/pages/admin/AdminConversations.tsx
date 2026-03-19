@@ -408,6 +408,8 @@ const AdminConversations = () => {
           const latest = threadEmails[0];
           const contact = latest.direction === "inbound" ? latest.sender : latest.recipient;
           const unread = threadEmails.filter(e => e.direction === "inbound" && !e.is_read).length;
+          const hasInbound = threadEmails.some(e => e.direction === "inbound");
+          const latestDirection = latest.direction;
           convos.push({
             id: `email-${threadKey}`,
             channel: "email",
@@ -416,7 +418,7 @@ const AdminConversations = () => {
             lastMessage: latest.subject || "(no subject)",
             lastAt: latest.created_at,
             unreadCount: unread,
-            meta: { threadId: threadKey, emailId: latest.id },
+            meta: { threadId: threadKey, emailId: latest.id, direction: latestDirection, hasInbound },
           });
         }
       }
