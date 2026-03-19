@@ -789,6 +789,16 @@ const AdminConversations = () => {
     supabase.rpc("get_user_org_id").then(({ data }) => { if (data) setOrgId(data); });
   }, [user]);
 
+  // Check if Twilio is connected
+  useEffect(() => {
+    if (!orgId) return;
+    supabase.functions.invoke("manage-twilio-connection", {
+      body: { action: "check" },
+    }).then(({ data }) => {
+      setHasTwilio(!!data?.connected);
+    }).catch(() => setHasTwilio(false));
+  }, [orgId]);
+
   const fetchConversations = useCallback(async () => {
     if (!orgId) return;
     const convos: UnifiedConversation[] = [];
