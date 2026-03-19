@@ -355,7 +355,10 @@ const AdminLayout = () => {
               <NavItem key={item.to} item={item} />
             ))}
 
-            {/* Feedback — desktop when dismissed */}
+          </nav>
+
+          {/* Feedback — desktop, positioned above collapse */}
+          <div className="px-3 pb-1">
             <button
               onClick={() => {
                 setTimeout(() => bugReportTrigger.current?.(), 300);
@@ -369,7 +372,7 @@ const AdminLayout = () => {
               <Bug className="w-[18px] h-[18px] shrink-0" />
               {!collapsed && "Feedback"}
             </button>
-          </nav>
+          </div>
 
           {/* Collapse toggle — desktop only */}
           <div className="flex px-3 py-2 border-t border-primary-foreground/10">
