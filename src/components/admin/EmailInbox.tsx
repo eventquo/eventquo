@@ -761,13 +761,13 @@ const EmailInbox = () => {
                       </Button>
                     )}
                     <div className="flex-1" />
-                    <div className="flex rounded-lg border border-border overflow-hidden">
+                    <div className="inline-flex items-center rounded-full border border-border bg-muted p-0.5">
                       <button
                         onClick={() => { setDirectionFilter("inbound"); setSelectedEmail(null); }}
-                        className={`px-3 py-2 sm:py-1.5 text-xs font-medium flex items-center gap-1.5 transition-colors ${
+                        className={`px-3 py-1.5 sm:py-1 text-xs font-medium flex items-center gap-1.5 transition-colors rounded-full ${
                           directionFilter === "inbound"
-                            ? "bg-primary text-primary-foreground"
-                            : "bg-card text-muted-foreground hover:bg-muted"
+                            ? "bg-background text-foreground shadow-sm"
+                            : "text-muted-foreground hover:text-foreground"
                         }`}
                       >
                         <Mail className="w-3.5 h-3.5 sm:w-3 sm:h-3" /> Received
@@ -779,10 +779,10 @@ const EmailInbox = () => {
                       </button>
                       <button
                         onClick={() => { setDirectionFilter("outbound"); setSelectedEmail(null); }}
-                        className={`px-3 py-2 sm:py-1.5 text-xs font-medium flex items-center gap-1.5 transition-colors ${
+                        className={`px-3 py-1.5 sm:py-1 text-xs font-medium flex items-center gap-1.5 transition-colors rounded-full ${
                           directionFilter === "outbound"
-                            ? "bg-primary text-primary-foreground"
-                            : "bg-card text-muted-foreground hover:bg-muted"
+                            ? "bg-background text-foreground shadow-sm"
+                            : "text-muted-foreground hover:text-foreground"
                         }`}
                       >
                         <Send className="w-3.5 h-3.5 sm:w-3 sm:h-3" /> Sent
