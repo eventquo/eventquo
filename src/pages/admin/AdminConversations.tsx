@@ -830,6 +830,8 @@ const AdminConversations = () => {
     { key: "support", label: "Support", icon: LifeBuoy, activeColor: "#E0D5E2" },
   ];
 
+  const activeColor = channelTabs.find(t => t.key === activeChannel)?.activeColor;
+
   const renderTabBar = () => (
     <div className="flex flex-wrap items-center gap-1">
       {channelTabs.map(tab => {
