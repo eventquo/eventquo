@@ -570,7 +570,7 @@ const AdminConversations = () => {
         <div className="h-full flex flex-col -mx-3 sm:-mx-6 lg:-mx-8 -mb-3 sm:-mb-6 lg:-mb-8">
           {/* Channel tabs */}
           <div className="px-3 sm:px-6 lg:px-8 pt-3 pb-2 border-b bg-card">
-            <div className="flex items-center gap-1 overflow-x-auto">
+            <div className="inline-flex items-center gap-1 rounded-full border border-border bg-muted p-0.5 overflow-x-auto">
               {channelTabs.map(tab => {
                 const Icon = tab.icon;
                 const count = counts[tab.key];
@@ -579,10 +579,10 @@ const AdminConversations = () => {
                     key={tab.key}
                     onClick={() => { setActiveChannel(tab.key); setSelectedConvo(null); }}
                     className={cn(
-                      "flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors",
+                      "flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium whitespace-nowrap transition-colors",
                       activeChannel === tab.key
-                        ? "bg-primary text-primary-foreground"
-                        : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                        ? "bg-background text-foreground shadow-sm"
+                        : "text-muted-foreground hover:text-foreground"
                     )}
                   >
                     <Icon className="w-4 h-4" />
@@ -591,7 +591,7 @@ const AdminConversations = () => {
                       <span className={cn(
                         "min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold flex items-center justify-center",
                         activeChannel === tab.key
-                          ? "bg-primary-foreground/20 text-primary-foreground"
+                          ? "bg-primary text-primary-foreground"
                           : "bg-destructive text-destructive-foreground"
                       )}>
                         {count > 99 ? "99+" : count}
@@ -615,7 +615,7 @@ const AdminConversations = () => {
       <div className="h-full flex flex-col -mx-3 sm:-mx-6 lg:-mx-8 -mb-3 sm:-mb-6 lg:-mb-8">
         {/* Channel tabs */}
         <div className="px-3 sm:px-6 lg:px-8 pt-3 pb-2 border-b bg-card shrink-0">
-          <div className="flex items-center gap-1 overflow-x-auto">
+          <div className="inline-flex items-center gap-1 rounded-full border border-border bg-muted p-0.5 overflow-x-auto">
             {channelTabs.map(tab => {
               const Icon = tab.icon;
               const count = counts[tab.key];
@@ -624,10 +624,10 @@ const AdminConversations = () => {
                   key={tab.key}
                   onClick={() => { setActiveChannel(tab.key); setSelectedConvo(null); }}
                   className={cn(
-                    "flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors",
+                    "flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium whitespace-nowrap transition-colors",
                     activeChannel === tab.key
-                      ? "bg-primary text-primary-foreground"
-                      : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                      ? "bg-background text-foreground shadow-sm"
+                      : "text-muted-foreground hover:text-foreground"
                   )}
                 >
                   <Icon className="w-4 h-4" />
@@ -636,7 +636,7 @@ const AdminConversations = () => {
                     <span className={cn(
                       "min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold flex items-center justify-center",
                       activeChannel === tab.key
-                        ? "bg-primary-foreground/20 text-primary-foreground"
+                        ? "bg-primary text-primary-foreground"
                         : "bg-destructive text-destructive-foreground"
                     )}>
                       {count > 99 ? "99+" : count}
