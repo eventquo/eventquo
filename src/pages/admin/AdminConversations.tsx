@@ -1194,7 +1194,7 @@ const AdminConversations = () => {
                               </div>
                             </div>
                             <div className="flex items-center gap-1.5 mt-0.5">
-                              <Badge variant="outline" className={cn("text-[9px] px-1 py-0 h-4 shrink-0", cfg.color, "border-current/20")}>{cfg.label}</Badge>
+                              <Badge variant="outline" className="text-[9px] px-1 py-0 h-4 shrink-0 border-current/20" style={{ color: cfg.hex }}>{cfg.label}</Badge>
                               <p className="text-xs text-muted-foreground truncate">{convo.lastMessage}</p>
                             </div>
                             {convo.unreadCount > 0 && (
