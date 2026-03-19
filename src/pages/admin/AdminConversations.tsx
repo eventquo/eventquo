@@ -362,7 +362,7 @@ const SmsDetail = ({
 };
 
 /* ── Dialer Tab Content (call log + floating dialer) ── */
-const DialerTabContent = () => {
+const DialerTabContent = ({ accentColor }: { accentColor?: string }) => {
   const [callLog, setCallLog] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [showDialer, setShowDialer] = useState(false);
