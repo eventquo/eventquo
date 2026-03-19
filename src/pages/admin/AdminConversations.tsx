@@ -598,7 +598,8 @@ const AdminConversations = () => {
     const ch1 = supabase.channel("conv-rt-chat").on("postgres_changes", { event: "*", schema: "public", table: "chat_messages" }, () => fetchConversations()).subscribe();
     const ch2 = supabase.channel("conv-rt-support").on("postgres_changes", { event: "*", schema: "public", table: "support_messages" }, () => fetchConversations()).subscribe();
     const ch3 = supabase.channel("conv-rt-email").on("postgres_changes", { event: "*", schema: "public", table: "emails" }, () => fetchConversations()).subscribe();
-    return () => { supabase.removeChannel(ch1); supabase.removeChannel(ch2); supabase.removeChannel(ch3); };
+    const ch4 = supabase.channel("conv-rt-sms").on("postgres_changes", { event: "*", schema: "public", table: "sms_log" }, () => fetchConversations()).subscribe();
+    return () => { supabase.removeChannel(ch1); supabase.removeChannel(ch2); supabase.removeChannel(ch3); supabase.removeChannel(ch4); };
   }, [orgId, fetchConversations]);
 
   const q = search.toLowerCase().trim();
