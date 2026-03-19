@@ -43,3 +43,9 @@ project_id = "wbidlizbdvoqneagxddb"
     verify_jwt = false
   [functions.subscribe-push]
     verify_jwt = false
+  [functions.manage-twilio-connection]
+    verify_jwt = false
+  [functions.send-sms]
+    verify_jwt = false
+  [functions.make-call]
+    verify_jwt = false
