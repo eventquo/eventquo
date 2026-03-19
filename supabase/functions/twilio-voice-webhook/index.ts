@@ -102,7 +102,7 @@ serve(async (req) => {
 
     let twiml: string;
 
-    if (twilioConn.forward_phone) {
+    if (twilioConn.forward_enabled && twilioConn.forward_phone) {
       // Forward to cell phone, with voicemail fallback after 25 seconds
       twiml = `<?xml version="1.0" encoding="UTF-8"?>
 <Response>
