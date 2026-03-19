@@ -840,6 +840,7 @@ const AdminConversations = () => {
         .select("id, subject, sender, recipient, direction, created_at, is_read, thread_id, client_id")
         .order("created_at", { ascending: false }).limit(200);
 
+      console.log("[fetchConversations] emails:", emails?.length);
       if (emails && emails.length > 0) {
         const threadMap = new Map<string, typeof emails>();
         for (const e of emails) {
