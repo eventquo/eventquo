@@ -502,6 +502,12 @@ const AdminConversations = () => {
     if (activeChannel !== "all") {
       list = list.filter(c => c.channel === activeChannel);
     }
+    if (incomingOnly) {
+      list = list.filter(c => {
+        if (c.channel === "email") return c.meta?.hasInbound || c.meta?.direction === "inbound";
+        return true; // chat/support are always "incoming" by nature
+      });
+    }
     if (q) {
       list = list.filter(c =>
         c.contactName.toLowerCase().includes(q) ||
@@ -510,7 +516,7 @@ const AdminConversations = () => {
       );
     }
     return list;
-  }, [conversations, activeChannel, q]);
+  }, [conversations, activeChannel, q, incomingOnly]);
 
   // Count per channel
   const counts = useMemo(() => {
