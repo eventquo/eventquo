@@ -502,10 +502,15 @@ const AdminConversations = () => {
     if (activeChannel !== "all") {
       list = list.filter(c => c.channel === activeChannel);
     }
-    if (incomingOnly) {
+    if (directionFilter === "received") {
       list = list.filter(c => {
         if (c.channel === "email") return c.meta?.hasInbound || c.meta?.direction === "inbound";
-        return true; // chat/support are always "incoming" by nature
+        return true;
+      });
+    } else if (directionFilter === "sent") {
+      list = list.filter(c => {
+        if (c.channel === "email") return c.meta?.direction === "outbound" && !c.meta?.hasInbound;
+        return false;
       });
     }
     if (q) {
