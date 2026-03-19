@@ -473,6 +473,7 @@ const AdminConversations = () => {
   const [selectedConvo, setSelectedConvo] = useState<UnifiedConversation | null>(null);
   const [orgId, setOrgId] = useState<string | null>(null);
   const [directionFilter, setDirectionFilter] = useState<"received" | "sent">("received");
+  const [showSmsCompose, setShowSmsCompose] = useState(false);
 
   useEffect(() => {
     if (!user) return;
