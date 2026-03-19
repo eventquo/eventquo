@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useOrgId } from "@/hooks/useOrgId";
+import { useAuth } from "@/hooks/useAuth";
 
 interface AddonStatuses {
   event_todos: boolean;
@@ -10,12 +11,22 @@ interface AddonStatuses {
   [key: string]: boolean;
 }
 
+const ALL_ENABLED: AddonStatuses = { event_todos: true, event_seating: true, design_review: true, communication_hub: true };
+
 export const useOrgAddons = () => {
+  const { role } = useAuth();
   const [addons, setAddons] = useState<AddonStatuses>({ event_todos: false, event_seating: false, design_review: false, communication_hub: false });
   const [loading, setLoading] = useState(true);
   const { orgId, loading: orgLoading } = useOrgId();
 
   useEffect(() => {
+    // Super admins get all add-ons unlocked automatically
+    if (role === "super_admin") {
+      setAddons(ALL_ENABLED);
+      setLoading(false);
+      return;
+    }
+
     if (orgLoading || !orgId) {
       if (!orgLoading) setLoading(false);
       return;
@@ -40,7 +51,7 @@ export const useOrgAddons = () => {
       }
     };
     check();
-  }, [orgId, orgLoading]);
+  }, [orgId, orgLoading, role]);
 
   return { addons, loading };
 };
