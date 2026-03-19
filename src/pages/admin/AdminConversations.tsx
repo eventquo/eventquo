@@ -831,7 +831,7 @@ const AdminConversations = () => {
   ];
 
   const renderTabBar = () => (
-    <div className="inline-flex items-center gap-1 rounded-full border border-border bg-muted p-0.5 overflow-x-auto">
+    <div className="flex flex-wrap items-center gap-1">
       {channelTabs.map(tab => {
         const Icon = tab.icon;
         const count = counts[tab.key];
@@ -842,13 +842,13 @@ const AdminConversations = () => {
         return (
           <button key={tab.key} onClick={() => { setActiveChannel(tab.key); setSelectedConvo(null); setShowSmsCompose(false); }}
             style={activeStyle}
-            className={cn("flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium whitespace-nowrap transition-colors",
-              isActive && !tab.activeColor ? "bg-background text-foreground shadow-sm" : "",
+            className={cn("flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium whitespace-nowrap transition-colors",
+              isActive && !tab.activeColor ? "bg-muted text-foreground shadow-sm" : "",
               isActive && tab.activeColor ? "shadow-sm" : "",
-              !isActive ? "text-muted-foreground hover:text-foreground" : ""
+              !isActive ? "text-muted-foreground hover:text-foreground hover:bg-muted/50" : ""
             )}>
-            <Icon className="w-4 h-4" />{tab.label}
-            {count > 0 && <span className={cn("min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold flex items-center justify-center",
+            <Icon className="w-3.5 h-3.5" />{tab.label}
+            {count > 0 && <span className={cn("min-w-[16px] h-[16px] px-1 rounded-full text-[9px] font-bold flex items-center justify-center",
               isActive ? "bg-white/30 text-white" : "bg-destructive text-destructive-foreground"
             )}>{count > 99 ? "99+" : count}</span>}
           </button>
