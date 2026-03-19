@@ -30,9 +30,10 @@ interface EmailThreadViewProps {
   clientId?: string;
   tripId?: string;
   contactEmail?: string;
+  embedded?: boolean;
 }
 
-const EmailThreadView = ({ clientId, tripId, contactEmail }: EmailThreadViewProps) => {
+const EmailThreadView = ({ clientId, tripId, contactEmail, embedded }: EmailThreadViewProps) => {
   const { user } = useAuth();
   const [emails, setEmails] = useState<Email[]>([]);
   const [loading, setLoading] = useState(true);
