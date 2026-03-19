@@ -39,6 +39,7 @@ import AdminVendorDetail from "./pages/admin/AdminVendorDetail";
 import AdminPayments from "./pages/admin/AdminPayments";
 import AdminMessages from "./pages/admin/AdminMessages";
 import AdminInbox from "./pages/admin/AdminInbox";
+import AdminConversations from "./pages/admin/AdminConversations";
 import AdminDashboard from "./pages/admin/AdminDashboard";
 import AdminProfile from "./pages/admin/AdminProfile";
 import AdminBilling from "./pages/admin/AdminBilling";
