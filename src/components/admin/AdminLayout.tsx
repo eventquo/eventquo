@@ -337,14 +337,15 @@ const AdminLayout = () => {
               <NavItem key={item.to} item={item} />
             ))}
 
-            {/* Feedback — mobile only */}
+            {/* Feedback — mobile always, desktop when dismissed */}
             <button
               onClick={() => {
                 setSidebarOpen(false);
                 setTimeout(() => bugReportTrigger.current?.(), 300);
               }}
               className={cn(
-                "flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-sans text-primary-foreground/60 hover:bg-primary-foreground/10 hover:text-primary-foreground transition-all w-full lg:hidden",
+                "flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-sans text-primary-foreground/60 hover:bg-primary-foreground/10 hover:text-primary-foreground transition-all w-full",
+                !feedbackDismissed && "lg:hidden",
                 collapsed && "justify-center"
               )}
             >
