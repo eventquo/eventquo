@@ -2765,6 +2765,7 @@ export type Database = {
           account_sid: string
           auth_token: string
           created_at: string | null
+          forward_enabled: boolean
           forward_phone: string | null
           id: string
           is_active: boolean | null
@@ -2778,6 +2779,7 @@ export type Database = {
           account_sid: string
           auth_token: string
           created_at?: string | null
+          forward_enabled?: boolean
           forward_phone?: string | null
           id?: string
           is_active?: boolean | null
@@ -2791,6 +2793,7 @@ export type Database = {
           account_sid?: string
           auth_token?: string
           created_at?: string | null
+          forward_enabled?: boolean
           forward_phone?: string | null
           id?: string
           is_active?: boolean | null
@@ -5112,6 +5115,7 @@ export type Database = {
         | "add_tag"
         | "auto_email"
         | "webhook"
+        | "auto_sms"
       flow_enrollment_status: "active" | "completed" | "cancelled" | "exited"
       flow_status: "draft" | "live"
       flow_step_run_status:
@@ -5130,6 +5134,7 @@ export type Database = {
         | "payment_paid"
         | "form_submitted"
         | "date_reached"
+        | "call_missed"
       item_note_type: "important" | "update" | "general"
       itinerary_category:
         | "dining"
@@ -5289,6 +5294,7 @@ export const Constants = {
         "add_tag",
         "auto_email",
         "webhook",
+        "auto_sms",
       ],
       flow_enrollment_status: ["active", "completed", "cancelled", "exited"],
       flow_status: ["draft", "live"],
@@ -5309,6 +5315,7 @@ export const Constants = {
         "payment_paid",
         "form_submitted",
         "date_reached",
+        "call_missed",
       ],
       item_note_type: ["important", "update", "general"],
       itinerary_category: [
