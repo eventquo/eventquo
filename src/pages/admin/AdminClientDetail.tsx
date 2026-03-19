@@ -91,6 +91,7 @@ const AdminClientDetail = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { orgId } = useOrgId();
+  const { addons } = useOrgAddons();
   const [client, setClient] = useState<Client | null>(null);
   const [trips, setTrips] = useState<Trip[]>([]);
   const [showAddTrip, setShowAddTrip] = useState(false);
