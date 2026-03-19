@@ -461,6 +461,165 @@ const DialerTabContent = () => {
   );
 };
 
+/* ── SMS Compose View (contact search + send) ── */
+const SmsComposeView = ({ onClose, onSent }: { onClose: () => void; onSent: () => void }) => {
+  const [contactQuery, setContactQuery] = useState("");
+  const [contacts, setContacts] = useState<{ id: string; first_name: string; last_name: string | null; phone: string | null }[]>([]);
+  const [loadingContacts, setLoadingContacts] = useState(false);
+  const [selectedPhone, setSelectedPhone] = useState("");
+  const [selectedClientId, setSelectedClientId] = useState<string | undefined>();
+  const [selectedName, setSelectedName] = useState("");
+  const [body, setBody] = useState("");
+  const [sending, setSending] = useState(false);
+
+  useEffect(() => {
+    if (!contactQuery.trim()) { setContacts([]); return; }
+    const timer = setTimeout(async () => {
+      setLoadingContacts(true);
+      const { data } = await supabase
+        .from("clients")
+        .select("id, first_name, last_name, phone")
+        .or(`first_name.ilike.%${contactQuery}%,last_name.ilike.%${contactQuery}%,phone.ilike.%${contactQuery}%`)
+        .not("phone", "is", null)
+        .limit(10);
+      setContacts(data || []);
+      setLoadingContacts(false);
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [contactQuery]);
+
+  const handleSend = async () => {
+    if (!selectedPhone.trim() || !body.trim()) return;
+    setSending(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("send-sms", {
+        body: { to: selectedPhone.trim(), body: body.trim(), client_id: selectedClientId },
+      });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      toast.success("SMS sent!");
+      onSent();
+    } catch (e: any) {
+      toast.error(e.message || "Failed to send SMS");
+    } finally {
+      setSending(false);
+    }
+  };
+
+  const getInitials = (c: { first_name: string; last_name: string | null }) =>
+    `${c.first_name?.[0] || ""}${c.last_name?.[0] || ""}`.toUpperCase();
+
+  return (
+    <div className="flex-1 flex flex-col">
+      <div className="px-4 py-3 border-b flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <button onClick={onClose} className="p-1 hover:bg-muted rounded-md text-muted-foreground hover:text-foreground">
+            <ArrowLeft className="w-4 h-4" />
+          </button>
+          <h3 className="text-sm font-semibold text-foreground">New SMS</h3>
+        </div>
+      </div>
+
+      <div className="p-4 space-y-4 flex-1 overflow-y-auto">
+        {/* To field */}
+        <div>
+          <label className="text-xs font-medium text-muted-foreground mb-1 block">To</label>
+          {selectedPhone ? (
+            <div className="flex items-center gap-2 px-3 py-2 rounded-lg border border-border bg-muted/30">
+              <Smartphone className="w-4 h-4 text-muted-foreground shrink-0" />
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-medium text-foreground">{selectedName}</p>
+                <p className="text-xs text-muted-foreground">{selectedPhone}</p>
+              </div>
+              <button onClick={() => { setSelectedPhone(""); setSelectedClientId(undefined); setSelectedName(""); }} className="text-muted-foreground hover:text-foreground">
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          ) : (
+            <div className="space-y-2">
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
+                <Input
+                  placeholder="Search contacts or type a number…"
+                  value={contactQuery}
+                  onChange={e => setContactQuery(e.target.value)}
+                  className="pl-9 text-sm"
+                />
+              </div>
+
+              {/* Direct number entry */}
+              {contactQuery.trim() && /[\d+]/.test(contactQuery) && (
+                <button
+                  onClick={() => { setSelectedPhone(contactQuery.trim()); setSelectedName(contactQuery.trim()); setContactQuery(""); setContacts([]); }}
+                  className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg bg-muted/30 hover:bg-muted/50 transition-colors text-left"
+                >
+                  <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
+                    <Phone className="w-4 h-4 text-primary" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium text-foreground">Send to {contactQuery.trim()}</p>
+                    <p className="text-[11px] text-muted-foreground">Use as phone number</p>
+                  </div>
+                </button>
+              )}
+
+              {/* Contact results */}
+              {loadingContacts && (
+                <div className="flex justify-center py-3"><Loader2 className="w-4 h-4 animate-spin text-muted-foreground" /></div>
+              )}
+              {contacts.length > 0 && (
+                <div className="rounded-lg border border-border/50 overflow-hidden max-h-52 overflow-y-auto">
+                  {contacts.map(c => (
+                    <button
+                      key={c.id}
+                      onClick={() => {
+                        setSelectedPhone(c.phone || "");
+                        setSelectedClientId(c.id);
+                        setSelectedName(`${c.first_name} ${c.last_name || ""}`.trim());
+                        setContactQuery("");
+                        setContacts([]);
+                      }}
+                      className="w-full flex items-center gap-3 px-3 py-2.5 hover:bg-muted/50 transition-colors border-b border-border/20 last:border-b-0"
+                    >
+                      <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-primary text-xs font-bold shrink-0">
+                        {getInitials(c)}
+                      </div>
+                      <div className="text-left min-w-0">
+                        <p className="text-sm font-medium text-foreground truncate">{c.first_name} {c.last_name}</p>
+                        <p className="text-[11px] text-muted-foreground tracking-wide">{c.phone}</p>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Message body */}
+        <div>
+          <label className="text-xs font-medium text-muted-foreground mb-1 block">Message</label>
+          <textarea
+            value={body}
+            onChange={e => setBody(e.target.value)}
+            placeholder="Type your message…"
+            rows={5}
+            className="w-full px-3 py-2 border border-border rounded-lg text-sm bg-background text-foreground resize-none focus:outline-none focus:ring-1 focus:ring-primary"
+          />
+          <p className="text-[11px] text-muted-foreground text-right mt-0.5">{body.length}/1600</p>
+        </div>
+      </div>
+
+      {/* Send button */}
+      <div className="p-4 border-t">
+        <Button onClick={handleSend} disabled={!selectedPhone.trim() || !body.trim() || sending} className="w-full">
+          {sending ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Sending…</> : <><Send className="w-4 h-4 mr-2" /> Send SMS</>}
+        </Button>
+      </div>
+    </div>
+  );
+};
+
 /* ── Main Conversations Page ── */
 const AdminConversations = () => {
   const { user } = useAuth();
