@@ -3625,6 +3625,7 @@ export type Database = {
           direction: string | null
           from_number: string | null
           id: string
+          is_read: boolean
           org_id: string
           status: string | null
           to_number: string
@@ -3639,6 +3640,7 @@ export type Database = {
           direction?: string | null
           from_number?: string | null
           id?: string
+          is_read?: boolean
           org_id: string
           status?: string | null
           to_number: string
@@ -3653,6 +3655,7 @@ export type Database = {
           direction?: string | null
           from_number?: string | null
           id?: string
+          is_read?: boolean
           org_id?: string
           status?: string | null
           to_number?: string
