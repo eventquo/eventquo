@@ -250,92 +250,113 @@ const SupportDetail = ({ orgId, onBack }: { orgId: string; onBack: () => void })
   );
 };
 
-/* ── SMS Tab Content ── */
-const SmsTabContent = () => {
-  const [showComposer, setShowComposer] = useState(false);
-  const [smsLog, setSmsLog] = useState<any[]>([]);
+/* ── SMS Detail (chat-bubble style) ── */
+const SmsDetail = ({
+  phoneNumber, onBack, onRefresh,
+}: {
+  phoneNumber: string; onBack: () => void; onRefresh?: () => void;
+}) => {
+  const isMobile = useIsMobile();
+  const [messages, setMessages] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [body, setBody] = useState("");
+  const [sending, setSending] = useState(false);
+  const bottomRef = useRef<HTMLDivElement>(null);
+
+  const fetchMessages = useCallback(async () => {
+    const { data } = await (supabase.from("sms_log" as any) as any)
+      .select("id, to_number, from_number, body, status, direction, is_read, created_at")
+      .or(`to_number.eq.${phoneNumber},from_number.eq.${phoneNumber}`)
+      .order("created_at", { ascending: true });
+    setMessages(data || []);
+    setLoading(false);
+    // Mark inbound as read
+    const unreadIds = (data || []).filter((m: any) => m.direction === "inbound" && !m.is_read).map((m: any) => m.id);
+    if (unreadIds.length > 0) {
+      await (supabase.from("sms_log" as any) as any).update({ is_read: true }).in("id", unreadIds);
+      onRefresh?.();
+    }
+  }, [phoneNumber, onRefresh]);
 
   useEffect(() => {
-    const fetch = async () => {
-      const { data } = await (supabase.from("sms_log" as any) as any)
-        .select("id, to_number, from_number, body, status, created_at")
-        .order("created_at", { ascending: false })
-        .limit(100);
-      setSmsLog(data || []);
-      setLoading(false);
-    };
-    fetch();
-  }, []);
+    fetchMessages();
+  }, [fetchMessages]);
 
-  const refreshLog = async () => {
-    const { data } = await (supabase.from("sms_log" as any) as any)
-      .select("id, to_number, from_number, body, status, created_at")
-      .order("created_at", { ascending: false })
-      .limit(100);
-    setSmsLog(data || []);
+  useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: "smooth" }); }, [messages]);
+
+  const handleSend = async () => {
+    const text = body.trim();
+    if (!text) return;
+    setSending(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("send-sms", {
+        body: { to: phoneNumber, body: text },
+      });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      setBody("");
+      toast.success("SMS sent!");
+      fetchMessages();
+      onRefresh?.();
+    } catch (e: any) {
+      toast.error(e.message || "Failed to send SMS");
+    } finally {
+      setSending(false);
+    }
   };
 
   return (
-    <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
-      <div className="px-4 py-3 border-b flex items-center justify-between shrink-0">
-        <div>
-          <p className="text-sm font-semibold text-foreground">SMS Messages</p>
-          <p className="text-xs text-muted-foreground">{smsLog.length} messages</p>
+    <div className="flex flex-col h-full">
+      <div className="px-4 py-3 border-b flex items-center gap-3">
+        {isMobile && <button onClick={onBack} className="text-muted-foreground hover:text-foreground"><ArrowLeft className="w-5 h-5" /></button>}
+        <div className="flex-1 min-w-0">
+          <p className="text-sm font-semibold text-foreground font-mono">{phoneNumber}</p>
+          <p className="text-xs text-muted-foreground">{messages.length} messages</p>
         </div>
-        <Button size="sm" onClick={() => setShowComposer(!showComposer)}>
-          {showComposer ? <><X className="w-4 h-4 mr-1.5" /> Close</> : <><Plus className="w-4 h-4 mr-1.5" /> New SMS</>}
-        </Button>
+        <Badge variant="outline" className="text-amber-600 border-amber-200 bg-amber-50 text-[10px]"><Smartphone className="w-3 h-3 mr-1" /> SMS</Badge>
       </div>
-
-      <div className="flex-1 overflow-y-auto">
-        <AnimatePresence>
-          {showComposer && (
-            <motion.div
-              initial={{ height: 0, opacity: 0 }}
-              animate={{ height: "auto", opacity: 1 }}
-              exit={{ height: 0, opacity: 0 }}
-              className="border-b overflow-hidden"
-            >
-              <div className="p-4">
-                <SmsComposerPanel
-                  onSent={() => { setShowComposer(false); refreshLog(); }}
-                  onClose={() => setShowComposer(false)}
-                />
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-
+      <div className="flex-1 overflow-y-auto p-4 space-y-3">
         {loading ? (
-          <div className="flex justify-center py-12"><Loader2 className="w-5 h-5 animate-spin text-muted-foreground" /></div>
-        ) : smsLog.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 text-muted-foreground">
-            <Smartphone className="w-10 h-10 mb-3 opacity-30" />
-            <p className="text-sm">No SMS messages yet</p>
-            <p className="text-xs mt-1 opacity-60">Click "New SMS" to send your first message.</p>
+          <div className="flex justify-center py-8"><Loader2 className="w-5 h-5 animate-spin text-muted-foreground" /></div>
+        ) : messages.length === 0 ? (
+          <div className="flex flex-col items-center justify-center py-12 text-center">
+            <Smartphone className="w-10 h-10 text-muted-foreground/40 mb-3" />
+            <p className="text-sm text-muted-foreground">No messages yet. Send an SMS to start.</p>
           </div>
         ) : (
-          <div className="divide-y">
-            {smsLog.map((sms: any) => (
-              <div key={sms.id} className="px-4 py-3 hover:bg-muted/50 transition-colors">
-                <div className="flex items-center justify-between mb-1">
-                  <span className="font-mono text-sm text-foreground">{sms.to_number}</span>
-                  <div className="flex items-center gap-2">
-                    <span className={cn(
-                      "text-[10px] font-bold tracking-widest uppercase px-1.5 py-0.5 rounded",
-                      sms.status === "delivered" ? "bg-green-500/10 text-green-600"
-                        : sms.status === "failed" ? "bg-destructive/10 text-destructive"
-                        : "bg-muted text-muted-foreground"
-                    )}>{sms.status}</span>
-                    <span className="text-[11px] text-muted-foreground">{format(new Date(sms.created_at), "MMM d, h:mm a")}</span>
+          messages.map((msg: any) => {
+            const isOutbound = msg.direction !== "inbound";
+            return (
+              <div key={msg.id} className={`flex ${isOutbound ? "justify-end" : "justify-start"}`}>
+                <div className={cn("max-w-[75%] px-3 py-2 rounded-xl text-sm", isOutbound ? "bg-primary text-primary-foreground" : "bg-muted text-foreground")}>
+                  {msg.body}
+                  <div className={cn("flex items-center gap-1 mt-1", isOutbound ? "text-primary-foreground/60 justify-end" : "text-muted-foreground")}>
+                    <span className="text-[10px]">{new Date(msg.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
+                    {isOutbound && (
+                      <span className={cn("text-[9px] font-medium", msg.status === "delivered" ? "text-green-300" : msg.status === "failed" ? "text-red-300" : "")}>
+                        {msg.status === "delivered" ? "✓✓" : msg.status === "failed" ? "✗" : "✓"}
+                      </span>
+                    )}
                   </div>
                 </div>
-                <p className="text-xs text-muted-foreground truncate">{sms.body}</p>
               </div>
-            ))}
-          </div>
+            );
+          })
         )}
+        <div ref={bottomRef} />
+      </div>
+      <div className="p-3 border-t">
+        <div className="flex gap-2">
+          <input type="text" value={body}
+            onChange={e => setBody(e.target.value)}
+            onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); handleSend(); } }}
+            placeholder="Type an SMS…"
+            className="flex-1 px-3 py-2 border rounded-lg text-sm bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+          />
+          <button onClick={handleSend} disabled={sending || !body.trim()} className="px-3 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors disabled:opacity-50">
+            <Send className="w-4 h-4" />
+          </button>
+        </div>
       </div>
     </div>
   );
