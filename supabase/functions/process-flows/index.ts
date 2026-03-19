@@ -1274,6 +1274,77 @@ async function executeCreateEmailTodo(
   }
 }
 
+// Auto SMS: sends SMS automatically via Twilio
+async function executeAutoSms(
+  supabase: any,
+  step: any,
+  enrollment: any,
+  flow: any,
+  runId: string
+) {
+  const { data: client } = await supabase
+    .from("clients")
+    .select("phone, first_name, last_name, email")
+    .eq("id", enrollment.entity_id)
+    .single();
+
+  if (!client?.phone) {
+    console.log("[process-flows] auto_sms: no phone for contact", enrollment.entity_id);
+    return;
+  }
+
+  const smsBody = replaceTokens(step.body || step.subject || "", client);
+
+  // Get Twilio connection for this org
+  const { data: twilio } = await supabase
+    .from("org_twilio_connections")
+    .select("account_sid, auth_token, phone_number")
+    .eq("org_id", flow.org_id)
+    .eq("is_active", true)
+    .single();
+
+  if (!twilio || !twilio.phone_number) {
+    console.log("[process-flows] auto_sms: no Twilio connection for org", flow.org_id);
+    return;
+  }
+
+  const twilioRes = await fetch(
+    `https://api.twilio.com/2010-04-01/Accounts/${twilio.account_sid}/Messages.json`,
+    {
+      method: "POST",
+      headers: {
+        Authorization: "Basic " + btoa(`${twilio.account_sid}:${twilio.auth_token}`),
+        "Content-Type": "application/x-www-form-urlencoded",
+      },
+      body: new URLSearchParams({
+        To: client.phone,
+        From: twilio.phone_number,
+        Body: smsBody,
+      }),
+    }
+  );
+
+  const twilioData = await twilioRes.json();
+  if (!twilioRes.ok) {
+    console.error("[process-flows] auto_sms Twilio error:", twilioData);
+    throw new Error(`Twilio SMS error: ${twilioData.message || JSON.stringify(twilioData)}`);
+  }
+
+  // Log to sms_log
+  await supabase.from("sms_log").insert({
+    org_id: flow.org_id,
+    to_number: client.phone,
+    from_number: twilio.phone_number,
+    body: smsBody,
+    status: twilioData.status || "sent",
+    direction: "outbound",
+    twilio_sid: twilioData.sid,
+    client_id: enrollment.entity_id,
+  });
+
+  console.log("[process-flows] auto_sms sent to", client.phone, "sid:", twilioData.sid);
+}
+
 async function executeCreateSmsTodo(
   supabase: any,
   step: any,
