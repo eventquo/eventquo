@@ -521,7 +521,7 @@ const AdminConversations = () => {
       );
     }
     return list;
-  }, [conversations, activeChannel, q, incomingOnly]);
+  }, [conversations, activeChannel, q, directionFilter]);
 
   // Count per channel
   const counts = useMemo(() => {
