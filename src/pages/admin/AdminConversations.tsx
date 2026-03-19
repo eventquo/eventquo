@@ -41,11 +41,11 @@ interface UnifiedConversation {
 }
 
 /* ── Channel config ── */
-const CHANNEL_CONFIG: Record<string, { icon: typeof Mail; label: string; hex: string }> = {
-  email: { icon: Mail, label: "Email", hex: "#7F91A1" },
-  chat: { icon: MessageCircle, label: "Chat", hex: "#E2D5D8" },
-  support: { icon: LifeBuoy, label: "Support", hex: "#E0D5E2" },
-  sms: { icon: Smartphone, label: "SMS", hex: "#A9C3A9" },
+const CHANNEL_CONFIG: Record<string, { icon: typeof Mail; label: string; bg: string; fg: string }> = {
+  email: { icon: Mail, label: "Email", bg: "#7F91A120", fg: "#4A5A6A" },
+  chat: { icon: MessageCircle, label: "Chat", bg: "#E2D5D820", fg: "#8A6B73" },
+  support: { icon: LifeBuoy, label: "Support", bg: "#E0D5E220", fg: "#7A6B80" },
+  sms: { icon: Smartphone, label: "SMS", bg: "#A9C3A920", fg: "#5A7A5A" },
 };
 
 /* ── Chat Detail ── */
