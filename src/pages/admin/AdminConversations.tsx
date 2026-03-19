@@ -868,6 +868,7 @@ const AdminConversations = () => {
       .order("created_at", { ascending: false })
       .limit(500);
 
+    console.log("[fetchConversations] smsMessages:", smsMessages?.length);
     if (smsMessages && smsMessages.length > 0) {
       const phoneMap = new Map<string, typeof smsMessages>();
       for (const sms of smsMessages) {
