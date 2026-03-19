@@ -872,14 +872,19 @@ const AdminConversations = () => {
     return d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
   };
 
+  // Shared top header with tabs — consistent height across all views
+  const renderHeader = () => (
+    <div className="h-12 flex items-center px-3 sm:px-6 lg:px-8 border-b bg-card shrink-0">
+      {renderTabBar()}
+    </div>
+  );
+
   // Email tab → full EmailInbox
   if (activeChannel === "email" && !selectedConvo) {
     return (
       <UpgradeGate minTier="package_two" featureName="Conversations">
         <div className="h-full min-h-0 flex flex-col overflow-hidden bg-card -mx-3 sm:-mx-6 lg:-mx-8 -mb-20 sm:-mb-6 lg:-mb-8">
-          <div className="px-3 sm:px-6 lg:px-8 pt-3 pb-2 border-b bg-card">
-            {renderTabBar()}
-          </div>
+          {renderHeader()}
           <div className="flex-1 min-h-0 overflow-hidden"><EmailInbox /></div>
         </div>
       </UpgradeGate>
@@ -891,9 +896,7 @@ const AdminConversations = () => {
     return (
       <UpgradeGate minTier="package_two" featureName="Conversations">
         <div className="h-full min-h-0 flex flex-col overflow-hidden bg-card -mx-3 sm:-mx-6 lg:-mx-8 -mb-20 sm:-mb-6 lg:-mb-8">
-          <div className="px-3 sm:px-6 lg:px-8 pt-3 pb-2 border-b bg-card shrink-0">
-            {renderTabBar()}
-          </div>
+          {renderHeader()}
           <DialerTabContent />
         </div>
       </UpgradeGate>
@@ -903,13 +906,11 @@ const AdminConversations = () => {
   return (
     <UpgradeGate minTier="package_two" featureName="Conversations">
       <div className="h-full min-h-0 flex flex-col overflow-hidden bg-card -mx-3 sm:-mx-6 lg:-mx-8 -mb-20 sm:-mb-6 lg:-mb-8">
+        {renderHeader()}
         {/* Conversation split view */}
         <div className="flex-1 flex min-h-0">
           {showList && (
             <div className={cn("flex flex-col border-r bg-card", isMobile ? "w-full" : "w-80 shrink-0")}>
-              <div className="px-3 pt-3 pb-2 border-b">
-                {renderTabBar()}
-              </div>
                <div className="px-3 py-2.5 border-b space-y-2">
                 <div className="flex items-center gap-2">
                   <div className="relative flex-1">
