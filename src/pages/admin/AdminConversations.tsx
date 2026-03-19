@@ -536,7 +536,34 @@ const AdminConversations = () => {
       }
     }
 
-    // Support conversation
+    // SMS conversations (grouped by phone number)
+    const { data: smsMessages } = await (supabase.from("sms_log" as any) as any)
+      .select("id, to_number, from_number, body, status, direction, is_read, created_at")
+      .order("created_at", { ascending: false })
+      .limit(500);
+
+    if (smsMessages && smsMessages.length > 0) {
+      const phoneMap = new Map<string, typeof smsMessages>();
+      for (const sms of smsMessages) {
+        const phone = sms.direction === "inbound" ? sms.from_number : sms.to_number;
+        if (!phone) continue;
+        if (!phoneMap.has(phone)) phoneMap.set(phone, []);
+        phoneMap.get(phone)!.push(sms);
+      }
+      for (const [phone, msgs] of phoneMap) {
+        const latest = msgs[0];
+        const unread = msgs.filter((m: any) => m.direction === "inbound" && !m.is_read).length;
+        convos.push({
+          id: `sms-${phone}`, channel: "sms",
+          contactName: phone,
+          lastMessage: latest.body || "(no content)",
+          lastAt: latest.created_at,
+          unreadCount: unread,
+          meta: { phoneNumber: phone },
+        });
+      }
+    }
+
     const { data: supportMsgs } = await supabase.from("support_messages")
       .select("id, content, created_at, read, sender_role")
       .eq("org_id", orgId).order("created_at", { ascending: false }).limit(1);
