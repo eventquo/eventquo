@@ -19,7 +19,6 @@ import EmailInbox from "@/components/admin/EmailInbox";
 import EmailThreadView from "@/components/admin/EmailThreadView";
 import DialerPanel from "@/components/admin/DialerPanel";
 import { cn } from "@/lib/utils";
-import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { format } from "date-fns";
 import { AnimatePresence, motion } from "framer-motion";
