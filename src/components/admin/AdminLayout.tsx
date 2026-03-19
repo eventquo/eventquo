@@ -452,7 +452,14 @@ const AdminLayout = () => {
           <main className="flex-1 overflow-auto px-3 sm:px-6 lg:px-8 pb-20 sm:pb-6 lg:pb-8">
             <Outlet />
           </main>
-          <BugReportButton triggerRef={bugReportTrigger} />
+          <BugReportButton
+            triggerRef={bugReportTrigger}
+            dismissed={feedbackDismissed}
+            onDismiss={() => {
+              setFeedbackDismissed(true);
+              localStorage.setItem("feedback-btn-dismissed", "true");
+            }}
+          />
 
           {/* Mobile bottom navigation bar */}
           <div className="fixed bottom-0 left-0 right-0 z-30 lg:hidden bg-primary border-t border-primary-foreground/10 flex items-center justify-around px-2 py-1.5 safe-bottom">
