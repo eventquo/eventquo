@@ -104,6 +104,7 @@ const TwilioConnectionCard = () => {
       const { data, error } = await supabase.functions.invoke("manage-twilio-connection", {
         body: {
           action: "update_voice_settings",
+          forward_enabled: forwardEnabled,
           forward_phone: forwardPhone.trim() || null,
           voicemail_greeting: voicemailGreeting.trim() || "Please leave a message after the beep.",
         },
