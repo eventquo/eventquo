@@ -605,7 +605,7 @@ const AdminConversations = () => {
   const q = search.toLowerCase().trim();
   const filtered = useMemo(() => {
     let list = conversations;
-    if (activeChannel !== "all" && activeChannel !== "sms" && activeChannel !== "dialer") {
+    if (activeChannel !== "all" && activeChannel !== "dialer") {
       list = list.filter(c => c.channel === activeChannel);
     }
     if (directionFilter === "received") {
