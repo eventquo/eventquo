@@ -480,7 +480,7 @@ const InboxFilterBar = ({
 };
 
 /* ═══ Main EmailInbox ═══ */
-const EmailInbox = () => {
+const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
   const { user } = useAuth();
   const isMobile = useIsMobile();
   const { hasConnectedInbox } = useConnectedInbox();
@@ -755,6 +755,7 @@ const EmailInbox = () => {
                         variant="default"
                         size="sm"
                         className="h-9 sm:h-8 text-xs gap-1.5 rounded-lg"
+                        style={accentColor ? { backgroundColor: accentColor, borderColor: accentColor, color: "#fff" } : undefined}
                         onClick={() => { setShowComposer(!showComposer); setSelectedEmail(null); }}
                       >
                         <Plus className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
@@ -765,10 +766,13 @@ const EmailInbox = () => {
                     <div className="inline-flex items-center rounded-full border border-border bg-muted p-0.5">
                       <button
                         onClick={() => { setDirectionFilter("inbound"); setSelectedEmail(null); }}
+                        style={directionFilter === "inbound" && accentColor
+                          ? { backgroundColor: accentColor, color: "#fff", boxShadow: "0 1px 2px rgba(0,0,0,0.05)" }
+                          : undefined}
                         className={`px-3 py-1.5 sm:py-1 text-xs font-medium flex items-center gap-1.5 transition-colors rounded-full ${
-                          directionFilter === "inbound"
+                          directionFilter === "inbound" && !accentColor
                             ? "bg-background text-foreground shadow-sm"
-                            : "text-muted-foreground hover:text-foreground"
+                            : directionFilter !== "inbound" ? "text-muted-foreground hover:text-foreground" : ""
                         }`}
                       >
                         <Mail className="w-3.5 h-3.5 sm:w-3 sm:h-3" /> Received
@@ -780,10 +784,13 @@ const EmailInbox = () => {
                       </button>
                       <button
                         onClick={() => { setDirectionFilter("outbound"); setSelectedEmail(null); }}
+                        style={directionFilter === "outbound" && accentColor
+                          ? { backgroundColor: accentColor, color: "#fff", boxShadow: "0 1px 2px rgba(0,0,0,0.05)" }
+                          : undefined}
                         className={`px-3 py-1.5 sm:py-1 text-xs font-medium flex items-center gap-1.5 transition-colors rounded-full ${
-                          directionFilter === "outbound"
+                          directionFilter === "outbound" && !accentColor
                             ? "bg-background text-foreground shadow-sm"
-                            : "text-muted-foreground hover:text-foreground"
+                            : directionFilter !== "outbound" ? "text-muted-foreground hover:text-foreground" : ""
                         }`}
                       >
                         <Send className="w-3.5 h-3.5 sm:w-3 sm:h-3" /> Sent

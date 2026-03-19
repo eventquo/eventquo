@@ -362,7 +362,7 @@ const SmsDetail = ({
 };
 
 /* ── Dialer Tab Content (call log + floating dialer) ── */
-const DialerTabContent = () => {
+const DialerTabContent = ({ accentColor }: { accentColor?: string }) => {
   const [callLog, setCallLog] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [showDialer, setShowDialer] = useState(false);
@@ -394,7 +394,8 @@ const DialerTabContent = () => {
           <p className="text-sm font-semibold text-foreground">Phone Calls</p>
           <p className="text-xs text-muted-foreground">{callLog.length} calls</p>
         </div>
-        <Button size="sm" onClick={() => setShowDialer(true)}>
+        <Button size="sm" onClick={() => setShowDialer(true)}
+          style={accentColor ? { backgroundColor: accentColor, borderColor: accentColor, color: "#fff" } : undefined}>
           <Phone className="w-4 h-4 mr-1.5" /> New Call
         </Button>
       </div>
@@ -885,7 +886,7 @@ const AdminConversations = () => {
       <UpgradeGate minTier="package_two" featureName="Conversations">
         <div className="h-full min-h-0 flex flex-col overflow-hidden bg-card -mx-3 sm:-mx-6 lg:-mx-8 -mb-20 sm:-mb-6 lg:-mb-8">
           {renderHeader()}
-          <div className="flex-1 min-h-0 overflow-hidden"><EmailInbox /></div>
+          <div className="flex-1 min-h-0 overflow-hidden"><EmailInbox accentColor={activeColor} /></div>
         </div>
       </UpgradeGate>
     );
@@ -897,7 +898,7 @@ const AdminConversations = () => {
       <UpgradeGate minTier="package_two" featureName="Conversations">
         <div className="h-full min-h-0 flex flex-col overflow-hidden bg-card -mx-3 sm:-mx-6 lg:-mx-8 -mb-20 sm:-mb-6 lg:-mb-8">
           {renderHeader()}
-          <DialerTabContent />
+          <DialerTabContent accentColor={activeColor} />
         </div>
       </UpgradeGate>
     );
