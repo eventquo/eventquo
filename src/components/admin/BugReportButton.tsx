@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useLocation } from "react-router-dom";
 import { Bug, Lightbulb, Camera, Loader2, Send, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
