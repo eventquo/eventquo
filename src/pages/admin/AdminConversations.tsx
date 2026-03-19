@@ -344,7 +344,7 @@ const AdminConversations = () => {
   const [search, setSearch] = useState("");
   const [selectedConvo, setSelectedConvo] = useState<UnifiedConversation | null>(null);
   const [orgId, setOrgId] = useState<string | null>(null);
-  const [directionFilter, setDirectionFilter] = useState<"all" | "received" | "sent">("all");
+  const [directionFilter, setDirectionFilter] = useState<"received" | "sent">("received");
 
   // Get org ID
   useEffect(() => {
