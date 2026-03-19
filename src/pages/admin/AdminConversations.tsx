@@ -1095,13 +1095,26 @@ const AdminConversations = () => {
     </div>
   );
 
-  // Email tab → full EmailInbox
+  // Email tab → full EmailInbox or Activity Log
   if (activeChannel === "email" && !selectedConvo) {
+    const emailHeaderExtra = (
+      <Button
+        variant={showEmailActivity ? "default" : "outline"}
+        size="sm"
+        className="gap-1.5 text-xs"
+        onClick={() => setShowEmailActivity(!showEmailActivity)}
+      >
+        <BarChart3 className="w-3.5 h-3.5" />
+        Activity Log
+      </Button>
+    );
     return (
       <UpgradeGate minTier="package_two" featureName="Conversations">
         <div className="h-full min-h-0 flex flex-col overflow-hidden bg-card -mx-3 sm:-mx-6 lg:-mx-8 -mb-20 sm:-mb-6 lg:-mb-8">
-          {renderHeader()}
-          <div className="flex-1 min-h-0 overflow-hidden"><EmailInbox accentColor={activeColor} /></div>
+          {renderHeader(emailHeaderExtra)}
+          <div className="flex-1 min-h-0 overflow-hidden">
+            {showEmailActivity ? <EmailActivityLog /> : <EmailInbox accentColor={activeColor} />}
+          </div>
         </div>
       </UpgradeGate>
     );
