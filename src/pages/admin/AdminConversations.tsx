@@ -394,7 +394,8 @@ const DialerTabContent = ({ accentColor }: { accentColor?: string }) => {
           <p className="text-sm font-semibold text-foreground">Phone Calls</p>
           <p className="text-xs text-muted-foreground">{callLog.length} calls</p>
         </div>
-        <Button size="sm" onClick={() => setShowDialer(true)}>
+        <Button size="sm" onClick={() => setShowDialer(true)}
+          style={accentColor ? { backgroundColor: accentColor, borderColor: accentColor, color: "#fff" } : undefined}>
           <Phone className="w-4 h-4 mr-1.5" /> New Call
         </Button>
       </div>
