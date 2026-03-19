@@ -372,6 +372,37 @@ const DialerTabContent = ({ accentColor, defaultNumber, autoOpen }: { accentColo
   const [activeView, setActiveView] = useState<"calls" | "voicemails">("calls");
   const [playingId, setPlayingId] = useState<string | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const [forwardEnabled, setForwardEnabled] = useState(false);
+  const [forwardPhone, setForwardPhone] = useState("");
+  const [togglingForward, setTogglingForward] = useState(false);
+
+  // Load forwarding status
+  useEffect(() => {
+    supabase.functions.invoke("manage-twilio-connection", { body: { action: "check" } })
+      .then(({ data }) => {
+        if (data?.connected) {
+          setForwardEnabled(data.forward_enabled ?? false);
+          setForwardPhone(data.forward_phone || "");
+        }
+      });
+  }, []);
+
+  const toggleForwarding = async (enabled: boolean) => {
+    setTogglingForward(true);
+    setForwardEnabled(enabled);
+    try {
+      const { data, error } = await supabase.functions.invoke("manage-twilio-connection", {
+        body: { action: "update_voice_settings", forward_enabled: enabled, forward_phone: forwardPhone || null },
+      });
+      if (error || data?.error) throw new Error(data?.error || "Failed");
+      toast.success(enabled ? "Call forwarding enabled" : "Call forwarding disabled");
+    } catch {
+      setForwardEnabled(!enabled);
+      toast.error("Failed to update forwarding");
+    } finally {
+      setTogglingForward(false);
+    }
+  };
 
   useEffect(() => {
     const fetch = async () => {
