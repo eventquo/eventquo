@@ -917,7 +917,9 @@ const AdminConversations = () => {
                     <Input placeholder="Search conversations…" value={search} onChange={e => setSearch(e.target.value)} className="pl-8 h-8 text-sm" />
                   </div>
                   {(activeChannel === "sms" || activeChannel === "all") && (
-                    <Button size="sm" variant="outline" className="h-8 shrink-0 gap-1.5 text-xs" onClick={() => setShowSmsCompose(true)}>
+                    <Button size="sm" variant="outline" className="h-8 shrink-0 gap-1.5 text-xs"
+                      style={activeColor ? { borderColor: activeColor, color: activeColor } : undefined}
+                      onClick={() => setShowSmsCompose(true)}>
                       <Plus className="w-3.5 h-3.5" /> SMS
                     </Button>
                   )}
