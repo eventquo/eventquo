@@ -71,6 +71,7 @@ const STATUSES = [
 const AdminTodoDetail = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { addons } = useOrgAddons();
   const { user } = useAuth();
 
   const [todo, setTodo] = useState<Todo | null>(null);
