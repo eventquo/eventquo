@@ -681,13 +681,13 @@ const AdminConversations = () => {
                       <span className="font-semibold text-foreground">{filtered.length}</span> of {conversations.length}
                     </span>
                   </div>
-                  <div className="inline-flex items-center rounded-lg border border-border bg-muted p-0.5">
+                  <div className="inline-flex items-center rounded-full border border-border bg-muted p-0.5">
                     {(["received", "sent"] as const).map(dir => (
                       <button
                         key={dir}
                         onClick={() => setDirectionFilter(dir)}
                         className={cn(
-                          "px-3 py-1 rounded-md text-[11px] font-medium transition-colors",
+                          "px-3 py-1 rounded-full text-[11px] font-medium transition-colors",
                           directionFilter === dir
                             ? "bg-background text-foreground shadow-sm"
                             : "text-muted-foreground hover:text-foreground"
