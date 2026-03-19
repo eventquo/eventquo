@@ -814,6 +814,7 @@ const AdminConversations = () => {
       .select("client_id, content, created_at, read, sender_role")
       .order("created_at", { ascending: false });
 
+    console.log("[fetchConversations] chatMsgs:", chatMsgs?.length, "error:", chatMsgs === null ? "possibly RLS" : "ok");
     if (chatMsgs && chatMsgs.length > 0) {
       const clientIds = [...new Set(chatMsgs.map(m => m.client_id))];
       const { data: clients } = await supabase.from("clients").select("id, first_name, last_name, email").in("id", clientIds);
