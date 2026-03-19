@@ -43,6 +43,7 @@ const TwilioConnectionCard = () => {
       if (error) throw error;
       setStatus(data);
       if (data?.connected) {
+        setForwardEnabled(data.forward_enabled ?? false);
         setForwardPhone(data.forward_phone || "");
         setVoicemailGreeting(data.voicemail_greeting || "Please leave a message after the beep.");
       }
