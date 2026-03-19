@@ -58,6 +58,23 @@ const EmailThreadView = ({ clientId, tripId, contactEmail }: EmailThreadViewProp
 
     if (error) {
       console.error("Fetch emails error:", error);
+      setEmails([]);
+    } else {
+      let results = (data as Email[]) || [];
+      // If filtering by contactEmail (no clientId/tripId), filter to emails involving that contact
+      if (!clientId && !tripId && contactEmail) {
+        const ce = contactEmail.toLowerCase();
+        results = results.filter(e =>
+          e.sender.toLowerCase().includes(ce) || e.recipient.toLowerCase().includes(ce)
+        );
+      }
+      setEmails(results);
+    }
+    setLoading(false);
+  };
+
+    if (error) {
+      console.error("Fetch emails error:", error);
     } else {
       setEmails((data as Email[]) || []);
     }
