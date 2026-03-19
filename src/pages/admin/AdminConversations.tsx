@@ -611,6 +611,7 @@ const AdminConversations = () => {
   const { user } = useAuth();
   const isMobile = useIsMobile();
   const { hasConnectedInbox } = useConnectedInbox();
+  const location = useLocation();
   const [activeChannel, setActiveChannel] = useState<Channel>("all");
   const [conversations, setConversations] = useState<UnifiedConversation[]>([]);
   const [loading, setLoading] = useState(true);
@@ -619,6 +620,26 @@ const AdminConversations = () => {
   const [orgId, setOrgId] = useState<string | null>(null);
   const [directionFilter, setDirectionFilter] = useState<"received" | "sent">("received");
   const [showSmsCompose, setShowSmsCompose] = useState(false);
+  const [showDialerOverlay, setShowDialerOverlay] = useState(false);
+  const [dialerDefaultNumber, setDialerDefaultNumber] = useState("");
+  const [smsDefaultNumber, setSmsDefaultNumber] = useState("");
+
+  // Handle navigation state from tel:/sms: link interception
+  useEffect(() => {
+    const state = location.state as any;
+    if (!state) return;
+    if (state.openDialer) {
+      setActiveChannel("dialer");
+      setDialerDefaultNumber(state.dialerNumber || "");
+      setShowDialerOverlay(true);
+    } else if (state.openSms) {
+      setActiveChannel("sms");
+      setSmsDefaultNumber(state.smsNumber || "");
+      setShowSmsCompose(true);
+    }
+    // Clear state so it doesn't re-trigger
+    window.history.replaceState({}, "");
+  }, [location.state]);
 
   useEffect(() => {
     if (!user) return;
