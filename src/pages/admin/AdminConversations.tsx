@@ -496,10 +496,23 @@ const DialerTabContent = ({ accentColor, defaultNumber, autoOpen }: { accentColo
             </button>
           </div>
         </div>
-        <Button size="sm" onClick={() => setShowDialer(true)}
-          style={accentColor ? { backgroundColor: accentColor, borderColor: accentColor, color: "#fff" } : undefined}>
-          <Phone className="w-4 h-4 mr-1.5" /> New Call
-        </Button>
+        <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 text-xs">
+            <PhoneForwarded className={cn("w-3.5 h-3.5", forwardEnabled ? "text-green-600" : "text-muted-foreground")} />
+            <span className={cn("font-medium hidden sm:inline", forwardEnabled ? "text-foreground" : "text-muted-foreground")}>
+              {forwardEnabled && forwardPhone ? `Fwd: ${forwardPhone}` : "Forwarding"}
+            </span>
+            <Switch
+              checked={forwardEnabled}
+              onCheckedChange={toggleForwarding}
+              disabled={togglingForward}
+            />
+          </div>
+          <Button size="sm" onClick={() => setShowDialer(true)}
+            style={accentColor ? { backgroundColor: accentColor, borderColor: accentColor, color: "#fff" } : undefined}>
+            <Phone className="w-4 h-4 mr-1.5" /> New Call
+          </Button>
+        </div>
       </div>
 
       <div className="flex-1 overflow-y-auto">
