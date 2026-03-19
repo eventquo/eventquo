@@ -808,6 +808,7 @@ const AdminConversations = () => {
   const [directionFilter, setDirectionFilter] = useState<"received" | "sent">("received");
   const [showSmsCompose, setShowSmsCompose] = useState(false);
   const [showDialerOverlay, setShowDialerOverlay] = useState(false);
+  const [showEmailActivity, setShowEmailActivity] = useState(false);
   const [dialerDefaultNumber, setDialerDefaultNumber] = useState("");
   const [smsDefaultNumber, setSmsDefaultNumber] = useState("");
   const [hasTwilio, setHasTwilio] = useState<boolean | null>(null);
