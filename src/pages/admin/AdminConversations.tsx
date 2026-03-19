@@ -511,111 +511,95 @@ const SmsComposeView = ({ onClose, onSent }: { onClose: () => void; onSent: () =
     `${c.first_name?.[0] || ""}${c.last_name?.[0] || ""}`.toUpperCase();
 
   return (
-    <div className="flex-1 flex flex-col">
+    <div className="flex flex-col bg-card border border-border rounded-xl">
       <div className="px-4 py-3 border-b flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <button onClick={onClose} className="p-1 hover:bg-muted rounded-md text-muted-foreground hover:text-foreground">
-            <ArrowLeft className="w-4 h-4" />
-          </button>
-          <h3 className="text-sm font-semibold text-foreground">New SMS</h3>
-        </div>
+        <h3 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">New SMS</h3>
+        <button onClick={onClose} className="p-1 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors">
+          <X className="w-4 h-4" />
+        </button>
       </div>
 
-      <div className="p-4 space-y-4 flex-1 overflow-y-auto">
+      <div className="p-4 space-y-3">
         {/* To field */}
-        <div>
-          <label className="text-xs font-medium text-muted-foreground mb-1 block">To</label>
-          {selectedPhone ? (
-            <div className="flex items-center gap-2 px-3 py-2 rounded-lg border border-border bg-muted/30">
-              <Smartphone className="w-4 h-4 text-muted-foreground shrink-0" />
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium text-foreground">{selectedName}</p>
-                <p className="text-xs text-muted-foreground">{selectedPhone}</p>
-              </div>
-              <button onClick={() => { setSelectedPhone(""); setSelectedClientId(undefined); setSelectedName(""); }} className="text-muted-foreground hover:text-foreground">
-                <X className="w-3.5 h-3.5" />
+        {selectedPhone ? (
+          <div className="flex items-center gap-2 px-3 py-2 rounded-lg border border-border bg-muted/30">
+            <Smartphone className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-medium text-foreground truncate">{selectedName}</p>
+              <p className="text-[11px] text-muted-foreground">{selectedPhone}</p>
+            </div>
+            <button onClick={() => { setSelectedPhone(""); setSelectedClientId(undefined); setSelectedName(""); }} className="text-muted-foreground hover:text-foreground">
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        ) : (
+          <div className="space-y-1.5">
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
+              <Input
+                placeholder="Search contacts or type number…"
+                value={contactQuery}
+                onChange={e => setContactQuery(e.target.value)}
+                className="pl-9 h-9 text-sm"
+              />
+            </div>
+
+            {contactQuery.trim() && /[\d+]/.test(contactQuery) && (
+              <button
+                onClick={() => { setSelectedPhone(contactQuery.trim()); setSelectedName(contactQuery.trim()); setContactQuery(""); setContacts([]); }}
+                className="w-full flex items-center gap-2 px-3 py-2 rounded-lg bg-muted/30 hover:bg-muted/50 transition-colors text-left"
+              >
+                <Phone className="w-3.5 h-3.5 text-muted-foreground" />
+                <span className="text-sm text-foreground">Send to {contactQuery.trim()}</span>
               </button>
-            </div>
-          ) : (
-            <div className="space-y-2">
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
-                <Input
-                  placeholder="Search contacts or type a number…"
-                  value={contactQuery}
-                  onChange={e => setContactQuery(e.target.value)}
-                  className="pl-9 text-sm"
-                />
+            )}
+
+            {loadingContacts && (
+              <div className="flex justify-center py-2"><Loader2 className="w-4 h-4 animate-spin text-muted-foreground" /></div>
+            )}
+            {contacts.length > 0 && (
+              <div className="rounded-lg border border-border/50 overflow-hidden max-h-36 overflow-y-auto">
+                {contacts.map(c => (
+                  <button
+                    key={c.id}
+                    onClick={() => {
+                      setSelectedPhone(c.phone || "");
+                      setSelectedClientId(c.id);
+                      setSelectedName(`${c.first_name} ${c.last_name || ""}`.trim());
+                      setContactQuery("");
+                      setContacts([]);
+                    }}
+                    className="w-full flex items-center gap-2.5 px-3 py-2 hover:bg-muted/50 transition-colors border-b border-border/20 last:border-b-0"
+                  >
+                    <div className="w-7 h-7 rounded-full bg-primary/10 flex items-center justify-center text-primary text-[10px] font-bold shrink-0">
+                      {getInitials(c)}
+                    </div>
+                    <div className="text-left min-w-0">
+                      <p className="text-sm font-medium text-foreground truncate">{c.first_name} {c.last_name}</p>
+                      <p className="text-[10px] text-muted-foreground">{c.phone}</p>
+                    </div>
+                  </button>
+                ))}
               </div>
+            )}
+          </div>
+        )}
 
-              {/* Direct number entry */}
-              {contactQuery.trim() && /[\d+]/.test(contactQuery) && (
-                <button
-                  onClick={() => { setSelectedPhone(contactQuery.trim()); setSelectedName(contactQuery.trim()); setContactQuery(""); setContacts([]); }}
-                  className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg bg-muted/30 hover:bg-muted/50 transition-colors text-left"
-                >
-                  <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
-                    <Phone className="w-4 h-4 text-primary" />
-                  </div>
-                  <div>
-                    <p className="text-sm font-medium text-foreground">Send to {contactQuery.trim()}</p>
-                    <p className="text-[11px] text-muted-foreground">Use as phone number</p>
-                  </div>
-                </button>
-              )}
-
-              {/* Contact results */}
-              {loadingContacts && (
-                <div className="flex justify-center py-3"><Loader2 className="w-4 h-4 animate-spin text-muted-foreground" /></div>
-              )}
-              {contacts.length > 0 && (
-                <div className="rounded-lg border border-border/50 overflow-hidden max-h-52 overflow-y-auto">
-                  {contacts.map(c => (
-                    <button
-                      key={c.id}
-                      onClick={() => {
-                        setSelectedPhone(c.phone || "");
-                        setSelectedClientId(c.id);
-                        setSelectedName(`${c.first_name} ${c.last_name || ""}`.trim());
-                        setContactQuery("");
-                        setContacts([]);
-                      }}
-                      className="w-full flex items-center gap-3 px-3 py-2.5 hover:bg-muted/50 transition-colors border-b border-border/20 last:border-b-0"
-                    >
-                      <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-primary text-xs font-bold shrink-0">
-                        {getInitials(c)}
-                      </div>
-                      <div className="text-left min-w-0">
-                        <p className="text-sm font-medium text-foreground truncate">{c.first_name} {c.last_name}</p>
-                        <p className="text-[11px] text-muted-foreground tracking-wide">{c.phone}</p>
-                      </div>
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
+        {/* Message */}
+        <textarea
+          value={body}
+          onChange={e => setBody(e.target.value)}
+          placeholder="Type your message…"
+          rows={3}
+          className="w-full px-3 py-2 border border-border rounded-lg text-sm bg-background text-foreground resize-none focus:outline-none focus:ring-1 focus:ring-ring"
+        />
+        <div className="flex items-center justify-between">
+          <p className="text-[10px] text-muted-foreground">{body.length}/1600</p>
+          <Button size="sm" onClick={handleSend} disabled={!selectedPhone.trim() || !body.trim() || sending} className="gap-1.5">
+            {sending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
+            Send
+          </Button>
         </div>
-
-        {/* Message body */}
-        <div>
-          <label className="text-xs font-medium text-muted-foreground mb-1 block">Message</label>
-          <textarea
-            value={body}
-            onChange={e => setBody(e.target.value)}
-            placeholder="Type your message…"
-            rows={5}
-            className="w-full px-3 py-2 border border-border rounded-lg text-sm bg-background text-foreground resize-none focus:outline-none focus:ring-1 focus:ring-primary"
-          />
-          <p className="text-[11px] text-muted-foreground text-right mt-0.5">{body.length}/1600</p>
-        </div>
-      </div>
-
-      {/* Send button */}
-      <div className="p-4 border-t">
-        <Button onClick={handleSend} disabled={!selectedPhone.trim() || !body.trim() || sending} className="w-full">
-          {sending ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Sending…</> : <><Send className="w-4 h-4 mr-2" /> Send SMS</>}
-        </Button>
       </div>
     </div>
   );
