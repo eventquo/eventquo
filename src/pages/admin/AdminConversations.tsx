@@ -711,35 +711,7 @@ const AdminConversations = () => {
     );
   }
 
-  // SMS tab → SmsTabContent
-  if (activeChannel === "sms") {
-    return (
-      <UpgradeGate minTier="package_two" featureName="Conversations">
-        <div className="h-full min-h-0 flex flex-col overflow-hidden bg-card -mx-3 sm:-mx-6 lg:-mx-8 -mb-20 sm:-mb-6 lg:-mb-8">
-          <div className="px-3 sm:px-6 lg:px-8 pt-3 pb-2 border-b bg-card shrink-0">
-            <div className="inline-flex items-center gap-1 rounded-full border border-border bg-muted p-0.5 overflow-x-auto">
-              {channelTabs.map(tab => {
-                const Icon = tab.icon;
-                const count = counts[tab.key];
-                return (
-                  <button key={tab.key} onClick={() => { setActiveChannel(tab.key); setSelectedConvo(null); }}
-                    className={cn("flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium whitespace-nowrap transition-colors",
-                      activeChannel === tab.key ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
-                    )}>
-                    <Icon className="w-4 h-4" />{tab.label}
-                    {count > 0 && <span className={cn("min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold flex items-center justify-center",
-                      activeChannel === tab.key ? "bg-primary text-primary-foreground" : "bg-destructive text-destructive-foreground"
-                    )}>{count > 99 ? "99+" : count}</span>}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-          <SmsTabContent />
-        </div>
-      </UpgradeGate>
-    );
-  }
+  // SMS tab → use same split-pane as chat (no standalone view)
 
   // Dialer tab → DialerTabContent
   if (activeChannel === "dialer") {
