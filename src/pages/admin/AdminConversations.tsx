@@ -589,7 +589,7 @@ const AdminConversations = () => {
   if (activeChannel === "email" && !selectedConvo) {
     return (
       <UpgradeGate minTier="package_two" featureName="Conversations">
-        <div className="h-full flex flex-col -mx-3 sm:-mx-6 lg:-mx-8 -mb-3 sm:-mb-6 lg:-mb-8">
+        <div className="h-full flex flex-col -mx-3 sm:-mx-6 lg:-mx-8 -mb-20 sm:-mb-6 lg:-mb-8">
           {/* Channel tabs */}
           <div className="px-3 sm:px-6 lg:px-8 pt-3 pb-2 border-b bg-card">
             <div className="inline-flex items-center gap-1 rounded-full border border-border bg-muted p-0.5 overflow-x-auto">
