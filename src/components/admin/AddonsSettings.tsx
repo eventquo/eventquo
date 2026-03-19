@@ -3,7 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
 import { useSearchParams } from "react-router-dom";
-import { CheckCircle2, Loader2, Zap, ListChecks, LayoutGrid, ExternalLink, Eye } from "lucide-react";
+import { CheckCircle2, Loader2, Zap, ListChecks, LayoutGrid, ExternalLink, Eye, Phone } from "lucide-react";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
 
 interface AddonStatus {

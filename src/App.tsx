@@ -52,6 +52,7 @@ import AdminFlows from "./pages/admin/AdminFlows";
 import AdminFlowDetail from "./pages/admin/AdminFlowDetail";
 import AdminFloorPlan from "./pages/admin/AdminFloorPlan";
 import AdminLearn from "./pages/admin/AdminLearn";
+import AdminCommunicationHub from "./pages/admin/AdminCommunicationHub";
 import SuperAdminLayout from "./components/super-admin/SuperAdminLayout";
 import SuperAdminOverview from "./pages/super-admin/SuperAdminOverview";
 import SuperAdminPlannerDetail from "./pages/super-admin/SuperAdminPlannerDetail";
