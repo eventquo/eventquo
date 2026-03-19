@@ -817,16 +817,20 @@ const AdminConversations = () => {
                     onBack={handleBack}
                   />
                 ) : selectedConvo.channel === "email" ? (
-                  <div className="flex-1 flex items-center justify-center">
-                    <div className="text-center">
-                      <Mail className="w-10 h-10 text-muted-foreground/30 mx-auto mb-3" />
-                      <p className="text-sm text-muted-foreground mb-2">Email thread selected</p>
-                      <button
-                        onClick={() => { setActiveChannel("email"); setSelectedConvo(null); }}
-                        className="text-sm text-primary hover:underline"
-                      >
-                        Open in Email Inbox →
-                      </button>
+                  <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
+                    {/* Back button for mobile */}
+                    {isMobile && (
+                      <div className="flex items-center gap-2 px-3 py-2 border-b shrink-0">
+                        <button onClick={handleBack} className="p-1 hover:bg-muted rounded-md">
+                          <ArrowLeft className="w-4 h-4" />
+                        </button>
+                        <p className="text-sm font-medium truncate">{selectedConvo.contactName}</p>
+                      </div>
+                    )}
+                    <div className="flex-1 overflow-y-auto">
+                      <EmailThreadView
+                        contactEmail={selectedConvo.contactEmail}
+                      />
                     </div>
                   </div>
                 ) : (
