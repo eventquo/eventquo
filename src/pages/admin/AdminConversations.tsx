@@ -866,6 +866,8 @@ const AdminConversations = () => {
                     <EmailThreadView contactEmail={selectedConvo.contactEmail} embedded />
                   </div>
                 </div>
+              ) : selectedConvo.channel === "sms" ? (
+                <SmsDetail phoneNumber={selectedConvo.meta?.phoneNumber} onBack={handleBack} onRefresh={fetchConversations} />
               ) : (
                 <div className="flex-1 flex items-center justify-center"><p className="text-sm text-muted-foreground">Coming soon</p></div>
               )}
