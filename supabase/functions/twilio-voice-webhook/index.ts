@@ -27,7 +27,10 @@ serve(async (req) => {
     // Find the org by their Twilio phone number
     const { data: twilioConn } = await supabaseAdmin
       .from("org_twilio_connections")
-      .select("org_id, phone_number, forward_phone, voicemail_greeting")
+      .select("org_id, phone_number, forward_phone, forward_enabled, voicemail_greeting")
+      .eq("phone_number", calledNumber)
+      .eq("is_active", true)
+      .single();
       .eq("phone_number", calledNumber)
       .eq("is_active", true)
       .single();
