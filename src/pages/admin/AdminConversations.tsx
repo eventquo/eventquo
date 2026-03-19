@@ -5,7 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import {
   MessageSquare, Mail, LifeBuoy, MessageCircle, Smartphone,
-  Loader2, Search, Send, Trash2, ArrowLeft, MoreHorizontal, ArrowDownLeft,
+  Loader2, Search, Send, Trash2, ArrowLeft, MoreHorizontal,
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -344,7 +344,7 @@ const AdminConversations = () => {
   const [search, setSearch] = useState("");
   const [selectedConvo, setSelectedConvo] = useState<UnifiedConversation | null>(null);
   const [orgId, setOrgId] = useState<string | null>(null);
-  const [incomingOnly, setIncomingOnly] = useState(false);
+  const [directionFilter, setDirectionFilter] = useState<"all" | "received" | "sent">("all");
 
   // Get org ID
   useEffect(() => {
@@ -502,10 +502,15 @@ const AdminConversations = () => {
     if (activeChannel !== "all") {
       list = list.filter(c => c.channel === activeChannel);
     }
-    if (incomingOnly) {
+    if (directionFilter === "received") {
       list = list.filter(c => {
         if (c.channel === "email") return c.meta?.hasInbound || c.meta?.direction === "inbound";
-        return true; // chat/support are always "incoming" by nature
+        return true;
+      });
+    } else if (directionFilter === "sent") {
+      list = list.filter(c => {
+        if (c.channel === "email") return c.meta?.direction === "outbound" && !c.meta?.hasInbound;
+        return false;
       });
     }
     if (q) {
@@ -516,7 +521,7 @@ const AdminConversations = () => {
       );
     }
     return list;
-  }, [conversations, activeChannel, q, incomingOnly]);
+  }, [conversations, activeChannel, q, directionFilter]);
 
   // Count per channel
   const counts = useMemo(() => {
@@ -676,19 +681,21 @@ const AdminConversations = () => {
                       <span className="font-semibold text-foreground">{filtered.length}</span> of {conversations.length}
                     </span>
                   </div>
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      onClick={() => setIncomingOnly(!incomingOnly)}
-                      className={cn(
-                        "flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium transition-colors",
-                        incomingOnly
-                          ? "bg-primary text-primary-foreground"
-                          : "bg-muted text-muted-foreground hover:text-foreground"
-                      )}
-                    >
-                      <ArrowDownLeft className="w-3 h-3" />
-                      Incoming
-                    </button>
+                  <div className="flex items-center gap-1">
+                    {(["all", "received", "sent"] as const).map(dir => (
+                      <button
+                        key={dir}
+                        onClick={() => setDirectionFilter(dir)}
+                        className={cn(
+                          "px-2 py-1 rounded-md text-[11px] font-medium transition-colors",
+                          directionFilter === dir
+                            ? "bg-primary text-primary-foreground"
+                            : "bg-muted text-muted-foreground hover:text-foreground"
+                        )}
+                      >
+                        {dir === "all" ? "All" : dir === "received" ? "Received" : "Sent"}
+                      </button>
+                    ))}
                   </div>
                 </div>
 
