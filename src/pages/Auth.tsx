@@ -136,7 +136,7 @@ const Auth = () => {
       <main className="pt-28 pb-24 min-h-screen bg-cream light">
         <div className="container mx-auto px-6 max-w-md">
           <motion.div
-            className="bg-background border border-border rounded-sm p-8 shadow-sm"
+            className="bg-background border border-border rounded-xl p-8 shadow-sm"
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
           >
