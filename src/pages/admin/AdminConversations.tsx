@@ -7,6 +7,7 @@ import { useAuth } from "@/hooks/useAuth";
 import {
   MessageSquare, Mail, LifeBuoy, MessageCircle, Smartphone, Phone,
   Loader2, Search, Send, Trash2, ArrowLeft, Plus, X,
+  Voicemail, Play, Pause, PhoneIncoming,
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -362,38 +363,107 @@ const SmsDetail = ({
   );
 };
 
-/* ── Dialer Tab Content (call log + floating dialer) ── */
+/* ── Dialer Tab Content (call log + voicemail + floating dialer) ── */
 const DialerTabContent = ({ accentColor, defaultNumber, autoOpen }: { accentColor?: string; defaultNumber?: string; autoOpen?: boolean }) => {
   const [callLog, setCallLog] = useState<any[]>([]);
+  const [voicemails, setVoicemails] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [showDialer, setShowDialer] = useState(!!autoOpen);
+  const [activeView, setActiveView] = useState<"calls" | "voicemails">("calls");
+  const [playingId, setPlayingId] = useState<string | null>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
 
   useEffect(() => {
     const fetch = async () => {
-      const { data } = await (supabase.from("call_log" as any) as any)
-        .select("id, to_number, from_number, status, duration, created_at")
-        .order("created_at", { ascending: false })
-        .limit(100);
-      setCallLog(data || []);
+      const [callRes, vmRes] = await Promise.all([
+        (supabase.from("call_log" as any) as any)
+          .select("id, to_number, from_number, status, duration, direction, created_at")
+          .order("created_at", { ascending: false })
+          .limit(100),
+        (supabase.from("voicemails" as any) as any)
+          .select("id, from_number, recording_url, recording_duration, is_read, created_at")
+          .order("created_at", { ascending: false })
+          .limit(50),
+      ]);
+      setCallLog(callRes.data || []);
+      setVoicemails(vmRes.data || []);
       setLoading(false);
     };
     fetch();
   }, []);
 
   const refreshLog = async () => {
-    const { data } = await (supabase.from("call_log" as any) as any)
-      .select("id, to_number, from_number, status, duration, created_at")
-      .order("created_at", { ascending: false })
-      .limit(100);
-    setCallLog(data || []);
+    const [callRes, vmRes] = await Promise.all([
+      (supabase.from("call_log" as any) as any)
+        .select("id, to_number, from_number, status, duration, direction, created_at")
+        .order("created_at", { ascending: false })
+        .limit(100),
+      (supabase.from("voicemails" as any) as any)
+        .select("id, from_number, recording_url, recording_duration, is_read, created_at")
+        .order("created_at", { ascending: false })
+        .limit(50),
+    ]);
+    setCallLog(callRes.data || []);
+    setVoicemails(vmRes.data || []);
   };
+
+  const playVoicemail = (vm: any) => {
+    if (playingId === vm.id) {
+      audioRef.current?.pause();
+      setPlayingId(null);
+      return;
+    }
+    if (audioRef.current) audioRef.current.pause();
+    const audio = new Audio(vm.recording_url);
+    audio.play();
+    audio.onended = () => setPlayingId(null);
+    audioRef.current = audio;
+    setPlayingId(vm.id);
+
+    // Mark as read
+    if (!vm.is_read) {
+      (supabase.from("voicemails" as any) as any).update({ is_read: true }).eq("id", vm.id).then(() => {
+        setVoicemails(prev => prev.map(v => v.id === vm.id ? { ...v, is_read: true } : v));
+      });
+    }
+  };
+
+  const unreadVmCount = voicemails.filter(v => !v.is_read).length;
+
+  // Demo voicemails when empty
+  const demoVoicemails = voicemails.length === 0 ? [
+    { id: "demo-1", from_number: "+1 (555) 123-4567", recording_duration: 32, is_read: false, created_at: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(), recording_url: null, isDemo: true },
+    { id: "demo-2", from_number: "+1 (555) 987-6543", recording_duration: 18, is_read: true, created_at: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(), recording_url: null, isDemo: true },
+  ] : [];
+  const displayVoicemails = voicemails.length > 0 ? voicemails : demoVoicemails;
 
   return (
     <div className="flex-1 flex flex-col min-h-0 overflow-hidden relative">
       <div className="px-4 py-3 border-b flex items-center justify-between shrink-0">
-        <div>
-          <p className="text-sm font-semibold text-foreground">Phone Calls</p>
-          <p className="text-xs text-muted-foreground">{callLog.length} calls</p>
+        <div className="flex items-center gap-3">
+          <div className="flex bg-muted rounded-lg p-0.5">
+            <button
+              onClick={() => setActiveView("calls")}
+              className={cn("px-3 py-1 text-xs font-medium rounded-md transition-colors",
+                activeView === "calls" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              Calls
+            </button>
+            <button
+              onClick={() => setActiveView("voicemails")}
+              className={cn("px-3 py-1 text-xs font-medium rounded-md transition-colors relative",
+                activeView === "voicemails" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              Voicemail
+              {unreadVmCount > 0 && (
+                <span className="absolute -top-1 -right-1 w-4 h-4 bg-destructive text-destructive-foreground text-[9px] font-bold rounded-full flex items-center justify-center">
+                  {unreadVmCount}
+                </span>
+              )}
+            </button>
+          </div>
         </div>
         <Button size="sm" onClick={() => setShowDialer(true)}
           style={accentColor ? { backgroundColor: accentColor, borderColor: accentColor, color: "#fff" } : undefined}>
@@ -404,41 +474,111 @@ const DialerTabContent = ({ accentColor, defaultNumber, autoOpen }: { accentColo
       <div className="flex-1 overflow-y-auto">
         {loading ? (
           <div className="flex justify-center py-12"><Loader2 className="w-5 h-5 animate-spin text-muted-foreground" /></div>
-        ) : callLog.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 text-muted-foreground">
-            <Phone className="w-10 h-10 mb-3 opacity-30" />
-            <p className="text-sm">No call history yet</p>
-            <p className="text-xs mt-1 opacity-60">Click "New Call" to make your first call.</p>
-          </div>
-        ) : (
-          <div className="divide-y">
-            {callLog.map((call: any) => (
-              <div key={call.id} className="px-4 py-3 hover:bg-muted/50 transition-colors">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-full bg-green-500/10 flex items-center justify-center">
-                      <Phone className="w-4 h-4 text-green-600" />
-                    </div>
-                    <div>
-                      <span className="font-mono text-sm text-foreground">{call.to_number}</span>
-                      {call.duration > 0 && (
-                        <p className="text-[11px] text-muted-foreground">Duration: {call.duration}s</p>
-                      )}
+        ) : activeView === "calls" ? (
+          callLog.length === 0 ? (
+            <div className="flex flex-col items-center justify-center py-16 text-muted-foreground">
+              <Phone className="w-10 h-10 mb-3 opacity-30" />
+              <p className="text-sm">No call history yet</p>
+              <p className="text-xs mt-1 opacity-60">Click "New Call" to make your first call.</p>
+            </div>
+          ) : (
+            <div className="divide-y">
+              {callLog.map((call: any) => {
+                const isInbound = call.direction === "inbound";
+                return (
+                  <div key={call.id} className="px-4 py-3 hover:bg-muted/50 transition-colors">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        <div className={cn("w-8 h-8 rounded-full flex items-center justify-center",
+                          isInbound ? "bg-blue-500/10" : "bg-green-500/10"
+                        )}>
+                          {isInbound ? (
+                            <PhoneIncoming className="w-4 h-4 text-blue-600" />
+                          ) : (
+                            <Phone className="w-4 h-4 text-green-600" />
+                          )}
+                        </div>
+                        <div>
+                          <span className="font-mono text-sm text-foreground">
+                            {isInbound ? call.from_number : call.to_number}
+                          </span>
+                          <p className="text-[11px] text-muted-foreground">
+                            {isInbound ? "Incoming" : "Outgoing"}
+                            {call.duration > 0 && ` · ${call.duration}s`}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className={cn(
+                          "text-[10px] font-bold tracking-widest uppercase px-1.5 py-0.5 rounded",
+                          call.status === "completed" ? "bg-green-500/10 text-green-600"
+                            : call.status === "voicemail" ? "bg-amber-500/10 text-amber-600"
+                            : call.status === "failed" || call.status === "no-answer" ? "bg-destructive/10 text-destructive"
+                            : "bg-muted text-muted-foreground"
+                        )}>{call.status}</span>
+                        <span className="text-[11px] text-muted-foreground">{format(new Date(call.created_at), "MMM d, h:mm a")}</span>
+                      </div>
                     </div>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <span className={cn(
-                      "text-[10px] font-bold tracking-widest uppercase px-1.5 py-0.5 rounded",
-                      call.status === "completed" ? "bg-green-500/10 text-green-600"
-                        : call.status === "failed" || call.status === "no-answer" ? "bg-destructive/10 text-destructive"
-                        : "bg-muted text-muted-foreground"
-                    )}>{call.status}</span>
-                    <span className="text-[11px] text-muted-foreground">{format(new Date(call.created_at), "MMM d, h:mm a")}</span>
+                );
+              })}
+            </div>
+          )
+        ) : (
+          /* Voicemail View */
+          displayVoicemails.length === 0 ? (
+            <div className="flex flex-col items-center justify-center py-16 text-muted-foreground">
+              <Voicemail className="w-10 h-10 mb-3 opacity-30" />
+              <p className="text-sm">No voicemails yet</p>
+            </div>
+          ) : (
+            <div className="divide-y">
+              {voicemails.length === 0 && (
+                <div className="px-4 py-2 bg-accent/5 border-b">
+                  <p className="text-[11px] text-muted-foreground italic">
+                    ✨ Demo voicemails — configure your Twilio webhook to start receiving real voicemails
+                  </p>
+                </div>
+              )}
+              {displayVoicemails.map((vm: any) => (
+                <div key={vm.id} className={cn("px-4 py-3 hover:bg-muted/50 transition-colors",
+                  !vm.is_read && "bg-primary/5"
+                )}>
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <button
+                        onClick={() => !vm.isDemo && playVoicemail(vm)}
+                        disabled={vm.isDemo}
+                        className={cn(
+                          "w-9 h-9 rounded-full flex items-center justify-center transition-colors",
+                          playingId === vm.id
+                            ? "bg-primary text-primary-foreground"
+                            : vm.isDemo
+                              ? "bg-muted text-muted-foreground cursor-not-allowed"
+                              : "bg-primary/10 text-primary hover:bg-primary/20"
+                        )}
+                      >
+                        {playingId === vm.id ? (
+                          <Pause className="w-4 h-4" />
+                        ) : (
+                          <Play className="w-4 h-4" />
+                        )}
+                      </button>
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span className="font-mono text-sm text-foreground">{vm.from_number}</span>
+                          {!vm.is_read && <span className="w-2 h-2 rounded-full bg-primary" />}
+                        </div>
+                        <p className="text-[11px] text-muted-foreground">
+                          {vm.recording_duration}s · {format(new Date(vm.created_at), "MMM d, h:mm a")}
+                        </p>
+                      </div>
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )
         )}
       </div>
 

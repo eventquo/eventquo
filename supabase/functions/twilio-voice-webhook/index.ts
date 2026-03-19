@@ -27,7 +27,10 @@ serve(async (req) => {
     // Find the org by their Twilio phone number
     const { data: twilioConn } = await supabaseAdmin
       .from("org_twilio_connections")
-      .select("org_id, phone_number, forward_phone, voicemail_greeting")
+      .select("org_id, phone_number, forward_phone, forward_enabled, voicemail_greeting")
+      .eq("phone_number", calledNumber)
+      .eq("is_active", true)
+      .single();
       .eq("phone_number", calledNumber)
       .eq("is_active", true)
       .single();
@@ -99,7 +102,7 @@ serve(async (req) => {
 
     let twiml: string;
 
-    if (twilioConn.forward_phone) {
+    if (twilioConn.forward_enabled && twilioConn.forward_phone) {
       // Forward to cell phone, with voicemail fallback after 25 seconds
       twiml = `<?xml version="1.0" encoding="UTF-8"?>
 <Response>

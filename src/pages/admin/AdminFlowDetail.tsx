@@ -93,6 +93,7 @@ const ACTION_ICONS: Record<string, React.ComponentType<{ className?: string }>> 
   auto_email: AutoEmailIcon,
   email: Mail,
   sms: MessageSquare,
+  auto_sms: Send,
   phone: Phone,
   todo: CheckSquare,
   webhook: Webhook,
@@ -103,7 +104,8 @@ const ACTION_ICONS: Record<string, React.ComponentType<{ className?: string }>> 
 const ACTION_LABELS: Record<string, string> = {
   auto_email: "Automated Email",
   email: "Email Task",
-  sms: "SMS",
+  sms: "SMS Task",
+  auto_sms: "Automated SMS",
   phone: "Phone Call",
   todo: "To Do",
   webhook: "Webhook",
@@ -115,6 +117,7 @@ const ACTION_COLORS: Record<string, string> = {
   auto_email: "bg-amber-500/10 text-amber-600",
   email: "bg-blue-500/10 text-blue-600",
   sms: "bg-purple-500/10 text-purple-600",
+  auto_sms: "bg-fuchsia-500/10 text-fuchsia-600",
   phone: "bg-green-500/10 text-green-600",
   todo: "bg-orange-500/10 text-orange-600",
   webhook: "bg-cyan-500/10 text-cyan-600",
@@ -625,6 +628,7 @@ const AdminFlowDetail = () => {
                       <SelectItem value="event_date">reaches event date</SelectItem>
                       <SelectItem value="type_changed">type is changed</SelectItem>
                       <SelectItem value="date_reached">date is reached</SelectItem>
+                      <SelectItem value="call_missed">call is missed</SelectItem>
                       {flow.trigger_entity === "payment" && (
                         <>
                           <SelectItem value="payment_created">payment is created</SelectItem>
@@ -1222,8 +1226,8 @@ const AdminFlowDetail = () => {
                                 </div>
                               )}
 
-                              {/* ── SMS step ── */}
-                              {step.action_type === "sms" && (
+                              {/* ── SMS / AUTO_SMS step ── */}
+                              {(step.action_type === "sms" || step.action_type === "auto_sms") && (
                                 <div className="space-y-3">
                                   <div className="space-y-1.5">
                                     <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Subject</label>
@@ -1244,6 +1248,22 @@ const AdminFlowDetail = () => {
                                       className="text-sm resize-none"
                                     />
                                   </div>
+                                  {step.action_type === "auto_sms" && (
+                                    <div className="flex items-start gap-2 px-3 py-2 rounded-lg bg-fuchsia-500/10 border border-fuchsia-200">
+                                      <Zap className="w-3.5 h-3.5 text-fuchsia-600 shrink-0 mt-0.5" />
+                                      <p className="text-xs text-fuchsia-700">
+                                        This SMS will be <strong>automatically sent</strong> via your connected Twilio number when the scheduled date is reached.
+                                      </p>
+                                    </div>
+                                  )}
+                                  {step.action_type === "sms" && (
+                                    <div className="flex items-start gap-2 px-3 py-2 rounded-lg bg-purple-500/10 border border-purple-200">
+                                      <MessageSquare className="w-3.5 h-3.5 text-purple-600 shrink-0 mt-0.5" />
+                                      <p className="text-xs text-purple-700">
+                                        A task will be created for you to manually send this SMS when the scheduled date is reached.
+                                      </p>
+                                    </div>
+                                  )}
                                 </div>
                               )}
 

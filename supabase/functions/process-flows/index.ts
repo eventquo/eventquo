@@ -294,6 +294,8 @@ async function enrollNewEntities(supabase: any, flow: any, results: any, isBackf
 
   if (flow.trigger_event === "date_reached") {
     eligibleEntities = await getEligibleByDateReached(supabase, flow);
+  } else if (flow.trigger_event === "call_missed") {
+    eligibleEntities = await getEligibleCallMissedContacts(supabase, flow, isBackfill);
   } else if (flow.trigger_entity === "contact") {
     eligibleEntities = await getEligibleContacts(supabase, flow, isBackfill);
   } else if (flow.trigger_entity === "payment") {
@@ -578,6 +580,38 @@ async function getEligibleFormContacts(supabase: any, flow: any, isBackfill: boo
     if (!seen.has(fs.client_id)) {
       seen.add(fs.client_id);
       results.push({ id: fs.client_id, created_at: fs.created_at });
+    }
+  }
+  return results;
+}
+
+// ───────────────────────────────────────────
+// CALL MISSED: enroll contacts linked to missed/voicemail calls
+// ───────────────────────────────────────────
+async function getEligibleCallMissedContacts(supabase: any, flow: any, isBackfill: boolean = false): Promise<{ id: string; created_at: string }[]> {
+  const orgId = flow.org_id;
+  const flowCreatedAt = flow.created_at;
+
+  let query = supabase
+    .from("call_log")
+    .select("client_id, created_at")
+    .eq("org_id", orgId)
+    .eq("direction", "inbound")
+    .in("status", ["voicemail", "no-answer", "busy", "failed"])
+    .not("client_id", "is", null);
+
+  if (!isBackfill && flowCreatedAt) {
+    query = query.gte("created_at", flowCreatedAt);
+  }
+
+  const { data } = await query.limit(25000);
+
+  const seen = new Set<string>();
+  const results: { id: string; created_at: string }[] = [];
+  for (const c of data || []) {
+    if (!seen.has(c.client_id)) {
+      seen.add(c.client_id);
+      results.push({ id: c.client_id, created_at: c.created_at });
     }
   }
   return results;
@@ -990,6 +1024,8 @@ async function runScheduledSteps(supabase: any, results: any, flowIdFilter: stri
         await executeOrAppendBatchTodo(supabase, step, enrollment, flow, run.id);
       } else if (step.action_type === "auto_email") {
         await executeAutoEmail(supabase, step, enrollment, flow, run.id);
+      } else if (step.action_type === "auto_sms") {
+        await executeAutoSms(supabase, step, enrollment, flow, run.id);
       } else if (step.action_type === "email") {
         await executeCreateEmailTodo(supabase, step, enrollment, flow, run.id);
       } else if (step.action_type === "sms") {
@@ -1270,6 +1306,77 @@ async function executeCreateEmailTodo(
       .update({ created_todo_id: todo.id })
       .eq("id", runId);
   }
+}
+
+// Auto SMS: sends SMS automatically via Twilio
+async function executeAutoSms(
+  supabase: any,
+  step: any,
+  enrollment: any,
+  flow: any,
+  runId: string
+) {
+  const { data: client } = await supabase
+    .from("clients")
+    .select("phone, first_name, last_name, email")
+    .eq("id", enrollment.entity_id)
+    .single();
+
+  if (!client?.phone) {
+    console.log("[process-flows] auto_sms: no phone for contact", enrollment.entity_id);
+    return;
+  }
+
+  const smsBody = replaceTokens(step.body || step.subject || "", client);
+
+  // Get Twilio connection for this org
+  const { data: twilio } = await supabase
+    .from("org_twilio_connections")
+    .select("account_sid, auth_token, phone_number")
+    .eq("org_id", flow.org_id)
+    .eq("is_active", true)
+    .single();
+
+  if (!twilio || !twilio.phone_number) {
+    console.log("[process-flows] auto_sms: no Twilio connection for org", flow.org_id);
+    return;
+  }
+
+  const twilioRes = await fetch(
+    `https://api.twilio.com/2010-04-01/Accounts/${twilio.account_sid}/Messages.json`,
+    {
+      method: "POST",
+      headers: {
+        Authorization: "Basic " + btoa(`${twilio.account_sid}:${twilio.auth_token}`),
+        "Content-Type": "application/x-www-form-urlencoded",
+      },
+      body: new URLSearchParams({
+        To: client.phone,
+        From: twilio.phone_number,
+        Body: smsBody,
+      }),
+    }
+  );
+
+  const twilioData = await twilioRes.json();
+  if (!twilioRes.ok) {
+    console.error("[process-flows] auto_sms Twilio error:", twilioData);
+    throw new Error(`Twilio SMS error: ${twilioData.message || JSON.stringify(twilioData)}`);
+  }
+
+  // Log to sms_log
+  await supabase.from("sms_log").insert({
+    org_id: flow.org_id,
+    to_number: client.phone,
+    from_number: twilio.phone_number,
+    body: smsBody,
+    status: twilioData.status || "sent",
+    direction: "outbound",
+    twilio_sid: twilioData.sid,
+    client_id: enrollment.entity_id,
+  });
+
+  console.log("[process-flows] auto_sms sent to", client.phone, "sid:", twilioData.sid);
 }
 
 async function executeCreateSmsTodo(

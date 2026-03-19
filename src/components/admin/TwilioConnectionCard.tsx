@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { Phone, CheckCircle2, Loader2, Eye, EyeOff, Trash2, Info, ExternalLink, PhoneForwarded, Voicemail, Copy, Check } from "lucide-react";
+import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -27,6 +28,7 @@ const TwilioConnectionCard = () => {
   const [status, setStatus] = useState<TwilioStatus | null>(null);
 
   // Voice settings
+  const [forwardEnabled, setForwardEnabled] = useState(false);
   const [forwardPhone, setForwardPhone] = useState("");
   const [voicemailGreeting, setVoicemailGreeting] = useState("");
   const [savingVoice, setSavingVoice] = useState(false);
@@ -41,6 +43,7 @@ const TwilioConnectionCard = () => {
       if (error) throw error;
       setStatus(data);
       if (data?.connected) {
+        setForwardEnabled(data.forward_enabled ?? false);
         setForwardPhone(data.forward_phone || "");
         setVoicemailGreeting(data.voicemail_greeting || "Please leave a message after the beep.");
       }
@@ -101,6 +104,7 @@ const TwilioConnectionCard = () => {
       const { data, error } = await supabase.functions.invoke("manage-twilio-connection", {
         body: {
           action: "update_voice_settings",
+          forward_enabled: forwardEnabled,
           forward_phone: forwardPhone.trim() || null,
           voicemail_greeting: voicemailGreeting.trim() || "Please leave a message after the beep.",
         },
@@ -187,20 +191,34 @@ const TwilioConnectionCard = () => {
                 Inbound Call Settings
               </h3>
 
-              <div>
-                <Label htmlFor="forward-phone" className="text-sm font-sans font-medium">
-                  Forward Calls To (optional)
-                </Label>
-                <p className="text-[11px] text-muted-foreground mb-1">
-                  If set, incoming calls ring this number first. Leave empty to send directly to voicemail.
-                </p>
-                <Input
-                  id="forward-phone"
-                  placeholder="+1234567890"
-                  value={forwardPhone}
-                  onChange={(e) => setForwardPhone(e.target.value)}
-                  className="font-mono text-sm"
-                />
+              <div className="flex items-start gap-3 p-3 rounded-lg border border-border bg-muted/30">
+                <div className="pt-0.5">
+                  <Switch
+                    id="forward-toggle"
+                    checked={forwardEnabled}
+                    onCheckedChange={setForwardEnabled}
+                  />
+                </div>
+                <div className="flex-1">
+                  <label htmlFor="forward-toggle" className="text-sm font-medium cursor-pointer flex items-center gap-1.5">
+                    <PhoneForwarded className="w-3.5 h-3.5 text-accent" />
+                    Forward Calls to Cell Phone
+                  </label>
+                  <p className="text-[11px] text-muted-foreground mt-0.5">
+                    {forwardEnabled
+                      ? "Incoming calls will ring your cell phone first. If unanswered, callers go to voicemail."
+                      : "Calls go directly to voicemail. Enable to ring your cell phone first."}
+                  </p>
+                  {forwardEnabled && (
+                    <Input
+                      id="forward-phone"
+                      placeholder="+1234567890"
+                      value={forwardPhone}
+                      onChange={(e) => setForwardPhone(e.target.value)}
+                      className="font-mono text-sm mt-2"
+                    />
+                  )}
+                </div>
               </div>
 
               <div>
