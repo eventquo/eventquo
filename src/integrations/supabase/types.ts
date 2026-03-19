@@ -525,6 +525,7 @@ export type Database = {
         Row: {
           client_id: string | null
           created_at: string | null
+          direction: string
           duration: number | null
           from_number: string | null
           id: string
@@ -536,6 +537,7 @@ export type Database = {
         Insert: {
           client_id?: string | null
           created_at?: string | null
+          direction?: string
           duration?: number | null
           from_number?: string | null
           id?: string
@@ -547,6 +549,7 @@ export type Database = {
         Update: {
           client_id?: string | null
           created_at?: string | null
+          direction?: string
           duration?: number | null
           from_number?: string | null
           id?: string
@@ -2762,33 +2765,39 @@ export type Database = {
           account_sid: string
           auth_token: string
           created_at: string | null
+          forward_phone: string | null
           id: string
           is_active: boolean | null
           org_id: string
           phone_number: string | null
           updated_at: string | null
+          voicemail_greeting: string | null
         }
         Insert: {
           account_name?: string | null
           account_sid: string
           auth_token: string
           created_at?: string | null
+          forward_phone?: string | null
           id?: string
           is_active?: boolean | null
           org_id: string
           phone_number?: string | null
           updated_at?: string | null
+          voicemail_greeting?: string | null
         }
         Update: {
           account_name?: string | null
           account_sid?: string
           auth_token?: string
           created_at?: string | null
+          forward_phone?: string | null
           id?: string
           is_active?: boolean | null
           org_id?: string
           phone_number?: string | null
           updated_at?: string | null
+          voicemail_greeting?: string | null
         }
         Relationships: [
           {
@@ -4904,6 +4913,63 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "vendors_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      voicemails: {
+        Row: {
+          client_id: string | null
+          created_at: string
+          from_number: string
+          id: string
+          is_read: boolean
+          org_id: string
+          recording_duration: number | null
+          recording_url: string | null
+          to_number: string | null
+          twilio_call_sid: string | null
+          twilio_recording_sid: string | null
+        }
+        Insert: {
+          client_id?: string | null
+          created_at?: string
+          from_number: string
+          id?: string
+          is_read?: boolean
+          org_id: string
+          recording_duration?: number | null
+          recording_url?: string | null
+          to_number?: string | null
+          twilio_call_sid?: string | null
+          twilio_recording_sid?: string | null
+        }
+        Update: {
+          client_id?: string | null
+          created_at?: string
+          from_number?: string
+          id?: string
+          is_read?: boolean
+          org_id?: string
+          recording_duration?: number | null
+          recording_url?: string | null
+          to_number?: string | null
+          twilio_call_sid?: string | null
+          twilio_recording_sid?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "voicemails_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "voicemails_org_id_fkey"
             columns: ["org_id"]
             isOneToOne: false
             referencedRelation: "organizations"

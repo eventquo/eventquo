@@ -36,12 +36,12 @@ serve(async (req) => {
     if (!roleData?.org_id) throw new Error("No organization found");
     const orgId = roleData.org_id;
 
-    const { action, account_sid, auth_token, phone_number } = await req.json();
+    const { action, account_sid, auth_token, phone_number, forward_phone, voicemail_greeting } = await req.json();
 
     if (action === "check") {
       const { data } = await supabaseAdmin
         .from("org_twilio_connections")
-        .select("account_sid, account_name, phone_number, is_active")
+        .select("account_sid, account_name, phone_number, is_active, forward_phone, voicemail_greeting")
         .eq("org_id", orgId)
         .eq("is_active", true)
         .single();
@@ -52,6 +52,9 @@ serve(async (req) => {
             connected: true,
             account_name: data.account_name || `...${data.account_sid.slice(-6)}`,
             phone_number: data.phone_number,
+            forward_phone: data.forward_phone || "",
+            voicemail_greeting: data.voicemail_greeting || "Please leave a message after the beep.",
+            webhook_url: `${Deno.env.get("SUPABASE_URL")}/functions/v1/twilio-voice-webhook`,
           }),
           { headers: { ...corsHeaders, "Content-Type": "application/json" } }
         );
@@ -59,6 +62,24 @@ serve(async (req) => {
       return new Response(JSON.stringify({ connected: false }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
+    }
+
+    if (action === "update_voice_settings") {
+      const { error } = await supabaseAdmin
+        .from("org_twilio_connections")
+        .update({
+          forward_phone: forward_phone || null,
+          voicemail_greeting: voicemail_greeting || "Please leave a message after the beep.",
+          updated_at: new Date().toISOString(),
+        })
+        .eq("org_id", orgId);
+
+      if (error) throw error;
+
+      return new Response(
+        JSON.stringify({ success: true }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
     }
 
     if (action === "save") {

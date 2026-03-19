@@ -1,16 +1,20 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { Phone, CheckCircle2, XCircle, Loader2, Eye, EyeOff, Trash2, Info, ExternalLink } from "lucide-react";
+import { Phone, CheckCircle2, Loader2, Eye, EyeOff, Trash2, Info, ExternalLink, PhoneForwarded, Voicemail, Copy, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { motion, AnimatePresence } from "framer-motion";
 
 interface TwilioStatus {
   connected: boolean;
   account_name?: string;
   phone_number?: string;
+  forward_phone?: string;
+  voicemail_greeting?: string;
+  webhook_url?: string;
 }
 
 const TwilioConnectionCard = () => {
@@ -22,6 +26,12 @@ const TwilioConnectionCard = () => {
   const [checking, setChecking] = useState(true);
   const [status, setStatus] = useState<TwilioStatus | null>(null);
 
+  // Voice settings
+  const [forwardPhone, setForwardPhone] = useState("");
+  const [voicemailGreeting, setVoicemailGreeting] = useState("");
+  const [savingVoice, setSavingVoice] = useState(false);
+  const [copied, setCopied] = useState(false);
+
   const checkConnection = async () => {
     setChecking(true);
     try {
@@ -30,6 +40,10 @@ const TwilioConnectionCard = () => {
       });
       if (error) throw error;
       setStatus(data);
+      if (data?.connected) {
+        setForwardPhone(data.forward_phone || "");
+        setVoicemailGreeting(data.voicemail_greeting || "Please leave a message after the beep.");
+      }
     } catch (e) {
       console.error("Failed to check Twilio connection:", e);
       setStatus({ connected: false });
@@ -81,6 +95,35 @@ const TwilioConnectionCard = () => {
     }
   };
 
+  const handleSaveVoiceSettings = async () => {
+    setSavingVoice(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("manage-twilio-connection", {
+        body: {
+          action: "update_voice_settings",
+          forward_phone: forwardPhone.trim() || null,
+          voicemail_greeting: voicemailGreeting.trim() || "Please leave a message after the beep.",
+        },
+      });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      toast.success("Voice settings saved!");
+    } catch (e: any) {
+      toast.error(e.message || "Failed to save voice settings");
+    } finally {
+      setSavingVoice(false);
+    }
+  };
+
+  const copyWebhookUrl = () => {
+    if (status?.webhook_url) {
+      navigator.clipboard.writeText(status.webhook_url);
+      setCopied(true);
+      toast.success("Webhook URL copied!");
+      setTimeout(() => setCopied(false), 2000);
+    }
+  };
+
   return (
     <div className="bg-background border border-border rounded-sm p-6">
       <div className="flex items-center gap-3 mb-4">
@@ -102,21 +145,95 @@ const TwilioConnectionCard = () => {
           <motion.div
             initial={{ opacity: 0, y: -4 }}
             animate={{ opacity: 1, y: 0 }}
-            className="mb-6"
           >
-            <div className="flex items-center gap-2 px-3 py-2.5 rounded-sm text-sm font-sans bg-green-500/10 text-green-700 dark:text-green-400">
+            <div className="flex items-center gap-2 px-3 py-2.5 rounded-sm text-sm font-sans bg-green-500/10 text-green-700 dark:text-green-400 mb-4">
               <CheckCircle2 className="w-4 h-4" /> Connected
               {status.account_name && <span className="ml-1 font-medium">— {status.account_name}</span>}
             </div>
             {status.phone_number && (
-              <p className="text-xs text-muted-foreground mt-2">
+              <p className="text-xs text-muted-foreground mb-4">
                 Phone: <span className="font-mono">{status.phone_number}</span>
               </p>
             )}
+
+            {/* Webhook URL for Twilio config */}
+            {status.webhook_url && (
+              <div className="mb-5 p-3 rounded-sm bg-muted/50 border border-border">
+                <Label className="text-xs font-sans font-semibold text-foreground flex items-center gap-1.5 mb-1.5">
+                  <Info className="w-3.5 h-3.5 text-accent" />
+                  Voice Webhook URL
+                </Label>
+                <p className="text-[11px] text-muted-foreground mb-2">
+                  Paste this URL into your Twilio phone number's Voice webhook (HTTP POST) in the{" "}
+                  <a href="https://console.twilio.com/us1/develop/phone-numbers/manage/incoming" target="_blank" rel="noopener noreferrer" className="text-accent underline hover:no-underline">
+                    Twilio Console <ExternalLink className="w-2.5 h-2.5 inline" />
+                  </a>
+                </p>
+                <div className="flex items-center gap-2">
+                  <code className="flex-1 text-[11px] font-mono bg-background px-2 py-1.5 rounded-sm border border-border text-foreground truncate">
+                    {status.webhook_url}
+                  </code>
+                  <Button variant="outline" size="sm" className="shrink-0 h-7 px-2" onClick={copyWebhookUrl}>
+                    {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                  </Button>
+                </div>
+              </div>
+            )}
+
+            {/* Voice Settings */}
+            <div className="space-y-4 border-t border-border pt-4">
+              <h3 className="text-sm font-sans font-semibold text-foreground flex items-center gap-2">
+                <PhoneForwarded className="w-4 h-4 text-accent" />
+                Inbound Call Settings
+              </h3>
+
+              <div>
+                <Label htmlFor="forward-phone" className="text-sm font-sans font-medium">
+                  Forward Calls To (optional)
+                </Label>
+                <p className="text-[11px] text-muted-foreground mb-1">
+                  If set, incoming calls ring this number first. Leave empty to send directly to voicemail.
+                </p>
+                <Input
+                  id="forward-phone"
+                  placeholder="+1234567890"
+                  value={forwardPhone}
+                  onChange={(e) => setForwardPhone(e.target.value)}
+                  className="font-mono text-sm"
+                />
+              </div>
+
+              <div>
+                <Label htmlFor="vm-greeting" className="text-sm font-sans font-medium flex items-center gap-1.5">
+                  <Voicemail className="w-3.5 h-3.5" />
+                  Voicemail Greeting
+                </Label>
+                <p className="text-[11px] text-muted-foreground mb-1">
+                  This message plays before the caller can leave a voicemail.
+                </p>
+                <Textarea
+                  id="vm-greeting"
+                  value={voicemailGreeting}
+                  onChange={(e) => setVoicemailGreeting(e.target.value)}
+                  rows={2}
+                  className="text-sm"
+                  placeholder="Please leave a message after the beep."
+                />
+              </div>
+
+              <Button
+                onClick={handleSaveVoiceSettings}
+                disabled={savingVoice}
+                size="sm"
+              >
+                {savingVoice ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Saving…</> : "Save Voice Settings"}
+              </Button>
+            </div>
+
             <Button
               variant="outline"
               size="sm"
-              className="mt-3 text-destructive hover:text-destructive"
+              className="mt-5 text-destructive hover:text-destructive"
               onClick={handleRemove}
             >
               <Trash2 className="w-3.5 h-3.5 mr-1.5" /> Disconnect
@@ -197,11 +314,15 @@ const TwilioConnectionCard = () => {
             <p>Purchase a local or toll-free number in the <a href="https://console.twilio.com/us1/develop/phone-numbers/manage/incoming" target="_blank" rel="noopener noreferrer" className="text-accent underline hover:no-underline">Twilio Console <ExternalLink className="w-3 h-3 inline" /></a>.</p>
           </div>
           <div>
-            <h4 className="font-semibold text-foreground mb-1">3. A2P 10DLC Registration (Required for US/Canada)</h4>
+            <h4 className="font-semibold text-foreground mb-1">3. Configure Voice Webhook</h4>
+            <p>After connecting, copy the <strong>Voice Webhook URL</strong> shown above and paste it into your Twilio number's Voice configuration (A Call Comes In → Webhook, HTTP POST).</p>
+          </div>
+          <div>
+            <h4 className="font-semibold text-foreground mb-1">4. A2P 10DLC Registration (Required for US/Canada SMS)</h4>
             <p>Register your Brand and Campaign in the <a href="https://console.twilio.com/us1/develop/sms/regulatory-compliance/10dlc" target="_blank" rel="noopener noreferrer" className="text-accent underline hover:no-underline">Twilio Trust Center <ExternalLink className="w-3 h-3 inline" /></a>. This takes 10–15 days and is required for SMS delivery.</p>
           </div>
           <div>
-            <h4 className="font-semibold text-foreground mb-1">4. Privacy Policy Requirement</h4>
+            <h4 className="font-semibold text-foreground mb-1">5. Privacy Policy Requirement</h4>
             <p>Ensure your website has a Privacy Policy stating: <em>"No mobile information will be shared with third parties/affiliates for marketing/promotional purposes."</em></p>
           </div>
         </div>

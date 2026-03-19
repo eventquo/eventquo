@@ -1,0 +1,148 @@
+import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
+import { createClient } from "npm:@supabase/supabase-js@2.49.1";
+
+// Public webhook called by Twilio after voicemail recording or dial action.
+
+serve(async (req) => {
+  if (req.method === "GET") {
+    return new Response("Voicemail Callback OK", { status: 200 });
+  }
+
+  const supabaseAdmin = createClient(
+    Deno.env.get("SUPABASE_URL")!,
+    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+    { auth: { persistSession: false } }
+  );
+
+  try {
+    const url = new URL(req.url);
+    const orgId = url.searchParams.get("org_id");
+    const callSid = url.searchParams.get("call_sid");
+    const fromNumber = url.searchParams.get("from") || "";
+    const toNumber = url.searchParams.get("to") || "";
+    const clientId = url.searchParams.get("client_id") || null;
+
+    if (!orgId) {
+      return new Response("Missing org_id", { status: 400 });
+    }
+
+    const formData = await req.formData();
+
+    // Check if this is a dial status callback (forwarding result)
+    const dialCallStatus = formData.get("DialCallStatus")?.toString() ||
+      url.searchParams.get("answered") || "";
+    const recordingUrl = formData.get("RecordingUrl")?.toString() || "";
+    const recordingSid = formData.get("RecordingSid")?.toString() || "";
+    const recordingDuration = parseInt(formData.get("RecordingDuration")?.toString() || "0", 10);
+
+    console.log("Voicemail callback:", {
+      orgId,
+      callSid,
+      dialCallStatus,
+      recordingUrl,
+      recordingSid,
+      recordingDuration,
+    });
+
+    // If this is a dial action callback and call was NOT answered, return voicemail TwiML
+    if (dialCallStatus && dialCallStatus !== "completed") {
+      // Get voicemail greeting
+      const { data: twilioConn } = await supabaseAdmin
+        .from("org_twilio_connections")
+        .select("voicemail_greeting")
+        .eq("org_id", orgId)
+        .single();
+
+      const greeting = twilioConn?.voicemail_greeting || "Please leave a message after the beep.";
+
+      const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+      const recordingCallbackUrl = `${supabaseUrl}/functions/v1/twilio-voicemail-callback?org_id=${orgId}&call_sid=${callSid}&from=${encodeURIComponent(fromNumber)}&to=${encodeURIComponent(toNumber)}${clientId ? `&client_id=${clientId}` : ""}`;
+
+      const twiml = `<?xml version="1.0" encoding="UTF-8"?>
+<Response>
+  <Say>${escapeXml(greeting)}</Say>
+  <Record maxLength="120" playBeep="true" action="${recordingCallbackUrl}" recordingStatusCallback="${recordingCallbackUrl}" recordingStatusCallbackMethod="POST"/>
+  <Say>No message was recorded. Goodbye.</Say>
+  <Hangup/>
+</Response>`;
+
+      return new Response(twiml, {
+        headers: { "Content-Type": "text/xml" },
+      });
+    }
+
+    // If we have a recording, save it
+    if (recordingUrl && recordingSid) {
+      await supabaseAdmin.from("voicemails").insert({
+        org_id: orgId,
+        from_number: fromNumber,
+        to_number: toNumber,
+        recording_url: recordingUrl + ".mp3",
+        recording_duration: recordingDuration,
+        twilio_call_sid: callSid,
+        twilio_recording_sid: recordingSid,
+        client_id: clientId,
+      });
+
+      // Update call log status
+      if (callSid) {
+        await supabaseAdmin
+          .from("call_log")
+          .update({ status: "voicemail" })
+          .eq("twilio_sid", callSid);
+      }
+
+      // Send push notification for voicemail
+      const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+      const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+      try {
+        await fetch(`${supabaseUrl}/functions/v1/send-push-notification`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${serviceKey}`,
+          },
+          body: JSON.stringify({
+            type: "voicemail",
+            org_id: orgId,
+            caller_number: fromNumber,
+            duration: recordingDuration,
+          }),
+        });
+      } catch (e) {
+        console.error("Failed to send voicemail push:", e);
+      }
+
+      console.log(`Voicemail saved for org ${orgId}, recording: ${recordingSid}`);
+    }
+
+    // Return empty TwiML to end call
+    const twiml = `<?xml version="1.0" encoding="UTF-8"?>
+<Response>
+  <Say>Thank you. Goodbye.</Say>
+  <Hangup/>
+</Response>`;
+
+    return new Response(twiml, {
+      headers: { "Content-Type": "text/xml" },
+    });
+  } catch (error: any) {
+    console.error("Voicemail callback error:", error);
+    const twiml = `<?xml version="1.0" encoding="UTF-8"?>
+<Response>
+  <Hangup/>
+</Response>`;
+    return new Response(twiml, {
+      headers: { "Content-Type": "text/xml" },
+    });
+  }
+});
+
+function escapeXml(str: string): string {
+  return str
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&apos;");
+}
