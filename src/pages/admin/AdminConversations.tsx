@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from "react";
+import { useLocation } from "react-router-dom";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import UpgradeGate from "@/components/admin/UpgradeGate";
 import { supabase } from "@/integrations/supabase/client";
@@ -362,10 +363,10 @@ const SmsDetail = ({
 };
 
 /* ── Dialer Tab Content (call log + floating dialer) ── */
-const DialerTabContent = ({ accentColor }: { accentColor?: string }) => {
+const DialerTabContent = ({ accentColor, defaultNumber, autoOpen }: { accentColor?: string; defaultNumber?: string; autoOpen?: boolean }) => {
   const [callLog, setCallLog] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const [showDialer, setShowDialer] = useState(false);
+  const [showDialer, setShowDialer] = useState(!!autoOpen);
 
   useEffect(() => {
     const fetch = async () => {
@@ -452,6 +453,7 @@ const DialerTabContent = ({ accentColor }: { accentColor?: string }) => {
             className="absolute bottom-4 right-4 w-72 z-50 shadow-xl rounded-xl overflow-hidden"
           >
             <DialerPanel
+              defaultTo={defaultNumber}
               onClose={() => setShowDialer(false)}
               onCalled={() => { setShowDialer(false); refreshLog(); }}
             />
@@ -511,111 +513,95 @@ const SmsComposeView = ({ onClose, onSent }: { onClose: () => void; onSent: () =
     `${c.first_name?.[0] || ""}${c.last_name?.[0] || ""}`.toUpperCase();
 
   return (
-    <div className="flex-1 flex flex-col">
+    <div className="flex flex-col bg-card border border-border rounded-xl">
       <div className="px-4 py-3 border-b flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <button onClick={onClose} className="p-1 hover:bg-muted rounded-md text-muted-foreground hover:text-foreground">
-            <ArrowLeft className="w-4 h-4" />
-          </button>
-          <h3 className="text-sm font-semibold text-foreground">New SMS</h3>
-        </div>
+        <h3 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">New SMS</h3>
+        <button onClick={onClose} className="p-1 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors">
+          <X className="w-4 h-4" />
+        </button>
       </div>
 
-      <div className="p-4 space-y-4 flex-1 overflow-y-auto">
+      <div className="p-4 space-y-3">
         {/* To field */}
-        <div>
-          <label className="text-xs font-medium text-muted-foreground mb-1 block">To</label>
-          {selectedPhone ? (
-            <div className="flex items-center gap-2 px-3 py-2 rounded-lg border border-border bg-muted/30">
-              <Smartphone className="w-4 h-4 text-muted-foreground shrink-0" />
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium text-foreground">{selectedName}</p>
-                <p className="text-xs text-muted-foreground">{selectedPhone}</p>
-              </div>
-              <button onClick={() => { setSelectedPhone(""); setSelectedClientId(undefined); setSelectedName(""); }} className="text-muted-foreground hover:text-foreground">
-                <X className="w-3.5 h-3.5" />
+        {selectedPhone ? (
+          <div className="flex items-center gap-2 px-3 py-2 rounded-lg border border-border bg-muted/30">
+            <Smartphone className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-medium text-foreground truncate">{selectedName}</p>
+              <p className="text-[11px] text-muted-foreground">{selectedPhone}</p>
+            </div>
+            <button onClick={() => { setSelectedPhone(""); setSelectedClientId(undefined); setSelectedName(""); }} className="text-muted-foreground hover:text-foreground">
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        ) : (
+          <div className="space-y-1.5">
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
+              <Input
+                placeholder="Search contacts or type number…"
+                value={contactQuery}
+                onChange={e => setContactQuery(e.target.value)}
+                className="pl-9 h-9 text-sm"
+              />
+            </div>
+
+            {contactQuery.trim() && /[\d+]/.test(contactQuery) && (
+              <button
+                onClick={() => { setSelectedPhone(contactQuery.trim()); setSelectedName(contactQuery.trim()); setContactQuery(""); setContacts([]); }}
+                className="w-full flex items-center gap-2 px-3 py-2 rounded-lg bg-muted/30 hover:bg-muted/50 transition-colors text-left"
+              >
+                <Phone className="w-3.5 h-3.5 text-muted-foreground" />
+                <span className="text-sm text-foreground">Send to {contactQuery.trim()}</span>
               </button>
-            </div>
-          ) : (
-            <div className="space-y-2">
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
-                <Input
-                  placeholder="Search contacts or type a number…"
-                  value={contactQuery}
-                  onChange={e => setContactQuery(e.target.value)}
-                  className="pl-9 text-sm"
-                />
+            )}
+
+            {loadingContacts && (
+              <div className="flex justify-center py-2"><Loader2 className="w-4 h-4 animate-spin text-muted-foreground" /></div>
+            )}
+            {contacts.length > 0 && (
+              <div className="rounded-lg border border-border/50 overflow-hidden max-h-36 overflow-y-auto">
+                {contacts.map(c => (
+                  <button
+                    key={c.id}
+                    onClick={() => {
+                      setSelectedPhone(c.phone || "");
+                      setSelectedClientId(c.id);
+                      setSelectedName(`${c.first_name} ${c.last_name || ""}`.trim());
+                      setContactQuery("");
+                      setContacts([]);
+                    }}
+                    className="w-full flex items-center gap-2.5 px-3 py-2 hover:bg-muted/50 transition-colors border-b border-border/20 last:border-b-0"
+                  >
+                    <div className="w-7 h-7 rounded-full bg-primary/10 flex items-center justify-center text-primary text-[10px] font-bold shrink-0">
+                      {getInitials(c)}
+                    </div>
+                    <div className="text-left min-w-0">
+                      <p className="text-sm font-medium text-foreground truncate">{c.first_name} {c.last_name}</p>
+                      <p className="text-[10px] text-muted-foreground">{c.phone}</p>
+                    </div>
+                  </button>
+                ))}
               </div>
+            )}
+          </div>
+        )}
 
-              {/* Direct number entry */}
-              {contactQuery.trim() && /[\d+]/.test(contactQuery) && (
-                <button
-                  onClick={() => { setSelectedPhone(contactQuery.trim()); setSelectedName(contactQuery.trim()); setContactQuery(""); setContacts([]); }}
-                  className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg bg-muted/30 hover:bg-muted/50 transition-colors text-left"
-                >
-                  <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
-                    <Phone className="w-4 h-4 text-primary" />
-                  </div>
-                  <div>
-                    <p className="text-sm font-medium text-foreground">Send to {contactQuery.trim()}</p>
-                    <p className="text-[11px] text-muted-foreground">Use as phone number</p>
-                  </div>
-                </button>
-              )}
-
-              {/* Contact results */}
-              {loadingContacts && (
-                <div className="flex justify-center py-3"><Loader2 className="w-4 h-4 animate-spin text-muted-foreground" /></div>
-              )}
-              {contacts.length > 0 && (
-                <div className="rounded-lg border border-border/50 overflow-hidden max-h-52 overflow-y-auto">
-                  {contacts.map(c => (
-                    <button
-                      key={c.id}
-                      onClick={() => {
-                        setSelectedPhone(c.phone || "");
-                        setSelectedClientId(c.id);
-                        setSelectedName(`${c.first_name} ${c.last_name || ""}`.trim());
-                        setContactQuery("");
-                        setContacts([]);
-                      }}
-                      className="w-full flex items-center gap-3 px-3 py-2.5 hover:bg-muted/50 transition-colors border-b border-border/20 last:border-b-0"
-                    >
-                      <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-primary text-xs font-bold shrink-0">
-                        {getInitials(c)}
-                      </div>
-                      <div className="text-left min-w-0">
-                        <p className="text-sm font-medium text-foreground truncate">{c.first_name} {c.last_name}</p>
-                        <p className="text-[11px] text-muted-foreground tracking-wide">{c.phone}</p>
-                      </div>
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
+        {/* Message */}
+        <textarea
+          value={body}
+          onChange={e => setBody(e.target.value)}
+          placeholder="Type your message…"
+          rows={3}
+          className="w-full px-3 py-2 border border-border rounded-lg text-sm bg-background text-foreground resize-none focus:outline-none focus:ring-1 focus:ring-ring"
+        />
+        <div className="flex items-center justify-between">
+          <p className="text-[10px] text-muted-foreground">{body.length}/1600</p>
+          <Button size="sm" onClick={handleSend} disabled={!selectedPhone.trim() || !body.trim() || sending} className="gap-1.5">
+            {sending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
+            Send
+          </Button>
         </div>
-
-        {/* Message body */}
-        <div>
-          <label className="text-xs font-medium text-muted-foreground mb-1 block">Message</label>
-          <textarea
-            value={body}
-            onChange={e => setBody(e.target.value)}
-            placeholder="Type your message…"
-            rows={5}
-            className="w-full px-3 py-2 border border-border rounded-lg text-sm bg-background text-foreground resize-none focus:outline-none focus:ring-1 focus:ring-primary"
-          />
-          <p className="text-[11px] text-muted-foreground text-right mt-0.5">{body.length}/1600</p>
-        </div>
-      </div>
-
-      {/* Send button */}
-      <div className="p-4 border-t">
-        <Button onClick={handleSend} disabled={!selectedPhone.trim() || !body.trim() || sending} className="w-full">
-          {sending ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Sending…</> : <><Send className="w-4 h-4 mr-2" /> Send SMS</>}
-        </Button>
       </div>
     </div>
   );
@@ -626,6 +612,7 @@ const AdminConversations = () => {
   const { user } = useAuth();
   const isMobile = useIsMobile();
   const { hasConnectedInbox } = useConnectedInbox();
+  const location = useLocation();
   const [activeChannel, setActiveChannel] = useState<Channel>("all");
   const [conversations, setConversations] = useState<UnifiedConversation[]>([]);
   const [loading, setLoading] = useState(true);
@@ -634,6 +621,26 @@ const AdminConversations = () => {
   const [orgId, setOrgId] = useState<string | null>(null);
   const [directionFilter, setDirectionFilter] = useState<"received" | "sent">("received");
   const [showSmsCompose, setShowSmsCompose] = useState(false);
+  const [showDialerOverlay, setShowDialerOverlay] = useState(false);
+  const [dialerDefaultNumber, setDialerDefaultNumber] = useState("");
+  const [smsDefaultNumber, setSmsDefaultNumber] = useState("");
+
+  // Handle navigation state from tel:/sms: link interception
+  useEffect(() => {
+    const state = location.state as any;
+    if (!state) return;
+    if (state.openDialer) {
+      setActiveChannel("dialer");
+      setDialerDefaultNumber(state.dialerNumber || "");
+      setShowDialerOverlay(true);
+    } else if (state.openSms) {
+      setActiveChannel("sms");
+      setSmsDefaultNumber(state.smsNumber || "");
+      setShowSmsCompose(true);
+    }
+    // Clear state so it doesn't re-trigger
+    window.history.replaceState({}, "");
+  }, [location.state]);
 
   useEffect(() => {
     if (!user) return;
@@ -898,7 +905,7 @@ const AdminConversations = () => {
       <UpgradeGate minTier="package_two" featureName="Conversations">
         <div className="h-full min-h-0 flex flex-col overflow-hidden bg-card -mx-3 sm:-mx-6 lg:-mx-8 -mb-20 sm:-mb-6 lg:-mb-8">
           {renderHeader()}
-          <DialerTabContent accentColor={activeColor} />
+          <DialerTabContent accentColor={activeColor} defaultNumber={dialerDefaultNumber} autoOpen={showDialerOverlay} />
         </div>
       </UpgradeGate>
     );
@@ -996,13 +1003,8 @@ const AdminConversations = () => {
           )}
 
           {showDetail && (
-            <div className="flex-1 flex flex-col min-w-0 overflow-hidden bg-card">
-              {showSmsCompose ? (
-                <SmsComposeView
-                  onClose={() => setShowSmsCompose(false)}
-                  onSent={() => { setShowSmsCompose(false); fetchConversations(); }}
-                />
-              ) : !selectedConvo ? (
+            <div className="flex-1 flex flex-col min-w-0 overflow-hidden bg-card relative">
+              {!selectedConvo ? (
                 <div className="flex-1 flex items-center justify-center">
                   <div className="text-center">
                     <MessageSquare className="w-10 h-10 text-muted-foreground/30 mx-auto mb-3" />
@@ -1030,6 +1032,24 @@ const AdminConversations = () => {
               ) : (
                 <div className="flex-1 flex items-center justify-center"><p className="text-sm text-muted-foreground">Coming soon</p></div>
               )}
+
+              {/* Floating SMS Compose Popup */}
+              <AnimatePresence>
+                {showSmsCompose && (
+                  <motion.div
+                    initial={{ y: 100, opacity: 0, scale: 0.9 }}
+                    animate={{ y: 0, opacity: 1, scale: 1 }}
+                    exit={{ y: 100, opacity: 0, scale: 0.9 }}
+                    transition={{ type: "spring", damping: 22, stiffness: 300 }}
+                    className="absolute bottom-4 right-4 w-80 z-50 shadow-xl rounded-xl overflow-hidden"
+                  >
+                    <SmsComposeView
+                      onClose={() => setShowSmsCompose(false)}
+                      onSent={() => { setShowSmsCompose(false); fetchConversations(); }}
+                    />
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </div>
           )}
         </div>

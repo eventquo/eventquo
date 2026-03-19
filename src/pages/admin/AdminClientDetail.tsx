@@ -1465,24 +1465,26 @@ const AdminClientDetail = () => {
                 )}
               </div>
 
-              {/* File attachment */}
-              <div className="shrink-0">
-                {composeFile ? (
-                  <div className="flex items-center gap-2 bg-muted/50 border border-border rounded-md px-3 py-2">
-                    <Paperclip className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
-                    <span className="text-sm text-foreground truncate flex-1">{composeFile.name}</span>
-                    <span className="text-[10px] text-muted-foreground shrink-0">{(composeFile.size / 1024).toFixed(0)} KB</span>
-                    <button onClick={() => setComposeFile(null)} className="text-muted-foreground hover:text-destructive shrink-0">
-                      <X className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                ) : (
-                  <label className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1.5 cursor-pointer transition-colors">
-                    <Paperclip className="w-3 h-3" /> Attach a file
-                    <input type="file" className="hidden" onChange={handleFileSelect} />
-                  </label>
-                )}
-              </div>
+              {/* File attachment — email only */}
+              {composeMode === "email" && (
+                <div className="shrink-0">
+                  {composeFile ? (
+                    <div className="flex items-center gap-2 bg-muted/50 border border-border rounded-md px-3 py-2">
+                      <Paperclip className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+                      <span className="text-sm text-foreground truncate flex-1">{composeFile.name}</span>
+                      <span className="text-[10px] text-muted-foreground shrink-0">{(composeFile.size / 1024).toFixed(0)} KB</span>
+                      <button onClick={() => setComposeFile(null)} className="text-muted-foreground hover:text-destructive shrink-0">
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  ) : (
+                    <label className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1.5 cursor-pointer transition-colors">
+                      <Paperclip className="w-3 h-3" /> Attach a file
+                      <input type="file" className="hidden" onChange={handleFileSelect} />
+                    </label>
+                  )}
+                </div>
+              )}
 
               {/* Footer */}
               <div className="shrink-0 space-y-3 pt-2 border-t border-border">
