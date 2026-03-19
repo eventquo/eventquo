@@ -821,13 +821,13 @@ const AdminConversations = () => {
   const showList = !isMobile || !selectedConvo;
   const showDetail = !isMobile || !!selectedConvo;
 
-  const channelTabs: { key: Channel; label: string; icon: typeof MessageSquare }[] = [
+  const channelTabs: { key: Channel; label: string; icon: typeof MessageSquare; activeColor?: string }[] = [
     { key: "all", label: "All", icon: MessageSquare },
-    { key: "email", label: "Email", icon: Mail },
-    { key: "dialer", label: "Dialer", icon: Phone },
-    { key: "sms", label: "SMS", icon: Smartphone },
-    { key: "chat", label: "Web Chat", icon: MessageCircle },
-    { key: "support", label: "Support", icon: LifeBuoy },
+    { key: "email", label: "Email", icon: Mail, activeColor: "#7F91A1" },
+    { key: "dialer", label: "Dialer", icon: Phone, activeColor: "#8C70DC" },
+    { key: "sms", label: "SMS", icon: Smartphone, activeColor: "#A9C3A9" },
+    { key: "chat", label: "Web Chat", icon: MessageCircle, activeColor: "#E2D5D8" },
+    { key: "support", label: "Support", icon: LifeBuoy, activeColor: "#E0D5E2" },
   ];
 
   const renderTabBar = () => (
@@ -835,14 +835,21 @@ const AdminConversations = () => {
       {channelTabs.map(tab => {
         const Icon = tab.icon;
         const count = counts[tab.key];
+        const isActive = activeChannel === tab.key;
+        const activeStyle = isActive && tab.activeColor
+          ? { backgroundColor: tab.activeColor, color: "#fff" }
+          : undefined;
         return (
           <button key={tab.key} onClick={() => { setActiveChannel(tab.key); setSelectedConvo(null); setShowSmsCompose(false); }}
+            style={activeStyle}
             className={cn("flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium whitespace-nowrap transition-colors",
-              activeChannel === tab.key ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
+              isActive && !tab.activeColor ? "bg-background text-foreground shadow-sm" : "",
+              isActive && tab.activeColor ? "shadow-sm" : "",
+              !isActive ? "text-muted-foreground hover:text-foreground" : ""
             )}>
             <Icon className="w-4 h-4" />{tab.label}
             {count > 0 && <span className={cn("min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold flex items-center justify-center",
-              activeChannel === tab.key ? "bg-primary text-primary-foreground" : "bg-destructive text-destructive-foreground"
+              isActive ? "bg-white/30 text-white" : "bg-destructive text-destructive-foreground"
             )}>{count > 99 ? "99+" : count}</span>}
           </button>
         );
