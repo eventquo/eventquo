@@ -29,6 +29,7 @@ const TwilioConnectionCard = () => {
   const [status, setStatus] = useState<TwilioStatus | null>(null);
 
   // Voice settings
+  const [forwardEnabled, setForwardEnabled] = useState(false);
   const [forwardPhone, setForwardPhone] = useState("");
   const [voicemailGreeting, setVoicemailGreeting] = useState("");
   const [savingVoice, setSavingVoice] = useState(false);
