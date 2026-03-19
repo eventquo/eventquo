@@ -189,7 +189,6 @@ const AdminLayout = () => {
   const currentTierLevel = subscription.tier ? (TIER_LEVEL[subscription.tier] ?? 0) : 0;
 
   const navItems = allNavItems.filter(item => {
-    if ('requiresInbox' in item && item.requiresInbox && !hasConnectedInbox) return false;
     if ('hideOnMobile' in item && item.hideOnMobile && isMobile) return false;
     return true;
   });
