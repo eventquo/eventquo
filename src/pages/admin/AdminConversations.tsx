@@ -1018,14 +1018,22 @@ const AdminConversations = () => {
 
   const handleDeleteConvo = async (convo: UnifiedConversation, e: React.MouseEvent) => {
     e.stopPropagation();
+    if (!window.confirm("Delete this conversation?")) return;
     if (convo.channel === "email") {
-      const threadId = convo.meta?.threadId || convo.id;
-      if (convo.meta?.threadId) await supabase.from("emails").delete().eq("thread_id", threadId);
-      else await supabase.from("emails").delete().eq("id", convo.id);
+      const threadId = convo.meta?.threadId;
+      const emailId = convo.meta?.emailId;
+      if (threadId) await supabase.from("emails").delete().eq("thread_id", threadId);
+      else if (emailId) await supabase.from("emails").delete().eq("id", emailId);
     } else if (convo.channel === "chat") {
-      await supabase.from("chat_messages").delete().eq("client_id", convo.id);
+      const clientId = convo.meta?.clientId;
+      if (clientId) await supabase.from("chat_messages").delete().eq("client_id", clientId);
+    } else if (convo.channel === "sms") {
+      const phoneNumber = convo.meta?.phoneNumber;
+      if (phoneNumber) {
+        await (supabase.from("sms_log" as any) as any).delete().or(`to_number.eq.${phoneNumber},from_number.eq.${phoneNumber}`);
+      }
     } else if (convo.channel === "support") {
-      await (supabase.from("support_messages" as any) as any).delete().eq("id", convo.id);
+      if (orgId) await supabase.from("support_messages").delete().eq("org_id", orgId);
     }
     setConversations(prev => prev.filter(c => c.id !== convo.id));
     if (selectedConvo?.id === convo.id) setSelectedConvo(null);
