@@ -1249,8 +1249,9 @@ const AdminConversations = () => {
                     const cfg = CHANNEL_CONFIG[convo.channel];
                     const Icon = cfg.icon;
                     const isActive = selectedConvo?.id === convo.id;
-                    return (
-                      <div key={convo.id}
+
+                    const convoContent = (
+                      <div
                         className={cn("relative group w-full text-left px-3 py-3 border-b hover:bg-muted/50 transition-colors cursor-pointer", isActive && "bg-muted")}
                         onClick={() => handleSelectConvo(convo)}>
                         <div className="flex items-start gap-2.5">
@@ -1261,10 +1262,12 @@ const AdminConversations = () => {
                             <div className="flex items-center justify-between gap-2">
                               <p className={cn("text-sm truncate", convo.unreadCount > 0 ? "font-semibold text-foreground" : "font-medium text-foreground")}>{convo.contactName}</p>
                               <div className="flex items-center gap-1 shrink-0">
-                                <button onClick={(e) => handleDeleteConvo(convo, e)}
-                                  className="opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded-md hover:bg-destructive/10 text-muted-foreground hover:text-destructive" title="Delete conversation">
-                                  <Trash2 className="w-3.5 h-3.5" />
-                                </button>
+                                {!isMobile && (
+                                  <button onClick={(e) => handleDeleteConvo(convo, e)}
+                                    className="opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded-md hover:bg-destructive/10 text-muted-foreground hover:text-destructive" title="Delete conversation">
+                                    <Trash2 className="w-3.5 h-3.5" />
+                                  </button>
+                                )}
                                 <span className="text-[10px] text-muted-foreground whitespace-nowrap">{formatTime(convo.lastAt)}</span>
                               </div>
                             </div>
@@ -1280,6 +1283,16 @@ const AdminConversations = () => {
                           </div>
                         </div>
                       </div>
+                    );
+
+                    return isMobile ? (
+                      <SwipeToDelete key={convo.id} onDelete={() => {
+                        handleDeleteConvo(convo, { stopPropagation: () => {} } as React.MouseEvent);
+                      }}>
+                        {convoContent}
+                      </SwipeToDelete>
+                    ) : (
+                      <div key={convo.id}>{convoContent}</div>
                     );
                   })
                 )}
