@@ -1017,9 +1017,7 @@ const AdminConversations = () => {
 
   const handleSelectConvo = (convo: UnifiedConversation) => setSelectedConvo(convo);
 
-  const handleDeleteConvo = async (convo: UnifiedConversation, e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (!window.confirm("Delete this conversation?")) return;
+  const executeDelete = async (convo: UnifiedConversation) => {
     if (convo.channel === "email") {
       const threadId = convo.meta?.threadId;
       const emailId = convo.meta?.emailId;
@@ -1039,6 +1037,12 @@ const AdminConversations = () => {
     setConversations(prev => prev.filter(c => c.id !== convo.id));
     if (selectedConvo?.id === convo.id) setSelectedConvo(null);
     toast.success("Conversation deleted");
+  };
+
+  const handleDeleteConvo = async (convo: UnifiedConversation, e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (!window.confirm("Delete this conversation?")) return;
+    await executeDelete(convo);
   };
 
   const handleBack = () => setSelectedConvo(null);
