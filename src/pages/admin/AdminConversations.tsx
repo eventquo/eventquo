@@ -1290,9 +1290,7 @@ const AdminConversations = () => {
                     );
 
                     return isMobile ? (
-                      <SwipeToDelete key={convo.id} onDelete={() => {
-                        handleDeleteConvo(convo, { stopPropagation: () => {} } as React.MouseEvent);
-                      }}>
+                      <SwipeToDelete key={convo.id} onDelete={() => executeDelete(convo)}>
                         {convoContent}
                       </SwipeToDelete>
                     ) : (
