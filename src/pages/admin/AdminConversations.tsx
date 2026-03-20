@@ -22,6 +22,7 @@ import EmailInbox from "@/components/admin/EmailInbox";
 import EmailThreadView from "@/components/admin/EmailThreadView";
 import DialerPanel from "@/components/admin/DialerPanel";
 import EmailActivityLog from "@/components/admin/EmailActivityLog";
+import SwipeToDelete from "@/components/admin/SwipeToDelete";
 import SmsComposerPanel from "@/components/admin/SmsComposerPanel";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
@@ -1016,9 +1017,7 @@ const AdminConversations = () => {
 
   const handleSelectConvo = (convo: UnifiedConversation) => setSelectedConvo(convo);
 
-  const handleDeleteConvo = async (convo: UnifiedConversation, e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (!window.confirm("Delete this conversation?")) return;
+  const executeDelete = async (convo: UnifiedConversation) => {
     if (convo.channel === "email") {
       const threadId = convo.meta?.threadId;
       const emailId = convo.meta?.emailId;
@@ -1038,6 +1037,12 @@ const AdminConversations = () => {
     setConversations(prev => prev.filter(c => c.id !== convo.id));
     if (selectedConvo?.id === convo.id) setSelectedConvo(null);
     toast.success("Conversation deleted");
+  };
+
+  const handleDeleteConvo = async (convo: UnifiedConversation, e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (!window.confirm("Delete this conversation?")) return;
+    await executeDelete(convo);
   };
 
   const handleBack = () => setSelectedConvo(null);
@@ -1095,12 +1100,17 @@ const AdminConversations = () => {
     return d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
   };
 
-  // Shared top header with tabs — consistent height across all views
-  const renderHeader = (extra?: React.ReactNode) => (
-    <div className="h-12 flex items-center justify-between px-3 sm:px-6 lg:px-8 border-b bg-card shrink-0">
-      {renderTabBar()}
-      {extra && <div className="ml-auto shrink-0">{extra}</div>}
-    </div>
+  // Shared page header + tab bar
+  const renderPageHeader = (extra?: React.ReactNode) => (
+    <>
+      <div className="px-3 sm:px-6 lg:px-8 pt-2">
+        <AdminPageHeader title="Conversations" />
+      </div>
+      <div className="h-12 flex items-center justify-between px-3 sm:px-6 lg:px-8 border-b bg-card shrink-0">
+        {renderTabBar()}
+        {extra && <div className="ml-auto shrink-0">{extra}</div>}
+      </div>
+    </>
   );
 
   // Email tab → full EmailInbox or Activity Log
@@ -1119,7 +1129,7 @@ const AdminConversations = () => {
     return (
       <UpgradeGate minTier="package_two" featureName="Conversations">
         <div className="h-full min-h-0 flex flex-col overflow-hidden bg-card -mx-3 sm:-mx-6 lg:-mx-8 -mb-20 sm:-mb-6 lg:-mb-8">
-          {renderHeader(emailHeaderExtra)}
+          {renderPageHeader(emailHeaderExtra)}
           <div className="flex-1 min-h-0 overflow-hidden">
             {showEmailActivity ? <EmailActivityLog /> : <EmailInbox accentColor={activeColor} />}
           </div>
@@ -1169,7 +1179,7 @@ const AdminConversations = () => {
     return (
       <UpgradeGate minTier="package_two" featureName="Conversations">
         <div className="h-full min-h-0 flex flex-col overflow-hidden bg-card -mx-3 sm:-mx-6 lg:-mx-8 -mb-20 sm:-mb-6 lg:-mb-8">
-          {renderHeader()}
+          {renderPageHeader()}
           <TwilioLockGate>
             <DialerTabContent accentColor={activeColor} defaultNumber={dialerDefaultNumber} autoOpen={showDialerOverlay} />
           </TwilioLockGate>
@@ -1183,7 +1193,7 @@ const AdminConversations = () => {
     return (
       <UpgradeGate minTier="package_two" featureName="Conversations">
         <div className="h-full min-h-0 flex flex-col overflow-hidden bg-card -mx-3 sm:-mx-6 lg:-mx-8 -mb-20 sm:-mb-6 lg:-mb-8">
-          {renderHeader()}
+          {renderPageHeader()}
           <TwilioLockGate><></></TwilioLockGate>
         </div>
       </UpgradeGate>
@@ -1193,7 +1203,7 @@ const AdminConversations = () => {
   return (
     <UpgradeGate minTier="package_two" featureName="Conversations">
       <div className="h-full min-h-0 flex flex-col overflow-hidden bg-card -mx-3 sm:-mx-6 lg:-mx-8 -mb-20 sm:-mb-6 lg:-mb-8">
-        {renderHeader()}
+        {renderPageHeader()}
         {/* Conversation split view */}
         <div className="flex-1 flex min-h-0">
           {showList && (
@@ -1243,8 +1253,9 @@ const AdminConversations = () => {
                     const cfg = CHANNEL_CONFIG[convo.channel];
                     const Icon = cfg.icon;
                     const isActive = selectedConvo?.id === convo.id;
-                    return (
-                      <div key={convo.id}
+
+                    const convoContent = (
+                      <div
                         className={cn("relative group w-full text-left px-3 py-3 border-b hover:bg-muted/50 transition-colors cursor-pointer", isActive && "bg-muted")}
                         onClick={() => handleSelectConvo(convo)}>
                         <div className="flex items-start gap-2.5">
@@ -1255,10 +1266,12 @@ const AdminConversations = () => {
                             <div className="flex items-center justify-between gap-2">
                               <p className={cn("text-sm truncate", convo.unreadCount > 0 ? "font-semibold text-foreground" : "font-medium text-foreground")}>{convo.contactName}</p>
                               <div className="flex items-center gap-1 shrink-0">
-                                <button onClick={(e) => handleDeleteConvo(convo, e)}
-                                  className="opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded-md hover:bg-destructive/10 text-muted-foreground hover:text-destructive" title="Delete conversation">
-                                  <Trash2 className="w-3.5 h-3.5" />
-                                </button>
+                                {!isMobile && (
+                                  <button onClick={(e) => handleDeleteConvo(convo, e)}
+                                    className="opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded-md hover:bg-destructive/10 text-muted-foreground hover:text-destructive" title="Delete conversation">
+                                    <Trash2 className="w-3.5 h-3.5" />
+                                  </button>
+                                )}
                                 <span className="text-[10px] text-muted-foreground whitespace-nowrap">{formatTime(convo.lastAt)}</span>
                               </div>
                             </div>
@@ -1274,6 +1287,14 @@ const AdminConversations = () => {
                           </div>
                         </div>
                       </div>
+                    );
+
+                    return isMobile ? (
+                      <SwipeToDelete key={convo.id} onDelete={() => executeDelete(convo)}>
+                        {convoContent}
+                      </SwipeToDelete>
+                    ) : (
+                      <div key={convo.id}>{convoContent}</div>
                     );
                   })
                 )}
