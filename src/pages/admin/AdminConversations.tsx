@@ -1104,11 +1104,13 @@ const AdminConversations = () => {
   const renderPageHeader = (extra?: React.ReactNode) => (
     <>
       <div className="px-3 sm:px-6 lg:px-8 pt-2">
-        <AdminPageHeader title="Conversations" />
+        <AdminPageHeader title="Conversations">
+          {extra && isMobile && <div className="shrink-0">{extra}</div>}
+        </AdminPageHeader>
       </div>
-      <div className="h-12 flex items-center justify-between px-3 sm:px-6 lg:px-8 border-b bg-card shrink-0">
+      <div className="h-12 flex items-center justify-center px-3 sm:px-6 lg:px-8 border-b bg-card shrink-0 relative">
         {renderTabBar()}
-        {extra && <div className="ml-auto shrink-0">{extra}</div>}
+        {extra && !isMobile && <div className="absolute right-3 sm:right-6 lg:right-8 shrink-0">{extra}</div>}
       </div>
     </>
   );
