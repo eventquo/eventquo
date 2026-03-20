@@ -1103,11 +1103,9 @@ const AdminConversations = () => {
   // Shared page header + tab bar
   const renderPageHeader = (extra?: React.ReactNode) => (
     <>
-      <div className="px-3 sm:px-6 lg:px-8 pt-2">
-        <AdminPageHeader title="Conversations">
-          {extra && isMobile && <div className="shrink-0">{extra}</div>}
-        </AdminPageHeader>
-      </div>
+      <AdminPageHeader title="Conversations">
+        {extra && isMobile && <div className="shrink-0">{extra}</div>}
+      </AdminPageHeader>
       <div className="h-12 flex items-center justify-center px-3 sm:px-6 lg:px-8 border-b bg-card shrink-0 relative">
         {renderTabBar()}
         {extra && !isMobile && <div className="absolute right-3 sm:right-6 lg:right-8 shrink-0">{extra}</div>}
