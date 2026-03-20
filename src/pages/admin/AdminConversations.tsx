@@ -1096,12 +1096,17 @@ const AdminConversations = () => {
     return d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
   };
 
-  // Shared top header with tabs — consistent height across all views
-  const renderHeader = (extra?: React.ReactNode) => (
-    <div className="h-12 flex items-center justify-between px-3 sm:px-6 lg:px-8 border-b bg-card shrink-0">
-      {renderTabBar()}
-      {extra && <div className="ml-auto shrink-0">{extra}</div>}
-    </div>
+  // Shared page header + tab bar
+  const renderPageHeader = (extra?: React.ReactNode) => (
+    <>
+      <div className="px-3 sm:px-6 lg:px-8 pt-2">
+        <AdminPageHeader title="Conversations" />
+      </div>
+      <div className="h-12 flex items-center justify-between px-3 sm:px-6 lg:px-8 border-b bg-card shrink-0">
+        {renderTabBar()}
+        {extra && <div className="ml-auto shrink-0">{extra}</div>}
+      </div>
+    </>
   );
 
   // Email tab → full EmailInbox or Activity Log
