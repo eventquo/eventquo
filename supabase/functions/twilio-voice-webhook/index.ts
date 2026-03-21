@@ -120,11 +120,13 @@ serve(async (req) => {
 
     let twiml: string;
 
+    console.log("forward_enabled:", twilioConn.forward_enabled, "forward_phone:", twilioConn.forward_phone);
+
     if (twilioConn.forward_enabled && twilioConn.forward_phone) {
       // Forward to cell phone, with voicemail fallback after 25 seconds
       twiml = `<?xml version="1.0" encoding="UTF-8"?>
 <Response>
-  <Dial timeout="25" action="${voicemailCallbackUrl}&answered={{DialCallStatus}}">
+  <Dial timeout="25" action="${voicemailCallbackUrl}">
     <Number>${twilioConn.forward_phone}</Number>
   </Dial>
 </Response>`;
@@ -138,6 +140,9 @@ serve(async (req) => {
   <Say>No message was recorded. Goodbye.</Say>
   <Hangup/>
 </Response>`;
+    }
+
+    console.log("Returning TwiML:", twiml.substring(0, 200));
     }
 
     return new Response(twiml, {
