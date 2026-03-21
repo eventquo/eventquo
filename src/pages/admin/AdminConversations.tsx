@@ -1110,7 +1110,7 @@ const AdminConversations = () => {
   const activeColor = channelTabs.find(t => t.key === activeChannel)?.activeColor;
 
   const renderTabBar = () => (
-    <div className="flex items-center gap-1 rounded-full border border-border bg-muted p-0.5 overflow-x-auto scrollbar-hide" style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}>
+    <div className="flex items-center gap-1 rounded-full border border-border bg-muted p-0.5 overflow-x-auto scrollbar-hide" style={{ scrollbarWidth: "none", msOverflowStyle: "none", WebkitOverflowScrolling: "touch" }}>
       {channelTabs.map(tab => {
         const Icon = tab.icon;
         const count = counts[tab.key];
@@ -1121,7 +1121,7 @@ const AdminConversations = () => {
         return (
           <button key={tab.key} onClick={() => { setActiveChannel(tab.key); setSelectedConvo(null); setShowSmsCompose(false); }}
             style={activeStyle}
-            className={cn("flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium whitespace-nowrap transition-colors shrink-0",
+            className={cn("flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded-full text-xs font-medium whitespace-nowrap transition-colors shrink-0",
               isActive && !tab.activeColor ? "bg-background text-foreground shadow-sm" : "",
               isActive && tab.activeColor ? "shadow-sm" : "",
               !isActive ? "text-muted-foreground hover:text-foreground" : ""
