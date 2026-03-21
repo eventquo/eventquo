@@ -76,12 +76,24 @@ const AdminDashboard = () => {
         { data: trips },
         { data: vendors },
         { data: payments },
+        { data: types },
       ] = await Promise.all([
         supabase.from("clients").select("id, first_name, last_name, client_type, created_at").eq("org_id", orgId).order("created_at", { ascending: false }),
         supabase.from("trips").select("id, name, destination, start_date, status, client_id").eq("org_id", orgId).order("start_date", { ascending: true }),
         supabase.from("vendors").select("id").eq("org_id", orgId),
         supabase.from("payments").select("id, status, amount, created_at, clients!inner(org_id)").eq("clients.org_id", orgId),
+        supabase.from("client_types").select("key, label, color, sort_order").eq("org_id", orgId).order("sort_order"),
       ]);
+
+      if (types && types.length > 0) {
+        setClientTypes(types.map((t: any) => ({ key: t.key, label: t.label, color: t.color })));
+      } else {
+        setClientTypes([
+          { key: "lead", label: "Lead", color: "#2a7c7c" },
+          { key: "booked", label: "Booked", color: "#8b7355" },
+          { key: "current", label: "Current", color: "#9ca3af" },
+        ]);
+      }
 
       const clientList = clients || [];
       const tripList = trips || [];
