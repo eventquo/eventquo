@@ -179,56 +179,24 @@ const TwilioConnectionCard = () => {
               </p>
             )}
 
-            {/* Webhook URL for Twilio config */}
-            {status.webhook_url && (
-              <div className="mb-5 p-3 rounded-sm bg-muted/50 border border-border">
-                <Label className="text-xs font-sans font-semibold text-foreground flex items-center gap-1.5 mb-1.5">
-                  <Info className="w-3.5 h-3.5 text-accent" />
-                  Voice Webhook URL
-                </Label>
-                <p className="text-[11px] text-muted-foreground mb-2">
-                  Paste this URL into your Twilio phone number's Voice webhook (HTTP POST) in the{" "}
-                  <a href="https://console.twilio.com/us1/develop/phone-numbers/manage/incoming" target="_blank" rel="noopener noreferrer" className="text-accent underline hover:no-underline">
-                    Twilio Console <ExternalLink className="w-2.5 h-2.5 inline" />
-                  </a>
-                </p>
-                <div className="flex items-center gap-2">
-                  <code className="flex-1 text-[11px] font-mono bg-background px-2 py-1.5 rounded-sm border border-border text-foreground truncate">
-                    {status.webhook_url}
-                  </code>
-                  <Button variant="outline" size="sm" className="shrink-0 h-7 px-2" onClick={copyWebhookUrl}>
-                    {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                  </Button>
-                </div>
-              </div>
-            )}
-
-            {/* SMS Webhook URL */}
-            {status.sms_webhook_url && (
-              <div className="mb-5 p-3 rounded-sm bg-muted/50 border border-border">
-                <Label className="text-xs font-sans font-semibold text-foreground flex items-center gap-1.5 mb-1.5">
-                  <Info className="w-3.5 h-3.5 text-accent" />
-                  SMS Webhook URL
-                </Label>
-                <p className="text-[11px] text-muted-foreground mb-2">
-                  Paste this URL into your Twilio phone number's Messaging webhook (A Message Comes In → Webhook, HTTP POST) in the{" "}
-                  <a href="https://console.twilio.com/us1/develop/phone-numbers/manage/incoming" target="_blank" rel="noopener noreferrer" className="text-accent underline hover:no-underline">
-                    Twilio Console <ExternalLink className="w-2.5 h-2.5 inline" />
-                  </a>
-                </p>
-                <div className="flex items-center gap-2">
-                  <code className="flex-1 text-[11px] font-mono bg-background px-2 py-1.5 rounded-sm border border-border text-foreground truncate">
-                    {status.sms_webhook_url}
-                  </code>
-                  <Button variant="outline" size="sm" className="shrink-0 h-7 px-2" onClick={() => {
-                    navigator.clipboard.writeText(status.sms_webhook_url!);
-                    toast.success("SMS Webhook URL copied!");
-                  }}>
-                    <Copy className="w-3.5 h-3.5" />
-                  </Button>
-                </div>
-              </div>
-            )}
+            {/* Auto-configure webhooks */}
+            <div className="mb-5 p-3 rounded-sm bg-muted/50 border border-border">
+              <Label className="text-xs font-sans font-semibold text-foreground flex items-center gap-1.5 mb-1.5">
+                <Info className="w-3.5 h-3.5 text-accent" />
+                Webhook Configuration
+              </Label>
+              <p className="text-[11px] text-muted-foreground mb-2">
+                Automatically configure your Twilio phone number's voice and SMS webhooks. This enables inbound calls and SMS.
+              </p>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleConfigureWebhooks}
+                disabled={configuringWebhooks}
+              >
+                {configuringWebhooks ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Configuring…</> : "Configure Webhooks"}
+              </Button>
+            </div>
 
             {/* Voice Settings */}
             <div className="space-y-4 border-t border-border pt-4">
