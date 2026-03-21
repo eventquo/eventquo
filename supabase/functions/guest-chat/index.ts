@@ -6,7 +6,7 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type",
 };
 
-const SITE_URL = "https://eventquo.lovable.app";
+const SITE_URL = Deno.env.get("APP_URL") || "https://eventquo.com";
 
 function generateSessionToken(): string {
   const arr = new Uint8Array(32);

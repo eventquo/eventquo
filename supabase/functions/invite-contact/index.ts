@@ -6,7 +6,7 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
-const SITE_URL = "https://eventquo.lovable.app";
+const SITE_URL = Deno.env.get("APP_URL") || "https://eventquo.com";
 
 serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -277,7 +277,7 @@ function buildPortalInviteEmail(firstName: string, actionLink: string): string {
                   <p style="margin: 0; font-family: sans-serif; font-size: 11px; color: #6b7280; line-height: 1.6;">
                     Bookmark this link for quick access to your portal anytime:
                   </p>
-                  <p style="margin: 8px 0 0; font-family: sans-serif; font-size: 11px; color: #c9a96e; word-break: break-all;">${"https://eventquo.lovable.app/auth"}</p>
+                  <p style="margin: 8px 0 0; font-family: sans-serif; font-size: 11px; color: #c9a96e; word-break: break-all;">${"https://eventquo.com/auth"}</p>
                 </div>
               </td>
             </tr>
@@ -330,7 +330,7 @@ function buildPortalAccessEmail(firstName: string): string {
                 <table width="100%" cellpadding="0" cellspacing="0" style="margin: 0 0 32px;">
                   <tr>
                     <td align="center">
-                      <a href="${"https://eventquo.lovable.app/auth"}" style="display: inline-block; background-color: #c9a96e; color: #1a2238; padding: 14px 36px; text-decoration: none; font-family: sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 3px; text-transform: uppercase; border-radius: 2px;">
+                      <a href="${"https://eventquo.com/auth"}" style="display: inline-block; background-color: #c9a96e; color: #1a2238; padding: 14px 36px; text-decoration: none; font-family: sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 3px; text-transform: uppercase; border-radius: 2px;">
                         Access My Portal
                       </a>
                     </td>
@@ -340,7 +340,7 @@ function buildPortalAccessEmail(firstName: string): string {
                   <p style="margin: 0; font-family: sans-serif; font-size: 11px; color: #6b7280; line-height: 1.6;">
                     Bookmark this link for quick access anytime:
                   </p>
-                  <p style="margin: 8px 0 0; font-family: sans-serif; font-size: 11px; color: #c9a96e; word-break: break-all;">${"https://eventquo.lovable.app/auth"}</p>
+                  <p style="margin: 8px 0 0; font-family: sans-serif; font-size: 11px; color: #c9a96e; word-break: break-all;">${"https://eventquo.com/auth"}</p>
                 </div>
               </td>
             </tr>
@@ -459,7 +459,7 @@ function buildNotificationEmail(firstName: string, tripName: string): string {
                 <table width="100%" cellpadding="0" cellspacing="0" style="margin: 0 0 32px;">
                   <tr>
                     <td align="center">
-                      <a href="${"https://eventquo.lovable.app"}/auth" style="display: inline-block; background-color: #c9a96e; color: #1a2238; padding: 14px 36px; text-decoration: none; font-family: sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 3px; text-transform: uppercase; border-radius: 2px;">
+                      <a href="${"https://eventquo.com"}/auth" style="display: inline-block; background-color: #c9a96e; color: #1a2238; padding: 14px 36px; text-decoration: none; font-family: sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 3px; text-transform: uppercase; border-radius: 2px;">
                         View My Portal
                       </a>
                     </td>

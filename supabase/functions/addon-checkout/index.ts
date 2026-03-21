@@ -61,7 +61,7 @@ serve(async (req) => {
 
     const stripe = new Stripe(stripeKey, { apiVersion: "2025-08-27.basil" });
     const addon = ADDONS[addonKey];
-    const origin = req.headers.get("origin") || "https://eventquo.lovable.app";
+    const origin = req.headers.get("origin") || Deno.env.get("APP_URL") || "https://eventquo.com";
 
     if (action === "cancel") {
       // Find and cancel the add-on subscription

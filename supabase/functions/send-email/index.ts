@@ -26,7 +26,7 @@ function buildComplianceFooter(org: Record<string, unknown> | null, recipientEma
   const contactEmail = (org.contact_email as string) || "";
 
   // Build unsubscribe URL — points to the frontend landing page
-  const appUrl = Deno.env.get("APP_URL") || "https://eventquo.lovable.app";
+  const appUrl = Deno.env.get("APP_URL") || "https://eventquo.com";
   const unsubUrl = `${appUrl}/unsubscribe?token=${unsubToken}`;
 
   const parts: string[] = [];
@@ -222,7 +222,7 @@ Deno.serve(async (req) => {
     }
 
     // Add List-Unsubscribe header for email clients
-    const appUrl = Deno.env.get("APP_URL") || "https://eventquo.lovable.app";
+    const appUrl = Deno.env.get("APP_URL") || "https://eventquo.com";
     const unsubUrl = `${appUrl}/unsubscribe?token=${unsubToken}`;
 
     // Build Nylas v3 message payload
