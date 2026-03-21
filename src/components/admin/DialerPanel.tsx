@@ -62,9 +62,11 @@ const DialerPanel = ({ defaultTo = "", clientId, onClose, onCalled }: DialerPane
     let cancelled = false;
     const init = async () => {
       try {
+        console.log("[Dialer] Fetching voice token...");
         const { data, error } = await supabase.functions.invoke("twilio-voice-token");
         if (error) throw error;
         if (data?.error) throw new Error(data.error);
+        console.log("[Dialer] Token received, identity:", data.identity);
 
         if (cancelled) return;
 
@@ -74,6 +76,7 @@ const DialerPanel = ({ defaultTo = "", clientId, onClose, onCalled }: DialerPane
         });
 
         device.on("registered", () => {
+          console.log("[Dialer] Device registered — ready for incoming calls");
           if (!cancelled) setDeviceReady(true);
         });
 
