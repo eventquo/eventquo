@@ -16,6 +16,7 @@ interface TwilioStatus {
   forward_phone?: string;
   voicemail_greeting?: string;
   webhook_url?: string;
+  sms_webhook_url?: string;
 }
 
 const TwilioConnectionCard = () => {
@@ -184,6 +185,33 @@ const TwilioConnectionCard = () => {
               </div>
             )}
 
+            {/* SMS Webhook URL */}
+            {status.sms_webhook_url && (
+              <div className="mb-5 p-3 rounded-sm bg-muted/50 border border-border">
+                <Label className="text-xs font-sans font-semibold text-foreground flex items-center gap-1.5 mb-1.5">
+                  <Info className="w-3.5 h-3.5 text-accent" />
+                  SMS Webhook URL
+                </Label>
+                <p className="text-[11px] text-muted-foreground mb-2">
+                  Paste this URL into your Twilio phone number's Messaging webhook (A Message Comes In → Webhook, HTTP POST) in the{" "}
+                  <a href="https://console.twilio.com/us1/develop/phone-numbers/manage/incoming" target="_blank" rel="noopener noreferrer" className="text-accent underline hover:no-underline">
+                    Twilio Console <ExternalLink className="w-2.5 h-2.5 inline" />
+                  </a>
+                </p>
+                <div className="flex items-center gap-2">
+                  <code className="flex-1 text-[11px] font-mono bg-background px-2 py-1.5 rounded-sm border border-border text-foreground truncate">
+                    {status.sms_webhook_url}
+                  </code>
+                  <Button variant="outline" size="sm" className="shrink-0 h-7 px-2" onClick={() => {
+                    navigator.clipboard.writeText(status.sms_webhook_url!);
+                    toast.success("SMS Webhook URL copied!");
+                  }}>
+                    <Copy className="w-3.5 h-3.5" />
+                  </Button>
+                </div>
+              </div>
+            )}
+
             {/* Voice Settings */}
             <div className="space-y-4 border-t border-border pt-4">
               <h3 className="text-sm font-sans font-semibold text-foreground flex items-center gap-2">
@@ -336,11 +364,15 @@ const TwilioConnectionCard = () => {
             <p>After connecting, copy the <strong>Voice Webhook URL</strong> shown above and paste it into your Twilio number's Voice configuration (A Call Comes In → Webhook, HTTP POST).</p>
           </div>
           <div>
-            <h4 className="font-semibold text-foreground mb-1">4. A2P 10DLC Registration (Required for US/Canada SMS)</h4>
+            <h4 className="font-semibold text-foreground mb-1">4. Configure SMS Webhook</h4>
+            <p>Copy the <strong>SMS Webhook URL</strong> shown above and paste it into your Twilio number's Messaging configuration (A Message Comes In → Webhook, HTTP POST).</p>
+          </div>
+          <div>
+            <h4 className="font-semibold text-foreground mb-1">5. A2P 10DLC Registration (Required for US/Canada SMS)</h4>
             <p>Register your Brand and Campaign in the <a href="https://console.twilio.com/us1/develop/sms/regulatory-compliance/10dlc" target="_blank" rel="noopener noreferrer" className="text-accent underline hover:no-underline">Twilio Trust Center <ExternalLink className="w-3 h-3 inline" /></a>. This takes 10–15 days and is required for SMS delivery.</p>
           </div>
           <div>
-            <h4 className="font-semibold text-foreground mb-1">5. Privacy Policy Requirement</h4>
+            <h4 className="font-semibold text-foreground mb-1">6. Privacy Policy Requirement</h4>
             <p>Ensure your website has a Privacy Policy stating: <em>"No mobile information will be shared with third parties/affiliates for marketing/promotional purposes."</em></p>
           </div>
         </div>

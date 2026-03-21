@@ -1,0 +1,110 @@
+import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
+import { createClient } from "npm:@supabase/supabase-js@2.49.1";
+
+// Public webhook called by Twilio when an inbound SMS is received.
+// Twilio sends form-encoded POST with message details.
+
+serve(async (req) => {
+  if (req.method === "GET") {
+    return new Response("Twilio SMS Webhook OK", { status: 200 });
+  }
+
+  const supabaseAdmin = createClient(
+    Deno.env.get("SUPABASE_URL")!,
+    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+    { auth: { persistSession: false } }
+  );
+
+  try {
+    const formData = await req.formData();
+    const toNumber = formData.get("To")?.toString() || "";
+    const fromNumber = formData.get("From")?.toString() || "";
+    const body = formData.get("Body")?.toString() || "";
+    const messageSid = formData.get("MessageSid")?.toString() || "";
+    const numMedia = parseInt(formData.get("NumMedia")?.toString() || "0", 10);
+
+    console.log(`Inbound SMS from ${fromNumber} to ${toNumber}, SID: ${messageSid}`);
+
+    // Find the org by their Twilio phone number
+    const { data: twilioConn } = await supabaseAdmin
+      .from("org_twilio_connections")
+      .select("org_id, phone_number")
+      .eq("phone_number", toNumber)
+      .eq("is_active", true)
+      .single();
+
+    if (!twilioConn) {
+      console.warn(`No org found for Twilio number: ${toNumber}`);
+      // Return empty TwiML — Twilio expects XML response
+      return new Response(
+        `<?xml version="1.0" encoding="UTF-8"?><Response></Response>`,
+        { headers: { "Content-Type": "text/xml" } }
+      );
+    }
+
+    // Try to match sender to a client by phone number
+    let clientId: string | null = null;
+    const normalizedFrom = fromNumber.replace(/\D/g, "").slice(-10);
+    if (normalizedFrom.length >= 10) {
+      const { data: clients } = await supabaseAdmin
+        .from("clients")
+        .select("id, phone")
+        .eq("org_id", twilioConn.org_id)
+        .not("phone", "is", null);
+
+      if (clients) {
+        const match = clients.find((c) => {
+          const cPhone = (c.phone || "").replace(/\D/g, "").slice(-10);
+          return cPhone === normalizedFrom;
+        });
+        if (match) clientId = match.id;
+      }
+    }
+
+    // Log the inbound SMS
+    await supabaseAdmin.from("sms_log").insert({
+      org_id: twilioConn.org_id,
+      to_number: toNumber,
+      from_number: fromNumber,
+      body,
+      status: "received",
+      twilio_sid: messageSid,
+      client_id: clientId,
+      direction: "inbound",
+      is_read: false,
+    });
+
+    // Send push notification for the inbound SMS
+    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    try {
+      await fetch(`${supabaseUrl}/functions/v1/send-push-notification`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${serviceKey}`,
+        },
+        body: JSON.stringify({
+          type: "incoming_sms",
+          org_id: twilioConn.org_id,
+          from_number: fromNumber,
+          body: body.substring(0, 100),
+        }),
+      });
+    } catch (e) {
+      console.error("Failed to send push notification:", e);
+    }
+
+    // Return empty TwiML (no auto-reply)
+    return new Response(
+      `<?xml version="1.0" encoding="UTF-8"?><Response></Response>`,
+      { headers: { "Content-Type": "text/xml" } }
+    );
+  } catch (error: any) {
+    console.error("Error handling SMS webhook:", error);
+    return new Response(
+      `<?xml version="1.0" encoding="UTF-8"?><Response></Response>`,
+      { headers: { "Content-Type": "text/xml" } }
+    );
+  }
+});
