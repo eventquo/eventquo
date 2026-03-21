@@ -131,13 +131,13 @@ Deno.serve(async (req) => {
     if (client_id) {
       const { data: cd } = await supabaseAdmin
         .from("clients")
-        .select("first_name, last_name, email, phone, company_name, notes, email_status")
+        .select("first_name, last_name, email, phone, company_name, notes, email_status, is_unsubscribed")
         .eq("id", client_id)
         .single();
       clientData = cd;
 
       // Block sending to unsubscribed contacts
-      if (cd?.email_status === "unsubscribed") {
+      if (cd?.email_status === "unsubscribed" || cd?.is_unsubscribed === true) {
         return new Response(JSON.stringify({ error: "Recipient has unsubscribed from emails" }), {
           status: 422,
           headers: { ...corsHeaders, "Content-Type": "application/json" },

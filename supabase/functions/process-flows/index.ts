@@ -1163,11 +1163,12 @@ async function executeAutoEmail(
 ) {
   const { data: client } = await supabase
     .from("clients")
-    .select("email, first_name, last_name, phone, company_name")
+    .select("email, first_name, last_name, phone, company_name, is_unsubscribed")
     .eq("id", enrollment.entity_id)
     .single();
 
   if (!client?.email) throw new Error("Contact has no email address");
+  if (client.is_unsubscribed) throw new Error("Contact has unsubscribed — skipping auto email");
 
   const subject = replaceTokens(step.subject || step.name || "Email", client);
   const body = replaceTokens(step.body || "", client);
