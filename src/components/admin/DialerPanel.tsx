@@ -428,6 +428,30 @@ const DialerPanel = ({ defaultTo = "", clientId, onClose, onCalled }: DialerPane
         ))}
       </div>
 
+      {/* Incoming call banner */}
+      {incomingCall && !activeCall && (
+        <div className="flex flex-col items-center gap-3 mb-4 p-4 rounded-xl bg-primary/10 border border-primary/20 animate-pulse">
+          <PhoneIncoming className="w-8 h-8 text-primary" />
+          <p className="text-sm font-medium text-foreground">
+            Incoming call from {incomingCall.parameters?.From || "Unknown"}
+          </p>
+          <div className="flex items-center gap-4">
+            <button
+              onClick={acceptIncoming}
+              className="w-14 h-14 rounded-full flex items-center justify-center bg-green-600 hover:bg-green-500 active:scale-95 text-white shadow-lg shadow-green-600/20 transition-all duration-200"
+            >
+              <Phone className="w-6 h-6" />
+            </button>
+            <button
+              onClick={rejectIncoming}
+              className="w-14 h-14 rounded-full flex items-center justify-center bg-red-600 hover:bg-red-500 active:scale-95 text-white shadow-lg shadow-red-600/20 transition-all duration-200"
+            >
+              <PhoneOff className="w-6 h-6" />
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Active call controls */}
       {activeCall ? (
         <div className="flex flex-col items-center gap-3 mb-2">
@@ -452,7 +476,7 @@ const DialerPanel = ({ defaultTo = "", clientId, onClose, onCalled }: DialerPane
             </button>
           </div>
         </div>
-      ) : (
+      ) : !incomingCall && (
         <button
           onClick={handleCall}
           disabled={!to.trim() || calling}
