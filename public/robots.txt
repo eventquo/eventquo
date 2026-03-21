@@ -21,4 +21,4 @@ Disallow: /staff/
 Disallow: /vendor/
 Disallow: /dashboard
 
-Sitemap: https://eventquo.lovable.app/sitemap.xml
+Sitemap: https://eventquo.com/sitemap.xml
