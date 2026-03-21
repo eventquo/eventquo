@@ -10,7 +10,7 @@ import EventsAnalytics from "@/components/admin/analytics/EventsAnalytics";
 import EventsActivity from "@/components/admin/activity/EventsActivity";
 import CrmSectionSettings, { type SectionDef } from "@/components/admin/CrmSectionSettings";
 import { useCrmSectionLayout } from "@/hooks/useCrmSectionLayout";
-import { usePlanLimits } from "@/hooks/usePlanLimits";
+
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";

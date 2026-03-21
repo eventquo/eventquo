@@ -13,7 +13,7 @@ import VendorsAnalytics from "@/components/admin/analytics/VendorsAnalytics";
 import VendorsActivity from "@/components/admin/activity/VendorsActivity";
 import CrmSectionSettings, { type SectionDef } from "@/components/admin/CrmSectionSettings";
 import { useCrmSectionLayout } from "@/hooks/useCrmSectionLayout";
-import { usePlanLimits } from "@/hooks/usePlanLimits";
+
 import { useAuth } from "@/hooks/useAuth";
 import {
   ResponsiveDialog as Dialog,

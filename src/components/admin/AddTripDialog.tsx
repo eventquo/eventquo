@@ -3,9 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { ResponsiveDialog as Dialog, ResponsiveDialogContent as DialogContent, ResponsiveDialogHeader as DialogHeader, ResponsiveDialogTitle as DialogTitle } from "@/components/ui/responsive-dialog";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Loader2, X, Search, UserPlus, AlertTriangle } from "lucide-react";
-import { Link } from "react-router-dom";
-import { usePlanLimits } from "@/hooks/usePlanLimits";
+import { Loader2, X, Search, UserPlus } from "lucide-react";
 
 interface Client {
   id: string;
