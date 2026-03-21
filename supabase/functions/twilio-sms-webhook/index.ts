@@ -44,6 +44,7 @@ serve(async (req) => {
 
     // Try to match sender to a client by phone number
     let clientId: string | null = null;
+    let clientName = "";
     const normalizedFrom = fromNumber.replace(/\D/g, "").slice(-10);
     if (normalizedFrom.length >= 10) {
       const { data: clients } = await supabaseAdmin
