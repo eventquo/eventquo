@@ -3,28 +3,29 @@ import { motion } from "framer-motion";
 import { Check, X, Loader2 } from "lucide-react";
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { PLAN_TIERS } from "@/hooks/useAuth";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import ContactForm from "@/components/ContactForm";
 
 const packages = [
   {
-    id: "package-1",
+    id: "package_one",
     name: "Starter",
-    price: "$15.95",
+    price: `$${PLAN_TIERS.package_one.price}`,
     priceNote: "/mo",
   },
   {
-    id: "package-2",
+    id: "package_two",
     name: "Professional",
-    price: "$34.95",
+    price: `$${PLAN_TIERS.package_two.price}`,
     priceNote: "/mo",
     featured: true,
   },
   {
-    id: "package-3",
+    id: "package_three",
     name: "Business",
-    price: "$49.95",
+    price: `$${PLAN_TIERS.package_three.price}`,
     priceNote: "/mo",
   },
 ];
@@ -32,20 +33,25 @@ const packages = [
 interface FeatureRow {
   label: string;
   values: (boolean | string)[];
-  addon?: string;
 }
 
 const featureRows: FeatureRow[] = [
-  { label: "To Do", values: [true, true, true] },
-  { label: "Task Flows", values: [false, true, true] },
-  { label: "Contacts/Vendors", values: ["50", "500", "5,000"], addon: "$0.10/Contact" },
-  { label: "Events", values: ["5", "25", "100"], addon: "$0.10/Event" },
-  { label: "Staff", values: [false, false, true] },
-  { label: "Forms", values: [false, true, true] },
-  { label: "Payments", values: [false, true, true] },
-  { label: "Messages", values: [false, true, true] },
-  { label: "Custom Branding", values: [false, false, true] },
-  { label: "Users", values: ["1", "2", "5"], addon: "$10/User" },
+  { label: "Events & Projects", values: ["Unlimited", "Unlimited", "Unlimited"] },
+  { label: "Contacts & Leads", values: ["Unlimited", "Unlimited", "Unlimited"] },
+  { label: "Client Portal & To-Do Lists", values: [true, true, true] },
+  { label: "Booking Links", values: [true, true, true] },
+  { label: "Stripe Payment Processing", values: [true, true, true] },
+  { label: "Email Sync (Gmail/IMAP)", values: [true, true, true] },
+  { label: "CAD Seating Planner & Floorplans", values: [false, true, true] },
+  { label: "Omnichannel Inbox (SMS & Dialer)", values: [false, true, true] },
+  { label: "Vendor Portals & Ratings", values: [false, true, true] },
+  { label: "Task Flow Automations", values: [false, true, true] },
+  { label: "Design Approvals", values: [false, true, true] },
+  { label: "Staff Portals & Scheduling", values: [false, false, true] },
+  { label: "Custom Branding & White-Labeling", values: [false, false, true] },
+  { label: "Mass Email Outreach", values: [false, false, true] },
+  { label: "Advanced Analytics", values: [false, false, true] },
+  { label: "Team Seats", values: ["1", "3", "5"] },
 ];
 
 const Services = () => {
@@ -71,7 +77,7 @@ const Services = () => {
     <>
       <SEO
         title="Plans & Features | EventQuo"
-        description="Choose the right EventQuo plan for your business. Starter, Professional, or Business — all with flexible overage billing."
+        description="Choose the right EventQuo plan for your business. Starter, Professional, or Business — unlimited events and contacts on every plan."
         path="/services"
       />
 
@@ -83,77 +89,80 @@ const Services = () => {
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
             <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-4">Simple, Transparent Pricing</p>
             <h1 className="text-4xl md:text-5xl font-serif font-light text-foreground leading-tight">Choose Your Plan</h1>
-            <p className="mt-4 text-muted-foreground font-sans max-w-xl mx-auto">All plans include a free trial. Overages are billed automatically — no surprises.</p>
+            <p className="mt-4 text-muted-foreground font-sans max-w-xl mx-auto">All plans include a 14-day free trial. Unlimited events and contacts on every tier.</p>
           </motion.div>
         </section>
 
         {/* Comparison Table */}
         <section className="container mx-auto px-6 mb-24">
           <motion.div
-            className="max-w-4xl mx-auto"
+            className="max-w-5xl mx-auto"
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.15 }}
           >
-            <div className="overflow-x-auto rounded-sm border border-border">
-              <table className="w-full text-sm">
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm border-separate border-spacing-0">
                 <thead>
-                  <tr className="border-b border-border bg-muted/30">
-                    <th className="text-left px-5 py-4 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground w-[200px]">
+                  <tr>
+                    <th className="text-left px-6 py-5 font-sans font-semibold text-[10px] tracking-[0.2em] uppercase text-primary-foreground/60 bg-muted/40 rounded-tl-xl border-b border-border">
                       Feature
                     </th>
-                    {packages.map((pkg) => (
+                    {packages.map((pkg, idx) => (
                       <th
                         key={pkg.id}
-                        className={`text-center px-5 py-4 font-sans font-semibold text-xs tracking-widest uppercase ${
-                          pkg.featured ? "text-accent" : "text-muted-foreground"
-                        }`}
+                        className={`text-center px-6 py-5 font-sans font-semibold text-[10px] tracking-[0.2em] uppercase border-b border-border bg-muted/40 ${
+                          idx === packages.length - 1 ? "rounded-tr-xl" : ""
+                        } ${pkg.featured ? "text-accent" : "text-primary-foreground/60"}`}
                       >
                         {pkg.name}
                       </th>
                     ))}
-                    <th className="text-center px-5 py-4 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground">
-                      Add-Ons
-                    </th>
                   </tr>
                 </thead>
                 <tbody>
                   {featureRows.map((row, i) => (
-                    <tr
-                      key={row.label}
-                      className={`border-b border-border last:border-0 ${i % 2 === 0 ? "bg-background" : "bg-muted/10"}`}
-                    >
-                      <td className="px-5 py-3.5 font-sans font-medium text-foreground">{row.label}</td>
+                    <tr key={row.label} className="group transition-colors hover:bg-accent/[0.03]">
+                      <td className={`px-6 py-4 font-sans text-[13px] font-normal text-muted-foreground border-b border-border/50 ${
+                        i === featureRows.length - 1 ? "rounded-bl-xl" : ""
+                      }`}>
+                        {row.label}
+                      </td>
                       {row.values.map((val, j) => (
-                        <td key={j} className="text-center px-5 py-3.5">
+                        <td
+                          key={j}
+                          className={`text-center px-6 py-4 border-b border-border/50 ${
+                            i === featureRows.length - 1 && j === row.values.length - 1 ? "rounded-br-xl" : ""
+                          }`}
+                        >
                           {val === true ? (
-                            <Check className="w-4.5 h-4.5 text-emerald-500 mx-auto" />
+                            <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-accent/10">
+                              <Check className="w-3.5 h-3.5 text-accent" />
+                            </span>
                           ) : val === false ? (
-                            <X className="w-4.5 h-4.5 text-destructive/60 mx-auto" />
+                            <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-muted/60">
+                              <X className="w-3.5 h-3.5 text-muted-foreground/40" />
+                            </span>
                           ) : (
-                            <span className="text-sm font-sans font-semibold text-foreground">{val}</span>
+                            <span className="text-[13px] font-sans font-medium text-muted-foreground">{val}</span>
                           )}
                         </td>
                       ))}
-                      <td className="text-center px-5 py-3.5 text-xs font-sans text-muted-foreground">
-                        {row.addon || "—"}
-                      </td>
                     </tr>
                   ))}
                 </tbody>
                 {/* Price row */}
                 <tfoot>
                   <tr className="border-t-2 border-border bg-muted/20">
-                    <td className="px-5 py-5 font-sans font-bold text-foreground text-sm">Price</td>
-                    {packages.map((pkg) => (
-                      <td key={pkg.id} className="text-center px-5 py-5">
+                    <td className="px-6 py-5 font-sans font-bold text-foreground text-sm rounded-bl-xl">Price</td>
+                    {packages.map((pkg, idx) => (
+                      <td key={pkg.id} className={`text-center px-6 py-5 ${idx === packages.length - 1 ? "rounded-br-xl" : ""}`}>
                         <span className={`text-2xl font-serif font-semibold ${pkg.featured ? "text-accent" : "text-foreground"}`}>
                           {pkg.price}
                         </span>
                         <span className="text-muted-foreground font-sans text-xs">{pkg.priceNote}</span>
                       </td>
                     ))}
-                    <td />
                   </tr>
                   <tr>
                     <td />
@@ -173,14 +182,13 @@ const Services = () => {
                         </button>
                       </td>
                     ))}
-                    <td />
                   </tr>
                 </tfoot>
               </table>
             </div>
 
             <p className="text-center text-xs text-muted-foreground mt-6">
-              All plans include a free trial. Overages are billed at the end of each billing cycle based on peak usage.
+              All plans include a 14-day free trial. No credit card required. Your founder rate is honored for as long as you remain a member.
             </p>
           </motion.div>
         </section>

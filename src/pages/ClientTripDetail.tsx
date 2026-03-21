@@ -286,10 +286,6 @@ const ClientTripDetail = ({ previewMode = false }: { previewMode?: boolean }) =>
   }, [tripId]);
 
   useEffect(() => {
-    if (searchParams.get("addon_success") === "true") {
-      toast.success("Add-ons purchased successfully! Your planner will be in touch.");
-      window.history.replaceState({}, "", window.location.pathname);
-    }
     if (searchParams.get("payment_success") === "true") {
       toast.success("Payment received — thank you!");
       window.history.replaceState({}, "", window.location.pathname);

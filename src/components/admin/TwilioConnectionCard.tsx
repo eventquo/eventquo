@@ -18,6 +18,8 @@ interface TwilioStatus {
   webhook_url?: string;
   sms_webhook_url?: string;
   browser_calling_enabled?: boolean;
+  balance?: string;
+  currency?: string;
 }
 
 const TwilioConnectionCard = () => {
