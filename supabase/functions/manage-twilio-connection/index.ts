@@ -128,12 +128,30 @@ serve(async (req) => {
     if (action === "check") {
       const { data } = await supabaseAdmin
         .from("org_twilio_connections")
-        .select("account_sid, account_name, phone_number, is_active, forward_phone, forward_enabled, voicemail_greeting, api_key_sid, twiml_app_sid")
+        .select("account_sid, auth_token, account_name, phone_number, is_active, forward_phone, forward_enabled, voicemail_greeting, api_key_sid, twiml_app_sid")
         .eq("org_id", orgId)
         .eq("is_active", true)
         .single();
 
       if (data) {
+        // Fetch Twilio account balance
+        let balance: string | null = null;
+        let currency: string | null = null;
+        try {
+          const twilioAuth = "Basic " + btoa(`${data.account_sid}:${data.auth_token}`);
+          const balRes = await fetch(
+            `https://api.twilio.com/2010-04-01/Accounts/${data.account_sid}/Balance.json`,
+            { headers: { Authorization: twilioAuth } }
+          );
+          if (balRes.ok) {
+            const balData = await balRes.json();
+            balance = balData.balance;
+            currency = balData.currency;
+          }
+        } catch (e) {
+          console.error("Failed to fetch Twilio balance:", e);
+        }
+
         return new Response(
           JSON.stringify({
             connected: true,
@@ -145,6 +163,8 @@ serve(async (req) => {
             webhook_url: `${Deno.env.get("SUPABASE_URL")}/functions/v1/twilio-voice-webhook`,
             sms_webhook_url: `${Deno.env.get("SUPABASE_URL")}/functions/v1/twilio-sms-webhook`,
             browser_calling_enabled: !!(data.api_key_sid && data.twiml_app_sid),
+            balance,
+            currency,
           }),
           { headers: { ...corsHeaders, "Content-Type": "application/json" } }
         );
