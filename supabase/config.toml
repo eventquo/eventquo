@@ -53,3 +53,7 @@ project_id = "wbidlizbdvoqneagxddb"
     verify_jwt = false
   [functions.twilio-voicemail-callback]
     verify_jwt = false
+  [functions.twilio-voice-connect]
+    verify_jwt = false
+  [functions.twilio-voice-token]
+    verify_jwt = false
