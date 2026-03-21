@@ -3,6 +3,7 @@ import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import { Link, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useOrgId } from "@/hooks/useOrgId";
+import { useOrgAddons } from "@/hooks/useOrgAddons";
 import { formatPhone } from "@/lib/utils";
 import { Plus, Search, Trash2, Upload, Filter, Check, ArrowUp, ArrowDown, Users, UserCheck, Sparkles, Shield, ShieldCheck, AlertTriangle, Building2 } from "lucide-react";
 import SectionTabBar, { type SectionTab } from "@/components/admin/SectionTabBar";
@@ -107,6 +108,7 @@ const STATIC_FILTER_FIELDS: FilterFieldConfig[] = [
 
 const AdminClients = () => {
   const { orgId: myOrgId, loading: orgLoading } = useOrgId();
+  const { addons } = useOrgAddons();
   const { user, role } = useAuth();
   const [searchParams] = useSearchParams();
   const isSuperAdmin = role === "super_admin";
@@ -509,6 +511,7 @@ const AdminClients = () => {
 
   const selectedContacts = filtered.filter(c => selectedIds.has(c.id));
   const selectedEmails = selectedContacts.map(c => c.email).filter(Boolean) as string[];
+  const selectedPhones = selectedContacts.map(c => c.phone).filter(Boolean) as string[];
   const csvData = selectedContacts.map(c => ({
     "First Name": c.first_name, "Last Name": c.last_name || '',
     "Email": c.email || "", "Phone": c.phone || "",
@@ -960,6 +963,7 @@ const AdminClients = () => {
         onClearSelection={() => setSelectedIds(new Set())}
         selectedEmails={selectedEmails}
         selectedIds={Array.from(selectedIds)}
+        selectedPhones={selectedPhones}
         tags={allTags.map(t => ({ id: t.id, name: t.name, color: (t as any).color || "#6b7280" }))}
         tagConfig={{ table: "contact_tags", fkColumn: "client_id" }}
         csvData={csvData}
@@ -969,6 +973,7 @@ const AdminClients = () => {
         onEmailSent={fetchClients}
         onDeleteSelected={bulkDelete}
         onMarkAsRead={bulkMarkAsRead}
+        hasSms={addons.communication_hub}
       />
 
       {deleteProgress && (

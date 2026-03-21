@@ -1510,7 +1510,15 @@ const AdminClientDetail = () => {
                   <div className="flex items-start gap-2.5 rounded-lg border border-border bg-muted/60 px-3 py-2.5">
                     <MessageSquare className="w-4 h-4 text-primary shrink-0 mt-0.5" />
                     <div className="text-xs text-muted-foreground leading-relaxed">
-                      <span className="font-medium text-foreground">Heads up:</span> This will open your default messaging app with the message pre-filled. A copy will also be saved as a note.
+                      {addons.communication_hub ? (
+                        <>
+                          <span className="font-medium text-foreground">Direct SMS:</span> This message will be sent directly via your connected Twilio number. It will appear in this contact's timeline.
+                        </>
+                      ) : (
+                        <>
+                          <span className="font-medium text-foreground">Heads up:</span> This will open your default messaging app with the message pre-filled. A copy will also be saved as a note.
+                        </>
+                      )}
                     </div>
                   </div>
                 )}
@@ -1523,7 +1531,7 @@ const AdminClientDetail = () => {
                     className="gap-1.5"
                   >
                     {composeSending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
-                    {hasConnectedInbox && composeMode === "email" ? "Send Email" : `Open in ${composeMode === "email" ? "Email" : "Messages"} & Log Note`}
+                    {hasConnectedInbox && composeMode === "email" ? "Send Email" : composeMode === "sms" && addons.communication_hub ? "Send SMS" : `Open in ${composeMode === "email" ? "Email" : "Messages"} & Log Note`}
                   </Button>
                 </div>
               </div>

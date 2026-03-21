@@ -1,11 +1,12 @@
 import { useState } from "react";
-import { Mail, Tag, Download, X, CheckSquare, Trash2, Eye } from "lucide-react";
+import { Mail, MessageSquare, Tag, Download, X, CheckSquare, Trash2, Eye } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import BulkEmailDialog from "./BulkEmailDialog";
+import BulkSmsDialog from "./BulkSmsDialog";
 
 interface TagOption {
   id: string;
@@ -20,6 +21,7 @@ interface BulkActionBarProps {
   onClearSelection: () => void;
   selectedEmails: string[];
   selectedIds: string[];
+  selectedPhones?: string[];
   tags: TagOption[];
   tagConfig: { table: string; fkColumn: string };
   csvData: Record<string, string>[];
@@ -34,6 +36,8 @@ interface BulkActionBarProps {
   onDeleteSelected?: () => void;
   /** Callback to mark all selected records as read */
   onMarkAsRead?: () => void;
+  /** Whether Twilio SMS is available */
+  hasSms?: boolean;
 }
 
 const BulkActionBar = ({
@@ -43,6 +47,7 @@ const BulkActionBar = ({
   onClearSelection,
   selectedEmails,
   selectedIds,
+  selectedPhones = [],
   tags,
   tagConfig,
   csvData,
@@ -53,11 +58,13 @@ const BulkActionBar = ({
   onEmailSent,
   onDeleteSelected,
   onMarkAsRead,
+  hasSms = false,
 }: BulkActionBarProps) => {
   const [tagSearch, setTagSearch] = useState("");
   const [tagOpen, setTagOpen] = useState(false);
   const [applying, setApplying] = useState(false);
   const [emailOpen, setEmailOpen] = useState(false);
+  const [smsOpen, setSmsOpen] = useState(false);
 
   if (selectedCount === 0) return null;
 
@@ -145,6 +152,12 @@ const BulkActionBar = ({
             <Mail className="w-3.5 h-3.5" /> Email All
           </Button>
 
+          {hasSms && selectedPhones.length > 0 && (
+            <Button size="sm" variant="outline" className="gap-1.5 text-xs" onClick={() => setSmsOpen(true)}>
+              <MessageSquare className="w-3.5 h-3.5" /> SMS All
+            </Button>
+          )}
+
           <Popover open={tagOpen} onOpenChange={setTagOpen}>
             <PopoverTrigger asChild>
               <Button size="sm" variant="outline" className="gap-1.5 text-xs">
@@ -208,6 +221,17 @@ const BulkActionBar = ({
         userId={userId}
         onComplete={onEmailSent}
       />
+
+      {hasSms && (
+        <BulkSmsDialog
+          open={smsOpen}
+          onOpenChange={setSmsOpen}
+          selectedIds={selectedIds}
+          selectedPhones={selectedPhones}
+          userId={userId}
+          onComplete={onEmailSent}
+        />
+      )}
     </>
   );
 };

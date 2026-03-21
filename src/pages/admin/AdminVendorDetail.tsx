@@ -863,10 +863,21 @@ const AdminVendorDetail = () => {
               {/* Footer */}
               <div className="shrink-0 space-y-3 pt-2 border-t border-border">
                 <div className="flex items-start gap-2.5 rounded-lg border border-border bg-muted/60 px-3 py-2.5">
-                  <Mail className="w-4 h-4 text-primary shrink-0 mt-0.5" />
-                  <div className="text-xs text-muted-foreground leading-relaxed">
-                    <span className="font-medium text-foreground">Heads up:</span> This will open your default {composeMode === "email" ? "email client" : "messaging app"} with the message pre-filled. A copy will also be saved to the vendor's communication log.
-                  </div>
+                  {composeMode === "sms" && addons.communication_hub ? (
+                    <>
+                      <MessageSquare className="w-4 h-4 text-primary shrink-0 mt-0.5" />
+                      <div className="text-xs text-muted-foreground leading-relaxed">
+                        <span className="font-medium text-foreground">Direct SMS:</span> This message will be sent directly via your connected Twilio number. It will appear in the vendor's communication log.
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <Mail className="w-4 h-4 text-primary shrink-0 mt-0.5" />
+                      <div className="text-xs text-muted-foreground leading-relaxed">
+                        <span className="font-medium text-foreground">Heads up:</span> This will open your default {composeMode === "email" ? "email client" : "messaging app"} with the message pre-filled. A copy will also be saved to the vendor's communication log.
+                      </div>
+                    </>
+                  )}
                 </div>
                 <div className="flex gap-3 justify-end">
                   <Button variant="outline" size="sm" onClick={() => setComposeMode(null)}>Cancel</Button>
@@ -877,7 +888,7 @@ const AdminVendorDetail = () => {
                     className="gap-1.5"
                   >
                     {composeSending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
-                    Open in {composeMode === "email" ? "Email" : "Messages"} & Log
+                    {composeMode === "sms" && addons.communication_hub ? "Send SMS" : `Open in ${composeMode === "email" ? "Email" : "Messages"} & Log`}
                   </Button>
                 </div>
               </div>
