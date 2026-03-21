@@ -368,7 +368,7 @@ const TwilioConnectionCard = () => {
             <p>Copy the <strong>SMS Webhook URL</strong> shown above and paste it into your Twilio number's Messaging configuration (A Message Comes In → Webhook, HTTP POST).</p>
           </div>
           <div>
-            <h4 className="font-semibold text-foreground mb-1">4. A2P 10DLC Registration (Required for US/Canada SMS)</h4>
+            <h4 className="font-semibold text-foreground mb-1">5. A2P 10DLC Registration (Required for US/Canada SMS)</h4>
             <p>Register your Brand and Campaign in the <a href="https://console.twilio.com/us1/develop/sms/regulatory-compliance/10dlc" target="_blank" rel="noopener noreferrer" className="text-accent underline hover:no-underline">Twilio Trust Center <ExternalLink className="w-3 h-3 inline" /></a>. This takes 10–15 days and is required for SMS delivery.</p>
           </div>
           <div>
