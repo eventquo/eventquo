@@ -375,6 +375,28 @@ const DialerTabContent = ({ accentColor, defaultNumber, autoOpen }: { accentColo
   const [activeView, setActiveView] = useState<"calls" | "voicemails">("calls");
   const [playingId, setPlayingId] = useState<string | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const [contactMap, setContactMap] = useState<Map<string, string>>(new Map());
+
+  // Normalize phone to digits-only for matching
+  const normalizePhone = (p: string) => p.replace(/[^\d+]/g, "").replace(/^\+?1/, "");
+
+  // Build contact phone→name map
+  useEffect(() => {
+    supabase.from("clients").select("id, first_name, last_name, phone").not("phone", "is", null).then(({ data }) => {
+      const map = new Map<string, string>();
+      for (const c of (data || [])) {
+        if (c.phone) {
+          map.set(normalizePhone(c.phone), `${c.first_name} ${c.last_name || ""}`.trim());
+        }
+      }
+      setContactMap(map);
+    });
+  }, []);
+
+  const getContactName = (phone: string) => {
+    if (!phone) return null;
+    return contactMap.get(normalizePhone(phone)) || null;
+  };
 
   useEffect(() => {
     const fetch = async () => {
@@ -384,7 +406,7 @@ const DialerTabContent = ({ accentColor, defaultNumber, autoOpen }: { accentColo
           .order("created_at", { ascending: false })
           .limit(100),
         (supabase.from("voicemails" as any) as any)
-          .select("id, from_number, recording_url, recording_duration, is_read, created_at")
+          .select("id, from_number, recording_url, recording_duration, is_read, created_at, client_id")
           .order("created_at", { ascending: false })
           .limit(50),
       ]);
@@ -402,7 +424,7 @@ const DialerTabContent = ({ accentColor, defaultNumber, autoOpen }: { accentColo
         .order("created_at", { ascending: false })
         .limit(100),
       (supabase.from("voicemails" as any) as any)
-        .select("id, from_number, recording_url, recording_duration, is_read, created_at")
+        .select("id, from_number, recording_url, recording_duration, is_read, created_at, client_id")
         .order("created_at", { ascending: false })
         .limit(50),
     ]);
@@ -440,6 +462,8 @@ const DialerTabContent = ({ accentColor, defaultNumber, autoOpen }: { accentColo
 
   const deleteVoicemail = async (id: string) => {
     if (!window.confirm("Delete this voicemail?")) return;
+    // Also delete associated contact note
+    await (supabase.from("client_comments") as any).delete().eq("subject", `voicemail:${id}`);
     await (supabase.from("voicemails" as any) as any).delete().eq("id", id);
     setVoicemails(prev => prev.filter(v => v.id !== id));
     toast.success("Voicemail deleted");
@@ -503,6 +527,8 @@ const DialerTabContent = ({ accentColor, defaultNumber, autoOpen }: { accentColo
             <div className="divide-y">
               {callLog.map((call: any) => {
                 const isInbound = call.direction === "inbound";
+                const displayNumber = isInbound ? call.from_number : call.to_number;
+                const contactName = getContactName(displayNumber);
                 return (
                   <div key={call.id} className="px-4 py-3 hover:bg-muted/50 transition-colors">
                     <div className="flex items-center justify-between">
@@ -517,9 +543,12 @@ const DialerTabContent = ({ accentColor, defaultNumber, autoOpen }: { accentColo
                           )}
                         </div>
                         <div>
-                          <span className="font-mono text-sm text-foreground">
-                            {isInbound ? call.from_number : call.to_number}
-                          </span>
+                          {contactName ? (
+                            <span className="text-sm font-medium text-foreground">{contactName}</span>
+                          ) : (
+                            <span className="font-mono text-sm text-foreground">{displayNumber}</span>
+                          )}
+                          {contactName && <p className="text-[11px] text-muted-foreground font-mono">{displayNumber}</p>}
                           <p className="text-[11px] text-muted-foreground">
                             {isInbound ? "Incoming" : "Outgoing"}
                             {call.duration > 0 && ` · ${call.duration}s`}
@@ -587,9 +616,17 @@ const DialerTabContent = ({ accentColor, defaultNumber, autoOpen }: { accentColo
                       </button>
                       <div>
                         <div className="flex items-center gap-2">
-                          <span className="font-mono text-sm text-foreground">{vm.from_number}</span>
+                          {(() => {
+                            const vmContact = getContactName(vm.from_number);
+                            return vmContact
+                              ? <span className="text-sm font-medium text-foreground">{vmContact}</span>
+                              : <span className="font-mono text-sm text-foreground">{vm.from_number}</span>;
+                          })()}
                           {!vm.is_read && <span className="w-2 h-2 rounded-full bg-primary" />}
                         </div>
+                        {getContactName(vm.from_number) && (
+                          <p className="text-[11px] text-muted-foreground font-mono">{vm.from_number}</p>
+                        )}
                         <p className="text-[11px] text-muted-foreground">
                           {vm.recording_duration}s · {format(new Date(vm.created_at), "MMM d, h:mm a")}
                         </p>
@@ -927,12 +964,22 @@ const AdminConversations = () => {
         if (!phoneMap.has(phone)) phoneMap.set(phone, []);
         phoneMap.get(phone)!.push(sms);
       }
+      // Build phone→name map for SMS contacts
+      const allPhones = [...phoneMap.keys()];
+      const { data: smsClients } = await supabase.from("clients").select("first_name, last_name, phone").not("phone", "is", null);
+      const smsPhoneMap = new Map<string, string>();
+      const normalizeP = (p: string) => p.replace(/[^\d+]/g, "").replace(/^\+?1/, "");
+      for (const c of (smsClients || [])) {
+        if (c.phone) smsPhoneMap.set(normalizeP(c.phone), `${c.first_name} ${c.last_name || ""}`.trim());
+      }
+
       for (const [phone, msgs] of phoneMap) {
         const latest = msgs[0];
         const unread = msgs.filter((m: any) => m.direction === "inbound" && !m.is_read).length;
+        const matchedName = smsPhoneMap.get(normalizeP(phone));
         convos.push({
           id: `sms-${phone}`, channel: "sms",
-          contactName: phone,
+          contactName: matchedName || phone,
           lastMessage: latest.body || "(no content)",
           lastAt: latest.created_at,
           unreadCount: unread,

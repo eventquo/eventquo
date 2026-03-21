@@ -9,7 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ResponsiveDialog as Dialog, ResponsiveDialogContent as DialogContent, ResponsiveDialogHeader as DialogHeader, ResponsiveDialogTitle as DialogTitle } from "@/components/ui/responsive-dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent as AlertContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle as AlertTitle } from "@/components/ui/alert-dialog";
-import { Plus, ArrowLeft, MapPin, Calendar, Pencil, Loader2, Send, Phone, Mail, MessageSquare, FileText, Trash2, CreditCard, Eye, ShieldCheck, Search, Paperclip, X, Braces, Save, User, Users, Zap, XCircle, MousePointerClick, AlertTriangle } from "lucide-react";
+import { Plus, ArrowLeft, MapPin, Calendar, Pencil, Loader2, Send, Phone, Mail, MessageSquare, FileText, Trash2, CreditCard, Eye, ShieldCheck, Search, Paperclip, X, Braces, Save, User, Users, Zap, XCircle, MousePointerClick, AlertTriangle, Voicemail } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -72,6 +72,7 @@ const COMM_TYPES = [
   { value: "call", label: "Phone Call", icon: Phone, accent: "var(--icon-sage)", textClass: "text-emerald-700" },
   { value: "email", label: "Email", icon: Mail, accent: "var(--icon-sky)", textClass: "text-blue-600" },
   { value: "text", label: "Text", icon: MessageSquare, accent: "var(--icon-lavender)", textClass: "text-purple-600" },
+  { value: "voicemail", label: "Voicemail", icon: Voicemail, accent: "var(--icon-champagne)", textClass: "text-amber-700" },
   { value: "other", label: "Other", icon: FileText, accent: "var(--icon-champagne)", textClass: "text-amber-700" },
 ] as const;
 
