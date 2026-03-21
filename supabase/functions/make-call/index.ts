@@ -58,13 +58,11 @@ serve(async (req) => {
       throw new Error("Twilio not connected.");
     }
 
-    const { to, client_id } = await req.json();
-    const body = { to, client_id };
+    const { to, client_id, browser_call } = await req.json();
     if (!to) throw new Error("'to' is required");
 
     // If browser_call flag is set, just log (call is made via Voice SDK in browser)
-    const reqBody = await req.clone().json().catch(() => ({}));
-    if (reqBody.browser_call) {
+    if (browser_call) {
       await supabaseAdmin.from("call_log").insert({
         org_id: orgId,
         to_number: to,
