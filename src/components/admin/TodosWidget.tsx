@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import emptyTasksImg from "@/assets/empty-tasks.png";
 import { supabase } from "@/integrations/supabase/client";
 import { useOrgId } from "@/hooks/useOrgId";
 import { CheckCircle2, Circle, Clock, AlertTriangle, ArrowRight } from "lucide-react";
@@ -58,7 +59,10 @@ const TodosWidget = () => {
       {loading ? (
         <p className="text-sm text-muted-foreground">Loading…</p>
       ) : todos.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No active tasks.</p>
+        <div className="flex flex-col items-center justify-center py-4">
+          <img src={emptyTasksImg} alt="No active tasks" className="w-28 h-28 opacity-80 mb-2" />
+          <p className="text-sm text-muted-foreground">No active tasks.</p>
+        </div>
       ) : (
         <div className="space-y-2">
           {todos.map(todo => {
