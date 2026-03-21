@@ -1,0 +1,247 @@
+import { createContext, useContext, useEffect, useRef, useState, useCallback, ReactNode } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { Device, Call } from "@twilio/voice-sdk";
+import { toast } from "sonner";
+
+interface TwilioDeviceCtx {
+  device: Device | null;
+  deviceReady: boolean;
+  initializing: boolean;
+  incomingCall: Call | null;
+  activeCall: Call | null;
+  callDuration: number;
+  muted: boolean;
+  acceptIncoming: () => void;
+  rejectIncoming: () => void;
+  hangup: () => void;
+  toggleMute: () => void;
+  makeCall: (to: string) => Promise<Call | null>;
+}
+
+const TwilioDeviceContext = createContext<TwilioDeviceCtx>({
+  device: null,
+  deviceReady: false,
+  initializing: true,
+  incomingCall: null,
+  activeCall: null,
+  callDuration: 0,
+  muted: false,
+  acceptIncoming: () => {},
+  rejectIncoming: () => {},
+  hangup: () => {},
+  toggleMute: () => {},
+  makeCall: async () => null,
+});
+
+export const useTwilioDevice = () => useContext(TwilioDeviceContext);
+
+export const TwilioDeviceProvider = ({ children }: { children: ReactNode }) => {
+  const [deviceReady, setDeviceReady] = useState(false);
+  const [initializing, setInitializing] = useState(true);
+  const [incomingCall, setIncomingCall] = useState<Call | null>(null);
+  const [activeCall, setActiveCall] = useState<Call | null>(null);
+  const [callDuration, setCallDuration] = useState(0);
+  const [muted, setMuted] = useState(false);
+  const deviceRef = useRef<Device | null>(null);
+  const durationTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  const clearTimer = useCallback(() => {
+    if (durationTimerRef.current) {
+      clearInterval(durationTimerRef.current);
+      durationTimerRef.current = null;
+    }
+  }, []);
+
+  const startTimer = useCallback(() => {
+    clearTimer();
+    setCallDuration(0);
+    durationTimerRef.current = setInterval(() => setCallDuration((d) => d + 1), 1000);
+  }, [clearTimer]);
+
+  const setupCallHandlers = useCallback((call: Call) => {
+    call.on("accept", () => {
+      console.log("[TwilioDevice] Call accepted");
+    });
+
+    call.on("disconnect", () => {
+      console.log("[TwilioDevice] Call disconnected");
+      setActiveCall(null);
+      setMuted(false);
+      clearTimer();
+      toast.success("Call ended");
+    });
+
+    call.on("cancel", () => {
+      console.log("[TwilioDevice] Call cancelled");
+      setActiveCall(null);
+      setIncomingCall(null);
+      setMuted(false);
+      clearTimer();
+    });
+
+    call.on("error", (err: any) => {
+      console.error("[TwilioDevice] Call error:", err.message || err);
+      toast.error("Call error: " + (err.message || "Unknown"));
+      setActiveCall(null);
+      setMuted(false);
+      clearTimer();
+    });
+  }, [clearTimer]);
+
+  // Initialize device
+  useEffect(() => {
+    let cancelled = false;
+
+    const init = async () => {
+      try {
+        console.log("[TwilioDevice] Fetching voice token...");
+        const { data, error } = await supabase.functions.invoke("twilio-voice-token");
+        if (error) {
+          console.error("[TwilioDevice] Token fetch error:", error);
+          throw error;
+        }
+        if (data?.error) {
+          // Not configured — silently skip
+          console.log("[TwilioDevice] Skipping:", data.error);
+          return;
+        }
+        console.log("[TwilioDevice] Token received, identity:", data.identity);
+
+        if (cancelled) return;
+
+        const device = new Device(data.token, {
+          codecPreferences: [Call.Codec.Opus, Call.Codec.PCMU],
+          logLevel: 1,
+        });
+
+        device.on("registered", () => {
+          console.log("[TwilioDevice] ✅ Device registered");
+          if (!cancelled) setDeviceReady(true);
+        });
+
+        device.on("unregistered", () => {
+          console.log("[TwilioDevice] Device unregistered");
+          if (!cancelled) setDeviceReady(false);
+        });
+
+        device.on("error", (err) => {
+          console.error("[TwilioDevice] Device error:", err.message || err);
+        });
+
+        device.on("incoming", (call: Call) => {
+          console.log("[TwilioDevice] 📞 Incoming call from:", call.parameters?.From);
+          if (!cancelled) {
+            setIncomingCall(call);
+            toast.info(`Incoming call from ${call.parameters?.From || "unknown"}`);
+          }
+
+          call.on("cancel", () => {
+            console.log("[TwilioDevice] Incoming call cancelled by caller");
+            setIncomingCall(null);
+          });
+
+          call.on("disconnect", () => {
+            setIncomingCall(null);
+            setActiveCall(null);
+            setMuted(false);
+            clearTimer();
+          });
+        });
+
+        device.on("tokenWillExpire", async () => {
+          console.log("[TwilioDevice] Token expiring, refreshing...");
+          try {
+            const { data: refreshData } = await supabase.functions.invoke("twilio-voice-token");
+            if (refreshData?.token) device.updateToken(refreshData.token);
+          } catch (e) {
+            console.error("[TwilioDevice] Failed to refresh token:", e);
+          }
+        });
+
+        console.log("[TwilioDevice] Calling device.register()...");
+        const registerPromise = device.register();
+        const timeoutPromise = new Promise((_, reject) =>
+          setTimeout(() => reject(new Error("Registration timed out (10s)")), 10000)
+        );
+        await Promise.race([registerPromise, timeoutPromise]);
+        console.log("[TwilioDevice] register() completed");
+        deviceRef.current = device;
+      } catch (e: any) {
+        console.error("[TwilioDevice] Init failed:", e.message || e);
+      } finally {
+        if (!cancelled) setInitializing(false);
+      }
+    };
+
+    init();
+    return () => {
+      cancelled = true;
+      deviceRef.current?.destroy();
+      deviceRef.current = null;
+      clearTimer();
+    };
+  }, [clearTimer]);
+
+  const acceptIncoming = useCallback(() => {
+    if (!incomingCall) return;
+    incomingCall.accept();
+    setActiveCall(incomingCall);
+    setIncomingCall(null);
+    startTimer();
+    setupCallHandlers(incomingCall);
+  }, [incomingCall, startTimer, setupCallHandlers]);
+
+  const rejectIncoming = useCallback(() => {
+    incomingCall?.reject();
+    setIncomingCall(null);
+  }, [incomingCall]);
+
+  const hangup = useCallback(() => {
+    activeCall?.disconnect();
+    setActiveCall(null);
+    setMuted(false);
+    clearTimer();
+  }, [activeCall, clearTimer]);
+
+  const toggleMute = useCallback(() => {
+    if (activeCall) {
+      activeCall.mute(!muted);
+      setMuted(!muted);
+    }
+  }, [activeCall, muted]);
+
+  const makeCall = useCallback(async (to: string): Promise<Call | null> => {
+    if (!deviceRef.current || !deviceReady) return null;
+    try {
+      const call = await deviceRef.current.connect({ params: { To: to } });
+      setActiveCall(call);
+      startTimer();
+      setupCallHandlers(call);
+      return call;
+    } catch (e: any) {
+      toast.error("Call failed: " + (e.message || "Unknown error"));
+      return null;
+    }
+  }, [deviceReady, startTimer, setupCallHandlers]);
+
+  return (
+    <TwilioDeviceContext.Provider
+      value={{
+        device: deviceRef.current,
+        deviceReady,
+        initializing,
+        incomingCall,
+        activeCall,
+        callDuration,
+        muted,
+        acceptIncoming,
+        rejectIncoming,
+        hangup,
+        toggleMute,
+        makeCall,
+      }}
+    >
+      {children}
+    </TwilioDeviceContext.Provider>
+  );
+};
