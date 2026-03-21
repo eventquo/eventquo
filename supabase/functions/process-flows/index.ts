@@ -1180,7 +1180,7 @@ async function executeAutoEmail(
     .single();
   const createdBy = orgData?.owner_id || flow.org_id;
 
-  const appUrl = Deno.env.get("APP_URL") || "https://eventquo.lovable.app";
+  const appUrl = Deno.env.get("APP_URL") || "https://eventquo.com";
   const unsubToken = crypto.randomUUID();
   const unsubUrl = `${appUrl}/unsubscribe?token=${unsubToken}`;
 
