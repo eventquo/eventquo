@@ -68,14 +68,14 @@ serve(async (req) => {
         logStep("Manual plan detected", { plan: orgCheck.plan });
         // Map known package plan names to product IDs for tier detection
         const planProductMap: Record<string, string> = {
-          starter: "prod_U3cupfSyvDqli7",
-          package_one: "prod_U3cupfSyvDqli7",
-          professional: "prod_U3cvtoUeTbiuGc",
-          package_two: "prod_U3cvtoUeTbiuGc",
-          business: "prod_U3cxpmqZQKycRf",
-          package_three: "prod_U3cxpmqZQKycRf",
-          beta_tester: "prod_U3cxpmqZQKycRf",
-          complimentary: "prod_U3cxpmqZQKycRf",
+          starter: "prod_UBuZVRtymguRAV",
+          package_one: "prod_UBuZVRtymguRAV",
+          professional: "prod_UBuaPE1P3LrnPG",
+          package_two: "prod_UBuaPE1P3LrnPG",
+          business: "prod_UBuacFlUQ4lrn3",
+          package_three: "prod_UBuacFlUQ4lrn3",
+          beta_tester: "prod_UBuacFlUQ4lrn3",
+          complimentary: "prod_UBuacFlUQ4lrn3",
         };
         return new Response(JSON.stringify({
           subscribed: true,
@@ -195,12 +195,12 @@ serve(async (req) => {
 
     // Update org with Stripe info — map product_id back to a plan name
     const productToPlan: Record<string, string> = {
-      "prod_U3cupfSyvDqli7": "package_one",
-      "prod_U4mW9KuNx3wz5F": "package_one",
-      "prod_U3cvtoUeTbiuGc": "package_two",
-      "prod_U4mXjmXkBZANoB": "package_two",
-      "prod_U3cxpmqZQKycRf": "package_three",
-      "prod_U4mXSdBSLjEmXh": "package_three",
+      "prod_UBuZVRtymguRAV": "package_one",
+      "prod_UBuZCSzGryP6ID": "package_one",
+      "prod_UBuaPE1P3LrnPG": "package_two",
+      "prod_UBuahEa5470Lg4": "package_two",
+      "prod_UBuacFlUQ4lrn3": "package_three",
+      "prod_UBubnt5AprVX19": "package_three",
     };
     const resolvedPlan = onTrial ? "trial" : (productToPlan[productId] || "active");
     if (roleData?.org_id) {
