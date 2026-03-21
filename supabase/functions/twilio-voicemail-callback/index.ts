@@ -84,6 +84,34 @@ serve(async (req) => {
         client_id: clientId,
       });
 
+      // Get the voicemail ID for linking
+      const { data: vmData } = await supabaseAdmin.from("voicemails")
+        .select("id")
+        .eq("twilio_recording_sid", recordingSid)
+        .single();
+
+      // Log voicemail to contact notes if we have a client_id
+      if (clientId && vmData?.id) {
+        // Get an admin user_id for this org to attribute the note
+        const { data: adminRole } = await supabaseAdmin
+          .from("user_roles")
+          .select("user_id")
+          .eq("org_id", orgId)
+          .eq("role", "admin")
+          .limit(1)
+          .single();
+
+        if (adminRole?.user_id) {
+          await supabaseAdmin.from("client_comments").insert({
+            client_id: clientId,
+            user_id: adminRole.user_id,
+            content: `Voicemail from ${fromNumber} (${recordingDuration}s)`,
+            comm_type: "voicemail",
+            subject: `voicemail:${vmData.id}`,
+          });
+        }
+      }
+
       // Update call log status
       if (callSid) {
         await supabaseAdmin
