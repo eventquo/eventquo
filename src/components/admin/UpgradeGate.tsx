@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { useAuth } from "@/hooks/useAuth";
+import { useAuth, PLAN_TIERS } from "@/hooks/useAuth";
 import { Lock, ArrowUpRight } from "lucide-react";
 import { ReactNode } from "react";
 
@@ -9,13 +9,21 @@ const TIER_LEVEL: Record<string, number> = {
   package_three: 3,
 };
 
+const TIER_NAMES: Record<string, string> = {
+  package_one: "Starter",
+  package_two: "Professional",
+  package_three: "Business",
+};
+
 interface UpgradeGateProps {
   minTier: string;
   featureName: string;
   children: ReactNode;
+  /** Optional custom upgrade prompt message */
+  upgradeMessage?: string;
 }
 
-const UpgradeGate = ({ minTier, featureName, children }: UpgradeGateProps) => {
+const UpgradeGate = ({ minTier, featureName, children, upgradeMessage }: UpgradeGateProps) => {
   const { subscription, role } = useAuth();
 
   // Super admins only bypass if NOT impersonating
@@ -33,6 +41,9 @@ const UpgradeGate = ({ minTier, featureName, children }: UpgradeGateProps) => {
 
   if (currentLevel >= requiredLevel) return <>{children}</>;
 
+  const targetTierName = TIER_NAMES[minTier] || "a higher";
+  const targetPrice = minTier === "package_two" ? "$49" : minTier === "package_three" ? "$99" : "$29";
+
   return (
     <div className="flex-1 flex items-center justify-center py-24">
       <div className="text-center max-w-md mx-auto px-6">
@@ -43,7 +54,7 @@ const UpgradeGate = ({ minTier, featureName, children }: UpgradeGateProps) => {
           Upgrade to unlock {featureName}
         </h2>
         <p className="text-sm text-muted-foreground mb-6">
-          This feature is available on higher-tier plans. Upgrade your account to access {featureName.toLowerCase()} and more powerful tools.
+          {upgradeMessage || `Ready to level up? Upgrade to the ${targetTierName} Plan to unlock ${featureName.toLowerCase()} and more powerful tools for just ${targetPrice}/month.`}
         </p>
         <Link
           to="/admin/billing"

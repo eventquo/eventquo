@@ -1,9 +1,7 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect } from "react";
 import { useAuth, PLAN_TIERS, PlanTier } from "@/hooks/useAuth";
-import { usePlanLimits } from "@/hooks/usePlanLimits";
 import { supabase } from "@/integrations/supabase/client";
-import { CreditCard, CheckCircle2, XCircle, Loader2, ExternalLink, Crown, Clock, Download, AlertTriangle, Receipt } from "lucide-react";
-
+import { CreditCard, CheckCircle2, XCircle, Loader2, ExternalLink, Crown, Clock, Download, Receipt } from "lucide-react";
 import { toast } from "sonner";
 import { format } from "date-fns";
 
@@ -21,54 +19,71 @@ interface StripeInvoice {
   hosted_invoice_url: string | null;
 }
 
-const tiers: { key: PlanTier; name: string; price: number; features: string[]; excluded?: string[]; popular?: boolean }[] = [
+const tiers: { key: PlanTier; name: string; price: number; tagline: string; features: string[]; excluded?: string[]; popular?: boolean }[] = [
   {
     key: "package_one",
     name: "Starter",
-    price: 15.95,
+    price: 29,
+    tagline: "The essential toolkit for solo planners to manage leads, send contracts, and get paid faster.",
     features: [
-      "Up to 5 events",
-      "50 contacts",
-      "To-do lists",
+      "Unlimited events & projects",
+      "Unlimited contacts & leads",
       "1 user seat",
-      "Overages: $0.10/contact, $0.10/event",
+      "Client portal & to-do lists",
+      "Booking links (terms, agreements & invoices in one flow)",
+      "Stripe payment processing (0% platform markup)",
+      "Email sync via Gmail/IMAP",
     ],
-    excluded: ["Task flows", "Forms", "Payments & invoicing", "Messages & chat", "Staff management", "Custom branding"],
+    excluded: [
+      "CAD seating planner & floorplans",
+      "Unified omnichannel inbox (SMS & dialer)",
+      "Vendor portals & ratings",
+      "Automated management fee processing",
+      "Advanced task flow automations",
+      "Time-stamped design approvals",
+      "Staff portals & shift scheduling",
+      "Custom branding & white-labeling",
+    ],
   },
   {
     key: "package_two",
     name: "Professional",
-    price: 34.95,
+    price: 49,
     popular: true,
+    tagline: "The complete all-in-one suite. Centralize logistics, vendor coordination, and client communication.",
     features: [
-      "Up to 25 events",
-      "500 contacts",
-      "To-do lists",
-      "Task flows",
-      "Forms",
-      "Payments & invoicing",
-      "Messages & chat",
-      "2 user seats",
-      "Overages: $0.10/contact, $0.10/event",
+      "Unlimited events & contacts",
+      "Up to 3 user seats",
+      "Everything in Starter, plus:",
+      "CAD seating planner & floorplans",
+      "Unified omnichannel inbox (Twilio SMS & dialer)",
+      "Dedicated vendor portals & ratings",
+      "Automated management fee processing",
+      "Advanced task flow automations & triggers",
+      "Time-stamped design approvals",
     ],
-    excluded: ["Staff management", "Custom branding"],
+    excluded: [
+      "Staff portals & shift scheduling",
+      "Custom branding & white-labeling",
+      "Live web chat integration",
+      "Mass email outreach",
+      "Advanced business analytics",
+    ],
   },
   {
     key: "package_three",
     name: "Business",
-    price: 49.95,
+    price: 99,
+    tagline: "Enterprise-grade tools for high-volume agencies and venues looking to scale their team and brand.",
     features: [
-      "Up to 100 events",
-      "5,000 contacts",
-      "To-do lists",
-      "Task flows",
-      "Forms",
-      "Payments & invoicing",
-      "Messages & chat",
-      "Staff management",
-      "Custom branding",
-      "5 user seats",
-      "Overages: $0.10/contact, $0.10/event",
+      "Unlimited events & contacts",
+      "Up to 5 user seats",
+      "Everything in Professional, plus:",
+      "Full custom branding & white-labeling",
+      "Dedicated staff portals & shift scheduling",
+      "Live web chat integration",
+      "Mass email outreach",
+      "Advanced business analytics",
     ],
   },
 ];
@@ -77,13 +92,11 @@ const tierOrder: PlanTier[] = ["package_one", "package_two", "package_three"];
 
 const AdminBilling = () => {
   const { subscription, refreshSubscription } = useAuth();
-  const { contactCount, eventCount } = usePlanLimits();
   const [checkingOut, setCheckingOut] = useState<string | null>(null);
   const [managingPortal, setManagingPortal] = useState(false);
   const [billingInterval, setBillingInterval] = useState<"monthly" | "yearly">("monthly");
   const [invoices, setInvoices] = useState<StripeInvoice[]>([]);
   const [loadingInvoices, setLoadingInvoices] = useState(true);
-  const [downgradeTarget, setDowngradeTarget] = useState<PlanTier | null>(null);
 
   useEffect(() => {
     const fetchInvoices = async () => {
@@ -110,36 +123,9 @@ const AdminBilling = () => {
     return targetIdx < currentIdx;
   };
 
-  const downgradeWarnings = useMemo(() => {
-    if (!downgradeTarget) return [];
-    const target = PLAN_TIERS[downgradeTarget];
-    const warnings: string[] = [];
-    if (contactCount > target.contacts) {
-      warnings.push(`You currently have ${contactCount} contacts but the new plan only allows ${target.contacts}. Overage charges will apply.`);
-    }
-    if (eventCount > target.events) {
-      warnings.push(`You currently have ${eventCount} events but the new plan only allows ${target.events}. Overage charges will apply.`);
-    }
-    if (warnings.length === 0) {
-      warnings.push("You'll lose access to features included in your current plan.");
-    }
-    return warnings;
-  }, [downgradeTarget, contactCount, eventCount]);
-
   const handleCheckout = async (tierKey: PlanTier) => {
     if (!tierKey) return;
-    // Check for downgrade
-    if (subscription.subscribed && isDowngrade(tierKey)) {
-      setDowngradeTarget(tierKey);
-      return;
-    }
-    await proceedCheckout(tierKey);
-  };
-
-  const proceedCheckout = async (tierKey: PlanTier) => {
-    if (!tierKey) return;
     setCheckingOut(tierKey);
-    setDowngradeTarget(null);
     try {
       const priceId = billingInterval === "yearly"
         ? PLAN_TIERS[tierKey].yearly_price_id
@@ -175,40 +161,6 @@ const AdminBilling = () => {
   return (
     <div>
       <h2 className="text-xl font-semibold text-foreground mb-6">Billing & Plan</h2>
-      {/* Downgrade warning modal */}
-      {downgradeTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-          <div className="bg-background border border-border rounded-sm p-6 max-w-md w-full mx-4 shadow-xl">
-            <div className="flex items-center gap-3 mb-4">
-              <AlertTriangle className="w-6 h-6 text-destructive shrink-0" />
-              <h3 className="text-lg font-serif font-medium text-foreground">Downgrade to {PLAN_TIERS[downgradeTarget].name}?</h3>
-            </div>
-            <div className="space-y-3 mb-6">
-              {downgradeWarnings.map((w, i) => (
-                <p key={i} className="text-sm text-muted-foreground bg-destructive/5 border border-destructive/20 rounded-sm p-3">
-                  {w}
-                </p>
-              ))}
-            </div>
-            <div className="flex gap-3 justify-end">
-              <button
-                onClick={() => setDowngradeTarget(null)}
-                className="px-4 py-2 text-sm font-sans font-medium text-muted-foreground hover:text-foreground transition-colors"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={() => proceedCheckout(downgradeTarget)}
-                className="px-4 py-2 text-sm font-sans font-semibold bg-destructive text-destructive-foreground rounded-sm hover:bg-destructive/90 transition-colors"
-              >
-                Downgrade Anyway
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      <h2 className="text-lg font-serif font-medium text-foreground mb-6">Billing & Plan</h2>
 
       {/* Current status */}
       <div className="bg-background border border-border rounded-sm p-6 mb-8">
@@ -326,7 +278,8 @@ const AdminBilling = () => {
                 </span>
               )}
               <h3 className="text-lg font-serif font-medium text-foreground">{tier.name}</h3>
-              <div className="mt-3 mb-1">
+              <p className="text-xs text-muted-foreground mt-1 mb-3 leading-relaxed">{tier.tagline}</p>
+              <div className="mt-1 mb-1">
                 <span className="text-3xl font-serif font-semibold text-foreground">${displayPrice.toFixed(2)}</span>
                 <span className="text-muted-foreground font-sans text-sm">/{billingInterval === "yearly" ? "yr" : "mo"}</span>
               </div>

@@ -12,18 +12,18 @@ export const PLAN_TIERS = {
     product_id: "prod_U3cupfSyvDqli7",
     yearly_product_id: "prod_U4mW9KuNx3wz5F",
     name: "Starter",
-    price: 15.95,
-    yearly_price: 159.50,
-    contacts: 50,
-    events: 5,
+    price: 29,
+    yearly_price: 290,
+    contacts: Infinity,
+    events: Infinity,
     users: 1,
     features: {
       todos: true,
       flows: false,
       staff: false,
-      forms: false,
-      payments: false,
-      messages: false,
+      forms: true,
+      payments: true,
+      messages: true,
       branding: false,
     },
   },
@@ -33,11 +33,11 @@ export const PLAN_TIERS = {
     product_id: "prod_U3cvtoUeTbiuGc",
     yearly_product_id: "prod_U4mXjmXkBZANoB",
     name: "Professional",
-    price: 34.95,
-    yearly_price: 349.50,
-    contacts: 500,
-    events: 25,
-    users: 2,
+    price: 49,
+    yearly_price: 490,
+    contacts: Infinity,
+    events: Infinity,
+    users: 3,
     features: {
       todos: true,
       flows: true,
@@ -54,10 +54,10 @@ export const PLAN_TIERS = {
     product_id: "prod_U3cxpmqZQKycRf",
     yearly_product_id: "prod_U4mXSdBSLjEmXh",
     name: "Business",
-    price: 49.95,
-    yearly_price: 499.50,
-    contacts: 5000,
-    events: 100,
+    price: 99,
+    yearly_price: 990,
+    contacts: Infinity,
+    events: Infinity,
     users: 5,
     features: {
       todos: true,
@@ -69,12 +69,6 @@ export const PLAN_TIERS = {
       branding: true,
     },
   },
-} as const;
-
-export const OVERAGE_RATES = {
-  contact: 0.10,
-  event: 0.10,
-  user: 10.00,
 } as const;
 
 export type PlanTier = keyof typeof PLAN_TIERS | null;
@@ -145,7 +139,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       setRole(null);
       return;
     }
-    // Prioritize super_admin > admin > client
     const roles = data.map((r) => r.role as UserRole);
     if (roles.includes("super_admin")) setRole("super_admin");
     else if (roles.includes("admin")) setRole("admin");
@@ -173,11 +166,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     }
   }, []);
 
-  // Track whether initial load is complete to avoid flashing loading state on token refresh
   const initialLoadDone = useRef(false);
 
   useEffect(() => {
-    // Detect if URL hash contains auth tokens (magic link callback)
     const hashHasAuthTokens = window.location.hash.includes("access_token") || window.location.hash.includes("type=");
 
     const { data: { subscription: authSub } } = supabase.auth.onAuthStateChange(
@@ -185,7 +176,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         setSession(session);
         setUser(session?.user ?? null);
         if (session?.user) {
-          // Only show loading on the very first auth resolution, not on TOKEN_REFRESHED
           if (!initialLoadDone.current) {
             setLoading(true);
           }
@@ -214,11 +204,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             setLoading(false);
           });
         } else if (!hashHasAuthTokens) {
-          // Only set loading false if there are no auth tokens pending in the URL
           initialLoadDone.current = true;
           setLoading(false);
         }
-        // If hash has auth tokens, onAuthStateChange will handle setting loading=false
       })
       .catch((err) => {
         console.error("getSession failed:", err);
@@ -226,7 +214,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         setLoading(false);
       });
 
-    // Safety timeout: never allow auth loading to hang indefinitely in PWA/mobile refreshes
     let safetyTimer: ReturnType<typeof setTimeout> | undefined;
     safetyTimer = setTimeout(() => {
       setLoading((prev) => {
@@ -245,7 +232,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     };
   }, []);
 
-  // Check subscription when role is admin
   useEffect(() => {
     if (role === "admin" || role === "super_admin") {
       checkSubscription();
@@ -255,7 +241,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const signOut = async () => {
     clearOrgIdCache();
     await supabase.auth.signOut();
-    // Force navigation to login page (especially important for PWA)
     window.location.href = "/auth";
   };
 
