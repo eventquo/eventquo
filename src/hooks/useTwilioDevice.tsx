@@ -130,9 +130,20 @@ export const TwilioDeviceProvider = ({ children }: { children: ReactNode }) => {
 
         device.on("incoming", (call: Call) => {
           console.log("[TwilioDevice] 📞 Incoming call from:", call.parameters?.From);
+          console.log("[TwilioDevice] Call parameters:", JSON.stringify(call.parameters));
+          console.log("[TwilioDevice] Call status:", call.status());
+          
+          // Play ringtone sound to get attention
+          try {
+            const audio = new Audio("data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQ==");
+            audio.play().catch(() => {});
+          } catch (e) {}
+          
           if (!cancelled) {
             setIncomingCall(call);
-            toast.info(`Incoming call from ${call.parameters?.From || "unknown"}`);
+            toast.info(`📞 Incoming call from ${call.parameters?.From || "unknown"}`, {
+              duration: 30000,
+            });
           }
 
           call.on("cancel", () => {
@@ -141,10 +152,16 @@ export const TwilioDeviceProvider = ({ children }: { children: ReactNode }) => {
           });
 
           call.on("disconnect", () => {
+            console.log("[TwilioDevice] Incoming call disconnected");
             setIncomingCall(null);
             setActiveCall(null);
             setMuted(false);
             clearTimer();
+          });
+          
+          call.on("reject", () => {
+            console.log("[TwilioDevice] Incoming call rejected");
+            setIncomingCall(null);
           });
         });
 
