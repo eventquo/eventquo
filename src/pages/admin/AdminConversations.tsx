@@ -1100,17 +1100,14 @@ const AdminConversations = () => {
     return d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
   };
 
-  // Shared page header + tab bar
+  // Shared page header + tab bar — single row
   const renderPageHeader = (extra?: React.ReactNode) => (
-    <>
-      <AdminPageHeader title="Conversations">
-        {extra && isMobile && <div className="shrink-0">{extra}</div>}
-      </AdminPageHeader>
-      <div className="h-12 flex items-center justify-start px-3 sm:px-6 lg:px-8 border-b bg-card shrink-0 relative">
-        {renderTabBar()}
-        {extra && !isMobile && <div className="absolute right-3 sm:right-6 lg:right-8 shrink-0">{extra}</div>}
-      </div>
-    </>
+    <div className="h-14 flex items-center gap-4 px-3 sm:px-6 lg:px-8 border-b bg-background shrink-0">
+      <h1 className="text-base font-semibold text-foreground shrink-0">Conversations</h1>
+      <div className="shrink-0">{renderTabBar()}</div>
+      <div className="flex-1 min-w-2" />
+      {extra && <div className="shrink-0">{extra}</div>}
+    </div>
   );
 
   // Email tab → full EmailInbox or Activity Log
