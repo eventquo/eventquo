@@ -1531,7 +1531,7 @@ const AdminClientDetail = () => {
                     className="gap-1.5"
                   >
                     {composeSending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
-                    {hasConnectedInbox && composeMode === "email" ? "Send Email" : `Open in ${composeMode === "email" ? "Email" : "Messages"} & Log Note`}
+                    {hasConnectedInbox && composeMode === "email" ? "Send Email" : composeMode === "sms" && addons.communication_hub ? "Send SMS" : `Open in ${composeMode === "email" ? "Email" : "Messages"} & Log Note`}
                   </Button>
                 </div>
               </div>

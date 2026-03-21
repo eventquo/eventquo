@@ -1,11 +1,12 @@
 import { useState } from "react";
-import { Mail, Tag, Download, X, CheckSquare, Trash2, Eye } from "lucide-react";
+import { Mail, MessageSquare, Tag, Download, X, CheckSquare, Trash2, Eye } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import BulkEmailDialog from "./BulkEmailDialog";
+import BulkSmsDialog from "./BulkSmsDialog";
 
 interface TagOption {
   id: string;
