@@ -187,7 +187,7 @@ const AdminDashboard = () => {
           </div>
         );
       case "usage_limits":
-        return <UsageLimits contactCount={stats.totalClients + stats.totalVendors} eventCount={stats.activeEvents} emailsSentToday={emailsSentToday} />;
+        return <UsageLimits emailsSentToday={emailsSentToday} />;
       case "monthly_earnings":
         return (
           <div className="rounded-xl border bg-card p-5 h-full">

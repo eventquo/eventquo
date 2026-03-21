@@ -16,13 +16,12 @@ const competitors = [
   { name: "Planning Pod", monthly: 69, note: "Business plan" },
 ];
 
-const eventQuoPrice = PLAN_TIERS.package_two.price; // 34.95
+const eventQuoPrice = PLAN_TIERS.package_two.price; // 49
 
 /* ── Feature comparison ── */
 interface FeatureRow {
   label: string;
   values: (boolean | string)[];
-  addon?: string;
 }
 
 const packages = [
@@ -32,17 +31,22 @@ const packages = [
 ];
 
 const featureRows: FeatureRow[] = [
-  { label: "To-Do Management", values: [true, true, true] },
-  { label: "Task Flows", values: [false, true, true] },
-  { label: "Contacts & Vendors", values: ["50", "500", "5,000"], addon: "$0.10/extra" },
-  { label: "Events", values: ["5", "25", "100"], addon: "$0.10/extra" },
-  { label: "Staff Accounts", values: [false, false, true] },
-  { label: "Custom Forms", values: [false, true, true] },
-  { label: "Payments & Invoicing", values: [false, true, true] },
-  { label: "Client Messaging", values: [false, true, true] },
-  { label: "Email Sync", values: [false, true, true] },
-  { label: "Custom Branding", values: [false, false, true] },
-  { label: "Team Seats", values: ["1", "2", "5"], addon: "$10/seat" },
+  { label: "Events & Projects", values: ["Unlimited", "Unlimited", "Unlimited"] },
+  { label: "Contacts & Leads", values: ["Unlimited", "Unlimited", "Unlimited"] },
+  { label: "Client Portal & To-Do Lists", values: [true, true, true] },
+  { label: "Booking Links", values: [true, true, true] },
+  { label: "Stripe Payment Processing", values: [true, true, true] },
+  { label: "Email Sync (Gmail/IMAP)", values: [true, true, true] },
+  { label: "CAD Seating Planner & Floorplans", values: [false, true, true] },
+  { label: "Omnichannel Inbox (SMS & Dialer)", values: [false, true, true] },
+  { label: "Vendor Portals & Ratings", values: [false, true, true] },
+  { label: "Task Flow Automations", values: [false, true, true] },
+  { label: "Design Approvals", values: [false, true, true] },
+  { label: "Staff Portals & Scheduling", values: [false, false, true] },
+  { label: "Custom Branding & White-Labeling", values: [false, false, true] },
+  { label: "Mass Email Outreach", values: [false, false, true] },
+  { label: "Advanced Analytics", values: [false, false, true] },
+  { label: "Team Seats", values: ["1", "3", "5"] },
 ];
 
 /* ── Savings stats ── */
@@ -347,9 +351,6 @@ const Pricing = () => {
                           )}
                         </td>
                       ))}
-                      <td className="text-center px-5 py-3.5 text-xs font-sans text-muted-foreground">
-                        {row.addon || "—"}
-                      </td>
                     </tr>
                   ))}
                 </tbody>

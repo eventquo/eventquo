@@ -10,7 +10,7 @@ import EventsAnalytics from "@/components/admin/analytics/EventsAnalytics";
 import EventsActivity from "@/components/admin/activity/EventsActivity";
 import CrmSectionSettings, { type SectionDef } from "@/components/admin/CrmSectionSettings";
 import { useCrmSectionLayout } from "@/hooks/useCrmSectionLayout";
-import { usePlanLimits } from "@/hooks/usePlanLimits";
+
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -97,7 +97,7 @@ const DEFAULT_VISIBLE = ALL_COLUMNS.filter(c => c.defaultVisible).map(c => c.key
 
 const AdminTrips = () => {
   const { orgId, loading: orgLoading } = useOrgId();
-  const { eventCount, eventLimit, isOverEventLimit } = usePlanLimits();
+  
   const [sectionTab, setSectionTab] = useState<SectionTab>("main");
   const [events, setEvents] = useState<EventRow[]>([]);
   const [eventTypes, setEventTypes] = useState<EventType[]>([]);
@@ -566,7 +566,7 @@ const AdminTrips = () => {
             )}
           </Button>
           <Button onClick={() => setShowAddDialog(true)} size="sm" className="shrink-0">
-            <Plus className="w-4 h-4 sm:mr-1.5" /> <span className="hidden sm:inline">{isOverEventLimit ? `Over Limit (${eventCount}/${eventLimit})` : "New Event"}</span>
+            <Plus className="w-4 h-4 sm:mr-1.5" /> <span className="hidden sm:inline">New Event</span>
           </Button>
         </>}
       </AdminPageHeader>

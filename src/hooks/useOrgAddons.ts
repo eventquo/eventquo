@@ -1,6 +1,3 @@
-import { useState, useEffect } from "react";
-import { supabase } from "@/integrations/supabase/client";
-import { useOrgId } from "@/hooks/useOrgId";
 import { useAuth } from "@/hooks/useAuth";
 
 interface AddonStatuses {
@@ -11,47 +8,40 @@ interface AddonStatuses {
   [key: string]: boolean;
 }
 
-const ALL_ENABLED: AddonStatuses = { event_todos: true, event_seating: true, design_review: true, communication_hub: true };
+const TIER_LEVEL: Record<string, number> = {
+  package_one: 1,
+  package_two: 2,
+  package_three: 3,
+};
 
+/**
+ * Features are now gated by subscription tier, not purchased add-ons.
+ * - event_todos: Starter+ (all tiers)
+ * - event_seating: Professional+
+ * - communication_hub: Professional+
+ * - design_review: Professional+
+ */
 export const useOrgAddons = () => {
-  const { role } = useAuth();
-  const [addons, setAddons] = useState<AddonStatuses>({ event_todos: false, event_seating: false, design_review: false, communication_hub: false });
-  const [loading, setLoading] = useState(true);
-  const { orgId, loading: orgLoading } = useOrgId();
+  const { subscription, role } = useAuth();
 
-  useEffect(() => {
-    // Super admins get all add-ons unlocked automatically
-    if (role === "super_admin") {
-      setAddons(ALL_ENABLED);
-      setLoading(false);
-      return;
-    }
-
-    if (orgLoading || !orgId) {
-      if (!orgLoading) setLoading(false);
-      return;
-    }
-    const check = async () => {
-      try {
-        const { data, error } = await (supabase.from("org_addons" as any) as any)
-          .select("addon_key, is_active")
-          .eq("org_id", orgId);
-        if (error) {
-          console.error("org_addons query error:", error);
-        }
-        const map: AddonStatuses = { event_todos: false, event_seating: false, design_review: false, communication_hub: false };
-        (data || []).forEach((row: any) => {
-          if (row.is_active) map[row.addon_key] = true;
-        });
-        setAddons(map);
-      } catch (e) {
-        console.error("org_addons check failed:", e);
-      } finally {
-        setLoading(false);
-      }
+  // Super admins always get everything
+  if (role === "super_admin") {
+    return {
+      addons: { event_todos: true, event_seating: true, design_review: true, communication_hub: true },
+      loading: false,
     };
-    check();
-  }, [orgId, orgLoading, role]);
+  }
 
-  return { addons, loading };
+  const currentLevel = subscription.onTrial
+    ? TIER_LEVEL.package_three
+    : subscription.tier ? (TIER_LEVEL[subscription.tier] ?? 0) : 0;
+
+  const addons: AddonStatuses = {
+    event_todos: currentLevel >= 1,          // Starter+
+    event_seating: currentLevel >= 2,        // Professional+
+    design_review: currentLevel >= 2,        // Professional+
+    communication_hub: currentLevel >= 2,    // Professional+
+  };
+
+  return { addons, loading: subscription.loading };
 };

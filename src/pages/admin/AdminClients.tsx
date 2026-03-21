@@ -12,7 +12,7 @@ import ContactsActivity from "@/components/admin/activity/ContactsActivity";
 import CrmSectionSettings, { type SectionDef } from "@/components/admin/CrmSectionSettings";
 import { useCrmSectionLayout } from "@/hooks/useCrmSectionLayout";
 import { useAuth } from "@/hooks/useAuth";
-import { usePlanLimits } from "@/hooks/usePlanLimits";
+
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
@@ -115,7 +115,7 @@ const AdminClients = () => {
   const overrideOrgId = isSuperAdmin ? searchParams.get("org") : null;
   const orgId = overrideOrgId || myOrgId;
   const [viewingOrgName, setViewingOrgName] = useState<string | null>(null);
-  const { contactCount, contactLimit, isOverContactLimit } = usePlanLimits();
+  
   const [sectionTab, setSectionTab] = useState<SectionTab>("main");
   const [clients, setClients] = useState<Client[]>([]);
   const [search, setSearch] = useState("");
@@ -810,7 +810,7 @@ const AdminClients = () => {
             size="sm" 
             className="gap-2 bg-gradient-to-r from-primary to-primary/80 hover:from-primary/90 hover:to-primary/70 shadow-md hover:shadow-lg transition-all" 
           >
-            <Plus className="w-4 h-4" /> {isOverContactLimit ? `Over Limit (${contactCount}/${contactLimit})` : "Add Contact"}
+            <Plus className="w-4 h-4" /> Add Contact
           </Button>
         </>}
       </AdminPageHeader>

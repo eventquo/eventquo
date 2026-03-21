@@ -13,7 +13,7 @@ import VendorsAnalytics from "@/components/admin/analytics/VendorsAnalytics";
 import VendorsActivity from "@/components/admin/activity/VendorsActivity";
 import CrmSectionSettings, { type SectionDef } from "@/components/admin/CrmSectionSettings";
 import { useCrmSectionLayout } from "@/hooks/useCrmSectionLayout";
-import { usePlanLimits } from "@/hooks/usePlanLimits";
+
 import { useAuth } from "@/hooks/useAuth";
 import {
   ResponsiveDialog as Dialog,
@@ -89,7 +89,7 @@ const DEFAULT_VISIBLE = ALL_COLUMNS.filter(c => c.defaultVisible).map(c => c.key
 const AdminVendors = () => {
   const { orgId, loading: orgLoading } = useOrgId();
   const { user } = useAuth();
-  const { contactCount, contactLimit, isOverContactLimit } = usePlanLimits();
+  
   const { filterFields: cfFilterFields, matchesCustomFilters } = useCustomFieldFilters("vendor");
   const [sectionTab, setSectionTab] = useState<SectionTab>("main");
   const [vendors, setVendors] = useState<Vendor[]>([]);
@@ -584,7 +584,7 @@ const AdminVendors = () => {
             <Upload className="w-4 h-4" /> Import
           </Button>
           <Button onClick={() => { resetForm(); setShowAdd(true); }} size="sm" className="gap-2 bg-gradient-to-r from-primary to-primary/80 hover:from-primary/90 hover:to-primary/70 shadow-md hover:shadow-lg transition-all">
-            <Plus className="w-4 h-4" /> {isOverContactLimit ? "Over Limit" : "Add Vendor"}
+            <Plus className="w-4 h-4" /> Add Vendor
           </Button>
         </>}
       </AdminPageHeader>

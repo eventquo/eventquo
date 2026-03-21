@@ -3,9 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { ResponsiveDialog as Dialog, ResponsiveDialogContent as DialogContent, ResponsiveDialogHeader as DialogHeader, ResponsiveDialogTitle as DialogTitle } from "@/components/ui/responsive-dialog";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Loader2, X, Search, UserPlus, AlertTriangle } from "lucide-react";
-import { Link } from "react-router-dom";
-import { usePlanLimits } from "@/hooks/usePlanLimits";
+import { Loader2, X, Search, UserPlus } from "lucide-react";
 
 interface Client {
   id: string;
@@ -30,7 +28,7 @@ const AddTripDialog = ({ open, onOpenChange, clientId, initialDate, onCreated }:
   const [selectedClients, setSelectedClients] = useState<Client[]>([]);
   const [clientSearch, setClientSearch] = useState("");
   const [showDropdown, setShowDropdown] = useState(false);
-  const { eventCount, eventLimit, isOverEventLimit, loading: limitsLoading } = usePlanLimits();
+  
 
   useEffect(() => {
     if (!open) return;
@@ -147,20 +145,6 @@ const AddTripDialog = ({ open, onOpenChange, clientId, initialDate, onCreated }:
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          {!limitsLoading && isOverEventLimit && (
-            <div className="p-3 rounded-lg bg-destructive/5 border border-destructive/20 space-y-1">
-              <p className="text-xs text-destructive font-medium flex items-center gap-1.5">
-                <AlertTriangle className="w-3.5 h-3.5" />
-                You're over your event limit ({eventCount}/{eventLimit})
-              </p>
-              <p className="text-xs text-muted-foreground">
-                Adding this event will incur a $0.10 overage charge.{" "}
-                <Link to="/admin/billing" onClick={() => { resetForm(); onOpenChange(false); }} className="text-primary underline font-semibold">
-                  Upgrade to avoid charges
-                </Link>
-              </p>
-            </div>
-          )}
             <Input placeholder="Event name" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
             <Input placeholder="Location / Venue" value={form.destination} onChange={(e) => setForm({ ...form, destination: e.target.value })} />
 
@@ -251,9 +235,6 @@ const AddTripDialog = ({ open, onOpenChange, clientId, initialDate, onCreated }:
               </div>
             </div>
 
-            <p className="text-xs text-muted-foreground">
-              {eventCount}/{eventLimit} events used
-            </p>
 
             <Button type="submit" disabled={saving || selectedClients.length === 0} className="w-full">
               {saving && <Loader2 className="w-4 h-4 animate-spin mr-2" />} Create Event
