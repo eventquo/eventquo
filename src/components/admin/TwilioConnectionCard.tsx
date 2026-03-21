@@ -16,6 +16,7 @@ interface TwilioStatus {
   forward_phone?: string;
   voicemail_greeting?: string;
   webhook_url?: string;
+  sms_webhook_url?: string;
 }
 
 const TwilioConnectionCard = () => {
