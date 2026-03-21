@@ -47,7 +47,7 @@ Deno.serve(async (req) => {
     }
 
     // Build the itinerary URL
-    const siteUrl = "https://eventquo.lovable.app";
+    const siteUrl = Deno.env.get("APP_URL") || "https://eventquo.com";
     const tripUrl = `${siteUrl}/my-trips/${trip.id}`;
 
     const dates = trip.start_date
