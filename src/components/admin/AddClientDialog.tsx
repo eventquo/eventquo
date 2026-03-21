@@ -22,7 +22,6 @@ interface Props {
 const AddClientDialog = ({ open, onOpenChange, onCreated }: Props) => {
   const [form, setForm] = useState({ first_name: "", last_name: "", email: "", phone: "", client_type: "lead", source: "" });
   const [saving, setSaving] = useState(false);
-  const { contactCount, contactLimit, isOverContactLimit, loading: limitsLoading } = usePlanLimits();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
