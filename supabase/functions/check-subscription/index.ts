@@ -195,12 +195,12 @@ serve(async (req) => {
 
     // Update org with Stripe info — map product_id back to a plan name
     const productToPlan: Record<string, string> = {
-      "prod_U3cupfSyvDqli7": "package_one",
-      "prod_U4mW9KuNx3wz5F": "package_one",
-      "prod_U3cvtoUeTbiuGc": "package_two",
-      "prod_U4mXjmXkBZANoB": "package_two",
-      "prod_U3cxpmqZQKycRf": "package_three",
-      "prod_U4mXSdBSLjEmXh": "package_three",
+      "prod_UBuZVRtymguRAV": "package_one",
+      "prod_UBuZCSzGryP6ID": "package_one",
+      "prod_UBuaPE1P3LrnPG": "package_two",
+      "prod_UBuahEa5470Lg4": "package_two",
+      "prod_UBuacFlUQ4lrn3": "package_three",
+      "prod_UBubnt5AprVX19": "package_three",
     };
     const resolvedPlan = onTrial ? "trial" : (productToPlan[productId] || "active");
     if (roleData?.org_id) {
