@@ -38,10 +38,97 @@ serve(async (req) => {
 
     const { action, account_sid, auth_token, phone_number, forward_phone, forward_enabled, voicemail_greeting } = await req.json();
 
+    if (action === "setup_browser_calling") {
+      // Auto-create API Key + TwiML App via Twilio API
+      const { data: conn } = await supabaseAdmin
+        .from("org_twilio_connections")
+        .select("account_sid, auth_token, phone_number, api_key_sid")
+        .eq("org_id", orgId)
+        .eq("is_active", true)
+        .single();
+      if (!conn) throw new Error("No Twilio connection found");
+
+      const twilioAuth = "Basic " + btoa(`${conn.account_sid}:${conn.auth_token}`);
+      const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+      const voiceConnectUrl = `${supabaseUrl}/functions/v1/twilio-voice-connect`;
+
+      // 1. Create a TwiML Application
+      const appRes = await fetch(
+        `https://api.twilio.com/2010-04-01/Accounts/${conn.account_sid}/Applications.json`,
+        {
+          method: "POST",
+          headers: { Authorization: twilioAuth, "Content-Type": "application/x-www-form-urlencoded" },
+          body: new URLSearchParams({
+            FriendlyName: "EventQuo Browser Dialer",
+            VoiceUrl: voiceConnectUrl,
+            VoiceMethod: "POST",
+          }),
+        }
+      );
+      if (!appRes.ok) {
+        const errText = await appRes.text();
+        throw new Error(`Failed to create TwiML App: ${errText}`);
+      }
+      const appData = await appRes.json();
+      const twimlAppSid = appData.sid;
+
+      // 2. Create an API Key
+      const keyRes = await fetch(
+        `https://api.twilio.com/2010-04-01/Accounts/${conn.account_sid}/Keys.json`,
+        {
+          method: "POST",
+          headers: { Authorization: twilioAuth, "Content-Type": "application/x-www-form-urlencoded" },
+          body: new URLSearchParams({ FriendlyName: "EventQuo Voice SDK Key" }),
+        }
+      );
+      if (!keyRes.ok) {
+        const errText = await keyRes.text();
+        throw new Error(`Failed to create API Key: ${errText}`);
+      }
+      const keyData = await keyRes.json();
+
+      // 3. Store in DB
+      const { error: updateErr } = await supabaseAdmin
+        .from("org_twilio_connections")
+        .update({
+          api_key_sid: keyData.sid,
+          api_key_secret: keyData.secret,
+          twiml_app_sid: twimlAppSid,
+          updated_at: new Date().toISOString(),
+        })
+        .eq("org_id", orgId);
+      if (updateErr) throw updateErr;
+
+      console.log("Browser calling setup complete. TwiML App:", twimlAppSid, "API Key:", keyData.sid);
+
+      return new Response(
+        JSON.stringify({ success: true }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    if (action === "disable_browser_calling") {
+      const { error: updateErr } = await supabaseAdmin
+        .from("org_twilio_connections")
+        .update({
+          api_key_sid: null,
+          api_key_secret: null,
+          twiml_app_sid: null,
+          updated_at: new Date().toISOString(),
+        })
+        .eq("org_id", orgId);
+      if (updateErr) throw updateErr;
+
+      return new Response(
+        JSON.stringify({ success: true }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
     if (action === "check") {
       const { data } = await supabaseAdmin
         .from("org_twilio_connections")
-        .select("account_sid, account_name, phone_number, is_active, forward_phone, forward_enabled, voicemail_greeting")
+        .select("account_sid, account_name, phone_number, is_active, forward_phone, forward_enabled, voicemail_greeting, api_key_sid, twiml_app_sid")
         .eq("org_id", orgId)
         .eq("is_active", true)
         .single();
@@ -57,6 +144,7 @@ serve(async (req) => {
             voicemail_greeting: data.voicemail_greeting || "Please leave a message after the beep.",
             webhook_url: `${Deno.env.get("SUPABASE_URL")}/functions/v1/twilio-voice-webhook`,
             sms_webhook_url: `${Deno.env.get("SUPABASE_URL")}/functions/v1/twilio-sms-webhook`,
+            browser_calling_enabled: !!(data.api_key_sid && data.twiml_app_sid),
           }),
           { headers: { ...corsHeaders, "Content-Type": "application/json" } }
         );

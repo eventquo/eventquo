@@ -1,7 +1,7 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { Phone, CheckCircle2, Loader2, Eye, EyeOff, Trash2, Info, ExternalLink, PhoneForwarded, Voicemail, Copy, Check } from "lucide-react";
+import { Phone, CheckCircle2, Loader2, Eye, EyeOff, Trash2, Info, ExternalLink, PhoneForwarded, Voicemail, Copy, Check, MonitorSmartphone } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -17,6 +17,7 @@ interface TwilioStatus {
   voicemail_greeting?: string;
   webhook_url?: string;
   sms_webhook_url?: string;
+  browser_calling_enabled?: boolean;
 }
 
 const TwilioConnectionCard = () => {
@@ -35,6 +36,7 @@ const TwilioConnectionCard = () => {
   const [savingVoice, setSavingVoice] = useState(false);
   const [copied, setCopied] = useState(false);
   const [configuringWebhooks, setConfiguringWebhooks] = useState(false);
+  const [enablingBrowserCalling, setEnablingBrowserCalling] = useState(false);
   const checkConnection = async () => {
     setChecking(true);
     try {
@@ -98,6 +100,37 @@ const TwilioConnectionCard = () => {
       toast.error(e.message || "Failed to remove connection");
     }
   };
+
+  const handleSetupBrowserCalling = useCallback(async () => {
+    setEnablingBrowserCalling(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("manage-twilio-connection", {
+        body: { action: "setup_browser_calling" },
+      });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      toast.success("Browser calling enabled! You can now make calls from the dialer.");
+      checkConnection();
+    } catch (e: any) {
+      toast.error(e.message || "Failed to enable browser calling");
+    } finally {
+      setEnablingBrowserCalling(false);
+    }
+  }, []);
+
+  const handleDisableBrowserCalling = useCallback(async () => {
+    try {
+      const { data, error } = await supabase.functions.invoke("manage-twilio-connection", {
+        body: { action: "disable_browser_calling" },
+      });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      toast.success("Browser calling disabled.");
+      checkConnection();
+    } catch (e: any) {
+      toast.error(e.message || "Failed to disable browser calling");
+    }
+  }, []);
 
   const handleSaveVoiceSettings = async () => {
     setSavingVoice(true);
@@ -204,6 +237,47 @@ const TwilioConnectionCard = () => {
                 <PhoneForwarded className="w-4 h-4 text-accent" />
                 Inbound Call Settings
               </h3>
+
+              {/* Browser Calling */}
+              <div className="flex items-start gap-3 p-3 rounded-lg border border-border bg-muted/30">
+                <div className="pt-0.5">
+                  <MonitorSmartphone className="w-5 h-5 text-accent" />
+                </div>
+                <div className="flex-1">
+                  <p className="text-sm font-medium flex items-center gap-1.5">
+                    Browser Calling (WebRTC)
+                  </p>
+                  <p className="text-[11px] text-muted-foreground mt-0.5">
+                    {status?.browser_calling_enabled
+                      ? "Enabled — make and receive calls directly from the dialer in your browser."
+                      : "Make calls directly from the dialer in your browser. No cell phone needed."}
+                  </p>
+                  <div className="mt-2">
+                    {status?.browser_calling_enabled ? (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={handleDisableBrowserCalling}
+                        className="text-destructive hover:text-destructive"
+                      >
+                        Disable Browser Calling
+                      </Button>
+                    ) : (
+                      <Button
+                        size="sm"
+                        onClick={handleSetupBrowserCalling}
+                        disabled={enablingBrowserCalling}
+                      >
+                        {enablingBrowserCalling ? (
+                          <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Setting up…</>
+                        ) : (
+                          "Enable Browser Calling"
+                        )}
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              </div>
 
               <div className="flex items-start gap-3 p-3 rounded-lg border border-border bg-muted/30">
                 <div className="pt-0.5">

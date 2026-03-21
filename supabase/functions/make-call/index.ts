@@ -58,8 +58,25 @@ serve(async (req) => {
       throw new Error("Twilio not connected.");
     }
 
-    const { to, client_id } = await req.json();
+    const { to, client_id, browser_call } = await req.json();
     if (!to) throw new Error("'to' is required");
+
+    // If browser_call flag is set, just log (call is made via Voice SDK in browser)
+    if (browser_call) {
+      await supabaseAdmin.from("call_log").insert({
+        org_id: orgId,
+        to_number: to,
+        from_number: twilio.phone_number || "browser",
+        status: "initiated",
+        client_id: client_id || null,
+        direction: "outbound",
+      });
+
+      return new Response(
+        JSON.stringify({ success: true, browser: true }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
 
     const twilioNumber = twilio.phone_number;
     if (!twilioNumber) throw new Error("No Twilio phone number configured.");
