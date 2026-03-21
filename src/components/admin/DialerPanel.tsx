@@ -82,6 +82,19 @@ const DialerPanel = ({ defaultTo = "", clientId, onClose, onCalled }: DialerPane
           toast.error("Dialer connection error");
         });
 
+        device.on("incoming", (call: Call) => {
+          console.log("Incoming call from:", call.parameters?.From);
+          if (!cancelled) {
+            setIncomingCall(call);
+            toast.info(`Incoming call from ${call.parameters?.From || "unknown"}`);
+          }
+
+          call.on("cancel", () => {
+            setIncomingCall(null);
+            toast("Incoming call ended");
+          });
+        });
+
         device.on("tokenWillExpire", async () => {
           try {
             const { data: refreshData } = await supabase.functions.invoke("twilio-voice-token");
