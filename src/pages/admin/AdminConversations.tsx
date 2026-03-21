@@ -1176,10 +1176,23 @@ const AdminConversations = () => {
 
   // Dialer tab → DialerTabContent
   if (activeChannel === "dialer") {
+    const dialerHeaderExtra = (
+      <div className="flex items-center gap-2 text-xs">
+        <PhoneForwarded className={cn("w-3.5 h-3.5", forwardEnabled ? "text-green-600" : "text-muted-foreground")} />
+        <span className={cn("font-medium hidden sm:inline", forwardEnabled ? "text-foreground" : "text-muted-foreground")}>
+          {forwardEnabled && forwardPhone ? `Fwd: ${forwardPhone}` : "Forwarding"}
+        </span>
+        <Switch
+          checked={forwardEnabled}
+          onCheckedChange={toggleForwarding}
+          disabled={togglingForward}
+        />
+      </div>
+    );
     return (
       <UpgradeGate minTier="package_two" featureName="Conversations">
         <div className="h-full min-h-0 flex flex-col overflow-hidden bg-card -mx-3 sm:-mx-6 lg:-mx-8 -mb-20 sm:-mb-6 lg:-mb-8">
-          {renderPageHeader()}
+          {renderPageHeader(dialerHeaderExtra)}
           <TwilioLockGate>
             <DialerTabContent accentColor={activeColor} defaultNumber={dialerDefaultNumber} autoOpen={showDialerOverlay} />
           </TwilioLockGate>
