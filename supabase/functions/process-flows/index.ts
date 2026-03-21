@@ -319,6 +319,20 @@ async function enrollNewEntities(supabase: any, flow: any, results: any, isBackf
   const stopClientTypes: string[] = conditions.stop_client_types || [];
   const stoppedIds = new Set<string>();
 
+  // ── Block unsubscribed contacts from enrollment ──
+  {
+    const entityIds = newEntities.map(e => e.id);
+    for (let i = 0; i < entityIds.length; i += 5000) {
+      const chunk = entityIds.slice(i, i + 5000);
+      const { data: unsubs } = await supabase
+        .from("clients")
+        .select("id")
+        .in("id", chunk)
+        .eq("is_unsubscribed", true);
+      for (const u of unsubs || []) stoppedIds.add(u.id);
+    }
+  }
+
   if (stopTagIds.length > 0) {
     const entityIds = newEntities.map(e => e.id);
     for (let i = 0; i < entityIds.length; i += 5000) {
