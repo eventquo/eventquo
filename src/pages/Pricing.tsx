@@ -351,9 +351,6 @@ const Pricing = () => {
                           )}
                         </td>
                       ))}
-                      <td className="text-center px-5 py-3.5 text-xs font-sans text-muted-foreground">
-                        {row.addon || "—"}
-                      </td>
                     </tr>
                   ))}
                 </tbody>
