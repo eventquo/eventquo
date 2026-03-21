@@ -34,7 +34,7 @@ const TwilioConnectionCard = () => {
   const [voicemailGreeting, setVoicemailGreeting] = useState("");
   const [savingVoice, setSavingVoice] = useState(false);
   const [copied, setCopied] = useState(false);
-
+  const [configuringWebhooks, setConfiguringWebhooks] = useState(false);
   const checkConnection = async () => {
     setChecking(true);
     try {
