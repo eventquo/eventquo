@@ -127,7 +127,7 @@ serve(async (req) => {
       headers: { "Content-Type": "text/xml" },
     });
   } catch (error: any) {
-    console.error("Error handling voice webhook:", error);
+    console.error("Error handling voice webhook:", error.message, error.stack);
     const twiml = `<?xml version="1.0" encoding="UTF-8"?>
 <Response>
   <Say>An error occurred. Please try again later.</Say>
