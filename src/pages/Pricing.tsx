@@ -305,49 +305,64 @@ const Pricing = () => {
 
           {/* Full Feature Comparison Table */}
           <motion.div
-            className="max-w-4xl mx-auto"
+            className="max-w-5xl mx-auto"
             initial={{ opacity: 0, y: 30 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
           >
-            <h3 className="text-xl font-serif font-medium text-foreground text-center mb-6">Full Feature Comparison</h3>
-            <div className="overflow-x-auto rounded-sm border border-border">
-              <table className="w-full text-sm">
+            <h3 className="text-xl font-serif font-medium text-foreground text-center mb-8">Full Feature Comparison</h3>
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm border-separate border-spacing-0">
                 <thead>
-                  <tr className="border-b border-border bg-muted/30">
-                    <th className="text-left px-5 py-4 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground w-[200px]">
+                  <tr>
+                    <th className="text-left px-6 py-5 font-sans font-semibold text-[10px] tracking-[0.2em] uppercase text-muted-foreground bg-muted/40 rounded-tl-xl border-b border-border">
                       Feature
                     </th>
-                    {packages.map((pkg) => (
+                    {packages.map((pkg, idx) => (
                       <th
                         key={pkg.id}
-                        className={`text-center px-5 py-4 font-sans font-semibold text-xs tracking-widest uppercase ${
-                          pkg.featured ? "text-accent" : "text-muted-foreground"
-                        }`}
+                        className={`text-center px-6 py-5 font-sans font-semibold text-[10px] tracking-[0.2em] uppercase border-b border-border bg-muted/40 ${
+                          idx === packages.length - 1 ? "rounded-tr-xl" : ""
+                        } ${pkg.featured ? "text-accent" : "text-muted-foreground"}`}
                       >
-                        {pkg.name}
+                        <span className={pkg.featured ? "relative" : ""}>
+                          {pkg.name}
+                          {pkg.featured && (
+                            <span className="absolute -bottom-1.5 left-0 right-0 h-0.5 bg-accent rounded-full" />
+                          )}
+                        </span>
                       </th>
                     ))}
-                    <th className="text-center px-5 py-4 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground">
-                      Add-Ons
-                    </th>
                   </tr>
                 </thead>
                 <tbody>
                   {featureRows.map((row, i) => (
                     <tr
                       key={row.label}
-                      className={`border-b border-border last:border-0 ${i % 2 === 0 ? "bg-background" : "bg-muted/10"}`}
+                      className="group transition-colors hover:bg-accent/[0.03]"
                     >
-                      <td className="px-5 py-3.5 font-sans font-medium text-foreground">{row.label}</td>
+                      <td className={`px-6 py-4 font-sans text-[13px] font-medium text-foreground border-b border-border/50 ${
+                        i === featureRows.length - 1 ? "rounded-bl-xl" : ""
+                      }`}>
+                        {row.label}
+                      </td>
                       {row.values.map((val, j) => (
-                        <td key={j} className="text-center px-5 py-3.5">
+                        <td
+                          key={j}
+                          className={`text-center px-6 py-4 border-b border-border/50 ${
+                            i === featureRows.length - 1 && j === row.values.length - 1 ? "rounded-br-xl" : ""
+                          }`}
+                        >
                           {val === true ? (
-                            <Check className="w-4.5 h-4.5 text-emerald-500 mx-auto" />
+                            <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-accent/10">
+                              <Check className="w-3.5 h-3.5 text-accent" />
+                            </span>
                           ) : val === false ? (
-                            <X className="w-4.5 h-4.5 text-destructive/60 mx-auto" />
+                            <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-muted/60">
+                              <X className="w-3.5 h-3.5 text-muted-foreground/40" />
+                            </span>
                           ) : (
-                            <span className="text-sm font-sans font-semibold text-foreground">{val}</span>
+                            <span className="text-[13px] font-sans font-semibold text-foreground">{val}</span>
                           )}
                         </td>
                       ))}
