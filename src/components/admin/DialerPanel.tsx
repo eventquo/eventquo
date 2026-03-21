@@ -270,6 +270,28 @@ const DialerPanel = ({ defaultTo = "", clientId, onClose, onCalled }: DialerPane
     if (durationTimerRef.current) clearInterval(durationTimerRef.current);
   };
 
+  const acceptIncoming = () => {
+    if (!incomingCall) return;
+    incomingCall.accept();
+    setActiveCall(incomingCall);
+    setIncomingCall(null);
+    setCallDuration(0);
+    durationTimerRef.current = setInterval(() => setCallDuration((d) => d + 1), 1000);
+
+    incomingCall.on("disconnect", () => {
+      setActiveCall(null);
+      setCalling(false);
+      setMuted(false);
+      if (durationTimerRef.current) clearInterval(durationTimerRef.current);
+      toast.success("Call ended");
+    });
+  };
+
+  const rejectIncoming = () => {
+    incomingCall?.reject();
+    setIncomingCall(null);
+  };
+
   const toggleMute = () => {
     if (activeCall) {
       activeCall.mute(!muted);
