@@ -118,29 +118,20 @@ serve(async (req) => {
     const voicemailGreeting = twilioConn.voicemail_greeting || "Please leave a message after the beep.";
     const voicemailCallbackUrl = `${supabaseUrl}/functions/v1/twilio-voicemail-callback?org_id=${twilioConn.org_id}&call_sid=${callSid}&from=${encodeURIComponent(callerNumber)}&to=${encodeURIComponent(calledNumber)}${clientId ? `&client_id=${clientId}` : ""}`;
 
+    const browserClientId = `admin-${twilioConn.org_id}`;
     let twiml: string;
 
     console.log("forward_enabled:", twilioConn.forward_enabled, "forward_phone:", twilioConn.forward_phone);
 
-    if (twilioConn.forward_enabled && twilioConn.forward_phone) {
-      // Forward to cell phone, with voicemail fallback after 25 seconds
-      twiml = `<?xml version="1.0" encoding="UTF-8"?>
+    // Primary: ring the in-app browser dialer via WebRTC Client
+    // Fallback: if no answer after 25s, go to voicemail
+    twiml = `<?xml version="1.0" encoding="UTF-8"?>
 <Response>
   <Dial timeout="25" action="${voicemailCallbackUrl}">
-    <Number>${twilioConn.forward_phone}</Number>
+    <Client>${escapeXml(browserClientId)}</Client>${twilioConn.forward_enabled && twilioConn.forward_phone ? `
+    <Number>${escapeXml(twilioConn.forward_phone)}</Number>` : ""}
   </Dial>
 </Response>`;
-    } else {
-      // No forwarding — ring for 20s (in-app notification sent above), then voicemail
-      twiml = `<?xml version="1.0" encoding="UTF-8"?>
-<Response>
-  <Pause length="20"/>
-  <Say>${escapeXml(voicemailGreeting)}</Say>
-  <Record maxLength="120" playBeep="true" action="${voicemailCallbackUrl}" recordingStatusCallback="${voicemailCallbackUrl}" recordingStatusCallbackMethod="POST"/>
-  <Say>No message was recorded. Goodbye.</Say>
-  <Hangup/>
-</Response>`;
-    }
 
     console.log("Returning TwiML:", twiml.substring(0, 200));
 

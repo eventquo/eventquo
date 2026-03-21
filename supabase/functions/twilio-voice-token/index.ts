@@ -99,6 +99,7 @@ async function createTwilioAccessToken(
       identity,
       voice: {
         outgoing: { application_sid: twimlAppSid },
+        incoming: { allow: true },
       },
     },
   };
