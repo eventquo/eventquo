@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import emptyTasksImg from "@/assets/empty-tasks.png";
 import { supabase } from "@/integrations/supabase/client";
 import { useOrgId } from "@/hooks/useOrgId";
 import { CheckCircle2, Circle, Clock, AlertTriangle, ArrowRight } from "lucide-react";
