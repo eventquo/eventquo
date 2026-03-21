@@ -295,7 +295,7 @@ const AdminFlows = () => {
                     {(flow.contact_count ?? 0) > 0 && (
                       <p className="text-xs text-muted-foreground mt-1.5 flex items-center gap-1">
                         <Users className="w-3 h-3" />
-                        {flow.contact_count} enrolled
+                        {flow.contact_count} active
                       </p>
                     )}
                   </div>
