@@ -72,6 +72,7 @@ const COMM_TYPES = [
   { value: "call", label: "Phone Call", icon: Phone, accent: "var(--icon-sage)", textClass: "text-emerald-700" },
   { value: "email", label: "Email", icon: Mail, accent: "var(--icon-sky)", textClass: "text-blue-600" },
   { value: "text", label: "Text", icon: MessageSquare, accent: "var(--icon-lavender)", textClass: "text-purple-600" },
+  { value: "voicemail", label: "Voicemail", icon: Voicemail, accent: "var(--icon-champagne)", textClass: "text-amber-700" },
   { value: "other", label: "Other", icon: FileText, accent: "var(--icon-champagne)", textClass: "text-amber-700" },
 ] as const;
 
