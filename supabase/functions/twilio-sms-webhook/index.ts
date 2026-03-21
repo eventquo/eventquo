@@ -48,7 +48,7 @@ serve(async (req) => {
     if (normalizedFrom.length >= 10) {
       const { data: clients } = await supabaseAdmin
         .from("clients")
-        .select("id, phone")
+        .select("id, phone, first_name, last_name")
         .eq("org_id", twilioConn.org_id)
         .not("phone", "is", null);
 
@@ -57,7 +57,10 @@ serve(async (req) => {
           const cPhone = (c.phone || "").replace(/\D/g, "").slice(-10);
           return cPhone === normalizedFrom;
         });
-        if (match) clientId = match.id;
+        if (match) {
+          clientId = match.id;
+          clientName = `${match.first_name || ""} ${match.last_name || ""}`.trim();
+        }
       }
     }
 
