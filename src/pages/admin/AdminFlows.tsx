@@ -76,7 +76,27 @@ const AdminFlows = () => {
       .eq("org_id", orgId)
       .order("created_at", { ascending: false });
     if (error) { toast.error("Failed to load flows"); setLoading(false); return; }
-    setFlows((data as Flow[]) || []);
+    const flowList = (data as Flow[]) || [];
+
+    // Count only active enrollments per flow
+    if (flowList.length > 0) {
+      const flowIds = flowList.map(f => f.id);
+      const { data: enrollments } = await (supabase.from("flow_enrollments") as any)
+        .select("flow_id")
+        .in("flow_id", flowIds)
+        .eq("status", "active");
+      if (enrollments) {
+        const countMap: Record<string, number> = {};
+        for (const e of enrollments) {
+          countMap[e.flow_id] = (countMap[e.flow_id] || 0) + 1;
+        }
+        for (const f of flowList) {
+          f.contact_count = countMap[f.id] || 0;
+        }
+      }
+    }
+
+    setFlows(flowList);
     setLoading(false);
   };
 
@@ -128,7 +148,7 @@ const AdminFlows = () => {
     { label: "Total Flows", value: flows.length, icon: Workflow, filterKey: null, iconBg: "bg-icon-sage", iconColor: "text-icon-mint" },
     { label: "Live", value: liveFlows.length, icon: CheckCircle2, filterKey: "live", iconBg: "bg-icon-sky", iconColor: "text-primary" },
     { label: "Drafts", value: draftFlows.length, icon: Clock, filterKey: "draft", iconBg: "bg-icon-champagne", iconColor: "text-icon-taupe" },
-    { label: "Total Enrolled", value: totalEnrolled, icon: CircleDot, filterKey: null, iconBg: "bg-icon-lavender", iconColor: "text-primary" },
+    { label: "Active Enrolled", value: totalEnrolled, icon: CircleDot, filterKey: null, iconBg: "bg-icon-lavender", iconColor: "text-primary" },
   ];
 
   const filtered = activeFilter
@@ -275,7 +295,7 @@ const AdminFlows = () => {
                     {(flow.contact_count ?? 0) > 0 && (
                       <p className="text-xs text-muted-foreground mt-1.5 flex items-center gap-1">
                         <Users className="w-3 h-3" />
-                        {flow.contact_count} enrolled
+                        {flow.contact_count} active
                       </p>
                     )}
                   </div>
