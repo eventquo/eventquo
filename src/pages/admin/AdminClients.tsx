@@ -108,6 +108,7 @@ const STATIC_FILTER_FIELDS: FilterFieldConfig[] = [
 
 const AdminClients = () => {
   const { orgId: myOrgId, loading: orgLoading } = useOrgId();
+  const { addons } = useOrgAddons();
   const { user, role } = useAuth();
   const [searchParams] = useSearchParams();
   const isSuperAdmin = role === "super_admin";
