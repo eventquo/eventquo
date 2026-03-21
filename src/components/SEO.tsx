@@ -1,6 +1,6 @@
 import { Helmet } from "react-helmet-async";
 
-const DOMAIN = "https://eventquo.lovable.app";
+const DOMAIN = "https://eventquo.com";
 const DEFAULT_OG_IMAGE =
   "https://storage.googleapis.com/gpt-engineer-file-uploads/wg5IxPrPgdbNPHWoihkmwwLaFXi1/social-images/social-1773241723476-3119.webp";
 
