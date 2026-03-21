@@ -462,6 +462,19 @@ const DialerTabContent = ({ accentColor, defaultNumber, autoOpen }: { accentColo
     }
   };
 
+  const deleteCall = async (id: string) => {
+    if (!window.confirm("Delete this call record?")) return;
+    await (supabase.from("call_log" as any) as any).delete().eq("id", id);
+    setCallLog(prev => prev.filter(c => c.id !== id));
+    toast.success("Call deleted");
+  };
+
+  const deleteVoicemail = async (id: string) => {
+    if (!window.confirm("Delete this voicemail?")) return;
+    await (supabase.from("voicemails" as any) as any).delete().eq("id", id);
+    setVoicemails(prev => prev.filter(v => v.id !== id));
+    toast.success("Voicemail deleted");
+  };
   const unreadVmCount = voicemails.filter(v => !v.is_read).length;
 
   // Demo voicemails when empty
@@ -564,6 +577,9 @@ const DialerTabContent = ({ accentColor, defaultNumber, autoOpen }: { accentColo
                             : "bg-muted text-muted-foreground"
                         )}>{call.status}</span>
                         <span className="text-[11px] text-muted-foreground">{format(new Date(call.created_at), "MMM d, h:mm a")}</span>
+                        <button onClick={() => deleteCall(call.id)} className="text-muted-foreground hover:text-destructive transition-colors ml-1">
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
                       </div>
                     </div>
                   </div>
@@ -621,6 +637,11 @@ const DialerTabContent = ({ accentColor, defaultNumber, autoOpen }: { accentColo
                         </p>
                       </div>
                     </div>
+                    {!vm.isDemo && (
+                      <button onClick={() => deleteVoicemail(vm.id)} className="text-muted-foreground hover:text-destructive transition-colors">
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
                   </div>
                 </div>
               ))}
