@@ -47,6 +47,7 @@ const DialerPanel = ({ defaultTo = "", clientId, onClose, onCalled }: DialerPane
   const [muted, setMuted] = useState(false);
   const [deviceReady, setDeviceReady] = useState(false);
   const [initializingDevice, setInitializingDevice] = useState(true);
+  const [incomingCall, setIncomingCall] = useState<Call | null>(null);
   const [contactSearch, setContactSearch] = useState("");
   const [contacts, setContacts] = useState<ContactResult[]>([]);
   const [loadingContacts, setLoadingContacts] = useState(false);
