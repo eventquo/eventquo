@@ -510,6 +510,7 @@ const AdminClients = () => {
 
   const selectedContacts = filtered.filter(c => selectedIds.has(c.id));
   const selectedEmails = selectedContacts.map(c => c.email).filter(Boolean) as string[];
+  const selectedPhones = selectedContacts.map(c => c.phone).filter(Boolean) as string[];
   const csvData = selectedContacts.map(c => ({
     "First Name": c.first_name, "Last Name": c.last_name || '',
     "Email": c.email || "", "Phone": c.phone || "",
