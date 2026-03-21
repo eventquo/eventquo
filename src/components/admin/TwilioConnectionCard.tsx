@@ -372,7 +372,7 @@ const TwilioConnectionCard = () => {
             <p>Register your Brand and Campaign in the <a href="https://console.twilio.com/us1/develop/sms/regulatory-compliance/10dlc" target="_blank" rel="noopener noreferrer" className="text-accent underline hover:no-underline">Twilio Trust Center <ExternalLink className="w-3 h-3 inline" /></a>. This takes 10–15 days and is required for SMS delivery.</p>
           </div>
           <div>
-            <h4 className="font-semibold text-foreground mb-1">5. Privacy Policy Requirement</h4>
+            <h4 className="font-semibold text-foreground mb-1">6. Privacy Policy Requirement</h4>
             <p>Ensure your website has a Privacy Policy stating: <em>"No mobile information will be shared with third parties/affiliates for marketing/promotional purposes."</em></p>
           </div>
         </div>
