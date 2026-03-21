@@ -210,7 +210,7 @@ const TwilioConnectionCard = () => {
                   </Button>
                 </div>
               </div>
-            
+            )}
 
             {/* Voice Settings */}
             <div className="space-y-4 border-t border-border pt-4">
