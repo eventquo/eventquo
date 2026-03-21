@@ -356,7 +356,13 @@ const AdminClients = () => {
       if (filters.client_type && c.client_type !== filters.client_type) return false;
       if (filters.name && !((`${c.first_name} ${c.last_name || ''}`).toLowerCase().includes(filters.name.toLowerCase()))) return false;
       if (filters.email && !(c.email?.toLowerCase().includes(filters.email.toLowerCase()))) return false;
-      if (filters.phone && !(c.phone?.includes(filters.phone))) return false;
+      if (filters.has_phone === "true" && !c.phone?.trim()) return false;
+      if (filters.has_phone === "false" && c.phone?.trim()) return false;
+      if (filters.area_code) {
+        const digits = c.phone?.replace(/\D/g, "") || "";
+        const areaDigits = digits.length >= 10 ? digits.slice(digits.length - 10, digits.length - 7) : digits.slice(0, 3);
+        if (!areaDigits.startsWith(filters.area_code)) return false;
+      }
       if (filters.has_portal_access === "true" && !c.has_portal_access) return false;
       if (filters.has_portal_access === "false" && c.has_portal_access) return false;
       if (filters.is_read === "unread" && c.is_read) return false;
