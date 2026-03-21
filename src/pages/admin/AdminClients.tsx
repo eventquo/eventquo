@@ -78,7 +78,8 @@ const DEFAULT_VISIBLE = ALL_COLUMNS.filter(c => c.defaultVisible).map(c => c.key
 const STATIC_FILTER_FIELDS: FilterFieldConfig[] = [
   { key: "name", label: "Name", type: "text", placeholder: "Search by name…" },
   { key: "email", label: "Email", type: "text", placeholder: "Search by email…" },
-  { key: "phone", label: "Phone", type: "text", placeholder: "Search by phone…" },
+  { key: "has_phone", label: "Has Phone Number", type: "boolean" },
+  { key: "area_code", label: "Area Code", type: "text", placeholder: "e.g. 416, 905…" },
   { key: "has_portal_access", label: "Portal Access", type: "boolean" },
   {
     key: "is_read",
