@@ -87,7 +87,7 @@ const EmailActivityWidget = () => {
       case "opened": list = emails.filter(e => e.opens_count > 0); break;
       case "clicked": list = emails.filter(e => e.clicks_count > 0); break;
     }
-    return list.slice(0, 10);
+    return list.slice(0, 5);
   }, [emails, filter]);
 
   if (!hasInbox) return null;
