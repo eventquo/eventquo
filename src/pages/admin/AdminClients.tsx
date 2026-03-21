@@ -963,6 +963,7 @@ const AdminClients = () => {
         onClearSelection={() => setSelectedIds(new Set())}
         selectedEmails={selectedEmails}
         selectedIds={Array.from(selectedIds)}
+        selectedPhones={selectedPhones}
         tags={allTags.map(t => ({ id: t.id, name: t.name, color: (t as any).color || "#6b7280" }))}
         tagConfig={{ table: "contact_tags", fkColumn: "client_id" }}
         csvData={csvData}
@@ -972,6 +973,7 @@ const AdminClients = () => {
         onEmailSent={fetchClients}
         onDeleteSelected={bulkDelete}
         onMarkAsRead={bulkMarkAsRead}
+        hasSms={addons.communication_hub}
       />
 
       {deleteProgress && (
