@@ -221,6 +221,17 @@ const BulkActionBar = ({
         userId={userId}
         onComplete={onEmailSent}
       />
+
+      {hasSms && (
+        <BulkSmsDialog
+          open={smsOpen}
+          onOpenChange={setSmsOpen}
+          selectedIds={selectedIds}
+          selectedPhones={selectedPhones}
+          userId={userId}
+          onComplete={onEmailSent}
+        />
+      )}
     </>
   );
 };
