@@ -185,6 +185,33 @@ const TwilioConnectionCard = () => {
               </div>
             )}
 
+            {/* SMS Webhook URL */}
+            {status.sms_webhook_url && (
+              <div className="mb-5 p-3 rounded-sm bg-muted/50 border border-border">
+                <Label className="text-xs font-sans font-semibold text-foreground flex items-center gap-1.5 mb-1.5">
+                  <Info className="w-3.5 h-3.5 text-accent" />
+                  SMS Webhook URL
+                </Label>
+                <p className="text-[11px] text-muted-foreground mb-2">
+                  Paste this URL into your Twilio phone number's Messaging webhook (A Message Comes In → Webhook, HTTP POST) in the{" "}
+                  <a href="https://console.twilio.com/us1/develop/phone-numbers/manage/incoming" target="_blank" rel="noopener noreferrer" className="text-accent underline hover:no-underline">
+                    Twilio Console <ExternalLink className="w-2.5 h-2.5 inline" />
+                  </a>
+                </p>
+                <div className="flex items-center gap-2">
+                  <code className="flex-1 text-[11px] font-mono bg-background px-2 py-1.5 rounded-sm border border-border text-foreground truncate">
+                    {status.sms_webhook_url}
+                  </code>
+                  <Button variant="outline" size="sm" className="shrink-0 h-7 px-2" onClick={() => {
+                    navigator.clipboard.writeText(status.sms_webhook_url!);
+                    toast.success("SMS Webhook URL copied!");
+                  }}>
+                    <Copy className="w-3.5 h-3.5" />
+                  </Button>
+                </div>
+              </div>
+            
+
             {/* Voice Settings */}
             <div className="space-y-4 border-t border-border pt-4">
               <h3 className="text-sm font-sans font-semibold text-foreground flex items-center gap-2">
