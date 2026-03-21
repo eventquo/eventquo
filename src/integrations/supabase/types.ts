@@ -712,6 +712,7 @@ export type Database = {
           has_portal_access: boolean
           id: string
           is_read: boolean
+          is_unsubscribed: boolean
           last_name: string | null
           location: string | null
           notes: string | null
@@ -737,6 +738,7 @@ export type Database = {
           has_portal_access?: boolean
           id?: string
           is_read?: boolean
+          is_unsubscribed?: boolean
           last_name?: string | null
           location?: string | null
           notes?: string | null
@@ -762,6 +764,7 @@ export type Database = {
           has_portal_access?: boolean
           id?: string
           is_read?: boolean
+          is_unsubscribed?: boolean
           last_name?: string | null
           location?: string | null
           notes?: string | null

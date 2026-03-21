@@ -319,6 +319,20 @@ async function enrollNewEntities(supabase: any, flow: any, results: any, isBackf
   const stopClientTypes: string[] = conditions.stop_client_types || [];
   const stoppedIds = new Set<string>();
 
+  // ── Block unsubscribed contacts from enrollment ──
+  {
+    const entityIds = newEntities.map(e => e.id);
+    for (let i = 0; i < entityIds.length; i += 5000) {
+      const chunk = entityIds.slice(i, i + 5000);
+      const { data: unsubs } = await supabase
+        .from("clients")
+        .select("id")
+        .in("id", chunk)
+        .eq("is_unsubscribed", true);
+      for (const u of unsubs || []) stoppedIds.add(u.id);
+    }
+  }
+
   if (stopTagIds.length > 0) {
     const entityIds = newEntities.map(e => e.id);
     for (let i = 0; i < entityIds.length; i += 5000) {
@@ -942,10 +956,21 @@ async function runScheduledSteps(supabase: any, results: any, flowIdFilter: stri
         enrollment.entity_type
       );
 
-      if (shouldStop) {
+      // Also check if contact is unsubscribed
+      let isUnsubscribed = false;
+      if (enrollment.entity_type === "contact") {
+        const { data: unsub } = await supabase
+          .from("clients")
+          .select("is_unsubscribed")
+          .eq("id", enrollment.entity_id)
+          .single();
+        isUnsubscribed = unsub?.is_unsubscribed === true;
+      }
+
+      if (shouldStop || isUnsubscribed) {
         await supabase
           .from("flow_enrollments")
-          .update({ status: "exited", exit_reason: "stop_condition_met" })
+          .update({ status: "exited", exit_reason: isUnsubscribed ? "unsubscribed" : "stop_condition_met" })
           .eq("id", enrollment.id);
 
         await supabase
@@ -1138,11 +1163,12 @@ async function executeAutoEmail(
 ) {
   const { data: client } = await supabase
     .from("clients")
-    .select("email, first_name, last_name, phone, company_name")
+    .select("email, first_name, last_name, phone, company_name, is_unsubscribed")
     .eq("id", enrollment.entity_id)
     .single();
 
   if (!client?.email) throw new Error("Contact has no email address");
+  if (client.is_unsubscribed) throw new Error("Contact has unsubscribed — skipping auto email");
 
   const subject = replaceTokens(step.subject || step.name || "Email", client);
   const body = replaceTokens(step.body || "", client);
