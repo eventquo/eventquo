@@ -91,7 +91,7 @@ serve(async (req) => {
         body: JSON.stringify({
           type: "incoming_sms",
           org_id: twilioConn.org_id,
-          from_number: fromNumber,
+          from_number: clientName || fromNumber,
           body: body.substring(0, 100),
         }),
       });
