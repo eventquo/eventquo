@@ -375,37 +375,6 @@ const DialerTabContent = ({ accentColor, defaultNumber, autoOpen }: { accentColo
   const [activeView, setActiveView] = useState<"calls" | "voicemails">("calls");
   const [playingId, setPlayingId] = useState<string | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
-  const [forwardEnabled, setForwardEnabled] = useState(false);
-  const [forwardPhone, setForwardPhone] = useState("");
-  const [togglingForward, setTogglingForward] = useState(false);
-
-  // Load forwarding status
-  useEffect(() => {
-    supabase.functions.invoke("manage-twilio-connection", { body: { action: "check" } })
-      .then(({ data }) => {
-        if (data?.connected) {
-          setForwardEnabled(data.forward_enabled ?? false);
-          setForwardPhone(data.forward_phone || "");
-        }
-      });
-  }, []);
-
-  const toggleForwarding = async (enabled: boolean) => {
-    setTogglingForward(true);
-    setForwardEnabled(enabled);
-    try {
-      const { data, error } = await supabase.functions.invoke("manage-twilio-connection", {
-        body: { action: "update_voice_settings", forward_enabled: enabled, forward_phone: forwardPhone || null },
-      });
-      if (error || data?.error) throw new Error(data?.error || "Failed");
-      toast.success(enabled ? "Call forwarding enabled" : "Call forwarding disabled");
-    } catch {
-      setForwardEnabled(!enabled);
-      toast.error("Failed to update forwarding");
-    } finally {
-      setTogglingForward(false);
-    }
-  };
 
   useEffect(() => {
     const fetch = async () => {
@@ -513,17 +482,6 @@ const DialerTabContent = ({ accentColor, defaultNumber, autoOpen }: { accentColo
           </div>
         </div>
         <div className="flex items-center gap-3">
-          <div className="flex items-center gap-2 text-xs">
-            <PhoneForwarded className={cn("w-3.5 h-3.5", forwardEnabled ? "text-green-600" : "text-muted-foreground")} />
-            <span className={cn("font-medium hidden sm:inline", forwardEnabled ? "text-foreground" : "text-muted-foreground")}>
-              {forwardEnabled && forwardPhone ? `Fwd: ${forwardPhone}` : "Forwarding"}
-            </span>
-            <Switch
-              checked={forwardEnabled}
-              onCheckedChange={toggleForwarding}
-              disabled={togglingForward}
-            />
-          </div>
           <Button size="sm" onClick={() => setShowDialer(true)}
             style={accentColor ? { backgroundColor: accentColor, borderColor: accentColor, color: "#fff" } : undefined}>
             <Phone className="w-4 h-4 mr-1.5" /> New Call
@@ -834,6 +792,9 @@ const AdminConversations = () => {
   const [dialerDefaultNumber, setDialerDefaultNumber] = useState("");
   const [smsDefaultNumber, setSmsDefaultNumber] = useState("");
   const [hasTwilio, setHasTwilio] = useState<boolean | null>(null);
+  const [forwardEnabled, setForwardEnabled] = useState(false);
+  const [forwardPhone, setForwardPhone] = useState("");
+  const [togglingForward, setTogglingForward] = useState(false);
   const navigate = useNavigate();
 
   // Handle navigation state from tel:/sms: link interception
@@ -869,8 +830,29 @@ const AdminConversations = () => {
       body: { action: "check" },
     }).then(({ data }) => {
       setHasTwilio(!!data?.connected);
+      if (data?.connected) {
+        setForwardEnabled(data.forward_enabled ?? false);
+        setForwardPhone(data.forward_phone || "");
+      }
     }).catch(() => setHasTwilio(false));
   }, [orgId, role]);
+
+  const toggleForwarding = async (enabled: boolean) => {
+    setTogglingForward(true);
+    setForwardEnabled(enabled);
+    try {
+      const { data, error } = await supabase.functions.invoke("manage-twilio-connection", {
+        body: { action: "update_voice_settings", forward_enabled: enabled, forward_phone: forwardPhone || null },
+      });
+      if (error || data?.error) throw new Error(data?.error || "Failed");
+      toast.success(enabled ? "Call forwarding enabled" : "Call forwarding disabled");
+    } catch {
+      setForwardEnabled(!enabled);
+      toast.error("Failed to update forwarding");
+    } finally {
+      setTogglingForward(false);
+    }
+  };
 
   const fetchConversations = useCallback(async () => {
     if (!orgId) return;
@@ -1194,10 +1176,23 @@ const AdminConversations = () => {
 
   // Dialer tab → DialerTabContent
   if (activeChannel === "dialer") {
+    const dialerHeaderExtra = (
+      <div className="flex items-center gap-2 text-xs">
+        <PhoneForwarded className={cn("w-3.5 h-3.5", forwardEnabled ? "text-green-600" : "text-muted-foreground")} />
+        <span className={cn("font-medium hidden sm:inline", forwardEnabled ? "text-foreground" : "text-muted-foreground")}>
+          {forwardEnabled && forwardPhone ? `Fwd: ${forwardPhone}` : "Forwarding"}
+        </span>
+        <Switch
+          checked={forwardEnabled}
+          onCheckedChange={toggleForwarding}
+          disabled={togglingForward}
+        />
+      </div>
+    );
     return (
       <UpgradeGate minTier="package_two" featureName="Conversations">
         <div className="h-full min-h-0 flex flex-col overflow-hidden bg-card -mx-3 sm:-mx-6 lg:-mx-8 -mb-20 sm:-mb-6 lg:-mb-8">
-          {renderPageHeader()}
+          {renderPageHeader(dialerHeaderExtra)}
           <TwilioLockGate>
             <DialerTabContent accentColor={activeColor} defaultNumber={dialerDefaultNumber} autoOpen={showDialerOverlay} />
           </TwilioLockGate>
