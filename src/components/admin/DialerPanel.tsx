@@ -1,11 +1,12 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { Phone, Loader2, X, Delete, Search } from "lucide-react";
+import { Phone, PhoneOff, Loader2, X, Delete, Search, Mic, MicOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
+import { Device, Call } from "@twilio/voice-sdk";
 
 interface DialerPanelProps {
   defaultTo?: string;
@@ -41,12 +42,71 @@ const VALID_KEYS = new Set(["0","1","2","3","4","5","6","7","8","9","*","#","+"]
 const DialerPanel = ({ defaultTo = "", clientId, onClose, onCalled }: DialerPanelProps) => {
   const [to, setTo] = useState(defaultTo);
   const [calling, setCalling] = useState(false);
+  const [activeCall, setActiveCall] = useState<Call | null>(null);
+  const [callDuration, setCallDuration] = useState(0);
+  const [muted, setMuted] = useState(false);
+  const [deviceReady, setDeviceReady] = useState(false);
+  const [initializingDevice, setInitializingDevice] = useState(true);
   const [contactSearch, setContactSearch] = useState("");
   const [contacts, setContacts] = useState<ContactResult[]>([]);
   const [loadingContacts, setLoadingContacts] = useState(false);
   const [selectedContactId, setSelectedContactId] = useState<string | undefined>(clientId);
   const containerRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const deviceRef = useRef<Device | null>(null);
+  const durationTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  // Initialize Twilio Device
+  useEffect(() => {
+    let cancelled = false;
+    const init = async () => {
+      try {
+        const { data, error } = await supabase.functions.invoke("twilio-voice-token");
+        if (error) throw error;
+        if (data?.error) throw new Error(data.error);
+
+        if (cancelled) return;
+
+        const device = new Device(data.token, {
+          codecPreferences: [Call.Codec.Opus, Call.Codec.PCMU],
+          logLevel: 1,
+        });
+
+        device.on("registered", () => {
+          if (!cancelled) setDeviceReady(true);
+        });
+
+        device.on("error", (err) => {
+          console.error("Twilio Device error:", err);
+          toast.error("Dialer connection error");
+        });
+
+        device.on("tokenWillExpire", async () => {
+          try {
+            const { data: refreshData } = await supabase.functions.invoke("twilio-voice-token");
+            if (refreshData?.token) device.updateToken(refreshData.token);
+          } catch (e) {
+            console.error("Failed to refresh token:", e);
+          }
+        });
+
+        await device.register();
+        deviceRef.current = device;
+      } catch (e: any) {
+        console.error("Failed to initialize dialer:", e);
+        // Fallback: device not ready, will use old click-to-call
+      } finally {
+        if (!cancelled) setInitializingDevice(false);
+      }
+    };
+    init();
+    return () => {
+      cancelled = true;
+      deviceRef.current?.destroy();
+      deviceRef.current = null;
+      if (durationTimerRef.current) clearInterval(durationTimerRef.current);
+    };
+  }, []);
 
   // Keyboard input for dialing
   useEffect(() => {
@@ -116,6 +176,62 @@ const DialerPanel = ({ defaultTo = "", clientId, onClose, onCalled }: DialerPane
 
   const handleCall = async () => {
     if (!to.trim()) return;
+
+    // Use in-browser WebRTC calling if device is ready
+    if (deviceRef.current && deviceReady) {
+      setCalling(true);
+      try {
+        const call = await deviceRef.current.connect({
+          params: { To: to.trim() },
+        });
+
+        setActiveCall(call);
+        setCallDuration(0);
+        durationTimerRef.current = setInterval(() => {
+          setCallDuration((d) => d + 1);
+        }, 1000);
+
+        call.on("accept", () => {
+          setCalling(false);
+        });
+
+        call.on("disconnect", () => {
+          setActiveCall(null);
+          setCalling(false);
+          setMuted(false);
+          if (durationTimerRef.current) clearInterval(durationTimerRef.current);
+          toast.success("Call ended");
+          onCalled?.();
+        });
+
+        call.on("cancel", () => {
+          setActiveCall(null);
+          setCalling(false);
+          setMuted(false);
+          if (durationTimerRef.current) clearInterval(durationTimerRef.current);
+        });
+
+        call.on("error", (err: any) => {
+          console.error("Call error:", err);
+          toast.error("Call failed: " + (err.message || "Unknown error"));
+          setActiveCall(null);
+          setCalling(false);
+          setMuted(false);
+          if (durationTimerRef.current) clearInterval(durationTimerRef.current);
+        });
+
+        // Log the call
+        await supabase.functions.invoke("make-call", {
+          body: { to: to.trim(), client_id: selectedContactId, browser_call: true },
+        });
+      } catch (e: any) {
+        toast.error(e.message || "Failed to initiate call");
+        setCalling(false);
+      }
+      return;
+    }
+
+    // Fallback: old click-to-call bridge
     setCalling(true);
     try {
       const { data, error } = await supabase.functions.invoke("make-call", {
@@ -130,6 +246,27 @@ const DialerPanel = ({ defaultTo = "", clientId, onClose, onCalled }: DialerPane
     } finally {
       setCalling(false);
     }
+  };
+
+  const handleHangup = () => {
+    activeCall?.disconnect();
+    setActiveCall(null);
+    setCalling(false);
+    setMuted(false);
+    if (durationTimerRef.current) clearInterval(durationTimerRef.current);
+  };
+
+  const toggleMute = () => {
+    if (activeCall) {
+      activeCall.mute(!muted);
+      setMuted(!muted);
+    }
+  };
+
+  const formatDuration = (secs: number) => {
+    const m = Math.floor(secs / 60);
+    const s = secs % 60;
+    return `${m}:${s.toString().padStart(2, "0")}`;
   };
 
   const getInitials = (c: ContactResult) =>
@@ -157,7 +294,16 @@ const DialerPanel = ({ defaultTo = "", clientId, onClose, onCalled }: DialerPane
     >
       {/* Header */}
       <div className="flex items-center justify-between mb-4">
-        <h3 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Dialer</h3>
+        <div className="flex items-center gap-2">
+          <h3 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Dialer</h3>
+          {initializingDevice ? (
+            <span className="text-[10px] text-muted-foreground/60">connecting…</span>
+          ) : deviceReady ? (
+            <span className="w-1.5 h-1.5 rounded-full bg-green-500" title="Browser calling active" />
+          ) : (
+            <span className="w-1.5 h-1.5 rounded-full bg-amber-500" title="Using phone bridge" />
+          )}
+        </div>
         {onClose && (
           <button onClick={onClose} className="p-1 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors">
             <X className="w-4 h-4" />
@@ -246,22 +392,47 @@ const DialerPanel = ({ defaultTo = "", clientId, onClose, onCalled }: DialerPane
         ))}
       </div>
 
-      {/* Call button */}
-      <button
-        onClick={handleCall}
-        disabled={!to.trim() || calling}
-        className={cn(
-          "w-14 h-14 mx-auto rounded-full flex items-center justify-center transition-all duration-200",
-          "bg-green-600 hover:bg-green-500 active:scale-95 text-white shadow-lg shadow-green-600/20",
-          "disabled:opacity-40 disabled:pointer-events-none"
-        )}
-      >
-        {calling ? (
-          <Loader2 className="w-6 h-6 animate-spin" />
-        ) : (
-          <Phone className="w-6 h-6" />
-        )}
-      </button>
+      {/* Active call controls */}
+      {activeCall ? (
+        <div className="flex flex-col items-center gap-3 mb-2">
+          <p className="text-sm font-mono text-foreground">{formatDuration(callDuration)}</p>
+          <div className="flex items-center gap-4">
+            <button
+              onClick={toggleMute}
+              className={cn(
+                "w-12 h-12 rounded-full flex items-center justify-center transition-all duration-200",
+                muted
+                  ? "bg-amber-500/20 text-amber-600"
+                  : "bg-muted/60 text-muted-foreground hover:text-foreground"
+              )}
+            >
+              {muted ? <MicOff className="w-5 h-5" /> : <Mic className="w-5 h-5" />}
+            </button>
+            <button
+              onClick={handleHangup}
+              className="w-14 h-14 rounded-full flex items-center justify-center bg-red-600 hover:bg-red-500 active:scale-95 text-white shadow-lg shadow-red-600/20 transition-all duration-200"
+            >
+              <PhoneOff className="w-6 h-6" />
+            </button>
+          </div>
+        </div>
+      ) : (
+        <button
+          onClick={handleCall}
+          disabled={!to.trim() || calling}
+          className={cn(
+            "w-14 h-14 mx-auto rounded-full flex items-center justify-center transition-all duration-200",
+            "bg-green-600 hover:bg-green-500 active:scale-95 text-white shadow-lg shadow-green-600/20",
+            "disabled:opacity-40 disabled:pointer-events-none"
+          )}
+        >
+          {calling ? (
+            <Loader2 className="w-6 h-6 animate-spin" />
+          ) : (
+            <Phone className="w-6 h-6" />
+          )}
+        </button>
+      )}
     </motion.div>
   );
 };
