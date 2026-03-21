@@ -424,7 +424,7 @@ const DialerTabContent = ({ accentColor, defaultNumber, autoOpen }: { accentColo
         .order("created_at", { ascending: false })
         .limit(100),
       (supabase.from("voicemails" as any) as any)
-        .select("id, from_number, recording_url, recording_duration, is_read, created_at")
+        .select("id, from_number, recording_url, recording_duration, is_read, created_at, client_id")
         .order("created_at", { ascending: false })
         .limit(50),
     ]);
