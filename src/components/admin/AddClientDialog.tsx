@@ -4,10 +4,7 @@ import { ResponsiveDialog as Dialog, ResponsiveDialogContent as DialogContent, R
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Loader2, AlertTriangle } from "lucide-react";
-import { Link } from "react-router-dom";
-import { usePlanLimits } from "@/hooks/usePlanLimits";
-import { OVERAGE_RATES } from "@/hooks/useAuth";
+import { Loader2 } from "lucide-react";
 
 const CLIENT_TYPES = [
   { value: "lead", label: "Lead" },
