@@ -131,6 +131,22 @@ const TwilioConnectionCard = () => {
     }
   };
 
+  const handleConfigureWebhooks = async () => {
+    setConfiguringWebhooks(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("manage-twilio-connection", {
+        body: { action: "configure_webhooks" },
+      });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      toast.success("Webhooks configured on Twilio! Inbound calls and SMS will now work.");
+    } catch (e: any) {
+      toast.error(e.message || "Failed to configure webhooks");
+    } finally {
+      setConfiguringWebhooks(false);
+    }
+  };
+
   return (
     <div className="bg-background border border-border rounded-sm p-6">
       <div className="flex items-center gap-3 mb-4">
