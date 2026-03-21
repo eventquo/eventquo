@@ -56,6 +56,8 @@ serve(async (req) => {
       throw new Error("Browser calling is not configured. Go to Settings → Connections & APIs → Twilio → Enable Browser Calling.");
     }
 
+    console.log("Generating token for account:", twilio.account_sid, "apiKey:", twilio.api_key_sid, "twimlApp:", twilio.twiml_app_sid);
+
     const identity = `admin-${orgId}`;
 
     const accessToken = await createTwilioAccessToken(
@@ -66,11 +68,14 @@ serve(async (req) => {
       twilio.twiml_app_sid
     );
 
+    console.log("Token generated successfully for identity:", identity, "token length:", accessToken.length);
+
     return new Response(
       JSON.stringify({ token: accessToken, identity, phone_number: twilio.phone_number }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   } catch (error: any) {
+    console.error("Token generation error:", error.message);
     return new Response(
       JSON.stringify({ error: error.message }),
       { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }

@@ -64,9 +64,15 @@ const DialerPanel = ({ defaultTo = "", clientId, onClose, onCalled }: DialerPane
       try {
         console.log("[Dialer] Fetching voice token...");
         const { data, error } = await supabase.functions.invoke("twilio-voice-token");
-        if (error) throw error;
-        if (data?.error) throw new Error(data.error);
-        console.log("[Dialer] Token received, identity:", data.identity);
+        if (error) {
+          console.error("[Dialer] Token fetch error:", error);
+          throw error;
+        }
+        if (data?.error) {
+          console.error("[Dialer] Token API error:", data.error);
+          throw new Error(data.error);
+        }
+        console.log("[Dialer] Token received, identity:", data.identity, "token length:", data.token?.length);
 
         if (cancelled) return;
 
@@ -76,17 +82,22 @@ const DialerPanel = ({ defaultTo = "", clientId, onClose, onCalled }: DialerPane
         });
 
         device.on("registered", () => {
-          console.log("[Dialer] Device registered — ready for incoming calls");
+          console.log("[Dialer] ✅ Device registered — ready for incoming calls");
           if (!cancelled) setDeviceReady(true);
         });
 
+        device.on("unregistered", () => {
+          console.log("[Dialer] Device unregistered");
+          if (!cancelled) setDeviceReady(false);
+        });
+
         device.on("error", (err) => {
-          console.error("Twilio Device error:", err);
-          toast.error("Dialer connection error");
+          console.error("[Dialer] Device error:", err.message || err);
+          toast.error("Dialer connection error: " + (err.message || "Unknown"));
         });
 
         device.on("incoming", (call: Call) => {
-          console.log("Incoming call from:", call.parameters?.From);
+          console.log("[Dialer] 📞 Incoming call from:", call.parameters?.From);
           if (!cancelled) {
             setIncomingCall(call);
             toast.info(`Incoming call from ${call.parameters?.From || "unknown"}`);
@@ -99,19 +110,29 @@ const DialerPanel = ({ defaultTo = "", clientId, onClose, onCalled }: DialerPane
         });
 
         device.on("tokenWillExpire", async () => {
+          console.log("[Dialer] Token expiring, refreshing...");
           try {
             const { data: refreshData } = await supabase.functions.invoke("twilio-voice-token");
             if (refreshData?.token) device.updateToken(refreshData.token);
           } catch (e) {
-            console.error("Failed to refresh token:", e);
+            console.error("[Dialer] Failed to refresh token:", e);
           }
         });
 
-        await device.register();
+        console.log("[Dialer] Calling device.register()...");
+        
+        // Add timeout — register() can hang if token is invalid
+        const registerPromise = device.register();
+        const timeoutPromise = new Promise((_, reject) => 
+          setTimeout(() => reject(new Error("Device registration timed out after 10s")), 10000)
+        );
+        
+        await Promise.race([registerPromise, timeoutPromise]);
+        console.log("[Dialer] device.register() completed");
         deviceRef.current = device;
       } catch (e: any) {
-        console.error("Failed to initialize dialer:", e);
-        // Fallback: device not ready, will use old click-to-call
+        console.error("[Dialer] Failed to initialize:", e.message || e);
+        toast.error("Dialer: " + (e.message || "Failed to connect"));
       } finally {
         if (!cancelled) setInitializingDevice(false);
       }
