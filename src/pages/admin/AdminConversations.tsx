@@ -653,7 +653,7 @@ const DialerTabContent = ({ accentColor, defaultNumber, autoOpen }: { accentColo
             animate={{ y: 0, opacity: 1, scale: 1 }}
             exit={{ y: 100, opacity: 0, scale: 0.9 }}
             transition={{ type: "spring", damping: 22, stiffness: 300 }}
-            className="absolute bottom-4 right-4 w-72 z-50 shadow-xl rounded-xl overflow-hidden"
+            className="absolute bottom-4 left-3 right-3 sm:left-auto sm:right-4 sm:w-72 z-50 shadow-xl rounded-xl overflow-hidden"
           >
             <DialerPanel
               defaultTo={defaultNumber}
@@ -1110,7 +1110,7 @@ const AdminConversations = () => {
   const activeColor = channelTabs.find(t => t.key === activeChannel)?.activeColor;
 
   const renderTabBar = () => (
-    <div className="flex items-center gap-1 rounded-full border border-border bg-muted p-0.5 overflow-x-auto scrollbar-hide" style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}>
+    <div className="flex items-center gap-1 rounded-full border border-border bg-muted p-0.5 overflow-x-auto scrollbar-hide" style={{ scrollbarWidth: "none", msOverflowStyle: "none", WebkitOverflowScrolling: "touch" }}>
       {channelTabs.map(tab => {
         const Icon = tab.icon;
         const count = counts[tab.key];
@@ -1121,7 +1121,7 @@ const AdminConversations = () => {
         return (
           <button key={tab.key} onClick={() => { setActiveChannel(tab.key); setSelectedConvo(null); setShowSmsCompose(false); }}
             style={activeStyle}
-            className={cn("flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium whitespace-nowrap transition-colors shrink-0",
+            className={cn("flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded-full text-xs font-medium whitespace-nowrap transition-colors shrink-0",
               isActive && !tab.activeColor ? "bg-background text-foreground shadow-sm" : "",
               isActive && tab.activeColor ? "shadow-sm" : "",
               !isActive ? "text-muted-foreground hover:text-foreground" : ""
@@ -1151,11 +1151,16 @@ const AdminConversations = () => {
 
   // Shared page header + tab bar — single row
   const renderPageHeader = (extra?: React.ReactNode) => (
-    <div className="h-14 flex items-center gap-4 px-3 sm:px-6 lg:px-8 border-b bg-background shrink-0">
-      <h1 className="text-base font-semibold text-foreground shrink-0">Conversations</h1>
-      <div className="shrink-0">{renderTabBar()}</div>
-      <div className="flex-1 min-w-2" />
-      {extra && <div className="shrink-0">{extra}</div>}
+    <div className="border-b bg-background shrink-0">
+      <div className="flex items-center gap-3 px-3 sm:px-6 lg:px-8 py-2 sm:py-0 sm:h-14">
+        <h1 className="text-base font-semibold text-foreground shrink-0">Conversations</h1>
+        <div className="hidden sm:block shrink-0">{renderTabBar()}</div>
+        <div className="flex-1 min-w-2" />
+        {extra && <div className="shrink-0">{extra}</div>}
+      </div>
+      <div className="sm:hidden px-3 pb-2 -mt-0.5">
+        {renderTabBar()}
+      </div>
     </div>
   );
 
@@ -1271,7 +1276,7 @@ const AdminConversations = () => {
                 <div className="flex items-center gap-2">
                   <div className="relative flex-1">
                     <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
-                    <Input placeholder="Search conversations…" value={search} onChange={e => setSearch(e.target.value)} className="pl-8 h-8 text-sm" />
+                    <Input placeholder="Search conversations…" value={search} onChange={e => setSearch(e.target.value)} className="pl-8 h-8 text-[16px] sm:text-sm" />
                   </div>
                   {activeChannel === "sms" && (
                     <Button size="sm" variant="outline" className="h-8 shrink-0 gap-1.5 text-xs"
@@ -1400,7 +1405,7 @@ const AdminConversations = () => {
                     animate={{ y: 0, opacity: 1, scale: 1 }}
                     exit={{ y: 100, opacity: 0, scale: 0.9 }}
                     transition={{ type: "spring", damping: 22, stiffness: 300 }}
-                    className="absolute bottom-4 right-4 w-80 z-50 shadow-xl rounded-xl overflow-hidden"
+                    className="absolute bottom-4 left-3 right-3 sm:left-auto sm:right-4 sm:w-80 z-50 shadow-xl rounded-xl overflow-hidden"
                   >
                     <SmsComposeView
                       onClose={() => setShowSmsCompose(false)}
