@@ -362,7 +362,7 @@ const Pricing = () => {
                               <X className="w-3.5 h-3.5 text-muted-foreground/40" />
                             </span>
                           ) : (
-                            <span className="text-[13px] font-sans font-semibold text-foreground">{val}</span>
+                            <span className="text-[13px] font-sans font-medium text-muted-foreground">{val}</span>
                           )}
                         </td>
                       ))}
