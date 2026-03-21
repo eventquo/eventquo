@@ -616,9 +616,17 @@ const DialerTabContent = ({ accentColor, defaultNumber, autoOpen }: { accentColo
                       </button>
                       <div>
                         <div className="flex items-center gap-2">
-                          <span className="font-mono text-sm text-foreground">{vm.from_number}</span>
+                          {(() => {
+                            const vmContact = getContactName(vm.from_number);
+                            return vmContact
+                              ? <span className="text-sm font-medium text-foreground">{vmContact}</span>
+                              : <span className="font-mono text-sm text-foreground">{vm.from_number}</span>;
+                          })()}
                           {!vm.is_read && <span className="w-2 h-2 rounded-full bg-primary" />}
                         </div>
+                        {getContactName(vm.from_number) && (
+                          <p className="text-[11px] text-muted-foreground font-mono">{vm.from_number}</p>
+                        )}
                         <p className="text-[11px] text-muted-foreground">
                           {vm.recording_duration}s · {format(new Date(vm.created_at), "MMM d, h:mm a")}
                         </p>
