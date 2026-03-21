@@ -280,7 +280,9 @@ const AdminLayout = () => {
   };
 
   return (
+    <TwilioDeviceProvider>
     <TooltipProvider>
+      <IncomingCallOverlay />
       <div className="h-screen flex bg-muted overflow-hidden">
         {/* Desktop Sidebar */}
         <aside
