@@ -956,10 +956,21 @@ async function runScheduledSteps(supabase: any, results: any, flowIdFilter: stri
         enrollment.entity_type
       );
 
-      if (shouldStop) {
+      // Also check if contact is unsubscribed
+      let isUnsubscribed = false;
+      if (enrollment.entity_type === "contact") {
+        const { data: unsub } = await supabase
+          .from("clients")
+          .select("is_unsubscribed")
+          .eq("id", enrollment.entity_id)
+          .single();
+        isUnsubscribed = unsub?.is_unsubscribed === true;
+      }
+
+      if (shouldStop || isUnsubscribed) {
         await supabase
           .from("flow_enrollments")
-          .update({ status: "exited", exit_reason: "stop_condition_met" })
+          .update({ status: "exited", exit_reason: isUnsubscribed ? "unsubscribed" : "stop_condition_met" })
           .eq("id", enrollment.id);
 
         await supabase
