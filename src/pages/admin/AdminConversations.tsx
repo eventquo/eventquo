@@ -463,7 +463,7 @@ const DialerTabContent = ({ accentColor, defaultNumber, autoOpen }: { accentColo
   const deleteVoicemail = async (id: string) => {
     if (!window.confirm("Delete this voicemail?")) return;
     // Also delete associated contact note
-    await supabase.from("client_comments").delete().eq("subject" as any, `voicemail:${id}`) as any;
+    await (supabase.from("client_comments") as any).delete().eq("subject", `voicemail:${id}`);
     await (supabase.from("voicemails" as any) as any).delete().eq("id", id);
     setVoicemails(prev => prev.filter(v => v.id !== id));
     toast.success("Voicemail deleted");
