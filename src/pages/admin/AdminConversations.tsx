@@ -527,6 +527,8 @@ const DialerTabContent = ({ accentColor, defaultNumber, autoOpen }: { accentColo
             <div className="divide-y">
               {callLog.map((call: any) => {
                 const isInbound = call.direction === "inbound";
+                const displayNumber = isInbound ? call.from_number : call.to_number;
+                const contactName = getContactName(displayNumber);
                 return (
                   <div key={call.id} className="px-4 py-3 hover:bg-muted/50 transition-colors">
                     <div className="flex items-center justify-between">
