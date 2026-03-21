@@ -56,6 +56,7 @@ serve(async (req) => {
             forward_phone: data.forward_phone || "",
             voicemail_greeting: data.voicemail_greeting || "Please leave a message after the beep.",
             webhook_url: `${Deno.env.get("SUPABASE_URL")}/functions/v1/twilio-voice-webhook`,
+            sms_webhook_url: `${Deno.env.get("SUPABASE_URL")}/functions/v1/twilio-sms-webhook`,
           }),
           { headers: { ...corsHeaders, "Content-Type": "application/json" } }
         );
