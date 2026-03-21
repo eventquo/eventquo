@@ -566,7 +566,7 @@ const AdminTrips = () => {
             )}
           </Button>
           <Button onClick={() => setShowAddDialog(true)} size="sm" className="shrink-0">
-            <Plus className="w-4 h-4 sm:mr-1.5" /> <span className="hidden sm:inline">{isOverEventLimit ? `Over Limit (${eventCount}/${eventLimit})` : "New Event"}</span>
+            <Plus className="w-4 h-4 sm:mr-1.5" /> <span className="hidden sm:inline">New Event</span>
           </Button>
         </>}
       </AdminPageHeader>

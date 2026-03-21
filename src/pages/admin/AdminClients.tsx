@@ -810,7 +810,7 @@ const AdminClients = () => {
             size="sm" 
             className="gap-2 bg-gradient-to-r from-primary to-primary/80 hover:from-primary/90 hover:to-primary/70 shadow-md hover:shadow-lg transition-all" 
           >
-            <Plus className="w-4 h-4" /> {isOverContactLimit ? `Over Limit (${contactCount}/${contactLimit})` : "Add Contact"}
+            <Plus className="w-4 h-4" /> Add Contact
           </Button>
         </>}
       </AdminPageHeader>
