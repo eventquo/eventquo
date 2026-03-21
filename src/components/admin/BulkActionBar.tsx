@@ -152,6 +152,12 @@ const BulkActionBar = ({
             <Mail className="w-3.5 h-3.5" /> Email All
           </Button>
 
+          {hasSms && selectedPhones.length > 0 && (
+            <Button size="sm" variant="outline" className="gap-1.5 text-xs" onClick={() => setSmsOpen(true)}>
+              <MessageSquare className="w-3.5 h-3.5" /> SMS All
+            </Button>
+          )}
+
           <Popover open={tagOpen} onOpenChange={setTagOpen}>
             <PopoverTrigger asChild>
               <Button size="sm" variant="outline" className="gap-1.5 text-xs">
