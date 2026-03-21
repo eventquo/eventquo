@@ -114,6 +114,23 @@ export const TwilioDeviceProvider = ({ children }: { children: ReactNode }) => {
           logLevel: 1,
         });
 
+        const registerWithRetry = async () => {
+          let attempt = 0;
+          while (!cancelled && attempt < 3) {
+            try {
+              attempt += 1;
+              console.log(`[TwilioDevice] Calling device.register() (attempt ${attempt})...`);
+              await device.register();
+              console.log("[TwilioDevice] register() completed");
+              return;
+            } catch (err: any) {
+              console.error(`[TwilioDevice] register() failed (attempt ${attempt}):`, err?.message || err);
+              if (attempt >= 3) throw err;
+              await new Promise((resolve) => setTimeout(resolve, attempt * 1500));
+            }
+          }
+        };
+
         device.on("registered", () => {
           console.log("[TwilioDevice] ✅ Device registered");
           if (!cancelled) setDeviceReady(true);
@@ -121,7 +138,12 @@ export const TwilioDeviceProvider = ({ children }: { children: ReactNode }) => {
 
         device.on("unregistered", () => {
           console.log("[TwilioDevice] Device unregistered");
-          if (!cancelled) setDeviceReady(false);
+          if (!cancelled) {
+            setDeviceReady(false);
+            void registerWithRetry().catch((err) => {
+              console.error("[TwilioDevice] Re-register failed:", err?.message || err);
+            });
+          }
         });
 
         device.on("error", (err) => {
@@ -175,14 +197,8 @@ export const TwilioDeviceProvider = ({ children }: { children: ReactNode }) => {
           }
         });
 
-        console.log("[TwilioDevice] Calling device.register()...");
-        const registerPromise = device.register();
-        const timeoutPromise = new Promise((_, reject) =>
-          setTimeout(() => reject(new Error("Registration timed out (10s)")), 10000)
-        );
-        await Promise.race([registerPromise, timeoutPromise]);
-        console.log("[TwilioDevice] register() completed");
         deviceRef.current = device;
+        await registerWithRetry();
       } catch (e: any) {
         console.error("[TwilioDevice] Init failed:", e.message || e);
       } finally {

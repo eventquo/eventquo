@@ -117,6 +117,7 @@ serve(async (req) => {
 
     const voicemailGreeting = twilioConn.voicemail_greeting || "Please leave a message after the beep.";
     const voicemailCallbackUrl = `${supabaseUrl}/functions/v1/twilio-voicemail-callback?org_id=${twilioConn.org_id}&call_sid=${callSid}&from=${encodeURIComponent(callerNumber)}&to=${encodeURIComponent(calledNumber)}${clientId ? `&client_id=${clientId}` : ""}`;
+    const escapedVoicemailCallbackUrl = escapeXml(voicemailCallbackUrl);
 
     const browserClientId = `admin-${twilioConn.org_id}`;
     let twiml: string;
@@ -127,7 +128,7 @@ serve(async (req) => {
     // Fallback: if no answer after 25s, go to voicemail
     twiml = `<?xml version="1.0" encoding="UTF-8"?>
 <Response>
-  <Dial timeout="25" action="${voicemailCallbackUrl}">
+  <Dial timeout="25" action="${escapedVoicemailCallbackUrl}">
     <Client>${escapeXml(browserClientId)}</Client>${twilioConn.forward_enabled && twilioConn.forward_phone ? `
     <Number>${escapeXml(twilioConn.forward_phone)}</Number>` : ""}
   </Dial>
