@@ -57,20 +57,6 @@ const AddClientDialog = ({ open, onOpenChange, onCreated }: Props) => {
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          {!limitsLoading && isOverContactLimit && (
-            <div className="p-3 rounded-lg bg-destructive/5 border border-destructive/20 space-y-1">
-              <p className="text-xs text-destructive font-medium flex items-center gap-1.5">
-                <AlertTriangle className="w-3.5 h-3.5" />
-                You're over your contact limit ({contactCount}/{contactLimit})
-              </p>
-              <p className="text-xs text-muted-foreground">
-                Adding this contact will incur a ${OVERAGE_RATES.contact.toFixed(2)} overage charge.{" "}
-                <Link to="/admin/billing" onClick={() => onOpenChange(false)} className="text-primary underline font-semibold">
-                  Upgrade to avoid charges
-                </Link>
-              </p>
-            </div>
-          )}
           <div className="grid grid-cols-2 gap-3">
             <Input placeholder="First name" required value={form.first_name} onChange={(e) => setForm({ ...form, first_name: e.target.value })} />
             <Input placeholder="Last name" required value={form.last_name} onChange={(e) => setForm({ ...form, last_name: e.target.value })} />
@@ -88,9 +74,6 @@ const AddClientDialog = ({ open, onOpenChange, onCreated }: Props) => {
             </SelectContent>
           </Select>
           <Input placeholder="Source (e.g. Referral, Google, Instagram)" value={form.source} onChange={(e) => setForm({ ...form, source: e.target.value })} />
-          <p className="text-xs text-muted-foreground">
-            {contactCount}/{contactLimit} contacts used
-          </p>
           <Button type="submit" disabled={saving} className="w-full">
             {saving && <Loader2 className="w-4 h-4 animate-spin mr-2" />} Add Contact
           </Button>

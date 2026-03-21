@@ -115,7 +115,7 @@ const AdminClients = () => {
   const overrideOrgId = isSuperAdmin ? searchParams.get("org") : null;
   const orgId = overrideOrgId || myOrgId;
   const [viewingOrgName, setViewingOrgName] = useState<string | null>(null);
-  const { contactCount, contactLimit, isOverContactLimit } = usePlanLimits();
+  
   const [sectionTab, setSectionTab] = useState<SectionTab>("main");
   const [clients, setClients] = useState<Client[]>([]);
   const [search, setSearch] = useState("");

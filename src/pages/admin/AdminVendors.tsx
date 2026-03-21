@@ -89,7 +89,7 @@ const DEFAULT_VISIBLE = ALL_COLUMNS.filter(c => c.defaultVisible).map(c => c.key
 const AdminVendors = () => {
   const { orgId, loading: orgLoading } = useOrgId();
   const { user } = useAuth();
-  const { contactCount, contactLimit, isOverContactLimit } = usePlanLimits();
+  
   const { filterFields: cfFilterFields, matchesCustomFilters } = useCustomFieldFilters("vendor");
   const [sectionTab, setSectionTab] = useState<SectionTab>("main");
   const [vendors, setVendors] = useState<Vendor[]>([]);

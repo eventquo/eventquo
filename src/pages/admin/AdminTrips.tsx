@@ -97,7 +97,7 @@ const DEFAULT_VISIBLE = ALL_COLUMNS.filter(c => c.defaultVisible).map(c => c.key
 
 const AdminTrips = () => {
   const { orgId, loading: orgLoading } = useOrgId();
-  const { eventCount, eventLimit, isOverEventLimit } = usePlanLimits();
+  
   const [sectionTab, setSectionTab] = useState<SectionTab>("main");
   const [events, setEvents] = useState<EventRow[]>([]);
   const [eventTypes, setEventTypes] = useState<EventType[]>([]);

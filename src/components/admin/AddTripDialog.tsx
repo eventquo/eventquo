@@ -237,9 +237,6 @@ const AddTripDialog = ({ open, onOpenChange, clientId, initialDate, onCreated }:
               </div>
             </div>
 
-            <p className="text-xs text-muted-foreground">
-              {eventCount}/{eventLimit} events used
-            </p>
 
             <Button type="submit" disabled={saving || selectedClients.length === 0} className="w-full">
               {saving && <Loader2 className="w-4 h-4 animate-spin mr-2" />} Create Event
