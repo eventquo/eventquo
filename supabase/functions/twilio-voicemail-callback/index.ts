@@ -46,6 +46,13 @@ serve(async (req) => {
 
     // If this is a dial action callback and call was NOT answered, return voicemail TwiML
     if (dialCallStatus && dialCallStatus !== "completed") {
+      if (callSid) {
+        await supabaseAdmin
+          .from("call_log")
+          .update({ status: dialCallStatus })
+          .eq("twilio_sid", callSid);
+      }
+
       // Get voicemail greeting
       const { data: twilioConn } = await supabaseAdmin
         .from("org_twilio_connections")
@@ -57,11 +64,12 @@ serve(async (req) => {
 
       const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
       const recordingCallbackUrl = `${supabaseUrl}/functions/v1/twilio-voicemail-callback?org_id=${orgId}&call_sid=${callSid}&from=${encodeURIComponent(fromNumber)}&to=${encodeURIComponent(toNumber)}${clientId ? `&client_id=${clientId}` : ""}`;
+      const escapedRecordingCallbackUrl = escapeXml(recordingCallbackUrl);
 
       const twiml = `<?xml version="1.0" encoding="UTF-8"?>
 <Response>
   <Say>${escapeXml(greeting)}</Say>
-  <Record maxLength="120" playBeep="true" action="${recordingCallbackUrl}" recordingStatusCallback="${recordingCallbackUrl}" recordingStatusCallbackMethod="POST"/>
+  <Record maxLength="120" playBeep="true" action="${escapedRecordingCallbackUrl}" recordingStatusCallback="${escapedRecordingCallbackUrl}" recordingStatusCallbackMethod="POST"/>
   <Say>No message was recorded. Goodbye.</Say>
   <Hangup/>
 </Response>`;
