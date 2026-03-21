@@ -113,6 +113,8 @@ const TwilioConnectionCard = () => {
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
       toast.success("Voice settings saved!");
+      // Refresh connection data to confirm persistence
+      await checkConnection();
     } catch (e: any) {
       toast.error(e.message || "Failed to save voice settings");
     } finally {

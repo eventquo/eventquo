@@ -67,7 +67,8 @@ serve(async (req) => {
     }
 
     if (action === "update_voice_settings") {
-      const { error } = await supabaseAdmin
+      console.log("Updating voice settings:", { forward_enabled, forward_phone, voicemail_greeting });
+      const { data: updateData, error } = await supabaseAdmin
         .from("org_twilio_connections")
         .update({
           forward_enabled: forward_enabled ?? false,
@@ -75,9 +76,11 @@ serve(async (req) => {
           voicemail_greeting: voicemail_greeting || "Please leave a message after the beep.",
           updated_at: new Date().toISOString(),
         })
-        .eq("org_id", orgId);
+        .eq("org_id", orgId)
+        .select();
 
       if (error) throw error;
+      console.log("Update result:", updateData);
 
       return new Response(
         JSON.stringify({ success: true }),
