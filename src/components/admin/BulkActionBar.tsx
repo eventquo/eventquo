@@ -47,6 +47,7 @@ const BulkActionBar = ({
   onClearSelection,
   selectedEmails,
   selectedIds,
+  selectedPhones = [],
   tags,
   tagConfig,
   csvData,
@@ -57,11 +58,13 @@ const BulkActionBar = ({
   onEmailSent,
   onDeleteSelected,
   onMarkAsRead,
+  hasSms = false,
 }: BulkActionBarProps) => {
   const [tagSearch, setTagSearch] = useState("");
   const [tagOpen, setTagOpen] = useState(false);
   const [applying, setApplying] = useState(false);
   const [emailOpen, setEmailOpen] = useState(false);
+  const [smsOpen, setSmsOpen] = useState(false);
 
   if (selectedCount === 0) return null;
 
