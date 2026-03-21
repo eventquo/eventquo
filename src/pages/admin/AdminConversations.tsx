@@ -543,9 +543,12 @@ const DialerTabContent = ({ accentColor, defaultNumber, autoOpen }: { accentColo
                           )}
                         </div>
                         <div>
-                          <span className="font-mono text-sm text-foreground">
-                            {isInbound ? call.from_number : call.to_number}
-                          </span>
+                          {contactName ? (
+                            <span className="text-sm font-medium text-foreground">{contactName}</span>
+                          ) : (
+                            <span className="font-mono text-sm text-foreground">{displayNumber}</span>
+                          )}
+                          {contactName && <p className="text-[11px] text-muted-foreground font-mono">{displayNumber}</p>}
                           <p className="text-[11px] text-muted-foreground">
                             {isInbound ? "Incoming" : "Outgoing"}
                             {call.duration > 0 && ` · ${call.duration}s`}
