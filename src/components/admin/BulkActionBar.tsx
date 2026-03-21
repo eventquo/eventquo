@@ -134,7 +134,7 @@ const BulkActionBar = ({
 
   return (
     <>
-      <div className={`fixed bottom-4 left-1/2 -translate-x-1/2 z-50 w-[calc(100%-2rem)] max-w-3xl rounded-xl border ${bg} shadow-lg px-4 py-3 flex items-center gap-3`}>
+      <div className={`fixed bottom-4 left-1/2 -translate-x-1/2 z-50 w-[calc(100%-2rem)] max-w-5xl rounded-xl border ${bg} shadow-lg px-4 py-3 flex items-center gap-3`}>
         <div className="flex items-center gap-2 mr-auto">
           <CheckSquare className={`w-4 h-4 ${dark ? "text-[hsl(210,100%,55%)]" : "text-primary"}`} />
           <span className={`text-sm font-medium ${text}`}>
