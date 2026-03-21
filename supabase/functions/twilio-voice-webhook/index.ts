@@ -143,7 +143,6 @@ serve(async (req) => {
     }
 
     console.log("Returning TwiML:", twiml.substring(0, 200));
-    }
 
     return new Response(twiml, {
       headers: { "Content-Type": "text/xml" },
