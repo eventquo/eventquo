@@ -46,10 +46,10 @@ serve(async (req) => {
       throw new Error("Communication Hub add-on is not active.");
     }
 
-    // Get Twilio credentials
+    // Get Twilio credentials + forward phone
     const { data: twilio } = await supabaseAdmin
       .from("org_twilio_connections")
-      .select("account_sid, auth_token, phone_number")
+      .select("account_sid, auth_token, phone_number, forward_phone, forward_enabled")
       .eq("org_id", orgId)
       .eq("is_active", true)
       .single();
@@ -58,15 +58,24 @@ serve(async (req) => {
       throw new Error("Twilio not connected.");
     }
 
-    const { to, from, client_id, twiml_url } = await req.json();
+    const { to, client_id } = await req.json();
     if (!to) throw new Error("'to' is required");
 
-    const fromNumber = from || twilio.phone_number;
-    if (!fromNumber) throw new Error("No 'from' number configured.");
+    const twilioNumber = twilio.phone_number;
+    if (!twilioNumber) throw new Error("No Twilio phone number configured.");
 
-    // Default TwiML — just connects the call
-    const url = twiml_url || `http://twimlets.com/forward?PhoneNumber=${encodeURIComponent(fromNumber)}`;
+    // The admin's cell phone — we call THIS number first
+    const adminPhone = twilio.forward_phone;
+    if (!adminPhone) {
+      throw new Error("No forwarding phone number set. Go to Settings → Connections & APIs → Twilio → enable call forwarding and enter your cell phone number.");
+    }
 
+    // Build the TwiML bridge URL — when admin answers, Twilio dials the destination
+    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+    const bridgeUrl = `${supabaseUrl}/functions/v1/twilio-dial-bridge?dial_to=${encodeURIComponent(to)}&caller_id=${encodeURIComponent(twilioNumber)}`;
+
+    // Step 1: Call the ADMIN's phone
+    // Step 2: When admin picks up, TwiML bridge connects them to the destination
     const twilioRes = await fetch(
       `https://api.twilio.com/2010-04-01/Accounts/${twilio.account_sid}/Calls.json`,
       {
@@ -75,7 +84,11 @@ serve(async (req) => {
           Authorization: "Basic " + btoa(`${twilio.account_sid}:${twilio.auth_token}`),
           "Content-Type": "application/x-www-form-urlencoded",
         },
-        body: new URLSearchParams({ To: to, From: fromNumber, Url: url }),
+        body: new URLSearchParams({
+          To: adminPhone,       // Call the admin first
+          From: twilioNumber,   // Show Twilio number as caller ID
+          Url: bridgeUrl,       // When answered, bridge to destination
+        }),
       }
     );
 
@@ -88,7 +101,7 @@ serve(async (req) => {
     await supabaseAdmin.from("call_log").insert({
       org_id: orgId,
       to_number: to,
-      from_number: fromNumber,
+      from_number: twilioNumber,
       status: twilioData.status || "initiated",
       twilio_sid: twilioData.sid,
       client_id: client_id || null,
