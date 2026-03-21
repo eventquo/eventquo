@@ -17,20 +17,37 @@ serve(async (req) => {
   );
 
   try {
-    const formData = await req.formData();
-    const calledNumber = formData.get("Called")?.toString() || formData.get("To")?.toString() || "";
-    const callerNumber = formData.get("Caller")?.toString() || formData.get("From")?.toString() || "";
-    const callSid = formData.get("CallSid")?.toString() || "";
+    const contentType = req.headers.get("content-type") || "";
+    console.log("Content-Type:", contentType);
+
+    let calledNumber = "";
+    let callerNumber = "";
+    let callSid = "";
+
+    if (contentType.includes("form")) {
+      const formData = await req.formData();
+      calledNumber = formData.get("Called")?.toString() || formData.get("To")?.toString() || "";
+      callerNumber = formData.get("Caller")?.toString() || formData.get("From")?.toString() || "";
+      callSid = formData.get("CallSid")?.toString() || "";
+    } else {
+      // Fallback: try URL params
+      const url = new URL(req.url);
+      calledNumber = url.searchParams.get("Called") || url.searchParams.get("To") || "";
+      callerNumber = url.searchParams.get("Caller") || url.searchParams.get("From") || "";
+      callSid = url.searchParams.get("CallSid") || "";
+    }
 
     console.log(`Incoming call from ${callerNumber} to ${calledNumber}, SID: ${callSid}`);
 
     // Find the org by their Twilio phone number
-    const { data: twilioConn } = await supabaseAdmin
+    const { data: twilioConn, error: connError } = await supabaseAdmin
       .from("org_twilio_connections")
       .select("org_id, phone_number, forward_phone, forward_enabled, voicemail_greeting")
       .eq("phone_number", calledNumber)
       .eq("is_active", true)
       .single();
+
+    console.log("twilioConn lookup:", twilioConn ? "found" : "not found", connError ? `error: ${connError.message}` : "");
 
     if (!twilioConn) {
       // No org found for this number — play a generic message
@@ -103,11 +120,13 @@ serve(async (req) => {
 
     let twiml: string;
 
+    console.log("forward_enabled:", twilioConn.forward_enabled, "forward_phone:", twilioConn.forward_phone);
+
     if (twilioConn.forward_enabled && twilioConn.forward_phone) {
       // Forward to cell phone, with voicemail fallback after 25 seconds
       twiml = `<?xml version="1.0" encoding="UTF-8"?>
 <Response>
-  <Dial timeout="25" action="${voicemailCallbackUrl}&answered={{DialCallStatus}}">
+  <Dial timeout="25" action="${voicemailCallbackUrl}">
     <Number>${twilioConn.forward_phone}</Number>
   </Dial>
 </Response>`;
@@ -123,11 +142,14 @@ serve(async (req) => {
 </Response>`;
     }
 
+    console.log("Returning TwiML:", twiml.substring(0, 200));
+    }
+
     return new Response(twiml, {
       headers: { "Content-Type": "text/xml" },
     });
   } catch (error: any) {
-    console.error("Error handling voice webhook:", error);
+    console.error("Error handling voice webhook:", error.message, error.stack);
     const twiml = `<?xml version="1.0" encoding="UTF-8"?>
 <Response>
   <Say>An error occurred. Please try again later.</Say>
