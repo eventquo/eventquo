@@ -1,5 +1,7 @@
 import FullPageLoader from "@/components/FullPageLoader";
 import { registerPWAIfAdmin } from "@/lib/registerPWA";
+import IncomingCallOverlay from "@/components/admin/IncomingCallOverlay";
+import { TwilioDeviceProvider } from "@/hooks/useTwilioDevice";
 import { Link, Outlet, useLocation, Navigate, useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import logoWhite from "@/assets/logo-eventquo-white.png";
@@ -278,7 +280,9 @@ const AdminLayout = () => {
   };
 
   return (
+    <TwilioDeviceProvider>
     <TooltipProvider>
+      <IncomingCallOverlay />
       <div className="h-screen flex bg-muted overflow-hidden">
         {/* Desktop Sidebar */}
         <aside
@@ -696,6 +700,7 @@ const AdminLayout = () => {
         </div>
       </div>
     </TooltipProvider>
+    </TwilioDeviceProvider>
   );
 };
 

@@ -1,12 +1,11 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { Phone, PhoneOff, PhoneIncoming, Loader2, X, Delete, Search, Mic, MicOff } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Phone, PhoneOff, Loader2, X, Delete, Search, Mic, MicOff } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
-import { Device, Call } from "@twilio/voice-sdk";
+import { useTwilioDevice } from "@/hooks/useTwilioDevice";
 
 interface DialerPanelProps {
   defaultTo?: string;
@@ -42,116 +41,19 @@ const VALID_KEYS = new Set(["0","1","2","3","4","5","6","7","8","9","*","#","+"]
 const DialerPanel = ({ defaultTo = "", clientId, onClose, onCalled }: DialerPanelProps) => {
   const [to, setTo] = useState(defaultTo);
   const [calling, setCalling] = useState(false);
-  const [activeCall, setActiveCall] = useState<Call | null>(null);
-  const [callDuration, setCallDuration] = useState(0);
-  const [muted, setMuted] = useState(false);
-  const [deviceReady, setDeviceReady] = useState(false);
-  const [initializingDevice, setInitializingDevice] = useState(true);
-  const [incomingCall, setIncomingCall] = useState<Call | null>(null);
   const [contactSearch, setContactSearch] = useState("");
   const [contacts, setContacts] = useState<ContactResult[]>([]);
   const [loadingContacts, setLoadingContacts] = useState(false);
   const [selectedContactId, setSelectedContactId] = useState<string | undefined>(clientId);
   const containerRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
-  const deviceRef = useRef<Device | null>(null);
-  const durationTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  // Initialize Twilio Device
-  useEffect(() => {
-    let cancelled = false;
-    const init = async () => {
-      try {
-        console.log("[Dialer] Fetching voice token...");
-        const { data, error } = await supabase.functions.invoke("twilio-voice-token");
-        if (error) {
-          console.error("[Dialer] Token fetch error:", error);
-          throw error;
-        }
-        if (data?.error) {
-          console.error("[Dialer] Token API error:", data.error);
-          throw new Error(data.error);
-        }
-        console.log("[Dialer] Token received, identity:", data.identity, "token length:", data.token?.length);
-
-        if (cancelled) return;
-
-        const device = new Device(data.token, {
-          codecPreferences: [Call.Codec.Opus, Call.Codec.PCMU],
-          logLevel: 1,
-        });
-
-        device.on("registered", () => {
-          console.log("[Dialer] ✅ Device registered — ready for incoming calls");
-          if (!cancelled) setDeviceReady(true);
-        });
-
-        device.on("unregistered", () => {
-          console.log("[Dialer] Device unregistered");
-          if (!cancelled) setDeviceReady(false);
-        });
-
-        device.on("error", (err) => {
-          console.error("[Dialer] Device error:", err.message || err);
-          toast.error("Dialer connection error: " + (err.message || "Unknown"));
-        });
-
-        device.on("incoming", (call: Call) => {
-          console.log("[Dialer] 📞 Incoming call from:", call.parameters?.From);
-          if (!cancelled) {
-            setIncomingCall(call);
-            toast.info(`Incoming call from ${call.parameters?.From || "unknown"}`);
-          }
-
-          call.on("cancel", () => {
-            setIncomingCall(null);
-            toast("Incoming call ended");
-          });
-        });
-
-        device.on("tokenWillExpire", async () => {
-          console.log("[Dialer] Token expiring, refreshing...");
-          try {
-            const { data: refreshData } = await supabase.functions.invoke("twilio-voice-token");
-            if (refreshData?.token) device.updateToken(refreshData.token);
-          } catch (e) {
-            console.error("[Dialer] Failed to refresh token:", e);
-          }
-        });
-
-        console.log("[Dialer] Calling device.register()...");
-        
-        // Add timeout — register() can hang if token is invalid
-        const registerPromise = device.register();
-        const timeoutPromise = new Promise((_, reject) => 
-          setTimeout(() => reject(new Error("Device registration timed out after 10s")), 10000)
-        );
-        
-        await Promise.race([registerPromise, timeoutPromise]);
-        console.log("[Dialer] device.register() completed");
-        deviceRef.current = device;
-      } catch (e: any) {
-        console.error("[Dialer] Failed to initialize:", e.message || e);
-        toast.error("Dialer: " + (e.message || "Failed to connect"));
-      } finally {
-        if (!cancelled) setInitializingDevice(false);
-      }
-    };
-    init();
-    return () => {
-      cancelled = true;
-      deviceRef.current?.destroy();
-      deviceRef.current = null;
-      if (durationTimerRef.current) clearInterval(durationTimerRef.current);
-    };
-  }, []);
+  const { deviceReady, initializing, activeCall, callDuration, muted, makeCall, hangup, toggleMute } = useTwilioDevice();
 
   // Keyboard input for dialing
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      // Don't capture if search input is focused
       if (document.activeElement === searchInputRef.current) return;
-
       if (VALID_KEYS.has(e.key)) {
         e.preventDefault();
         setTo(prev => prev + e.key);
@@ -163,11 +65,9 @@ const DialerPanel = ({ defaultTo = "", clientId, onClose, onCalled }: DialerPane
         handleCall();
       }
     };
-
     const el = containerRef.current;
     if (el) {
       el.addEventListener("keydown", handleKeyDown);
-      // Focus the container so it receives key events
       el.focus();
     }
     return () => { el?.removeEventListener("keydown", handleKeyDown); };
@@ -195,7 +95,6 @@ const DialerPanel = ({ defaultTo = "", clientId, onClose, onCalled }: DialerPane
     setTo(prev => prev + digit);
     setContactSearch("");
     setContacts([]);
-    // Re-focus container after clicking a button
     containerRef.current?.focus();
   };
 
@@ -215,53 +114,20 @@ const DialerPanel = ({ defaultTo = "", clientId, onClose, onCalled }: DialerPane
   const handleCall = async () => {
     if (!to.trim()) return;
 
-    // Use in-browser WebRTC calling if device is ready
-    if (deviceRef.current && deviceReady) {
+    if (deviceReady) {
       setCalling(true);
       try {
-        const call = await deviceRef.current.connect({
-          params: { To: to.trim() },
-        });
-
-        setActiveCall(call);
-        setCallDuration(0);
-        durationTimerRef.current = setInterval(() => {
-          setCallDuration((d) => d + 1);
-        }, 1000);
-
-        call.on("accept", () => {
+        const call = await makeCall(to.trim());
+        if (call) {
+          // Log the call
+          await supabase.functions.invoke("make-call", {
+            body: { to: to.trim(), client_id: selectedContactId, browser_call: true },
+          });
           setCalling(false);
-        });
-
-        call.on("disconnect", () => {
-          setActiveCall(null);
-          setCalling(false);
-          setMuted(false);
-          if (durationTimerRef.current) clearInterval(durationTimerRef.current);
-          toast.success("Call ended");
           onCalled?.();
-        });
-
-        call.on("cancel", () => {
-          setActiveCall(null);
+        } else {
           setCalling(false);
-          setMuted(false);
-          if (durationTimerRef.current) clearInterval(durationTimerRef.current);
-        });
-
-        call.on("error", (err: any) => {
-          console.error("Call error:", err);
-          toast.error("Call failed: " + (err.message || "Unknown error"));
-          setActiveCall(null);
-          setCalling(false);
-          setMuted(false);
-          if (durationTimerRef.current) clearInterval(durationTimerRef.current);
-        });
-
-        // Log the call
-        await supabase.functions.invoke("make-call", {
-          body: { to: to.trim(), client_id: selectedContactId, browser_call: true },
-        });
+        }
       } catch (e: any) {
         toast.error(e.message || "Failed to initiate call");
         setCalling(false);
@@ -283,43 +149,6 @@ const DialerPanel = ({ defaultTo = "", clientId, onClose, onCalled }: DialerPane
       toast.error(e.message || "Failed to initiate call");
     } finally {
       setCalling(false);
-    }
-  };
-
-  const handleHangup = () => {
-    activeCall?.disconnect();
-    setActiveCall(null);
-    setCalling(false);
-    setMuted(false);
-    if (durationTimerRef.current) clearInterval(durationTimerRef.current);
-  };
-
-  const acceptIncoming = () => {
-    if (!incomingCall) return;
-    incomingCall.accept();
-    setActiveCall(incomingCall);
-    setIncomingCall(null);
-    setCallDuration(0);
-    durationTimerRef.current = setInterval(() => setCallDuration((d) => d + 1), 1000);
-
-    incomingCall.on("disconnect", () => {
-      setActiveCall(null);
-      setCalling(false);
-      setMuted(false);
-      if (durationTimerRef.current) clearInterval(durationTimerRef.current);
-      toast.success("Call ended");
-    });
-  };
-
-  const rejectIncoming = () => {
-    incomingCall?.reject();
-    setIncomingCall(null);
-  };
-
-  const toggleMute = () => {
-    if (activeCall) {
-      activeCall.mute(!muted);
-      setMuted(!muted);
     }
   };
 
@@ -356,7 +185,7 @@ const DialerPanel = ({ defaultTo = "", clientId, onClose, onCalled }: DialerPane
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-2">
           <h3 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Dialer</h3>
-          {initializingDevice ? (
+          {initializing ? (
             <span className="text-[10px] text-muted-foreground/60">connecting…</span>
           ) : deviceReady ? (
             <span className="w-1.5 h-1.5 rounded-full bg-green-500" title="Browser calling active" />
@@ -452,30 +281,6 @@ const DialerPanel = ({ defaultTo = "", clientId, onClose, onCalled }: DialerPane
         ))}
       </div>
 
-      {/* Incoming call banner */}
-      {incomingCall && !activeCall && (
-        <div className="flex flex-col items-center gap-3 mb-4 p-4 rounded-xl bg-primary/10 border border-primary/20 animate-pulse">
-          <PhoneIncoming className="w-8 h-8 text-primary" />
-          <p className="text-sm font-medium text-foreground">
-            Incoming call from {incomingCall.parameters?.From || "Unknown"}
-          </p>
-          <div className="flex items-center gap-4">
-            <button
-              onClick={acceptIncoming}
-              className="w-14 h-14 rounded-full flex items-center justify-center bg-green-600 hover:bg-green-500 active:scale-95 text-white shadow-lg shadow-green-600/20 transition-all duration-200"
-            >
-              <Phone className="w-6 h-6" />
-            </button>
-            <button
-              onClick={rejectIncoming}
-              className="w-14 h-14 rounded-full flex items-center justify-center bg-red-600 hover:bg-red-500 active:scale-95 text-white shadow-lg shadow-red-600/20 transition-all duration-200"
-            >
-              <PhoneOff className="w-6 h-6" />
-            </button>
-          </div>
-        </div>
-      )}
-
       {/* Active call controls */}
       {activeCall ? (
         <div className="flex flex-col items-center gap-3 mb-2">
@@ -493,14 +298,14 @@ const DialerPanel = ({ defaultTo = "", clientId, onClose, onCalled }: DialerPane
               {muted ? <MicOff className="w-5 h-5" /> : <Mic className="w-5 h-5" />}
             </button>
             <button
-              onClick={handleHangup}
+              onClick={hangup}
               className="w-14 h-14 rounded-full flex items-center justify-center bg-red-600 hover:bg-red-500 active:scale-95 text-white shadow-lg shadow-red-600/20 transition-all duration-200"
             >
               <PhoneOff className="w-6 h-6" />
             </button>
           </div>
         </div>
-      ) : !incomingCall && (
+      ) : (
         <button
           onClick={handleCall}
           disabled={!to.trim() || calling}
