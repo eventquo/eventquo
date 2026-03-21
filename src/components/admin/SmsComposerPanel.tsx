@@ -78,7 +78,14 @@ const SmsComposerPanel = ({ defaultTo = "", clientId, tripId, onClose, onSent }:
           rows={4}
           className="mt-1 text-sm"
         />
-        <p className="text-[11px] text-muted-foreground mt-1 text-right">{body.length}/1600</p>
+        <div className="flex items-center justify-between mt-1">
+          {body.length > 160 ? (
+            <p className="text-[11px] text-amber-500 flex items-center gap-1">
+              ⚠ {Math.ceil(body.length / 153)} segments — each segment is billed separately
+            </p>
+          ) : <span />}
+          <p className={`text-[11px] ${body.length > 160 ? "text-amber-500" : "text-muted-foreground"} text-right`}>{body.length}/160</p>
+        </div>
       </div>
 
       <Button onClick={handleSend} disabled={!to.trim() || !body.trim() || sending} className="w-full">
