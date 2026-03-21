@@ -315,7 +315,7 @@ const Pricing = () => {
               <table className="w-full text-sm border-separate border-spacing-0">
                 <thead>
                   <tr>
-                    <th className="text-left px-6 py-5 font-sans font-semibold text-[10px] tracking-[0.2em] uppercase text-muted-foreground bg-muted/40 rounded-tl-xl border-b border-border">
+                    <th className="text-left px-6 py-5 font-sans font-semibold text-[10px] tracking-[0.2em] uppercase text-primary-foreground/60 bg-muted/40 rounded-tl-xl border-b border-border">
                       Feature
                     </th>
                     {packages.map((pkg, idx) => (
@@ -323,7 +323,7 @@ const Pricing = () => {
                         key={pkg.id}
                         className={`text-center px-6 py-5 font-sans font-semibold text-[10px] tracking-[0.2em] uppercase border-b border-border bg-muted/40 ${
                           idx === packages.length - 1 ? "rounded-tr-xl" : ""
-                        } ${pkg.featured ? "text-accent" : "text-muted-foreground"}`}
+                        } ${pkg.featured ? "text-accent" : "text-primary-foreground/60"}`}
                       >
                         <span className={pkg.featured ? "relative" : ""}>
                           {pkg.name}
