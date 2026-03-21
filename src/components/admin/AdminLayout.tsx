@@ -700,6 +700,7 @@ const AdminLayout = () => {
         </div>
       </div>
     </TooltipProvider>
+    </TwilioDeviceProvider>
   );
 };
 
