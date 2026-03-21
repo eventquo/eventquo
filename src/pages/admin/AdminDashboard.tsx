@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useOrgId } from "@/hooks/useOrgId";
 import { Users, CalendarCheck, Building2, CreditCard, ArrowRight, Calendar, TrendingUp, Clock, DollarSign, Settings2, Pencil, Check, Plus, RotateCcw } from "lucide-react";
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
+import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from "recharts";
 import UsageLimits from "@/components/admin/UsageLimits";
 import OnboardingChecklist from "@/components/admin/OnboardingChecklist";
 import SystemMemoBanner from "@/components/admin/SystemMemoBanner";
@@ -208,29 +208,54 @@ const AdminDashboard = () => {
         );
       case "tasks":
         return <TodosWidget />;
-      case "contact_pipeline":
+      case "contact_pipeline": {
+        const pipelineData = [
+          { name: "Leads", value: stats.leads, color: "hsl(var(--primary))" },
+          { name: "Booked", value: stats.booked, color: "hsl(var(--primary) / 0.6)" },
+          { name: "Current", value: stats.current, color: "hsl(var(--muted-foreground))" },
+        ];
+        const totalContacts = stats.leads + stats.booked + stats.current;
         return (
           <div className="rounded-xl border bg-card p-5 h-full">
             <h3 className="text-xs font-semibold tracking-widest uppercase text-muted-foreground mb-3 flex items-center gap-2">
               <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-icon-lavender"><TrendingUp className="w-4 h-4 text-primary" /></span> Contact Pipeline
             </h3>
-            <div className="space-y-2">
-              {[
-                { label: "Leads", count: stats.leads, color: "bg-primary" },
-                { label: "Booked", count: stats.booked, color: "bg-primary/60" },
-                { label: "Current", count: stats.current, color: "bg-muted-foreground" },
-              ].map((seg) => (
-                <div key={seg.label} className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <div className={`w-2.5 h-2.5 rounded-full ${seg.color}`} />
-                    <span className="text-sm text-foreground">{seg.label}</span>
+            <div className="flex items-center gap-4">
+              <div className="w-28 h-28 shrink-0">
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie
+                      data={totalContacts > 0 ? pipelineData : [{ name: "Empty", value: 1, color: "hsl(var(--muted))" }]}
+                      cx="50%"
+                      cy="50%"
+                      innerRadius={28}
+                      outerRadius={48}
+                      paddingAngle={totalContacts > 0 ? 3 : 0}
+                      dataKey="value"
+                      stroke="none"
+                    >
+                      {(totalContacts > 0 ? pipelineData : [{ name: "Empty", value: 1, color: "hsl(var(--muted))" }]).map((entry, index) => (
+                        <Cell key={index} fill={entry.color} />
+                      ))}
+                    </Pie>
+                  </PieChart>
+                </ResponsiveContainer>
+              </div>
+              <div className="space-y-2 flex-1">
+                {pipelineData.map((seg) => (
+                  <div key={seg.name} className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <div className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: seg.color }} />
+                      <span className="text-sm text-foreground">{seg.name}</span>
+                    </div>
+                    <span className="text-sm font-semibold text-foreground">{seg.value}</span>
                   </div>
-                  <span className="text-sm font-semibold text-foreground">{seg.count}</span>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
           </div>
         );
+      }
       case "upcoming_events":
         return (
           <div className="rounded-xl border bg-card p-5 h-full">
