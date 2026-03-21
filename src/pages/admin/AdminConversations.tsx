@@ -462,6 +462,19 @@ const DialerTabContent = ({ accentColor, defaultNumber, autoOpen }: { accentColo
     }
   };
 
+  const deleteCall = async (id: string) => {
+    if (!window.confirm("Delete this call record?")) return;
+    await (supabase.from("call_log" as any) as any).delete().eq("id", id);
+    setCallLog(prev => prev.filter(c => c.id !== id));
+    toast.success("Call deleted");
+  };
+
+  const deleteVoicemail = async (id: string) => {
+    if (!window.confirm("Delete this voicemail?")) return;
+    await (supabase.from("voicemails" as any) as any).delete().eq("id", id);
+    setVoicemails(prev => prev.filter(v => v.id !== id));
+    toast.success("Voicemail deleted");
+  };
   const unreadVmCount = voicemails.filter(v => !v.is_read).length;
 
   // Demo voicemails when empty
