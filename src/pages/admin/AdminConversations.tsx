@@ -879,7 +879,7 @@ const AdminConversations = () => {
     setForwardEnabled(enabled);
     try {
       const { data, error } = await supabase.functions.invoke("manage-twilio-connection", {
-        body: { action: "update_voice_settings", forward_enabled: enabled, forward_phone: forwardPhone || null },
+        body: { action: "update_voice_settings", forward_enabled: enabled },
       });
       if (error || data?.error) throw new Error(data?.error || "Failed");
       toast.success(enabled ? "Call forwarding enabled" : "Call forwarding disabled");
