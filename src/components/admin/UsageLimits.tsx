@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { Mail, AlertTriangle, Ban, Phone } from "lucide-react";
+import { Mail, AlertTriangle, Ban, Phone, ExternalLink } from "lucide-react";
 import { DAILY_EMAIL_LIMIT } from "@/hooks/usePlanLimits";
 
 interface UsageLimitsProps {
