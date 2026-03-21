@@ -21,6 +21,7 @@ interface BulkActionBarProps {
   onClearSelection: () => void;
   selectedEmails: string[];
   selectedIds: string[];
+  selectedPhones?: string[];
   tags: TagOption[];
   tagConfig: { table: string; fkColumn: string };
   csvData: Record<string, string>[];
@@ -35,6 +36,8 @@ interface BulkActionBarProps {
   onDeleteSelected?: () => void;
   /** Callback to mark all selected records as read */
   onMarkAsRead?: () => void;
+  /** Whether Twilio SMS is available */
+  hasSms?: boolean;
 }
 
 const BulkActionBar = ({
