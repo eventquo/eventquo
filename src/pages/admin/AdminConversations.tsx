@@ -577,6 +577,9 @@ const DialerTabContent = ({ accentColor, defaultNumber, autoOpen }: { accentColo
                             : "bg-muted text-muted-foreground"
                         )}>{call.status}</span>
                         <span className="text-[11px] text-muted-foreground">{format(new Date(call.created_at), "MMM d, h:mm a")}</span>
+                        <button onClick={() => deleteCall(call.id)} className="text-muted-foreground hover:text-destructive transition-colors ml-1">
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
                       </div>
                     </div>
                   </div>
