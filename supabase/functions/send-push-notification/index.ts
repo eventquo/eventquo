@@ -12,7 +12,7 @@ Deno.serve(async (req) => {
     return new Response(null, { headers: corsHeaders });
 
   try {
-    const { type, org_id, contact_name, contact_email, email_subject, email_sender, amount, client_name } =
+    const { type, org_id, contact_name, contact_email, email_subject, email_sender, amount, client_name, caller_number, from_number, body: smsBody } =
       await req.json();
 
     if (!org_id) {
