@@ -859,19 +859,18 @@ const AdminConversations = () => {
   // Check if Twilio is connected (super admins bypass)
   useEffect(() => {
     if (!orgId) return;
-    if (role === "super_admin") {
-      setHasTwilio(true);
-      return;
-    }
+    // Always fetch Twilio connection status to get forwarding settings
     supabase.functions.invoke("manage-twilio-connection", {
       body: { action: "check" },
     }).then(({ data }) => {
-      setHasTwilio(!!data?.connected);
+      const connected = !!data?.connected;
+      // Super admins bypass the lock gate but still need connection data
+      setHasTwilio(role === "super_admin" ? true : connected);
       if (data?.connected) {
         setForwardEnabled(data.forward_enabled ?? false);
         setForwardPhone(data.forward_phone || "");
       }
-    }).catch(() => setHasTwilio(false));
+    }).catch(() => setHasTwilio(role === "super_admin" ? true : false));
   }, [orgId, role]);
 
   const toggleForwarding = async (enabled: boolean) => {
