@@ -830,6 +830,10 @@ const AdminConversations = () => {
       body: { action: "check" },
     }).then(({ data }) => {
       setHasTwilio(!!data?.connected);
+      if (data?.connected) {
+        setForwardEnabled(data.forward_enabled ?? false);
+        setForwardPhone(data.forward_phone || "");
+      }
     }).catch(() => setHasTwilio(false));
   }, [orgId, role]);
 
