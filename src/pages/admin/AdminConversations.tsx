@@ -837,6 +837,23 @@ const AdminConversations = () => {
     }).catch(() => setHasTwilio(false));
   }, [orgId, role]);
 
+  const toggleForwarding = async (enabled: boolean) => {
+    setTogglingForward(true);
+    setForwardEnabled(enabled);
+    try {
+      const { data, error } = await supabase.functions.invoke("manage-twilio-connection", {
+        body: { action: "update_voice_settings", forward_enabled: enabled, forward_phone: forwardPhone || null },
+      });
+      if (error || data?.error) throw new Error(data?.error || "Failed");
+      toast.success(enabled ? "Call forwarding enabled" : "Call forwarding disabled");
+    } catch {
+      setForwardEnabled(!enabled);
+      toast.error("Failed to update forwarding");
+    } finally {
+      setTogglingForward(false);
+    }
+  };
+
   const fetchConversations = useCallback(async () => {
     if (!orgId) return;
     const convos: UnifiedConversation[] = [];
