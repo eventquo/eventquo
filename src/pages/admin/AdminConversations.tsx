@@ -375,6 +375,28 @@ const DialerTabContent = ({ accentColor, defaultNumber, autoOpen }: { accentColo
   const [activeView, setActiveView] = useState<"calls" | "voicemails">("calls");
   const [playingId, setPlayingId] = useState<string | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const [contactMap, setContactMap] = useState<Map<string, string>>(new Map());
+
+  // Normalize phone to digits-only for matching
+  const normalizePhone = (p: string) => p.replace(/[^\d+]/g, "").replace(/^\+?1/, "");
+
+  // Build contact phone→name map
+  useEffect(() => {
+    supabase.from("clients").select("id, first_name, last_name, phone").not("phone", "is", null).then(({ data }) => {
+      const map = new Map<string, string>();
+      for (const c of (data || [])) {
+        if (c.phone) {
+          map.set(normalizePhone(c.phone), `${c.first_name} ${c.last_name || ""}`.trim());
+        }
+      }
+      setContactMap(map);
+    });
+  }, []);
+
+  const getContactName = (phone: string) => {
+    if (!phone) return null;
+    return contactMap.get(normalizePhone(phone)) || null;
+  };
 
   useEffect(() => {
     const fetch = async () => {
@@ -384,7 +406,7 @@ const DialerTabContent = ({ accentColor, defaultNumber, autoOpen }: { accentColo
           .order("created_at", { ascending: false })
           .limit(100),
         (supabase.from("voicemails" as any) as any)
-          .select("id, from_number, recording_url, recording_duration, is_read, created_at")
+          .select("id, from_number, recording_url, recording_duration, is_read, created_at, client_id")
           .order("created_at", { ascending: false })
           .limit(50),
       ]);
