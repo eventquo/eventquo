@@ -90,6 +90,61 @@ serve(async (req) => {
       );
     }
 
+    if (action === "configure_webhooks") {
+      // Re-configure webhooks on the Twilio phone number without re-entering credentials
+      const { data: conn } = await supabaseAdmin
+        .from("org_twilio_connections")
+        .select("account_sid, auth_token, phone_number")
+        .eq("org_id", orgId)
+        .eq("is_active", true)
+        .single();
+
+      if (!conn) throw new Error("No Twilio connection found");
+      if (!conn.phone_number) throw new Error("No phone number configured");
+
+      const twilioAuth = "Basic " + btoa(`${conn.account_sid}:${conn.auth_token}`);
+      const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+      const voiceWebhookUrl = `${supabaseUrl}/functions/v1/twilio-voice-webhook`;
+      const smsWebhookUrl = `${supabaseUrl}/functions/v1/twilio-sms-webhook`;
+
+      const searchRes = await fetch(
+        `https://api.twilio.com/2010-04-01/Accounts/${conn.account_sid}/IncomingPhoneNumbers.json?PhoneNumber=${encodeURIComponent(conn.phone_number)}`,
+        { headers: { Authorization: twilioAuth } }
+      );
+      if (!searchRes.ok) throw new Error("Failed to look up phone number on Twilio");
+      const searchData = await searchRes.json();
+      const phoneSid = searchData.incoming_phone_numbers?.[0]?.sid;
+      if (!phoneSid) throw new Error("Phone number not found on Twilio account");
+
+      const updateRes = await fetch(
+        `https://api.twilio.com/2010-04-01/Accounts/${conn.account_sid}/IncomingPhoneNumbers/${phoneSid}.json`,
+        {
+          method: "POST",
+          headers: {
+            Authorization: twilioAuth,
+            "Content-Type": "application/x-www-form-urlencoded",
+          },
+          body: new URLSearchParams({
+            VoiceUrl: voiceWebhookUrl,
+            VoiceMethod: "POST",
+            SmsUrl: smsWebhookUrl,
+            SmsMethod: "POST",
+          }),
+        }
+      );
+
+      if (!updateRes.ok) {
+        const errText = await updateRes.text();
+        throw new Error(`Failed to configure webhooks: ${errText}`);
+      }
+
+      console.log("Webhooks configured successfully for", conn.phone_number);
+      return new Response(
+        JSON.stringify({ success: true }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
     if (action === "save") {
       if (!account_sid || !auth_token) throw new Error("Account SID and Auth Token are required");
 
