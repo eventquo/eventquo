@@ -208,11 +208,23 @@ const TwilioConnectionCard = () => {
               <CheckCircle2 className="w-4 h-4" /> Connected
               {status.account_name && <span className="ml-1 font-medium">— {status.account_name}</span>}
             </div>
-            {status.phone_number && (
-              <p className="text-xs text-muted-foreground mb-4">
-                Phone: <span className="font-mono">{status.phone_number}</span>
-              </p>
-            )}
+            <div className="flex items-center gap-4 mb-4">
+              {status.phone_number && (
+                <p className="text-xs text-muted-foreground">
+                  Phone: <span className="font-mono">{status.phone_number}</span>
+                </p>
+              )}
+              {status.balance != null && (
+                <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-muted border border-border">
+                  <span className="text-[10px] font-sans font-semibold tracking-widest uppercase text-muted-foreground">Twilio Credits</span>
+                  <span className={`text-sm font-mono font-semibold ${
+                    parseFloat(status.balance) <= 0 ? "text-destructive" : parseFloat(status.balance) < 5 ? "text-amber-500" : "text-accent"
+                  }`}>
+                    {status.currency === "USD" ? "$" : ""}{parseFloat(status.balance).toFixed(2)}
+                  </span>
+                </div>
+              )}
+            </div>
 
             {/* Auto-configure webhooks */}
             <div className="mb-5 p-3 rounded-sm bg-muted/50 border border-border">
