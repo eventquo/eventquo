@@ -341,7 +341,7 @@ const Pricing = () => {
                       key={row.label}
                       className="group transition-colors hover:bg-accent/[0.03]"
                     >
-                      <td className={`px-6 py-4 font-sans text-[13px] font-medium text-foreground border-b border-border/50 ${
+                      <td className={`px-6 py-4 font-sans text-[13px] font-normal text-muted-foreground border-b border-border/50 ${
                         i === featureRows.length - 1 ? "rounded-bl-xl" : ""
                       }`}>
                         {row.label}
