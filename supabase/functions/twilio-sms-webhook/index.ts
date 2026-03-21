@@ -44,11 +44,12 @@ serve(async (req) => {
 
     // Try to match sender to a client by phone number
     let clientId: string | null = null;
+    let clientName = "";
     const normalizedFrom = fromNumber.replace(/\D/g, "").slice(-10);
     if (normalizedFrom.length >= 10) {
       const { data: clients } = await supabaseAdmin
         .from("clients")
-        .select("id, phone")
+        .select("id, phone, first_name, last_name")
         .eq("org_id", twilioConn.org_id)
         .not("phone", "is", null);
 
@@ -57,7 +58,10 @@ serve(async (req) => {
           const cPhone = (c.phone || "").replace(/\D/g, "").slice(-10);
           return cPhone === normalizedFrom;
         });
-        if (match) clientId = match.id;
+        if (match) {
+          clientId = match.id;
+          clientName = `${match.first_name || ""} ${match.last_name || ""}`.trim();
+        }
       }
     }
 
@@ -87,7 +91,7 @@ serve(async (req) => {
         body: JSON.stringify({
           type: "incoming_sms",
           org_id: twilioConn.org_id,
-          from_number: fromNumber,
+          from_number: clientName || fromNumber,
           body: body.substring(0, 100),
         }),
       });
