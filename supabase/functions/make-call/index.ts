@@ -59,7 +59,26 @@ serve(async (req) => {
     }
 
     const { to, client_id } = await req.json();
+    const body = { to, client_id };
     if (!to) throw new Error("'to' is required");
+
+    // If browser_call flag is set, just log (call is made via Voice SDK in browser)
+    const reqBody = await req.clone().json().catch(() => ({}));
+    if (reqBody.browser_call) {
+      await supabaseAdmin.from("call_log").insert({
+        org_id: orgId,
+        to_number: to,
+        from_number: twilio.phone_number || "browser",
+        status: "initiated",
+        client_id: client_id || null,
+        direction: "outbound",
+      });
+
+      return new Response(
+        JSON.stringify({ success: true, browser: true }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
 
     const twilioNumber = twilio.phone_number;
     if (!twilioNumber) throw new Error("No Twilio phone number configured.");
