@@ -107,13 +107,31 @@ const UsageLimits = ({ emailsSentToday = 0 }: UsageLimitsProps) => {
                 <p className="text-xs text-destructive font-medium">
                   <strong>Out of Credits!</strong> Your Twilio balance is currently empty. Please add funds directly to your connected Twilio account to resume sending SMS messages and making calls at wholesale rates.
                 </p>
+                <a
+                  href="https://console.twilio.com/us1/billing/manage-billing/billing/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline"
+                >
+                  Add Twilio Credits <ExternalLink className="w-3 h-3" />
+                </a>
               </div>
             )}
-            {twilioLow && (
-              <p className="text-xs text-amber-600 mt-1.5 flex items-center gap-1">
-                <AlertTriangle className="w-3 h-3" />
-                Low Twilio balance
-              </p>
+            {!twilioEmpty && twilioLow && (
+              <div className="mt-2 flex items-center justify-between">
+                <p className="text-xs text-amber-600 flex items-center gap-1">
+                  <AlertTriangle className="w-3 h-3" />
+                  Low Twilio balance
+                </p>
+                <a
+                  href="https://console.twilio.com/us1/billing/manage-billing/billing/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-xs font-semibold text-primary hover:underline flex items-center gap-1"
+                >
+                  Top Up <ExternalLink className="w-3 h-3" />
+                </a>
+              </div>
             )}
           </div>
         )}
