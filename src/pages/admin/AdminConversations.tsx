@@ -653,7 +653,7 @@ const DialerTabContent = ({ accentColor, defaultNumber, autoOpen }: { accentColo
             animate={{ y: 0, opacity: 1, scale: 1 }}
             exit={{ y: 100, opacity: 0, scale: 0.9 }}
             transition={{ type: "spring", damping: 22, stiffness: 300 }}
-            className="absolute bottom-4 right-4 w-72 z-50 shadow-xl rounded-xl overflow-hidden"
+            className="absolute bottom-4 left-3 right-3 sm:left-auto sm:right-4 sm:w-72 z-50 shadow-xl rounded-xl overflow-hidden"
           >
             <DialerPanel
               defaultTo={defaultNumber}
