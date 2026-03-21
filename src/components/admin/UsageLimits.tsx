@@ -1,4 +1,6 @@
-import { Mail, AlertTriangle, Ban } from "lucide-react";
+import { useEffect, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { Mail, AlertTriangle, Ban, Phone } from "lucide-react";
 import { DAILY_EMAIL_LIMIT } from "@/hooks/usePlanLimits";
 
 interface UsageLimitsProps {
@@ -10,47 +12,110 @@ const UsageLimits = ({ emailsSentToday = 0 }: UsageLimitsProps) => {
   const emailOver = emailsSentToday >= DAILY_EMAIL_LIMIT;
   const emailWarning = emailPct >= 75;
 
+  const [twilioBalance, setTwilioBalance] = useState<string | null>(null);
+  const [twilioCurrency, setTwilioCurrency] = useState("USD");
+  const [twilioConnected, setTwilioConnected] = useState(false);
+
+  useEffect(() => {
+    const check = async () => {
+      try {
+        const { data } = await supabase.functions.invoke("manage-twilio-connection", {
+          body: { action: "check" },
+        });
+        if (data?.connected && data?.balance != null) {
+          setTwilioConnected(true);
+          setTwilioBalance(data.balance);
+          setTwilioCurrency(data.currency || "USD");
+        }
+      } catch {
+        // no twilio connected
+      }
+    };
+    check();
+  }, []);
+
+  const balanceNum = twilioBalance != null ? parseFloat(twilioBalance) : null;
+  const twilioEmpty = balanceNum != null && balanceNum <= 0;
+  const twilioLow = balanceNum != null && balanceNum > 0 && balanceNum < 5;
+
   return (
     <div className={`rounded-xl border bg-card p-5 ${emailOver ? "border-destructive/50" : emailWarning ? "border-amber-500/50" : ""}`}>
       <div className="flex items-center justify-between mb-4">
-        <h3 className="text-xs font-sans font-semibold tracking-widest uppercase text-muted-foreground flex items-center gap-2">
-          {emailOver && <Ban className="w-4 h-4 text-destructive" />}
-          Email Usage
+        <h3 className="text-xs font-sans font-semibold tracking-widest uppercase text-muted-foreground">
+          Usage
         </h3>
       </div>
 
-      <div>
-        <div className="flex items-center justify-between mb-1.5">
-          <span className="text-sm font-sans text-foreground flex items-center gap-1.5">
-            <Mail className="w-3.5 h-3.5 text-muted-foreground" /> Emails Today
-          </span>
-          <span className={`text-sm font-semibold font-sans ${emailOver ? "text-destructive" : emailWarning ? "text-amber-500" : "text-foreground"}`}>
-            {emailsSentToday.toLocaleString()}/{DAILY_EMAIL_LIMIT.toLocaleString()}
-          </span>
-        </div>
-        <div className="w-full h-2 bg-muted rounded-full overflow-hidden">
-          <div
-            className={`h-full rounded-full transition-all ${
-              emailOver ? "bg-destructive" : emailWarning ? "bg-amber-500" : "bg-primary"
-            }`}
-            style={{ width: `${Math.min(emailPct, 100)}%` }}
-          />
-        </div>
-        {emailOver && (
-          <div className="mt-3 p-3 rounded-lg bg-destructive/5 border border-destructive/20">
-            <p className="text-xs text-destructive font-medium flex items-start gap-2">
-              <Ban className="w-3.5 h-3.5 shrink-0 mt-0.5" />
-              <span>
-                <strong>Daily Sending Limit Reached.</strong> To protect your account from being flagged as spam, Google Workspace strictly limits connected accounts to 2,000 outgoing emails per rolling 24-hour period. You can resume sending messages tomorrow.
-              </span>
-            </p>
+      <div className={`grid gap-6 ${twilioConnected ? "grid-cols-2" : "grid-cols-1"}`}>
+        {/* Email usage - left */}
+        <div>
+          <div className="flex items-center justify-between mb-1.5">
+            <span className="text-sm font-sans text-foreground flex items-center gap-1.5">
+              <Mail className="w-3.5 h-3.5 text-muted-foreground" /> Emails Today
+            </span>
+            <span className={`text-sm font-semibold font-sans ${emailOver ? "text-destructive" : emailWarning ? "text-amber-500" : "text-foreground"}`}>
+              {emailsSentToday.toLocaleString()}/{DAILY_EMAIL_LIMIT.toLocaleString()}
+            </span>
           </div>
-        )}
-        {!emailOver && emailWarning && (
-          <p className="text-xs text-amber-600 mt-1.5 flex items-center gap-1">
-            <AlertTriangle className="w-3 h-3" />
-            Approaching daily email limit
-          </p>
+          <div className="w-full h-2 bg-muted rounded-full overflow-hidden">
+            <div
+              className={`h-full rounded-full transition-all ${
+                emailOver ? "bg-destructive" : emailWarning ? "bg-amber-500" : "bg-primary"
+              }`}
+              style={{ width: `${Math.min(emailPct, 100)}%` }}
+            />
+          </div>
+          {emailOver && (
+            <div className="mt-3 p-3 rounded-lg bg-destructive/5 border border-destructive/20">
+              <p className="text-xs text-destructive font-medium flex items-start gap-2">
+                <Ban className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                <span>
+                  <strong>Daily Sending Limit Reached.</strong> To protect your account from being flagged as spam, Google Workspace strictly limits connected accounts to 2,000 outgoing emails per rolling 24-hour period. You can resume sending messages tomorrow.
+                </span>
+              </p>
+            </div>
+          )}
+          {!emailOver && emailWarning && (
+            <p className="text-xs text-amber-600 mt-1.5 flex items-center gap-1">
+              <AlertTriangle className="w-3 h-3" />
+              Approaching daily email limit
+            </p>
+          )}
+        </div>
+
+        {/* Twilio credits - right */}
+        {twilioConnected && balanceNum != null && (
+          <div>
+            <div className="flex items-center justify-between mb-1.5">
+              <span className="text-sm font-sans text-foreground flex items-center gap-1.5">
+                <Phone className="w-3.5 h-3.5 text-muted-foreground" /> Twilio Credits
+              </span>
+              <span className={`text-sm font-semibold font-sans ${twilioEmpty ? "text-destructive" : twilioLow ? "text-amber-500" : "text-foreground"}`}>
+                {twilioCurrency === "USD" ? "$" : ""}{balanceNum.toFixed(2)}
+              </span>
+            </div>
+            <div className="w-full h-2 bg-muted rounded-full overflow-hidden">
+              <div
+                className={`h-full rounded-full transition-all ${
+                  twilioEmpty ? "bg-destructive" : twilioLow ? "bg-amber-500" : "bg-accent"
+                }`}
+                style={{ width: `${Math.min(Math.max((balanceNum / 50) * 100, twilioEmpty ? 0 : 3), 100)}%` }}
+              />
+            </div>
+            {twilioEmpty && (
+              <div className="mt-3 p-3 rounded-lg bg-destructive/5 border border-destructive/20">
+                <p className="text-xs text-destructive font-medium">
+                  <strong>Out of Credits!</strong> Your Twilio balance is currently empty. Please add funds directly to your connected Twilio account to resume sending SMS messages and making calls at wholesale rates.
+                </p>
+              </div>
+            )}
+            {twilioLow && (
+              <p className="text-xs text-amber-600 mt-1.5 flex items-center gap-1">
+                <AlertTriangle className="w-3 h-3" />
+                Low Twilio balance
+              </p>
+            )}
+          </div>
         )}
       </div>
     </div>
