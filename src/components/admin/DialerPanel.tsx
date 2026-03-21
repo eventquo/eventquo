@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { Phone, PhoneOff, Loader2, X, Delete, Search, Mic, MicOff } from "lucide-react";
+import { Phone, PhoneOff, PhoneIncoming, Loader2, X, Delete, Search, Mic, MicOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { motion } from "framer-motion";
