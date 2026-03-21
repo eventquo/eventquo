@@ -2766,6 +2766,8 @@ export type Database = {
         Row: {
           account_name: string | null
           account_sid: string
+          api_key_secret: string | null
+          api_key_sid: string | null
           auth_token: string
           created_at: string | null
           forward_enabled: boolean
@@ -2774,12 +2776,15 @@ export type Database = {
           is_active: boolean | null
           org_id: string
           phone_number: string | null
+          twiml_app_sid: string | null
           updated_at: string | null
           voicemail_greeting: string | null
         }
         Insert: {
           account_name?: string | null
           account_sid: string
+          api_key_secret?: string | null
+          api_key_sid?: string | null
           auth_token: string
           created_at?: string | null
           forward_enabled?: boolean
@@ -2788,12 +2793,15 @@ export type Database = {
           is_active?: boolean | null
           org_id: string
           phone_number?: string | null
+          twiml_app_sid?: string | null
           updated_at?: string | null
           voicemail_greeting?: string | null
         }
         Update: {
           account_name?: string | null
           account_sid?: string
+          api_key_secret?: string | null
+          api_key_sid?: string | null
           auth_token?: string
           created_at?: string | null
           forward_enabled?: boolean
@@ -2802,6 +2810,7 @@ export type Database = {
           is_active?: boolean | null
           org_id?: string
           phone_number?: string | null
+          twiml_app_sid?: string | null
           updated_at?: string | null
           voicemail_greeting?: string | null
         }
