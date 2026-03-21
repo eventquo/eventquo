@@ -148,7 +148,7 @@ const AdminFlows = () => {
     { label: "Total Flows", value: flows.length, icon: Workflow, filterKey: null, iconBg: "bg-icon-sage", iconColor: "text-icon-mint" },
     { label: "Live", value: liveFlows.length, icon: CheckCircle2, filterKey: "live", iconBg: "bg-icon-sky", iconColor: "text-primary" },
     { label: "Drafts", value: draftFlows.length, icon: Clock, filterKey: "draft", iconBg: "bg-icon-champagne", iconColor: "text-icon-taupe" },
-    { label: "Total Enrolled", value: totalEnrolled, icon: CircleDot, filterKey: null, iconBg: "bg-icon-lavender", iconColor: "text-primary" },
+    { label: "Active Enrolled", value: totalEnrolled, icon: CircleDot, filterKey: null, iconBg: "bg-icon-lavender", iconColor: "text-primary" },
   ];
 
   const filtered = activeFilter
