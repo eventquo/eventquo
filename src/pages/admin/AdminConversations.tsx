@@ -964,12 +964,22 @@ const AdminConversations = () => {
         if (!phoneMap.has(phone)) phoneMap.set(phone, []);
         phoneMap.get(phone)!.push(sms);
       }
+      // Build phone→name map for SMS contacts
+      const allPhones = [...phoneMap.keys()];
+      const { data: smsClients } = await supabase.from("clients").select("first_name, last_name, phone").not("phone", "is", null);
+      const smsPhoneMap = new Map<string, string>();
+      const normalizeP = (p: string) => p.replace(/[^\d+]/g, "").replace(/^\+?1/, "");
+      for (const c of (smsClients || [])) {
+        if (c.phone) smsPhoneMap.set(normalizeP(c.phone), `${c.first_name} ${c.last_name || ""}`.trim());
+      }
+
       for (const [phone, msgs] of phoneMap) {
         const latest = msgs[0];
         const unread = msgs.filter((m: any) => m.direction === "inbound" && !m.is_read).length;
+        const matchedName = smsPhoneMap.get(normalizeP(phone));
         convos.push({
           id: `sms-${phone}`, channel: "sms",
-          contactName: phone,
+          contactName: matchedName || phone,
           lastMessage: latest.body || "(no content)",
           lastAt: latest.created_at,
           unreadCount: unread,
