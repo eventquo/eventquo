@@ -343,7 +343,7 @@ const InlineTextEditor = ({ content, onChange, style, placeholder }: InlineTextE
           minHeight: '1.5em',
         }}
         data-placeholder={placeholder || 'Type your content…'}
-        className="empty:before:content-[attr(data-placeholder)] empty:before:text-muted-foreground empty:before:italic"
+        className="empty:before:content-[attr(data-placeholder)] empty:before:text-muted-foreground empty:before:italic inline-text-editor-content"
       />
     </div>
   );
