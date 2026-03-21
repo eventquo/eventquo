@@ -31,9 +31,6 @@ serve(async (req) => {
       .eq("phone_number", calledNumber)
       .eq("is_active", true)
       .single();
-      .eq("phone_number", calledNumber)
-      .eq("is_active", true)
-      .single();
 
     if (!twilioConn) {
       // No org found for this number — play a generic message
