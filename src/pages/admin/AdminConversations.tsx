@@ -637,6 +637,11 @@ const DialerTabContent = ({ accentColor, defaultNumber, autoOpen }: { accentColo
                         </p>
                       </div>
                     </div>
+                    {!vm.isDemo && (
+                      <button onClick={() => deleteVoicemail(vm.id)} className="text-muted-foreground hover:text-destructive transition-colors">
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
                   </div>
                 </div>
               ))}
