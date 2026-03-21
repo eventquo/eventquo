@@ -76,7 +76,27 @@ const AdminFlows = () => {
       .eq("org_id", orgId)
       .order("created_at", { ascending: false });
     if (error) { toast.error("Failed to load flows"); setLoading(false); return; }
-    setFlows((data as Flow[]) || []);
+    const flowList = (data as Flow[]) || [];
+
+    // Count only active enrollments per flow
+    if (flowList.length > 0) {
+      const flowIds = flowList.map(f => f.id);
+      const { data: enrollments } = await (supabase.from("flow_enrollments") as any)
+        .select("flow_id")
+        .in("flow_id", flowIds)
+        .eq("status", "active");
+      if (enrollments) {
+        const countMap: Record<string, number> = {};
+        for (const e of enrollments) {
+          countMap[e.flow_id] = (countMap[e.flow_id] || 0) + 1;
+        }
+        for (const f of flowList) {
+          f.contact_count = countMap[f.id] || 0;
+        }
+      }
+    }
+
+    setFlows(flowList);
     setLoading(false);
   };
 
