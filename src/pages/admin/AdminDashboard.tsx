@@ -52,6 +52,7 @@ const AdminDashboard = () => {
   const [stats, setStats] = useState<Stats | null>(null);
   const [loading, setLoading] = useState(true);
   const [emailsSentToday, setEmailsSentToday] = useState(0);
+  const [clientTypes, setClientTypes] = useState<{ key: string; label: string; color: string }[]>([]);
   const [isEditing, setIsEditing] = useState(false);
   const [showAddWidget, setShowAddWidget] = useState(false);
   const { orgId, loading: orgLoading } = useOrgId();
@@ -75,12 +76,24 @@ const AdminDashboard = () => {
         { data: trips },
         { data: vendors },
         { data: payments },
+        { data: types },
       ] = await Promise.all([
         supabase.from("clients").select("id, first_name, last_name, client_type, created_at").eq("org_id", orgId).order("created_at", { ascending: false }),
         supabase.from("trips").select("id, name, destination, start_date, status, client_id").eq("org_id", orgId).order("start_date", { ascending: true }),
         supabase.from("vendors").select("id").eq("org_id", orgId),
         supabase.from("payments").select("id, status, amount, created_at, clients!inner(org_id)").eq("clients.org_id", orgId),
+        supabase.from("client_types").select("key, label, color, sort_order").eq("org_id", orgId).order("sort_order"),
       ]);
+
+      if (types && types.length > 0) {
+        setClientTypes(types.map((t: any) => ({ key: t.key, label: t.label, color: t.color })));
+      } else {
+        setClientTypes([
+          { key: "lead", label: "Lead", color: "#2a7c7c" },
+          { key: "booked", label: "Booked", color: "#8b7355" },
+          { key: "current", label: "Current", color: "#9ca3af" },
+        ]);
+      }
 
       const clientList = clients || [];
       const tripList = trips || [];
@@ -209,27 +222,45 @@ const AdminDashboard = () => {
       case "tasks":
         return <TodosWidget />;
       case "contact_pipeline": {
-        const pipelineData = [
-          { name: "Leads", value: stats.leads, color: "hsl(var(--primary))" },
-          { name: "Booked", value: stats.booked, color: "hsl(var(--primary) / 0.6)" },
-          { name: "Current", value: stats.current, color: "hsl(var(--muted-foreground))" },
-        ];
-        const totalContacts = stats.leads + stats.booked + stats.current;
+        const clientList = stats.recentClients || [];
+        const typeCounts = new Map<string, number>();
+        // Count all clients by type from the full stats
+        typeCounts.set("lead", stats.leads);
+        typeCounts.set("booked", stats.booked);
+        typeCounts.set("current", stats.current);
+
+        const pipelineData = clientTypes.map(ct => ({
+          name: ct.label,
+          value: typeCounts.get(ct.key) || 0,
+          color: ct.color,
+        }));
+        const totalContacts = pipelineData.reduce((sum, d) => sum + d.value, 0);
         return (
           <div className="rounded-xl border bg-card p-5 h-full">
             <h3 className="text-xs font-semibold tracking-widest uppercase text-muted-foreground mb-3 flex items-center gap-2">
               <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-icon-lavender"><TrendingUp className="w-4 h-4 text-primary" /></span> Contact Pipeline
             </h3>
-            <div className="flex items-center gap-4">
-              <div className="w-28 h-28 shrink-0">
+            <div className="space-y-2 mb-3">
+              {pipelineData.map((seg) => (
+                <div key={seg.name} className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <div className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: seg.color }} />
+                    <span className="text-sm text-foreground">{seg.name}</span>
+                  </div>
+                  <span className="text-sm font-semibold text-foreground">{seg.value}</span>
+                </div>
+              ))}
+            </div>
+            <div className="w-full flex justify-center">
+              <div className="w-40 h-40">
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
                     <Pie
                       data={totalContacts > 0 ? pipelineData : [{ name: "Empty", value: 1, color: "hsl(var(--muted))" }]}
                       cx="50%"
                       cy="50%"
-                      innerRadius={28}
-                      outerRadius={48}
+                      innerRadius={38}
+                      outerRadius={65}
                       paddingAngle={totalContacts > 0 ? 3 : 0}
                       dataKey="value"
                       stroke="none"
@@ -240,17 +271,6 @@ const AdminDashboard = () => {
                     </Pie>
                   </PieChart>
                 </ResponsiveContainer>
-              </div>
-              <div className="space-y-2 flex-1">
-                {pipelineData.map((seg) => (
-                  <div key={seg.name} className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <div className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: seg.color }} />
-                      <span className="text-sm text-foreground">{seg.name}</span>
-                    </div>
-                    <span className="text-sm font-semibold text-foreground">{seg.value}</span>
-                  </div>
-                ))}
               </div>
             </div>
           </div>
