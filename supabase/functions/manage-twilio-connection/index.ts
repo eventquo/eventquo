@@ -93,11 +93,11 @@ serve(async (req) => {
     if (action === "save") {
       if (!account_sid || !auth_token) throw new Error("Account SID and Auth Token are required");
 
+      const twilioAuth = "Basic " + btoa(`${account_sid}:${auth_token}`);
+
       // Validate credentials by calling Twilio API
       const twilioRes = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${account_sid}.json`, {
-        headers: {
-          Authorization: "Basic " + btoa(`${account_sid}:${auth_token}`),
-        },
+        headers: { Authorization: twilioAuth },
       });
 
       if (!twilioRes.ok) {
@@ -105,6 +105,62 @@ serve(async (req) => {
       }
 
       const twilioAccount = await twilioRes.json();
+
+      // Auto-detect phone number if not provided
+      let finalPhone = phone_number || null;
+      if (!finalPhone) {
+        const numRes = await fetch(
+          `https://api.twilio.com/2010-04-01/Accounts/${account_sid}/IncomingPhoneNumbers.json?PageSize=1`,
+          { headers: { Authorization: twilioAuth } }
+        );
+        if (numRes.ok) {
+          const numData = await numRes.json();
+          if (numData.incoming_phone_numbers?.length > 0) {
+            finalPhone = numData.incoming_phone_numbers[0].phone_number;
+          }
+        }
+      }
+
+      // Auto-configure webhooks on the Twilio phone number
+      const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+      const voiceWebhookUrl = `${supabaseUrl}/functions/v1/twilio-voice-webhook`;
+      const smsWebhookUrl = `${supabaseUrl}/functions/v1/twilio-sms-webhook`;
+
+      if (finalPhone) {
+        // Find the phone number SID
+        const searchRes = await fetch(
+          `https://api.twilio.com/2010-04-01/Accounts/${account_sid}/IncomingPhoneNumbers.json?PhoneNumber=${encodeURIComponent(finalPhone)}`,
+          { headers: { Authorization: twilioAuth } }
+        );
+        if (searchRes.ok) {
+          const searchData = await searchRes.json();
+          const phoneSid = searchData.incoming_phone_numbers?.[0]?.sid;
+          if (phoneSid) {
+            // Update the phone number with webhook URLs
+            const updateRes = await fetch(
+              `https://api.twilio.com/2010-04-01/Accounts/${account_sid}/IncomingPhoneNumbers/${phoneSid}.json`,
+              {
+                method: "POST",
+                headers: {
+                  Authorization: twilioAuth,
+                  "Content-Type": "application/x-www-form-urlencoded",
+                },
+                body: new URLSearchParams({
+                  VoiceUrl: voiceWebhookUrl,
+                  VoiceMethod: "POST",
+                  SmsUrl: smsWebhookUrl,
+                  SmsMethod: "POST",
+                }),
+              }
+            );
+            if (!updateRes.ok) {
+              console.error("Failed to auto-configure webhooks:", await updateRes.text());
+            } else {
+              console.log("Auto-configured voice and SMS webhooks on Twilio number:", finalPhone);
+            }
+          }
+        }
+      }
 
       // Upsert
       const { error } = await supabaseAdmin
@@ -114,7 +170,7 @@ serve(async (req) => {
             org_id: orgId,
             account_sid,
             auth_token,
-            phone_number: phone_number || null,
+            phone_number: finalPhone,
             account_name: twilioAccount.friendly_name || null,
             is_active: true,
             updated_at: new Date().toISOString(),
