@@ -102,6 +102,17 @@ Deno.serve(async (req) => {
       if (amount) body += ` — $${amount}`;
       tag = "payment-received";
       url = "/admin/payments";
+    } else if (type === "incoming_call") {
+      title = "Incoming Call 📞";
+      body = caller_number ? `Call from ${caller_number}` : "You have an incoming call";
+      tag = "incoming-call";
+      url = "/admin/conversations";
+    } else if (type === "incoming_sms") {
+      title = "New Text Message 💬";
+      body = from_number ? `From ${from_number}` : "You have a new text";
+      if (smsBody) body += `: ${smsBody}`;
+      tag = "incoming-sms";
+      url = "/admin/conversations";
     }
 
     const payload = { title, body, tag, data: { url } };
