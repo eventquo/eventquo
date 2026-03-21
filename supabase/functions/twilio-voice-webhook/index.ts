@@ -91,7 +91,7 @@ serve(async (req) => {
         body: JSON.stringify({
           type: "incoming_call",
           org_id: twilioConn.org_id,
-          caller_number: callerNumber,
+          caller_number: clientName || callerNumber,
         }),
       });
     } catch (e) {
