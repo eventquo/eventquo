@@ -1405,7 +1405,7 @@ const AdminConversations = () => {
                     animate={{ y: 0, opacity: 1, scale: 1 }}
                     exit={{ y: 100, opacity: 0, scale: 0.9 }}
                     transition={{ type: "spring", damping: 22, stiffness: 300 }}
-                    className="absolute bottom-4 right-4 w-80 z-50 shadow-xl rounded-xl overflow-hidden"
+                    className="absolute bottom-4 left-3 right-3 sm:left-auto sm:right-4 sm:w-80 z-50 shadow-xl rounded-xl overflow-hidden"
                   >
                     <SmsComposeView
                       onClose={() => setShowSmsCompose(false)}
