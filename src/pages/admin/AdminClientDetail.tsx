@@ -1635,6 +1635,23 @@ const AdminClientDetail = () => {
               </SelectContent>
             </Select>
             <Input placeholder="Source (e.g. Referral, Google, Instagram)" value={editForm.source} onChange={(e) => setEditForm({ ...editForm, source: e.target.value })} />
+            <div className="space-y-1">
+              <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Social Handles</p>
+              <div className="grid grid-cols-1 gap-2">
+                <div className="relative">
+                  <Instagram className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                  <Input placeholder="Instagram handle" value={editForm.instagram} onChange={(e) => setEditForm({ ...editForm, instagram: e.target.value })} className="pl-9" />
+                </div>
+                <div className="relative">
+                  <Facebook className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                  <Input placeholder="Facebook username" value={editForm.facebook} onChange={(e) => setEditForm({ ...editForm, facebook: e.target.value })} className="pl-9" />
+                </div>
+                <div className="relative">
+                  <XIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                  <Input placeholder="X handle" value={editForm.x_handle} onChange={(e) => setEditForm({ ...editForm, x_handle: e.target.value })} className="pl-9" />
+                </div>
+              </div>
+            </div>
             <Textarea placeholder="Notes" value={editForm.notes} onChange={(e) => setEditForm({ ...editForm, notes: e.target.value })} rows={3} />
             <Button type="submit" disabled={saving} className="w-full">
               {saving && <Loader2 className="w-4 h-4 animate-spin mr-2" />} Save Changes
