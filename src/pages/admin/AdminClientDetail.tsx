@@ -1659,6 +1659,20 @@ const AdminClientDetail = () => {
           </form>
         </DialogContent>
       </Dialog>
+
+      {/* Social DM Dialog */}
+      {socialDm && client && user && (
+        <SocialDmDialog
+          open={!!socialDm}
+          onOpenChange={(open) => { if (!open) setSocialDm(null); }}
+          platform={socialDm.platform}
+          handle={socialDm.handle}
+          clientId={clientId!}
+          clientName={`${client.first_name} ${client.last_name}`}
+          userId={user.id}
+          onNoteSaved={fetchData}
+        />
+      )}
     </>
   );
 };
