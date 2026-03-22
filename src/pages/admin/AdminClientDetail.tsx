@@ -68,6 +68,7 @@ interface Client {
   instagram?: string | null;
   facebook?: string | null;
   x_handle?: string | null;
+  linkedin?: string | null;
 }
 
 interface Trip {
