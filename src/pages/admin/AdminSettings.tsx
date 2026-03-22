@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import { useSearchParams } from "react-router-dom";
 import PaymentTermsSettings from "@/components/admin/PaymentTermsSettings";
-import { UserCog, Key, FileText, Percent, Building2, Users, ScrollText, ChevronLeft, Tag, CreditCard, Layers, Mail, Receipt, Puzzle, Inbox, GraduationCap, Mails, SlidersHorizontal, Plug } from "lucide-react";
+import { UserCog, Key, FileText, Percent, Building2, Users, ScrollText, ChevronLeft, Tag, CreditCard, Layers, Mail, Receipt, Puzzle, Inbox, GraduationCap, Mails, SlidersHorizontal, Plug, ToggleRight } from "lucide-react";
 import { useLearnProgress } from "@/hooks/useLearnProgress";
 import { Button } from "@/components/ui/button";
 import AdminProfile from "./AdminProfile";
@@ -23,6 +23,7 @@ import AdminLearn from "@/pages/admin/AdminLearn";
 import BatchesSettings from "@/components/admin/BatchesSettings";
 import CustomFieldsSettings from "@/components/admin/CustomFieldsSettings";
 import ConnectionsApiSettings from "@/components/admin/ConnectionsApiSettings";
+import ModulesSettings from "@/components/admin/ModulesSettings";
 
 interface SettingsSection {
   id: string;
@@ -35,6 +36,7 @@ interface SettingsSection {
 
 const sections: SettingsSection[] = [
   { id: "company", label: "Company", description: "Business name, logo, branding & contact info", icon: Building2, component: CompanySettings, minTier: "package_three" },
+  { id: "modules", label: "Modules", description: "Enable or disable features like Events, Vendors & more", icon: ToggleRight, component: ModulesSettings },
   { id: "team", label: "Team", description: "Invite and manage team members", icon: Users, component: TeamSettings },
   { id: "profile", label: "Profile", description: "Your personal account details", icon: UserCog, component: AdminProfile },
   { id: "billing", label: "Billing", description: "Subscription plan, invoices & payment method", icon: Receipt, component: AdminBilling },
@@ -107,7 +109,7 @@ const AdminSettings = () => {
   }
 
   // Group sections by category
-  const accountSections = allSections.filter(s => ["company", "team", "profile", "billing", "connections", "learning"].includes(s.id));
+  const accountSections = allSections.filter(s => ["company", "modules", "team", "profile", "billing", "connections", "learning"].includes(s.id));
   const billingSections = allSections.filter(s => ["fees", "invoices", "stripe", "payment_terms", "addons"].includes(s.id));
   const contentSections = allSections.filter(s => ["agreements", "email_templates", "email_sync", "batches", "tags", "types", "custom_fields"].includes(s.id));
 

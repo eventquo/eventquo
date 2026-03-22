@@ -26,16 +26,17 @@ import { useConnectedInbox } from "@/hooks/useConnectedInbox";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { usePushNotifications } from "@/hooks/usePushNotifications";
 import { useOrgAddons } from "@/hooks/useOrgAddons";
+import { useOrgModules, ModuleKey } from "@/hooks/useOrgModules";
 
 const allNavItems = [
   { to: "/admin", icon: LayoutDashboard, label: "Dashboard", end: true },
-  { to: "/admin/todos", icon: CheckSquare, label: "To Do" },
+  { to: "/admin/todos", icon: CheckSquare, label: "To Do", moduleKey: "todos" as ModuleKey },
   { to: "/admin/conversations", icon: MessageCircle, label: "Conversations", notifyKey: "messages" as const, minTier: "package_two" },
   { to: "/admin/clients", icon: Users, label: "Contacts", notifyKey: "clients" as const },
-  { to: "/admin/vendors", icon: Building2, label: "Vendors" },
-  { to: "/admin/events", icon: CalendarCheck, label: "Events" },
-  { to: "/admin/flows", icon: Workflow, label: "Task Flows", minTier: "package_two", hideOnMobile: true },
-  { to: "/admin/staff", icon: UserPlus, label: "Staff", minTier: "package_three" },
+  { to: "/admin/vendors", icon: Building2, label: "Vendors", moduleKey: "vendors" as ModuleKey },
+  { to: "/admin/events", icon: CalendarCheck, label: "Events", moduleKey: "events" as ModuleKey },
+  { to: "/admin/flows", icon: Workflow, label: "Task Flows", minTier: "package_two", hideOnMobile: true, moduleKey: "task_flows" as ModuleKey },
+  { to: "/admin/staff", icon: UserPlus, label: "Staff", minTier: "package_three", moduleKey: "staff" as ModuleKey },
   { to: "/admin/forms", icon: FileText, label: "Forms", minTier: "package_two", hideOnMobile: true },
   { to: "/admin/payments", icon: CreditCard, label: "Accounting", minTier: "package_two" },
 ];
@@ -69,6 +70,7 @@ const AdminLayout = () => {
   const { hasConnectedInbox } = useConnectedInbox();
   const pushNotifications = usePushNotifications();
   const { addons } = useOrgAddons();
+  const { modules: orgModules } = useOrgModules();
 
   // Intercept tel: and sms: links when communication hub is active
   useEffect(() => {
@@ -216,6 +218,7 @@ const AdminLayout = () => {
 
   const navItems = allNavItems.filter(item => {
     if ('hideOnMobile' in item && item.hideOnMobile && isMobile) return false;
+    if ('moduleKey' in item && item.moduleKey && !orgModules[item.moduleKey]) return false;
     return true;
   });
 
