@@ -716,6 +716,7 @@ export type Database = {
           is_read: boolean
           is_unsubscribed: boolean
           last_name: string | null
+          linkedin: string | null
           location: string | null
           notes: string | null
           org_id: string | null
@@ -745,6 +746,7 @@ export type Database = {
           is_read?: boolean
           is_unsubscribed?: boolean
           last_name?: string | null
+          linkedin?: string | null
           location?: string | null
           notes?: string | null
           org_id?: string | null
@@ -774,6 +776,7 @@ export type Database = {
           is_read?: boolean
           is_unsubscribed?: boolean
           last_name?: string | null
+          linkedin?: string | null
           location?: string | null
           notes?: string | null
           org_id?: string | null
