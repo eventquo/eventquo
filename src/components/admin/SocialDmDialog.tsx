@@ -48,6 +48,13 @@ const PLATFORM_CONFIG = {
     dmUrl: (handle: string) => `https://x.com/messages/compose?recipient_id=${handle.replace("@", "")}`,
     profileUrl: (handle: string) => `https://x.com/${handle.replace("@", "")}`,
   },
+  linkedin: {
+    label: "LinkedIn",
+    icon: Linkedin,
+    color: "#0A66C2",
+    dmUrl: (handle: string) => `https://www.linkedin.com/messaging/compose/?recipient=${handle}`,
+    profileUrl: (handle: string) => `https://www.linkedin.com/in/${handle}`,
+  },
 };
 
 const SocialDmDialog = ({ open, onOpenChange, platform, handle, clientId, clientName, userId, onNoteSaved }: SocialDmDialogProps) => {
