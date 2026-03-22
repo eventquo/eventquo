@@ -653,6 +653,39 @@ const AdminClientDetail = () => {
                     <span className="text-xs">Source: {(client as any).source}</span>
                   )}
                 </div>
+
+                {/* Social Handles */}
+                {((client as any).instagram || (client as any).facebook || (client as any).x_handle) && (
+                  <div className="flex flex-wrap items-center gap-2">
+                    {(client as any).instagram && (
+                      <button
+                        onClick={() => setSocialDm({ platform: "instagram", handle: (client as any).instagram })}
+                        className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-[#E1306C]/10 text-[#E1306C] hover:bg-[#E1306C]/20 transition-colors"
+                      >
+                        <Instagram className="w-3.5 h-3.5" />
+                        @{(client as any).instagram.replace("@", "")}
+                      </button>
+                    )}
+                    {(client as any).facebook && (
+                      <button
+                        onClick={() => setSocialDm({ platform: "facebook", handle: (client as any).facebook })}
+                        className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-[#1877F2]/10 text-[#1877F2] hover:bg-[#1877F2]/20 transition-colors"
+                      >
+                        <Facebook className="w-3.5 h-3.5" />
+                        {(client as any).facebook}
+                      </button>
+                    )}
+                    {(client as any).x_handle && (
+                      <button
+                        onClick={() => setSocialDm({ platform: "x", handle: (client as any).x_handle })}
+                        className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-foreground/10 text-foreground hover:bg-foreground/20 transition-colors"
+                      >
+                        <XIcon className="w-3.5 h-3.5" />
+                        @{(client as any).x_handle.replace("@", "")}
+                      </button>
+                    )}
+                  </div>
+                )}
                 
                 {client.notes && (
                   <p className="text-sm text-muted-foreground italic border-l-2 border-border pl-3">{client.notes}</p>
