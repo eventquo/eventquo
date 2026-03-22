@@ -342,6 +342,9 @@ const AdminClientDetail = () => {
       source: editForm.source.trim() || null,
       location: editForm.location.trim() || null,
       company_name: editForm.company_name.trim() || null,
+      instagram: editForm.instagram.trim() || null,
+      facebook: editForm.facebook.trim() || null,
+      x_handle: editForm.x_handle.trim() || null,
     } as any).eq("id", clientId) as any);
     setSaving(false);
     if (error) {
