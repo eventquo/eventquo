@@ -6,6 +6,7 @@ import { useOrgId } from "@/hooks/useOrgId";
 import { useOrgAddons } from "@/hooks/useOrgAddons";
 import { formatPhone } from "@/lib/utils";
 import { Plus, Search, Trash2, Upload, Filter, Check, ArrowUp, ArrowDown, Users, UserCheck, Sparkles, Shield, ShieldCheck, AlertTriangle, Building2 } from "lucide-react";
+import GravatarAvatar from "@/components/admin/GravatarAvatar";
 import SectionTabBar, { type SectionTab } from "@/components/admin/SectionTabBar";
 import ContactsAnalytics from "@/components/admin/analytics/ContactsAnalytics";
 import ContactsActivity from "@/components/admin/activity/ContactsActivity";
@@ -565,13 +566,24 @@ const AdminClients = () => {
     return (
       <tr key={c.id} className={`border-b border-border last:border-0 hover:bg-muted/50 transition-colors ${!c.is_read ? "bg-accent/5" : ""} ${isSelected ? "bg-primary/5" : ""}`}>
         <td className="px-3 py-3">
-          <button
-            onClick={() => toggleSelect(c.id)}
-            className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-semibold transition-all shrink-0 ${isSelected ? "bg-primary text-primary-foreground" : ""}`}
-            style={isSelected ? undefined : { backgroundColor: typeColor, color: "white" }}
-          >
-            {isSelected ? <Check className="w-4 h-4" /> : initials}
-          </button>
+          {isSelected ? (
+            <button
+              onClick={() => toggleSelect(c.id)}
+              className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-semibold bg-primary text-primary-foreground shrink-0"
+            >
+              <Check className="w-4 h-4" />
+            </button>
+          ) : (
+            <button onClick={() => toggleSelect(c.id)} className="shrink-0">
+              <GravatarAvatar
+                email={c.email}
+                name={`${c.first_name} ${c.last_name || ""}`}
+                size={32}
+                className="rounded-full"
+                fallbackColor={typeColor}
+              />
+            </button>
+          )}
         </td>
         {isCol("name") && (
           <td className="px-4 py-3">
