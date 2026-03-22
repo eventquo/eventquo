@@ -624,9 +624,7 @@ const AdminClientDetail = () => {
             <div className="flex items-start justify-between gap-4">
               <div className="flex-1 space-y-3">
                 <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center">
-                    <User className="w-6 h-6 text-primary" />
-                  </div>
+                  <GravatarAvatar email={client.email} name={`${client.first_name} ${client.last_name}`} size={48} />
                   <div>
                     <h1 className="text-xl font-semibold text-foreground">
                       {client.first_name} {client.last_name}
