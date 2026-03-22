@@ -1724,6 +1724,10 @@ const AdminClientDetail = () => {
                   <XIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                   <Input placeholder="X handle" value={editForm.x_handle} onChange={(e) => setEditForm({ ...editForm, x_handle: e.target.value })} className="pl-9" />
                 </div>
+                <div className="relative">
+                  <Linkedin className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                  <Input placeholder="LinkedIn username" value={editForm.linkedin} onChange={(e) => setEditForm({ ...editForm, linkedin: e.target.value })} className="pl-9" />
+                </div>
               </div>
             </div>
             <Textarea placeholder="Notes" value={editForm.notes} onChange={(e) => setEditForm({ ...editForm, notes: e.target.value })} rows={3} />
