@@ -9,7 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ResponsiveDialog as Dialog, ResponsiveDialogContent as DialogContent, ResponsiveDialogHeader as DialogHeader, ResponsiveDialogTitle as DialogTitle } from "@/components/ui/responsive-dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent as AlertContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle as AlertTitle } from "@/components/ui/alert-dialog";
-import { Plus, ArrowLeft, MapPin, Calendar, Pencil, Loader2, Send, Phone, Mail, MessageSquare, FileText, Trash2, CreditCard, Eye, ShieldCheck, Search, Paperclip, X, Braces, Save, User, Users, Zap, XCircle, MousePointerClick, AlertTriangle, Voicemail } from "lucide-react";
+import { Plus, ArrowLeft, MapPin, Calendar, Pencil, Loader2, Send, Phone, Mail, MessageSquare, FileText, Trash2, CreditCard, Eye, ShieldCheck, Search, Paperclip, X, Braces, Save, User, Users, Zap, XCircle, MousePointerClick, AlertTriangle, Voicemail, Instagram, Facebook, ExternalLink } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -28,6 +28,15 @@ import { EMAIL_TOKENS } from "@/components/admin/EmailTemplatesSettings";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import EmailTagApply, { applyTagToContacts } from "@/components/admin/EmailTagApply";
 import CustomFieldsCard from "@/components/admin/CustomFieldsCard";
+import SocialDmDialog from "@/components/admin/SocialDmDialog";
+import GravatarAvatar from "@/components/admin/GravatarAvatar";
+
+// X/Twitter icon
+const XIcon = ({ className }: { className?: string }) => (
+  <svg viewBox="0 0 24 24" className={className} fill="currentColor">
+    <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+  </svg>
+);
 
 const CLIENT_CARDS = [
   { key: "contact_info", label: "Contact Info" },
@@ -56,6 +65,9 @@ interface Client {
   notes: string | null;
   client_type: string;
   source?: string | null;
+  instagram?: string | null;
+  facebook?: string | null;
+  x_handle?: string | null;
 }
 
 interface Trip {
@@ -98,7 +110,9 @@ const AdminClientDetail = () => {
   const [showAddTrip, setShowAddTrip] = useState(false);
   const [showCompleted, setShowCompleted] = useState(false);
   const [showEdit, setShowEdit] = useState(false);
-  const [editForm, setEditForm] = useState({ first_name: "", last_name: "", email: "", phone: "", notes: "", client_type: "lead", source: "", location: "", company_name: "" });
+  const [editForm, setEditForm] = useState({ first_name: "", last_name: "", email: "", phone: "", notes: "", client_type: "lead", source: "", location: "", company_name: "", instagram: "", facebook: "", x_handle: "" });
+  // Social DM dialog state
+  const [socialDm, setSocialDm] = useState<{ platform: "instagram" | "facebook" | "x"; handle: string } | null>(null);
   const [saving, setSaving] = useState(false);
   const { hiddenCards, toggleCard, isVisible } = useCardPreferences("client_detail", CLIENT_CARDS);
   const [clientTypes, setClientTypes] = useState<{ value: string; label: string; color: string }[]>([]);
@@ -307,6 +321,9 @@ const AdminClientDetail = () => {
       source: (client as any).source || "",
       location: (client as any).location || "",
       company_name: (client as any).company_name || "",
+      instagram: (client as any).instagram || "",
+      facebook: (client as any).facebook || "",
+      x_handle: (client as any).x_handle || "",
     });
     setShowEdit(true);
   };
@@ -325,6 +342,9 @@ const AdminClientDetail = () => {
       source: editForm.source.trim() || null,
       location: editForm.location.trim() || null,
       company_name: editForm.company_name.trim() || null,
+      instagram: editForm.instagram.trim() || null,
+      facebook: editForm.facebook.trim() || null,
+      x_handle: editForm.x_handle.trim() || null,
     } as any).eq("id", clientId) as any);
     setSaving(false);
     if (error) {
@@ -604,9 +624,7 @@ const AdminClientDetail = () => {
             <div className="flex items-start justify-between gap-4">
               <div className="flex-1 space-y-3">
                 <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center">
-                    <User className="w-6 h-6 text-primary" />
-                  </div>
+                  <GravatarAvatar email={client.email} name={`${client.first_name} ${client.last_name}`} size={48} />
                   <div>
                     <h1 className="text-xl font-semibold text-foreground">
                       {client.first_name} {client.last_name}
@@ -635,6 +653,39 @@ const AdminClientDetail = () => {
                     <span className="text-xs">Source: {(client as any).source}</span>
                   )}
                 </div>
+
+                {/* Social Handles */}
+                {((client as any).instagram || (client as any).facebook || (client as any).x_handle) && (
+                  <div className="flex flex-wrap items-center gap-2">
+                    {(client as any).instagram && (
+                      <button
+                        onClick={() => setSocialDm({ platform: "instagram", handle: (client as any).instagram })}
+                        className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-[#E1306C]/10 text-[#E1306C] hover:bg-[#E1306C]/20 transition-colors"
+                      >
+                        <Instagram className="w-3.5 h-3.5" />
+                        @{(client as any).instagram.replace("@", "")}
+                      </button>
+                    )}
+                    {(client as any).facebook && (
+                      <button
+                        onClick={() => setSocialDm({ platform: "facebook", handle: (client as any).facebook })}
+                        className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-[#1877F2]/10 text-[#1877F2] hover:bg-[#1877F2]/20 transition-colors"
+                      >
+                        <Facebook className="w-3.5 h-3.5" />
+                        {(client as any).facebook}
+                      </button>
+                    )}
+                    {(client as any).x_handle && (
+                      <button
+                        onClick={() => setSocialDm({ platform: "x", handle: (client as any).x_handle })}
+                        className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-foreground/10 text-foreground hover:bg-foreground/20 transition-colors"
+                      >
+                        <XIcon className="w-3.5 h-3.5" />
+                        @{(client as any).x_handle.replace("@", "")}
+                      </button>
+                    )}
+                  </div>
+                )}
                 
                 {client.notes && (
                   <p className="text-sm text-muted-foreground italic border-l-2 border-border pl-3">{client.notes}</p>
@@ -1584,6 +1635,23 @@ const AdminClientDetail = () => {
               </SelectContent>
             </Select>
             <Input placeholder="Source (e.g. Referral, Google, Instagram)" value={editForm.source} onChange={(e) => setEditForm({ ...editForm, source: e.target.value })} />
+            <div className="space-y-1">
+              <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Social Handles</p>
+              <div className="grid grid-cols-1 gap-2">
+                <div className="relative">
+                  <Instagram className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                  <Input placeholder="Instagram handle" value={editForm.instagram} onChange={(e) => setEditForm({ ...editForm, instagram: e.target.value })} className="pl-9" />
+                </div>
+                <div className="relative">
+                  <Facebook className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                  <Input placeholder="Facebook username" value={editForm.facebook} onChange={(e) => setEditForm({ ...editForm, facebook: e.target.value })} className="pl-9" />
+                </div>
+                <div className="relative">
+                  <XIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                  <Input placeholder="X handle" value={editForm.x_handle} onChange={(e) => setEditForm({ ...editForm, x_handle: e.target.value })} className="pl-9" />
+                </div>
+              </div>
+            </div>
             <Textarea placeholder="Notes" value={editForm.notes} onChange={(e) => setEditForm({ ...editForm, notes: e.target.value })} rows={3} />
             <Button type="submit" disabled={saving} className="w-full">
               {saving && <Loader2 className="w-4 h-4 animate-spin mr-2" />} Save Changes
@@ -1591,6 +1659,20 @@ const AdminClientDetail = () => {
           </form>
         </DialogContent>
       </Dialog>
+
+      {/* Social DM Dialog */}
+      {socialDm && client && user && (
+        <SocialDmDialog
+          open={!!socialDm}
+          onOpenChange={(open) => { if (!open) setSocialDm(null); }}
+          platform={socialDm.platform}
+          handle={socialDm.handle}
+          clientId={clientId!}
+          clientName={`${client.first_name} ${client.last_name}`}
+          userId={user.id}
+          onNoteSaved={fetchData}
+        />
+      )}
     </>
   );
 };

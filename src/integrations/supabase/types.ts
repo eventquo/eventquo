@@ -708,9 +708,11 @@ export type Database = {
           email: string | null
           email_bounced_at: string | null
           email_status: string
+          facebook: string | null
           first_name: string
           has_portal_access: boolean
           id: string
+          instagram: string | null
           is_read: boolean
           is_unsubscribed: boolean
           last_name: string | null
@@ -724,6 +726,7 @@ export type Database = {
           updated_at: string
           user_id: string | null
           website: string | null
+          x_handle: string | null
         }
         Insert: {
           card_brand?: string | null
@@ -734,9 +737,11 @@ export type Database = {
           email?: string | null
           email_bounced_at?: string | null
           email_status?: string
+          facebook?: string | null
           first_name: string
           has_portal_access?: boolean
           id?: string
+          instagram?: string | null
           is_read?: boolean
           is_unsubscribed?: boolean
           last_name?: string | null
@@ -750,6 +755,7 @@ export type Database = {
           updated_at?: string
           user_id?: string | null
           website?: string | null
+          x_handle?: string | null
         }
         Update: {
           card_brand?: string | null
@@ -760,9 +766,11 @@ export type Database = {
           email?: string | null
           email_bounced_at?: string | null
           email_status?: string
+          facebook?: string | null
           first_name?: string
           has_portal_access?: boolean
           id?: string
+          instagram?: string | null
           is_read?: boolean
           is_unsubscribed?: boolean
           last_name?: string | null
@@ -776,6 +784,7 @@ export type Database = {
           updated_at?: string
           user_id?: string | null
           website?: string | null
+          x_handle?: string | null
         }
         Relationships: [
           {
