@@ -321,6 +321,9 @@ const AdminClientDetail = () => {
       source: (client as any).source || "",
       location: (client as any).location || "",
       company_name: (client as any).company_name || "",
+      instagram: (client as any).instagram || "",
+      facebook: (client as any).facebook || "",
+      x_handle: (client as any).x_handle || "",
     });
     setShowEdit(true);
   };
