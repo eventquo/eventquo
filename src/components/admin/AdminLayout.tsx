@@ -26,6 +26,7 @@ import { useConnectedInbox } from "@/hooks/useConnectedInbox";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { usePushNotifications } from "@/hooks/usePushNotifications";
 import { useOrgAddons } from "@/hooks/useOrgAddons";
+import { useOrgModules, ModuleKey } from "@/hooks/useOrgModules";
 
 const allNavItems = [
   { to: "/admin", icon: LayoutDashboard, label: "Dashboard", end: true },
