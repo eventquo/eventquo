@@ -57,9 +57,8 @@ const GravatarAvatar = ({ email, name, size = 48, className = "", fallbackColor 
   useEffect(() => {
     if (!email) return;
     setFailed(false);
-    md5Hash(email).then((h) => {
-      setImgSrc(`https://www.gravatar.com/avatar/${h}?s=${size * 2}&d=404`);
-    });
+    const h = md5(email);
+    setImgSrc(`https://www.gravatar.com/avatar/${h}?s=${size * 2}&d=404`);
   }, [email, size]);
 
   const initials = name
