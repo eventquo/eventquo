@@ -109,7 +109,7 @@ const AdminSettings = () => {
   }
 
   // Group sections by category
-  const accountSections = allSections.filter(s => ["company", "team", "profile", "billing", "connections", "learning"].includes(s.id));
+  const accountSections = allSections.filter(s => ["company", "modules", "team", "profile", "billing", "connections", "learning"].includes(s.id));
   const billingSections = allSections.filter(s => ["fees", "invoices", "stripe", "payment_terms", "addons"].includes(s.id));
   const contentSections = allSections.filter(s => ["agreements", "email_templates", "email_sync", "batches", "tags", "types", "custom_fields"].includes(s.id));
 
