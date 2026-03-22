@@ -28,6 +28,15 @@ import { EMAIL_TOKENS } from "@/components/admin/EmailTemplatesSettings";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import EmailTagApply, { applyTagToContacts } from "@/components/admin/EmailTagApply";
 import CustomFieldsCard from "@/components/admin/CustomFieldsCard";
+import SocialDmDialog from "@/components/admin/SocialDmDialog";
+import GravatarAvatar from "@/components/admin/GravatarAvatar";
+
+// X/Twitter icon
+const XIcon = ({ className }: { className?: string }) => (
+  <svg viewBox="0 0 24 24" className={className} fill="currentColor">
+    <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+  </svg>
+);
 
 const CLIENT_CARDS = [
   { key: "contact_info", label: "Contact Info" },
