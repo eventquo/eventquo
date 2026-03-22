@@ -65,6 +65,9 @@ interface Client {
   notes: string | null;
   client_type: string;
   source?: string | null;
+  instagram?: string | null;
+  facebook?: string | null;
+  x_handle?: string | null;
 }
 
 interface Trip {
