@@ -18,7 +18,7 @@ const XIcon = ({ className }: { className?: string }) => (
 interface SocialDmDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  platform: "instagram" | "facebook" | "x";
+  platform: "instagram" | "facebook" | "x" | "linkedin";
   handle: string;
   clientId: string;
   clientName: string;
