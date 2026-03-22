@@ -9,7 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ResponsiveDialog as Dialog, ResponsiveDialogContent as DialogContent, ResponsiveDialogHeader as DialogHeader, ResponsiveDialogTitle as DialogTitle } from "@/components/ui/responsive-dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent as AlertContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle as AlertTitle } from "@/components/ui/alert-dialog";
-import { Plus, ArrowLeft, MapPin, Calendar, Pencil, Loader2, Send, Phone, Mail, MessageSquare, FileText, Trash2, CreditCard, Eye, ShieldCheck, Search, Paperclip, X, Braces, Save, User, Users, Zap, XCircle, MousePointerClick, AlertTriangle, Voicemail, Instagram, Facebook, ExternalLink } from "lucide-react";
+import { Plus, ArrowLeft, MapPin, Calendar, Pencil, Loader2, Send, Phone, Mail, MessageSquare, FileText, Trash2, CreditCard, Eye, ShieldCheck, Search, Paperclip, X, Braces, Save, User, Users, Zap, XCircle, MousePointerClick, AlertTriangle, Voicemail, Instagram, Facebook, ExternalLink, Linkedin } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -68,6 +68,7 @@ interface Client {
   instagram?: string | null;
   facebook?: string | null;
   x_handle?: string | null;
+  linkedin?: string | null;
 }
 
 interface Trip {
@@ -110,9 +111,9 @@ const AdminClientDetail = () => {
   const [showAddTrip, setShowAddTrip] = useState(false);
   const [showCompleted, setShowCompleted] = useState(false);
   const [showEdit, setShowEdit] = useState(false);
-  const [editForm, setEditForm] = useState({ first_name: "", last_name: "", email: "", phone: "", notes: "", client_type: "lead", source: "", location: "", company_name: "", instagram: "", facebook: "", x_handle: "" });
+  const [editForm, setEditForm] = useState({ first_name: "", last_name: "", email: "", phone: "", notes: "", client_type: "lead", source: "", location: "", company_name: "", instagram: "", facebook: "", x_handle: "", linkedin: "" });
   // Social DM dialog state
-  const [socialDm, setSocialDm] = useState<{ platform: "instagram" | "facebook" | "x"; handle: string } | null>(null);
+  const [socialDm, setSocialDm] = useState<{ platform: "instagram" | "facebook" | "x" | "linkedin"; handle: string } | null>(null);
   const [saving, setSaving] = useState(false);
   const { hiddenCards, toggleCard, isVisible } = useCardPreferences("client_detail", CLIENT_CARDS);
   const [clientTypes, setClientTypes] = useState<{ value: string; label: string; color: string }[]>([]);
@@ -324,6 +325,7 @@ const AdminClientDetail = () => {
       instagram: (client as any).instagram || "",
       facebook: (client as any).facebook || "",
       x_handle: (client as any).x_handle || "",
+      linkedin: (client as any).linkedin || "",
     });
     setShowEdit(true);
   };
@@ -345,6 +347,7 @@ const AdminClientDetail = () => {
       instagram: editForm.instagram.trim() || null,
       facebook: editForm.facebook.trim() || null,
       x_handle: editForm.x_handle.trim() || null,
+      linkedin: editForm.linkedin.trim() || null,
     } as any).eq("id", clientId) as any);
     setSaving(false);
     if (error) {
@@ -683,8 +686,17 @@ const AdminClientDetail = () => {
                       @{(client as any).x_handle.replace("@", "")}
                     </button>
                   )}
+                  {(client as any).linkedin && (
+                    <button
+                      onClick={() => setSocialDm({ platform: "linkedin", handle: (client as any).linkedin })}
+                      className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-[#0A66C2]/10 text-[#0A66C2] hover:bg-[#0A66C2]/20 transition-colors"
+                    >
+                      <Linkedin className="w-3.5 h-3.5" />
+                      {(client as any).linkedin}
+                    </button>
+                  )}
                   {/* Find Socials button */}
-                  {!((client as any).instagram && (client as any).facebook && (client as any).x_handle) && (
+                  {!((client as any).instagram && (client as any).facebook && (client as any).x_handle && (client as any).linkedin) && (
                     <Popover>
                       <PopoverTrigger asChild>
                         <button className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-muted text-muted-foreground hover:bg-muted/80 transition-colors">
@@ -728,6 +740,18 @@ const AdminClientDetail = () => {
                             >
                               <XIcon className="w-4 h-4" />
                               Find on X
+                              <ExternalLink className="w-3 h-3 ml-auto text-muted-foreground" />
+                            </a>
+                          )}
+                          {!(client as any).linkedin && (
+                            <a
+                              href={`https://www.google.com/search?q=${encodeURIComponent(`${client.first_name} ${client.last_name} ${(client as any).company_name || ""} site:linkedin.com`)}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="flex items-center gap-2 px-2 py-1.5 rounded-md text-sm hover:bg-accent transition-colors"
+                            >
+                              <Linkedin className="w-4 h-4 text-[#0A66C2]" />
+                              Find on LinkedIn
                               <ExternalLink className="w-3 h-3 ml-auto text-muted-foreground" />
                             </a>
                           )}
@@ -1699,6 +1723,10 @@ const AdminClientDetail = () => {
                 <div className="relative">
                   <XIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                   <Input placeholder="X handle" value={editForm.x_handle} onChange={(e) => setEditForm({ ...editForm, x_handle: e.target.value })} className="pl-9" />
+                </div>
+                <div className="relative">
+                  <Linkedin className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                  <Input placeholder="LinkedIn username" value={editForm.linkedin} onChange={(e) => setEditForm({ ...editForm, linkedin: e.target.value })} className="pl-9" />
                 </div>
               </div>
             </div>

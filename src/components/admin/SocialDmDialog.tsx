@@ -3,7 +3,7 @@ import { ResponsiveDialog as Dialog, ResponsiveDialogContent as DialogContent, R
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ExternalLink, Loader2, Instagram, Facebook } from "lucide-react";
+import { ExternalLink, Loader2, Instagram, Facebook, Linkedin } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useOrgId } from "@/hooks/useOrgId";
 import { toast } from "sonner";
@@ -18,7 +18,7 @@ const XIcon = ({ className }: { className?: string }) => (
 interface SocialDmDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  platform: "instagram" | "facebook" | "x";
+  platform: "instagram" | "facebook" | "x" | "linkedin";
   handle: string;
   clientId: string;
   clientName: string;
@@ -47,6 +47,13 @@ const PLATFORM_CONFIG = {
     color: "#000000",
     dmUrl: (handle: string) => `https://x.com/messages/compose?recipient_id=${handle.replace("@", "")}`,
     profileUrl: (handle: string) => `https://x.com/${handle.replace("@", "")}`,
+  },
+  linkedin: {
+    label: "LinkedIn",
+    icon: Linkedin,
+    color: "#0A66C2",
+    dmUrl: (handle: string) => `https://www.linkedin.com/messaging/compose/?recipient=${handle}`,
+    profileUrl: (handle: string) => `https://www.linkedin.com/in/${handle}`,
   },
 };
 
