@@ -70,6 +70,7 @@ const AdminLayout = () => {
   const { hasConnectedInbox } = useConnectedInbox();
   const pushNotifications = usePushNotifications();
   const { addons } = useOrgAddons();
+  const { modules: orgModules } = useOrgModules();
 
   // Intercept tel: and sms: links when communication hub is active
   useEffect(() => {
