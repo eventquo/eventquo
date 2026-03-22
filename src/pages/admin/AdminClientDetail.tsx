@@ -325,6 +325,7 @@ const AdminClientDetail = () => {
       instagram: (client as any).instagram || "",
       facebook: (client as any).facebook || "",
       x_handle: (client as any).x_handle || "",
+      linkedin: (client as any).linkedin || "",
     });
     setShowEdit(true);
   };
