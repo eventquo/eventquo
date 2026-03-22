@@ -686,8 +686,17 @@ const AdminClientDetail = () => {
                       @{(client as any).x_handle.replace("@", "")}
                     </button>
                   )}
+                  {(client as any).linkedin && (
+                    <button
+                      onClick={() => setSocialDm({ platform: "linkedin", handle: (client as any).linkedin })}
+                      className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-[#0A66C2]/10 text-[#0A66C2] hover:bg-[#0A66C2]/20 transition-colors"
+                    >
+                      <Linkedin className="w-3.5 h-3.5" />
+                      {(client as any).linkedin}
+                    </button>
+                  )}
                   {/* Find Socials button */}
-                  {!((client as any).instagram && (client as any).facebook && (client as any).x_handle) && (
+                  {!((client as any).instagram && (client as any).facebook && (client as any).x_handle && (client as any).linkedin) && (
                     <Popover>
                       <PopoverTrigger asChild>
                         <button className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-muted text-muted-foreground hover:bg-muted/80 transition-colors">
@@ -731,6 +740,18 @@ const AdminClientDetail = () => {
                             >
                               <XIcon className="w-4 h-4" />
                               Find on X
+                              <ExternalLink className="w-3 h-3 ml-auto text-muted-foreground" />
+                            </a>
+                          )}
+                          {!(client as any).linkedin && (
+                            <a
+                              href={`https://www.google.com/search?q=${encodeURIComponent(`${client.first_name} ${client.last_name} ${(client as any).company_name || ""} site:linkedin.com`)}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="flex items-center gap-2 px-2 py-1.5 rounded-md text-sm hover:bg-accent transition-colors"
+                            >
+                              <Linkedin className="w-4 h-4 text-[#0A66C2]" />
+                              Find on LinkedIn
                               <ExternalLink className="w-3 h-3 ml-auto text-muted-foreground" />
                             </a>
                           )}
