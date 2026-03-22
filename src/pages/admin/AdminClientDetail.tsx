@@ -655,37 +655,87 @@ const AdminClientDetail = () => {
                 </div>
 
                 {/* Social Handles */}
-                {((client as any).instagram || (client as any).facebook || (client as any).x_handle) && (
-                  <div className="flex flex-wrap items-center gap-2">
-                    {(client as any).instagram && (
-                      <button
-                        onClick={() => setSocialDm({ platform: "instagram", handle: (client as any).instagram })}
-                        className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-[#E1306C]/10 text-[#E1306C] hover:bg-[#E1306C]/20 transition-colors"
-                      >
-                        <Instagram className="w-3.5 h-3.5" />
-                        @{(client as any).instagram.replace("@", "")}
-                      </button>
-                    )}
-                    {(client as any).facebook && (
-                      <button
-                        onClick={() => setSocialDm({ platform: "facebook", handle: (client as any).facebook })}
-                        className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-[#1877F2]/10 text-[#1877F2] hover:bg-[#1877F2]/20 transition-colors"
-                      >
-                        <Facebook className="w-3.5 h-3.5" />
-                        {(client as any).facebook}
-                      </button>
-                    )}
-                    {(client as any).x_handle && (
-                      <button
-                        onClick={() => setSocialDm({ platform: "x", handle: (client as any).x_handle })}
-                        className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-foreground/10 text-foreground hover:bg-foreground/20 transition-colors"
-                      >
-                        <XIcon className="w-3.5 h-3.5" />
-                        @{(client as any).x_handle.replace("@", "")}
-                      </button>
-                    )}
-                  </div>
-                )}
+                <div className="flex flex-wrap items-center gap-2">
+                  {(client as any).instagram && (
+                    <button
+                      onClick={() => setSocialDm({ platform: "instagram", handle: (client as any).instagram })}
+                      className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-[#E1306C]/10 text-[#E1306C] hover:bg-[#E1306C]/20 transition-colors"
+                    >
+                      <Instagram className="w-3.5 h-3.5" />
+                      @{(client as any).instagram.replace("@", "")}
+                    </button>
+                  )}
+                  {(client as any).facebook && (
+                    <button
+                      onClick={() => setSocialDm({ platform: "facebook", handle: (client as any).facebook })}
+                      className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-[#1877F2]/10 text-[#1877F2] hover:bg-[#1877F2]/20 transition-colors"
+                    >
+                      <Facebook className="w-3.5 h-3.5" />
+                      {(client as any).facebook}
+                    </button>
+                  )}
+                  {(client as any).x_handle && (
+                    <button
+                      onClick={() => setSocialDm({ platform: "x", handle: (client as any).x_handle })}
+                      className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-foreground/10 text-foreground hover:bg-foreground/20 transition-colors"
+                    >
+                      <XIcon className="w-3.5 h-3.5" />
+                      @{(client as any).x_handle.replace("@", "")}
+                    </button>
+                  )}
+                  {/* Find Socials button */}
+                  {!((client as any).instagram && (client as any).facebook && (client as any).x_handle) && (
+                    <Popover>
+                      <PopoverTrigger asChild>
+                        <button className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-muted text-muted-foreground hover:bg-muted/80 transition-colors">
+                          <Search className="w-3 h-3" />
+                          Find Socials
+                        </button>
+                      </PopoverTrigger>
+                      <PopoverContent align="start" className="w-56 p-2">
+                        <p className="text-xs text-muted-foreground mb-2 px-1">Search for <strong>{client.first_name} {client.last_name}</strong></p>
+                        <div className="space-y-1">
+                          {!(client as any).instagram && (
+                            <a
+                              href={`https://www.google.com/search?q=${encodeURIComponent(`${client.first_name} ${client.last_name} ${(client as any).company_name || ""} site:instagram.com`)}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="flex items-center gap-2 px-2 py-1.5 rounded-md text-sm hover:bg-accent transition-colors"
+                            >
+                              <Instagram className="w-4 h-4 text-[#E1306C]" />
+                              Find on Instagram
+                              <ExternalLink className="w-3 h-3 ml-auto text-muted-foreground" />
+                            </a>
+                          )}
+                          {!(client as any).facebook && (
+                            <a
+                              href={`https://www.google.com/search?q=${encodeURIComponent(`${client.first_name} ${client.last_name} ${(client as any).company_name || ""} site:facebook.com`)}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="flex items-center gap-2 px-2 py-1.5 rounded-md text-sm hover:bg-accent transition-colors"
+                            >
+                              <Facebook className="w-4 h-4 text-[#1877F2]" />
+                              Find on Facebook
+                              <ExternalLink className="w-3 h-3 ml-auto text-muted-foreground" />
+                            </a>
+                          )}
+                          {!(client as any).x_handle && (
+                            <a
+                              href={`https://www.google.com/search?q=${encodeURIComponent(`${client.first_name} ${client.last_name} ${(client as any).company_name || ""} site:x.com`)}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="flex items-center gap-2 px-2 py-1.5 rounded-md text-sm hover:bg-accent transition-colors"
+                            >
+                              <XIcon className="w-4 h-4" />
+                              Find on X
+                              <ExternalLink className="w-3 h-3 ml-auto text-muted-foreground" />
+                            </a>
+                          )}
+                        </div>
+                      </PopoverContent>
+                    </Popover>
+                  )}
+                </div>
                 
                 {client.notes && (
                   <p className="text-sm text-muted-foreground italic border-l-2 border-border pl-3">{client.notes}</p>
