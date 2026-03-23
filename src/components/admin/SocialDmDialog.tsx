@@ -7,6 +7,7 @@ import { ExternalLink, Loader2, Instagram, Facebook, Linkedin } from "lucide-rea
 import { supabase } from "@/integrations/supabase/client";
 import { useOrgId } from "@/hooks/useOrgId";
 import { toast } from "sonner";
+import { format } from "date-fns";
 
 // X/Twitter icon (not in lucide)
 const XIcon = ({ className }: { className?: string }) => (
@@ -31,30 +32,54 @@ const PLATFORM_CONFIG = {
     label: "Instagram",
     icon: Instagram,
     color: "#E1306C",
-    dmUrl: (handle: string) => `https://instagram.com/direct/t/${handle.replace("@", "")}`,
     profileUrl: (handle: string) => `https://instagram.com/${handle.replace("@", "")}`,
   },
   facebook: {
     label: "Facebook",
     icon: Facebook,
     color: "#1877F2",
-    dmUrl: (handle: string) => `https://facebook.com/messages/t/${handle}`,
     profileUrl: (handle: string) => `https://facebook.com/${handle}`,
   },
   x: {
     label: "X",
     icon: XIcon,
     color: "#000000",
-    dmUrl: (handle: string) => `https://x.com/messages/compose?recipient_id=${handle.replace("@", "")}`,
     profileUrl: (handle: string) => `https://x.com/${handle.replace("@", "")}`,
   },
   linkedin: {
     label: "LinkedIn",
     icon: Linkedin,
     color: "#0A66C2",
-    dmUrl: (handle: string) => `https://www.linkedin.com/messaging/compose/?recipient=${handle}`,
     profileUrl: (handle: string) => `https://www.linkedin.com/in/${handle}`,
   },
+};
+
+// Channel mapping: platform → message_templates.channel value
+const PLATFORM_CHANNEL: Record<string, string> = {
+  instagram: "social",
+  facebook: "social",
+  x: "social",
+  linkedin: "social",
+};
+
+interface ClientData {
+  first_name: string;
+  last_name: string | null;
+  email: string | null;
+  phone: string | null;
+  company_name: string | null;
+  notes: string | null;
+}
+
+const replaceTokens = (text: string, client: ClientData): string => {
+  return text
+    .replace(/\{\{first_name\}\}/gi, client.first_name || "")
+    .replace(/\{\{last_name\}\}/gi, client.last_name || "")
+    .replace(/\{\{email\}\}/gi, client.email || "")
+    .replace(/\{\{phone\}\}/gi, client.phone || "")
+    .replace(/\{\{company_name\}\}/gi, client.company_name || "")
+    .replace(/\{\{notes\}\}/gi, client.notes || "")
+    .replace(/\{\{today_date\}\}/gi, format(new Date(), "MMMM d, yyyy"));
 };
 
 const SocialDmDialog = ({ open, onOpenChange, platform, handle, clientId, clientName, userId, onNoteSaved }: SocialDmDialogProps) => {
@@ -64,6 +89,7 @@ const SocialDmDialog = ({ open, onOpenChange, platform, handle, clientId, client
 
   const [body, setBody] = useState("");
   const [sending, setSending] = useState(false);
+  const [clientData, setClientData] = useState<ClientData | null>(null);
 
   // Templates
   interface MsgTemplate { id: string; name: string; body: string; }
@@ -72,20 +98,41 @@ const SocialDmDialog = ({ open, onOpenChange, platform, handle, clientId, client
 
   useEffect(() => {
     if (open && orgId) {
+      // Fetch only social/sms templates (exclude email)
+      const channel = PLATFORM_CHANNEL[platform] || "social";
       supabase
         .from("message_templates" as any)
-        .select("id, name, body")
+        .select("id, name, body, channel")
         .eq("org_id", orgId)
+        .eq("channel", channel)
         .order("name")
         .then(({ data }: any) => setTemplates((data as MsgTemplate[]) || []));
     }
-  }, [open, orgId]);
+  }, [open, orgId, platform]);
+
+  // Fetch client data for token replacement
+  useEffect(() => {
+    if (open && clientId) {
+      supabase
+        .from("clients")
+        .select("first_name, last_name, email, phone, company_name, notes")
+        .eq("id", clientId)
+        .maybeSingle()
+        .then(({ data }) => {
+          if (data) setClientData(data as ClientData);
+        });
+    }
+  }, [open, clientId]);
 
   const applyTemplate = (templateId: string) => {
     const tmpl = templates.find((t) => t.id === templateId);
     if (tmpl) {
       // Strip HTML tags for plain text DM
-      const plain = tmpl.body.replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").trim();
+      let plain = tmpl.body.replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").trim();
+      // Replace tokens with client data
+      if (clientData) {
+        plain = replaceTokens(plain, clientData);
+      }
       setBody(plain);
     }
     setSelectedTemplate(templateId);
@@ -111,8 +158,8 @@ const SocialDmDialog = ({ open, onOpenChange, platform, handle, clientId, client
       toast.success(`DM logged to ${clientName}'s timeline`);
     }
 
-    // Open the DM page
-    window.open(config.dmUrl(handle), "_blank");
+    // Open the profile page (DM deep links are unreliable)
+    window.open(config.profileUrl(handle), "_blank");
 
     onNoteSaved?.();
     onOpenChange(false);
@@ -165,7 +212,7 @@ const SocialDmDialog = ({ open, onOpenChange, platform, handle, clientId, client
           />
 
           <p className="text-xs text-muted-foreground">
-            Your message will be copied to clipboard and the {config.label} DM page will open. This interaction will be logged on the contact's timeline.
+            Your message will be copied to clipboard and the {config.label} profile will open. This interaction will be logged on the contact's timeline.
           </p>
 
           <Button
@@ -175,7 +222,7 @@ const SocialDmDialog = ({ open, onOpenChange, platform, handle, clientId, client
             style={{ backgroundColor: config.color, borderColor: config.color }}
           >
             {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <ExternalLink className="w-4 h-4" />}
-            Open {config.label} DM
+            Open {config.label} Profile
           </Button>
         </div>
       </DialogContent>
