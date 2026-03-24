@@ -905,7 +905,7 @@ const AdminClientDetail = () => {
                   <p className="text-xs text-muted-foreground">{notes.length} note{notes.length !== 1 ? "s" : ""}</p>
                 </div>
               </div>
-              <Button size="sm" onClick={() => setShowAddNote(true)} variant="outline" className="gap-1.5">
+              <Button size="sm" onClick={() => setShowAddNote(true)} variant="ghost" className="gap-1.5 text-xs">
                 <Plus className="w-3.5 h-3.5" /> Add Note
               </Button>
             </div>

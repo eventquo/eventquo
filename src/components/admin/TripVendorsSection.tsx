@@ -188,8 +188,8 @@ const TripVendorsSection = ({ tripId, onVendorsChange, onTotalsChange }: Props) 
           </span>
           Event Vendors
         </h2>
-        <Button size="sm" onClick={openAdd} className="gap-2">
-          <Plus className="w-4 h-4" /> Add Vendor
+        <Button size="sm" variant="ghost" onClick={openAdd} className="gap-1.5 text-xs">
+          <Plus className="w-3.5 h-3.5" /> Add Vendor
         </Button>
       </div>
 
