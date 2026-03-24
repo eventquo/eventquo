@@ -44,6 +44,7 @@ interface Client {
   location: string | null;
   source: string | null;
   email_status: string;
+  pipeline_stage_id: string | null;
 }
 
 const FALLBACK_TYPE_LABELS: Record<string, string> = {
@@ -131,6 +132,7 @@ const AdminClients = () => {
   const [lastEmailMap, setLastEmailMap] = useState<Record<string, string>>({});
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [clientTypes, setClientTypes] = useState<{ key: string; label: string; color: string }[]>([]);
+  const [pipelineStages, setPipelineStages] = useState<{ id: string; name: string; client_type_key: string }[]>([]);
   const [deleteProgress, setDeleteProgress] = useState<{ current: number; total: number } | null>(null);
   const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(new Set());
 
@@ -172,10 +174,10 @@ const AdminClients = () => {
   const fetchClients = async () => {
     if (!orgId) return;
     setLoading(true);
-    const [{ data }, { data: tags }, { data: ct }, { data: comms }, { data: types }] = await Promise.all([
+    const [{ data }, { data: tags }, { data: ct }, { data: comms }, { data: types }, { data: stages }] = await Promise.all([
       supabase
         .from("clients")
-        .select("id, first_name, last_name, email, phone, created_at, client_type, is_read, has_portal_access, notes, company_name, website, location, source, email_status")
+        .select("id, first_name, last_name, email, phone, created_at, client_type, is_read, has_portal_access, notes, company_name, website, location, source, email_status, pipeline_stage_id")
         .eq("org_id", orgId)
         .order("created_at", { ascending: false })
         .limit(5000),
@@ -183,10 +185,12 @@ const AdminClients = () => {
       supabase.from("contact_tags" as any).select("client_id, tag_id") as any,
       supabase.from("client_comments").select("client_id, created_at").eq("comm_type", "email").order("created_at", { ascending: false }),
       supabase.from("client_types").select("key, label, color").eq("org_id", orgId).order("sort_order"),
+      (supabase.from("pipeline_stages" as any).select("id, name, client_type_key").eq("org_id", orgId).order("sort_order") as any),
     ]);
     setClients((data as Client[]) || []);
     setAllTags((tags as any[]) || []);
     setClientTypes((types as any[]) || []);
+    setPipelineStages((stages as any[]) || []);
     const map: Record<string, string[]> = {};
     for (const row of (ct || []) as any[]) {
       if (!map[row.client_id]) map[row.client_id] = [];
@@ -216,6 +220,13 @@ const AdminClients = () => {
         ? clientTypes.map(t => ({ value: t.key, label: t.label }))
         : Object.entries(FALLBACK_TYPE_LABELS).map(([value, label]) => ({ value, label })),
     },
+    ...(pipelineStages.length > 0 ? [{
+      key: "pipeline_stage_id",
+      label: "Pipeline Stage",
+      type: "searchable-multi-select" as const,
+      placeholder: "Search stages…",
+      options: pipelineStages.map(s => ({ value: s.id, label: s.name })),
+    }] : []),
     ...STATIC_FILTER_FIELDS,
     ...(allTags.length > 0 ? [{
       key: "tags",
@@ -225,7 +236,7 @@ const AdminClients = () => {
       options: allTags.map(t => ({ value: t.id, label: t.name })),
     }] : []),
     ...cfFilterFields,
-  ], [allTags, clientTypes, cfFilterFields]);
+  ], [allTags, clientTypes, pipelineStages, cfFilterFields]);
 
   useEffect(() => { if (!orgLoading && orgId) fetchClients(); }, [orgId, orgLoading]);
 
@@ -385,6 +396,8 @@ const AdminClients = () => {
         }
       }
       if (filters.email_status && (c as any).email_status !== filters.email_status) return false;
+      const selectedStages: string[] = Array.isArray(filters.pipeline_stage_id) ? filters.pipeline_stage_id : [];
+      if (selectedStages.length > 0 && !selectedStages.includes(c.pipeline_stage_id || "")) return false;
       if (!matchesCustomFilters(c.id, filters)) return false;
       return true;
     });
