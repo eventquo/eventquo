@@ -44,6 +44,11 @@ const SuperAdminUsers = () => {
   const [deleteUser, setDeleteUser] = useState<UserProfile | null>(null);
   const [deleting, setDeleting] = useState(false);
 
+  // Role editing state
+  const [editRoles, setEditRoles] = useState<string[]>([]);
+  const [savingRoles, setSavingRoles] = useState(false);
+
+  const ALL_ROLES = ["super_admin", "admin", "client", "vendor", "staff"] as const;
   const fetchData = async () => {
     setLoading(true);
 
