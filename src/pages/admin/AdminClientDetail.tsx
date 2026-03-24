@@ -30,6 +30,7 @@ import EmailTagApply, { applyTagToContacts } from "@/components/admin/EmailTagAp
 import CustomFieldsCard from "@/components/admin/CustomFieldsCard";
 import SocialDmDialog from "@/components/admin/SocialDmDialog";
 import GravatarAvatar from "@/components/admin/GravatarAvatar";
+import ContactPipeline from "@/components/admin/ContactPipeline";
 
 // X/Twitter icon
 const XIcon = ({ className }: { className?: string }) => (
