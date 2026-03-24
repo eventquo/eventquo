@@ -17,7 +17,7 @@ interface WebhookKey {
 }
 
 const WebhookApiSettings = () => {
-  const orgId = useOrgId();
+  const { orgId } = useOrgId();
   const [keys, setKeys] = useState<WebhookKey[]>([]);
   const [loading, setLoading] = useState(true);
   const [showKey, setShowKey] = useState<Record<string, boolean>>({});
