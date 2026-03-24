@@ -1545,9 +1545,9 @@ const AdminClientDetail = () => {
         {/* Right Sidebar — Stats (sticky) */}
         <div className="w-64 shrink-0 hidden lg:block sticky top-0 self-start">
           <div className="space-y-3">
-            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground px-1">Contact Stats</p>
 
             <div className="rounded-xl border bg-card p-4 space-y-4">
+              <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Contact Stats</p>
               <div className="flex items-center justify-between">
                 <span className="text-xs text-muted-foreground">Total Events</span>
                 <span className="text-xl font-bold">{trips.length}</span>
