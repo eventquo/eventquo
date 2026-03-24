@@ -97,6 +97,17 @@ const PlainTextTemplateEditor = ({
           className="max-w-[260px] h-8 text-sm"
         />
         <div className="h-5 w-px bg-border" />
+        <Select value={channel} onValueChange={setChannel}>
+          <SelectTrigger className="w-[120px] h-8 text-xs">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="email">Email</SelectItem>
+            <SelectItem value="sms">SMS</SelectItem>
+            <SelectItem value="social">Social DM</SelectItem>
+          </SelectContent>
+        </Select>
+        <div className="h-5 w-px bg-border" />
         {showNewCategory ? (
           <div className="flex items-center gap-1.5">
             <Input
