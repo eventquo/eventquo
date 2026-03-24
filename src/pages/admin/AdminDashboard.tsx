@@ -421,6 +421,7 @@ const AdminDashboard = () => {
                     onSetColSpan={setColSpan}
                     onToggleVisibility={toggleVisibility}
                     onRemoveCard={removeCard}
+                    onEditCard={(c) => { setEditingWidgetCard(c); setShowAddWidget(true); }}
                   >
                     {content}
                   </DashboardEditableWidget>
