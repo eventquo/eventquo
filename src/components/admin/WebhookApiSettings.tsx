@@ -44,7 +44,7 @@ const WebhookApiSettings = () => {
     if (!orgId) return;
     const { error } = await supabase
       .from("webhook_keys")
-      .insert({ org_id: orgId, label: `Key ${keys.length + 1}` });
+      .insert({ label: `Key ${keys.length + 1}` } as any);
     if (error) {
       toast.error("Failed to create API key");
       return;
