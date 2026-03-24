@@ -721,6 +721,7 @@ export type Database = {
           notes: string | null
           org_id: string | null
           phone: string | null
+          pipeline_stage_dates: Json | null
           pipeline_stage_id: string | null
           portal_invite_sent_at: string | null
           source: string | null
@@ -752,6 +753,7 @@ export type Database = {
           notes?: string | null
           org_id?: string | null
           phone?: string | null
+          pipeline_stage_dates?: Json | null
           pipeline_stage_id?: string | null
           portal_invite_sent_at?: string | null
           source?: string | null
@@ -783,6 +785,7 @@ export type Database = {
           notes?: string | null
           org_id?: string | null
           phone?: string | null
+          pipeline_stage_dates?: Json | null
           pipeline_stage_id?: string | null
           portal_invite_sent_at?: string | null
           source?: string | null
