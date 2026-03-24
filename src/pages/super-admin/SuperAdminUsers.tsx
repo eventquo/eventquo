@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { Search, Send, Loader2, CheckCircle, XCircle, Building2, Pencil, Trash2 } from "lucide-react";
+import { Search, Send, Loader2, CheckCircle, XCircle, Building2, Pencil, Trash2, Shield } from "lucide-react";
 import { toast } from "sonner";
 import { format } from "date-fns";
 import { Input } from "@/components/ui/input";
@@ -14,6 +14,7 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
 
 interface UserProfile {
   id: string;
@@ -43,6 +44,11 @@ const SuperAdminUsers = () => {
   const [deleteUser, setDeleteUser] = useState<UserProfile | null>(null);
   const [deleting, setDeleting] = useState(false);
 
+  // Role editing state
+  const [editRoles, setEditRoles] = useState<string[]>([]);
+  const [savingRoles, setSavingRoles] = useState(false);
+
+  const ALL_ROLES = ["super_admin", "admin", "client", "vendor", "staff"] as const;
   const fetchData = async () => {
     setLoading(true);
 
@@ -120,6 +126,35 @@ const SuperAdminUsers = () => {
     setEditUser(u);
     setEditName(u.full_name || "");
     setEditEmail(u.email || "");
+    setEditRoles(u.roles.map((r) => r.role));
+  };
+
+  const handleSaveRoles = async () => {
+    if (!editUser) return;
+    const currentRoles = editUser.roles.map((r) => r.role);
+    const toAdd = editRoles.filter((r) => !currentRoles.includes(r));
+    const toRemove = currentRoles.filter((r) => !editRoles.includes(r));
+    if (toAdd.length === 0 && toRemove.length === 0) return;
+
+    setSavingRoles(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("manage-auth-user", {
+        body: {
+          action: "manage_roles",
+          userId: editUser.id,
+          roles: { add: toAdd, remove: toRemove },
+        },
+      });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      toast.success("Roles updated");
+      fetchData();
+      // Update local editUser roles
+      setEditUser({ ...editUser, roles: editRoles.map((r) => ({ role: r, org_id: null })) });
+    } catch (err: any) {
+      toast.error(err.message || "Failed to update roles");
+    }
+    setSavingRoles(false);
   };
 
   const handleSave = async () => {
@@ -422,6 +457,51 @@ const SuperAdminUsers = () => {
                 placeholder="Email address"
                 type="email"
               />
+            </div>
+            {/* Role Management */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <Label className="text-[hsl(220,10%,70%)] flex items-center gap-1.5">
+                  <Shield className="w-3.5 h-3.5" />
+                  Roles
+                </Label>
+                {(() => {
+                  const currentRoles = editUser?.roles.map((r) => r.role) || [];
+                  const hasChanges = editRoles.length !== currentRoles.length || editRoles.some((r) => !currentRoles.includes(r));
+                  return hasChanges ? (
+                    <Button
+                      size="sm"
+                      onClick={handleSaveRoles}
+                      disabled={savingRoles}
+                      className="h-6 px-2 text-[10px] bg-[hsl(210,100%,55%)] hover:bg-[hsl(210,100%,45%)] text-white"
+                    >
+                      {savingRoles ? <Loader2 className="w-3 h-3 animate-spin mr-1" /> : null}
+                      Apply
+                    </Button>
+                  ) : null;
+                })()}
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                {ALL_ROLES.map((role) => (
+                  <label
+                    key={role}
+                    className="flex items-center gap-2 rounded-md px-2.5 py-2 cursor-pointer transition-colors bg-[hsl(220,15%,15%)] hover:bg-[hsl(220,15%,18%)] border border-[hsl(220,15%,22%)]"
+                  >
+                    <Checkbox
+                      checked={editRoles.includes(role)}
+                      onCheckedChange={(checked) => {
+                        setEditRoles((prev) =>
+                          checked ? [...prev, role] : prev.filter((r) => r !== role)
+                        );
+                      }}
+                      className="border-[hsl(220,15%,30%)] data-[state=checked]:bg-[hsl(210,100%,55%)] data-[state=checked]:border-[hsl(210,100%,55%)]"
+                    />
+                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider ${roleBadge(role)}`}>
+                      {role.replace("_", " ")}
+                    </span>
+                  </label>
+                ))}
+              </div>
             </div>
           </div>
           <DialogFooter className="flex gap-2 sm:gap-2">
