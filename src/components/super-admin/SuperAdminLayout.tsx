@@ -3,7 +3,7 @@ import { registerPWAIfAdmin } from "@/lib/registerPWA";
 import { Link, Outlet, useLocation, Navigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import {
-  Users, BarChart3, CreditCard, LogOut, Menu, Zap, TrendingUp, Headphones, Megaphone, FlaskConical, ShieldCheck, Bug, FileText, GraduationCap, BookOpen, ChevronRight,
+  Users, BarChart3, CreditCard, LogOut, Menu, Zap, TrendingUp, Headphones, Megaphone, FlaskConical, ShieldCheck, Bug, FileText, GraduationCap, BookOpen, ChevronRight, Settings,
 } from "lucide-react";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
