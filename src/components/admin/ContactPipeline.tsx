@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { Plus, Pencil, X, Check, GripVertical, Trash2 } from "lucide-react";
+import { Plus, Pencil, X, Check, Trash2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
@@ -83,7 +83,6 @@ const ContactPipeline = ({ clientId, clientType, currentStageId, orgId, onStageC
 
   const handleDeleteStage = async (stageId: string) => {
     if (!confirm("Delete this pipeline stage?")) return;
-    // If current contact is on this stage, clear it
     if (currentStageId === stageId) {
       await (supabase.from("clients").update({ pipeline_stage_id: null } as any).eq("id", clientId) as any);
       onStageChange(null);
@@ -115,89 +114,122 @@ const ContactPipeline = ({ clientId, clientType, currentStageId, orgId, onStageC
     );
   }
 
-  return (
-    <div className="rounded-xl border bg-card overflow-hidden">
-      {/* Pipeline Track */}
-      <div className="p-4">
-        <div className="flex items-center justify-between mb-3">
-          <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Pipeline</h3>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="h-7 text-xs"
-            onClick={() => { setEditing(!editing); setAdding(false); setEditingStage(null); }}
-          >
-            {editing ? <><X className="w-3 h-3 mr-1" /> Done</> : <><Pencil className="w-3 h-3 mr-1" /> Edit</>}
-          </Button>
-        </div>
+  const ColorPicker = ({ value, onChange }: { value: string; onChange: (c: string) => void }) => (
+    <div className="flex items-center gap-1.5 flex-wrap">
+      {PRESET_COLORS.map(c => (
+        <button
+          key={c}
+          type="button"
+          className={cn(
+            "w-6 h-6 rounded-full border-2 transition-all hover:scale-110",
+            value === c ? "border-foreground scale-110 ring-2 ring-offset-1 ring-offset-background" : "border-transparent"
+          )}
+          style={{ backgroundColor: c, boxShadow: value === c ? `0 0 0 2px ${c}40` : undefined }}
+          onClick={() => onChange(c)}
+        />
+      ))}
+      <label className="relative w-6 h-6 rounded-full overflow-hidden border-2 border-dashed border-muted-foreground/40 cursor-pointer hover:border-foreground transition-colors group" title="Custom color">
+        <input
+          type="color"
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+        />
+        <span
+          className="absolute inset-[3px] rounded-full"
+          style={{ backgroundColor: PRESET_COLORS.includes(value) ? "transparent" : value }}
+        />
+        {PRESET_COLORS.includes(value) && (
+          <span className="absolute inset-0 flex items-center justify-center text-muted-foreground text-[8px] font-bold">#</span>
+        )}
+      </label>
+    </div>
+  );
 
-        {/* Stage Steps */}
-        <div className="flex items-stretch gap-0 overflow-x-auto pb-1">
+  return (
+    <div className="rounded-xl border bg-card overflow-hidden shadow-sm">
+      {/* Header */}
+      <div className="px-4 pt-3 pb-2 flex items-center justify-between">
+        <h3 className="text-[10px] font-semibold text-muted-foreground uppercase tracking-widest">Pipeline</h3>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="h-6 text-[10px] px-2"
+          onClick={() => { setEditing(!editing); setAdding(false); setEditingStage(null); }}
+        >
+          {editing ? <><X className="w-3 h-3 mr-1" /> Done</> : <><Pencil className="w-3 h-3 mr-1" /> Edit</>}
+        </Button>
+      </div>
+
+      {/* Stage Track */}
+      <div className="px-4 pb-4">
+        <div className="flex items-stretch gap-1 overflow-x-auto pb-1">
           {stages.map((stage, idx) => {
             const isActive = stage.id === currentStageId;
             const isPast = currentIdx >= 0 && idx < currentIdx;
             const isFuture = currentIdx >= 0 && idx > currentIdx;
+            const isFirst = idx === 0;
+            const isLast = idx === stages.length - 1;
+
+            if (editingStage === stage.id) {
+              return (
+                <div key={stage.id} className="flex-1 min-w-[120px] p-2.5 rounded-lg border border-border bg-muted/30 space-y-2">
+                  <Input
+                    value={editName}
+                    onChange={(e) => setEditName(e.target.value)}
+                    className="h-7 text-xs"
+                    autoFocus
+                  />
+                  <ColorPicker value={editColor} onChange={setEditColor} />
+                  <div className="flex gap-1">
+                    <Button size="sm" className="h-6 text-xs flex-1" onClick={() => handleUpdateStage(stage.id)} disabled={saving}>
+                      <Check className="w-3 h-3 mr-1" /> Save
+                    </Button>
+                    <Button size="sm" variant="ghost" className="h-6 text-xs px-2" onClick={() => handleDeleteStage(stage.id)}>
+                      <Trash2 className="w-3 h-3 text-destructive" />
+                    </Button>
+                  </div>
+                </div>
+              );
+            }
 
             return (
-              <div key={stage.id} className="flex-1 min-w-0 relative group">
-                {editingStage === stage.id ? (
-                  <div className="p-2 space-y-2">
-                    <Input
-                      value={editName}
-                      onChange={(e) => setEditName(e.target.value)}
-                      className="h-7 text-xs"
-                      autoFocus
-                    />
-                    <div className="flex gap-1 flex-wrap">
-                      {PRESET_COLORS.map(c => (
-                        <button
-                          key={c}
-                          className={cn("w-5 h-5 rounded-full border-2 transition-transform", editColor === c ? "border-foreground scale-110" : "border-transparent")}
-                          style={{ backgroundColor: c }}
-                          onClick={() => setEditColor(c)}
-                        />
-                      ))}
-                    </div>
-                    <div className="flex gap-1">
-                      <Button size="sm" className="h-6 text-xs flex-1" onClick={() => handleUpdateStage(stage.id)} disabled={saving}>
-                        <Check className="w-3 h-3 mr-1" /> Save
-                      </Button>
-                      <Button size="sm" variant="ghost" className="h-6 text-xs" onClick={() => handleDeleteStage(stage.id)}>
-                        <Trash2 className="w-3 h-3 text-destructive" />
-                      </Button>
-                    </div>
-                  </div>
-                ) : (
-                  <button
-                    onClick={() => {
-                      if (editing) {
-                        setEditingStage(stage.id);
-                        setEditName(stage.name);
-                        setEditColor(stage.color);
-                      } else {
-                        handleSelectStage(stage.id);
-                      }
-                    }}
-                    className={cn(
-                      "w-full text-center py-2.5 px-3 text-xs font-semibold transition-all relative",
-                      "border-b-[3px]",
-                      isActive && "text-white",
-                      isPast && "opacity-80",
-                      isFuture && !isActive && "opacity-50",
-                      currentIdx < 0 && "opacity-70",
-                      !editing && "hover:opacity-100 cursor-pointer",
-                      editing && "cursor-pointer hover:bg-muted/50",
-                    )}
-                    style={{
-                      backgroundColor: isActive ? stage.color : isPast ? `${stage.color}20` : "transparent",
-                      borderBottomColor: isActive || isPast ? stage.color : `${stage.color}40`,
-                      color: isActive ? "#fff" : stage.color,
-                    }}
-                  >
-                    <span className="truncate block">{stage.name}</span>
-                  </button>
+              <button
+                key={stage.id}
+                onClick={() => {
+                  if (editing) {
+                    setEditingStage(stage.id);
+                    setEditName(stage.name);
+                    setEditColor(stage.color);
+                  } else {
+                    handleSelectStage(stage.id);
+                  }
+                }}
+                className={cn(
+                  "flex-1 min-w-0 py-2 px-3 text-xs font-semibold transition-all relative",
+                  isFirst && "rounded-l-lg",
+                  isLast && "rounded-r-lg",
+                  !editing && "cursor-pointer",
+                  editing && "cursor-pointer hover:ring-1 hover:ring-foreground/20",
                 )}
-              </div>
+                style={{
+                  backgroundColor: isActive
+                    ? stage.color
+                    : isPast
+                      ? `${stage.color}25`
+                      : `${stage.color}0D`,
+                  color: isActive ? "#fff" : stage.color,
+                  opacity: isFuture && !isActive ? 0.5 : currentIdx < 0 ? 0.7 : 1,
+                }}
+              >
+                <span className="truncate block text-center">{stage.name}</span>
+                {(isActive || isPast) && (
+                  <span
+                    className="absolute bottom-0 left-0 right-0 h-[3px] rounded-b"
+                    style={{ backgroundColor: stage.color }}
+                  />
+                )}
+              </button>
             );
           })}
 
@@ -205,7 +237,7 @@ const ContactPipeline = ({ clientId, clientType, currentStageId, orgId, onStageC
           {editing && !adding && (
             <button
               onClick={() => setAdding(true)}
-              className="flex items-center justify-center px-4 py-2.5 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors border-b-[3px] border-dashed border-border min-w-[100px]"
+              className="flex items-center justify-center px-4 py-2 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors rounded-lg border border-dashed border-border min-w-[80px]"
             >
               <Plus className="w-3.5 h-3.5 mr-1" /> Add
             </button>
@@ -214,7 +246,7 @@ const ContactPipeline = ({ clientId, clientType, currentStageId, orgId, onStageC
 
         {/* Add new stage form */}
         {adding && (
-          <div className="mt-3 p-3 rounded-lg border bg-muted/30 space-y-2">
+          <div className="mt-3 p-3 rounded-lg border bg-muted/30 space-y-2.5">
             <Input
               placeholder="Stage name..."
               value={newName}
@@ -223,16 +255,7 @@ const ContactPipeline = ({ clientId, clientType, currentStageId, orgId, onStageC
               autoFocus
               onKeyDown={(e) => e.key === "Enter" && handleAddStage()}
             />
-            <div className="flex gap-1.5 flex-wrap">
-              {PRESET_COLORS.map(c => (
-                <button
-                  key={c}
-                  className={cn("w-6 h-6 rounded-full border-2 transition-transform", newColor === c ? "border-foreground scale-110" : "border-transparent")}
-                  style={{ backgroundColor: c }}
-                  onClick={() => setNewColor(c)}
-                />
-              ))}
-            </div>
+            <ColorPicker value={newColor} onChange={setNewColor} />
             <div className="flex gap-2">
               <Button size="sm" onClick={handleAddStage} disabled={saving || !newName.trim()}>
                 <Check className="w-3.5 h-3.5 mr-1" /> Add Stage

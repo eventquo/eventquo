@@ -396,6 +396,8 @@ const AdminClients = () => {
         }
       }
       if (filters.email_status && (c as any).email_status !== filters.email_status) return false;
+      const selectedStages: string[] = Array.isArray(filters.pipeline_stage_id) ? filters.pipeline_stage_id : [];
+      if (selectedStages.length > 0 && !selectedStages.includes(c.pipeline_stage_id || "")) return false;
       if (!matchesCustomFilters(c.id, filters)) return false;
       return true;
     });
