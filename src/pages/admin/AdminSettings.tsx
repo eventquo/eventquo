@@ -24,6 +24,7 @@ import BatchesSettings from "@/components/admin/BatchesSettings";
 import CustomFieldsSettings from "@/components/admin/CustomFieldsSettings";
 import ConnectionsApiSettings from "@/components/admin/ConnectionsApiSettings";
 import ModulesSettings from "@/components/admin/ModulesSettings";
+import WidgetConfigurator from "@/components/admin/WidgetConfigurator";
 
 interface SettingsSection {
   id: string;
