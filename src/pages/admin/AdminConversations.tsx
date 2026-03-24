@@ -987,14 +987,14 @@ const AdminConversations = () => {
       for (const [phone, msgs] of phoneMap) {
         const latest = msgs[0];
         const unread = msgs.filter((m: any) => m.direction === "inbound" && !m.is_read).length;
-        const matchedName = smsPhoneMap.get(normalizeP(phone));
+        const matched = smsPhoneMap.get(normalizeP(phone));
         convos.push({
           id: `sms-${phone}`, channel: "sms",
-          contactName: matchedName || phone,
+          contactName: matched?.name || phone,
           lastMessage: latest.body || "(no content)",
           lastAt: latest.created_at,
           unreadCount: unread,
-          meta: { phoneNumber: phone },
+          meta: { phoneNumber: phone, clientId: matched?.id },
         });
       }
     }
