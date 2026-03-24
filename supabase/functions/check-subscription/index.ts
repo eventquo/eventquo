@@ -214,6 +214,106 @@ serve(async (req) => {
         .eq("id", roleData.org_id);
     }
 
+    // --- Auto-record subscription income in Super Admin's accounting ---
+    if (!onTrial && subscription.status === "active") {
+      try {
+        const SA_ORG_ID = "59a972be-c98e-43c2-bcb7-9f18d10e6bcc";
+        const SA_USER_ID = "40685cc8-1184-4046-b7ff-75ca505c2693";
+
+        // Determine amount from product
+        const productToAmount: Record<string, { monthly: number; yearly: number }> = {
+          "prod_UBuZVRtymguRAV": { monthly: 29, yearly: 290 },
+          "prod_UBuZCSzGryP6ID": { monthly: 29, yearly: 290 },
+          "prod_UBuaPE1P3LrnPG": { monthly: 49, yearly: 490 },
+          "prod_UBuahEa5470Lg4": { monthly: 49, yearly: 490 },
+          "prod_UBuacFlUQ4lrn3": { monthly: 99, yearly: 990 },
+          "prod_UBubnt5AprVX19": { monthly: 99, yearly: 990 },
+        };
+        const pricing = productToAmount[productId];
+        if (pricing) {
+          const interval = subscription.items.data[0]?.price?.recurring?.interval;
+          const amount = interval === "year" ? pricing.yearly : pricing.monthly;
+          const periodStart = new Date(subscription.current_period_start * 1000).toISOString();
+          const stripeSubId = subscription.id;
+
+          // Use stripe_session_id to store a unique key so we don't duplicate
+          const incomeKey = `sub_income_${stripeSubId}_${subscription.current_period_start}`;
+
+          // Check if already recorded
+          const { data: existing } = await supabaseAdmin
+            .from("payments")
+            .select("id")
+            .eq("stripe_session_id", incomeKey)
+            .maybeSingle();
+
+          if (!existing) {
+            // Find or create the subscriber as a client in the SA org
+            let clientId: string | null = null;
+            const { data: existingClient } = await supabaseAdmin
+              .from("clients")
+              .select("id")
+              .eq("org_id", SA_ORG_ID)
+              .eq("email", userEmail)
+              .maybeSingle();
+
+            if (existingClient) {
+              clientId = existingClient.id;
+            } else {
+              // Get user profile name
+              const { data: profile } = await supabaseAdmin
+                .from("profiles")
+                .select("full_name")
+                .eq("id", userId)
+                .maybeSingle();
+              const fullName = profile?.full_name || userEmail;
+              const nameParts = fullName.split(" ");
+              const firstName = nameParts[0] || userEmail;
+              const lastName = nameParts.slice(1).join(" ") || null;
+
+              const { data: newClient } = await supabaseAdmin
+                .from("clients")
+                .insert({
+                  org_id: SA_ORG_ID,
+                  first_name: firstName,
+                  last_name: lastName,
+                  email: userEmail,
+                  client_type: "current",
+                  source: "App Subscription",
+                })
+                .select("id")
+                .single();
+              if (newClient) clientId = newClient.id;
+            }
+
+            if (clientId) {
+              const planName = productToPlan[productId] || "subscription";
+              const tierNames: Record<string, string> = {
+                package_one: "Starter",
+                package_two: "Professional",
+                package_three: "Business",
+              };
+              const tierLabel = tierNames[planName] || planName;
+
+              await supabaseAdmin.from("payments").insert({
+                client_id: clientId,
+                amount,
+                currency: "CAD",
+                status: "paid",
+                package_type: `${tierLabel} Plan (${interval === "year" ? "Annual" : "Monthly"})`,
+                stripe_session_id: incomeKey,
+                created_at: periodStart,
+              });
+              logStep("Recorded subscription income", { amount, clientId, plan: tierLabel });
+            }
+          } else {
+            logStep("Income already recorded for this period");
+          }
+        }
+      } catch (incomeErr) {
+        logStep("Income recording error (non-fatal)", { message: (incomeErr as Error).message });
+      }
+    }
+
     return new Response(JSON.stringify({
       subscribed: true,
       on_trial: onTrial,
