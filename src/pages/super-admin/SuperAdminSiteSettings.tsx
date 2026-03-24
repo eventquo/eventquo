@@ -19,7 +19,7 @@ const SuperAdminSiteSettings = () => {
   useEffect(() => {
     const load = async () => {
       const [{ data: settings }, { data: orgData }] = await Promise.all([
-        supabase.from("site_settings").select("key, value"),
+        supabase.from("site_settings" as any).select("key, value") as any,
         supabase.from("organizations").select("id, name").order("name"),
       ]);
 
