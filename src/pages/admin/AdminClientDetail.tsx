@@ -218,8 +218,22 @@ const AdminClientDetail = () => {
     deduped.sort((a, b) => (b.start_date || "").localeCompare(a.start_date || ""));
     setTrips(deduped as Trip[]);
     const { data: cc } = await supabase.from("client_comments").select("*").eq("client_id", clientId).order("created_at", { ascending: false });
-    setNotes((cc as ClientNote[]) || []);
+    const notesList = (cc as ClientNote[]) || [];
+    setNotes(notesList);
 
+    // Resolve user names for notes
+    const uniqueUserIds = [...new Set(notesList.map(n => n.user_id).filter(Boolean))];
+    if (uniqueUserIds.length > 0) {
+      const { data: profiles } = await supabase
+        .from("profiles")
+        .select("id, full_name, first_name, last_name")
+        .in("id", uniqueUserIds);
+      const nameMap: Record<string, string> = {};
+      (profiles || []).forEach((p: any) => {
+        nameMap[p.id] = p.full_name || [p.first_name, p.last_name].filter(Boolean).join(" ") || "Unknown";
+      });
+      setNoteUserNames(nameMap);
+    }
     // Fetch flow enrollments
     const { data: enrollments } = await supabase
       .from("flow_enrollments")
