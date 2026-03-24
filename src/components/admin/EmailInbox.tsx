@@ -483,6 +483,7 @@ const InboxFilterBar = ({
 /* ═══ Main EmailInbox ═══ */
 const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
   const { user } = useAuth();
+  const { orgId } = useOrgId();
   const isMobile = useIsMobile();
   const { hasConnectedInbox } = useConnectedInbox();
   const [emails, setEmails] = useState<Email[]>([]);
