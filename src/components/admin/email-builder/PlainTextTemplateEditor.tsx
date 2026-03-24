@@ -45,6 +45,7 @@ const PlainTextTemplateEditor = ({
   const [subject, setSubject] = useState(templateSubject);
   const [body, setBody] = useState(templateBody);
   const [categoryId, setCategoryId] = useState<string | null>(templateCategoryId);
+  const [channel, setChannel] = useState(templateChannel || "email");
   const [showNewCategory, setShowNewCategory] = useState(false);
   const [newCategoryName, setNewCategoryName] = useState("");
   const [creatingCategory, setCreatingCategory] = useState(false);
