@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { ResponsiveDialog as Dialog, ResponsiveDialogContent as DialogContent, ResponsiveDialogHeader as DialogHeader, ResponsiveDialogTitle as DialogTitle } from "@/components/ui/responsive-dialog";
 import { Input } from "@/components/ui/input";
@@ -6,12 +6,12 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Loader2 } from "lucide-react";
 
-const CLIENT_TYPES = [
-  { value: "lead", label: "Lead" },
-  { value: "booked", label: "Booked" },
-  { value: "current", label: "Current Contact" },
-  { value: "past", label: "Past Contact" },
-] as const;
+const FALLBACK_TYPES = [
+  { key: "lead", label: "Lead" },
+  { key: "booked", label: "Booked" },
+  { key: "current", label: "Current Contact" },
+  { key: "past", label: "Past Contact" },
+];
 
 interface Props {
   open: boolean;
@@ -22,6 +22,18 @@ interface Props {
 const AddClientDialog = ({ open, onOpenChange, onCreated }: Props) => {
   const [form, setForm] = useState({ first_name: "", last_name: "", email: "", phone: "", client_type: "lead", source: "" });
   const [saving, setSaving] = useState(false);
+  const [types, setTypes] = useState(FALLBACK_TYPES);
+
+  useEffect(() => {
+    if (!open) return;
+    const load = async () => {
+      const { data: orgId } = await supabase.rpc("get_user_org_id");
+      if (!orgId) return;
+      const { data } = await (supabase.from("client_types").select("key, label").eq("org_id", orgId).order("sort_order") as any);
+      if (data && data.length > 0) setTypes(data);
+    };
+    load();
+  }, [open]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -68,8 +80,8 @@ const AddClientDialog = ({ open, onOpenChange, onCreated }: Props) => {
               <SelectValue placeholder="Client type" />
             </SelectTrigger>
             <SelectContent>
-              {CLIENT_TYPES.map((t) => (
-                <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>
+              {types.map((t) => (
+                <SelectItem key={t.key} value={t.key}>{t.label}</SelectItem>
               ))}
             </SelectContent>
           </Select>
