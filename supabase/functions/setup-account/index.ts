@@ -16,7 +16,6 @@ Deno.serve(async (req) => {
     const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabase = createClient(supabaseUrl, serviceRoleKey);
 
-    // Get user from auth header
     const authHeader = req.headers.get("Authorization");
     if (!authHeader) {
       return new Response(JSON.stringify({ error: "Missing auth" }), {
@@ -44,133 +43,10 @@ Deno.serve(async (req) => {
 
     const { org_name, phone } = await req.json();
 
-    // --- STEP 0: Check if user is an active beta tester ---
-    // Must run BEFORE client matching, because a beta tester's email
-    // may also appear in the clients table (added as a contact by an admin).
-    // Beta testers should always get their own org + admin role.
-    const { data: betaTester } = await supabase
-      .from("beta_testers")
-      .select("id, beta_ends_at")
-      .eq("email", user.email)
-      .eq("status", "active")
-      .is("user_id", null)
-      .maybeSingle();
-
-    // --- STEP 1: Check if user matches an invited client ---
-    // Skip this step if the user is a beta tester — they should get an admin org instead
-    if (!betaTester) {
-      const { data: clientMatch } = await supabase
-        .from("clients")
-        .select("id")
-        .eq("email", user.email);
-
-      if (clientMatch && clientMatch.length > 0) {
-        // Link client records to this user
-        for (const c of clientMatch) {
-          await supabase.from("clients").update({ user_id: user.id }).eq("id", c.id);
-        }
-        // Ensure client role exists (idempotent)
-        const { data: existingClientRole } = await supabase
-          .from("user_roles")
-          .select("id")
-          .eq("user_id", user.id)
-          .eq("role", "client")
-          .maybeSingle();
-        if (!existingClientRole) {
-          await supabase.from("user_roles").insert({
-            user_id: user.id,
-            role: "client",
-          });
-        }
-        // Remove any incorrectly-assigned admin role + orphan org
-        await cleanupWrongAdminRole(supabase, user.id);
-
-        return new Response(
-          JSON.stringify({ success: true, client_setup: true }),
-          { headers: { ...corsHeaders, "Content-Type": "application/json" } }
-        );
-      }
-    }
-
-    // --- STEP 2: Check if user was invited as an admin or staff (team invite) ---
-    const { data: adminInvite } = await supabase
-      .from("admin_invites")
-      .select("id, org_id, invite_role")
-      .eq("email", user.email)
-      .eq("status", "pending")
-      .maybeSingle();
-
-    if (adminInvite) {
-      const inviteRole = adminInvite.invite_role || "admin";
-      
-      // Check if already accepted
-      const { data: existingRole } = await supabase
-        .from("user_roles")
-        .select("id")
-        .eq("user_id", user.id)
-        .eq("role", inviteRole)
-        .eq("org_id", adminInvite.org_id)
-        .maybeSingle();
-
-      if (!existingRole) {
-        await supabase.from("user_roles").insert({
-          user_id: user.id,
-          role: inviteRole,
-          org_id: adminInvite.org_id,
-        });
-      }
-      await supabase
-        .from("admin_invites")
-        .update({ status: "accepted" })
-        .eq("id", adminInvite.id);
-
-      // Remove any incorrectly-assigned admin role + orphan org
-      if (inviteRole !== "admin") {
-        await cleanupWrongAdminRole(supabase, user.id);
-      }
-
-      return new Response(
-        JSON.stringify({ success: true, [`${inviteRole}_invite_accepted`]: true }),
-        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
-
-    // --- STEP 3: Check if user was invited as a vendor ---
-    const { data: vendorMatch } = await supabase
-      .from("vendors")
-      .select("id")
-      .eq("email", user.email)
-      .is("user_id", null);
-
-    if (vendorMatch && vendorMatch.length > 0) {
-      for (const v of vendorMatch) {
-        await supabase.from("vendors").update({ user_id: user.id }).eq("id", v.id);
-      }
-      const { data: existingVendorRole } = await supabase
-        .from("user_roles")
-        .select("id")
-        .eq("user_id", user.id)
-        .eq("role", "vendor")
-        .maybeSingle();
-      if (!existingVendorRole) {
-        await supabase.from("user_roles").insert({
-          user_id: user.id,
-          role: "vendor",
-        });
-      }
-      // Remove any incorrectly-assigned admin role + orphan org
-      await cleanupWrongAdminRole(supabase, user.id);
-
-      return new Response(
-        JSON.stringify({ success: true, vendor_setup: true }),
-        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
-
-    // --- STEP 4: No invite found — check if user already has a role ---
+    // --- Check if user already has roles (returning user) ---
     const { data: existingRoles } = await supabase
       .from("user_roles")
-      .select("id, role")
+      .select("id, role, org_id")
       .eq("user_id", user.id);
 
     if (existingRoles && existingRoles.length > 0) {
@@ -180,10 +56,46 @@ Deno.serve(async (req) => {
       );
     }
 
-    // --- STEP 5: Fresh signup — create org + admin role ---
-    // betaTester was already checked at Step 0
+    // --- STEP 1: Check if user was invited as an admin or staff (team invite) ---
+    // Team invites are explicit and take full precedence — the inviter chose a role
+    const { data: adminInvite } = await supabase
+      .from("admin_invites")
+      .select("id, org_id, invite_role")
+      .eq("email", user.email)
+      .eq("status", "pending")
+      .maybeSingle();
 
-    // --- STEP 6: Fresh signup — create org + admin role ---
+    if (adminInvite) {
+      const inviteRole = adminInvite.invite_role || "admin";
+
+      await supabase.from("user_roles").insert({
+        user_id: user.id,
+        role: inviteRole,
+        org_id: adminInvite.org_id,
+      });
+      await supabase
+        .from("admin_invites")
+        .update({ status: "accepted" })
+        .eq("id", adminInvite.id);
+
+      return new Response(
+        JSON.stringify({ success: true, [`${inviteRole}_invite_accepted`]: true }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    // --- STEP 2: Fresh signup — ALWAYS create own org + admin role ---
+    // This ensures free trial / beta always takes precedence.
+    // Any client/vendor/staff links are added as ADDITIONAL roles below.
+
+    const { data: betaTester } = await supabase
+      .from("beta_testers")
+      .select("id, beta_ends_at")
+      .eq("email", user.email)
+      .eq("status", "active")
+      .is("user_id", null)
+      .maybeSingle();
+
     const displayName = org_name || `${user.email}'s Organization`;
     const rawName = org_name || `${user.email?.split("@")[0]}`;
     const slug = rawName
@@ -193,7 +105,6 @@ Deno.serve(async (req) => {
       || "org";
     const uniqueSlug = `${slug}-${crypto.randomUUID().slice(0, 4)}`;
 
-    // If beta tester, give them package_three plan; otherwise trial
     const orgPlan = betaTester ? "package_three" : "trial";
     const trialEndsAt = betaTester ? betaTester.beta_ends_at : undefined;
 
@@ -223,6 +134,7 @@ Deno.serve(async (req) => {
         .eq("id", user.id);
     }
 
+    // Assign admin role for own org
     const { error: roleError } = await supabase.from("user_roles").insert({
       user_id: user.id,
       role: "admin",
@@ -244,8 +156,66 @@ Deno.serve(async (req) => {
         .eq("id", betaTester.id);
     }
 
+    // --- STEP 3: Link any existing client records as additional roles ---
+    const { data: clientMatches } = await supabase
+      .from("clients")
+      .select("id")
+      .eq("email", user.email);
+
+    if (clientMatches && clientMatches.length > 0) {
+      for (const c of clientMatches) {
+        await supabase.from("clients").update({ user_id: user.id }).eq("id", c.id);
+      }
+      // Add client role (no org_id — cross-org role)
+      const { data: existingClientRole } = await supabase
+        .from("user_roles")
+        .select("id")
+        .eq("user_id", user.id)
+        .eq("role", "client")
+        .maybeSingle();
+      if (!existingClientRole) {
+        await supabase.from("user_roles").insert({
+          user_id: user.id,
+          role: "client",
+        });
+      }
+    }
+
+    // --- STEP 4: Link any existing vendor records as additional roles ---
+    const { data: vendorMatches } = await supabase
+      .from("vendors")
+      .select("id")
+      .eq("email", user.email)
+      .is("user_id", null);
+
+    if (vendorMatches && vendorMatches.length > 0) {
+      for (const v of vendorMatches) {
+        await supabase.from("vendors").update({ user_id: user.id }).eq("id", v.id);
+      }
+      const { data: existingVendorRole } = await supabase
+        .from("user_roles")
+        .select("id")
+        .eq("user_id", user.id)
+        .eq("role", "vendor")
+        .maybeSingle();
+      if (!existingVendorRole) {
+        await supabase.from("user_roles").insert({
+          user_id: user.id,
+          role: "vendor",
+        });
+      }
+    }
+
     return new Response(
-      JSON.stringify({ success: true, org_id: org.id, beta_tester: !!betaTester }),
+      JSON.stringify({
+        success: true,
+        org_id: org.id,
+        beta_tester: !!betaTester,
+        additional_roles: {
+          client: (clientMatches && clientMatches.length > 0) || false,
+          vendor: (vendorMatches && vendorMatches.length > 0) || false,
+        },
+      }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   } catch (err) {
@@ -255,45 +225,3 @@ Deno.serve(async (req) => {
     });
   }
 });
-
-/**
- * If a client/vendor signed up via the signup form (not magic link),
- * the Auth page may have called setup-account first and created an
- * orphan org + admin role before the Dashboard call detected the invite.
- * This helper removes that incorrect admin role and the orphan org.
- */
-async function cleanupWrongAdminRole(supabase: any, userId: string) {
-  // Find admin roles where the user owns the org (self-created org)
-  const { data: adminRoles } = await supabase
-    .from("user_roles")
-    .select("id, org_id")
-    .eq("user_id", userId)
-    .eq("role", "admin");
-
-  if (!adminRoles || adminRoles.length === 0) return;
-
-  for (const ar of adminRoles) {
-    if (!ar.org_id) continue;
-    // Check if this org was auto-created (user is the owner)
-    const { data: org } = await supabase
-      .from("organizations")
-      .select("id, owner_id")
-      .eq("id", ar.org_id)
-      .eq("owner_id", userId)
-      .maybeSingle();
-
-    if (org) {
-      // Check if org has any real data (clients, trips, etc.)
-      const { count: clientCount } = await supabase
-        .from("clients")
-        .select("id", { count: "exact", head: true })
-        .eq("org_id", org.id);
-
-      // Only delete if org is empty (no clients associated)
-      if (clientCount === 0) {
-        await supabase.from("user_roles").delete().eq("id", ar.id);
-        await supabase.from("organizations").delete().eq("id", org.id);
-      }
-    }
-  }
-}
