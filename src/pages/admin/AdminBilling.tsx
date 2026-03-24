@@ -306,13 +306,22 @@ const AdminBilling = () => {
                 ))}
               </ul>
               {isCurrentPlan ? (
-                <button
-                  onClick={handleManageSubscription}
-                  disabled={managingPortal}
-                  className="w-full py-2.5 border border-border text-xs font-sans font-semibold tracking-widest uppercase rounded-sm hover:bg-muted transition-colors disabled:opacity-50"
-                >
-                  Manage Plan
-                </button>
+                subscription.onTrial ? (
+                  <button
+                    disabled
+                    className="w-full py-2.5 border border-border text-xs font-sans font-semibold tracking-widest uppercase rounded-sm bg-muted/50 text-muted-foreground cursor-default"
+                  >
+                    Current Plan (Trial)
+                  </button>
+                ) : (
+                  <button
+                    onClick={handleManageSubscription}
+                    disabled={managingPortal}
+                    className="w-full py-2.5 border border-border text-xs font-sans font-semibold tracking-widest uppercase rounded-sm hover:bg-muted transition-colors disabled:opacity-50"
+                  >
+                    Manage Plan
+                  </button>
+                )
               ) : (
                 <button
                   onClick={() => handleCheckout(tier.key)}
