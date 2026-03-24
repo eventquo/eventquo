@@ -122,6 +122,7 @@ const AdminClientDetail = () => {
   const { hiddenCards, toggleCard, isVisible } = useCardPreferences("client_detail", CLIENT_CARDS);
   const [clientTypes, setClientTypes] = useState<{ value: string; label: string; color: string }[]>([]);
   const [notes, setNotes] = useState<ClientNote[]>([]);
+  const [noteUserNames, setNoteUserNames] = useState<Record<string, string>>({});
   const [showNotes, setShowNotes] = useState(false);
   const [notesExpanded, setNotesExpanded] = useState(false);
   const [showAddNote, setShowAddNote] = useState(false);
