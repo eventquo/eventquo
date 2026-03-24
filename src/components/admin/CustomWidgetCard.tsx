@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Link } from "react-router-dom";
 import { Users, CalendarCheck, Building2, CreditCard, Hash, ArrowRight } from "lucide-react";
 import type { DashboardCardLayout } from "@/hooks/useDashboardLayout";
+import { useOrgId } from "@/hooks/useOrgId";
 
 const ICON_MAP: Record<string, any> = {
   users: Users,
@@ -32,8 +33,10 @@ interface CustomWidgetCardProps {
 const CustomWidgetCard = ({ widget }: CustomWidgetCardProps) => {
   const [count, setCount] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
+  const { orgId } = useOrgId();
 
   useEffect(() => {
+    if (!orgId) return;
     const fetchCount = async () => {
       setLoading(true);
       try {
@@ -70,6 +73,7 @@ const CustomWidgetCard = ({ widget }: CustomWidgetCardProps) => {
             if (clientIds.length === 0) { setCount(0); setLoading(false); return; }
 
             let query = supabase.from("clients" as any).select("id", { count: "exact", head: true })
+              .eq("org_id", orgId)
               .in("id", clientIds);
 
             // Apply remaining filters
@@ -93,7 +97,7 @@ const CustomWidgetCard = ({ widget }: CustomWidgetCardProps) => {
             setCount(resultCount ?? 0);
           } else {
             // No tag filter — standard query
-            let query = supabase.from(tableName as any).select("id", { count: "exact", head: true });
+            let query = supabase.from(tableName as any).select("id", { count: "exact", head: true }).eq("org_id", orgId);
 
             for (const [key, value] of Object.entries(remainingFilters)) {
               if (value === undefined || value === null || value === "" || (Array.isArray(value) && value.length === 0)) continue;
@@ -115,7 +119,7 @@ const CustomWidgetCard = ({ widget }: CustomWidgetCardProps) => {
             setCount(resultCount ?? 0);
           }
         } else if (widget.type === "manual" && widget.table) {
-          let query = supabase.from(widget.table as any).select("id", { count: "exact", head: true });
+          let query = supabase.from(widget.table as any).select("id", { count: "exact", head: true }).eq("org_id", orgId);
           if (widget.statusFilter && widget.statusFilter !== "all") {
             const statusCol = widget.table === "clients" ? "client_type" : "status";
             query = query.eq(statusCol, widget.statusFilter);
@@ -130,7 +134,7 @@ const CustomWidgetCard = ({ widget }: CustomWidgetCardProps) => {
       setLoading(false);
     };
     fetchCount();
-  }, [widget]);
+  }, [widget, orgId]);
 
   const IconComp = ICON_MAP[widget.icon || "default"] || ICON_MAP.default;
   const linkTo = widget.type === "saved_filter" && widget.filterSection
