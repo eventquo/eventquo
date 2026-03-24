@@ -66,6 +66,7 @@ import SuperAdminFormAttempts from "./pages/super-admin/SuperAdminFormAttempts";
 import SuperAdminLearning from "./pages/super-admin/SuperAdminLearning";
 import SuperAdminHelpCenter from "./pages/super-admin/SuperAdminHelpCenter";
 import SuperAdminUsers from "./pages/super-admin/SuperAdminUsers";
+import SuperAdminSiteSettings from "./pages/super-admin/SuperAdminSiteSettings";
 import BetaSignup from "./pages/BetaSignup";
 import BetaFull from "./pages/BetaFull";
 import KnownIssues from "./pages/KnownIssues";
@@ -230,6 +231,7 @@ const App = () => (
                 <Route path="learning" element={<SuperAdminLearning />} />
                 <Route path="users" element={<SuperAdminUsers />} />
                 <Route path="help-center" element={<SuperAdminHelpCenter />} />
+                <Route path="settings" element={<SuperAdminSiteSettings />} />
               </Route>
 
               <Route path="*" element={<NotFound />} />

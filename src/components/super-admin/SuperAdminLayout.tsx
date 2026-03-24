@@ -3,7 +3,7 @@ import { registerPWAIfAdmin } from "@/lib/registerPWA";
 import { Link, Outlet, useLocation, Navigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import {
-  Users, BarChart3, CreditCard, LogOut, Menu, Zap, TrendingUp, Headphones, Megaphone, FlaskConical, ShieldCheck, Bug, FileText, GraduationCap, BookOpen, ChevronRight,
+  Users, BarChart3, CreditCard, LogOut, Menu, Zap, TrendingUp, Headphones, Megaphone, FlaskConical, ShieldCheck, Bug, FileText, GraduationCap, BookOpen, ChevronRight, Settings,
 } from "lucide-react";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -46,6 +46,12 @@ const navGroups: NavGroup[] = [
       { to: "/super-admin/learning", icon: GraduationCap, label: "Learning", color: "bg-emerald-500" },
       { to: "/super-admin/memos", icon: Megaphone, label: "Memos", color: "bg-orange-500" },
       { to: "/super-admin/help-center", icon: BookOpen, label: "Help Center", color: "bg-sky-500" },
+    ],
+  },
+  {
+    title: "Configuration",
+    items: [
+      { to: "/super-admin/settings", icon: Settings, label: "Site Settings", color: "bg-gray-500" },
     ],
   },
 ];
