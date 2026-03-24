@@ -1024,6 +1024,7 @@ const AdminClientDetail = () => {
                                   </a>
                                 )}
                                 <p className="text-xs text-muted-foreground mt-1">
+                                  {noteUserNames[n.user_id] && <span className="font-medium">{noteUserNames[n.user_id]} · </span>}
                                   {new Date(n.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" })}
                                 </p>
                               </div>
