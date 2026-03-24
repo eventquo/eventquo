@@ -19,10 +19,11 @@ interface PlainTextTemplateEditorProps {
   templateSubject: string;
   templateBody: string;
   templateCategoryId: string | null;
+  templateChannel?: string;
   categories: TemplateCategory[];
   orgId: string;
   onCategoryCreated: () => void;
-  onSave: (data: { name: string; subject: string; body: string; builderData: null; categoryId?: string | null }) => Promise<void>;
+  onSave: (data: { name: string; subject: string; body: string; builderData: null; categoryId?: string | null; channel?: string }) => Promise<void>;
   onClose: () => void;
   saving: boolean;
 }
