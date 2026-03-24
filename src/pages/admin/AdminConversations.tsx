@@ -328,6 +328,7 @@ const SmsDetail = ({
           <p className="text-sm font-semibold text-foreground font-mono">{phoneNumber}</p>
           <p className="text-xs text-muted-foreground">{messages.length} messages</p>
         </div>
+        <ContactLink clientId={undefined} />
         <Badge variant="outline" className="text-amber-600 border-amber-200 bg-amber-50 text-[10px]"><Smartphone className="w-3 h-3 mr-1" /> SMS</Badge>
       </div>
       <div className="flex-1 overflow-y-auto p-4 space-y-3">
