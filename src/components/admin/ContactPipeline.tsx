@@ -266,9 +266,11 @@ const ContactPipeline = ({ clientId, clientType, currentStageId, orgId, onStageC
                     paddingLeft: isFirst ? 12 : arrowSize + 4,
                     paddingRight: isLast ? 12 : 4,
                     borderRadius: isFirst ? "8px 0 0 8px" : isLast ? "0 8px 8px 0" : 0,
-                    clipPath: isLast
-                      ? undefined
-                      : `polygon(0 0, calc(100% - ${arrowSize}px) 0, 100% 50%, calc(100% - ${arrowSize}px) 100%, 0 100%${!isFirst ? `, ${arrowSize}px 50%` : ""})`,
+                    clipPath: isFirst
+                      ? `polygon(0 0, calc(100% - ${arrowSize}px) 0, 100% 50%, calc(100% - ${arrowSize}px) 100%, 0 100%)`
+                      : isLast
+                        ? `polygon(0 0, 100% 0, 100% 100%, 0 100%, ${arrowSize}px 50%)`
+                        : `polygon(0 0, calc(100% - ${arrowSize}px) 0, 100% 50%, calc(100% - ${arrowSize}px) 100%, 0 100%, ${arrowSize}px 50%)`,
                   }}
                 >
                   {stageDate && isReached ? (
