@@ -11,6 +11,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import {
   Mail, Send, Eye, MousePointerClick, Loader2, Search, ArrowLeft,
   CheckCheck, Plus, Trash2, Tag, X, ChevronDown, Check, Reply, Forward,
+  UserPlus,
 } from "lucide-react";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useConnectedInbox } from "@/hooks/useConnectedInbox";
@@ -497,6 +498,7 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
   const [deleting, setDeleting] = useState(false);
   const [selectMode, setSelectMode] = useState(false);
   const [replyMode, setReplyMode] = useState<"reply" | "forward" | null>(null);
+  const [creatingContact, setCreatingContact] = useState(false);
 
   // Tags state
   const [allTags, setAllTags] = useState<TagRow[]>([]);
@@ -728,6 +730,56 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
   };
 
   useEffect(() => { setSelectedIds(new Set()); setSelectMode(false); }, [directionFilter]);
+
+  const handleCreateContactFromEmail = async (email: Email) => {
+    if (!orgId) { toast.error("Organization not found"); return; }
+    setCreatingContact(true);
+    try {
+      const senderEmail = email.direction === "inbound" ? email.sender : email.recipient;
+      // Extract name from email address pattern "Name <email>" or just use email
+      const nameMatch = senderEmail.match(/^(.+?)\s*<(.+)>$/);
+      let firstName = "";
+      let contactEmail = senderEmail;
+      if (nameMatch) {
+        firstName = nameMatch[1].trim();
+        contactEmail = nameMatch[2].trim();
+      } else {
+        firstName = senderEmail.split("@")[0];
+        contactEmail = senderEmail;
+      }
+
+      const { data: newClient, error } = await supabase
+        .from("clients")
+        .insert({ first_name: firstName, email: contactEmail, org_id: orgId })
+        .select("id, first_name, last_name, email")
+        .limit(1);
+
+      if (error) throw error;
+      if (newClient && newClient.length > 0) {
+        const client = newClient[0] as Client;
+        // Link the email to the new contact
+        await supabase.from("emails").update({ client_id: client.id } as any).eq("id", email.id);
+        // Also link any other emails from/to this address
+        await supabase.from("emails").update({ client_id: client.id } as any)
+          .or(`sender.eq.${contactEmail},recipient.eq.${contactEmail}`)
+          .is("client_id", null);
+
+        setClients(prev => new Map(prev).set(client.id, client));
+        setEmails(prev => prev.map(e =>
+          (e.sender === contactEmail || e.recipient === contactEmail) && !e.client_id
+            ? { ...e, client_id: client.id }
+            : e
+        ));
+        setSelectedEmail(prev => prev ? { ...prev, client_id: client.id } : prev);
+        toast.success(`Contact "${firstName}" created`);
+      }
+    } catch (err) {
+      console.error("Create contact error:", err);
+      toast.error("Failed to create contact");
+    } finally {
+      setCreatingContact(false);
+    }
+  };
 
   const showList = !isMobile || !selectedEmail;
   const showDetail = !isMobile || !!selectedEmail;
@@ -1075,12 +1127,30 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
                     <span>{selectedEmail.direction === "outbound" ? "Sent" : "Received"}</span>
                     <span>•</span>
                     <span>{new Date(selectedEmail.sent_at || selectedEmail.received_at || selectedEmail.created_at).toLocaleString()}</span>
-                    {selectedEmail.client_id && clients.has(selectedEmail.client_id) && (
+                    {selectedEmail.client_id && clients.has(selectedEmail.client_id) ? (
                       <>
                         <span>•</span>
                         <Link to={`/admin/clients/${selectedEmail.client_id}`} className="text-primary hover:underline">
                           {clients.get(selectedEmail.client_id)!.first_name} {clients.get(selectedEmail.client_id)!.last_name}
                         </Link>
+                      </>
+                    ) : (
+                      <>
+                        <span>•</span>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-6 text-xs gap-1 px-2 text-primary hover:text-primary"
+                          onClick={() => handleCreateContactFromEmail(selectedEmail)}
+                          disabled={creatingContact}
+                        >
+                          {creatingContact ? (
+                            <Loader2 className="w-3 h-3 animate-spin" />
+                          ) : (
+                            <UserPlus className="w-3 h-3" />
+                          )}
+                          Create Contact
+                        </Button>
                       </>
                     )}
                   </div>
