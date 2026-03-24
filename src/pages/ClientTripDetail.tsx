@@ -254,6 +254,7 @@ const ClientTripDetail = ({ previewMode = false }: { previewMode?: boolean }) =>
   const [openUpdateId, setOpenUpdateId] = useState<string | null>(null);
   const [eventForms, setEventForms] = useState<EventForm[]>([]);
   const countdown = useCountdown(trip?.start_date ?? null);
+  const [clientTab, setClientTab] = useState<"itinerary" | "approvals">("itinerary");
 
   // Auto-dismiss update notifications for this trip when viewed
   useEffect(() => {
