@@ -646,6 +646,8 @@ const AdminTripDetail = () => {
 
   if (!trip) return <p className="text-muted-foreground">Loading…</p>;
 
+  const [activeTab, setActiveTab] = useState<"details" | "approvals">("details");
+
   return (
     <div>
       <AdminPageHeader
@@ -658,6 +660,35 @@ const AdminTripDetail = () => {
         </Button>
         <CardVisibilityToggle cards={EVENT_CARDS} hiddenCards={hiddenCards} onToggle={toggleCard} />
       </AdminPageHeader>
+
+      {/* Tab Bar */}
+      {(trip.status === "booked" || trip.status === "complete") && orgAddons.design_review && (
+        <div className="flex gap-1 mb-6 bg-muted/50 p-1 rounded-xl w-fit">
+          <button
+            onClick={() => setActiveTab("details")}
+            className={`px-4 py-2 text-sm font-medium rounded-lg transition-colors ${
+              activeTab === "details" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            Event Details
+          </button>
+          <button
+            onClick={() => setActiveTab("approvals")}
+            className={`px-4 py-2 text-sm font-medium rounded-lg transition-colors ${
+              activeTab === "approvals" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            Client Approvals
+          </button>
+        </div>
+      )}
+
+      {activeTab === "approvals" && (trip.status === "booked" || trip.status === "complete") && orgAddons.design_review ? (
+        <div className="rounded-xl border bg-card p-6">
+          <DesignReviewSection tripId={tripId!} />
+        </div>
+      ) : (
+      <>
 
       {/* Cover Photo - only show when booked or complete */}
       {(trip.status === "booked" || trip.status === "complete") && isVisible("cover_photo") && (
