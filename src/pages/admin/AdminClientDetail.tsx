@@ -588,10 +588,21 @@ const AdminClientDetail = () => {
   return (
     <>
       <AdminPageHeader
-        title={`${client.first_name} ${client.last_name}`}
-        subtitle={client.email || undefined}
+        title={`${client.first_name} ${client.last_name || ""}`}
         backTo="/admin/clients"
         backLabel="Contacts"
+        tabs={
+          <span
+            className="inline-flex items-center rounded-full px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider border"
+            style={{
+              backgroundColor: `${typeColor}18`,
+              color: typeColor,
+              borderColor: `${typeColor}30`,
+            }}
+          >
+            {typeLabel}
+          </span>
+        }
       >
         <CardVisibilityToggle cards={CLIENT_CARDS} hiddenCards={hiddenCards} onToggle={toggleCard} />
       </AdminPageHeader>
