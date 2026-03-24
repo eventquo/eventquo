@@ -225,15 +225,34 @@ const EmailSyncSettings = () => {
   ];
 
   return (
-    <div className="flex gap-6">
-      {/* Left column — settings */}
-      <div className="flex-1 min-w-0 space-y-6">
-        <div>
-          <h2 className="text-lg font-semibold text-foreground">Email Sync</h2>
-          <p className="text-sm text-muted-foreground">
-            Connect your inbox to send and receive emails directly within EventQuo.
-          </p>
-        </div>
+    <div className="space-y-6">
+      <div>
+        <h2 className="text-lg font-semibold text-foreground">Email Sync</h2>
+        <p className="text-sm text-muted-foreground">
+          Connect your inbox to send and receive emails directly within EventQuo.
+        </p>
+      </div>
+
+      {/* Stats row */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        {STAT_CARDS.map((s) => {
+          const Icon = s.icon;
+          return (
+            <div key={s.label} className="rounded-xl border border-border bg-card p-4 space-y-2">
+              <div className="flex items-center gap-2">
+                <div className="w-7 h-7 rounded-md flex items-center justify-center" style={{ backgroundColor: `hsl(${s.accent} / 0.15)` }}>
+                  <Icon className="w-3.5 h-3.5" style={{ color: `hsl(${s.accent})` }} />
+                </div>
+              </div>
+              <p className="text-2xl font-bold text-foreground">{s.value.toLocaleString()}</p>
+              <p className="text-xs text-muted-foreground">{s.label}</p>
+            </div>
+          );
+        })}
+      </div>
+      {activeAccounts.length === 0 && (
+        <p className="text-xs text-muted-foreground">Connect an inbox to start tracking email stats.</p>
+      )}
 
         {/* Connect Inbox Buttons */}
         <Card>
