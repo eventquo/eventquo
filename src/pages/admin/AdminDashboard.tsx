@@ -13,7 +13,7 @@ import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import CustomWidgetCard from "@/components/admin/CustomWidgetCard";
 import DashboardEditableWidget from "@/components/admin/DashboardEditableWidget";
 import DashboardAddWidgetSheet from "@/components/admin/DashboardAddWidgetSheet";
-import { useDashboardLayout } from "@/hooks/useDashboardLayout";
+import { useDashboardLayout, type DashboardCardLayout } from "@/hooks/useDashboardLayout";
 import { Button } from "@/components/ui/button";
 import {
   DndContext,
