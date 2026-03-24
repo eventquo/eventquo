@@ -54,13 +54,8 @@ const PLATFORM_CONFIG = {
   },
 };
 
-// Channel mapping: platform → message_templates.channel value
-const PLATFORM_CHANNEL: Record<string, string> = {
-  instagram: "social",
-  facebook: "social",
-  x: "social",
-  linkedin: "social",
-};
+// Show social + sms templates (both are plain-text friendly)
+const TEMPLATE_CHANNELS = ["social", "sms"];
 
 interface ClientData {
   first_name: string;
