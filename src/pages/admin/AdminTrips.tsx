@@ -111,6 +111,7 @@ const AdminTrips = () => {
   const [showBlockDialog, setShowBlockDialog] = useState(false);
   const [blockInitialDate, setBlockInitialDate] = useState<Date | undefined>();
   const [newEventDate, setNewEventDate] = useState<string | undefined>();
+  const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(new Set());
   const [showCalendar, setShowCalendar] = useState(() => {
     try { return localStorage.getItem("eq-events-calendar") !== "false"; } catch { return true; }
   });

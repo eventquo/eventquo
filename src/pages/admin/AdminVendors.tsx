@@ -103,6 +103,7 @@ const AdminVendors = () => {
   const [loading, setLoading] = useState(true);
   const [allTags, setAllTags] = useState<{ id: string; name: string; color: string }[]>([]);
   const [vendorTagMap, setVendorTagMap] = useState<Record<string, string[]>>({});
+  const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(new Set());
   const [vendorCategories, setVendorCategories] = useState<VendorCategory[]>([]);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 
