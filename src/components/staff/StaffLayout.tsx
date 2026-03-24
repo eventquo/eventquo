@@ -50,12 +50,11 @@ const StaffLayout = () => {
       if (roleData?.org_id) {
         const { data: org } = await supabase
           .from("organizations")
-          .select("logo_url, plan")
+          .select("logo_url, brand_color")
           .eq("id", roleData.org_id)
           .maybeSingle();
-        if (org?.logo_url && ["package_three", "enterprise"].includes(org.plan || "")) {
-          setOrgLogoUrl(org.logo_url);
-        }
+        if (org?.logo_url) setOrgLogoUrl(org.logo_url);
+        if ((org as any)?.brand_color) setOrgBrandColor((org as any).brand_color);
       }
     };
     fetchOrgLogo();
