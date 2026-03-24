@@ -817,6 +817,7 @@ const ClientTripDetail = ({ previewMode = false }: { previewMode?: boolean }) =>
               </motion.div>
             </aside>
           </div>
+          )}
         </div>
       </main>
     </>
