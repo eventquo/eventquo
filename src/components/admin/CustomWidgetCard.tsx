@@ -97,7 +97,7 @@ const CustomWidgetCard = ({ widget }: CustomWidgetCardProps) => {
             setCount(resultCount ?? 0);
           } else {
             // No tag filter — standard query
-            let query = supabase.from(tableName as any).select("id", { count: "exact", head: true });
+            let query = supabase.from(tableName as any).select("id", { count: "exact", head: true }).eq("org_id", orgId);
 
             for (const [key, value] of Object.entries(remainingFilters)) {
               if (value === undefined || value === null || value === "" || (Array.isArray(value) && value.length === 0)) continue;
