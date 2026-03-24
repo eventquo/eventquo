@@ -1,11 +1,28 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { Plus, Pencil, X, Check, Trash2, Calendar } from "lucide-react";
+import { Plus, Pencil, X, Check, Trash2, Calendar, GripVertical } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
+import {
+  DndContext,
+  closestCenter,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from "@dnd-kit/core";
+import {
+  arrayMove,
+  SortableContext,
+  sortableKeyboardCoordinates,
+  horizontalListSortingStrategy,
+  useSortable,
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
 
 interface PipelineStage {
   id: string;
@@ -61,6 +78,82 @@ const ColorPicker = ({ value, onChange }: { value: string; onChange: (c: string)
   </div>
 );
 
+/* ─── Sortable stage item (edit mode only) ─── */
+const SortableStageItem = ({
+  stage,
+  isEditing,
+  editingStage,
+  editName,
+  editColor,
+  setEditName,
+  setEditColor,
+  setEditingStage,
+  handleUpdateStage,
+  handleDeleteStage,
+  saving,
+}: {
+  stage: PipelineStage;
+  isEditing: boolean;
+  editingStage: string | null;
+  editName: string;
+  editColor: string;
+  setEditName: (v: string) => void;
+  setEditColor: (v: string) => void;
+  setEditingStage: (id: string | null) => void;
+  handleUpdateStage: (id: string) => void;
+  handleDeleteStage: (id: string) => void;
+  saving: boolean;
+}) => {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: stage.id });
+
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    zIndex: isDragging ? 10 : undefined,
+    opacity: isDragging ? 0.5 : 1,
+  };
+
+  if (editingStage === stage.id) {
+    return (
+      <div ref={setNodeRef} style={style} className="flex-1 min-w-[140px] p-2.5 rounded-lg border border-border bg-muted/30 space-y-2 mx-0.5">
+        <Input value={editName} onChange={(e) => setEditName(e.target.value)} className="h-7 text-xs" autoFocus />
+        <ColorPicker value={editColor} onChange={setEditColor} />
+        <div className="flex gap-1">
+          <Button size="sm" className="h-6 text-xs flex-1" onClick={() => handleUpdateStage(stage.id)} disabled={saving}>
+            <Check className="w-3 h-3 mr-1" /> Save
+          </Button>
+          <Button size="sm" variant="ghost" className="h-6 text-xs px-2" onClick={() => handleDeleteStage(stage.id)}>
+            <Trash2 className="w-3 h-3 text-destructive" />
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div ref={setNodeRef} style={style} className="flex-1 min-w-0 flex items-center gap-0.5">
+      <button
+        {...attributes}
+        {...listeners}
+        className="shrink-0 cursor-grab active:cursor-grabbing p-0.5 text-muted-foreground/40 hover:text-muted-foreground transition-colors touch-none"
+      >
+        <GripVertical className="w-3.5 h-3.5" />
+      </button>
+      <button
+        onClick={() => {
+          setEditingStage(stage.id);
+          setEditName(stage.name);
+          setEditColor(stage.color);
+        }}
+        className="flex-1 flex items-center gap-1.5 px-2 py-1.5 rounded-md hover:bg-muted/50 transition-colors text-left"
+      >
+        <span className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: stage.color }} />
+        <span className="text-xs font-medium text-foreground truncate">{stage.name}</span>
+      </button>
+    </div>
+  );
+};
+
 const ContactPipeline = ({ clientId, clientType, currentStageId, orgId, onStageChange, stageDates: externalDates, onStageDatesChange }: ContactPipelineProps) => {
   const [stages, setStages] = useState<PipelineStage[]>([]);
   const [editing, setEditing] = useState(false);
@@ -75,6 +168,11 @@ const ContactPipeline = ({ clientId, clientType, currentStageId, orgId, onStageC
 
   const stageDates = externalDates || localDates;
 
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
+  );
+
   const fetchStages = async () => {
     const { data } = await (supabase
       .from("pipeline_stages" as any)
@@ -85,7 +183,6 @@ const ContactPipeline = ({ clientId, clientType, currentStageId, orgId, onStageC
     setStages((data as PipelineStage[]) || []);
   };
 
-  // Fetch stage dates from client record if not provided externally
   useEffect(() => {
     if (externalDates) return;
     (async () => {
@@ -143,10 +240,28 @@ const ContactPipeline = ({ clientId, clientType, currentStageId, orgId, onStageC
       onStageChange(null);
     }
     await (supabase.from("pipeline_stages" as any).delete().eq("id", stageId) as any);
-    // Clean up date
     const newDates = { ...stageDates };
     delete newDates[stageId];
     updateStageDates(newDates);
+    fetchStages();
+  };
+
+  const handleDragEnd = async (event: DragEndEvent) => {
+    const { active, over } = event;
+    if (!over || active.id === over.id) return;
+
+    const oldIndex = stages.findIndex(s => s.id === active.id);
+    const newIndex = stages.findIndex(s => s.id === over.id);
+    const reordered = arrayMove(stages, oldIndex, newIndex);
+
+    // Optimistic update
+    setStages(reordered);
+
+    // Persist new sort_order values
+    const updates = reordered.map((s, i) =>
+      (supabase.from("pipeline_stages" as any).update({ sort_order: i }).eq("id", s.id) as any)
+    );
+    await Promise.all(updates);
     fetchStages();
   };
 
@@ -159,7 +274,6 @@ const ContactPipeline = ({ clientId, clientType, currentStageId, orgId, onStageC
     if (error) { toast.error("Failed to update stage"); return; }
     onStageChange(newStageId);
 
-    // Record the date for the newly selected stage
     if (newStageId) {
       const newDates = { ...stageDates, [newStageId]: new Date().toISOString() };
       updateStageDates(newDates);
@@ -196,143 +310,144 @@ const ContactPipeline = ({ clientId, clientType, currentStageId, orgId, onStageC
         </Button>
       </div>
 
-      {/* Labels row */}
-      <div className="px-4 flex items-stretch">
-        {stages.map((stage) => (
-          <div key={stage.id} className="flex-1 min-w-0">
-            <span className="text-[10px] font-medium text-muted-foreground truncate block px-1">
-              {stage.name}
-            </span>
-          </div>
-        ))}
-        {editing && !adding && <div className="min-w-[60px]" />}
-      </div>
-
-      {/* Arrow Track */}
-      <div className="px-4 pb-4 pt-1.5">
-        <div className="flex items-stretch overflow-x-auto">
-          {stages.map((stage, idx) => {
-            const isActive = stage.id === currentStageId;
-            const isPast = currentIdx >= 0 && idx < currentIdx;
-            const isReached = isActive || isPast;
-            const isFirst = idx === 0;
-            const isLast = idx === stages.length - 1;
-            const stageDate = stageDates[stage.id];
-
-            if (editingStage === stage.id) {
-              return (
-                <div key={stage.id} className="flex-1 min-w-[140px] p-2.5 rounded-lg border border-border bg-muted/30 space-y-2 mx-0.5">
-                  <Input value={editName} onChange={(e) => setEditName(e.target.value)} className="h-7 text-xs" autoFocus />
-                  <ColorPicker value={editColor} onChange={setEditColor} />
-                  <div className="flex gap-1">
-                    <Button size="sm" className="h-6 text-xs flex-1" onClick={() => handleUpdateStage(stage.id)} disabled={saving}>
-                      <Check className="w-3 h-3 mr-1" /> Save
-                    </Button>
-                    <Button size="sm" variant="ghost" className="h-6 text-xs px-2" onClick={() => handleDeleteStage(stage.id)}>
-                      <Trash2 className="w-3 h-3 text-destructive" />
-                    </Button>
-                  </div>
-                </div>
-              );
-            }
-
-            const bgColor = isReached ? stage.color : `${stage.color}15`;
-            const textColor = isReached ? "#fff" : `${stage.color}90`;
-
-            return (
-              <div
-                key={stage.id}
-                className="flex-1 min-w-0 relative flex items-stretch"
-                style={{ minHeight: 40 }}
-              >
-                <button
-                  onClick={() => {
-                    if (editing) {
-                      setEditingStage(stage.id);
-                      setEditName(stage.name);
-                      setEditColor(stage.color);
-                    } else {
-                      handleSelectStage(stage.id);
-                    }
-                  }}
-                  className={cn(
-                    "w-full flex items-center justify-center gap-1.5 text-[11px] font-medium transition-all relative",
-                    !editing && "cursor-pointer hover:brightness-110",
-                    editing && "cursor-pointer hover:brightness-95",
-                  )}
-                  style={{
-                    backgroundColor: bgColor,
-                    color: textColor,
-                    paddingLeft: isFirst ? 12 : arrowSize + 4,
-                    paddingRight: isLast ? 12 : 4,
-                    borderRadius: isFirst ? "8px 0 0 8px" : isLast ? "0 8px 8px 0" : 0,
-                    clipPath: isFirst
-                      ? `polygon(0 0, calc(100% - ${arrowSize}px) 0, 100% 50%, calc(100% - ${arrowSize}px) 100%, 0 100%)`
-                      : isLast
-                        ? `polygon(0 0, 100% 0, 100% 100%, 0 100%, ${arrowSize}px 50%)`
-                        : `polygon(0 0, calc(100% - ${arrowSize}px) 0, 100% 50%, calc(100% - ${arrowSize}px) 100%, 0 100%, ${arrowSize}px 50%)`,
-                  }}
-                >
-                  {stageDate && isReached ? (
-                    <>
-                      <Calendar className="w-3 h-3 shrink-0" />
-                      <span className="truncate">{format(new Date(stageDate), "MMM d, yyyy")}</span>
-                    </>
-                  ) : (
-                    <span className="truncate opacity-60">—</span>
-                  )}
-                </button>
-
-                {/* Inset arrow notch */}
-                {!isFirst && (
-                  <svg
-                    className="absolute left-0 top-0 h-full pointer-events-none"
-                    width={arrowSize}
-                    viewBox={`0 0 ${arrowSize} 40`}
-                    preserveAspectRatio="none"
-                    style={{ zIndex: 2 }}
+      {/* Edit mode: sortable list */}
+      {editing ? (
+        <div className="px-4 pb-4 pt-1">
+          <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+            <SortableContext items={stages.map(s => s.id)} strategy={horizontalListSortingStrategy}>
+              <div className="flex items-stretch gap-1">
+                {stages.map(stage => (
+                  <SortableStageItem
+                    key={stage.id}
+                    stage={stage}
+                    isEditing={editing}
+                    editingStage={editingStage}
+                    editName={editName}
+                    editColor={editColor}
+                    setEditName={setEditName}
+                    setEditColor={setEditColor}
+                    setEditingStage={setEditingStage}
+                    handleUpdateStage={handleUpdateStage}
+                    handleDeleteStage={handleDeleteStage}
+                    saving={saving}
+                  />
+                ))}
+                {!adding && (
+                  <button
+                    onClick={() => setAdding(true)}
+                    className="flex items-center justify-center px-3 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors rounded-lg border border-dashed border-border min-w-[60px]"
                   >
-                    <polygon
-                      points={`0,0 ${arrowSize},20 0,40`}
-                      fill={bgColor}
-                      opacity="0.3"
-                    />
-                  </svg>
+                    <Plus className="w-3.5 h-3.5 mr-1" /> Add
+                  </button>
                 )}
               </div>
-            );
-          })}
+            </SortableContext>
+          </DndContext>
 
-          {editing && !adding && (
-            <button
-              onClick={() => setAdding(true)}
-              className="flex items-center justify-center px-4 py-2 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors rounded-r-lg border border-dashed border-border min-w-[70px]"
-            >
-              <Plus className="w-3.5 h-3.5 mr-1" /> Add
-            </button>
+          {adding && (
+            <div className="mt-3 p-3 rounded-lg border bg-muted/30 space-y-2.5">
+              <Input
+                placeholder="Stage name..."
+                value={newName}
+                onChange={(e) => setNewName(e.target.value)}
+                className="h-8 text-sm"
+                autoFocus
+                onKeyDown={(e) => e.key === "Enter" && handleAddStage()}
+              />
+              <ColorPicker value={newColor} onChange={setNewColor} />
+              <div className="flex gap-2">
+                <Button size="sm" onClick={handleAddStage} disabled={saving || !newName.trim()}>
+                  <Check className="w-3.5 h-3.5 mr-1" /> Add Stage
+                </Button>
+                <Button size="sm" variant="ghost" onClick={() => { setAdding(false); setNewName(""); }}>Cancel</Button>
+              </div>
+            </div>
           )}
         </div>
+      ) : (
+        <>
+          {/* Labels row */}
+          <div className="px-4 flex items-stretch">
+            {stages.map((stage) => (
+              <div key={stage.id} className="flex-1 min-w-0">
+                <span className="text-[10px] font-medium text-muted-foreground truncate block px-1">
+                  {stage.name}
+                </span>
+              </div>
+            ))}
+          </div>
 
-        {adding && (
-          <div className="mt-3 p-3 rounded-lg border bg-muted/30 space-y-2.5">
-            <Input
-              placeholder="Stage name..."
-              value={newName}
-              onChange={(e) => setNewName(e.target.value)}
-              className="h-8 text-sm"
-              autoFocus
-              onKeyDown={(e) => e.key === "Enter" && handleAddStage()}
-            />
-            <ColorPicker value={newColor} onChange={setNewColor} />
-            <div className="flex gap-2">
-              <Button size="sm" onClick={handleAddStage} disabled={saving || !newName.trim()}>
-                <Check className="w-3.5 h-3.5 mr-1" /> Add Stage
-              </Button>
-              <Button size="sm" variant="ghost" onClick={() => { setAdding(false); setNewName(""); }}>Cancel</Button>
+          {/* Arrow Track */}
+          <div className="px-4 pb-4 pt-1.5">
+            <div className="flex items-stretch overflow-x-auto">
+              {stages.map((stage, idx) => {
+                const isActive = stage.id === currentStageId;
+                const isPast = currentIdx >= 0 && idx < currentIdx;
+                const isReached = isActive || isPast;
+                const isFirst = idx === 0;
+                const isLast = idx === stages.length - 1;
+                const stageDate = stageDates[stage.id];
+
+                const bgColor = isReached ? stage.color : `${stage.color}15`;
+                const textColor = isReached ? "#fff" : `${stage.color}90`;
+
+                return (
+                  <div
+                    key={stage.id}
+                    className="flex-1 min-w-0 relative flex items-stretch"
+                    style={{ minHeight: 40 }}
+                  >
+                    <button
+                      onClick={() => handleSelectStage(stage.id)}
+                      className={cn(
+                        "w-full flex items-center justify-center gap-1.5 text-[11px] font-medium transition-all relative",
+                        "cursor-pointer hover:brightness-110",
+                      )}
+                      style={{
+                        backgroundColor: bgColor,
+                        color: textColor,
+                        paddingLeft: isFirst ? 12 : arrowSize + 4,
+                        paddingRight: isLast ? 12 : 4,
+                        borderRadius: isFirst ? "8px 0 0 8px" : isLast ? "0 8px 8px 0" : 0,
+                        clipPath: isFirst
+                          ? `polygon(0 0, calc(100% - ${arrowSize}px) 0, 100% 50%, calc(100% - ${arrowSize}px) 100%, 0 100%)`
+                          : isLast
+                            ? `polygon(0 0, 100% 0, 100% 100%, 0 100%, ${arrowSize}px 50%)`
+                            : `polygon(0 0, calc(100% - ${arrowSize}px) 0, 100% 50%, calc(100% - ${arrowSize}px) 100%, 0 100%, ${arrowSize}px 50%)`,
+                      }}
+                    >
+                      {stageDate && isReached ? (
+                        <>
+                          <Calendar className="w-3 h-3 shrink-0" />
+                          <span className="truncate">{format(new Date(stageDate), "MMM d, yyyy")}</span>
+                        </>
+                      ) : (
+                        <span className="truncate opacity-60">—</span>
+                      )}
+                    </button>
+
+                    {!isFirst && (
+                      <svg
+                        className="absolute left-0 top-0 h-full pointer-events-none"
+                        width={arrowSize}
+                        viewBox={`0 0 ${arrowSize} 40`}
+                        preserveAspectRatio="none"
+                        style={{ zIndex: 2 }}
+                      >
+                        <polygon
+                          points={`0,0 ${arrowSize},20 0,40`}
+                          fill={bgColor}
+                          opacity="0.3"
+                        />
+                      </svg>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           </div>
-        )}
-      </div>
+        </>
+      )}
     </div>
   );
 };
