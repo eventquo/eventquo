@@ -641,6 +641,15 @@ const AdminClientDetail = () => {
             </div>
           )}
 
+          {/* Pipeline Stepper */}
+          <ContactPipeline
+            clientId={clientId!}
+            clientType={client.client_type}
+            currentStageId={(client as any).pipeline_stage_id || null}
+            orgId={orgId}
+            onStageChange={(stageId) => setClient(prev => prev ? { ...prev, pipeline_stage_id: stageId } as any : null)}
+          />
+
           {/* Contact Identity Card */}
           {isVisible("contact_info") && (
           <div className="rounded-xl border bg-card p-6 space-y-5">
