@@ -54,13 +54,8 @@ const PLATFORM_CONFIG = {
   },
 };
 
-// Channel mapping: platform → message_templates.channel value
-const PLATFORM_CHANNEL: Record<string, string> = {
-  instagram: "social",
-  facebook: "social",
-  x: "social",
-  linkedin: "social",
-};
+// Show social + sms templates (both are plain-text friendly)
+const TEMPLATE_CHANNELS = ["social", "sms"];
 
 interface ClientData {
   first_name: string;
@@ -98,13 +93,11 @@ const SocialDmDialog = ({ open, onOpenChange, platform, handle, clientId, client
 
   useEffect(() => {
     if (open && orgId) {
-      // Fetch only social/sms templates (exclude email)
-      const channel = PLATFORM_CHANNEL[platform] || "social";
       supabase
         .from("message_templates" as any)
         .select("id, name, body, channel")
         .eq("org_id", orgId)
-        .eq("channel", channel)
+        .in("channel", TEMPLATE_CHANNELS)
         .order("name")
         .then(({ data }: any) => setTemplates((data as MsgTemplate[]) || []));
     }
