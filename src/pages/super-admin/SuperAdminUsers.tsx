@@ -126,6 +126,35 @@ const SuperAdminUsers = () => {
     setEditUser(u);
     setEditName(u.full_name || "");
     setEditEmail(u.email || "");
+    setEditRoles(u.roles.map((r) => r.role));
+  };
+
+  const handleSaveRoles = async () => {
+    if (!editUser) return;
+    const currentRoles = editUser.roles.map((r) => r.role);
+    const toAdd = editRoles.filter((r) => !currentRoles.includes(r));
+    const toRemove = currentRoles.filter((r) => !editRoles.includes(r));
+    if (toAdd.length === 0 && toRemove.length === 0) return;
+
+    setSavingRoles(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("manage-auth-user", {
+        body: {
+          action: "manage_roles",
+          userId: editUser.id,
+          roles: { add: toAdd, remove: toRemove },
+        },
+      });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      toast.success("Roles updated");
+      fetchData();
+      // Update local editUser roles
+      setEditUser({ ...editUser, roles: editRoles.map((r) => ({ role: r, org_id: null })) });
+    } catch (err: any) {
+      toast.error(err.message || "Failed to update roles");
+    }
+    setSavingRoles(false);
   };
 
   const handleSave = async () => {
