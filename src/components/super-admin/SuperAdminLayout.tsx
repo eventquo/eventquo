@@ -48,6 +48,12 @@ const navGroups: NavGroup[] = [
       { to: "/super-admin/help-center", icon: BookOpen, label: "Help Center", color: "bg-sky-500" },
     ],
   },
+  {
+    title: "Configuration",
+    items: [
+      { to: "/super-admin/settings", icon: Settings, label: "Site Settings", color: "bg-gray-500" },
+    ],
+  },
 ];
 
 const useUnreadSupportCount = () => {
