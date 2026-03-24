@@ -134,7 +134,7 @@ const CustomWidgetCard = ({ widget }: CustomWidgetCardProps) => {
       setLoading(false);
     };
     fetchCount();
-  }, [widget]);
+  }, [widget, orgId]);
 
   const IconComp = ICON_MAP[widget.icon || "default"] || ICON_MAP.default;
   const linkTo = widget.type === "saved_filter" && widget.filterSection
