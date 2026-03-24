@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Link } from "react-router-dom";
 import { Users, CalendarCheck, Building2, CreditCard, Hash, ArrowRight } from "lucide-react";
 import type { DashboardCardLayout } from "@/hooks/useDashboardLayout";
+import { useOrgId } from "@/hooks/useOrgId";
 
 const ICON_MAP: Record<string, any> = {
   users: Users,
