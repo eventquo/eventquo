@@ -86,10 +86,11 @@ const VendorLayout = () => {
       if (vendor?.org_id) {
         const { data: org } = await supabase
           .from("organizations")
-          .select("logo_url")
+          .select("logo_url, brand_color")
           .eq("id", vendor.org_id)
           .maybeSingle();
         if (org?.logo_url) setOrgLogoUrl(org.logo_url);
+        if ((org as any)?.brand_color) setOrgBrandColor((org as any).brand_color);
       }
     };
     fetchOrgLogo();
