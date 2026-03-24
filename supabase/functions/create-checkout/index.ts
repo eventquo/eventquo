@@ -17,7 +17,6 @@ serve(async (req) => {
     const { priceId } = await req.json();
     if (!priceId) throw new Error("priceId is required");
 
-    // Use the PLATFORM's Stripe key for SaaS subscription checkout
     const stripeKey = Deno.env.get("STRIPE_SECRET_KEY");
     if (!stripeKey) throw new Error("Platform Stripe key not configured");
 
@@ -47,6 +46,35 @@ serve(async (req) => {
       }
     }
 
+    // Check if user is still on a system trial — if so, anchor billing to trial end
+    const { data: roleData } = await supabaseAdmin
+      .from("user_roles")
+      .select("org_id")
+      .eq("user_id", user.id)
+      .eq("role", "admin")
+      .maybeSingle();
+
+    let subscriptionData: Record<string, any> = {};
+
+    if (roleData?.org_id) {
+      const { data: org } = await supabaseAdmin
+        .from("organizations")
+        .select("trial_ends_at, plan")
+        .eq("id", roleData.org_id)
+        .single();
+
+      if (org?.trial_ends_at && org.plan === "trial") {
+        const trialEnd = new Date(org.trial_ends_at);
+        const now = new Date();
+        if (trialEnd > now) {
+          // Trial still active — start billing when trial ends
+          subscriptionData.billing_cycle_anchor = Math.floor(trialEnd.getTime() / 1000);
+          subscriptionData.proration_behavior = "none";
+          console.log("[CREATE-CHECKOUT] Trial active, anchoring billing to", trialEnd.toISOString());
+        }
+      }
+    }
+
     const origin = req.headers.get("origin") || "https://event-flow-application.lovable.app";
 
     const session = await stripe.checkout.sessions.create({
@@ -56,9 +84,9 @@ serve(async (req) => {
       mode: "subscription",
       success_url: `${origin}/admin?subscription_success=true`,
       cancel_url: `${origin}/admin?subscription_cancelled=true`,
-      subscription_data: {
-        trial_period_days: 14,
-      },
+      ...(Object.keys(subscriptionData).length > 0
+        ? { subscription_data: subscriptionData }
+        : {}),
     });
 
     return new Response(JSON.stringify({ url: session.url }), {
