@@ -5,7 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useOrgId } from "@/hooks/useOrgId";
 import { useOrgAddons } from "@/hooks/useOrgAddons";
 import { formatPhone } from "@/lib/utils";
-import { Plus, Search, Trash2, Upload, Filter, Check, ArrowUp, ArrowDown, Users, UserCheck, Sparkles, Shield, ShieldCheck, AlertTriangle, Building2 } from "lucide-react";
+import { Plus, Search, Trash2, Upload, Filter, Check, ArrowUp, ArrowDown, Users, UserCheck, Sparkles, Shield, ShieldCheck, AlertTriangle, Building2, ChevronDown, ChevronRight } from "lucide-react";
 import GravatarAvatar from "@/components/admin/GravatarAvatar";
 import SectionTabBar, { type SectionTab } from "@/components/admin/SectionTabBar";
 import ContactsAnalytics from "@/components/admin/analytics/ContactsAnalytics";
