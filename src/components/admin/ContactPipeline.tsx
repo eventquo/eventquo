@@ -164,7 +164,7 @@ const ContactPipeline = ({ clientId, clientType, currentStageId, orgId, onStageC
       {/* Labels row */}
       <div className="px-4 flex items-stretch">
         {stages.map((stage) => (
-          <div key={stage.id} className="flex-1 min-w-0 text-center">
+          <div key={stage.id} className="flex-1 min-w-0">
             <span className="text-[10px] font-medium text-muted-foreground truncate block px-1">
               {stage.name}
             </span>
