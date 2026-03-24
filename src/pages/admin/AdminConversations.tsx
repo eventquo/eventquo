@@ -267,9 +267,9 @@ const SupportDetail = ({ orgId, onBack }: { orgId: string; onBack: () => void })
 
 /* ── SMS Detail (chat-bubble style) ── */
 const SmsDetail = ({
-  phoneNumber, onBack, onRefresh,
+  phoneNumber, onBack, onRefresh, clientId,
 }: {
-  phoneNumber: string; onBack: () => void; onRefresh?: () => void;
+  phoneNumber: string; onBack: () => void; onRefresh?: () => void; clientId?: string;
 }) => {
   const isMobile = useIsMobile();
   const [messages, setMessages] = useState<any[]>([]);
