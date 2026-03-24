@@ -52,7 +52,7 @@ const PlainTextTemplateEditor = ({
 
   const handleSave = async () => {
     if (!name.trim()) return;
-    await onSave({ name: name.trim(), subject: subject.trim(), body, builderData: null, categoryId });
+    await onSave({ name: name.trim(), subject: subject.trim(), body, builderData: null, categoryId, channel });
   };
 
   const handleCreateCategory = async () => {
