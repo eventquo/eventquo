@@ -59,8 +59,10 @@ const AdminDashboard = () => {
 
   const {
     layout, loaded, moveCard, setColSpan, toggleVisibility,
-    addCustomWidget, removeCard, resetLayout,
+    addCustomWidget, updateCustomWidget, removeCard, resetLayout,
   } = useDashboardLayout();
+
+  const [editingWidgetCard, setEditingWidgetCard] = useState<DashboardCardLayout | null>(null);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
