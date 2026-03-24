@@ -132,6 +132,7 @@ const AdminClients = () => {
   const [lastEmailMap, setLastEmailMap] = useState<Record<string, string>>({});
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [clientTypes, setClientTypes] = useState<{ key: string; label: string; color: string }[]>([]);
+  const [pipelineStages, setPipelineStages] = useState<{ id: string; name: string; client_type_key: string }[]>([]);
   const [deleteProgress, setDeleteProgress] = useState<{ current: number; total: number } | null>(null);
   const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(new Set());
 
