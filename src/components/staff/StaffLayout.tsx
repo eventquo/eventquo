@@ -70,6 +70,10 @@ const StaffLayout = () => {
         className={`fixed inset-y-0 left-0 z-50 w-64 bg-primary text-primary-foreground flex flex-col transition-transform lg:translate-x-0 ${
           sidebarOpen ? "translate-x-0" : "-translate-x-full"
         } lg:static lg:h-screen`}
+        style={orgBrandColor ? { backgroundColor: orgBrandColor } : undefined}
+      >
+          sidebarOpen ? "translate-x-0" : "-translate-x-full"
+        } lg:static lg:h-screen`}
       >
         <div className="p-6 border-b border-navy-light flex items-center justify-center">
           <img src={orgLogoUrl || logoWhite} alt="EventQuo" className="h-10" />

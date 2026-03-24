@@ -121,7 +121,7 @@ const VendorLayout = () => {
         </div>
       )}
 
-      <header className="relative bg-primary">
+      <header className="relative bg-primary" style={orgBrandColor ? { backgroundColor: orgBrandColor } : undefined}>
         <div className="relative z-10 container mx-auto px-4 sm:px-6">
           <div className="flex items-center justify-between pt-6 pb-4">
             <img src={orgLogoUrl || logoFallback} alt="Logo" className="h-8 sm:h-10" />

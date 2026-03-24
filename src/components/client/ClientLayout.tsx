@@ -258,7 +258,7 @@ const ClientLayout = () => {
         </div>
       )}
       {/* Hero Header */}
-      <header className="relative" style={orgBrandColor ? { backgroundColor: orgBrandColor } : undefined} {...(!orgBrandColor ? { className: "relative bg-primary" } : {})}>
+      <header className="relative bg-primary" style={orgBrandColor ? { backgroundColor: orgBrandColor } : undefined}>
 
         <div className="relative z-10 container mx-auto px-4 sm:px-6">
           {/* Top row: logo + user badge */}
