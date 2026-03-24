@@ -151,9 +151,12 @@ const CustomWidgetCard = ({ widget }: CustomWidgetCardProps) => {
 
   const IconComp = ICON_MAP[widget.icon || "default"] || ICON_MAP.default;
   const theme = COLOR_THEMES[widget.colorTheme || "primary"] || COLOR_THEMES.primary;
-  const linkTo = widget.type === "saved_filter" && widget.filterSection
+  const basePath = widget.type === "saved_filter" && widget.filterSection
     ? SECTION_LINK_MAP[widget.filterSection] || "/admin"
     : widget.table ? TABLE_LINK_MAP[widget.table] || "/admin" : "/admin";
+  const linkTo = widget.type === "saved_filter" && widget.filterId
+    ? `${basePath}?filter=${widget.filterId}`
+    : basePath;
 
   return (
     <Link to={linkTo} className="rounded-xl border bg-card p-5 hover:shadow-md transition-shadow group block h-full">

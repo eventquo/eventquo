@@ -240,6 +240,23 @@ const AdminClients = () => {
 
   useEffect(() => { if (!orgLoading && orgId) fetchClients(); }, [orgId, orgLoading]);
 
+  // Auto-load saved filter from URL param
+  useEffect(() => {
+    const filterId = searchParams.get("filter");
+    if (!filterId) return;
+    (async () => {
+      const { data } = await supabase
+        .from("saved_filters")
+        .select("filters, name")
+        .eq("id", filterId)
+        .maybeSingle();
+      if (data) {
+        setFilters((data as any).filters || {});
+        toast.success(`Loaded "${(data as any).name}"`);
+      }
+    })();
+  }, [searchParams]);
+
   // Fetch org name when viewing another org's contacts
   useEffect(() => {
     if (!overrideOrgId) { setViewingOrgName(null); return; }

@@ -6,7 +6,7 @@ import { formatPhone, cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { Plus, Search, Trash2, Star, Upload, MapPin, HandHeart, Filter, Users, Building2, Check, ArrowUp, ArrowDown, Package, ChevronDown, ChevronRight } from "lucide-react";
 import SectionTabBar, { type SectionTab } from "@/components/admin/SectionTabBar";
 import VendorsAnalytics from "@/components/admin/analytics/VendorsAnalytics";
@@ -162,6 +162,24 @@ const AdminVendors = () => {
   };
 
   useEffect(() => { if (!orgLoading && orgId) fetchVendors(); }, [orgId, orgLoading]);
+
+  // Auto-load saved filter from URL param
+  const [searchParams] = useSearchParams();
+  useEffect(() => {
+    const filterId = searchParams.get("filter");
+    if (!filterId) return;
+    (async () => {
+      const { data } = await supabase
+        .from("saved_filters")
+        .select("filters, name")
+        .eq("id", filterId)
+        .maybeSingle();
+      if (data) {
+        setFilters((data as any).filters || {});
+        toast.success(`Loaded "${(data as any).name}"`);
+      }
+    })();
+  }, [searchParams]);
 
 
   const resetForm = () => setForm({ name: "", category: "", phone: "", email: "", website: "", notes: "", address: "", latitude: "", longitude: "", hours: "", google_rating: "", vendor_type: "service" });

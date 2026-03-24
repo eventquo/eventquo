@@ -1,7 +1,8 @@
 import { useEffect, useState, useMemo, useRef, useCallback } from "react";
+import { toast } from "sonner";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import { format } from "date-fns";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useOrgId } from "@/hooks/useOrgId";
 import { MapPin, Calendar, Search, Trash2, Plus, Filter, Ban, ChevronUp, ChevronDown, ChevronRight, Check, ArrowUp, ArrowDown } from "lucide-react";
@@ -97,6 +98,7 @@ const DEFAULT_VISIBLE = ALL_COLUMNS.filter(c => c.defaultVisible).map(c => c.key
 
 const AdminTrips = () => {
   const { orgId, loading: orgLoading } = useOrgId();
+  const [searchParams] = useSearchParams();
   
   const [sectionTab, setSectionTab] = useState<SectionTab>("main");
   const [events, setEvents] = useState<EventRow[]>([]);
@@ -170,6 +172,23 @@ const AdminTrips = () => {
   };
 
   useEffect(() => { if (!orgLoading && orgId) fetchAll(); }, [orgId, orgLoading]);
+
+  // Auto-load saved filter from URL param
+  useEffect(() => {
+    const filterId = searchParams.get("filter");
+    if (!filterId) return;
+    (async () => {
+      const { data } = await supabase
+        .from("saved_filters")
+        .select("filters, name")
+        .eq("id", filterId)
+        .maybeSingle();
+      if (data) {
+        setFilters((data as any).filters || {});
+        toast.success(`Loaded "${(data as any).name}"`);
+      }
+    })();
+  }, [searchParams]);
 
 
   const deleteEvent = async (id: string, e: React.MouseEvent) => {
