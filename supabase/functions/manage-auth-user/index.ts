@@ -55,7 +55,7 @@ Deno.serve(async (req) => {
       });
     }
 
-    const { action, userId, email, fullName } = await req.json();
+    const { action, userId, email, fullName, roles } = await req.json();
 
     if (!userId) {
       return new Response(JSON.stringify({ error: "userId required" }), {
@@ -93,6 +93,68 @@ Deno.serve(async (req) => {
           .from("profiles")
           .update({ full_name: fullName })
           .eq("id", userId);
+      }
+
+      return new Response(JSON.stringify({ success: true }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    if (action === "manage_roles") {
+      // roles: { add: string[], remove: string[] }
+      if (!roles) {
+        return new Response(JSON.stringify({ error: "roles required" }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      // Prevent removing super_admin from self
+      if (roles.remove?.includes("super_admin") && userId === user.id) {
+        return new Response(JSON.stringify({ error: "Cannot remove super_admin from yourself" }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      // Get user's current org_id (from existing admin role)
+      const { data: existingRoles } = await supabase
+        .from("user_roles")
+        .select("role, org_id")
+        .eq("user_id", userId);
+
+      const currentOrgId = existingRoles?.find((r: any) => r.org_id)?.org_id || null;
+
+      // Remove roles
+      if (roles.remove && roles.remove.length > 0) {
+        for (const role of roles.remove) {
+          await supabase
+            .from("user_roles")
+            .delete()
+            .eq("user_id", userId)
+            .eq("role", role);
+        }
+      }
+
+      // Add roles
+      if (roles.add && roles.add.length > 0) {
+        for (const role of roles.add) {
+          // Check if already exists
+          const { data: existing } = await supabase
+            .from("user_roles")
+            .select("id")
+            .eq("user_id", userId)
+            .eq("role", role)
+            .maybeSingle();
+
+          if (!existing) {
+            await supabase.from("user_roles").insert({
+              user_id: userId,
+              role,
+              org_id: (role === "admin" || role === "staff") ? currentOrgId : null,
+            });
+          }
+        }
       }
 
       return new Response(JSON.stringify({ success: true }), {
