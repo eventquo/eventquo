@@ -33,8 +33,10 @@ interface CustomWidgetCardProps {
 const CustomWidgetCard = ({ widget }: CustomWidgetCardProps) => {
   const [count, setCount] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
+  const { orgId } = useOrgId();
 
   useEffect(() => {
+    if (!orgId) return;
     const fetchCount = async () => {
       setLoading(true);
       try {
