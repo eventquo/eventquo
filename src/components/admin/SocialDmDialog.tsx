@@ -201,7 +201,7 @@ const SocialDmDialog = ({ open, onOpenChange, platform, handle, clientId, client
             placeholder={`Write your ${config.label} DM…`}
             value={body}
             onChange={(e) => setBody(e.target.value)}
-            rows={4}
+            rows={8}
           />
 
           <p className="text-xs text-muted-foreground">
