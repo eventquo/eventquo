@@ -498,6 +498,7 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
   const [deleting, setDeleting] = useState(false);
   const [selectMode, setSelectMode] = useState(false);
   const [replyMode, setReplyMode] = useState<"reply" | "forward" | null>(null);
+  const [creatingContact, setCreatingContact] = useState(false);
 
   // Tags state
   const [allTags, setAllTags] = useState<TagRow[]>([]);
