@@ -63,7 +63,7 @@ const sections: SettingsSection[] = [
   { id: "agreements", label: "Agreement Templates", description: "Reusable contract templates for booking flows", icon: ScrollText, component: AgreementTemplatesSettings, pillar: "workflow" },
 
   // Communications
-  { id: "email_templates", label: "Email Templates", description: "Design reusable emails with dynamic merge tokens", icon: Mail, component: EmailTemplatesSettings, pillar: "communications" },
+  { id: "email_templates", label: "Message Templates", description: "Design reusable email, SMS & social templates with merge tokens", icon: Mail, component: EmailTemplatesSettings, pillar: "communications" },
   { id: "email_sync", label: "Email Sync", description: "Connect Gmail or Outlook for two-way email sync", icon: Inbox, component: EmailSyncSettings, minTier: "package_two", pillar: "communications" },
   { id: "batches", label: "Email Batches", description: "Track mass email sends and engagement analytics", icon: Mails, component: BatchesSettings, pillar: "communications" },
   { id: "chat_widget", label: "Chat Widget", description: "Configure and embed live chat on your website", icon: MessageCircle, component: WidgetConfigurator, minTier: "package_three", pillar: "communications" },
