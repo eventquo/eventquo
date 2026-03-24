@@ -16,6 +16,7 @@ export interface DashboardCardLayout {
     table?: string;          // for manual type
     statusFilter?: string;   // for manual type
     icon?: string;
+    colorTheme?: string;     // theme key for card styling
   };
 }
 
@@ -45,7 +46,6 @@ export function useDashboardLayout() {
         .eq("user_id", user.id)
         .maybeSingle();
       if (data?.layout && Array.isArray(data.layout)) {
-        // Merge with defaults to pick up any new cards
         const saved = data.layout as DashboardCardLayout[];
         const savedKeys = new Set(saved.map((c: DashboardCardLayout) => c.key));
         const merged = [
@@ -99,6 +99,11 @@ export function useDashboardLayout() {
     saveLayout([...layout, newCard]);
   }, [layout, saveLayout]);
 
+  const updateCustomWidget = useCallback((key: string, widget: DashboardCardLayout["widget"]) => {
+    const updated = layout.map(c => c.key === key ? { ...c, widget } : c);
+    saveLayout(updated);
+  }, [layout, saveLayout]);
+
   const removeCard = useCallback((key: string) => {
     const updated = layout.filter(c => c.key !== key);
     saveLayout(updated);
@@ -118,6 +123,7 @@ export function useDashboardLayout() {
     setColSpan,
     toggleVisibility,
     addCustomWidget,
+    updateCustomWidget,
     removeCard,
     resetLayout,
     saveLayout,

@@ -13,7 +13,7 @@ import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import CustomWidgetCard from "@/components/admin/CustomWidgetCard";
 import DashboardEditableWidget from "@/components/admin/DashboardEditableWidget";
 import DashboardAddWidgetSheet from "@/components/admin/DashboardAddWidgetSheet";
-import { useDashboardLayout } from "@/hooks/useDashboardLayout";
+import { useDashboardLayout, type DashboardCardLayout } from "@/hooks/useDashboardLayout";
 import { Button } from "@/components/ui/button";
 import {
   DndContext,
@@ -59,8 +59,10 @@ const AdminDashboard = () => {
 
   const {
     layout, loaded, moveCard, setColSpan, toggleVisibility,
-    addCustomWidget, removeCard, resetLayout,
+    addCustomWidget, updateCustomWidget, removeCard, resetLayout,
   } = useDashboardLayout();
+
+  const [editingWidgetCard, setEditingWidgetCard] = useState<DashboardCardLayout | null>(null);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
@@ -419,6 +421,7 @@ const AdminDashboard = () => {
                     onSetColSpan={setColSpan}
                     onToggleVisibility={toggleVisibility}
                     onRemoveCard={removeCard}
+                    onEditCard={(c) => { setEditingWidgetCard(c); setShowAddWidget(true); }}
                   >
                     {content}
                   </DashboardEditableWidget>
@@ -431,8 +434,10 @@ const AdminDashboard = () => {
 
       <DashboardAddWidgetSheet
         open={showAddWidget}
-        onOpenChange={setShowAddWidget}
+        onOpenChange={(open) => { setShowAddWidget(open); if (!open) setEditingWidgetCard(null); }}
         onAddCustomWidget={addCustomWidget}
+        editingCard={editingWidgetCard}
+        onUpdateCustomWidget={updateCustomWidget}
       />
     </div>
   );
