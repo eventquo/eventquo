@@ -28,6 +28,7 @@ const StaffLayout = () => {
   const [profileName, setProfileName] = useState<string | null>(null);
   const [profileEmail, setProfileEmail] = useState<string | null>(null);
   const [orgLogoUrl, setOrgLogoUrl] = useState<string | null>(null);
+  const [orgBrandColor, setOrgBrandColor] = useState<string | null>(null);
 
   useEffect(() => {
     if (!user) return;
