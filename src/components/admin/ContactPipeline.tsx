@@ -189,7 +189,7 @@ const ContactPipeline = ({ clientId, clientType, currentStageId, orgId, onStageC
         <Button
           variant="ghost"
           size="sm"
-          className="h-6 text-[10px] px-2"
+          className={cn("h-6 text-[10px] px-2 transition-opacity", !editing && "opacity-0 group-hover/pipeline:opacity-100")}
           onClick={() => { setEditing(!editing); setAdding(false); setEditingStage(null); }}
         >
           {editing ? <><X className="w-3 h-3 mr-1" /> Done</> : <><Pencil className="w-3 h-3 mr-1" /> Edit</>}
