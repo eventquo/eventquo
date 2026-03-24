@@ -54,8 +54,8 @@ const SuperAdminSiteSettings = () => {
     setSaving(true);
     try {
       const updates = [
-        supabase.from("site_settings").update({ value: JSON.stringify(emails) as any }).eq("key", "form_notification_emails"),
-        supabase.from("site_settings").update({ value: JSON.stringify(orgId) as any }).eq("key", "default_lead_org_id"),
+        (supabase.from("site_settings" as any).update({ value: JSON.stringify(emails) } as any).eq("key", "form_notification_emails") as any),
+        (supabase.from("site_settings" as any).update({ value: JSON.stringify(orgId) } as any).eq("key", "default_lead_org_id") as any),
       ];
       await Promise.all(updates);
       toast.success("Settings saved");

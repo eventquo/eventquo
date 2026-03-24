@@ -61,7 +61,7 @@ const WebhookApiSettings = () => {
   };
 
   const toggleKey = async (id: string, active: boolean) => {
-    await supabase.from("webhook_keys").update({ is_active: !active }).eq("id", id);
+    await (supabase.from("webhook_keys" as any).update({ is_active: !active } as any).eq("id", id) as any);
     toast.success(active ? "Key deactivated" : "Key activated");
     fetchKeys();
   };
