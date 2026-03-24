@@ -392,8 +392,8 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
           </span>
           Day Planner
         </h2>
-        <Button size="sm" onClick={openAddBlock} className="gap-2">
-          <Plus className="w-4 h-4" /> Add Time Block
+        <Button size="sm" variant="ghost" onClick={openAddBlock} className="gap-1.5 text-xs">
+          <Plus className="w-3.5 h-3.5" /> Add Time Block
         </Button>
       </div>
 

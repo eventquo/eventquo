@@ -516,7 +516,7 @@ const EventTodosSection = ({ tripId, clientId, primaryContact, associatedContact
                 </button>
               </div>
               {!showAddForm && (
-                <Button variant="outline" size="sm" onClick={() => setShowAddForm(true)} className="gap-1.5 text-xs">
+                <Button variant="ghost" size="sm" onClick={() => setShowAddForm(true)} className="gap-1.5 text-xs">
                   <Plus className="w-3.5 h-3.5" /> Add Task
                 </Button>
               )}
