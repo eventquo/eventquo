@@ -434,8 +434,10 @@ const AdminDashboard = () => {
 
       <DashboardAddWidgetSheet
         open={showAddWidget}
-        onOpenChange={setShowAddWidget}
+        onOpenChange={(open) => { setShowAddWidget(open); if (!open) setEditingWidgetCard(null); }}
         onAddCustomWidget={addCustomWidget}
+        editingCard={editingWidgetCard}
+        onUpdateCustomWidget={updateCustomWidget}
       />
     </div>
   );
