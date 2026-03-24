@@ -188,6 +188,9 @@ const AdminClientDetail = () => {
   }
   const [flowEnrollments, setFlowEnrollments] = useState<FlowEnrollment[]>([]);
   const [removingEnrollment, setRemovingEnrollment] = useState<string | null>(null);
+  const [availableFlows, setAvailableFlows] = useState<{ id: string; name: string }[]>([]);
+  const [showEnrollPopover, setShowEnrollPopover] = useState(false);
+  const [enrollingFlowId, setEnrollingFlowId] = useState<string | null>(null);
   const fetchData = async () => {
     if (!clientId) return;
     // Fetch client types from DB
