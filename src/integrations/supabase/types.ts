@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.4"
+    PostgrestVersion: "14.1"
   }
   public: {
     Tables: {
@@ -803,13 +803,6 @@ export type Database = {
             referencedRelation: "organizations"
             referencedColumns: ["id"]
           },
-          {
-            foreignKeyName: "clients_pipeline_stage_id_fkey"
-            columns: ["pipeline_stage_id"]
-            isOneToOne: false
-            referencedRelation: "pipeline_stages"
-            referencedColumns: ["id"]
-          },
         ]
       }
       connected_email_accounts: {
@@ -824,7 +817,6 @@ export type Database = {
           last_sync_at: string | null
           provider_name: string
           refresh_token: string | null
-          share_with_org: boolean
           updated_at: string
           user_id: string
         }
@@ -839,7 +831,6 @@ export type Database = {
           last_sync_at?: string | null
           provider_name: string
           refresh_token?: string | null
-          share_with_org?: boolean
           updated_at?: string
           user_id: string
         }
@@ -854,7 +845,6 @@ export type Database = {
           last_sync_at?: string | null
           provider_name?: string
           refresh_token?: string | null
-          share_with_org?: boolean
           updated_at?: string
           user_id?: string
         }
@@ -3149,47 +3139,6 @@ export type Database = {
           },
         ]
       }
-      pipeline_stages: {
-        Row: {
-          client_type_key: string
-          color: string
-          created_at: string
-          id: string
-          name: string
-          org_id: string
-          sort_order: number
-          updated_at: string
-        }
-        Insert: {
-          client_type_key: string
-          color?: string
-          created_at?: string
-          id?: string
-          name: string
-          org_id: string
-          sort_order?: number
-          updated_at?: string
-        }
-        Update: {
-          client_type_key?: string
-          color?: string
-          created_at?: string
-          id?: string
-          name?: string
-          org_id?: string
-          sort_order?: number
-          updated_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "pipeline_stages_org_id_fkey"
-            columns: ["org_id"]
-            isOneToOne: false
-            referencedRelation: "organizations"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       profiles: {
         Row: {
           address: string | null
@@ -3696,30 +3645,6 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
-      }
-      site_settings: {
-        Row: {
-          id: string
-          key: string
-          updated_at: string
-          updated_by: string | null
-          value: Json
-        }
-        Insert: {
-          id?: string
-          key: string
-          updated_at?: string
-          updated_by?: string | null
-          value?: Json
-        }
-        Update: {
-          id?: string
-          key?: string
-          updated_at?: string
-          updated_by?: string | null
-          value?: Json
-        }
-        Relationships: []
       }
       sms_automations: {
         Row: {
@@ -5120,44 +5045,6 @@ export type Database = {
           },
         ]
       }
-      webhook_keys: {
-        Row: {
-          api_key: string
-          created_at: string
-          id: string
-          is_active: boolean
-          label: string | null
-          org_id: string
-          updated_at: string
-        }
-        Insert: {
-          api_key?: string
-          created_at?: string
-          id?: string
-          is_active?: boolean
-          label?: string | null
-          org_id: string
-          updated_at?: string
-        }
-        Update: {
-          api_key?: string
-          created_at?: string
-          id?: string
-          is_active?: boolean
-          label?: string | null
-          org_id?: string
-          updated_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "webhook_keys_org_id_fkey"
-            columns: ["org_id"]
-            isOneToOne: false
-            referencedRelation: "organizations"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       widget_configs: {
         Row: {
           created_at: string
@@ -5288,10 +5175,10 @@ export type Database = {
         | "text"
         | "other"
         | "voicemail"
-        | "instagram"
-        | "facebook"
-        | "x"
         | "linkedin"
+        | "x"
+        | "facebook"
+        | "instagram"
       flow_action_type:
         | "email"
         | "sms"
@@ -5475,10 +5362,10 @@ export const Constants = {
         "text",
         "other",
         "voicemail",
-        "instagram",
-        "facebook",
-        "x",
         "linkedin",
+        "x",
+        "facebook",
+        "instagram",
       ],
       flow_action_type: [
         "email",

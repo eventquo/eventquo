@@ -28,10 +28,10 @@ const WebhookApiSettings = () => {
 
   const fetchKeys = async () => {
     if (!orgId) return;
-    const { data } = await supabase
-      .from("webhook_keys")
+    const { data } = await (supabase
+      .from("webhook_keys" as any)
       .select("*")
-      .order("created_at", { ascending: true });
+      .order("created_at", { ascending: true }) as any);
     setKeys((data as WebhookKey[]) || []);
     setLoading(false);
   };
@@ -42,9 +42,9 @@ const WebhookApiSettings = () => {
 
   const createKey = async () => {
     if (!orgId) return;
-    const { error } = await supabase
-      .from("webhook_keys")
-      .insert({ label: `Key ${keys.length + 1}` } as any);
+    const { error } = await (supabase
+      .from("webhook_keys" as any)
+      .insert({ label: `Key ${keys.length + 1}` } as any) as any);
     if (error) {
       toast.error("Failed to create API key");
       return;
@@ -55,13 +55,13 @@ const WebhookApiSettings = () => {
 
   const deleteKey = async (id: string) => {
     if (!window.confirm("Delete this API key? Any integrations using it will stop working.")) return;
-    await supabase.from("webhook_keys").delete().eq("id", id);
+    await (supabase.from("webhook_keys" as any).delete().eq("id", id) as any);
     toast.success("API key deleted");
     fetchKeys();
   };
 
   const toggleKey = async (id: string, active: boolean) => {
-    await supabase.from("webhook_keys").update({ is_active: !active }).eq("id", id);
+    await (supabase.from("webhook_keys" as any).update({ is_active: !active } as any).eq("id", id) as any);
     toast.success(active ? "Key deactivated" : "Key activated");
     fetchKeys();
   };
