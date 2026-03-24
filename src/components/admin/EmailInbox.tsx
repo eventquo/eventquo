@@ -1127,12 +1127,30 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
                     <span>{selectedEmail.direction === "outbound" ? "Sent" : "Received"}</span>
                     <span>•</span>
                     <span>{new Date(selectedEmail.sent_at || selectedEmail.received_at || selectedEmail.created_at).toLocaleString()}</span>
-                    {selectedEmail.client_id && clients.has(selectedEmail.client_id) && (
+                    {selectedEmail.client_id && clients.has(selectedEmail.client_id) ? (
                       <>
                         <span>•</span>
                         <Link to={`/admin/clients/${selectedEmail.client_id}`} className="text-primary hover:underline">
                           {clients.get(selectedEmail.client_id)!.first_name} {clients.get(selectedEmail.client_id)!.last_name}
                         </Link>
+                      </>
+                    ) : (
+                      <>
+                        <span>•</span>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-6 text-xs gap-1 px-2 text-primary hover:text-primary"
+                          onClick={() => handleCreateContactFromEmail(selectedEmail)}
+                          disabled={creatingContact}
+                        >
+                          {creatingContact ? (
+                            <Loader2 className="w-3 h-3 animate-spin" />
+                          ) : (
+                            <UserPlus className="w-3 h-3" />
+                          )}
+                          Create Contact
+                        </Button>
                       </>
                     )}
                   </div>
