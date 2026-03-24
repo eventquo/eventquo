@@ -12,7 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 
-export type FilterFieldType = "text" | "select" | "multi-select" | "searchable-multi-select" | "date-range" | "number-range" | "boolean";
+export type FilterFieldType = "text" | "select" | "multi-select" | "searchable-multi-select" | "date-range" | "number-range" | "boolean" | "dynamic-date";
 
 export interface FilterFieldConfig {
   key: string;
