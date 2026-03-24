@@ -1015,7 +1015,7 @@ const AdminClients = () => {
                   className="flex items-center gap-2 mb-2 group cursor-pointer"
                 >
                   {isCollapsed ? <ChevronRight className="w-3.5 h-3.5 text-muted-foreground" /> : <ChevronDown className="w-3.5 h-3.5 text-muted-foreground" />}
-                  <span className="text-xs font-sans font-semibold tracking-widest uppercase text-accent">{groupLabel}</span>
+                  <span className="text-xs font-sans font-semibold tracking-widest uppercase text-foreground/60">{groupLabel}</span>
                   <span className="text-xs text-muted-foreground">({groupClients.length})</span>
                 </button>
                 {!isCollapsed && (
