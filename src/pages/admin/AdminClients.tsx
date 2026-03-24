@@ -174,10 +174,10 @@ const AdminClients = () => {
   const fetchClients = async () => {
     if (!orgId) return;
     setLoading(true);
-    const [{ data }, { data: tags }, { data: ct }, { data: comms }, { data: types }] = await Promise.all([
+    const [{ data }, { data: tags }, { data: ct }, { data: comms }, { data: types }, { data: stages }] = await Promise.all([
       supabase
         .from("clients")
-        .select("id, first_name, last_name, email, phone, created_at, client_type, is_read, has_portal_access, notes, company_name, website, location, source, email_status")
+        .select("id, first_name, last_name, email, phone, created_at, client_type, is_read, has_portal_access, notes, company_name, website, location, source, email_status, pipeline_stage_id")
         .eq("org_id", orgId)
         .order("created_at", { ascending: false })
         .limit(5000),
@@ -185,6 +185,7 @@ const AdminClients = () => {
       supabase.from("contact_tags" as any).select("client_id, tag_id") as any,
       supabase.from("client_comments").select("client_id, created_at").eq("comm_type", "email").order("created_at", { ascending: false }),
       supabase.from("client_types").select("key, label, color").eq("org_id", orgId).order("sort_order"),
+      (supabase.from("pipeline_stages" as any).select("id, name, client_type_key").eq("org_id", orgId).order("sort_order") as any),
     ]);
     setClients((data as Client[]) || []);
     setAllTags((tags as any[]) || []);
