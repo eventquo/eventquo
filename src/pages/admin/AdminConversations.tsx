@@ -977,11 +977,11 @@ const AdminConversations = () => {
       }
       // Build phone→name map for SMS contacts
       const allPhones = [...phoneMap.keys()];
-      const { data: smsClients } = await supabase.from("clients").select("first_name, last_name, phone").not("phone", "is", null);
-      const smsPhoneMap = new Map<string, string>();
+      const { data: smsClients } = await supabase.from("clients").select("id, first_name, last_name, phone").not("phone", "is", null);
+      const smsPhoneMap = new Map<string, { name: string; id: string }>();
       const normalizeP = (p: string) => p.replace(/[^\d+]/g, "").replace(/^\+?1/, "");
       for (const c of (smsClients || [])) {
-        if (c.phone) smsPhoneMap.set(normalizeP(c.phone), `${c.first_name} ${c.last_name || ""}`.trim());
+        if (c.phone) smsPhoneMap.set(normalizeP(c.phone), { name: `${c.first_name} ${c.last_name || ""}`.trim(), id: c.id });
       }
 
       for (const [phone, msgs] of phoneMap) {
