@@ -702,7 +702,7 @@ export type Database = {
         Row: {
           card_brand: string | null
           card_last4: string | null
-          client_type: Database["public"]["Enums"]["client_type"]
+          client_type: string
           company_name: string | null
           created_at: string
           email: string | null
@@ -732,7 +732,7 @@ export type Database = {
         Insert: {
           card_brand?: string | null
           card_last4?: string | null
-          client_type?: Database["public"]["Enums"]["client_type"]
+          client_type?: string
           company_name?: string | null
           created_at?: string
           email?: string | null
@@ -762,7 +762,7 @@ export type Database = {
         Update: {
           card_brand?: string | null
           card_last4?: string | null
-          client_type?: Database["public"]["Enums"]["client_type"]
+          client_type?: string
           company_name?: string | null
           created_at?: string
           email?: string | null
@@ -5190,7 +5190,6 @@ export type Database = {
     }
     Enums: {
       app_role: "admin" | "client" | "super_admin" | "vendor" | "staff"
-      client_type: "lead" | "booked" | "current" | "past"
       comm_type:
         | "email"
         | "call"
@@ -5378,7 +5377,6 @@ export const Constants = {
   public: {
     Enums: {
       app_role: ["admin", "client", "super_admin", "vendor", "staff"],
-      client_type: ["lead", "booked", "current", "past"],
       comm_type: [
         "email",
         "call",

@@ -861,12 +861,27 @@ const AdminClients = () => {
       {visibleSections.includes("stat_cards") && (
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
-        {[
-          { label: "Total Contacts", value: clients.length, icon: Users, filterKey: null, filterVal: null, iconBg: "bg-icon-sage", iconColor: "text-icon-mint" },
-          { label: "Leads", value: clients.filter(c => c.client_type === "lead").length, icon: Sparkles, filterKey: "client_type", filterVal: "lead", iconBg: "bg-icon-champagne", iconColor: "text-icon-taupe" },
-          { label: "Booked", value: clients.filter(c => c.client_type === "booked").length, icon: UserCheck, filterKey: "client_type", filterVal: "booked", iconBg: "bg-icon-sky", iconColor: "text-primary" },
-          { label: "Portal Access", value: clients.filter(c => c.has_portal_access).length, icon: Shield, filterKey: "has_portal_access", filterVal: "true", iconBg: "bg-icon-lavender", iconColor: "text-primary" },
-        ].map((stat) => {
+        {(() => {
+          const dynamicCards = clientTypes.slice(0, 2).map((t, i) => ({
+            label: t.label,
+            value: clients.filter(c => c.client_type === t.key).length,
+            icon: i === 0 ? Sparkles : UserCheck,
+            filterKey: "client_type",
+            filterVal: t.key,
+            iconBg: i === 0 ? "bg-icon-champagne" : "bg-icon-sky",
+            iconColor: i === 0 ? "text-icon-taupe" : "text-primary",
+          }));
+          const fallbackCards = clientTypes.length === 0 ? [
+            { label: "Leads", value: clients.filter(c => c.client_type === "lead").length, icon: Sparkles, filterKey: "client_type", filterVal: "lead", iconBg: "bg-icon-champagne", iconColor: "text-icon-taupe" },
+            { label: "Booked", value: clients.filter(c => c.client_type === "booked").length, icon: UserCheck, filterKey: "client_type", filterVal: "booked", iconBg: "bg-icon-sky", iconColor: "text-primary" },
+          ] : dynamicCards;
+          const stats = [
+            { label: "Total Contacts", value: clients.length, icon: Users, filterKey: null as string | null, filterVal: null as string | null, iconBg: "bg-icon-sage", iconColor: "text-icon-mint" },
+            ...fallbackCards,
+            { label: "Portal Access", value: clients.filter(c => c.has_portal_access).length, icon: Shield, filterKey: "has_portal_access", filterVal: "true", iconBg: "bg-icon-lavender", iconColor: "text-primary" },
+          ];
+          return stats;
+        })().map((stat) => {
           const isActive = stat.filterKey
             ? filters[stat.filterKey] === stat.filterVal
             : !filters.client_type && !filters.has_portal_access;
