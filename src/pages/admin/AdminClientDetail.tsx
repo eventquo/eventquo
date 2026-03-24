@@ -1211,14 +1211,94 @@ const AdminClientDetail = () => {
           {/* Task Flows Section */}
           {isVisible("task_flows") && clientId && (
             <div className="rounded-xl border bg-card p-5 space-y-4">
-              <div className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center">
-                  <Zap className="w-4 h-4 text-primary" />
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center">
+                    <Zap className="w-4 h-4 text-primary" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium">Task Flows</p>
+                    <p className="text-xs text-muted-foreground">Automations this contact is enrolled in</p>
+                  </div>
                 </div>
-                <div>
-                  <p className="text-sm font-medium">Task Flows</p>
-                  <p className="text-xs text-muted-foreground">Automations this contact is enrolled in</p>
-                </div>
+                <Popover open={showEnrollPopover} onOpenChange={setShowEnrollPopover}>
+                  <PopoverTrigger asChild>
+                    <Button variant="ghost" size="sm" className="gap-1.5 text-xs" disabled={availableFlows.length === 0}>
+                      <Plus className="w-3.5 h-3.5" /> Enroll
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent align="end" className="w-64 p-2">
+                    <p className="text-xs font-medium text-muted-foreground px-2 py-1.5">Select a flow</p>
+                    <div className="max-h-48 overflow-y-auto space-y-0.5">
+                      {availableFlows.map((flow) => (
+                        <button
+                          key={flow.id}
+                          disabled={enrollingFlowId === flow.id}
+                          className="w-full flex items-center gap-2 px-2 py-2 text-sm text-left rounded-md hover:bg-muted transition-colors disabled:opacity-50"
+                          onClick={async () => {
+                            setEnrollingFlowId(flow.id);
+                            // Get flow steps
+                            const { data: steps } = await (supabase.from("flow_steps") as any)
+                              .select("id, delay_days, delay_time, sort_order")
+                              .eq("flow_id", flow.id)
+                              .eq("status", "live")
+                              .order("sort_order");
+
+                            // Create enrollment
+                            const { data: enrollment, error } = await (supabase.from("flow_enrollments") as any)
+                              .insert({
+                                flow_id: flow.id,
+                                entity_id: clientId,
+                                entity_type: "contact",
+                                status: "active",
+                                triggered_at: new Date().toISOString(),
+                              })
+                              .select()
+                              .single();
+
+                            if (error) {
+                              toast.error("Failed to enroll in flow");
+                              setEnrollingFlowId(null);
+                              return;
+                            }
+
+                            // Schedule step runs
+                            if (steps && steps.length > 0 && enrollment) {
+                              const now = new Date();
+                              const stepRuns = steps.map((step: any) => {
+                                const scheduled = new Date(now);
+                                scheduled.setDate(scheduled.getDate() + (step.delay_days || 0));
+                                if (step.delay_time) {
+                                  const [h, m] = step.delay_time.split(":");
+                                  scheduled.setHours(parseInt(h), parseInt(m), 0, 0);
+                                }
+                                return {
+                                  enrollment_id: enrollment.id,
+                                  step_id: step.id,
+                                  scheduled_at: scheduled.toISOString(),
+                                  status: "scheduled",
+                                };
+                              });
+                              await (supabase.from("flow_step_runs") as any).insert(stepRuns);
+                            }
+
+                            setEnrollingFlowId(null);
+                            setShowEnrollPopover(false);
+                            toast.success(`Enrolled in "${flow.name}"`);
+                            fetchData();
+                          }}
+                        >
+                          <Zap className="w-3.5 h-3.5 text-primary shrink-0" />
+                          <span className="truncate">{flow.name}</span>
+                          {enrollingFlowId === flow.id && <Loader2 className="w-3 h-3 animate-spin ml-auto" />}
+                        </button>
+                      ))}
+                      {availableFlows.length === 0 && (
+                        <p className="text-xs text-muted-foreground px-2 py-3 text-center">No available flows</p>
+                      )}
+                    </div>
+                  </PopoverContent>
+                </Popover>
               </div>
 
               {flowEnrollments.length === 0 ? (
