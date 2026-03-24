@@ -951,10 +951,11 @@ const AdminConversations = () => {
           const contact = latest.direction === "inbound" ? latest.sender : latest.recipient;
           const unread = threadEmails.filter(e => e.direction === "inbound" && !e.is_read).length;
           const hasInbound = threadEmails.some(e => e.direction === "inbound");
+          const emailClientId = threadEmails.find(e => e.client_id)?.client_id;
           convos.push({
             id: `email-${threadKey}`, channel: "email", contactName: contact, contactEmail: contact,
             lastMessage: latest.subject || "(no subject)", lastAt: latest.created_at, unreadCount: unread,
-            meta: { threadId: threadKey, emailId: latest.id, direction: latest.direction, hasInbound },
+            meta: { threadId: threadKey, emailId: latest.id, direction: latest.direction, hasInbound, clientId: emailClientId },
           });
         }
       }
