@@ -854,7 +854,7 @@ const AdminClientDetail = () => {
                   if (!window.confirm("Delete this contact and all associated data? This cannot be undone.")) return;
                   await supabase.from("clients").delete().eq("id", clientId!);
                   toast.success("Contact deleted");
-                  navigate("/admin");
+                  navigate("/admin/clients");
                 }}
                 className="gap-1.5 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
               >
