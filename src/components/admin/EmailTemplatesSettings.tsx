@@ -225,8 +225,9 @@ const EmailTemplatesSettings = () => {
     setEditorMode(t.builder_data ? "branded" : "plain");
   };
 
-  const handleSave = async (data: { name: string; subject: string; body: string; builderData: EmailTemplateData | null; categoryId?: string | null }) => {
+  const handleSave = async (data: { name: string; subject: string; body: string; builderData: EmailTemplateData | null; categoryId?: string | null; channel?: string }) => {
     setSaving(true);
+    const channelValue = data.channel || "email";
     if (editingId) {
       const { error } = await (supabase.from("message_templates" as any) as any).update({
         name: data.name,
@@ -234,6 +235,7 @@ const EmailTemplatesSettings = () => {
         body: data.body,
         builder_data: data.builderData,
         category_id: data.categoryId !== undefined ? data.categoryId : undefined,
+        channel: channelValue,
       }).eq("id", editingId);
       if (error) { toast.error("Failed to update template"); setSaving(false); return; }
       toast.success("Template updated");
@@ -243,7 +245,7 @@ const EmailTemplatesSettings = () => {
         subject: data.subject || null,
         body: data.body,
         builder_data: data.builderData,
-        channel: "email",
+        channel: channelValue,
         org_id: orgId,
         category_id: data.categoryId || null,
       });
@@ -333,6 +335,7 @@ const EmailTemplatesSettings = () => {
         templateSubject={editingTemplate?.subject || ""}
         templateBody={editingTemplate?.body || ""}
         templateCategoryId={editingTemplate?.category_id || null}
+        templateChannel={editingTemplate?.channel || "email"}
         categories={categories}
         orgId={orgId || ""}
         onCategoryCreated={fetchCategories}

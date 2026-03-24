@@ -19,10 +19,11 @@ interface PlainTextTemplateEditorProps {
   templateSubject: string;
   templateBody: string;
   templateCategoryId: string | null;
+  templateChannel?: string;
   categories: TemplateCategory[];
   orgId: string;
   onCategoryCreated: () => void;
-  onSave: (data: { name: string; subject: string; body: string; builderData: null; categoryId?: string | null }) => Promise<void>;
+  onSave: (data: { name: string; subject: string; body: string; builderData: null; categoryId?: string | null; channel?: string }) => Promise<void>;
   onClose: () => void;
   saving: boolean;
 }
@@ -32,6 +33,7 @@ const PlainTextTemplateEditor = ({
   templateSubject,
   templateBody,
   templateCategoryId,
+  templateChannel,
   categories,
   orgId,
   onCategoryCreated,
@@ -43,13 +45,14 @@ const PlainTextTemplateEditor = ({
   const [subject, setSubject] = useState(templateSubject);
   const [body, setBody] = useState(templateBody);
   const [categoryId, setCategoryId] = useState<string | null>(templateCategoryId);
+  const [channel, setChannel] = useState(templateChannel || "email");
   const [showNewCategory, setShowNewCategory] = useState(false);
   const [newCategoryName, setNewCategoryName] = useState("");
   const [creatingCategory, setCreatingCategory] = useState(false);
 
   const handleSave = async () => {
     if (!name.trim()) return;
-    await onSave({ name: name.trim(), subject: subject.trim(), body, builderData: null, categoryId });
+    await onSave({ name: name.trim(), subject: subject.trim(), body, builderData: null, categoryId, channel });
   };
 
   const handleCreateCategory = async () => {
@@ -93,6 +96,17 @@ const PlainTextTemplateEditor = ({
           placeholder="Subject line (optional)"
           className="max-w-[260px] h-8 text-sm"
         />
+        <div className="h-5 w-px bg-border" />
+        <Select value={channel} onValueChange={setChannel}>
+          <SelectTrigger className="w-[120px] h-8 text-xs">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="email">Email</SelectItem>
+            <SelectItem value="sms">SMS</SelectItem>
+            <SelectItem value="social">Social DM</SelectItem>
+          </SelectContent>
+        </Select>
         <div className="h-5 w-px bg-border" />
         {showNewCategory ? (
           <div className="flex items-center gap-1.5">
