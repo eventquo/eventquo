@@ -55,7 +55,7 @@ const WebhookApiSettings = () => {
 
   const deleteKey = async (id: string) => {
     if (!window.confirm("Delete this API key? Any integrations using it will stop working.")) return;
-    await supabase.from("webhook_keys").delete().eq("id", id);
+    await (supabase.from("webhook_keys" as any).delete().eq("id", id) as any);
     toast.success("API key deleted");
     fetchKeys();
   };
