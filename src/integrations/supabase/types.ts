@@ -5164,7 +5164,16 @@ export type Database = {
     Enums: {
       app_role: "admin" | "client" | "super_admin" | "vendor" | "staff"
       client_type: "lead" | "booked" | "current" | "past"
-      comm_type: "email" | "call" | "text" | "other" | "voicemail"
+      comm_type:
+        | "email"
+        | "call"
+        | "text"
+        | "other"
+        | "voicemail"
+        | "instagram"
+        | "facebook"
+        | "x"
+        | "linkedin"
       flow_action_type:
         | "email"
         | "sms"
@@ -5343,7 +5352,17 @@ export const Constants = {
     Enums: {
       app_role: ["admin", "client", "super_admin", "vendor", "staff"],
       client_type: ["lead", "booked", "current", "past"],
-      comm_type: ["email", "call", "text", "other", "voicemail"],
+      comm_type: [
+        "email",
+        "call",
+        "text",
+        "other",
+        "voicemail",
+        "instagram",
+        "facebook",
+        "x",
+        "linkedin",
+      ],
       flow_action_type: [
         "email",
         "sms",
