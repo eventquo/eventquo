@@ -380,8 +380,32 @@ const AdminClients = () => {
       if (filters.has_portal_access === "false" && c.has_portal_access) return false;
       if (filters.is_read === "unread" && c.is_read) return false;
       if (filters.is_read === "read" && !c.is_read) return false;
-      if (filters.created_at?.from && c.created_at < filters.created_at.from) return false;
-      if (filters.created_at?.to && c.created_at > filters.created_at.to + "T23:59:59") return false;
+      if (filters.created_at?.preset) {
+        const createdDate = new Date(c.created_at);
+        const now = new Date();
+        const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+        const sod = startOfDay(now);
+        let from: Date | null = null;
+        let to: Date | null = null;
+        switch (filters.created_at.preset) {
+          case "today": from = sod; to = now; break;
+          case "yesterday": { const y = new Date(sod); y.setDate(y.getDate() - 1); from = y; to = sod; break; }
+          case "this_week": { const d = new Date(sod); d.setDate(d.getDate() - d.getDay()); from = d; to = now; break; }
+          case "last_week": { const d = new Date(sod); d.setDate(d.getDate() - d.getDay() - 7); from = d; const e = new Date(d); e.setDate(e.getDate() + 7); to = e; break; }
+          case "this_month": from = new Date(now.getFullYear(), now.getMonth(), 1); to = now; break;
+          case "last_month": from = new Date(now.getFullYear(), now.getMonth() - 1, 1); to = new Date(now.getFullYear(), now.getMonth(), 1); break;
+          case "last_7_days": { const d = new Date(sod); d.setDate(d.getDate() - 7); from = d; to = now; break; }
+          case "last_30_days": { const d = new Date(sod); d.setDate(d.getDate() - 30); from = d; to = now; break; }
+          case "last_90_days": { const d = new Date(sod); d.setDate(d.getDate() - 90); from = d; to = now; break; }
+          case "this_year": from = new Date(now.getFullYear(), 0, 1); to = now; break;
+          case "custom":
+            if (filters.created_at.from) from = new Date(filters.created_at.from);
+            if (filters.created_at.to) to = new Date(filters.created_at.to + "T23:59:59");
+            break;
+        }
+        if (from && createdDate < from) return false;
+        if (to && createdDate > to) return false;
+      }
       const selectedTags: string[] = Array.isArray(filters.tags) ? filters.tags : [];
       if (selectedTags.length > 0) {
         const clientTags = contactTagMap[c.id] || [];
