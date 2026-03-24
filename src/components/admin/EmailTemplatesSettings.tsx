@@ -335,6 +335,7 @@ const EmailTemplatesSettings = () => {
         templateSubject={editingTemplate?.subject || ""}
         templateBody={editingTemplate?.body || ""}
         templateCategoryId={editingTemplate?.category_id || null}
+        templateChannel={editingTemplate?.channel || "email"}
         categories={categories}
         orgId={orgId || ""}
         onCategoryCreated={fetchCategories}
