@@ -7,7 +7,7 @@ import { useAuth } from "@/hooks/useAuth";
 import {
   MessageSquare, Mail, LifeBuoy, MessageCircle, Smartphone, Phone,
   Loader2, Search, Send, Trash2, ArrowLeft, Plus, X,
-  Voicemail, Play, Pause, PhoneIncoming, Lock, PhoneForwarded, BarChart3,
+  Voicemail, Play, Pause, PhoneIncoming, Lock, PhoneForwarded, BarChart3, ExternalLink,
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -52,6 +52,16 @@ const CHANNEL_CONFIG: Record<string, { icon: typeof Mail; label: string; bg: str
 };
 
 /* ── Chat Detail ── */
+const ContactLink = ({ clientId }: { clientId?: string }) => {
+  const navigate = useNavigate();
+  if (!clientId) return null;
+  return (
+    <button onClick={() => navigate(`/admin/clients/${clientId}`)} title="View Contact" className="p-1.5 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground transition-colors">
+      <ExternalLink className="w-4 h-4" />
+    </button>
+  );
+};
+
 const ChatDetail = ({
   clientId, clientName, clientEmail, onBack,
 }: {
@@ -117,6 +127,7 @@ const ChatDetail = ({
           <p className="text-sm font-semibold text-foreground">{clientName}</p>
           {clientEmail && <p className="text-xs text-muted-foreground truncate">{clientEmail}</p>}
         </div>
+        <ContactLink clientId={clientId} />
         <Badge variant="outline" className="text-emerald-600 border-emerald-200 bg-emerald-50 text-[10px]"><MessageCircle className="w-3 h-3 mr-1" /> Chat</Badge>
       </div>
       <div className="flex-1 overflow-y-auto p-4 space-y-3">
@@ -256,9 +267,9 @@ const SupportDetail = ({ orgId, onBack }: { orgId: string; onBack: () => void })
 
 /* ── SMS Detail (chat-bubble style) ── */
 const SmsDetail = ({
-  phoneNumber, onBack, onRefresh,
+  phoneNumber, onBack, onRefresh, clientId,
 }: {
-  phoneNumber: string; onBack: () => void; onRefresh?: () => void;
+  phoneNumber: string; onBack: () => void; onRefresh?: () => void; clientId?: string;
 }) => {
   const isMobile = useIsMobile();
   const [messages, setMessages] = useState<any[]>([]);
@@ -317,6 +328,7 @@ const SmsDetail = ({
           <p className="text-sm font-semibold text-foreground font-mono">{phoneNumber}</p>
           <p className="text-xs text-muted-foreground">{messages.length} messages</p>
         </div>
+        <ContactLink clientId={clientId} />
         <Badge variant="outline" className="text-amber-600 border-amber-200 bg-amber-50 text-[10px]"><Smartphone className="w-3 h-3 mr-1" /> SMS</Badge>
       </div>
       <div className="flex-1 overflow-y-auto p-4 space-y-3">
@@ -939,10 +951,11 @@ const AdminConversations = () => {
           const contact = latest.direction === "inbound" ? latest.sender : latest.recipient;
           const unread = threadEmails.filter(e => e.direction === "inbound" && !e.is_read).length;
           const hasInbound = threadEmails.some(e => e.direction === "inbound");
+          const emailClientId = threadEmails.find(e => e.client_id)?.client_id;
           convos.push({
             id: `email-${threadKey}`, channel: "email", contactName: contact, contactEmail: contact,
             lastMessage: latest.subject || "(no subject)", lastAt: latest.created_at, unreadCount: unread,
-            meta: { threadId: threadKey, emailId: latest.id, direction: latest.direction, hasInbound },
+            meta: { threadId: threadKey, emailId: latest.id, direction: latest.direction, hasInbound, clientId: emailClientId },
           });
         }
       }
@@ -965,24 +978,24 @@ const AdminConversations = () => {
       }
       // Build phone→name map for SMS contacts
       const allPhones = [...phoneMap.keys()];
-      const { data: smsClients } = await supabase.from("clients").select("first_name, last_name, phone").not("phone", "is", null);
-      const smsPhoneMap = new Map<string, string>();
+      const { data: smsClients } = await supabase.from("clients").select("id, first_name, last_name, phone").not("phone", "is", null);
+      const smsPhoneMap = new Map<string, { name: string; id: string }>();
       const normalizeP = (p: string) => p.replace(/[^\d+]/g, "").replace(/^\+?1/, "");
       for (const c of (smsClients || [])) {
-        if (c.phone) smsPhoneMap.set(normalizeP(c.phone), `${c.first_name} ${c.last_name || ""}`.trim());
+        if (c.phone) smsPhoneMap.set(normalizeP(c.phone), { name: `${c.first_name} ${c.last_name || ""}`.trim(), id: c.id });
       }
 
       for (const [phone, msgs] of phoneMap) {
         const latest = msgs[0];
         const unread = msgs.filter((m: any) => m.direction === "inbound" && !m.is_read).length;
-        const matchedName = smsPhoneMap.get(normalizeP(phone));
+        const matched = smsPhoneMap.get(normalizeP(phone));
         convos.push({
           id: `sms-${phone}`, channel: "sms",
-          contactName: matchedName || phone,
+          contactName: matched?.name || phone,
           lastMessage: latest.body || "(no content)",
           lastAt: latest.created_at,
           unreadCount: unread,
-          meta: { phoneNumber: phone },
+          meta: { phoneNumber: phone, clientId: matched?.id },
         });
       }
     }
@@ -1381,18 +1394,17 @@ const AdminConversations = () => {
                 <SupportDetail orgId={selectedConvo.meta?.orgId} onBack={handleBack} />
               ) : selectedConvo.channel === "email" ? (
                 <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
-                  {isMobile && (
-                    <div className="flex items-center gap-2 px-3 py-2 border-b shrink-0">
-                      <button onClick={handleBack} className="p-1 hover:bg-muted rounded-md"><ArrowLeft className="w-4 h-4" /></button>
-                      <p className="text-sm font-medium truncate">{selectedConvo.contactName}</p>
-                    </div>
-                  )}
+                  <div className="flex items-center gap-2 px-3 py-2 border-b shrink-0">
+                    {isMobile && <button onClick={handleBack} className="p-1 hover:bg-muted rounded-md"><ArrowLeft className="w-4 h-4" /></button>}
+                    <p className="text-sm font-medium truncate flex-1">{selectedConvo.contactName}</p>
+                    <ContactLink clientId={selectedConvo.meta?.clientId} />
+                  </div>
                   <div className="flex-1 overflow-y-auto p-4">
                     <EmailThreadView contactEmail={selectedConvo.contactEmail} embedded />
                   </div>
                 </div>
               ) : selectedConvo.channel === "sms" ? (
-                <SmsDetail phoneNumber={selectedConvo.meta?.phoneNumber} onBack={handleBack} onRefresh={fetchConversations} />
+                <SmsDetail phoneNumber={selectedConvo.meta?.phoneNumber} onBack={handleBack} onRefresh={fetchConversations} clientId={selectedConvo.meta?.clientId} />
               ) : (
                 <div className="flex-1 flex items-center justify-center"><p className="text-sm text-muted-foreground">Coming soon</p></div>
               )}
