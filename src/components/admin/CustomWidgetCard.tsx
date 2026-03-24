@@ -1,16 +1,34 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Link } from "react-router-dom";
-import { Users, CalendarCheck, Building2, CreditCard, Hash, ArrowRight } from "lucide-react";
+import {
+  Users, CalendarCheck, Building2, CreditCard, Hash, ArrowRight, Star, Heart,
+  TrendingUp, Zap, Target, Award, Flag, Flame, Bookmark, Clock, CheckCircle,
+  AlertCircle, BarChart3, PieChart, Activity, ShoppingCart, Package, Globe,
+  MapPin, Phone, Mail, Send, FileText, FolderOpen, Briefcase, Gift, Sparkles,
+  UserCheck, Shield,
+} from "lucide-react";
 import type { DashboardCardLayout } from "@/hooks/useDashboardLayout";
 import { useOrgId } from "@/hooks/useOrgId";
 
 const ICON_MAP: Record<string, any> = {
-  users: Users,
-  events: CalendarCheck,
-  vendors: Building2,
-  payments: CreditCard,
-  default: Hash,
+  users: Users, events: CalendarCheck, vendors: Building2, payments: CreditCard,
+  star: Star, heart: Heart, trending: TrendingUp, zap: Zap, target: Target,
+  award: Award, flag: Flag, flame: Flame, bookmark: Bookmark, clock: Clock,
+  check: CheckCircle, alert: AlertCircle, "bar-chart": BarChart3, "pie-chart": PieChart,
+  activity: Activity, cart: ShoppingCart, package: Package, globe: Globe,
+  "map-pin": MapPin, phone: Phone, mail: Mail, send: Send, file: FileText,
+  folder: FolderOpen, briefcase: Briefcase, gift: Gift, sparkles: Sparkles,
+  "user-check": UserCheck, shield: Shield, default: Hash,
+};
+
+const COLOR_THEMES: Record<string, { iconBg: string; iconColor: string }> = {
+  sage: { iconBg: "bg-icon-sage", iconColor: "text-icon-mint" },
+  champagne: { iconBg: "bg-icon-champagne", iconColor: "text-icon-taupe" },
+  sky: { iconBg: "bg-icon-sky", iconColor: "text-primary" },
+  lavender: { iconBg: "bg-icon-lavender", iconColor: "text-primary" },
+  rose: { iconBg: "bg-icon-rose", iconColor: "text-destructive" },
+  primary: { iconBg: "bg-primary/10", iconColor: "text-primary" },
 };
 
 const TABLE_LINK_MAP: Record<string, string> = {
@@ -41,7 +59,6 @@ const CustomWidgetCard = ({ widget }: CustomWidgetCardProps) => {
       setLoading(true);
       try {
         if (widget.type === "saved_filter" && widget.filterId) {
-          // Get the saved filter, apply it, and count
           const { data: filter, error: filterErr } = await supabase
             .from("saved_filters")
             .select("filters, section")
@@ -55,13 +72,11 @@ const CustomWidgetCard = ({ widget }: CustomWidgetCardProps) => {
           const filters = (filter.filters || {}) as Record<string, any>;
           const tableName = section === "contacts" ? "clients" : section === "events" ? "trips" : "vendors";
 
-          // Handle tag-based filters specially since tags are in a junction table
           const tagIds = Array.isArray(filters.tags) ? filters.tags : [];
           const remainingFilters = { ...filters };
           delete remainingFilters.tags;
 
           if (tagIds.length > 0 && tableName === "clients") {
-            // Get client IDs that have the required tags
             const { data: taggedClients, error: tagErr } = await supabase
               .from("contact_tags")
               .select("client_id")
@@ -76,7 +91,6 @@ const CustomWidgetCard = ({ widget }: CustomWidgetCardProps) => {
               .eq("org_id", orgId)
               .in("id", clientIds);
 
-            // Apply remaining filters
             for (const [key, value] of Object.entries(remainingFilters)) {
               if (value === undefined || value === null || value === "" || (Array.isArray(value) && value.length === 0)) continue;
               if (typeof value === "object" && !Array.isArray(value)) continue;
@@ -96,7 +110,6 @@ const CustomWidgetCard = ({ widget }: CustomWidgetCardProps) => {
             if (countErr) console.error("Widget count query error:", countErr);
             setCount(resultCount ?? 0);
           } else {
-            // No tag filter — standard query
             let query = supabase.from(tableName as any).select("id", { count: "exact", head: true }).eq("org_id", orgId);
 
             for (const [key, value] of Object.entries(remainingFilters)) {
@@ -137,6 +150,7 @@ const CustomWidgetCard = ({ widget }: CustomWidgetCardProps) => {
   }, [widget, orgId]);
 
   const IconComp = ICON_MAP[widget.icon || "default"] || ICON_MAP.default;
+  const theme = COLOR_THEMES[widget.colorTheme || "primary"] || COLOR_THEMES.primary;
   const linkTo = widget.type === "saved_filter" && widget.filterSection
     ? SECTION_LINK_MAP[widget.filterSection] || "/admin"
     : widget.table ? TABLE_LINK_MAP[widget.table] || "/admin" : "/admin";
@@ -144,8 +158,8 @@ const CustomWidgetCard = ({ widget }: CustomWidgetCardProps) => {
   return (
     <Link to={linkTo} className="rounded-xl border bg-card p-5 hover:shadow-md transition-shadow group block h-full">
       <div className="flex items-center justify-between mb-3">
-        <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
-          <IconComp className="w-5 h-5 text-primary" />
+        <div className={`w-10 h-10 rounded-xl ${theme.iconBg} flex items-center justify-center`}>
+          <IconComp className={`w-5 h-5 ${theme.iconColor}`} />
         </div>
         <ArrowRight className="w-4 h-4 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
       </div>

@@ -1,6 +1,6 @@
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { GripVertical, Eye, EyeOff, Trash2, Columns2, Columns3, Columns4, Square, Minus, Plus } from "lucide-react";
+import { GripVertical, Eye, EyeOff, Trash2, Minus, Plus, Pencil } from "lucide-react";
 import type { DashboardCardLayout } from "@/hooks/useDashboardLayout";
 
 interface Props {
@@ -9,6 +9,7 @@ interface Props {
   onSetColSpan: (key: string, colSpan: number) => void;
   onToggleVisibility: (key: string) => void;
   onRemoveCard: (key: string) => void;
+  onEditCard?: (card: DashboardCardLayout) => void;
   children: React.ReactNode;
 }
 
@@ -24,14 +25,7 @@ const BUILTIN_LABELS: Record<string, string> = {
   email_activity: "Email Activity",
 };
 
-const colSpanOptions = [
-  { value: 1, icon: Square, label: "1 col" },
-  { value: 2, icon: Columns2, label: "2 col" },
-  { value: 3, icon: Columns3, label: "3 col" },
-  { value: 4, icon: Columns4, label: "4 col" },
-];
-
-const DashboardEditableWidget = ({ card, isEditing, onSetColSpan, onToggleVisibility, onRemoveCard, children }: Props) => {
+const DashboardEditableWidget = ({ card, isEditing, onSetColSpan, onToggleVisibility, onRemoveCard, onEditCard, children }: Props) => {
   const {
     attributes,
     listeners,
@@ -107,6 +101,17 @@ const DashboardEditableWidget = ({ card, isEditing, onSetColSpan, onToggleVisibi
         >
           {card.visible ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
         </button>
+
+        {/* Edit (custom only) */}
+        {isCustom && onEditCard && (
+          <button
+            onClick={() => onEditCard(card)}
+            className="p-1 text-muted-foreground hover:text-primary transition-colors"
+            title="Edit widget"
+          >
+            <Pencil className="w-3.5 h-3.5" />
+          </button>
+        )}
 
         {/* Delete (custom only) */}
         {isCustom && (
