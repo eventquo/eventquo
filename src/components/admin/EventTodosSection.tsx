@@ -438,7 +438,7 @@ const EventTodosSection = ({ tripId, clientId, primaryContact, associatedContact
               <span className="bg-accent/10 text-accent text-xs font-semibold px-2 py-0.5 rounded-full">{active.length}</span>
             )}
           </h2>
-          <Button variant="outline" size="sm" onClick={() => { setShowAddForm(true); setPanelOpen(true); }} className="gap-1.5 text-xs">
+          <Button variant="ghost" size="sm" onClick={() => { setShowAddForm(true); setPanelOpen(true); }} className="gap-1.5 text-xs">
             <Plus className="w-3.5 h-3.5" /> Add Task
           </Button>
         </div>
