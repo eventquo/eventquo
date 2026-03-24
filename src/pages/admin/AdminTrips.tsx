@@ -4,7 +4,7 @@ import { format } from "date-fns";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useOrgId } from "@/hooks/useOrgId";
-import { MapPin, Calendar, Search, Trash2, Plus, Filter, Ban, ChevronUp, ChevronDown, Check, ArrowUp, ArrowDown } from "lucide-react";
+import { MapPin, Calendar, Search, Trash2, Plus, Filter, Ban, ChevronUp, ChevronDown, ChevronRight, Check, ArrowUp, ArrowDown } from "lucide-react";
 import SectionTabBar, { type SectionTab } from "@/components/admin/SectionTabBar";
 import EventsAnalytics from "@/components/admin/analytics/EventsAnalytics";
 import EventsActivity from "@/components/admin/activity/EventsActivity";
@@ -111,6 +111,7 @@ const AdminTrips = () => {
   const [showBlockDialog, setShowBlockDialog] = useState(false);
   const [blockInitialDate, setBlockInitialDate] = useState<Date | undefined>();
   const [newEventDate, setNewEventDate] = useState<string | undefined>();
+  const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(new Set());
   const [showCalendar, setShowCalendar] = useState(() => {
     try { return localStorage.getItem("eq-events-calendar") !== "false"; } catch { return true; }
   });
@@ -721,21 +722,34 @@ const AdminTrips = () => {
             {filtered.length === 0 ? (
               <p className="text-muted-foreground text-sm">No events found.</p>
             ) : groupedData ? (
-              <div className="space-y-6">
-                {groupedData.map(([groupLabel, groupEvents]) => (
-                  <div key={groupLabel}>
-                    <div className="flex items-center gap-2 mb-2">
-                      <span className="text-xs font-sans font-semibold tracking-widest uppercase text-accent">{groupLabel}</span>
-                      <span className="text-xs text-muted-foreground">({groupEvents.length})</span>
+              <div className="space-y-4">
+                {groupedData.map(([groupLabel, groupEvents]) => {
+                  const isCollapsed = collapsedGroups.has(groupLabel);
+                  return (
+                    <div key={groupLabel}>
+                      <button
+                        onClick={() => setCollapsedGroups(prev => {
+                          const next = new Set(prev);
+                          next.has(groupLabel) ? next.delete(groupLabel) : next.add(groupLabel);
+                          return next;
+                        })}
+                        className="flex items-center gap-2 mb-2 group cursor-pointer"
+                      >
+                        {isCollapsed ? <ChevronRight className="w-3.5 h-3.5 text-muted-foreground" /> : <ChevronDown className="w-3.5 h-3.5 text-muted-foreground" />}
+                        <span className="text-xs font-sans font-semibold tracking-widest uppercase text-accent">{groupLabel}</span>
+                        <span className="text-xs text-muted-foreground">({groupEvents.length})</span>
+                      </button>
+                      {!isCollapsed && (
+                        <div className="bg-background border border-border rounded-xl overflow-x-auto">
+                          <table className="text-sm table-fixed" style={{ minWidth: "100%" }}>
+                            {renderTableHeader()}
+                            <tbody>{groupEvents.map(renderRow)}</tbody>
+                          </table>
+                        </div>
+                      )}
                     </div>
-                    <div className="bg-background border border-border rounded-xl overflow-x-auto">
-                      <table className="text-sm table-fixed" style={{ minWidth: "100%" }}>
-                        {renderTableHeader()}
-                        <tbody>{groupEvents.map(renderRow)}</tbody>
-                      </table>
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             ) : (
               <div className="bg-background border border-border rounded-xl overflow-x-auto">

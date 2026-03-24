@@ -5,7 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useOrgId } from "@/hooks/useOrgId";
 import { useOrgAddons } from "@/hooks/useOrgAddons";
 import { formatPhone } from "@/lib/utils";
-import { Plus, Search, Trash2, Upload, Filter, Check, ArrowUp, ArrowDown, Users, UserCheck, Sparkles, Shield, ShieldCheck, AlertTriangle, Building2 } from "lucide-react";
+import { Plus, Search, Trash2, Upload, Filter, Check, ArrowUp, ArrowDown, Users, UserCheck, Sparkles, Shield, ShieldCheck, AlertTriangle, Building2, ChevronDown, ChevronRight } from "lucide-react";
 import GravatarAvatar from "@/components/admin/GravatarAvatar";
 import SectionTabBar, { type SectionTab } from "@/components/admin/SectionTabBar";
 import ContactsAnalytics from "@/components/admin/analytics/ContactsAnalytics";
@@ -132,6 +132,7 @@ const AdminClients = () => {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [clientTypes, setClientTypes] = useState<{ key: string; label: string; color: string }[]>([]);
   const [deleteProgress, setDeleteProgress] = useState<{ current: number; total: number } | null>(null);
+  const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(new Set());
 
   // View settings (auto-persisted to localStorage)
   const { visibleColumns, groupBy, sort, columnWidths, setVisibleColumns, setGroupBy, setSort, setColumnWidths } = useCrmViewSettings("contacts", DEFAULT_VISIBLE);
@@ -948,21 +949,34 @@ const AdminClients = () => {
       ) : filtered.length === 0 ? (
         <p className="text-muted-foreground text-sm">No contacts found.</p>
       ) : groupedData ? (
-        <div className="space-y-6">
-          {groupedData.map(([groupLabel, groupClients]) => (
-            <div key={groupLabel}>
-              <div className="flex items-center gap-2 mb-2">
-                <span className="text-xs font-sans font-semibold tracking-widest uppercase text-accent">{groupLabel}</span>
-                <span className="text-xs text-muted-foreground">({groupClients.length})</span>
+        <div className="space-y-4">
+          {groupedData.map(([groupLabel, groupClients]) => {
+            const isCollapsed = collapsedGroups.has(groupLabel);
+            return (
+              <div key={groupLabel}>
+                <button
+                  onClick={() => setCollapsedGroups(prev => {
+                    const next = new Set(prev);
+                    next.has(groupLabel) ? next.delete(groupLabel) : next.add(groupLabel);
+                    return next;
+                  })}
+                  className="flex items-center gap-2 mb-2 group cursor-pointer"
+                >
+                  {isCollapsed ? <ChevronRight className="w-3.5 h-3.5 text-muted-foreground" /> : <ChevronDown className="w-3.5 h-3.5 text-muted-foreground" />}
+                  <span className="text-xs font-sans font-semibold tracking-widest uppercase text-accent">{groupLabel}</span>
+                  <span className="text-xs text-muted-foreground">({groupClients.length})</span>
+                </button>
+                {!isCollapsed && (
+                  <div className="bg-background border border-border rounded-xl overflow-x-auto">
+                    <table className="text-sm table-fixed" style={{ minWidth: "100%" }}>
+                      {renderTableHeader(groupClients)}
+                      <tbody>{groupClients.map(renderRow)}</tbody>
+                    </table>
+                  </div>
+                )}
               </div>
-              <div className="bg-background border border-border rounded-xl overflow-x-auto">
-                <table className="text-sm table-fixed" style={{ minWidth: "100%" }}>
-                  {renderTableHeader(groupClients)}
-                  <tbody>{groupClients.map(renderRow)}</tbody>
-                </table>
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       ) : (
         <div className="bg-background border border-border rounded-xl overflow-x-auto">

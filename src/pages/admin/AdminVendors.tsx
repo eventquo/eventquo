@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Link } from "react-router-dom";
-import { Plus, Search, Trash2, Star, Upload, MapPin, HandHeart, Filter, Users, Building2, Check, ArrowUp, ArrowDown, Package } from "lucide-react";
+import { Plus, Search, Trash2, Star, Upload, MapPin, HandHeart, Filter, Users, Building2, Check, ArrowUp, ArrowDown, Package, ChevronDown, ChevronRight } from "lucide-react";
 import SectionTabBar, { type SectionTab } from "@/components/admin/SectionTabBar";
 import VendorsAnalytics from "@/components/admin/analytics/VendorsAnalytics";
 import VendorsActivity from "@/components/admin/activity/VendorsActivity";
@@ -103,6 +103,7 @@ const AdminVendors = () => {
   const [loading, setLoading] = useState(true);
   const [allTags, setAllTags] = useState<{ id: string; name: string; color: string }[]>([]);
   const [vendorTagMap, setVendorTagMap] = useState<Record<string, string[]>>({});
+  const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(new Set());
   const [vendorCategories, setVendorCategories] = useState<VendorCategory[]>([]);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 
@@ -705,21 +706,34 @@ const AdminVendors = () => {
       ) : filtered.length === 0 ? (
         <p className="text-muted-foreground text-sm">No vendors found.</p>
       ) : groupedData ? (
-        <div className="space-y-6">
-          {groupedData.map(([groupLabel, groupVendors]) => (
-            <div key={groupLabel}>
-              <div className="flex items-center gap-2 mb-2">
-                <span className="text-xs font-sans font-semibold tracking-widest uppercase text-accent">{groupLabel}</span>
-                <span className="text-xs text-muted-foreground">({groupVendors.length})</span>
+        <div className="space-y-4">
+          {groupedData.map(([groupLabel, groupVendors]) => {
+            const isCollapsed = collapsedGroups.has(groupLabel);
+            return (
+              <div key={groupLabel}>
+                <button
+                  onClick={() => setCollapsedGroups(prev => {
+                    const next = new Set(prev);
+                    next.has(groupLabel) ? next.delete(groupLabel) : next.add(groupLabel);
+                    return next;
+                  })}
+                  className="flex items-center gap-2 mb-2 group cursor-pointer"
+                >
+                  {isCollapsed ? <ChevronRight className="w-3.5 h-3.5 text-muted-foreground" /> : <ChevronDown className="w-3.5 h-3.5 text-muted-foreground" />}
+                  <span className="text-xs font-sans font-semibold tracking-widest uppercase text-accent">{groupLabel}</span>
+                  <span className="text-xs text-muted-foreground">({groupVendors.length})</span>
+                </button>
+                {!isCollapsed && (
+                  <div className="bg-background border border-border rounded-xl overflow-x-auto">
+                    <table className="text-sm table-fixed" style={{ minWidth: "100%" }}>
+                      {renderTableHeader(groupVendors)}
+                      <tbody>{groupVendors.map(renderRow)}</tbody>
+                    </table>
+                  </div>
+                )}
               </div>
-              <div className="bg-background border border-border rounded-xl overflow-x-auto">
-                <table className="text-sm table-fixed" style={{ minWidth: "100%" }}>
-                  {renderTableHeader(groupVendors)}
-                  <tbody>{groupVendors.map(renderRow)}</tbody>
-                </table>
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       ) : (
         <div className="bg-background border border-border rounded-xl overflow-x-auto">
