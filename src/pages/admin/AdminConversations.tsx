@@ -1165,7 +1165,7 @@ const AdminConversations = () => {
   // Shared page header + tab bar — single row
   const renderPageHeader = (extra?: React.ReactNode) => (
     <div className="border-b bg-background shrink-0">
-      <div className="flex items-center gap-3 px-3 sm:px-6 lg:px-8 py-2 sm:py-0 sm:h-14">
+      <div className="flex items-center gap-3 px-3 sm:px-6 lg:px-8 py-2 sm:py-0 sm:h-16">
         <h1 className="text-base font-semibold text-foreground shrink-0">Conversations</h1>
         <div className="hidden sm:block shrink-0">{renderTabBar()}</div>
         <div className="flex-1 min-w-2" />
