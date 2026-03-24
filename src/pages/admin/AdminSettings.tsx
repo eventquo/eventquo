@@ -2,7 +2,12 @@ import { useState, useEffect } from "react";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import { useSearchParams } from "react-router-dom";
 import PaymentTermsSettings from "@/components/admin/PaymentTermsSettings";
-import { UserCog, Key, FileText, Percent, Building2, Users, ScrollText, ChevronLeft, Tag, CreditCard, Layers, Mail, Receipt, Puzzle, Inbox, GraduationCap, Mails, SlidersHorizontal, Plug, ToggleRight, MessageCircle } from "lucide-react";
+import {
+  UserCog, Key, FileText, Percent, Building2, Users, ScrollText,
+  ChevronLeft, ChevronRight, Tag, CreditCard, Layers, Mail, Receipt,
+  Puzzle, Inbox, GraduationCap, Mails, SlidersHorizontal, Plug,
+  ToggleRight, MessageCircle, Shield, Wallet, Workflow, Radio
+} from "lucide-react";
 import { useLearnProgress } from "@/hooks/useLearnProgress";
 import { Button } from "@/components/ui/button";
 import AdminProfile from "./AdminProfile";
@@ -33,38 +38,52 @@ interface SettingsSection {
   icon: React.ElementType;
   component: React.ComponentType;
   minTier?: string;
+  pillar: "identity" | "financials" | "workflow" | "communications";
 }
 
 const sections: SettingsSection[] = [
-  { id: "company", label: "Company", description: "Business name, logo, branding & contact info", icon: Building2, component: CompanySettings, minTier: "package_three" },
-  { id: "modules", label: "Modules", description: "Enable or disable features like Events, Vendors & more", icon: ToggleRight, component: ModulesSettings },
-  { id: "team", label: "Team", description: "Invite and manage team members", icon: Users, component: TeamSettings },
-  { id: "profile", label: "Profile", description: "Your personal account details", icon: UserCog, component: AdminProfile },
-  { id: "billing", label: "Billing", description: "Subscription plan, invoices & payment method", icon: Receipt, component: AdminBilling },
-  { id: "fees", label: "Fees", description: "Tax rate and management fee percentages", icon: Percent, component: FeeSettings, minTier: "package_two" },
-  { id: "invoices", label: "Invoice Items", description: "Default line items for client invoices", icon: FileText, component: InvoiceLineItemsSettings, minTier: "package_two" },
-  { id: "stripe", label: "Stripe Integration", description: "Connect and manage your Stripe account", icon: Key, component: AdminStripeIntegration, minTier: "package_two" },
-  { id: "agreements", label: "Agreements", description: "Templates for client contracts & agreements", icon: ScrollText, component: AgreementTemplatesSettings },
-  { id: "payment_terms", label: "Payment Terms", description: "Define deposit & balance terms for booking links", icon: CreditCard, component: PaymentTermsSettings },
-  { id: "tags", label: "Tags", description: "Create and manage tags for contacts & vendors", icon: Tag, component: TagSettings },
-  { id: "types", label: "Types & Statuses", description: "Contact pipeline stages and event categories", icon: Layers, component: TypeSettings },
-  { id: "email_templates", label: "Email Templates", description: "Reusable email templates with dynamic tokens", icon: Mail, component: EmailTemplatesSettings },
-  { id: "email_sync", label: "Email Sync", description: "Connect Gmail or Outlook for 2-way email sync", icon: Inbox, component: EmailSyncSettings, minTier: "package_two" },
-  { id: "batches", label: "Batches", description: "Track mass email sends and engagement stats", icon: Mails, component: BatchesSettings },
-  { id: "custom_fields", label: "Custom Fields", description: "Define custom data fields for contacts, vendors & events", icon: SlidersHorizontal, component: CustomFieldsSettings },
-  { id: "connections", label: "Connections & APIs", description: "Manage Stripe, Twilio, and other integrations", icon: Plug, component: ConnectionsApiSettings },
-  { id: "addons", label: "Add-ons", description: "Extend your plan with powerful extra features", icon: Puzzle, component: AddonsSettings },
-  { id: "chat_widget", label: "Chat Widget", description: "Configure and get embed code for your website chat", icon: MessageCircle, component: WidgetConfigurator, minTier: "package_three" },
+  // Identity & Access
+  { id: "company", label: "Company Profile", description: "Business name, logo, branding & public contact info", icon: Building2, component: CompanySettings, minTier: "package_three", pillar: "identity" },
+  { id: "profile", label: "My Account", description: "Your personal login details and preferences", icon: UserCog, component: AdminProfile, pillar: "identity" },
+  { id: "team", label: "Team Members", description: "Invite, manage, and assign roles to your team", icon: Users, component: TeamSettings, pillar: "identity" },
+  { id: "modules", label: "Feature Modules", description: "Toggle features like Events, Vendors & Portals", icon: ToggleRight, component: ModulesSettings, pillar: "identity" },
+
+  // Financials
+  { id: "billing", label: "Plan & Billing", description: "Subscription tier, invoices & payment method", icon: Receipt, component: AdminBilling, pillar: "financials" },
+  { id: "stripe", label: "Stripe Connect", description: "Link your Stripe account to accept payments", icon: Key, component: AdminStripeIntegration, minTier: "package_two", pillar: "financials" },
+  { id: "fees", label: "Taxes & Fees", description: "Set tax rates and management fee percentages", icon: Percent, component: FeeSettings, minTier: "package_two", pillar: "financials" },
+  { id: "invoices", label: "Invoice Line Items", description: "Default products and services on client invoices", icon: FileText, component: InvoiceLineItemsSettings, minTier: "package_two", pillar: "financials" },
+  { id: "payment_terms", label: "Payment Terms", description: "Define deposit schedules and balance due dates", icon: CreditCard, component: PaymentTermsSettings, pillar: "financials" },
+  { id: "addons", label: "Add-ons", description: "Extend your plan with powerful extra capabilities", icon: Puzzle, component: AddonsSettings, pillar: "financials" },
+
+  // Workflow Architect
+  { id: "types", label: "Types & Statuses", description: "Contact stages, event categories & pipeline config", icon: Layers, component: TypeSettings, pillar: "workflow" },
+  { id: "tags", label: "Tags", description: "Organize contacts and vendors with color-coded labels", icon: Tag, component: TagSettings, pillar: "workflow" },
+  { id: "custom_fields", label: "Custom Fields", description: "Add custom data points to contacts, vendors & events", icon: SlidersHorizontal, component: CustomFieldsSettings, pillar: "workflow" },
+  { id: "agreements", label: "Agreement Templates", description: "Reusable contract templates for booking flows", icon: ScrollText, component: AgreementTemplatesSettings, pillar: "workflow" },
+
+  // Communications
+  { id: "email_templates", label: "Email Templates", description: "Design reusable emails with dynamic merge tokens", icon: Mail, component: EmailTemplatesSettings, pillar: "communications" },
+  { id: "email_sync", label: "Email Sync", description: "Connect Gmail or Outlook for two-way email sync", icon: Inbox, component: EmailSyncSettings, minTier: "package_two", pillar: "communications" },
+  { id: "batches", label: "Email Batches", description: "Track mass email sends and engagement analytics", icon: Mails, component: BatchesSettings, pillar: "communications" },
+  { id: "chat_widget", label: "Chat Widget", description: "Configure and embed live chat on your website", icon: MessageCircle, component: WidgetConfigurator, minTier: "package_three", pillar: "communications" },
+  { id: "connections", label: "Connections & APIs", description: "Manage Stripe, Twilio, webhooks & integrations", icon: Plug, component: ConnectionsApiSettings, pillar: "communications" },
 ];
+
+const pillarConfig = {
+  identity: { title: "Identity & Access", subtitle: "Who you are and who has access", icon: Shield, color: "hsl(var(--primary))" },
+  financials: { title: "Financials", subtitle: "How you get paid and manage costs", icon: Wallet, color: "hsl(142 71% 45%)" },
+  workflow: { title: "Workflow Architect", subtitle: "How your system is configured", icon: Workflow, color: "hsl(262 83% 58%)" },
+  communications: { title: "Communications", subtitle: "How you interact and sync data", icon: Radio, color: "hsl(25 95% 53%)" },
+} as const;
 
 const AdminSettings = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const [activeSection, setActiveSection] = useState<string | null>(searchParams.get("section"));
   const learn = useLearnProgress();
 
-  // Build dynamic sections list including Learn when appropriate
   const allSections: SettingsSection[] = learn.showInSettings
-    ? [...sections, { id: "learning", label: "Learning", description: "Video tutorials and training modules", icon: GraduationCap, component: AdminLearn }]
+    ? [...sections, { id: "learning", label: "Learning Center", description: "Video tutorials, guides & training modules", icon: GraduationCap, component: AdminLearn, pillar: "identity" as const }]
     : sections;
 
   useEffect(() => {
@@ -110,43 +129,57 @@ const AdminSettings = () => {
     );
   }
 
-  // Group sections by category
-  const accountSections = allSections.filter(s => ["company", "modules", "team", "profile", "billing", "connections", "learning"].includes(s.id));
-  const billingSections = allSections.filter(s => ["fees", "invoices", "stripe", "payment_terms", "addons"].includes(s.id));
-  const contentSections = allSections.filter(s => ["agreements", "email_templates", "email_sync", "batches", "tags", "types", "custom_fields", "chat_widget"].includes(s.id));
-
-  const renderGroup = (title: string, items: SettingsSection[]) => (
-    <div>
-      <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2">{title}</h2>
-      <div className="rounded-lg border border-border bg-card divide-y divide-border">
-        {items.map((section) => (
-          <button
-            key={section.id}
-            onClick={() => handleSetSection(section.id)}
-            className="flex items-center gap-3.5 w-full px-4 py-3.5 text-left transition-colors hover:bg-accent/50 first:rounded-t-lg last:rounded-b-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
-              <section.icon className="h-[18px] w-[18px]" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="text-sm font-medium text-foreground">{section.label}</p>
-              <p className="text-xs text-muted-foreground leading-relaxed">{section.description}</p>
-            </div>
-            <ChevronLeft className="h-4 w-4 text-muted-foreground/50 rotate-180 shrink-0" />
-          </button>
-        ))}
-      </div>
-    </div>
-  );
+  const pillars = (["identity", "financials", "workflow", "communications"] as const).map((key) => ({
+    ...pillarConfig[key],
+    key,
+    items: allSections.filter((s) => s.pillar === key),
+  }));
 
   return (
     <div>
-      <AdminPageHeader title="Settings" subtitle="Manage your account, billing, and integrations." />
+      <AdminPageHeader title="Settings" subtitle="Manage your business infrastructure in one place." />
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {renderGroup("Account", accountSections)}
-        {renderGroup("Billing & Payments", billingSections)}
-        {renderGroup("Content & Customization", contentSections)}
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-5">
+        {pillars.map((pillar) => (
+          <div key={pillar.key} className="flex flex-col gap-3">
+            {/* Pillar header */}
+            <div className="flex items-center gap-2.5 px-1">
+              <div
+                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg"
+                style={{ backgroundColor: `${pillar.color}`, opacity: 0.12 }}
+              >
+                <pillar.icon className="h-3.5 w-3.5" style={{ color: pillar.color }} />
+              </div>
+              <div>
+                <h2 className="text-sm font-semibold text-foreground leading-tight">{pillar.title}</h2>
+                <p className="text-[11px] text-muted-foreground leading-tight">{pillar.subtitle}</p>
+              </div>
+            </div>
+
+            {/* Cards */}
+            <div className="flex flex-col gap-2.5">
+              {pillar.items.map((section) => (
+                <button
+                  key={section.id}
+                  onClick={() => handleSetSection(section.id)}
+                  className="group relative flex items-start gap-3 w-full rounded-xl border border-border/60 bg-card p-3.5 text-left transition-all duration-200 hover:shadow-md hover:border-border hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <div
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-colors"
+                    style={{ backgroundColor: `${pillar.color}15` }}
+                  >
+                    <section.icon className="h-[17px] w-[17px]" style={{ color: pillar.color }} />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[13px] font-semibold text-foreground leading-snug">{section.label}</p>
+                    <p className="text-[11px] text-muted-foreground leading-relaxed mt-0.5">{section.description}</p>
+                  </div>
+                  <ChevronRight className="h-4 w-4 text-muted-foreground/30 shrink-0 mt-0.5 transition-all group-hover:text-muted-foreground/70 group-hover:translate-x-0.5" />
+                </button>
+              ))}
+            </div>
+          </div>
+        ))}
       </div>
     </div>
   );
