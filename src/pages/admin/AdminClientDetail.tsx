@@ -30,6 +30,7 @@ import EmailTagApply, { applyTagToContacts } from "@/components/admin/EmailTagAp
 import CustomFieldsCard from "@/components/admin/CustomFieldsCard";
 import SocialDmDialog from "@/components/admin/SocialDmDialog";
 import GravatarAvatar from "@/components/admin/GravatarAvatar";
+import ContactPipeline from "@/components/admin/ContactPipeline";
 
 // X/Twitter icon
 const XIcon = ({ className }: { className?: string }) => (
@@ -639,6 +640,15 @@ const AdminClientDetail = () => {
               </Button>
             </div>
           )}
+
+          {/* Pipeline Stepper */}
+          <ContactPipeline
+            clientId={clientId!}
+            clientType={client.client_type}
+            currentStageId={(client as any).pipeline_stage_id || null}
+            orgId={orgId}
+            onStageChange={(stageId) => setClient(prev => prev ? { ...prev, pipeline_stage_id: stageId } as any : null)}
+          />
 
           {/* Contact Identity Card */}
           {isVisible("contact_info") && (
