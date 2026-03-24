@@ -1,10 +1,11 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { Plus, Pencil, X, Check, Trash2 } from "lucide-react";
+import { Plus, Pencil, X, Check, Trash2, Calendar } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { format } from "date-fns";
 
 interface PipelineStage {
   id: string;
@@ -19,6 +20,8 @@ interface ContactPipelineProps {
   currentStageId: string | null;
   orgId: string;
   onStageChange: (stageId: string | null) => void;
+  stageDates?: Record<string, string>;
+  onStageDatesChange?: (dates: Record<string, string>) => void;
 }
 
 const PRESET_COLORS = [
@@ -58,7 +61,7 @@ const ColorPicker = ({ value, onChange }: { value: string; onChange: (c: string)
   </div>
 );
 
-const ContactPipeline = ({ clientId, clientType, currentStageId, orgId, onStageChange }: ContactPipelineProps) => {
+const ContactPipeline = ({ clientId, clientType, currentStageId, orgId, onStageChange, stageDates: externalDates, onStageDatesChange }: ContactPipelineProps) => {
   const [stages, setStages] = useState<PipelineStage[]>([]);
   const [editing, setEditing] = useState(false);
   const [adding, setAdding] = useState(false);
@@ -68,6 +71,9 @@ const ContactPipeline = ({ clientId, clientType, currentStageId, orgId, onStageC
   const [editName, setEditName] = useState("");
   const [editColor, setEditColor] = useState("");
   const [saving, setSaving] = useState(false);
+  const [localDates, setLocalDates] = useState<Record<string, string>>({});
+
+  const stageDates = externalDates || localDates;
 
   const fetchStages = async () => {
     const { data } = await (supabase
@@ -79,9 +85,26 @@ const ContactPipeline = ({ clientId, clientType, currentStageId, orgId, onStageC
     setStages((data as PipelineStage[]) || []);
   };
 
+  // Fetch stage dates from client record if not provided externally
+  useEffect(() => {
+    if (externalDates) return;
+    (async () => {
+      const { data } = await (supabase.from("clients").select("pipeline_stage_dates").eq("id", clientId).maybeSingle() as any);
+      if (data?.pipeline_stage_dates && typeof data.pipeline_stage_dates === "object") {
+        setLocalDates(data.pipeline_stage_dates as Record<string, string>);
+      }
+    })();
+  }, [clientId, externalDates]);
+
   useEffect(() => {
     if (orgId && clientType) fetchStages();
   }, [orgId, clientType]);
+
+  const updateStageDates = async (newDates: Record<string, string>) => {
+    setLocalDates(newDates);
+    onStageDatesChange?.(newDates);
+    await (supabase.from("clients").update({ pipeline_stage_dates: newDates } as any).eq("id", clientId) as any);
+  };
 
   const handleAddStage = async () => {
     if (!newName.trim()) return;
@@ -120,6 +143,10 @@ const ContactPipeline = ({ clientId, clientType, currentStageId, orgId, onStageC
       onStageChange(null);
     }
     await (supabase.from("pipeline_stages" as any).delete().eq("id", stageId) as any);
+    // Clean up date
+    const newDates = { ...stageDates };
+    delete newDates[stageId];
+    updateStageDates(newDates);
     fetchStages();
   };
 
@@ -131,6 +158,12 @@ const ContactPipeline = ({ clientId, clientType, currentStageId, orgId, onStageC
       .eq("id", clientId) as any);
     if (error) { toast.error("Failed to update stage"); return; }
     onStageChange(newStageId);
+
+    // Record the date for the newly selected stage
+    if (newStageId) {
+      const newDates = { ...stageDates, [newStageId]: new Date().toISOString() };
+      updateStageDates(newDates);
+    }
   };
 
   const currentIdx = stages.findIndex(s => s.id === currentStageId);
@@ -145,6 +178,8 @@ const ContactPipeline = ({ clientId, clientType, currentStageId, orgId, onStageC
       </div>
     );
   }
+
+  const arrowSize = 14;
 
   return (
     <div className="rounded-xl border bg-card overflow-hidden shadow-sm">
@@ -182,6 +217,7 @@ const ContactPipeline = ({ clientId, clientType, currentStageId, orgId, onStageC
             const isReached = isActive || isPast;
             const isFirst = idx === 0;
             const isLast = idx === stages.length - 1;
+            const stageDate = stageDates[stage.id];
 
             if (editingStage === stage.id) {
               return (
@@ -200,9 +236,8 @@ const ContactPipeline = ({ clientId, clientType, currentStageId, orgId, onStageC
               );
             }
 
-            const arrowSize = 14;
             const bgColor = isReached ? stage.color : `${stage.color}15`;
-            const textColor = isReached ? "#fff" : stage.color;
+            const textColor = isReached ? "#fff" : `${stage.color}90`;
 
             return (
               <div
@@ -210,7 +245,6 @@ const ContactPipeline = ({ clientId, clientType, currentStageId, orgId, onStageC
                 className="flex-1 min-w-0 relative flex items-stretch"
                 style={{ minHeight: 40 }}
               >
-                {/* Arrow shape via SVG clip */}
                 <button
                   onClick={() => {
                     if (editing) {
@@ -222,7 +256,7 @@ const ContactPipeline = ({ clientId, clientType, currentStageId, orgId, onStageC
                     }
                   }}
                   className={cn(
-                    "w-full flex items-center justify-center gap-1.5 text-xs font-bold transition-all relative",
+                    "w-full flex items-center justify-center gap-1.5 text-[11px] font-medium transition-all relative",
                     !editing && "cursor-pointer hover:brightness-110",
                     editing && "cursor-pointer hover:brightness-95",
                   )}
@@ -237,10 +271,17 @@ const ContactPipeline = ({ clientId, clientType, currentStageId, orgId, onStageC
                       : `polygon(0 0, calc(100% - ${arrowSize}px) 0, 100% 50%, calc(100% - ${arrowSize}px) 100%, 0 100%${!isFirst ? `, ${arrowSize}px 50%` : ""})`,
                   }}
                 >
-                  <span className="truncate">{stage.name}</span>
+                  {stageDate && isReached ? (
+                    <>
+                      <Calendar className="w-3 h-3 shrink-0" />
+                      <span className="truncate">{format(new Date(stageDate), "MMM d, yyyy")}</span>
+                    </>
+                  ) : (
+                    <span className="truncate opacity-60">—</span>
+                  )}
                 </button>
 
-                {/* Inset arrow notch for non-first items */}
+                {/* Inset arrow notch */}
                 {!isFirst && (
                   <svg
                     className="absolute left-0 top-0 h-full pointer-events-none"
@@ -254,20 +295,12 @@ const ContactPipeline = ({ clientId, clientType, currentStageId, orgId, onStageC
                       fill={bgColor}
                       opacity="0.3"
                     />
-                    <polyline
-                      points={`0,0 ${arrowSize},20 0,40`}
-                      fill="none"
-                      stroke={stage.color}
-                      strokeWidth="1.5"
-                      opacity="0.2"
-                    />
                   </svg>
                 )}
               </div>
             );
           })}
 
-          {/* Add stage button in edit mode */}
           {editing && !adding && (
             <button
               onClick={() => setAdding(true)}
@@ -278,7 +311,6 @@ const ContactPipeline = ({ clientId, clientType, currentStageId, orgId, onStageC
           )}
         </div>
 
-        {/* Add new stage form */}
         {adding && (
           <div className="mt-3 p-3 rounded-lg border bg-muted/30 space-y-2.5">
             <Input
