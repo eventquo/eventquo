@@ -196,7 +196,7 @@ const SocialDmDialog = ({ open, onOpenChange, platform, handle, clientId, client
               <SelectTrigger>
                 <SelectValue placeholder="Use a template…" />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent className="z-[9999]" position="popper" sideOffset={4}>
                 {templates.map((t) => (
                   <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>
                 ))}
