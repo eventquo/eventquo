@@ -639,8 +639,6 @@ const ClientTripDetail = ({ previewMode = false }: { previewMode?: boolean }) =>
               )}
             </div>
 
-            {/* Design Review */}
-            <ClientDesignReview tripId={trip.id} />
 
             {/* ── Sidebar ── */}
             <aside className="space-y-4">
