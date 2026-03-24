@@ -1228,6 +1228,8 @@ const AdminTripDetail = () => {
           )}
         </div>
       </div>{/* end flex layout */}
+      </>
+      )}
 
       {/* Add Update Dialog */}
       <Dialog open={showAddUpdate} onOpenChange={setShowAddUpdate}>
