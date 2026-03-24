@@ -254,6 +254,7 @@ const ClientTripDetail = ({ previewMode = false }: { previewMode?: boolean }) =>
   const [openUpdateId, setOpenUpdateId] = useState<string | null>(null);
   const [eventForms, setEventForms] = useState<EventForm[]>([]);
   const countdown = useCountdown(trip?.start_date ?? null);
+  const [clientTab, setClientTab] = useState<"itinerary" | "approvals">("itinerary");
 
   // Auto-dismiss update notifications for this trip when viewed
   useEffect(() => {
@@ -521,7 +522,30 @@ const ClientTripDetail = ({ previewMode = false }: { previewMode?: boolean }) =>
       {/* Content */}
       <main className="pb-16 bg-[hsl(var(--cream))]">
         <div className="container mx-auto px-4 sm:px-6 max-w-5xl">
-          <div className="grid lg:grid-cols-[1fr_300px] gap-6 pt-14">
+          {/* Tab Bar */}
+          <div className="flex gap-1 mb-6 bg-background/80 p-1 rounded-xl w-fit">
+            <button
+              onClick={() => setClientTab("itinerary")}
+              className={`px-4 py-2 text-sm font-medium rounded-lg transition-colors ${
+                clientTab === "itinerary" ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              Your Itinerary
+            </button>
+            <button
+              onClick={() => setClientTab("approvals")}
+              className={`px-4 py-2 text-sm font-medium rounded-lg transition-colors ${
+                clientTab === "approvals" ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              Approvals
+            </button>
+          </div>
+
+          {clientTab === "approvals" ? (
+            <ClientDesignReview tripId={trip.id} />
+          ) : (
+          <div className="grid lg:grid-cols-[1fr_300px] gap-6">
 
             {/* ── Main: Your Itinerary ── */}
             <div id="itinerary">
@@ -615,8 +639,6 @@ const ClientTripDetail = ({ previewMode = false }: { previewMode?: boolean }) =>
               )}
             </div>
 
-            {/* Design Review */}
-            <ClientDesignReview tripId={trip.id} />
 
             {/* ── Sidebar ── */}
             <aside className="space-y-4">
@@ -795,6 +817,7 @@ const ClientTripDetail = ({ previewMode = false }: { previewMode?: boolean }) =>
               </motion.div>
             </aside>
           </div>
+          )}
         </div>
       </main>
     </>
