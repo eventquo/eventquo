@@ -355,7 +355,7 @@ const AdminDashboard = () => {
 
   const colSpanClass = (span: number) => {
     switch (span) {
-      case 1: return "col-span-2 lg:col-span-1";
+      case 1: return "col-span-1 lg:col-span-1";
       case 2: return "col-span-2 lg:col-span-2";
       case 3: return "col-span-2 lg:col-span-3";
       case 4: return "col-span-2 lg:col-span-4";
