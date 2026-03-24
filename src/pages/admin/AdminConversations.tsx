@@ -1405,7 +1405,7 @@ const AdminConversations = () => {
                   </div>
                 </div>
               ) : selectedConvo.channel === "sms" ? (
-                <SmsDetail phoneNumber={selectedConvo.meta?.phoneNumber} onBack={handleBack} onRefresh={fetchConversations} />
+                <SmsDetail phoneNumber={selectedConvo.meta?.phoneNumber} onBack={handleBack} onRefresh={fetchConversations} clientId={selectedConvo.meta?.clientId} />
               ) : (
                 <div className="flex-1 flex items-center justify-center"><p className="text-sm text-muted-foreground">Coming soon</p></div>
               )}
