@@ -73,6 +73,7 @@ const CustomWidgetCard = ({ widget }: CustomWidgetCardProps) => {
             if (clientIds.length === 0) { setCount(0); setLoading(false); return; }
 
             let query = supabase.from("clients" as any).select("id", { count: "exact", head: true })
+              .eq("org_id", orgId)
               .in("id", clientIds);
 
             // Apply remaining filters
