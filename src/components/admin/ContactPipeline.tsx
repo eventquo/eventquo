@@ -182,7 +182,7 @@ const ContactPipeline = ({ clientId, clientType, currentStageId, orgId, onStageC
   const arrowSize = 14;
 
   return (
-    <div className="rounded-xl border bg-card overflow-hidden shadow-sm">
+    <div className="rounded-xl border bg-card overflow-hidden shadow-sm group/pipeline">
       {/* Header */}
       <div className="px-4 pt-3 pb-2 flex items-center justify-between">
         <h3 className="text-[10px] font-semibold text-muted-foreground uppercase tracking-widest">Pipeline</h3>
