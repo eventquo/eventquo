@@ -119,7 +119,7 @@ const CustomWidgetCard = ({ widget }: CustomWidgetCardProps) => {
             setCount(resultCount ?? 0);
           }
         } else if (widget.type === "manual" && widget.table) {
-          let query = supabase.from(widget.table as any).select("id", { count: "exact", head: true });
+          let query = supabase.from(widget.table as any).select("id", { count: "exact", head: true }).eq("org_id", orgId);
           if (widget.statusFilter && widget.statusFilter !== "all") {
             const statusCol = widget.table === "clients" ? "client_type" : "status";
             query = query.eq(statusCol, widget.statusFilter);
