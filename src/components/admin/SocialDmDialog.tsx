@@ -138,7 +138,7 @@ const SocialDmDialog = ({ open, onOpenChange, platform, handle, clientId, client
       client_id: clientId,
       user_id: userId,
       content: body.trim() || `Sent a DM via ${config.label}`,
-      comm_type: "other" as any,
+      comm_type: platform as any,
       subject: `${config.label} DM to @${handle.replace("@", "")}`,
     } as any);
     setSending(false);

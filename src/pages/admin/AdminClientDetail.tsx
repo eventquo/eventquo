@@ -86,6 +86,10 @@ const COMM_TYPES = [
   { value: "email", label: "Email", icon: Mail, accent: "var(--icon-sky)", textClass: "text-blue-600" },
   { value: "text", label: "Text", icon: MessageSquare, accent: "var(--icon-lavender)", textClass: "text-purple-600" },
   { value: "voicemail", label: "Voicemail", icon: Voicemail, accent: "var(--icon-champagne)", textClass: "text-amber-700" },
+  { value: "instagram", label: "Instagram DM", icon: Instagram, accent: "330 70% 55%", textClass: "text-pink-600" },
+  { value: "facebook", label: "Facebook DM", icon: Facebook, accent: "214 89% 52%", textClass: "text-blue-700" },
+  { value: "x", label: "X DM", icon: XIcon, accent: "0 0% 20%", textClass: "text-foreground" },
+  { value: "linkedin", label: "LinkedIn DM", icon: Linkedin, accent: "210 96% 40%", textClass: "text-blue-800" },
   { value: "other", label: "Other", icon: FileText, accent: "var(--icon-champagne)", textClass: "text-amber-700" },
 ] as const;
 
