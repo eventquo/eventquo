@@ -50,7 +50,7 @@ const sections: SettingsSection[] = [
 
   // Financials
   { id: "billing", label: "Plan & Billing", description: "Subscription tier, invoices & payment method", icon: Receipt, component: AdminBilling, pillar: "financials" },
-  { id: "stripe", label: "Stripe Connect", description: "Link your Stripe account to accept payments", icon: Key, component: AdminStripeIntegration, minTier: "package_two", pillar: "financials" },
+  
   { id: "fees", label: "Taxes & Fees", description: "Set tax rates and management fee percentages", icon: Percent, component: FeeSettings, minTier: "package_two", pillar: "financials" },
   { id: "invoices", label: "Invoice Line Items", description: "Default products and services on client invoices", icon: FileText, component: InvoiceLineItemsSettings, minTier: "package_two", pillar: "financials" },
   { id: "payment_terms", label: "Payment Terms", description: "Define deposit schedules and balance due dates", icon: CreditCard, component: PaymentTermsSettings, pillar: "financials" },
