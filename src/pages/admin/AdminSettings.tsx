@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import { useSearchParams } from "react-router-dom";
 import PaymentTermsSettings from "@/components/admin/PaymentTermsSettings";
-import { UserCog, Key, FileText, Percent, Building2, Users, ScrollText, ChevronLeft, Tag, CreditCard, Layers, Mail, Receipt, Puzzle, Inbox, GraduationCap, Mails, SlidersHorizontal, Plug, ToggleRight } from "lucide-react";
+import { UserCog, Key, FileText, Percent, Building2, Users, ScrollText, ChevronLeft, Tag, CreditCard, Layers, Mail, Receipt, Puzzle, Inbox, GraduationCap, Mails, SlidersHorizontal, Plug, ToggleRight, MessageCircle } from "lucide-react";
 import { useLearnProgress } from "@/hooks/useLearnProgress";
 import { Button } from "@/components/ui/button";
 import AdminProfile from "./AdminProfile";
@@ -24,6 +24,7 @@ import BatchesSettings from "@/components/admin/BatchesSettings";
 import CustomFieldsSettings from "@/components/admin/CustomFieldsSettings";
 import ConnectionsApiSettings from "@/components/admin/ConnectionsApiSettings";
 import ModulesSettings from "@/components/admin/ModulesSettings";
+import WidgetConfigurator from "@/components/admin/WidgetConfigurator";
 
 interface SettingsSection {
   id: string;
@@ -53,6 +54,7 @@ const sections: SettingsSection[] = [
   { id: "custom_fields", label: "Custom Fields", description: "Define custom data fields for contacts, vendors & events", icon: SlidersHorizontal, component: CustomFieldsSettings },
   { id: "connections", label: "Connections & APIs", description: "Manage Stripe, Twilio, and other integrations", icon: Plug, component: ConnectionsApiSettings },
   { id: "addons", label: "Add-ons", description: "Extend your plan with powerful extra features", icon: Puzzle, component: AddonsSettings },
+  { id: "chat_widget", label: "Chat Widget", description: "Configure and get embed code for your website chat", icon: MessageCircle, component: WidgetConfigurator, minTier: "package_three" },
 ];
 
 const AdminSettings = () => {
@@ -111,7 +113,7 @@ const AdminSettings = () => {
   // Group sections by category
   const accountSections = allSections.filter(s => ["company", "modules", "team", "profile", "billing", "connections", "learning"].includes(s.id));
   const billingSections = allSections.filter(s => ["fees", "invoices", "stripe", "payment_terms", "addons"].includes(s.id));
-  const contentSections = allSections.filter(s => ["agreements", "email_templates", "email_sync", "batches", "tags", "types", "custom_fields"].includes(s.id));
+  const contentSections = allSections.filter(s => ["agreements", "email_templates", "email_sync", "batches", "tags", "types", "custom_fields", "chat_widget"].includes(s.id));
 
   const renderGroup = (title: string, items: SettingsSection[]) => (
     <div>
