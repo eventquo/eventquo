@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { useOrgId } from "@/hooks/useOrgId";
 import { useAuth } from "@/hooks/useAuth";
 import { Link } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
@@ -482,6 +483,7 @@ const InboxFilterBar = ({
 /* ═══ Main EmailInbox ═══ */
 const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
   const { user } = useAuth();
+  const { orgId } = useOrgId();
   const isMobile = useIsMobile();
   const { hasConnectedInbox } = useConnectedInbox();
   const [emails, setEmails] = useState<Email[]>([]);
@@ -522,10 +524,39 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
 
   const fetchEmails = useCallback(async () => {
     if (!user) return;
+
+    // Get user IDs whose emails should be visible (own + shared accounts in org)
+    const visibleUserIds = [user.id];
+    if (orgId) {
+      // Find other users in the same org who share their emails
+      const { data: sharedAccounts } = await supabase
+        .from("connected_email_accounts")
+        .select("user_id")
+        .eq("is_active", true)
+        .eq("share_with_org", true)
+        .neq("user_id", user.id);
+
+      if (sharedAccounts) {
+        // Filter to only users in the same org
+        const otherUserIds = [...new Set(sharedAccounts.map(a => a.user_id))];
+        if (otherUserIds.length > 0) {
+          const { data: orgMembers } = await supabase
+            .from("user_roles")
+            .select("user_id")
+            .eq("org_id", orgId)
+            .eq("role", "admin")
+            .in("user_id", otherUserIds);
+          if (orgMembers) {
+            visibleUserIds.push(...orgMembers.map(m => m.user_id));
+          }
+        }
+      }
+    }
+
     const { data, error } = await supabase
       .from("emails")
       .select("*")
-      .eq("user_id", user.id)
+      .in("user_id", visibleUserIds)
       .order("created_at", { ascending: false })
       .limit(200);
 
@@ -550,7 +581,7 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
       }
     }
     setLoading(false);
-  }, [user, fetchEmailTags]);
+  }, [user, orgId, fetchEmailTags]);
 
   useEffect(() => {
     fetchEmails();
