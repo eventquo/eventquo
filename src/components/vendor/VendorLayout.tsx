@@ -29,6 +29,7 @@ const VendorLayout = () => {
   const [profileName, setProfileName] = useState<string | null>(null);
   const [profileEmail, setProfileEmail] = useState<string | null>(null);
   const [orgLogoUrl, setOrgLogoUrl] = useState<string | null>(null);
+  const [orgBrandColor, setOrgBrandColor] = useState<string | null>(null);
 
   useEffect(() => {
     if (!user) return;
@@ -46,11 +47,12 @@ const VendorLayout = () => {
             if ((data as any).org_id) {
               supabase
                 .from("organizations")
-                .select("logo_url")
+                .select("logo_url, brand_color")
                 .eq("id", (data as any).org_id)
                 .maybeSingle()
                 .then(({ data: org }) => {
                   if (org?.logo_url) setOrgLogoUrl(org.logo_url);
+                  if ((org as any)?.brand_color) setOrgBrandColor((org as any).brand_color);
                 });
             }
           }
@@ -84,10 +86,11 @@ const VendorLayout = () => {
       if (vendor?.org_id) {
         const { data: org } = await supabase
           .from("organizations")
-          .select("logo_url")
+          .select("logo_url, brand_color")
           .eq("id", vendor.org_id)
           .maybeSingle();
         if (org?.logo_url) setOrgLogoUrl(org.logo_url);
+        if ((org as any)?.brand_color) setOrgBrandColor((org as any).brand_color);
       }
     };
     fetchOrgLogo();
@@ -118,7 +121,7 @@ const VendorLayout = () => {
         </div>
       )}
 
-      <header className="relative bg-primary">
+      <header className="relative bg-primary" style={orgBrandColor ? { backgroundColor: orgBrandColor } : undefined}>
         <div className="relative z-10 container mx-auto px-4 sm:px-6">
           <div className="flex items-center justify-between pt-6 pb-4">
             <img src={orgLogoUrl || logoFallback} alt="Logo" className="h-8 sm:h-10" />

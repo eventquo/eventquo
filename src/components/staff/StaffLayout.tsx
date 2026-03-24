@@ -28,6 +28,7 @@ const StaffLayout = () => {
   const [profileName, setProfileName] = useState<string | null>(null);
   const [profileEmail, setProfileEmail] = useState<string | null>(null);
   const [orgLogoUrl, setOrgLogoUrl] = useState<string | null>(null);
+  const [orgBrandColor, setOrgBrandColor] = useState<string | null>(null);
 
   useEffect(() => {
     if (!user) return;
@@ -49,12 +50,11 @@ const StaffLayout = () => {
       if (roleData?.org_id) {
         const { data: org } = await supabase
           .from("organizations")
-          .select("logo_url, plan")
+          .select("logo_url, brand_color")
           .eq("id", roleData.org_id)
           .maybeSingle();
-        if (org?.logo_url && ["package_three", "enterprise"].includes(org.plan || "")) {
-          setOrgLogoUrl(org.logo_url);
-        }
+        if (org?.logo_url) setOrgLogoUrl(org.logo_url);
+        if ((org as any)?.brand_color) setOrgBrandColor((org as any).brand_color);
       }
     };
     fetchOrgLogo();
@@ -70,6 +70,7 @@ const StaffLayout = () => {
         className={`fixed inset-y-0 left-0 z-50 w-64 bg-primary text-primary-foreground flex flex-col transition-transform lg:translate-x-0 ${
           sidebarOpen ? "translate-x-0" : "-translate-x-full"
         } lg:static lg:h-screen`}
+        style={orgBrandColor ? { backgroundColor: orgBrandColor } : undefined}
       >
         <div className="p-6 border-b border-navy-light flex items-center justify-center">
           <img src={orgLogoUrl || logoWhite} alt="EventQuo" className="h-10" />

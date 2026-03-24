@@ -33,6 +33,7 @@ const ClientLayout = () => {
   const [profileName, setProfileName] = useState<string | null>(null);
   const [profileEmail, setProfileEmail] = useState<string | null>(null);
   const [orgLogoUrl, setOrgLogoUrl] = useState<string | null>(null);
+  const [orgBrandColor, setOrgBrandColor] = useState<string | null>(null);
   interface NotificationItem {
     id: string;
     label: string;
@@ -109,10 +110,11 @@ const ClientLayout = () => {
       if (clientRec?.org_id) {
         const { data: org } = await supabase
           .from("organizations")
-          .select("logo_url")
+          .select("logo_url, brand_color")
           .eq("id", clientRec.org_id)
           .maybeSingle();
         if (org?.logo_url) setOrgLogoUrl(org.logo_url);
+        if ((org as any)?.brand_color) setOrgBrandColor((org as any).brand_color);
       }
     };
     fetchOrgLogo();
@@ -256,7 +258,7 @@ const ClientLayout = () => {
         </div>
       )}
       {/* Hero Header */}
-      <header className="relative bg-primary">
+      <header className="relative bg-primary" style={orgBrandColor ? { backgroundColor: orgBrandColor } : undefined}>
 
         <div className="relative z-10 container mx-auto px-4 sm:px-6">
           {/* Top row: logo + user badge */}
