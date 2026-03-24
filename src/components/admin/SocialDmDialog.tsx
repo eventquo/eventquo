@@ -73,12 +73,12 @@ interface ClientData {
 
 const replaceTokens = (text: string, client: ClientData): string => {
   return text
-    .replace(/\{\{first_name\}\}/gi, client.first_name || "")
-    .replace(/\{\{last_name\}\}/gi, client.last_name || "")
-    .replace(/\{\{email\}\}/gi, client.email || "")
-    .replace(/\{\{phone\}\}/gi, client.phone || "")
-    .replace(/\{\{company_name\}\}/gi, client.company_name || "")
-    .replace(/\{\{notes\}\}/gi, client.notes || "")
+    .replace(/\{\{(client_)?first_name\}\}/gi, client.first_name || "")
+    .replace(/\{\{(client_)?last_name\}\}/gi, client.last_name || "")
+    .replace(/\{\{(client_)?email\}\}/gi, client.email || "")
+    .replace(/\{\{(client_)?phone\}\}/gi, client.phone || "")
+    .replace(/\{\{(client_)?company_name\}\}/gi, client.company_name || "")
+    .replace(/\{\{(client_)?notes\}\}/gi, client.notes || "")
     .replace(/\{\{today_date\}\}/gi, format(new Date(), "MMMM d, yyyy"));
 };
 
