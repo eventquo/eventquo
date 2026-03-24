@@ -171,6 +171,23 @@ const AdminTrips = () => {
 
   useEffect(() => { if (!orgLoading && orgId) fetchAll(); }, [orgId, orgLoading]);
 
+  // Auto-load saved filter from URL param
+  useEffect(() => {
+    const filterId = searchParams.get("filter");
+    if (!filterId) return;
+    (async () => {
+      const { data } = await supabase
+        .from("saved_filters")
+        .select("filters, name")
+        .eq("id", filterId)
+        .maybeSingle();
+      if (data) {
+        setFilters((data as any).filters || {});
+        toast.success(`Loaded "${(data as any).name}"`);
+      }
+    })();
+  }, [searchParams]);
+
 
   const deleteEvent = async (id: string, e: React.MouseEvent) => {
     e.preventDefault();
