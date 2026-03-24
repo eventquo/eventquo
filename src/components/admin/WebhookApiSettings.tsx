@@ -31,7 +31,6 @@ const WebhookApiSettings = () => {
     const { data } = await supabase
       .from("webhook_keys")
       .select("*")
-      .eq("org_id", orgId)
       .order("created_at", { ascending: true });
     setKeys((data as WebhookKey[]) || []);
     setLoading(false);
