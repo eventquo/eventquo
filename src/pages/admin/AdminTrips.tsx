@@ -96,7 +96,7 @@ const GROUP_BY_OPTIONS: GroupByOption[] = [
 const DEFAULT_VISIBLE = ALL_COLUMNS.filter(c => c.defaultVisible).map(c => c.key);
 
 const AdminTrips = () => {
-  const { orgId, loading: orgLoading } = useOrgId();
+  const [searchParams] = useSearchParams();
   
   const [sectionTab, setSectionTab] = useState<SectionTab>("main");
   const [events, setEvents] = useState<EventRow[]>([]);
