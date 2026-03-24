@@ -190,6 +190,7 @@ const AdminClients = () => {
     setClients((data as Client[]) || []);
     setAllTags((tags as any[]) || []);
     setClientTypes((types as any[]) || []);
+    setPipelineStages((stages as any[]) || []);
     const map: Record<string, string[]> = {};
     for (const row of (ct || []) as any[]) {
       if (!map[row.client_id]) map[row.client_id] = [];
