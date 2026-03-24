@@ -220,6 +220,13 @@ const AdminClients = () => {
         ? clientTypes.map(t => ({ value: t.key, label: t.label }))
         : Object.entries(FALLBACK_TYPE_LABELS).map(([value, label]) => ({ value, label })),
     },
+    ...(pipelineStages.length > 0 ? [{
+      key: "pipeline_stage_id",
+      label: "Pipeline Stage",
+      type: "searchable-multi-select" as const,
+      placeholder: "Search stages…",
+      options: pipelineStages.map(s => ({ value: s.id, label: s.name })),
+    }] : []),
     ...STATIC_FILTER_FIELDS,
     ...(allTags.length > 0 ? [{
       key: "tags",
@@ -229,7 +236,7 @@ const AdminClients = () => {
       options: allTags.map(t => ({ value: t.id, label: t.name })),
     }] : []),
     ...cfFilterFields,
-  ], [allTags, clientTypes, cfFilterFields]);
+  ], [allTags, clientTypes, pipelineStages, cfFilterFields]);
 
   useEffect(() => { if (!orgLoading && orgId) fetchClients(); }, [orgId, orgLoading]);
 
