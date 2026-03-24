@@ -1573,6 +1573,31 @@ const AdminClientDetail = () => {
                   <span className="text-muted-foreground">Portal Access</span>
                   <span className="font-medium">{(client as any).has_portal_access ? "Yes" : "No"}</span>
                 </div>
+                {client.email && (
+                  <div className="flex items-center justify-between text-sm">
+                    <span className="text-muted-foreground">Email Status</span>
+                    <Select
+                      value={(client as any).email_status || "valid"}
+                      onValueChange={async (val) => {
+                        await supabase.from("clients").update({ email_status: val } as any).eq("id", clientId!);
+                        fetchData();
+                        toast.success("Email status updated");
+                      }}
+                    >
+                      <SelectTrigger className="h-6 w-auto gap-1 border-0 bg-transparent px-1 text-sm font-medium shadow-none focus:ring-0">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent align="end">
+                        <SelectItem value="valid">Valid</SelectItem>
+                        <SelectItem value="active">Verified</SelectItem>
+                        <SelectItem value="unverified">Unverified</SelectItem>
+                        <SelectItem value="bounced">Bounced</SelectItem>
+                        <SelectItem value="unsubscribed">Unsubscribed</SelectItem>
+                        <SelectItem value="spam">Spam</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                )}
                 {hasStripeKey && (
                   <div className="flex items-center justify-between text-sm">
                     <span className="text-muted-foreground">Card on File</span>
