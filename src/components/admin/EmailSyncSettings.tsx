@@ -412,31 +412,6 @@ const EmailSyncSettings = () => {
             </CardContent>
           </Card>
         )}
-      </div>
-
-      {/* Right column — stats */}
-      <div className="hidden lg:block w-72 shrink-0 space-y-4">
-        <h3 className="text-sm font-semibold tracking-widest uppercase text-muted-foreground">Email Stats</h3>
-        <div className="grid grid-cols-2 gap-3">
-          {STAT_CARDS.map((s) => {
-            const Icon = s.icon;
-            return (
-              <div key={s.label} className="rounded-xl border bg-card p-4 space-y-2">
-                <div className="flex items-center gap-2">
-                  <div className="w-7 h-7 rounded-md flex items-center justify-center" style={{ backgroundColor: `hsl(${s.accent} / 0.15)` }}>
-                    <Icon className="w-3.5 h-3.5" style={{ color: `hsl(${s.accent})` }} />
-                  </div>
-                </div>
-                <p className="text-2xl font-bold text-foreground">{s.value.toLocaleString()}</p>
-                <p className="text-xs text-muted-foreground">{s.label}</p>
-              </div>
-            );
-          })}
-        </div>
-        {activeAccounts.length === 0 && (
-          <p className="text-xs text-muted-foreground">Connect an inbox to start tracking email stats.</p>
-        )}
-      </div>
     </div>
   );
 };
