@@ -1,5 +1,6 @@
 import AdminStripeIntegration from "@/pages/admin/AdminStripeIntegration";
 import TwilioConnectionCard from "./TwilioConnectionCard";
+import WebhookApiSettings from "./WebhookApiSettings";
 
 const ConnectionsApiSettings = () => {
   return (
@@ -11,6 +12,9 @@ const ConnectionsApiSettings = () => {
       <div className="space-y-6">
         <AdminStripeIntegration />
         <TwilioConnectionCard />
+        <div className="border-t pt-6">
+          <WebhookApiSettings />
+        </div>
       </div>
     </div>
   );
