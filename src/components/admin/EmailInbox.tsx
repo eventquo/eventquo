@@ -731,6 +731,56 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
 
   useEffect(() => { setSelectedIds(new Set()); setSelectMode(false); }, [directionFilter]);
 
+  const handleCreateContactFromEmail = async (email: Email) => {
+    if (!orgId) { toast.error("Organization not found"); return; }
+    setCreatingContact(true);
+    try {
+      const senderEmail = email.direction === "inbound" ? email.sender : email.recipient;
+      // Extract name from email address pattern "Name <email>" or just use email
+      const nameMatch = senderEmail.match(/^(.+?)\s*<(.+)>$/);
+      let firstName = "";
+      let contactEmail = senderEmail;
+      if (nameMatch) {
+        firstName = nameMatch[1].trim();
+        contactEmail = nameMatch[2].trim();
+      } else {
+        firstName = senderEmail.split("@")[0];
+        contactEmail = senderEmail;
+      }
+
+      const { data: newClient, error } = await supabase
+        .from("clients")
+        .insert({ first_name: firstName, email: contactEmail, org_id: orgId })
+        .select("id, first_name, last_name, email")
+        .limit(1);
+
+      if (error) throw error;
+      if (newClient && newClient.length > 0) {
+        const client = newClient[0] as Client;
+        // Link the email to the new contact
+        await supabase.from("emails").update({ client_id: client.id } as any).eq("id", email.id);
+        // Also link any other emails from/to this address
+        await supabase.from("emails").update({ client_id: client.id } as any)
+          .or(`sender.eq.${contactEmail},recipient.eq.${contactEmail}`)
+          .is("client_id", null);
+
+        setClients(prev => new Map(prev).set(client.id, client));
+        setEmails(prev => prev.map(e =>
+          (e.sender === contactEmail || e.recipient === contactEmail) && !e.client_id
+            ? { ...e, client_id: client.id }
+            : e
+        ));
+        setSelectedEmail(prev => prev ? { ...prev, client_id: client.id } : prev);
+        toast.success(`Contact "${firstName}" created`);
+      }
+    } catch (err) {
+      console.error("Create contact error:", err);
+      toast.error("Failed to create contact");
+    } finally {
+      setCreatingContact(false);
+    }
+  };
+
   const showList = !isMobile || !selectedEmail;
   const showDetail = !isMobile || !!selectedEmail;
 
