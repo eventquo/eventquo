@@ -28,10 +28,10 @@ const WebhookApiSettings = () => {
 
   const fetchKeys = async () => {
     if (!orgId) return;
-    const { data } = await supabase
-      .from("webhook_keys")
+    const { data } = await (supabase
+      .from("webhook_keys" as any)
       .select("*")
-      .order("created_at", { ascending: true });
+      .order("created_at", { ascending: true }) as any);
     setKeys((data as WebhookKey[]) || []);
     setLoading(false);
   };
