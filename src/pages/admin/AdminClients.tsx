@@ -92,7 +92,7 @@ const STATIC_FILTER_FIELDS: FilterFieldConfig[] = [
       { value: "read", label: "Read" },
     ],
   },
-  { key: "created_at", label: "Created Date", type: "date-range" },
+  { key: "created_at", label: "Created Date", type: "dynamic-date" },
   { key: "days_since_emailed", label: "Days Since Emailed", type: "text", placeholder: "Show contacts not emailed in X days…" },
   {
     key: "email_status",
