@@ -127,6 +127,7 @@ const ChatDetail = ({
           <p className="text-sm font-semibold text-foreground">{clientName}</p>
           {clientEmail && <p className="text-xs text-muted-foreground truncate">{clientEmail}</p>}
         </div>
+        <ContactLink clientId={clientId} />
         <Badge variant="outline" className="text-emerald-600 border-emerald-200 bg-emerald-50 text-[10px]"><MessageCircle className="w-3 h-3 mr-1" /> Chat</Badge>
       </div>
       <div className="flex-1 overflow-y-auto p-4 space-y-3">
