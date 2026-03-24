@@ -54,6 +54,7 @@ const sections: SettingsSection[] = [
   { id: "custom_fields", label: "Custom Fields", description: "Define custom data fields for contacts, vendors & events", icon: SlidersHorizontal, component: CustomFieldsSettings },
   { id: "connections", label: "Connections & APIs", description: "Manage Stripe, Twilio, and other integrations", icon: Plug, component: ConnectionsApiSettings },
   { id: "addons", label: "Add-ons", description: "Extend your plan with powerful extra features", icon: Puzzle, component: AddonsSettings },
+  { id: "chat_widget", label: "Chat Widget", description: "Configure and get embed code for your website chat", icon: MessageCircle, component: WidgetConfigurator, minTier: "package_three" },
 ];
 
 const AdminSettings = () => {
