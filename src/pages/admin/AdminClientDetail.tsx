@@ -255,6 +255,15 @@ const AdminClientDetail = () => {
       }))
     );
 
+    // Fetch available live flows for manual enrollment
+    const { data: allFlows } = await (supabase.from("flows") as any)
+      .select("id, name")
+      .eq("org_id", orgId)
+      .eq("status", "live")
+      .order("name");
+    const enrolledFlowIds = new Set((enrollments || []).map((e: any) => e.flow_id));
+    setAvailableFlows((allFlows || []).filter((f: any) => !enrolledFlowIds.has(f.id)));
+
     // Check for connected email accounts
     const { data: emailAccounts } = await supabase
       .from("connected_email_accounts")
