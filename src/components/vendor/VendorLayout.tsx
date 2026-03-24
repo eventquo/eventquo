@@ -47,11 +47,12 @@ const VendorLayout = () => {
             if ((data as any).org_id) {
               supabase
                 .from("organizations")
-                .select("logo_url")
+                .select("logo_url, brand_color")
                 .eq("id", (data as any).org_id)
                 .maybeSingle()
                 .then(({ data: org }) => {
                   if (org?.logo_url) setOrgLogoUrl(org.logo_url);
+                  if ((org as any)?.brand_color) setOrgBrandColor((org as any).brand_color);
                 });
             }
           }
