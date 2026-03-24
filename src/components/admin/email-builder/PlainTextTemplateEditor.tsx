@@ -33,6 +33,7 @@ const PlainTextTemplateEditor = ({
   templateSubject,
   templateBody,
   templateCategoryId,
+  templateChannel,
   categories,
   orgId,
   onCategoryCreated,
