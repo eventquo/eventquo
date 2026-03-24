@@ -17,7 +17,7 @@ serve(async (req) => {
     const { first_name, last_name, email, phone, message, source } = await req.json();
     const is50OffSubscriber = source === "exit_intent_50off";
 
-    if (!first_name?.trim() || !last_name?.trim() || !email?.trim()) {
+    if (!first_name?.trim() || !email?.trim()) {
       return new Response(JSON.stringify({ error: "Name and email are required" }), {
         status: 400,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -28,15 +28,39 @@ serve(async (req) => {
     const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabase = createClient(supabaseUrl, supabaseKey);
 
+    // Fetch site settings for notification emails and default org
+    let notifyEmails = ["eventquocrm@gmail.com"];
+    let defaultOrgId: string | null = null;
+
+    try {
+      const { data: settings } = await supabase.from("site_settings").select("key, value");
+      if (settings) {
+        const emailSetting = settings.find((s: any) => s.key === "form_notification_emails");
+        const orgSetting = settings.find((s: any) => s.key === "default_lead_org_id");
+        if (emailSetting?.value) {
+          const parsed = typeof emailSetting.value === "string" ? JSON.parse(emailSetting.value) : emailSetting.value;
+          if (Array.isArray(parsed) && parsed.length > 0) notifyEmails = parsed;
+        }
+        if (orgSetting?.value) {
+          const orgVal = typeof orgSetting.value === "string" ? orgSetting.value.replace(/"/g, "") : String(orgSetting.value);
+          if (orgVal && orgVal !== "00000000-0000-0000-0000-000000000000") defaultOrgId = orgVal;
+        }
+      }
+    } catch (e) {
+      console.error("[CONTACT-FORM] Failed to fetch site_settings:", e);
+    }
+
     const { error } = await supabase.from("clients").insert({
       first_name: first_name.trim(),
-      last_name: last_name.trim(),
+      last_name: (last_name || "").trim() || null,
       email: email.trim(),
       phone: phone?.trim() || null,
       notes: is50OffSubscriber
         ? `🎟️ 50% OFF SUBSCRIBER\n${message?.trim() || ""}`
         : message?.trim() || null,
       client_type: "lead",
+      source: source || "website",
+      org_id: defaultOrgId,
     });
 
     if (error) throw error;
@@ -56,10 +80,7 @@ serve(async (req) => {
     // Notify team about new lead
     const resendKey = Deno.env.get("RESEND_API_KEY");
     if (resendKey) {
-      const notifyEmails = [
-        "eventquocrm@gmail.com",
-      ];
-      const clientName = `${first_name.trim()} ${last_name.trim()}`;
+      const clientName = `${first_name.trim()} ${(last_name || "").trim()}`.trim();
         const emailHtml = `
           <!DOCTYPE html>
           <html lang="en">
@@ -88,7 +109,7 @@ serve(async (req) => {
                   <tr>
                     <td style="background-color: #ffffff; padding: 40px; border-left: 1px solid #e5e2db; border-right: 1px solid #e5e2db;">
                       <p style="margin: 0 0 20px; font-size: 16px; color: #1a2238; line-height: 1.6;">
-                        <strong>${clientName}</strong> ${is50OffSubscriber ? "subscribed for the 50% off first itinerary draft offer." : "submitted a contact form."}
+                        <strong>${clientName}</strong> ${is50OffSubscriber ? "subscribed for the 50% off first itinerary draft offer." : "submitted a contact form on EventQuo."}
                       </p>
 
                       <!-- Details table -->
@@ -105,6 +126,13 @@ serve(async (req) => {
                             <span style="font-family: sans-serif; font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: #c9a96e;">Phone</span>
                           </td>
                           <td style="padding: 10px 0; border-bottom: 1px solid #f0ede8; font-size: 14px; color: #1a2238;">${phone.trim()}</td>
+                        </tr>` : ""}
+                        ${source ? `
+                        <tr>
+                          <td style="padding: 10px 0; border-bottom: 1px solid #f0ede8;">
+                            <span style="font-family: sans-serif; font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: #c9a96e;">Source</span>
+                          </td>
+                          <td style="padding: 10px 0; border-bottom: 1px solid #f0ede8; font-size: 14px; color: #1a2238;">${source}</td>
                         </tr>` : ""}
                       </table>
 
