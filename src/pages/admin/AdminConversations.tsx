@@ -52,6 +52,16 @@ const CHANNEL_CONFIG: Record<string, { icon: typeof Mail; label: string; bg: str
 };
 
 /* ── Chat Detail ── */
+const ContactLink = ({ clientId }: { clientId?: string }) => {
+  const navigate = useNavigate();
+  if (!clientId) return null;
+  return (
+    <button onClick={() => navigate(`/admin/clients/${clientId}`)} title="View Contact" className="p-1.5 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground transition-colors">
+      <ExternalLink className="w-4 h-4" />
+    </button>
+  );
+};
+
 const ChatDetail = ({
   clientId, clientName, clientEmail, onBack,
 }: {
