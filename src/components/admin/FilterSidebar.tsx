@@ -12,7 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 
-export type FilterFieldType = "text" | "select" | "multi-select" | "searchable-multi-select" | "date-range" | "number-range" | "boolean";
+export type FilterFieldType = "text" | "select" | "multi-select" | "searchable-multi-select" | "date-range" | "number-range" | "boolean" | "dynamic-date";
 
 export interface FilterFieldConfig {
   key: string;
@@ -331,6 +331,80 @@ const FilterSidebar = ({ open, onOpenChange, section, fields, filters, onFilters
             ))}
           </div>
         );
+
+      case "dynamic-date": {
+        const PRESETS = [
+          { val: "today", label: "Today" },
+          { val: "yesterday", label: "Yesterday" },
+          { val: "this_week", label: "This Week" },
+          { val: "last_week", label: "Last Week" },
+          { val: "this_month", label: "This Month" },
+          { val: "last_month", label: "Last Month" },
+          { val: "last_7_days", label: "Last 7 Days" },
+          { val: "last_30_days", label: "Last 30 Days" },
+          { val: "last_90_days", label: "Last 90 Days" },
+          { val: "this_year", label: "This Year" },
+        ];
+        const preset = value?.preset || "";
+        return (
+          <div className="space-y-2">
+            <div className="flex flex-wrap gap-1.5">
+              <button
+                type="button"
+                onClick={() => onFiltersChange({ ...filters, [field.key]: undefined })}
+                className={`px-2.5 py-1 text-[10px] font-sans font-semibold tracking-widest uppercase rounded-full border transition-colors ${
+                  !preset
+                    ? "bg-accent text-accent-foreground border-accent"
+                    : "bg-background text-muted-foreground border-border hover:border-accent/50"
+                }`}
+              >
+                All
+              </button>
+              {PRESETS.map((p) => (
+                <button
+                  key={p.val}
+                  type="button"
+                  onClick={() => onFiltersChange({ ...filters, [field.key]: { preset: p.val } })}
+                  className={`px-2.5 py-1 text-[10px] font-sans font-semibold tracking-widest uppercase rounded-full border transition-colors ${
+                    preset === p.val
+                      ? "bg-accent text-accent-foreground border-accent"
+                      : "bg-background text-muted-foreground border-border hover:border-accent/50"
+                  }`}
+                >
+                  {p.label}
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={() => onFiltersChange({ ...filters, [field.key]: { preset: "custom" } })}
+                className={`px-2.5 py-1 text-[10px] font-sans font-semibold tracking-widest uppercase rounded-full border transition-colors ${
+                  preset === "custom"
+                    ? "bg-accent text-accent-foreground border-accent"
+                    : "bg-background text-muted-foreground border-border hover:border-accent/50"
+                }`}
+              >
+                Custom Range
+              </button>
+            </div>
+            {preset === "custom" && (
+              <div className="flex gap-2">
+                <Input
+                  type="date"
+                  value={value?.from || ""}
+                  onChange={(e) => onFiltersChange({ ...filters, [field.key]: { ...value, preset: "custom", from: e.target.value } })}
+                  className="text-sm h-8 flex-1"
+                />
+                <Input
+                  type="date"
+                  value={value?.to || ""}
+                  onChange={(e) => onFiltersChange({ ...filters, [field.key]: { ...value, preset: "custom", to: e.target.value } })}
+                  className="text-sm h-8 flex-1"
+                />
+              </div>
+            )}
+          </div>
+        );
+      }
 
       default:
         return null;
