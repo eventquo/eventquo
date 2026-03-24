@@ -1,0 +1,1 @@
+ALTER TABLE public.connected_email_accounts ADD COLUMN IF NOT EXISTS share_with_org boolean NOT NULL DEFAULT false;
