@@ -123,13 +123,18 @@ const AdminBilling = () => {
     return targetIdx < currentIdx;
   };
 
+  const country = useMemo(() => detectUserCountry(), []);
+  const currencySymbol = useMemo(() => getUserCurrencySymbol(), []);
+
   const handleCheckout = async (tierKey: PlanTier) => {
     if (!tierKey) return;
     setCheckingOut(tierKey);
     try {
+      const isCAD = country === "CA";
+      const tier = PLAN_TIERS[tierKey];
       const priceId = billingInterval === "yearly"
-        ? PLAN_TIERS[tierKey].yearly_price_id
-        : PLAN_TIERS[tierKey].price_id;
+        ? (isCAD ? tier.cad_yearly_price_id : tier.yearly_price_id)
+        : (isCAD ? tier.cad_price_id : tier.price_id);
       const { data, error } = await supabase.functions.invoke("create-checkout", {
         body: { priceId },
       });
