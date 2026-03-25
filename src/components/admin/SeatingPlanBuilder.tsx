@@ -1082,6 +1082,7 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
     if (table.seats <= 0) return null;
     const seatEls: React.ReactNode[] = [];
     const getFlags = (idx: number) => table.seatFlags?.[idx] || undefined;
+    const getCatColor = (idx: number) => getCategoryColorForSeat(table, idx);
 
     if (table.shape === "round" || table.shape === "highboy" || table.shape === "triangle") {
       const dist = (table.radius || 35) + 12;
@@ -1090,7 +1091,7 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
         const cx = Math.cos(angle) * dist;
         const cy = Math.sin(angle) * dist;
         const rotDeg = (angle * 180) / Math.PI + 90;
-        seatEls.push(renderChairSeat(cx, cy, rotDeg, `s${i}`, false, getFlags(i)));
+        seatEls.push(renderChairSeat(cx, cy, rotDeg, `s${i}`, false, getFlags(i), getCatColor(i)));
       }
     } else {
       const tw = table.w || 80;
@@ -1110,19 +1111,19 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
       let seatIdx = 0;
       if (showTop) {
         for (let i = 0; i < perSide && seatIdx < table.seats; i++, seatIdx++) {
-          seatEls.push(renderChairSeat(startX + i * gap, -(th / 2 + 10), 180, `t${i}`, false, getFlags(seatIdx)));
+          seatEls.push(renderChairSeat(startX + i * gap, -(th / 2 + 10), 180, `t${i}`, false, getFlags(seatIdx), getCatColor(seatIdx)));
         }
       }
       if (showBottom) {
         for (let i = 0; i < perSide && seatIdx < table.seats; i++, seatIdx++) {
-          seatEls.push(renderChairSeat(startX + i * gap, th / 2 + 10, 0, `b${i}`, false, getFlags(seatIdx)));
+          seatEls.push(renderChairSeat(startX + i * gap, th / 2 + 10, 0, `b${i}`, false, getFlags(seatIdx), getCatColor(seatIdx)));
         }
       }
       if (table.headLeft) {
-        seatEls.push(renderChairSeat(-(tw / 2 + 10), 0, 90, "hl", true, getFlags(table.seats)));
+        seatEls.push(renderChairSeat(-(tw / 2 + 10), 0, 90, "hl", true, getFlags(table.seats), getCatColor(table.seats)));
       }
       if (table.headRight) {
-        seatEls.push(renderChairSeat(tw / 2 + 10, 0, -90, "hr", true, getFlags(table.seats + (table.headLeft ? 1 : 0))));
+        seatEls.push(renderChairSeat(tw / 2 + 10, 0, -90, "hr", true, getFlags(table.seats + (table.headLeft ? 1 : 0)), getCatColor(table.seats + (table.headLeft ? 1 : 0))));
       }
     }
     return seatEls;
