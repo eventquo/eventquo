@@ -103,6 +103,29 @@ const AccountWizard = () => {
           email_signature: data.email_signature,
         }).eq("id", roleData.org_id);
       }
+
+      // Save alert preferences — bulk set all actions to the chosen mode
+      if (user && data.notification_pref !== "none") {
+        const { data: allActions } = await supabase.from("alert_actions").select("key");
+        if (allActions && allActions.length > 0) {
+          const rows = allActions.map((a: any) => ({
+            user_id: user.id,
+            action_key: a.key,
+            mode: data.notification_pref,
+          }));
+          await supabase.from("alert_preferences").upsert(rows, { onConflict: "user_id,action_key" });
+        }
+      } else if (user && data.notification_pref === "none") {
+        const { data: allActions } = await supabase.from("alert_actions").select("key");
+        if (allActions && allActions.length > 0) {
+          const rows = allActions.map((a: any) => ({
+            user_id: user.id,
+            action_key: a.key,
+            mode: "off",
+          }));
+          await supabase.from("alert_preferences").upsert(rows, { onConflict: "user_id,action_key" });
+        }
+      }
     } catch (e) {
       console.error("Wizard save error:", e);
     }
