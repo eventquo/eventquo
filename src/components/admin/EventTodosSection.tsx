@@ -127,6 +127,81 @@ const EventTodosSection = ({ tripId, clientId, primaryContact, associatedContact
   const [newDescription, setNewDescription] = useState("");
   const [newCategory, setNewCategory] = useState("General");
 
+  // Apply Template state
+  interface TemplateData { id: string; name: string; }
+  interface TemplateItemData { id: string; title: string; description: string | null; assignee_label: string; days_before_event: number; priority: string; category: string; sort_order: number; }
+  const [showTemplatePicker, setShowTemplatePicker] = useState(false);
+  const [templates, setTemplates] = useState<TemplateData[]>([]);
+  const [templateItems, setTemplateItems] = useState<TemplateItemData[]>([]);
+  const [selectedTemplateId, setSelectedTemplateId] = useState<string | null>(null);
+  const [showTemplateMapping, setShowTemplateMapping] = useState(false);
+  const [roleMapping, setRoleMapping] = useState<Record<string, string>>({});
+  const [applyingSaving, setApplyingSaving] = useState(false);
+
+  const fetchTemplates = useCallback(async () => {
+    if (!orgId) return;
+    const { data } = await (supabase.from("event_task_templates" as any).select("*").eq("org_id", orgId).order("name") as any);
+    setTemplates((data as TemplateData[]) || []);
+  }, [orgId]);
+
+  const selectTemplate = async (templateId: string) => {
+    setSelectedTemplateId(templateId);
+    const { data } = await (supabase.from("event_task_template_items" as any).select("*").eq("template_id", templateId).order("sort_order") as any);
+    const items = (data as TemplateItemData[]) || [];
+    setTemplateItems(items);
+    // Pre-fill role mapping
+    const uniqueLabels = [...new Set(items.map(i => i.assignee_label))];
+    const mapping: Record<string, string> = {};
+    uniqueLabels.forEach(label => {
+      if (label.toLowerCase() === "planner") mapping[label] = "planner";
+      else mapping[label] = "";
+    });
+    setRoleMapping(mapping);
+    setShowTemplatePicker(false);
+    setShowTemplateMapping(true);
+  };
+
+  const applyTemplate = async () => {
+    if (!user || !orgId || templateItems.length === 0) return;
+    setApplyingSaving(true);
+    const today = startOfDay(new Date());
+    const eventDate = eventStartDate ? startOfDay(new Date(eventStartDate + "T00:00:00")) : null;
+
+    const rows = templateItems.map(item => {
+      const { assigned_type, assigned_client_id, assigned_vendor_id } = parseAssignee(roleMapping[item.assignee_label] || "planner");
+      let dueDate: string;
+      if (eventDate) {
+        const computed = subDays(eventDate, item.days_before_event);
+        dueDate = isBefore(computed, today) ? format(today, "yyyy-MM-dd") : format(computed, "yyyy-MM-dd");
+      } else {
+        dueDate = format(today, "yyyy-MM-dd");
+      }
+      return {
+        trip_id: tripId,
+        title: item.title,
+        description: item.description,
+        priority: item.priority,
+        category: item.category,
+        due_date: dueDate,
+        assigned_type,
+        assigned_client_id,
+        assigned_vendor_id,
+        created_by: user.id,
+        org_id: orgId,
+      };
+    });
+
+    const { error } = await (supabase.from("event_todos" as any).insert(rows) as any);
+    setApplyingSaving(false);
+    if (error) { toast.error("Failed to apply template"); return; }
+    toast.success(`${rows.length} tasks added from template`);
+    setShowTemplateMapping(false);
+    setSelectedTemplateId(null);
+    setTemplateItems([]);
+    setRoleMapping({});
+    fetchTodos();
+  };
+
   const allContacts: ContactOption[] = [
     ...(primaryContact ? [primaryContact] : []),
     ...associatedContacts.filter(c => c.id !== clientId),
