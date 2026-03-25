@@ -101,6 +101,75 @@ const TaskTemplatesSettings = () => {
     setEditItem(null);
   };
 
+  const handleCsvImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !orgId) return;
+    e.target.value = "";
+
+    const text = await file.text();
+    const lines = text.split(/\r?\n/).filter(l => l.trim());
+    if (lines.length < 2) { toast.error("CSV must have a header row and at least one data row"); return; }
+
+    const headers = lines[0].split(",").map(h => h.trim().toLowerCase());
+    const titleIdx = headers.findIndex(h => ["title", "task", "task title", "name"].includes(h));
+    const assigneeIdx = headers.findIndex(h => ["assignee", "assignee role", "assignee_label", "role", "assigned to"].includes(h));
+    const daysIdx = headers.findIndex(h => ["days before event", "days_before_event", "days before", "days", "due days"].includes(h));
+    const priorityIdx = headers.findIndex(h => ["priority"].includes(h));
+    const categoryIdx = headers.findIndex(h => ["category"].includes(h));
+    const descIdx = headers.findIndex(h => ["description", "desc", "details", "notes"].includes(h));
+
+    if (titleIdx === -1) { toast.error("CSV must have a 'Title' column"); return; }
+
+    // Derive template name from file name
+    const baseName = file.name.replace(/\.csv$/i, "").replace(/[_-]/g, " ").replace(/\b\w/g, c => c.toUpperCase());
+
+    setSaving(true);
+    const { data: tpl, error: tplErr } = await (supabase
+      .from("event_task_templates" as any)
+      .insert({ name: baseName, org_id: orgId })
+      .select()
+      .single() as any);
+
+    if (tplErr || !tpl) { toast.error("Failed to create template"); setSaving(false); return; }
+
+    const parseCsvLine = (line: string): string[] => {
+      const result: string[] = [];
+      let current = "";
+      let inQuotes = false;
+      for (const ch of line) {
+        if (ch === '"') { inQuotes = !inQuotes; }
+        else if (ch === "," && !inQuotes) { result.push(current.trim()); current = ""; }
+        else { current += ch; }
+      }
+      result.push(current.trim());
+      return result;
+    };
+
+    const rows = lines.slice(1).map(l => parseCsvLine(l));
+    const itemsToInsert = rows
+      .filter(cols => cols[titleIdx]?.trim())
+      .map((cols, idx) => ({
+        template_id: (tpl as any).id,
+        title: cols[titleIdx]?.trim() || "Untitled",
+        description: descIdx >= 0 ? cols[descIdx]?.trim() || null : null,
+        assignee_label: assigneeIdx >= 0 ? cols[assigneeIdx]?.trim() || "Planner" : "Planner",
+        days_before_event: daysIdx >= 0 ? parseInt(cols[daysIdx]) || 7 : 7,
+        priority: priorityIdx >= 0 && PRIORITIES.includes(cols[priorityIdx]?.trim().toLowerCase()) ? cols[priorityIdx].trim().toLowerCase() : "medium",
+        category: categoryIdx >= 0 && CATEGORIES.includes(cols[categoryIdx]?.trim()) ? cols[categoryIdx].trim() : "General",
+        sort_order: idx,
+      }));
+
+    if (itemsToInsert.length > 0) {
+      await (supabase.from("event_task_template_items" as any).insert(itemsToInsert) as any);
+    }
+
+    setSaving(false);
+    toast.success(`Imported "${baseName}" with ${itemsToInsert.length} task${itemsToInsert.length !== 1 ? "s" : ""}`);
+    fetchTemplates();
+    setExpandedId((tpl as any).id);
+    fetchItems((tpl as any).id);
+  };
+
   const openEditItem = (item: TemplateItem) => {
     setEditItem(item);
     setItemTitle(item.title);
