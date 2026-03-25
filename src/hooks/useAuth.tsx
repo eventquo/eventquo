@@ -154,7 +154,7 @@ const AuthContext = createContext<AuthContextType>({
 function getTierFromProductId(productId: string | null): PlanTier {
   if (!productId) return null;
   for (const [key, val] of Object.entries(PLAN_TIERS)) {
-    if (val.product_id === productId || val.yearly_product_id === productId) return key as PlanTier;
+    if (val.product_id === productId || val.yearly_product_id === productId || val.cad_product_id === productId || val.cad_yearly_product_id === productId) return key as PlanTier;
   }
   return null;
 }
