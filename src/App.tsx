@@ -89,6 +89,7 @@ import StaffProfile from "./pages/staff/StaffProfile";
 import StaffCommunications from "./pages/staff/StaffCommunications";
 import StaffDocuments from "./pages/staff/StaffDocuments";
 import BookingWizard from "./pages/BookingWizard";
+import RsvpPortal from "./pages/RsvpPortal";
 import WebinarRegistration from "./pages/WebinarRegistration";
 import AccountWizard from "./pages/AccountWizard";
 import SignupConfirm from "./pages/SignupConfirm";
@@ -144,6 +145,7 @@ const App = () => (
               <Route path="/forms/:formId" element={<PublicForm />} />
               <Route path="/known-issues" element={<KnownIssues />} />
               <Route path="/book/:token" element={<BookingWizard />} />
+              <Route path="/rsvp/:eventId" element={<RsvpPortal />} />
               <Route path="/signup-confirm" element={<SignupConfirm />} />
               <Route path="/reset-password" element={<ResetPassword />} />
               <Route path="/email-callback" element={<EmailCallback />} />
