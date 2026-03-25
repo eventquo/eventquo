@@ -906,27 +906,8 @@ const AdminTripDetail = () => {
         </DialogContent>
       </Dialog>
 
-      {/* Event To-Do List (add-on) - only show when booked or complete */}
-      {(trip.status === "booked" || trip.status === "complete") && orgAddons.event_todos && isVisible("event_todos") && (
-      <div className="rounded-xl border bg-card p-6">
-        <EventTodosSection
-          tripId={tripId!}
-          clientId={trip.client_id}
-          primaryContact={clientInfo}
-          associatedContacts={associatedContacts}
-          eventVendors={tripVendorOptions}
-          plannerName={plannerName}
-          eventStartDate={trip.start_date || null}
-        />
-      </div>
-      )}
 
-      {/* Event Seating (add-on) - only show when booked or complete */}
-      {(trip.status === "booked" || trip.status === "complete") && orgAddons.event_seating && isVisible("event_seating") && (
-      <div className="rounded-xl border bg-card p-6">
-        <SeatingPlanSection tripId={tripId!} />
-      </div>
-      )}
+
 
 
       {/* Event Budget - only show when booked or complete */}
