@@ -730,6 +730,95 @@ const EventTodosSection = ({ tripId, clientId, primaryContact, associatedContact
           orgId={orgId}
         />
       )}
+
+      {/* ── Template Picker Dialog ── */}
+      <Dialog open={showTemplatePicker} onOpenChange={setShowTemplatePicker}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle className="font-serif">Apply Task Template</DialogTitle>
+          </DialogHeader>
+          {templates.length === 0 ? (
+            <div className="py-6 text-center">
+              <FileText className="w-8 h-8 text-muted-foreground/30 mx-auto mb-2" />
+              <p className="text-sm text-muted-foreground">No templates yet. Create one in Settings → Task Templates.</p>
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {templates.map(t => (
+                <button
+                  key={t.id}
+                  onClick={() => selectTemplate(t.id)}
+                  className="w-full flex items-center gap-3 px-4 py-3 rounded-lg border border-border bg-card hover:border-primary/30 hover:bg-primary/5 transition-all text-left"
+                >
+                  <FileText className="w-4 h-4 text-muted-foreground shrink-0" />
+                  <span className="text-sm font-medium text-foreground">{t.name}</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* ── Template Mapping Dialog ── */}
+      <Dialog open={showTemplateMapping} onOpenChange={setShowTemplateMapping}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="font-serif">Assign Template Roles</DialogTitle>
+          </DialogHeader>
+          <p className="text-sm text-muted-foreground -mt-2">Map each role in the template to a real person on this event.</p>
+          <div className="space-y-4 mt-2">
+            {[...new Set(templateItems.map(i => i.assignee_label))].map(label => (
+              <div key={label} className="flex items-center gap-3">
+                <span className="text-sm font-medium text-foreground min-w-[100px] shrink-0">👤 {label}</span>
+                <Select value={roleMapping[label] || ""} onValueChange={v => setRoleMapping(prev => ({ ...prev, [label]: v }))}>
+                  <SelectTrigger className="text-sm flex-1"><SelectValue placeholder="Assign to…" /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="planner">{plannerName || "Planner"} (Me)</SelectItem>
+                    {allContacts.map(c => (
+                      <SelectItem key={`contact:${c.id}`} value={`contact:${c.id}`}>
+                        {c.first_name} {c.last_name || ""}
+                      </SelectItem>
+                    ))}
+                    {eventVendors.map(v => (
+                      <SelectItem key={`vendor:${v.id}`} value={`vendor:${v.id}`}>
+                        {v.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            ))}
+          </div>
+          <div className="mt-4 rounded-lg border bg-muted/30 p-3">
+            <p className="text-xs font-medium text-foreground mb-2">Tasks to be created ({templateItems.length})</p>
+            <div className="space-y-1.5 max-h-40 overflow-y-auto">
+              {templateItems.map(item => {
+                const eventDate = eventStartDate ? startOfDay(new Date(eventStartDate + "T00:00:00")) : null;
+                const today = startOfDay(new Date());
+                let dueDateLabel: string;
+                if (eventDate) {
+                  const computed = subDays(eventDate, item.days_before_event);
+                  dueDateLabel = isBefore(computed, today) ? "Due today (adjusted)" : format(computed, "MMM d, yyyy");
+                } else {
+                  dueDateLabel = "Due today (no event date)";
+                }
+                return (
+                  <div key={item.id} className="flex items-center justify-between text-[11px]">
+                    <span className="text-foreground truncate mr-2">{item.title}</span>
+                    <span className="text-muted-foreground shrink-0">{dueDateLabel}</span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+          <div className="flex justify-end gap-2 mt-2">
+            <Button variant="outline" size="sm" onClick={() => setShowTemplateMapping(false)}>Cancel</Button>
+            <Button size="sm" onClick={applyTemplate} disabled={applyingSaving}>
+              {applyingSaving ? "Applying…" : `Apply ${templateItems.length} Tasks`}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </>
   );
 };
