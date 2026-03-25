@@ -267,8 +267,29 @@ const AdminClients = () => {
 
   const deleteClient = async (id: string) => {
     if (!window.confirm("Delete this contact and all associated data?")) return;
-    await supabase.from("clients").delete().eq("id", id);
-    fetchClients();
+    try {
+      // Clean up related records first (same as bulk delete)
+      await (supabase.from("flow_enrollments" as any) as any).delete().eq("entity_id", id).eq("entity_type", "contact");
+      await (supabase.from("event_todos" as any) as any).delete().eq("assigned_client_id", id);
+      await (supabase.from("contact_tags" as any) as any).delete().eq("client_id", id);
+      await (supabase.from("sa_client_tags" as any) as any).delete().eq("client_id", id);
+      await (supabase.from("client_comments" as any) as any).delete().eq("client_id", id);
+      await (supabase.from("chat_messages" as any) as any).delete().eq("client_id", id);
+      await (supabase.from("emails" as any) as any).delete().eq("client_id", id);
+      await (supabase.from("form_submissions" as any) as any).delete().eq("client_id", id);
+      await (supabase.from("payments" as any) as any).delete().eq("client_id", id);
+      await (supabase.from("todos" as any) as any).delete().eq("client_id", id);
+      await (supabase.from("trip_clients" as any) as any).delete().eq("client_id", id);
+      await (supabase.from("trips" as any) as any).delete().eq("client_id", id);
+
+      const { error } = await supabase.from("clients").delete().eq("id", id);
+      if (error) throw error;
+      toast.success("Contact deleted");
+      fetchClients();
+    } catch (e: any) {
+      console.error("Delete client error:", e);
+      toast.error("Failed to delete contact: " + (e.message || "Unknown error"));
+    }
   };
 
 
