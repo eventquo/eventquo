@@ -93,6 +93,8 @@ const SortableStageItem = ({
   handleUpdateStage,
   handleDeleteStage,
   saving,
+  stageDate,
+  onDateChange,
 }: {
   stage: PipelineStage;
   isEditing: boolean;
@@ -105,6 +107,8 @@ const SortableStageItem = ({
   handleUpdateStage: (id: string) => void;
   handleDeleteStage: (id: string) => void;
   saving: boolean;
+  stageDate?: string;
+  onDateChange: (stageId: string, date: Date | undefined) => void;
 }) => {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: stage.id });
 
