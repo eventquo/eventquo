@@ -7,6 +7,7 @@ import {
   Upload, X, Plus, Trash2, Globe, Clock, DollarSign,
   Mail, MessageSquare, Users, CreditCard, FileSpreadsheet,
   Calendar, Bell, Link2, PenTool, PartyPopper, Sparkles,
+  Loader2, CheckCircle2, XCircle, Eye, EyeOff, Info,
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
