@@ -137,25 +137,47 @@ const SortableStageItem = ({
   }
 
   return (
-    <div ref={setNodeRef} style={style} className="flex-1 min-w-0 flex items-center gap-0.5">
-      <button
-        {...attributes}
-        {...listeners}
-        className="shrink-0 cursor-grab active:cursor-grabbing p-0.5 text-muted-foreground/40 hover:text-muted-foreground transition-colors touch-none"
-      >
-        <GripVertical className="w-3.5 h-3.5" />
-      </button>
-      <button
-        onClick={() => {
-          setEditingStage(stage.id);
-          setEditName(stage.name);
-          setEditColor(stage.color);
-        }}
-        className="flex-1 flex items-center gap-1.5 px-2 py-1.5 rounded-md hover:bg-muted/50 transition-colors text-left"
-      >
-        <span className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: stage.color }} />
-        <span className="text-xs font-medium text-foreground truncate">{stage.name}</span>
-      </button>
+    <div ref={setNodeRef} style={style} className="flex-1 min-w-0 flex flex-col gap-1">
+      <div className="flex items-center gap-0.5">
+        <button
+          {...attributes}
+          {...listeners}
+          className="shrink-0 cursor-grab active:cursor-grabbing p-0.5 text-muted-foreground/40 hover:text-muted-foreground transition-colors touch-none"
+        >
+          <GripVertical className="w-3.5 h-3.5" />
+        </button>
+        <button
+          onClick={() => {
+            setEditingStage(stage.id);
+            setEditName(stage.name);
+            setEditColor(stage.color);
+          }}
+          className="flex-1 flex items-center gap-1.5 px-2 py-1.5 rounded-md hover:bg-muted/50 transition-colors text-left"
+        >
+          <span className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: stage.color }} />
+          <span className="text-xs font-medium text-foreground truncate">{stage.name}</span>
+        </button>
+      </div>
+      {stageDate && (
+        <Popover>
+          <PopoverTrigger asChild>
+            <button className="ml-6 flex items-center gap-1 text-[10px] text-muted-foreground hover:text-foreground transition-colors px-1.5 py-0.5 rounded hover:bg-muted/50">
+              <Calendar className="w-3 h-3" />
+              {format(new Date(stageDate), "MMM d, yyyy")}
+              <Pencil className="w-2.5 h-2.5 ml-0.5 opacity-50" />
+            </button>
+          </PopoverTrigger>
+          <PopoverContent className="w-auto p-0" align="start">
+            <CalendarPicker
+              mode="single"
+              selected={new Date(stageDate)}
+              onSelect={(date) => onDateChange(stage.id, date)}
+              initialFocus
+              className={cn("p-3 pointer-events-auto")}
+            />
+          </PopoverContent>
+        </Popover>
+      )}
     </div>
   );
 };
