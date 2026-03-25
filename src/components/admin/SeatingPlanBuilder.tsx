@@ -1031,20 +1031,38 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
     }
   };
 
+  /* ─── Lookup category color for a seated guest ─── */
+  const getCategoryColorForSeat = (table: TableItem, seatIdx: number): string | undefined => {
+    const guestName = table.seatNames?.[seatIdx];
+    if (!guestName) return undefined;
+    const guest = eventGuests.find(eg => eg.name === guestName);
+    if (!guest) return undefined;
+    return CATEGORY_COLORS[guest.category] || undefined;
+  };
+
+  const getCategoryLabelForSeat = (table: TableItem, seatIdx: number): string | undefined => {
+    const guestName = table.seatNames?.[seatIdx];
+    if (!guestName) return undefined;
+    const guest = eventGuests.find(eg => eg.name === guestName);
+    return guest?.category && guest.category !== "General" ? guest.category : undefined;
+  };
+
   /* ─── Rounded-back chair seat rendering ─── */
-  const renderChairSeat = (cx: number, cy: number, rotation: number, key: string, isHighlight = false, flags?: SeatFlag[]) => {
+  const renderChairSeat = (cx: number, cy: number, rotation: number, key: string, isHighlight = false, flags?: SeatFlag[], categoryColor?: string) => {
     const size = 10;
     const hasFlags = flags && flags.length > 0;
     const flagColor = hasFlags ? SEAT_FLAGS.find(f => f.key === flags[0])?.color : undefined;
+    const effectiveColor = categoryColor || flagColor;
+    const hasColor = !!effectiveColor;
     return (
       <g key={key} transform={`translate(${cx}, ${cy}) rotate(${rotation})`}>
         <path
           d={CHAIR_PATH(size)}
-          fill={flagColor ? flagColor + "40" : isHighlight ? "hsl(var(--accent) / 0.4)" : "hsl(var(--muted))"}
-          stroke={flagColor || "hsl(var(--border))"}
-          strokeWidth={hasFlags ? 1.2 : 0.8}
+          fill={effectiveColor ? effectiveColor + "40" : isHighlight ? "hsl(var(--accent) / 0.4)" : "hsl(var(--muted))"}
+          stroke={effectiveColor || "hsl(var(--border))"}
+          strokeWidth={hasColor ? 1.2 : 0.8}
         />
-        {hasFlags && (
+        {hasFlags && !categoryColor && (
           <text
             textAnchor="middle"
             dominantBaseline="central"
