@@ -103,6 +103,29 @@ const AccountWizard = () => {
           email_signature: data.email_signature,
         }).eq("id", roleData.org_id);
       }
+
+      // Save alert preferences — bulk set all actions to the chosen mode
+      if (user && data.notification_pref !== "none") {
+        const { data: allActions } = await supabase.from("alert_actions").select("key");
+        if (allActions && allActions.length > 0) {
+          const rows = allActions.map((a: any) => ({
+            user_id: user.id,
+            action_key: a.key,
+            mode: data.notification_pref,
+          }));
+          await supabase.from("alert_preferences").upsert(rows, { onConflict: "user_id,action_key" });
+        }
+      } else if (user && data.notification_pref === "none") {
+        const { data: allActions } = await supabase.from("alert_actions").select("key");
+        if (allActions && allActions.length > 0) {
+          const rows = allActions.map((a: any) => ({
+            user_id: user.id,
+            action_key: a.key,
+            mode: "off",
+          }));
+          await supabase.from("alert_preferences").upsert(rows, { onConflict: "user_id,action_key" });
+        }
+      }
     } catch (e) {
       console.error("Wizard save error:", e);
     }
@@ -981,20 +1004,27 @@ const Step17 = ({ data, updateData }: StepProps) => (
 // ─── Step 18: Notification Pulse ─────────────────
 const Step18 = ({ data, updateData }: StepProps) => (
   <div>
-    <StepHeader emoji="🔔" title="How do you want to stay in the loop?" subtitle="Choose how you'd like to receive notifications about new leads, payments, and team activity." />
+    <StepHeader emoji="🔔" title="How do you want to stay in the loop?" subtitle="This sets your default for all alert types. You can customize each one later in Settings → Email Alerts." />
     <RadioGroup value={data.notification_pref} onValueChange={(v) => updateData({ notification_pref: v as any })} className="space-y-3">
       <label className={`flex items-center gap-4 p-4 border rounded-sm cursor-pointer transition-colors ${data.notification_pref === "instant" ? "border-accent bg-accent/5" : "border-border hover:border-accent/50"}`}>
         <RadioGroupItem value="instant" />
         <div>
           <p className="text-sm font-medium text-foreground">⚡ Instant Alerts</p>
-          <p className="text-xs text-muted-foreground">Get notified the moment something happens.</p>
+          <p className="text-xs text-muted-foreground">Get an email the moment something happens — new lead, payment, message, etc.</p>
         </div>
       </label>
       <label className={`flex items-center gap-4 p-4 border rounded-sm cursor-pointer transition-colors ${data.notification_pref === "daily" ? "border-accent bg-accent/5" : "border-border hover:border-accent/50"}`}>
         <RadioGroupItem value="daily" />
         <div>
           <p className="text-sm font-medium text-foreground">📬 Daily Summary</p>
-          <p className="text-xs text-muted-foreground">One email each morning with everything you missed.</p>
+          <p className="text-xs text-muted-foreground">One email each morning with everything you missed overnight.</p>
+        </div>
+      </label>
+      <label className={`flex items-center gap-4 p-4 border rounded-sm cursor-pointer transition-colors ${data.notification_pref === "none" ? "border-accent bg-accent/5" : "border-border hover:border-accent/50"}`}>
+        <RadioGroupItem value="none" />
+        <div>
+          <p className="text-sm font-medium text-foreground">🔕 No Alerts</p>
+          <p className="text-xs text-muted-foreground">I'll be in the system — no email alerts needed.</p>
         </div>
       </label>
     </RadioGroup>

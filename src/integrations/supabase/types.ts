@@ -150,6 +150,71 @@ export type Database = {
           },
         ]
       }
+      alert_actions: {
+        Row: {
+          category: string
+          created_at: string
+          description: string | null
+          id: string
+          key: string
+          label: string
+          sort_order: number
+        }
+        Insert: {
+          category?: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          key: string
+          label: string
+          sort_order?: number
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          key?: string
+          label?: string
+          sort_order?: number
+        }
+        Relationships: []
+      }
+      alert_preferences: {
+        Row: {
+          action_key: string
+          created_at: string
+          id: string
+          mode: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          action_key: string
+          created_at?: string
+          id?: string
+          mode?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          action_key?: string
+          created_at?: string
+          id?: string
+          mode?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "alert_preferences_action_key_fkey"
+            columns: ["action_key"]
+            isOneToOne: false
+            referencedRelation: "alert_actions"
+            referencedColumns: ["key"]
+          },
+        ]
+      }
       beta_settings: {
         Row: {
           beta_duration_months: number
