@@ -37,6 +37,7 @@ interface FilterSidebarProps {
   fields: FilterFieldConfig[];
   filters: FilterValues;
   onFiltersChange: (filters: FilterValues) => void;
+  matchingCount?: number;
 }
 
 const SearchableMultiSelect = ({ field, value, filters, onFiltersChange }: { field: FilterFieldConfig; value: any; filters: FilterValues; onFiltersChange: (f: FilterValues) => void }) => {
@@ -126,7 +127,7 @@ const SearchableMultiSelect = ({ field, value, filters, onFiltersChange }: { fie
   );
 };
 
-const FilterSidebar = ({ open, onOpenChange, section, fields, filters, onFiltersChange }: FilterSidebarProps) => {
+const FilterSidebar = ({ open, onOpenChange, section, fields, filters, onFiltersChange, matchingCount }: FilterSidebarProps) => {
   const { user } = useAuth();
   const [savedFilters, setSavedFilters] = useState<SavedFilter[]>([]);
   const [saveName, setSaveName] = useState("");
@@ -422,6 +423,11 @@ const FilterSidebar = ({ open, onOpenChange, section, fields, filters, onFilters
               {activeCount > 0 && (
                 <span className="text-[10px] font-sans font-semibold bg-accent text-accent-foreground px-2 py-0.5 rounded-full">
                   {activeCount}
+                </span>
+              )}
+              {activeCount > 0 && matchingCount !== undefined && (
+                <span className="text-xs font-sans font-medium text-muted-foreground">
+                  · {matchingCount} matching {section === "contacts" ? "contact" : section === "events" ? "event" : "vendor"}{matchingCount !== 1 ? "s" : ""}
                 </span>
               )}
             </SheetTitle>
