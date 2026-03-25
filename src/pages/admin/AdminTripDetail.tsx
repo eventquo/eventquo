@@ -666,12 +666,12 @@ const AdminTripDetail = () => {
       <div className="flex justify-center mb-6">
         <div className="inline-flex items-center gap-1 rounded-full bg-muted/80 border border-border/50 p-1 shadow-sm backdrop-blur-sm">
           {([
-            { key: "details" as const, label: "Event Details" },
-            ...(((trip.status === "booked" || trip.status === "complete") && orgAddons.event_todos) ? [{ key: "todos" as const, label: "To-Dos" }] : []),
-            ...(((trip.status === "booked" || trip.status === "complete") && orgAddons.event_seating) ? [{ key: "floorplans" as const, label: "Floor Plans" }] : []),
-            { key: "guests" as const, label: "Guest List" },
-            ...(((trip.status === "booked" || trip.status === "complete") && orgAddons.design_review) ? [{ key: "approvals" as const, label: "Client Approvals" }] : []),
-          ]).map(({ key, label }) => (
+            { key: "details" as const, label: "Event Details", icon: Calendar },
+            ...(((trip.status === "booked" || trip.status === "complete") && orgAddons.event_todos) ? [{ key: "todos" as const, label: "To-Dos", icon: CheckSquare }] : []),
+            ...(((trip.status === "booked" || trip.status === "complete") && orgAddons.event_seating) ? [{ key: "floorplans" as const, label: "Floor Plans", icon: LayoutGrid }] : []),
+            { key: "guests" as const, label: "Guest List", icon: Users },
+            ...(((trip.status === "booked" || trip.status === "complete") && orgAddons.design_review) ? [{ key: "approvals" as const, label: "Client Approvals", icon: ThumbsUp }] : []),
+          ]).map(({ key, label, icon: Icon }) => (
             <button
               key={key}
               onClick={() => setActiveTab(key)}
@@ -681,7 +681,8 @@ const AdminTripDetail = () => {
                   : "text-muted-foreground hover:text-foreground"
               }`}
             >
-              {label}
+              <Icon className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">{label}</span>
             </button>
           ))}
         </div>
