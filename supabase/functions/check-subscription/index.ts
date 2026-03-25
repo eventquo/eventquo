@@ -232,9 +232,26 @@ serve(async (req) => {
         const pricing = productToAmount[productId];
         if (pricing) {
           const interval = subscription.items.data[0]?.price?.recurring?.interval;
-          const amount = interval === "year" ? pricing.yearly : pricing.monthly;
+          const amountUsd = interval === "year" ? pricing.yearly : pricing.monthly;
           const periodStart = new Date(subscription.current_period_start * 1000).toISOString();
           const stripeSubId = subscription.id;
+
+          // Fetch live USD→CAD exchange rate
+          let usdToCad = 1.36; // fallback rate
+          try {
+            const rateRes = await fetch("https://open.er-api.com/v6/latest/USD");
+            if (rateRes.ok) {
+              const rateData = await rateRes.json();
+              if (rateData?.rates?.CAD) {
+                usdToCad = rateData.rates.CAD;
+                logStep("Live USD→CAD rate fetched", { rate: usdToCad });
+              }
+            }
+          } catch {
+            logStep("Exchange rate fetch failed, using fallback", { rate: usdToCad });
+          }
+
+          const amountCad = Math.round(amountUsd * usdToCad * 100) / 100;
 
           // Use stripe_session_id to store a unique key so we don't duplicate
           const incomeKey = `sub_income_${stripeSubId}_${subscription.current_period_start}`;
@@ -296,14 +313,14 @@ serve(async (req) => {
 
               await supabaseAdmin.from("payments").insert({
                 client_id: clientId,
-                amount,
+                amount: amountCad,
                 currency: "CAD",
                 status: "paid",
-                package_type: `${tierLabel} Plan (${interval === "year" ? "Annual" : "Monthly"})`,
+                package_type: `${tierLabel} Plan (${interval === "year" ? "Annual" : "Monthly"}) — $${amountUsd} USD @ ${usdToCad.toFixed(4)}`,
                 stripe_session_id: incomeKey,
                 created_at: periodStart,
               });
-              logStep("Recorded subscription income", { amount, clientId, plan: tierLabel });
+              logStep("Recorded subscription income", { amountUsd, amountCad, rate: usdToCad, clientId, plan: tierLabel });
             }
           } else {
             logStep("Income already recorded for this period");
