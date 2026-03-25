@@ -90,6 +90,7 @@ import StaffCommunications from "./pages/staff/StaffCommunications";
 import StaffDocuments from "./pages/staff/StaffDocuments";
 import BookingWizard from "./pages/BookingWizard";
 import WebinarRegistration from "./pages/WebinarRegistration";
+import AccountWizard from "./pages/AccountWizard";
 import SignupConfirm from "./pages/SignupConfirm";
 import ResetPassword from "./pages/ResetPassword";
 import EmailCallback from "./pages/EmailCallback";
@@ -148,6 +149,7 @@ const App = () => (
               <Route path="/email-callback" element={<EmailCallback />} />
               <Route path="/webinar" element={<WebinarRegistration />} />
               <Route path="/unsubscribe" element={<Unsubscribe />} />
+              <Route path="/setup" element={<AccountWizard />} />
               <Route path="/help" element={<HelpCenter />} />
 
               {/* Dashboard redirect */}
