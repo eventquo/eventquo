@@ -287,13 +287,13 @@ const AdminBilling = () => {
               <h3 className="text-lg font-serif font-medium text-foreground">{tier.name}</h3>
               <p className="text-xs text-muted-foreground mt-1 mb-3 leading-relaxed">{tier.tagline}</p>
               <div className="mt-1 mb-1">
-                <span className="text-3xl font-serif font-semibold text-foreground">${displayPrice.toFixed(2)}</span>
+                <span className="text-3xl font-serif font-semibold text-foreground">{currencySymbol}{displayPrice.toFixed(2)}</span>
                 <span className="text-muted-foreground font-sans text-sm">/{billingInterval === "yearly" ? "yr" : "mo"}</span>
               </div>
               {billingInterval === "yearly" && (
                 <div className="mb-5">
                   <span className="text-xs font-sans text-muted-foreground">
-                    ${perMonthYearly.toFixed(2)}/mo · <span className="text-accent font-semibold line-through decoration-muted-foreground/50">${(monthlyPrice * 12).toFixed(2)}</span>
+                    {currencySymbol}{perMonthYearly.toFixed(2)}/mo · <span className="text-accent font-semibold line-through decoration-muted-foreground/50">{currencySymbol}{(monthlyPrice * 12).toFixed(2)}</span>
                   </span>
                 </div>
               )}
