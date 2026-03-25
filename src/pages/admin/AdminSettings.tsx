@@ -6,7 +6,7 @@ import {
   UserCog, Key, FileText, Percent, Building2, Users, ScrollText,
   ChevronLeft, ChevronRight, Tag, CreditCard, Layers, Mail, Receipt,
   Puzzle, Inbox, GraduationCap, Mails, SlidersHorizontal, Plug,
-  ToggleRight, MessageCircle, Shield, Wallet, Workflow, Radio
+  ToggleRight, MessageCircle, Shield, Wallet, Workflow, Radio, BellRing
 } from "lucide-react";
 import { useLearnProgress } from "@/hooks/useLearnProgress";
 import { Button } from "@/components/ui/button";
@@ -30,6 +30,7 @@ import CustomFieldsSettings from "@/components/admin/CustomFieldsSettings";
 import ConnectionsApiSettings from "@/components/admin/ConnectionsApiSettings";
 import ModulesSettings from "@/components/admin/ModulesSettings";
 import WidgetConfigurator from "@/components/admin/WidgetConfigurator";
+import AlertSettings from "@/components/admin/AlertSettings";
 
 interface SettingsSection {
   id: string;
@@ -47,6 +48,7 @@ const sections: SettingsSection[] = [
   { id: "profile", label: "My Account", description: "Your personal login details and preferences", icon: UserCog, component: AdminProfile, pillar: "identity" },
   { id: "team", label: "Team Members", description: "Invite, manage, and assign roles to your team", icon: Users, component: TeamSettings, pillar: "identity" },
   { id: "modules", label: "Feature Modules", description: "Toggle features like Events, Vendors & Portals", icon: ToggleRight, component: ModulesSettings, pillar: "identity" },
+  { id: "alerts", label: "Email Alerts", description: "Configure instant or daily email alerts per action", icon: BellRing, component: AlertSettings, pillar: "communications" },
 
   // Financials
   { id: "billing", label: "Plan & Billing", description: "Subscription tier, invoices & payment method", icon: Receipt, component: AdminBilling, pillar: "financials" },
