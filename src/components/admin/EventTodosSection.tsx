@@ -49,6 +49,7 @@ interface EventTodosSectionProps {
   associatedContacts: ContactOption[];
   eventVendors: VendorOption[];
   plannerName?: string;
+  eventStartDate?: string | null;
 }
 
 /* ── Constants ── */
