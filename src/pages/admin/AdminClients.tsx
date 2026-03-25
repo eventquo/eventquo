@@ -1154,6 +1154,7 @@ const AdminClients = () => {
         fields={filterFields}
         filters={filters}
         onFiltersChange={setFilters}
+        matchingCount={filtered.length}
       />
       </>}
     </div>
