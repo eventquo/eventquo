@@ -792,6 +792,7 @@ const AdminTrips = () => {
         fields={[...FILTER_FIELDS, ...cfFilterFields]}
         filters={filters}
         onFiltersChange={setFilters}
+        matchingCount={filtered.length}
       />
       <BlockDateDialog
         open={showBlockDialog}
