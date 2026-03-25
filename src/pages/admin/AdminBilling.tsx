@@ -1,5 +1,5 @@
-import { useState, useEffect } from "react";
-import { useAuth, PLAN_TIERS, PlanTier } from "@/hooks/useAuth";
+import { useState, useEffect, useMemo } from "react";
+import { useAuth, PLAN_TIERS, PlanTier, detectUserCountry, getUserCurrencySymbol } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { CreditCard, CheckCircle2, XCircle, Loader2, ExternalLink, Crown, Clock, Download, Receipt } from "lucide-react";
 import { toast } from "sonner";
