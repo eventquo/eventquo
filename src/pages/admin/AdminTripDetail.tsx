@@ -645,7 +645,7 @@ const AdminTripDetail = () => {
   };
 
 
-  const [activeTab, setActiveTab] = useState<"details" | "approvals" | "guests">("details");
+  const [activeTab, setActiveTab] = useState<"details" | "todos" | "floorplans" | "guests" | "approvals">("details");
 
   if (!trip) return <p className="text-muted-foreground">Loading…</p>;
 
@@ -663,37 +663,48 @@ const AdminTripDetail = () => {
       </AdminPageHeader>
 
       {/* Tab Bar */}
-      <div className="flex gap-1 mb-6 bg-muted/50 p-1 rounded-xl w-fit">
-        <button
-          onClick={() => setActiveTab("details")}
-          className={`px-4 py-2 text-sm font-medium rounded-lg transition-colors ${
-            activeTab === "details" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
-          }`}
-        >
-          Event Details
-        </button>
-        <button
-          onClick={() => setActiveTab("guests")}
-          className={`px-4 py-2 text-sm font-medium rounded-lg transition-colors ${
-            activeTab === "guests" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
-          }`}
-        >
-          Guest List
-        </button>
-        {(trip.status === "booked" || trip.status === "complete") && orgAddons.design_review && (
-          <button
-            onClick={() => setActiveTab("approvals")}
-            className={`px-4 py-2 text-sm font-medium rounded-lg transition-colors ${
-              activeTab === "approvals" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            Client Approvals
-          </button>
-        )}
+      <div className="flex justify-center mb-6">
+        <div className="inline-flex items-center gap-1 rounded-full bg-muted/80 border border-border/50 p-1 shadow-sm backdrop-blur-sm">
+          {([
+            { key: "details" as const, label: "Event Details" },
+            ...(((trip.status === "booked" || trip.status === "complete") && orgAddons.event_todos) ? [{ key: "todos" as const, label: "To-Dos" }] : []),
+            ...(((trip.status === "booked" || trip.status === "complete") && orgAddons.event_seating) ? [{ key: "floorplans" as const, label: "Floor Plans" }] : []),
+            { key: "guests" as const, label: "Guest List" },
+            ...(((trip.status === "booked" || trip.status === "complete") && orgAddons.design_review) ? [{ key: "approvals" as const, label: "Client Approvals" }] : []),
+          ]).map(({ key, label }) => (
+            <button
+              key={key}
+              onClick={() => setActiveTab(key)}
+              className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-all ${
+                activeTab === key
+                  ? "bg-background text-foreground shadow-sm"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
       </div>
 
       {activeTab === "guests" ? (
         <GuestListSection tripId={tripId!} />
+      ) : activeTab === "todos" && (trip.status === "booked" || trip.status === "complete") && orgAddons.event_todos ? (
+        <div className="rounded-xl border bg-card p-6">
+          <EventTodosSection
+            tripId={tripId!}
+            clientId={trip.client_id}
+            primaryContact={clientInfo}
+            associatedContacts={associatedContacts}
+            eventVendors={tripVendorOptions}
+            plannerName={plannerName}
+            eventStartDate={trip.start_date || null}
+          />
+        </div>
+      ) : activeTab === "floorplans" && (trip.status === "booked" || trip.status === "complete") && orgAddons.event_seating ? (
+        <div className="rounded-xl border bg-card p-6">
+          <SeatingPlanSection tripId={tripId!} />
+        </div>
       ) : activeTab === "approvals" && (trip.status === "booked" || trip.status === "complete") && orgAddons.design_review ? (
         <div className="rounded-xl border bg-card p-6">
           <DesignReviewSection tripId={tripId!} />
@@ -895,27 +906,8 @@ const AdminTripDetail = () => {
         </DialogContent>
       </Dialog>
 
-      {/* Event To-Do List (add-on) - only show when booked or complete */}
-      {(trip.status === "booked" || trip.status === "complete") && orgAddons.event_todos && isVisible("event_todos") && (
-      <div className="rounded-xl border bg-card p-6">
-        <EventTodosSection
-          tripId={tripId!}
-          clientId={trip.client_id}
-          primaryContact={clientInfo}
-          associatedContacts={associatedContacts}
-          eventVendors={tripVendorOptions}
-          plannerName={plannerName}
-          eventStartDate={trip.start_date || null}
-        />
-      </div>
-      )}
 
-      {/* Event Seating (add-on) - only show when booked or complete */}
-      {(trip.status === "booked" || trip.status === "complete") && orgAddons.event_seating && isVisible("event_seating") && (
-      <div className="rounded-xl border bg-card p-6">
-        <SeatingPlanSection tripId={tripId!} />
-      </div>
-      )}
+
 
 
       {/* Event Budget - only show when booked or complete */}
