@@ -637,32 +637,144 @@ const Step9 = ({ data, updateData }: StepProps) => {
   );
 };
 
-// ─── Step 10: Connectivity ───────────────────────
-const Step10 = ({ data, updateData }: StepProps) => (
-  <div>
-    <StepHeader emoji="📱" title="Do you want to text clients from the app?" subtitle="Centralize all communication in one place. Send SMS reminders, confirmations, and follow-ups without touching your personal phone." />
-    <div className="bg-background border border-border rounded-sm p-6">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-sm bg-accent/20 flex items-center justify-center">
-            <MessageSquare className="w-5 h-5 text-accent-foreground" />
+// ─── Step 10: Connectivity (Twilio SMS) ─────────
+const Step10 = ({ data, updateData }: StepProps) => {
+  const [accountSid, setAccountSid] = useState("");
+  const [authToken, setAuthToken] = useState("");
+  const [showToken, setShowToken] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [checking, setChecking] = useState(true);
+  const [twilioStatus, setTwilioStatus] = useState<{ connected: boolean; account_name?: string; phone_number?: string } | null>(null);
+
+  useEffect(() => {
+    const check = async () => {
+      try {
+        const { data: d, error } = await supabase.functions.invoke("manage-twilio-connection", { body: { action: "check" } });
+        if (!error && d) setTwilioStatus(d);
+      } catch {} finally { setChecking(false); }
+    };
+    if (data.enable_sms) check();
+    else setChecking(false);
+  }, [data.enable_sms]);
+
+  const handleSave = async () => {
+    if (!accountSid.trim() || !authToken.trim()) return;
+    setSaving(true);
+    try {
+      const { data: d, error } = await supabase.functions.invoke("manage-twilio-connection", {
+        body: { action: "save", account_sid: accountSid.trim(), auth_token: authToken.trim() },
+      });
+      if (error) throw error;
+      if (d.error) throw new Error(d.error);
+      toast.success("Twilio connected! " + (d.account_name ? `Account: ${d.account_name}` : ""));
+      setAccountSid("");
+      setAuthToken("");
+      setTwilioStatus({ connected: true, account_name: d.account_name });
+    } catch (e: any) {
+      toast.error(e.message || "Failed to connect Twilio");
+    } finally { setSaving(false); }
+  };
+
+  return (
+    <div>
+      <StepHeader emoji="📱" title="Do you want to text clients from the app?" subtitle="Centralize all communication in one place. Send SMS reminders, confirmations, and follow-ups without touching your personal phone." />
+      <div className="bg-background border border-border rounded-sm p-6">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-sm bg-accent/20 flex items-center justify-center">
+              <MessageSquare className="w-5 h-5 text-accent-foreground" />
+            </div>
+            <div>
+              <p className="text-sm font-medium text-foreground">Enable SMS & Voice</p>
+              <p className="text-xs text-muted-foreground">Powered by Twilio — pay only for what you use</p>
+            </div>
           </div>
-          <div>
-            <p className="text-sm font-medium text-foreground">Enable SMS Messaging</p>
-            <p className="text-xs text-muted-foreground">Powered by Twilio — requires a phone number</p>
-          </div>
+          <Switch checked={data.enable_sms} onCheckedChange={(v) => updateData({ enable_sms: v })} />
         </div>
-        <Switch checked={data.enable_sms} onCheckedChange={(v) => updateData({ enable_sms: v })} />
       </div>
+
+      {data.enable_sms && (
+        <motion.div
+          initial={{ opacity: 0, height: 0 }}
+          animate={{ opacity: 1, height: "auto" }}
+          className="mt-4 border border-border rounded-sm p-5 space-y-4"
+        >
+          {checking ? (
+            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+              <Loader2 className="w-4 h-4 animate-spin" /> Checking existing connection…
+            </div>
+          ) : twilioStatus?.connected ? (
+            <div className="flex items-center gap-2 px-3 py-2.5 rounded-sm text-sm bg-green-500/10 text-green-700 dark:text-green-400">
+              <CheckCircle2 className="w-4 h-4" /> Twilio is connected{twilioStatus.account_name ? ` — ${twilioStatus.account_name}` : ""}{twilioStatus.phone_number ? ` (${twilioStatus.phone_number})` : ""} ✓
+            </div>
+          ) : (
+            <>
+              <div className="space-y-3">
+                <div>
+                  <Label htmlFor="wizard-twilio-sid" className="text-sm font-medium">Account SID</Label>
+                  <Input
+                    id="wizard-twilio-sid"
+                    placeholder="ACxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+                    value={accountSid}
+                    onChange={(e) => setAccountSid(e.target.value)}
+                    className="mt-1.5 font-mono text-sm"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="wizard-twilio-token" className="text-sm font-medium">Auth Token</Label>
+                  <div className="relative mt-1.5">
+                    <Input
+                      id="wizard-twilio-token"
+                      type={showToken ? "text" : "password"}
+                      placeholder="Your Twilio Auth Token"
+                      value={authToken}
+                      onChange={(e) => setAuthToken(e.target.value)}
+                      className="pr-10 font-mono text-sm"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowToken(!showToken)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                    >
+                      {showToken ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </div>
+                </div>
+
+                <details className="text-xs text-muted-foreground border border-border rounded-sm">
+                  <summary className="flex items-center gap-1.5 cursor-pointer px-3 py-2.5 font-medium text-foreground hover:bg-muted/50">
+                    <Info className="w-3.5 h-3.5 text-accent" />
+                    How to get your Twilio credentials
+                  </summary>
+                  <div className="px-3 pb-3 pt-1 space-y-2">
+                    <ol className="list-decimal list-inside space-y-1.5">
+                      <li>Go to <a href="https://www.twilio.com/try-twilio" target="_blank" rel="noopener noreferrer" className="text-accent underline hover:no-underline">twilio.com</a> and sign up for a free account</li>
+                      <li>Once in the Console, your <strong>Account SID</strong> and <strong>Auth Token</strong> are on the main dashboard</li>
+                      <li>Copy both values and paste them above</li>
+                      <li>Twilio will auto-detect your phone number — or you can <a href="https://console.twilio.com/us1/develop/phone-numbers/manage/incoming" target="_blank" rel="noopener noreferrer" className="text-accent underline hover:no-underline">buy one here</a> (~$1/mo)</li>
+                    </ol>
+                    <p className="text-muted-foreground mt-2">You only pay for what you send — SMS costs ~$0.0079/message.</p>
+                  </div>
+                </details>
+
+                <Button onClick={handleSave} disabled={!accountSid.trim() || !authToken.trim() || saving}>
+                  {saving ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Connecting…</> : "Connect Twilio"}
+                </Button>
+              </div>
+            </>
+          )}
+        </motion.div>
+      )}
+
+      <ExamplePreview title="SMS conversation view">
+        <div className="bg-background rounded-sm border border-border p-4 space-y-2">
+          <div className="flex justify-end"><span className="text-xs bg-primary text-primary-foreground px-3 py-1.5 rounded-lg">Hey Sarah! Your event is confirmed for March 20th 🎉</span></div>
+          <div className="flex justify-start"><span className="text-xs bg-muted text-foreground px-3 py-1.5 rounded-lg">Awesome, thank you so much!</span></div>
+        </div>
+      </ExamplePreview>
     </div>
-    <ExamplePreview title="SMS conversation view">
-      <div className="bg-background rounded-sm border border-border p-4 space-y-2">
-        <div className="flex justify-end"><span className="text-xs bg-primary text-primary-foreground px-3 py-1.5 rounded-lg">Hey Sarah! Your event is confirmed for March 20th 🎉</span></div>
-        <div className="flex justify-start"><span className="text-xs bg-muted text-foreground px-3 py-1.5 rounded-lg">Awesome, thank you so much!</span></div>
-      </div>
-    </ExamplePreview>
-  </div>
-);
+  );
+};
 
 // ─── Step 11: The Team ───────────────────────────
 const Step11 = ({ data, updateData }: StepProps) => {
