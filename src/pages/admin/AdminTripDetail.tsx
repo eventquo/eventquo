@@ -689,6 +689,22 @@ const AdminTripDetail = () => {
 
       {activeTab === "guests" ? (
         <GuestListSection tripId={tripId!} />
+      ) : activeTab === "todos" && (trip.status === "booked" || trip.status === "complete") && orgAddons.event_todos ? (
+        <div className="rounded-xl border bg-card p-6">
+          <EventTodosSection
+            tripId={tripId!}
+            clientId={trip.client_id}
+            primaryContact={clientInfo}
+            associatedContacts={associatedContacts}
+            eventVendors={tripVendorOptions}
+            plannerName={plannerName}
+            eventStartDate={trip.start_date || null}
+          />
+        </div>
+      ) : activeTab === "floorplans" && (trip.status === "booked" || trip.status === "complete") && orgAddons.event_seating ? (
+        <div className="rounded-xl border bg-card p-6">
+          <SeatingPlanSection tripId={tripId!} />
+        </div>
       ) : activeTab === "approvals" && (trip.status === "booked" || trip.status === "complete") && orgAddons.design_review ? (
         <div className="rounded-xl border bg-card p-6">
           <DesignReviewSection tripId={tripId!} />
