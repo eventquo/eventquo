@@ -1,0 +1,412 @@
+import { useState, useEffect, useCallback, useRef } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
+import { Plus, Upload, Trash2, Pencil, Users, CheckCircle2, Clock, XCircle, Link as LinkIcon, Copy, Settings2 } from "lucide-react";
+import { toast } from "sonner";
+
+const CATEGORIES = ["General", "Family", "VIP", "Child", "Vendor", "Friend", "Colleague", "Plus One"];
+
+interface Guest {
+  id: string;
+  event_id: string;
+  name: string;
+  email: string | null;
+  category: string;
+  status: "confirmed" | "pending" | "declined";
+  notes: string | null;
+  custom_fields: Record<string, string>;
+  table_assignment_id: string | null;
+  seat_index: number | null;
+}
+
+interface GuestField {
+  id: string;
+  event_id: string;
+  field_name: string;
+  field_type: string;
+  field_options: string[];
+  sort_order: number;
+}
+
+const STATUS_COLORS: Record<string, string> = {
+  confirmed: "bg-emerald-500",
+  pending: "bg-slate-400",
+  declined: "bg-red-400",
+};
+
+const StatusAvatar = ({ name, status }: { name: string; status: string }) => {
+  const initials = name.split(" ").map(w => w[0]).join("").toUpperCase().slice(0, 2);
+  return (
+    <div className={`w-9 h-9 rounded-full flex items-center justify-center text-white text-xs font-semibold shrink-0 ${STATUS_COLORS[status] || "bg-slate-400"}`}>
+      {initials}
+    </div>
+  );
+};
+
+const StatusPill = ({ status }: { status: string }) => {
+  const map: Record<string, { label: string; variant: "default" | "secondary" | "destructive" | "outline" }> = {
+    confirmed: { label: "Confirmed", variant: "default" },
+    pending: { label: "Pending", variant: "secondary" },
+    declined: { label: "Declined", variant: "destructive" },
+  };
+  const { label, variant } = map[status] || { label: status, variant: "outline" as const };
+  return <Badge variant={variant} className="text-[11px] capitalize">{label}</Badge>;
+};
+
+interface Props {
+  tripId: string;
+  orgSlug?: string;
+}
+
+const GuestListSection = ({ tripId, orgSlug }: Props) => {
+  const [guests, setGuests] = useState<Guest[]>([]);
+  const [fields, setFields] = useState<GuestField[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [showAdd, setShowAdd] = useState(false);
+  const [showCsv, setShowCsv] = useState(false);
+  const [showFieldManager, setShowFieldManager] = useState(false);
+  const [editGuest, setEditGuest] = useState<Guest | null>(null);
+  const [form, setForm] = useState({ name: "", email: "", category: "General", notes: "", status: "pending" as string, custom_fields: {} as Record<string, string> });
+  const [saving, setSaving] = useState(false);
+  const [csvText, setCsvText] = useState("");
+  const [newFieldName, setNewFieldName] = useState("");
+  const [newFieldType, setNewFieldType] = useState("text");
+  const [newFieldOptions, setNewFieldOptions] = useState("");
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const fetchGuests = useCallback(async () => {
+    const { data } = await (supabase.from("event_guests" as any).select("*").eq("event_id", tripId).order("created_at") as any);
+    setGuests((data as Guest[]) || []);
+    setLoading(false);
+  }, [tripId]);
+
+  const fetchFields = useCallback(async () => {
+    const { data } = await (supabase.from("event_guest_fields" as any).select("*").eq("event_id", tripId).order("sort_order") as any);
+    setFields((data || []).map((f: any) => ({ ...f, field_options: Array.isArray(f.field_options) ? f.field_options : [] })));
+  }, [tripId]);
+
+  useEffect(() => {
+    fetchGuests();
+    fetchFields();
+  }, [fetchGuests, fetchFields]);
+
+  // Realtime
+  useEffect(() => {
+    const channel = supabase
+      .channel(`event-guests-${tripId}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "event_guests", filter: `event_id=eq.${tripId}` }, () => fetchGuests())
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, [tripId, fetchGuests]);
+
+  const resetForm = () => setForm({ name: "", email: "", category: "General", notes: "", status: "pending", custom_fields: {} });
+
+  const openEdit = (g: Guest) => {
+    setEditGuest(g);
+    setForm({ name: g.name, email: g.email || "", category: g.category, notes: g.notes || "", status: g.status, custom_fields: g.custom_fields || {} });
+    setShowAdd(true);
+  };
+
+  const handleSave = async () => {
+    if (!form.name.trim()) { toast.error("Name is required"); return; }
+    setSaving(true);
+    const payload: any = { event_id: tripId, name: form.name.trim(), email: form.email.trim() || null, category: form.category, notes: form.notes.trim() || null, status: form.status, custom_fields: form.custom_fields };
+    if (editGuest) {
+      await (supabase.from("event_guests" as any).update(payload).eq("id", editGuest.id) as any);
+      toast.success("Guest updated");
+    } else {
+      await (supabase.from("event_guests" as any).insert(payload) as any);
+      toast.success("Guest added");
+    }
+    setSaving(false);
+    setShowAdd(false);
+    setEditGuest(null);
+    resetForm();
+    fetchGuests();
+  };
+
+  const deleteGuest = async (id: string) => {
+    if (!window.confirm("Remove this guest?")) return;
+    await (supabase.from("event_guests" as any).delete().eq("id", id) as any);
+    toast.success("Guest removed");
+    fetchGuests();
+  };
+
+  const handleCsvImport = async () => {
+    const lines = csvText.trim().split("\n").filter(Boolean);
+    if (lines.length === 0) { toast.error("No data found"); return; }
+    setSaving(true);
+    const header = lines[0].toLowerCase();
+    const hasHeader = header.includes("name") || header.includes("email");
+    const dataLines = hasHeader ? lines.slice(1) : lines;
+    const rows = dataLines.map(line => {
+      const parts = line.split(",").map(s => s.trim().replace(/^"|"$/g, ""));
+      return { event_id: tripId, name: parts[0] || "Guest", email: parts[1] || null, category: parts[2] || "General", status: "pending" as const, notes: parts[3] || null, custom_fields: {} };
+    }).filter(r => r.name);
+    if (rows.length > 0) {
+      await (supabase.from("event_guests" as any).insert(rows) as any);
+      toast.success(`${rows.length} guests imported`);
+    }
+    setSaving(false);
+    setShowCsv(false);
+    setCsvText("");
+    fetchGuests();
+  };
+
+  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => { setCsvText(ev.target?.result as string || ""); };
+    reader.readAsText(file);
+    e.target.value = "";
+  };
+
+  const addCustomField = async () => {
+    if (!newFieldName.trim()) return;
+    const payload: any = { event_id: tripId, field_name: newFieldName.trim(), field_type: newFieldType, field_options: newFieldType === "select" ? newFieldOptions.split(",").map(s => s.trim()).filter(Boolean) : [], sort_order: fields.length };
+    await (supabase.from("event_guest_fields" as any).insert(payload) as any);
+    setNewFieldName("");
+    setNewFieldOptions("");
+    fetchFields();
+    toast.success("Custom field added");
+  };
+
+  const deleteField = async (id: string) => {
+    await (supabase.from("event_guest_fields" as any).delete().eq("id", id) as any);
+    fetchFields();
+    toast.success("Field removed");
+  };
+
+  const copyRsvpLink = () => {
+    // Build RSVP link
+    const link = `${window.location.origin}/rsvp/${tripId}`;
+    navigator.clipboard.writeText(link);
+    toast.success("RSVP link copied");
+  };
+
+  const confirmed = guests.filter(g => g.status === "confirmed").length;
+  const declined = guests.filter(g => g.status === "declined").length;
+  const pending = guests.filter(g => g.status === "pending").length;
+
+  return (
+    <div className="space-y-6">
+      {/* Summary Header */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        {[
+          { label: "Total Invited", value: guests.length, icon: Users, color: "text-foreground" },
+          { label: "Confirmed", value: confirmed, icon: CheckCircle2, color: "text-emerald-600" },
+          { label: "Pending", value: pending, icon: Clock, color: "text-muted-foreground" },
+          { label: "Declined", value: declined, icon: XCircle, color: "text-red-500" },
+        ].map(s => (
+          <div key={s.label} className="rounded-xl border bg-card p-4 flex items-center gap-3">
+            <div className="p-2 rounded-lg bg-muted">
+              <s.icon className={`w-5 h-5 ${s.color}`} />
+            </div>
+            <div>
+              <p className="text-2xl font-bold text-foreground">{s.value}</p>
+              <p className="text-[11px] text-muted-foreground uppercase tracking-wider font-medium">{s.label}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Actions */}
+      <div className="flex items-center gap-2 flex-wrap">
+        <Button size="sm" onClick={() => { resetForm(); setEditGuest(null); setShowAdd(true); }} className="gap-2">
+          <Plus className="w-4 h-4" /> Add Guest
+        </Button>
+        <Button size="sm" variant="outline" onClick={() => setShowCsv(true)} className="gap-2">
+          <Upload className="w-4 h-4" /> CSV Import
+        </Button>
+        <Button size="sm" variant="outline" onClick={() => setShowFieldManager(true)} className="gap-2">
+          <Settings2 className="w-4 h-4" /> Custom Fields
+        </Button>
+        <Button size="sm" variant="outline" onClick={copyRsvpLink} className="gap-2">
+          <Copy className="w-4 h-4" /> Copy RSVP Link
+        </Button>
+      </div>
+
+      {/* Guest Table */}
+      {guests.length === 0 ? (
+        <div className="rounded-xl border bg-card p-12 text-center">
+          <Users className="w-10 h-10 text-muted-foreground/40 mx-auto mb-3" />
+          <p className="text-sm text-muted-foreground">No guests yet. Add your first guest to get started.</p>
+        </div>
+      ) : (
+        <div className="rounded-xl border bg-card overflow-hidden">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead className="w-[50px]"></TableHead>
+                <TableHead>Name</TableHead>
+                <TableHead>Email</TableHead>
+                <TableHead>Category</TableHead>
+                <TableHead>RSVP</TableHead>
+                {fields.map(f => <TableHead key={f.id}>{f.field_name}</TableHead>)}
+                <TableHead>Notes</TableHead>
+                <TableHead className="w-[80px]"></TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {guests.map(g => (
+                <TableRow key={g.id} className="group">
+                  <TableCell><StatusAvatar name={g.name} status={g.status} /></TableCell>
+                  <TableCell className="font-medium text-foreground">{g.name}</TableCell>
+                  <TableCell className="text-sm text-muted-foreground">{g.email || "—"}</TableCell>
+                  <TableCell>
+                    <Badge variant="outline" className="text-[11px] capitalize">{g.category}</Badge>
+                  </TableCell>
+                  <TableCell><StatusPill status={g.status} /></TableCell>
+                  {fields.map(f => (
+                    <TableCell key={f.id} className="text-sm text-muted-foreground">
+                      {g.custom_fields?.[f.field_name] || "—"}
+                    </TableCell>
+                  ))}
+                  <TableCell className="text-sm text-muted-foreground max-w-[150px] truncate">{g.notes || "—"}</TableCell>
+                  <TableCell>
+                    <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                      <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => openEdit(g)}>
+                        <Pencil className="w-3.5 h-3.5" />
+                      </Button>
+                      <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive" onClick={() => deleteGuest(g.id)}>
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </Button>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      )}
+
+      {/* Add/Edit Guest Dialog */}
+      <Dialog open={showAdd} onOpenChange={setShowAdd}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>{editGuest ? "Edit Guest" : "Add Guest"}</DialogTitle>
+            <DialogDescription>Enter guest details below.</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div>
+              <label className="text-sm font-medium text-foreground">Name *</label>
+              <Input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="Full name" />
+            </div>
+            <div>
+              <label className="text-sm font-medium text-foreground">Email</label>
+              <Input value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} placeholder="email@example.com" type="email" />
+            </div>
+            <div>
+              <label className="text-sm font-medium text-foreground">Category</label>
+              <Select value={form.category} onValueChange={v => setForm({ ...form, category: v })}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>{CATEGORIES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
+              </Select>
+            </div>
+            <div>
+              <label className="text-sm font-medium text-foreground">RSVP Status</label>
+              <Select value={form.status} onValueChange={v => setForm({ ...form, status: v })}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="pending">Pending</SelectItem>
+                  <SelectItem value="confirmed">Confirmed</SelectItem>
+                  <SelectItem value="declined">Declined</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            {fields.map(f => (
+              <div key={f.id}>
+                <label className="text-sm font-medium text-foreground">{f.field_name}</label>
+                {f.field_type === "select" ? (
+                  <Select value={form.custom_fields[f.field_name] || ""} onValueChange={v => setForm({ ...form, custom_fields: { ...form.custom_fields, [f.field_name]: v } })}>
+                    <SelectTrigger><SelectValue placeholder="Select..." /></SelectTrigger>
+                    <SelectContent>{f.field_options.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent>
+                  </Select>
+                ) : (
+                  <Input value={form.custom_fields[f.field_name] || ""} onChange={e => setForm({ ...form, custom_fields: { ...form.custom_fields, [f.field_name]: e.target.value } })} placeholder={f.field_name} />
+                )}
+              </div>
+            ))}
+            <div>
+              <label className="text-sm font-medium text-foreground">Notes</label>
+              <Textarea value={form.notes} onChange={e => setForm({ ...form, notes: e.target.value })} rows={2} />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => { setShowAdd(false); setEditGuest(null); }}>Cancel</Button>
+            <Button onClick={handleSave} disabled={saving}>{saving ? "Saving…" : editGuest ? "Update" : "Add Guest"}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* CSV Import Dialog */}
+      <Dialog open={showCsv} onOpenChange={setShowCsv}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Import Guests from CSV</DialogTitle>
+            <DialogDescription>Upload a CSV or paste data: Name, Email, Category, Notes (one per line).</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <Button variant="outline" size="sm" onClick={() => fileInputRef.current?.click()} className="gap-2">
+              <Upload className="w-4 h-4" /> Choose File
+            </Button>
+            <input ref={fileInputRef} type="file" accept=".csv,.txt" className="hidden" onChange={handleFileUpload} />
+            <Textarea value={csvText} onChange={e => setCsvText(e.target.value)} rows={8} placeholder={`Name, Email, Category, Notes\nJohn Doe, john@email.com, VIP, Allergies: none`} className="font-mono text-xs" />
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowCsv(false)}>Cancel</Button>
+            <Button onClick={handleCsvImport} disabled={saving || !csvText.trim()}>{saving ? "Importing…" : "Import"}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Custom Fields Manager */}
+      <Dialog open={showFieldManager} onOpenChange={setShowFieldManager}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Custom Guest Fields</DialogTitle>
+            <DialogDescription>Add dynamic fields for this event (e.g., Meal Choice, Allergies).</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            {fields.map(f => (
+              <div key={f.id} className="flex items-center justify-between gap-2 p-2 border rounded-lg">
+                <div>
+                  <p className="text-sm font-medium">{f.field_name}</p>
+                  <p className="text-[11px] text-muted-foreground capitalize">{f.field_type}{f.field_options.length > 0 ? `: ${f.field_options.join(", ")}` : ""}</p>
+                </div>
+                <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive" onClick={() => deleteField(f.id)}>
+                  <Trash2 className="w-3.5 h-3.5" />
+                </Button>
+              </div>
+            ))}
+            <div className="border-t pt-4 space-y-3">
+              <Input value={newFieldName} onChange={e => setNewFieldName(e.target.value)} placeholder="Field name (e.g. Meal Choice)" />
+              <Select value={newFieldType} onValueChange={setNewFieldType}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="text">Text</SelectItem>
+                  <SelectItem value="select">Dropdown</SelectItem>
+                </SelectContent>
+              </Select>
+              {newFieldType === "select" && (
+                <Input value={newFieldOptions} onChange={e => setNewFieldOptions(e.target.value)} placeholder="Options (comma-separated)" />
+              )}
+              <Button size="sm" onClick={addCustomField} disabled={!newFieldName.trim()} className="gap-2">
+                <Plus className="w-4 h-4" /> Add Field
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+};
+
+export default GuestListSection;

@@ -25,6 +25,7 @@ import { useOrgAddons } from "@/hooks/useOrgAddons";
 import SeatingPlanSection from "@/components/admin/SeatingPlanSection";
 import DesignReviewSection from "@/components/admin/DesignReviewSection";
 import CustomFieldsCard from "@/components/admin/CustomFieldsCard";
+import GuestListSection from "@/components/admin/GuestListSection";
 
 const EVENT_CARDS = [
   { key: "cover_photo", label: "Cover Photo" },
@@ -644,7 +645,7 @@ const AdminTripDetail = () => {
   };
 
 
-  const [activeTab, setActiveTab] = useState<"details" | "approvals">("details");
+  const [activeTab, setActiveTab] = useState<"details" | "approvals" | "guests">("details");
 
   if (!trip) return <p className="text-muted-foreground">Loading…</p>;
 
@@ -662,16 +663,24 @@ const AdminTripDetail = () => {
       </AdminPageHeader>
 
       {/* Tab Bar */}
-      {(trip.status === "booked" || trip.status === "complete") && orgAddons.design_review && (
-        <div className="flex gap-1 mb-6 bg-muted/50 p-1 rounded-xl w-fit">
-          <button
-            onClick={() => setActiveTab("details")}
-            className={`px-4 py-2 text-sm font-medium rounded-lg transition-colors ${
-              activeTab === "details" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            Event Details
-          </button>
+      <div className="flex gap-1 mb-6 bg-muted/50 p-1 rounded-xl w-fit">
+        <button
+          onClick={() => setActiveTab("details")}
+          className={`px-4 py-2 text-sm font-medium rounded-lg transition-colors ${
+            activeTab === "details" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          Event Details
+        </button>
+        <button
+          onClick={() => setActiveTab("guests")}
+          className={`px-4 py-2 text-sm font-medium rounded-lg transition-colors ${
+            activeTab === "guests" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          Guest List
+        </button>
+        {(trip.status === "booked" || trip.status === "complete") && orgAddons.design_review && (
           <button
             onClick={() => setActiveTab("approvals")}
             className={`px-4 py-2 text-sm font-medium rounded-lg transition-colors ${
@@ -680,10 +689,12 @@ const AdminTripDetail = () => {
           >
             Client Approvals
           </button>
-        </div>
-      )}
+        )}
+      </div>
 
-      {activeTab === "approvals" && (trip.status === "booked" || trip.status === "complete") && orgAddons.design_review ? (
+      {activeTab === "guests" ? (
+        <GuestListSection tripId={tripId!} />
+      ) : activeTab === "approvals" && (trip.status === "booked" || trip.status === "complete") && orgAddons.design_review ? (
         <div className="rounded-xl border bg-card p-6">
           <DesignReviewSection tripId={tripId!} />
         </div>

@@ -1391,6 +1391,117 @@ export type Database = {
           },
         ]
       }
+      event_guest_fields: {
+        Row: {
+          created_at: string
+          event_id: string
+          field_name: string
+          field_options: Json | null
+          field_type: string
+          id: string
+          org_id: string | null
+          sort_order: number
+        }
+        Insert: {
+          created_at?: string
+          event_id: string
+          field_name: string
+          field_options?: Json | null
+          field_type?: string
+          id?: string
+          org_id?: string | null
+          sort_order?: number
+        }
+        Update: {
+          created_at?: string
+          event_id?: string
+          field_name?: string
+          field_options?: Json | null
+          field_type?: string
+          id?: string
+          org_id?: string | null
+          sort_order?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "event_guest_fields_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "trips"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "event_guest_fields_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      event_guests: {
+        Row: {
+          category: string
+          created_at: string
+          custom_fields: Json | null
+          email: string | null
+          event_id: string
+          id: string
+          name: string
+          notes: string | null
+          org_id: string | null
+          seat_index: number | null
+          status: string
+          table_assignment_id: string | null
+          updated_at: string
+        }
+        Insert: {
+          category?: string
+          created_at?: string
+          custom_fields?: Json | null
+          email?: string | null
+          event_id: string
+          id?: string
+          name: string
+          notes?: string | null
+          org_id?: string | null
+          seat_index?: number | null
+          status?: string
+          table_assignment_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          custom_fields?: Json | null
+          email?: string | null
+          event_id?: string
+          id?: string
+          name?: string
+          notes?: string | null
+          org_id?: string | null
+          seat_index?: number | null
+          status?: string
+          table_assignment_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "event_guests_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "trips"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "event_guests_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       event_todo_notes: {
         Row: {
           content: string
