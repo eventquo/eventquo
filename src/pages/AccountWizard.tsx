@@ -867,7 +867,7 @@ const Step14 = ({ data, updateData }: StepProps) => (
     <StepHeader emoji="🤝" title="Want a Sales Consultation?" subtitle="Book a free one-on-one session with our team. We'll help you optimize your setup, import data, and hit the ground running." />
     <div className="space-y-3">
       {[
-        { value: true, label: "Yes, book me a session!", desc: "We'll send you a calendar link after setup." },
+        { value: true, label: "Yes, book me a session!", desc: "Pick a time that works for you below." },
         { value: false, label: "No thanks, I've got this", desc: "You're a natural. We're here if you need us later." },
       ].map((opt) => (
         <label key={String(opt.value)} className={`flex items-center gap-4 p-4 border rounded-sm cursor-pointer transition-colors ${data.wants_consultation === opt.value ? "border-accent bg-accent/5" : "border-border hover:border-accent/50"}`}>
@@ -879,6 +879,22 @@ const Step14 = ({ data, updateData }: StepProps) => (
         </label>
       ))}
     </div>
+
+    {data.wants_consultation && (
+      <motion.div
+        initial={{ opacity: 0, height: 0 }}
+        animate={{ opacity: 1, height: "auto" }}
+        className="mt-4 border border-border rounded-sm overflow-hidden"
+      >
+        <iframe
+          src="https://calendar.google.com/calendar/appointments/schedules/AcZssZ2s24dkKkDx0u_F8rr_XuoUnzdbCibkNmyYdi0U0mcV98t4seIVjj6oIEzYfspNHfXhhXR--iFi?gv=true"
+          style={{ border: 0 }}
+          width="100%"
+          height="500"
+          title="Book a Sales Consultation"
+        />
+      </motion.div>
+    )}
   </div>
 );
 
