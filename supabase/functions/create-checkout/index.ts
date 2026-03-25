@@ -8,14 +8,44 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
+// USD price map: packageId + interval → Stripe price ID
+const USD_PRICES: Record<string, Record<string, string>> = {
+  package_one:   { monthly: "price_1TDWjyLsAwzWAa1F6hn6iU8Z", yearly: "price_1TDWkRLsAwzWAa1FZnehGYZP" },
+  package_two:   { monthly: "price_1TDWkrLsAwzWAa1FPhz9Tjr6", yearly: "price_1TDWlFLsAwzWAa1FsFokQRR5" },
+  package_three: { monthly: "price_1TDWlaLsAwzWAa1FdlGbQVtR", yearly: "price_1TDWm0LsAwzWAa1FHNhXUSL8" },
+};
+
+// CAD price map
+const CAD_PRICES: Record<string, Record<string, string>> = {
+  package_one:   { monthly: "price_1TEsgaLsAwzWAa1FAuxBkumb", yearly: "price_1TEshCLsAwzWAa1F1r0sqmM5" },
+  package_two:   { monthly: "price_1TEshhLsAwzWAa1FKW77qtYT", yearly: "price_1TEsi9LsAwzWAa1FjlzqTxpW" },
+  package_three: { monthly: "price_1TEsiWLsAwzWAa1F4STEEZSd", yearly: "price_1TEsixLsAwzWAa1FSWTOkNf3" },
+};
+
 serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
 
   try {
-    const { priceId } = await req.json();
-    if (!priceId) throw new Error("priceId is required");
+    const body = await req.json();
+    // Support both direct priceId and packageId-based resolution
+    let priceId = body.priceId as string | undefined;
+    const packageId = body.packageId as string | undefined;
+    const interval = (body.interval as string) || "monthly";
+    const country = (body.country as string) || "OTHER";
+
+    // If packageId provided, resolve to the correct price based on country
+    if (!priceId && packageId) {
+      const isCAD = country === "CA";
+      const priceMap = isCAD ? CAD_PRICES : USD_PRICES;
+      const pkg = priceMap[packageId];
+      if (!pkg) throw new Error(`Unknown package: ${packageId}`);
+      priceId = pkg[interval] || pkg.monthly;
+      console.log(`[CREATE-CHECKOUT] Resolved ${packageId}/${interval}/${country} → ${priceId} (${isCAD ? "CAD" : "USD"})`);
+    }
+
+    if (!priceId) throw new Error("priceId or packageId is required");
 
     const stripeKey = Deno.env.get("STRIPE_SECRET_KEY");
     if (!stripeKey) throw new Error("Platform Stripe key not configured");
@@ -67,7 +97,6 @@ serve(async (req) => {
         const trialEnd = new Date(org.trial_ends_at);
         const now = new Date();
         if (trialEnd > now) {
-          // Trial still active — start billing when trial ends
           subscriptionData.billing_cycle_anchor = Math.floor(trialEnd.getTime() / 1000);
           subscriptionData.proration_behavior = "none";
           console.log("[CREATE-CHECKOUT] Trial active, anchoring billing to", trialEnd.toISOString());
