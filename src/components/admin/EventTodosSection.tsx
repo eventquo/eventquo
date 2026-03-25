@@ -1,13 +1,13 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useOrgId } from "@/hooks/useOrgId";
 import {
   CheckCircle2, Plus, AlertTriangle, Loader2, Trash2,
   ChevronDown, ChevronUp, ListChecks, ArrowRight,
-  Pencil, MessageSquarePlus, FolderOpen, CalendarDays,
+  Pencil, MessageSquarePlus, FolderOpen, CalendarDays, FileText,
 } from "lucide-react";
-import { format, isToday, isTomorrow, isPast, startOfDay } from "date-fns";
+import { format, isToday, isTomorrow, isPast, startOfDay, subDays, isBefore } from "date-fns";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
