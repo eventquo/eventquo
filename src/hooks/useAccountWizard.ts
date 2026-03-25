@@ -49,7 +49,7 @@ export interface WizardData {
   facebook: string;
   linkedin: string;
   // Step 18
-  notification_pref: "instant" | "daily";
+  notification_pref: "instant" | "daily" | "none";
 }
 
 const INITIAL_DATA: WizardData = {
