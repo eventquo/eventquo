@@ -481,7 +481,7 @@ const Step8 = ({ data, updateData }: StepProps) => {
 
   return (
     <div>
-      <StepHeader emoji="📊" title="Define your milestones." subtitle="These pipeline stages help you track where each lead stands. We've started you off with a classic 3-step flow." />
+      <StepHeader emoji="📊" title="Define your milestones for New Leads." subtitle="These pipeline stages help you track where each new lead stands. You can create pipelines for other contact types later in Settings." />
       <div className="space-y-3">
         {data.pipeline_stages.map((stage, i) => (
           <div key={i} className="flex items-center gap-3">
