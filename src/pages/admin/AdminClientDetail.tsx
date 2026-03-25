@@ -900,9 +900,29 @@ const AdminClientDetail = () => {
                 size="sm"
                 onClick={async () => {
                   if (!window.confirm("Delete this contact and all associated data? This cannot be undone.")) return;
-                  await supabase.from("clients").delete().eq("id", clientId!);
-                  toast.success("Contact deleted");
-                  navigate("/admin/clients");
+                  try {
+                    // Clean up related records first to avoid FK constraint errors
+                    await (supabase.from("flow_enrollments" as any) as any).delete().eq("entity_id", clientId!).eq("entity_type", "contact");
+                    await (supabase.from("event_todos" as any) as any).delete().eq("assigned_client_id", clientId!);
+                    await (supabase.from("contact_tags" as any) as any).delete().eq("client_id", clientId!);
+                    await (supabase.from("sa_client_tags" as any) as any).delete().eq("client_id", clientId!);
+                    await (supabase.from("client_comments" as any) as any).delete().eq("client_id", clientId!);
+                    await (supabase.from("chat_messages" as any) as any).delete().eq("client_id", clientId!);
+                    await (supabase.from("emails" as any) as any).delete().eq("client_id", clientId!);
+                    await (supabase.from("form_submissions" as any) as any).delete().eq("client_id", clientId!);
+                    await (supabase.from("payments" as any) as any).delete().eq("client_id", clientId!);
+                    await (supabase.from("todos" as any) as any).delete().eq("client_id", clientId!);
+                    await (supabase.from("trip_clients" as any) as any).delete().eq("client_id", clientId!);
+                    await (supabase.from("trips" as any) as any).delete().eq("client_id", clientId!);
+
+                    const { error } = await supabase.from("clients").delete().eq("id", clientId!);
+                    if (error) throw error;
+                    toast.success("Contact deleted");
+                    navigate("/admin/clients");
+                  } catch (e: any) {
+                    console.error("Delete client error:", e);
+                    toast.error("Failed to delete contact: " + (e.message || "Unknown error"));
+                  }
                 }}
                 className="gap-1.5 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
               >
