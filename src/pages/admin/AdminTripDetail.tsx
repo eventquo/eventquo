@@ -645,7 +645,7 @@ const AdminTripDetail = () => {
   };
 
 
-  const [activeTab, setActiveTab] = useState<"details" | "approvals" | "guests">("details");
+  const [activeTab, setActiveTab] = useState<"details" | "todos" | "floorplans" | "guests" | "approvals">("details");
 
   if (!trip) return <p className="text-muted-foreground">Loading…</p>;
 
