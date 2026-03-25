@@ -1870,6 +1870,23 @@ const AdminClientDetail = () => {
             <DialogTitle className="font-serif">Edit Contact</DialogTitle>
           </DialogHeader>
           <form onSubmit={handleSave} className="space-y-4">
+            {/* Lead Type buttons */}
+            <div className="flex flex-wrap gap-1.5">
+              {clientTypes.map((t) => (
+                <button
+                  key={t.value}
+                  type="button"
+                  onClick={() => setEditForm({ ...editForm, client_type: t.value })}
+                  className="px-3 py-1.5 text-xs font-medium rounded-full border transition-all"
+                  style={editForm.client_type === t.value
+                    ? { backgroundColor: t.color + "20", borderColor: t.color, color: t.color }
+                    : { borderColor: "hsl(var(--border))", color: "hsl(var(--muted-foreground))" }
+                  }
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
             <div className="grid grid-cols-2 gap-3">
               <Input placeholder="First name" required value={editForm.first_name} onChange={(e) => setEditForm({ ...editForm, first_name: e.target.value })} />
               <Input placeholder="Last name" required value={editForm.last_name} onChange={(e) => setEditForm({ ...editForm, last_name: e.target.value })} />
@@ -1878,16 +1895,6 @@ const AdminClientDetail = () => {
             <Input placeholder="Phone" value={editForm.phone} onChange={(e) => setEditForm({ ...editForm, phone: e.target.value })} />
             <Input placeholder="Company" value={editForm.company_name} onChange={(e) => setEditForm({ ...editForm, company_name: e.target.value })} />
             <Input placeholder="Location" value={editForm.location} onChange={(e) => setEditForm({ ...editForm, location: e.target.value })} />
-            <Select value={editForm.client_type} onValueChange={(v) => setEditForm({ ...editForm, client_type: v })}>
-              <SelectTrigger>
-                <SelectValue placeholder="Client type" />
-              </SelectTrigger>
-              <SelectContent>
-                {clientTypes.map((t) => (
-                  <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
             <Input placeholder="Source (e.g. Referral, Google, Instagram)" value={editForm.source} onChange={(e) => setEditForm({ ...editForm, source: e.target.value })} />
             <div className="space-y-1">
               <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Social Handles</p>
