@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import { motion } from "framer-motion";
@@ -7,6 +7,7 @@ import {
   Upload, X, Plus, Trash2, Globe, Clock, DollarSign,
   Mail, MessageSquare, Users, CreditCard, FileSpreadsheet,
   Calendar, Bell, Link2, PenTool, PartyPopper, Sparkles,
+  Loader2, CheckCircle2, XCircle, Eye, EyeOff, Info,
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -515,26 +516,126 @@ const Step8 = ({ data, updateData }: StepProps) => {
 };
 
 // ─── Step 9: Payments ────────────────────────────
-const Step9 = ({ data, updateData }: StepProps) => (
-  <div>
-    <StepHeader emoji="💳" title="Accept credit cards?" subtitle="Connect a payment processor so clients can pay invoices directly. It takes about 2 minutes." />
-    <RadioGroup value={data.payment_provider} onValueChange={(v) => updateData({ payment_provider: v as any })} className="space-y-3">
-      {[
-        { value: "stripe", label: "Stripe", desc: "The industry standard. Cards, ACH, Apple Pay." },
-        { value: "square", label: "Square", desc: "Great if you already use Square POS." },
-        { value: "skip", label: "I'll set this up later", desc: "No problem—you can add it from Settings anytime." },
-      ].map((opt) => (
-        <label key={opt.value} className={`flex items-center gap-4 p-4 border rounded-sm cursor-pointer transition-colors ${data.payment_provider === opt.value ? "border-accent bg-accent/5" : "border-border hover:border-accent/50"}`}>
-          <RadioGroupItem value={opt.value} />
-          <div>
-            <p className="text-sm font-medium text-foreground">{opt.label}</p>
-            <p className="text-xs text-muted-foreground">{opt.desc}</p>
-          </div>
-        </label>
-      ))}
-    </RadioGroup>
-  </div>
-);
+const Step9 = ({ data, updateData }: StepProps) => {
+  const [stripeKey, setStripeKey] = useState("");
+  const [showKey, setShowKey] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [checking, setChecking] = useState(true);
+  const [keyStatus, setKeyStatus] = useState<{ has_key: boolean; is_valid: boolean } | null>(null);
+
+  useEffect(() => {
+    const checkKey = async () => {
+      try {
+        const { data: d, error } = await supabase.functions.invoke("manage-stripe-key", { body: { action: "check" } });
+        if (!error) setKeyStatus(d);
+      } catch {} finally { setChecking(false); }
+    };
+    if (data.payment_provider === "stripe") checkKey();
+    else setChecking(false);
+  }, [data.payment_provider]);
+
+  const handleSave = async () => {
+    if (!stripeKey.trim()) return;
+    setSaving(true);
+    try {
+      const { data: d, error } = await supabase.functions.invoke("manage-stripe-key", { body: { action: "save", stripe_key: stripeKey.trim() } });
+      if (error) throw error;
+      if (d.error) throw new Error(d.error);
+      toast.success("Stripe API key saved and validated!");
+      setStripeKey("");
+      setKeyStatus({ has_key: true, is_valid: true });
+    } catch (e: any) {
+      toast.error(e.message || "Failed to save Stripe key");
+    } finally { setSaving(false); }
+  };
+
+  return (
+    <div>
+      <StepHeader emoji="💳" title="Accept credit cards?" subtitle="Connect Stripe so clients can pay invoices directly. It takes about 2 minutes to set up." />
+      <RadioGroup value={data.payment_provider} onValueChange={(v) => updateData({ payment_provider: v as any })} className="space-y-3">
+        {[
+          { value: "stripe", label: "Connect Stripe", desc: "The industry standard. Cards, ACH, Apple Pay & more." },
+          { value: "skip", label: "I'll set this up later", desc: "No problem — you can add it from Settings anytime." },
+        ].map((opt) => (
+          <label key={opt.value} className={`flex items-center gap-4 p-4 border rounded-sm cursor-pointer transition-colors ${data.payment_provider === opt.value ? "border-accent bg-accent/5" : "border-border hover:border-accent/50"}`}>
+            <RadioGroupItem value={opt.value} />
+            <div>
+              <p className="text-sm font-medium text-foreground">{opt.label}</p>
+              <p className="text-xs text-muted-foreground">{opt.desc}</p>
+            </div>
+          </label>
+        ))}
+      </RadioGroup>
+
+      {data.payment_provider === "stripe" && (
+        <motion.div
+          initial={{ opacity: 0, height: 0 }}
+          animate={{ opacity: 1, height: "auto" }}
+          className="mt-4 border border-border rounded-sm p-5 space-y-4"
+        >
+          {checking ? (
+            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+              <Loader2 className="w-4 h-4 animate-spin" /> Checking existing connection…
+            </div>
+          ) : keyStatus?.has_key && keyStatus.is_valid ? (
+            <div className="flex items-center gap-2 px-3 py-2.5 rounded-sm text-sm bg-green-500/10 text-green-700 dark:text-green-400">
+              <CheckCircle2 className="w-4 h-4" /> Stripe is connected & verified — you're all set!
+            </div>
+          ) : (
+            <>
+              {keyStatus?.has_key && !keyStatus.is_valid && (
+                <div className="flex items-center gap-2 px-3 py-2.5 rounded-sm text-sm bg-destructive/10 text-destructive">
+                  <XCircle className="w-4 h-4" /> Existing key is invalid — please update it below.
+                </div>
+              )}
+              <div className="space-y-3">
+                <Label htmlFor="wizard-stripe-key" className="text-sm font-medium">Stripe Secret Key</Label>
+                <div className="relative">
+                  <Input
+                    id="wizard-stripe-key"
+                    type={showKey ? "text" : "password"}
+                    placeholder="sk_live_... or rk_live_..."
+                    value={stripeKey}
+                    onChange={(e) => setStripeKey(e.target.value)}
+                    className="pr-10 font-mono text-sm"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowKey(!showKey)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                  >
+                    {showKey ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+
+                <details className="text-xs text-muted-foreground border border-border rounded-sm">
+                  <summary className="flex items-center gap-1.5 cursor-pointer px-3 py-2.5 font-medium text-foreground hover:bg-muted/50">
+                    <Info className="w-3.5 h-3.5 text-accent" />
+                    How to create your Stripe API key
+                  </summary>
+                  <div className="px-3 pb-3 pt-1 space-y-2">
+                    <ol className="list-decimal list-inside space-y-1.5">
+                      <li>Go to your <a href="https://dashboard.stripe.com/apikeys" target="_blank" rel="noopener noreferrer" className="text-accent underline hover:no-underline">Stripe Dashboard → API keys</a></li>
+                      <li>Click <strong>"Create restricted key"</strong></li>
+                      <li>Name it something like <strong>"EventQuo"</strong></li>
+                      <li>Set these to <strong>Write</strong>: Customers, Checkout Sessions, Payment Intents, Payment Methods</li>
+                      <li>Set <strong>Balance</strong> to <strong>Read</strong></li>
+                      <li>Click <strong>"Create key"</strong> and paste it here</li>
+                    </ol>
+                  </div>
+                </details>
+
+                <Button onClick={handleSave} disabled={!stripeKey.trim() || saving}>
+                  {saving ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Validating…</> : "Save & Validate Key"}
+                </Button>
+              </div>
+            </>
+          )}
+        </motion.div>
+      )}
+    </div>
+  );
+};
 
 // ─── Step 10: Connectivity ───────────────────────
 const Step10 = ({ data, updateData }: StepProps) => (
