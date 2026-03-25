@@ -188,9 +188,9 @@ const Pricing = () => {
               transition={{ delay: 0.3 }}
             >
               <p className="text-primary-foreground/60 font-sans text-sm mb-1">EventQuo Professional</p>
-              <p className="text-4xl font-serif font-semibold text-accent">${eventQuoPrice}/mo</p>
+              <p className="text-4xl font-serif font-semibold text-accent">{currencySymbol}{eventQuoPrice}/mo</p>
               <p className="text-xs text-primary-foreground/50 font-sans mt-1">
-                Save up to ${yearlySavings}+ per year
+                Save up to {currencySymbol}{yearlySavings}+ per year
               </p>
             </motion.div>
           </div>
@@ -271,13 +271,13 @@ const Pricing = () => {
                   )}
                   <h3 className="text-xl font-serif font-medium text-foreground">{pkg.name}</h3>
                   <div className="mt-4 mb-1">
-                    <span className="text-4xl font-serif font-semibold text-foreground">${displayPrice.toFixed(2)}</span>
+                    <span className="text-4xl font-serif font-semibold text-foreground">{currencySymbol}{displayPrice.toFixed(2)}</span>
                     <span className="text-muted-foreground font-sans text-sm">/{billingInterval === "yearly" ? "yr" : "mo"}</span>
                   </div>
                   {billingInterval === "yearly" ? (
                     <div className="mb-6">
                       <span className="text-xs font-sans text-muted-foreground">
-                        ${perMonthYearly.toFixed(2)}/mo · <span className="text-accent font-semibold line-through decoration-muted-foreground/50">${(pkg.price * 12).toFixed(2)}</span>
+                        {currencySymbol}{perMonthYearly.toFixed(2)}/mo · <span className="text-accent font-semibold line-through decoration-muted-foreground/50">{currencySymbol}{(pkg.price * 12).toFixed(2)}</span>
                       </span>
                     </div>
                   ) : (
