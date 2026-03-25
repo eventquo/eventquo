@@ -26,12 +26,14 @@ serve(async (req) => {
     console.log(`Inbound SMS from ${fromNumber} to ${toNumber}, SID: ${messageSid}`);
 
     // Find the org by their Twilio phone number
-    const { data: twilioConn } = await supabaseAdmin
+    // Use .limit(1) instead of .single() to avoid errors when multiple orgs share a number
+    const { data: twilioConns } = await supabaseAdmin
       .from("org_twilio_connections")
       .select("org_id, phone_number")
       .eq("phone_number", toNumber)
       .eq("is_active", true)
-      .single();
+      .limit(1);
+    const twilioConn = twilioConns?.[0] || null;
 
     if (!twilioConn) {
       console.warn(`No org found for Twilio number: ${toNumber}`);
