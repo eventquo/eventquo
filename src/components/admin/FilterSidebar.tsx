@@ -425,6 +425,11 @@ const FilterSidebar = ({ open, onOpenChange, section, fields, filters, onFilters
                   {activeCount}
                 </span>
               )}
+              {activeCount > 0 && matchingCount !== undefined && (
+                <span className="text-xs font-sans font-medium text-muted-foreground">
+                  · {matchingCount} matching {section === "contacts" ? "contact" : section === "events" ? "event" : "vendor"}{matchingCount !== 1 ? "s" : ""}
+                </span>
+              )}
             </SheetTitle>
             <div className="flex items-center gap-1 shrink-0">
               {activeCount > 0 && (
