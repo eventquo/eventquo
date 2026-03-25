@@ -911,6 +911,7 @@ const AdminClientDetail = () => {
                     await (supabase.from("emails" as any) as any).delete().eq("client_id", clientId!);
                     await (supabase.from("form_submissions" as any) as any).delete().eq("client_id", clientId!);
                     await (supabase.from("payments" as any) as any).delete().eq("client_id", clientId!);
+                    await (supabase.from("sms_log" as any) as any).delete().eq("client_id", clientId!);
                     await (supabase.from("todos" as any) as any).delete().eq("client_id", clientId!);
                     await (supabase.from("trip_clients" as any) as any).delete().eq("client_id", clientId!);
                     await (supabase.from("trips" as any) as any).delete().eq("client_id", clientId!);
