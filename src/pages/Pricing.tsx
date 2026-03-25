@@ -1,10 +1,10 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import SEO from "@/components/SEO";
 import { motion } from "framer-motion";
 import { Check, X, Loader2, CheckCircle2, ArrowRight, TrendingDown, DollarSign, Clock, Users, Rocket, ShieldCheck } from "lucide-react";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
-import { PLAN_TIERS } from "@/hooks/useAuth";
+import { PLAN_TIERS, detectUserCountry, getUserCurrencySymbol } from "@/hooks/useAuth";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 
@@ -59,12 +59,14 @@ const savingsStats = [
 const Pricing = () => {
   const [billingInterval, setBillingInterval] = useState<"monthly" | "yearly">("monthly");
   const [loadingId, setLoadingId] = useState<string | null>(null);
+  const country = useMemo(() => detectUserCountry(), []);
+  const currencySymbol = useMemo(() => getUserCurrencySymbol(), []);
 
   const handleBook = async (packageId: string) => {
     setLoadingId(packageId);
     try {
       const { data, error } = await supabase.functions.invoke("create-checkout", {
-        body: { packageId },
+        body: { packageId, country, interval: billingInterval === "yearly" ? "yearly" : "monthly" },
       });
       if (error) throw error;
       if (data?.url) window.open(data.url, "_blank");
