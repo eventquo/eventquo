@@ -1,34 +1,39 @@
 import SEO from "@/components/SEO";
 import { motion } from "framer-motion";
 import { Check, X, Loader2 } from "lucide-react";
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { PLAN_TIERS } from "@/hooks/useAuth";
+import { PLAN_TIERS, detectUserCountry, getUserCurrencySymbol } from "@/hooks/useAuth";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import ContactForm from "@/components/ContactForm";
 
-const packages = [
-  {
-    id: "package_one",
-    name: "Starter",
-    price: `$${PLAN_TIERS.package_one.price}`,
-    priceNote: "/mo",
-  },
-  {
-    id: "package_two",
-    name: "Professional",
-    price: `$${PLAN_TIERS.package_two.price}`,
-    priceNote: "/mo",
-    featured: true,
-  },
-  {
-    id: "package_three",
-    name: "Business",
-    price: `$${PLAN_TIERS.package_three.price}`,
-    priceNote: "/mo",
-  },
-];
+const Services = () => {
+  const [loadingId, setLoadingId] = useState<string | null>(null);
+  const country = useMemo(() => detectUserCountry(), []);
+  const currencySymbol = useMemo(() => getUserCurrencySymbol(), []);
+
+  const packages = [
+    {
+      id: "package_one",
+      name: "Starter",
+      price: `${currencySymbol}${PLAN_TIERS.package_one.price}`,
+      priceNote: "/mo",
+    },
+    {
+      id: "package_two",
+      name: "Professional",
+      price: `${currencySymbol}${PLAN_TIERS.package_two.price}`,
+      priceNote: "/mo",
+      featured: true,
+    },
+    {
+      id: "package_three",
+      name: "Business",
+      price: `${currencySymbol}${PLAN_TIERS.package_three.price}`,
+      priceNote: "/mo",
+    },
+  ];
 
 interface FeatureRow {
   label: string;
@@ -54,14 +59,11 @@ const featureRows: FeatureRow[] = [
   { label: "Team Seats", values: ["1", "3", "5"] },
 ];
 
-const Services = () => {
-  const [loadingId, setLoadingId] = useState<string | null>(null);
-
   const handleBook = async (packageId: string) => {
     setLoadingId(packageId);
     try {
       const { data, error } = await supabase.functions.invoke("create-checkout", {
-        body: { packageId },
+        body: { packageId, country },
       });
       if (error) throw error;
       if (data?.url) {
