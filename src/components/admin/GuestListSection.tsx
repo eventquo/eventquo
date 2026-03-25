@@ -272,7 +272,10 @@ const GuestListSection = ({ tripId, orgSlug }: Props) => {
                   <TableCell className="font-medium text-foreground">{g.name}</TableCell>
                   <TableCell className="text-sm text-muted-foreground">{g.email || "—"}</TableCell>
                   <TableCell>
-                    <Badge variant="outline" className="text-[11px] capitalize">{g.category}</Badge>
+                    <Badge variant="outline" className="text-[11px] capitalize gap-1.5">
+                      <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: CATEGORY_COLORS[g.category] || "#6b7280" }} />
+                      {g.category}
+                    </Badge>
                   </TableCell>
                   <TableCell><StatusPill status={g.status} /></TableCell>
                   {fields.map(f => (
