@@ -1031,20 +1031,38 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
     }
   };
 
+  /* ─── Lookup category color for a seated guest ─── */
+  const getCategoryColorForSeat = (table: TableItem, seatIdx: number): string | undefined => {
+    const guestName = table.seatNames?.[seatIdx];
+    if (!guestName) return undefined;
+    const guest = eventGuests.find(eg => eg.name === guestName);
+    if (!guest) return undefined;
+    return CATEGORY_COLORS[guest.category] || undefined;
+  };
+
+  const getCategoryLabelForSeat = (table: TableItem, seatIdx: number): string | undefined => {
+    const guestName = table.seatNames?.[seatIdx];
+    if (!guestName) return undefined;
+    const guest = eventGuests.find(eg => eg.name === guestName);
+    return guest?.category && guest.category !== "General" ? guest.category : undefined;
+  };
+
   /* ─── Rounded-back chair seat rendering ─── */
-  const renderChairSeat = (cx: number, cy: number, rotation: number, key: string, isHighlight = false, flags?: SeatFlag[]) => {
+  const renderChairSeat = (cx: number, cy: number, rotation: number, key: string, isHighlight = false, flags?: SeatFlag[], categoryColor?: string) => {
     const size = 10;
     const hasFlags = flags && flags.length > 0;
     const flagColor = hasFlags ? SEAT_FLAGS.find(f => f.key === flags[0])?.color : undefined;
+    const effectiveColor = categoryColor || flagColor;
+    const hasColor = !!effectiveColor;
     return (
       <g key={key} transform={`translate(${cx}, ${cy}) rotate(${rotation})`}>
         <path
           d={CHAIR_PATH(size)}
-          fill={flagColor ? flagColor + "40" : isHighlight ? "hsl(var(--accent) / 0.4)" : "hsl(var(--muted))"}
-          stroke={flagColor || "hsl(var(--border))"}
-          strokeWidth={hasFlags ? 1.2 : 0.8}
+          fill={effectiveColor ? effectiveColor + "40" : isHighlight ? "hsl(var(--accent) / 0.4)" : "hsl(var(--muted))"}
+          stroke={effectiveColor || "hsl(var(--border))"}
+          strokeWidth={hasColor ? 1.2 : 0.8}
         />
-        {hasFlags && (
+        {hasFlags && !categoryColor && (
           <text
             textAnchor="middle"
             dominantBaseline="central"
@@ -1064,6 +1082,7 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
     if (table.seats <= 0) return null;
     const seatEls: React.ReactNode[] = [];
     const getFlags = (idx: number) => table.seatFlags?.[idx] || undefined;
+    const getCatColor = (idx: number) => getCategoryColorForSeat(table, idx);
 
     if (table.shape === "round" || table.shape === "highboy" || table.shape === "triangle") {
       const dist = (table.radius || 35) + 12;
@@ -1072,7 +1091,7 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
         const cx = Math.cos(angle) * dist;
         const cy = Math.sin(angle) * dist;
         const rotDeg = (angle * 180) / Math.PI + 90;
-        seatEls.push(renderChairSeat(cx, cy, rotDeg, `s${i}`, false, getFlags(i)));
+        seatEls.push(renderChairSeat(cx, cy, rotDeg, `s${i}`, false, getFlags(i), getCatColor(i)));
       }
     } else {
       const tw = table.w || 80;
@@ -1092,19 +1111,19 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
       let seatIdx = 0;
       if (showTop) {
         for (let i = 0; i < perSide && seatIdx < table.seats; i++, seatIdx++) {
-          seatEls.push(renderChairSeat(startX + i * gap, -(th / 2 + 10), 180, `t${i}`, false, getFlags(seatIdx)));
+          seatEls.push(renderChairSeat(startX + i * gap, -(th / 2 + 10), 180, `t${i}`, false, getFlags(seatIdx), getCatColor(seatIdx)));
         }
       }
       if (showBottom) {
         for (let i = 0; i < perSide && seatIdx < table.seats; i++, seatIdx++) {
-          seatEls.push(renderChairSeat(startX + i * gap, th / 2 + 10, 0, `b${i}`, false, getFlags(seatIdx)));
+          seatEls.push(renderChairSeat(startX + i * gap, th / 2 + 10, 0, `b${i}`, false, getFlags(seatIdx), getCatColor(seatIdx)));
         }
       }
       if (table.headLeft) {
-        seatEls.push(renderChairSeat(-(tw / 2 + 10), 0, 90, "hl", true, getFlags(table.seats)));
+        seatEls.push(renderChairSeat(-(tw / 2 + 10), 0, 90, "hl", true, getFlags(table.seats), getCatColor(table.seats)));
       }
       if (table.headRight) {
-        seatEls.push(renderChairSeat(tw / 2 + 10, 0, -90, "hr", true, getFlags(table.seats + (table.headLeft ? 1 : 0))));
+        seatEls.push(renderChairSeat(tw / 2 + 10, 0, -90, "hr", true, getFlags(table.seats + (table.headLeft ? 1 : 0)), getCatColor(table.seats + (table.headLeft ? 1 : 0))));
       }
     }
     return seatEls;
@@ -1583,81 +1602,20 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
                                       />
                                     )}
                                   </div>
-                                  {/* Seat attribute flags - collapsed by default */}
+                                  {/* Auto-derived category badge from guest list */}
                                   {(() => {
-                                    const seatKey = `${table.id}-${i}`;
-                                    const isExpanded = expandedSeatFlags.has(seatKey);
-                                    const hasActiveFlags = flags.length > 0;
+                                    const catLabel = getCategoryLabelForSeat(table, i);
+                                    const catColor = getCategoryColorForSeat(table, i);
+                                    if (!catLabel) return null;
                                     return (
                                       <div className="ml-12">
-                                        {hasActiveFlags && (
-                                          <div className="flex gap-1 flex-wrap mb-0.5">
-                                            {flags.map((fk) => {
-                                              const flag = SEAT_FLAGS.find(f => f.key === fk);
-                                              if (!flag) return null;
-                                              return (
-                                                <span
-                                                  key={fk}
-                                                  className="text-[9px] px-1.5 py-0.5 rounded-full border border-current font-semibold"
-                                                  style={{ color: flag.color, backgroundColor: flag.color + "18" }}
-                                                >
-                                                  {flag.emoji} {flag.label}
-                                                </span>
-                                              );
-                                            })}
-                                          </div>
-                                        )}
-                                        {isExpanded ? (
-                                          <div className="flex gap-1 flex-wrap">
-                                            {SEAT_FLAGS.map((flag) => {
-                                              const isActive = flags.includes(flag.key);
-                                              return (
-                                                <button
-                                                  key={flag.key}
-                                                  type="button"
-                                                  title={flag.label}
-                                                  onClick={(e) => {
-                                                    e.stopPropagation();
-                                                    const newFlags = isActive
-                                                      ? flags.filter(f => f !== flag.key)
-                                                      : [...flags, flag.key];
-                                                    const allFlags = { ...(table.seatFlags || {}), [i]: newFlags };
-                                                    updateTable(table.id, { seatFlags: allFlags });
-                                                  }}
-                                                  className={`text-[9px] px-1.5 py-0.5 rounded-full border transition-all ${
-                                                    isActive
-                                                      ? "border-current font-semibold"
-                                                      : "border-border/40 text-muted-foreground/50 hover:text-muted-foreground"
-                                                  }`}
-                                                  style={isActive ? { color: flag.color, backgroundColor: flag.color + "18" } : {}}
-                                                >
-                                                  {flag.emoji} {flag.label}
-                                                </button>
-                                              );
-                                            })}
-                                            <button
-                                              type="button"
-                                              onClick={(e) => {
-                                                e.stopPropagation();
-                                                setExpandedSeatFlags(prev => { const n = new Set(prev); n.delete(seatKey); return n; });
-                                              }}
-                                              className="text-[9px] px-1 py-0.5 text-muted-foreground/40 hover:text-muted-foreground transition-colors"
-                                            >
-                                              ✕
-                                            </button>
-                                          </div>
-                                        ) : (
-                                          <button
-                                            type="button"
-                                            onClick={(e) => {
-                                              e.stopPropagation();
-                                              setExpandedSeatFlags(prev => new Set(prev).add(seatKey));
-                                            }}
-                                            className="flex items-center gap-0.5 text-[9px] text-muted-foreground/40 hover:text-muted-foreground transition-colors"
-                                          >
-                                            <Plus className="w-2.5 h-2.5" /> Special
-                                          </button>
-                                        )}
+                                        <span
+                                          className="text-[9px] px-1.5 py-0.5 rounded-full border border-current font-semibold inline-flex items-center gap-1"
+                                          style={{ color: catColor, backgroundColor: (catColor || "#6b7280") + "18" }}
+                                        >
+                                          <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: catColor }} />
+                                          {catLabel}
+                                        </span>
                                       </div>
                                     );
                                   })()}
