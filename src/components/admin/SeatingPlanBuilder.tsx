@@ -1602,81 +1602,20 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
                                       />
                                     )}
                                   </div>
-                                  {/* Seat attribute flags - collapsed by default */}
+                                  {/* Auto-derived category badge from guest list */}
                                   {(() => {
-                                    const seatKey = `${table.id}-${i}`;
-                                    const isExpanded = expandedSeatFlags.has(seatKey);
-                                    const hasActiveFlags = flags.length > 0;
+                                    const catLabel = getCategoryLabelForSeat(table, i);
+                                    const catColor = getCategoryColorForSeat(table, i);
+                                    if (!catLabel) return null;
                                     return (
                                       <div className="ml-12">
-                                        {hasActiveFlags && (
-                                          <div className="flex gap-1 flex-wrap mb-0.5">
-                                            {flags.map((fk) => {
-                                              const flag = SEAT_FLAGS.find(f => f.key === fk);
-                                              if (!flag) return null;
-                                              return (
-                                                <span
-                                                  key={fk}
-                                                  className="text-[9px] px-1.5 py-0.5 rounded-full border border-current font-semibold"
-                                                  style={{ color: flag.color, backgroundColor: flag.color + "18" }}
-                                                >
-                                                  {flag.emoji} {flag.label}
-                                                </span>
-                                              );
-                                            })}
-                                          </div>
-                                        )}
-                                        {isExpanded ? (
-                                          <div className="flex gap-1 flex-wrap">
-                                            {SEAT_FLAGS.map((flag) => {
-                                              const isActive = flags.includes(flag.key);
-                                              return (
-                                                <button
-                                                  key={flag.key}
-                                                  type="button"
-                                                  title={flag.label}
-                                                  onClick={(e) => {
-                                                    e.stopPropagation();
-                                                    const newFlags = isActive
-                                                      ? flags.filter(f => f !== flag.key)
-                                                      : [...flags, flag.key];
-                                                    const allFlags = { ...(table.seatFlags || {}), [i]: newFlags };
-                                                    updateTable(table.id, { seatFlags: allFlags });
-                                                  }}
-                                                  className={`text-[9px] px-1.5 py-0.5 rounded-full border transition-all ${
-                                                    isActive
-                                                      ? "border-current font-semibold"
-                                                      : "border-border/40 text-muted-foreground/50 hover:text-muted-foreground"
-                                                  }`}
-                                                  style={isActive ? { color: flag.color, backgroundColor: flag.color + "18" } : {}}
-                                                >
-                                                  {flag.emoji} {flag.label}
-                                                </button>
-                                              );
-                                            })}
-                                            <button
-                                              type="button"
-                                              onClick={(e) => {
-                                                e.stopPropagation();
-                                                setExpandedSeatFlags(prev => { const n = new Set(prev); n.delete(seatKey); return n; });
-                                              }}
-                                              className="text-[9px] px-1 py-0.5 text-muted-foreground/40 hover:text-muted-foreground transition-colors"
-                                            >
-                                              ✕
-                                            </button>
-                                          </div>
-                                        ) : (
-                                          <button
-                                            type="button"
-                                            onClick={(e) => {
-                                              e.stopPropagation();
-                                              setExpandedSeatFlags(prev => new Set(prev).add(seatKey));
-                                            }}
-                                            className="flex items-center gap-0.5 text-[9px] text-muted-foreground/40 hover:text-muted-foreground transition-colors"
-                                          >
-                                            <Plus className="w-2.5 h-2.5" /> Special
-                                          </button>
-                                        )}
+                                        <span
+                                          className="text-[9px] px-1.5 py-0.5 rounded-full border border-current font-semibold inline-flex items-center gap-1"
+                                          style={{ color: catColor, backgroundColor: (catColor || "#6b7280") + "18" }}
+                                        >
+                                          <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: catColor }} />
+                                          {catLabel}
+                                        </span>
                                       </div>
                                     );
                                   })()}
