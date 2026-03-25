@@ -1,13 +1,13 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useOrgId } from "@/hooks/useOrgId";
 import {
   CheckCircle2, Plus, AlertTriangle, Loader2, Trash2,
   ChevronDown, ChevronUp, ListChecks, ArrowRight,
-  Pencil, MessageSquarePlus, FolderOpen, CalendarDays,
+  Pencil, MessageSquarePlus, FolderOpen, CalendarDays, FileText,
 } from "lucide-react";
-import { format, isToday, isTomorrow, isPast, startOfDay } from "date-fns";
+import { format, isToday, isTomorrow, isPast, startOfDay, subDays, isBefore } from "date-fns";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -49,6 +49,7 @@ interface EventTodosSectionProps {
   associatedContacts: ContactOption[];
   eventVendors: VendorOption[];
   plannerName?: string;
+  eventStartDate?: string | null;
 }
 
 /* ── Constants ── */
@@ -94,7 +95,7 @@ function priorityDotColor(p: string) {
 type GroupMode = "none" | "category" | "due_date" | "priority";
 
 /* ── Component ── */
-const EventTodosSection = ({ tripId, clientId, primaryContact, associatedContacts, eventVendors, plannerName }: EventTodosSectionProps) => {
+const EventTodosSection = ({ tripId, clientId, primaryContact, associatedContacts, eventVendors, plannerName, eventStartDate }: EventTodosSectionProps) => {
   const { user } = useAuth();
   const { orgId } = useOrgId();
   const [todos, setTodos] = useState<EventTodo[]>([]);
@@ -125,6 +126,81 @@ const EventTodosSection = ({ tripId, clientId, primaryContact, associatedContact
   const [newAssignee, setNewAssignee] = useState("");
   const [newDescription, setNewDescription] = useState("");
   const [newCategory, setNewCategory] = useState("General");
+
+  // Apply Template state
+  interface TemplateData { id: string; name: string; }
+  interface TemplateItemData { id: string; title: string; description: string | null; assignee_label: string; days_before_event: number; priority: string; category: string; sort_order: number; }
+  const [showTemplatePicker, setShowTemplatePicker] = useState(false);
+  const [templates, setTemplates] = useState<TemplateData[]>([]);
+  const [templateItems, setTemplateItems] = useState<TemplateItemData[]>([]);
+  const [selectedTemplateId, setSelectedTemplateId] = useState<string | null>(null);
+  const [showTemplateMapping, setShowTemplateMapping] = useState(false);
+  const [roleMapping, setRoleMapping] = useState<Record<string, string>>({});
+  const [applyingSaving, setApplyingSaving] = useState(false);
+
+  const fetchTemplates = useCallback(async () => {
+    if (!orgId) return;
+    const { data } = await (supabase.from("event_task_templates" as any).select("*").eq("org_id", orgId).order("name") as any);
+    setTemplates((data as TemplateData[]) || []);
+  }, [orgId]);
+
+  const selectTemplate = async (templateId: string) => {
+    setSelectedTemplateId(templateId);
+    const { data } = await (supabase.from("event_task_template_items" as any).select("*").eq("template_id", templateId).order("sort_order") as any);
+    const items = (data as TemplateItemData[]) || [];
+    setTemplateItems(items);
+    // Pre-fill role mapping
+    const uniqueLabels = [...new Set(items.map(i => i.assignee_label))];
+    const mapping: Record<string, string> = {};
+    uniqueLabels.forEach(label => {
+      if (label.toLowerCase() === "planner") mapping[label] = "planner";
+      else mapping[label] = "";
+    });
+    setRoleMapping(mapping);
+    setShowTemplatePicker(false);
+    setShowTemplateMapping(true);
+  };
+
+  const applyTemplate = async () => {
+    if (!user || !orgId || templateItems.length === 0) return;
+    setApplyingSaving(true);
+    const today = startOfDay(new Date());
+    const eventDate = eventStartDate ? startOfDay(new Date(eventStartDate + "T00:00:00")) : null;
+
+    const rows = templateItems.map(item => {
+      const { assigned_type, assigned_client_id, assigned_vendor_id } = parseAssignee(roleMapping[item.assignee_label] || "planner");
+      let dueDate: string;
+      if (eventDate) {
+        const computed = subDays(eventDate, item.days_before_event);
+        dueDate = isBefore(computed, today) ? format(today, "yyyy-MM-dd") : format(computed, "yyyy-MM-dd");
+      } else {
+        dueDate = format(today, "yyyy-MM-dd");
+      }
+      return {
+        trip_id: tripId,
+        title: item.title,
+        description: item.description,
+        priority: item.priority,
+        category: item.category,
+        due_date: dueDate,
+        assigned_type,
+        assigned_client_id,
+        assigned_vendor_id,
+        created_by: user.id,
+        org_id: orgId,
+      };
+    });
+
+    const { error } = await (supabase.from("event_todos" as any).insert(rows) as any);
+    setApplyingSaving(false);
+    if (error) { toast.error("Failed to apply template"); return; }
+    toast.success(`${rows.length} tasks added from template`);
+    setShowTemplateMapping(false);
+    setSelectedTemplateId(null);
+    setTemplateItems([]);
+    setRoleMapping({});
+    fetchTodos();
+  };
 
   const allContacts: ContactOption[] = [
     ...(primaryContact ? [primaryContact] : []),
@@ -438,9 +514,14 @@ const EventTodosSection = ({ tripId, clientId, primaryContact, associatedContact
               <span className="bg-accent/10 text-accent text-xs font-semibold px-2 py-0.5 rounded-full">{active.length}</span>
             )}
           </h2>
-          <Button variant="ghost" size="sm" onClick={() => { setShowAddForm(true); setPanelOpen(true); }} className="gap-1.5 text-xs">
-            <Plus className="w-3.5 h-3.5" /> Add Task
-          </Button>
+          <div className="flex items-center gap-1">
+            <Button variant="ghost" size="sm" onClick={() => { fetchTemplates(); setShowTemplatePicker(true); }} className="gap-1.5 text-xs">
+              <FileText className="w-3.5 h-3.5" /> Apply Template
+            </Button>
+            <Button variant="ghost" size="sm" onClick={() => { setShowAddForm(true); setPanelOpen(true); }} className="gap-1.5 text-xs">
+              <Plus className="w-3.5 h-3.5" /> Add Task
+            </Button>
+          </div>
         </div>
 
         {active.length === 0 && completed.length === 0 && (
@@ -649,6 +730,95 @@ const EventTodosSection = ({ tripId, clientId, primaryContact, associatedContact
           orgId={orgId}
         />
       )}
+
+      {/* ── Template Picker Dialog ── */}
+      <Dialog open={showTemplatePicker} onOpenChange={setShowTemplatePicker}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle className="font-serif">Apply Task Template</DialogTitle>
+          </DialogHeader>
+          {templates.length === 0 ? (
+            <div className="py-6 text-center">
+              <FileText className="w-8 h-8 text-muted-foreground/30 mx-auto mb-2" />
+              <p className="text-sm text-muted-foreground">No templates yet. Create one in Settings → Task Templates.</p>
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {templates.map(t => (
+                <button
+                  key={t.id}
+                  onClick={() => selectTemplate(t.id)}
+                  className="w-full flex items-center gap-3 px-4 py-3 rounded-lg border border-border bg-card hover:border-primary/30 hover:bg-primary/5 transition-all text-left"
+                >
+                  <FileText className="w-4 h-4 text-muted-foreground shrink-0" />
+                  <span className="text-sm font-medium text-foreground">{t.name}</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* ── Template Mapping Dialog ── */}
+      <Dialog open={showTemplateMapping} onOpenChange={setShowTemplateMapping}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="font-serif">Assign Template Roles</DialogTitle>
+          </DialogHeader>
+          <p className="text-sm text-muted-foreground -mt-2">Map each role in the template to a real person on this event.</p>
+          <div className="space-y-4 mt-2">
+            {[...new Set(templateItems.map(i => i.assignee_label))].map(label => (
+              <div key={label} className="flex items-center gap-3">
+                <span className="text-sm font-medium text-foreground min-w-[100px] shrink-0">👤 {label}</span>
+                <Select value={roleMapping[label] || ""} onValueChange={v => setRoleMapping(prev => ({ ...prev, [label]: v }))}>
+                  <SelectTrigger className="text-sm flex-1"><SelectValue placeholder="Assign to…" /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="planner">{plannerName || "Planner"} (Me)</SelectItem>
+                    {allContacts.map(c => (
+                      <SelectItem key={`contact:${c.id}`} value={`contact:${c.id}`}>
+                        {c.first_name} {c.last_name || ""}
+                      </SelectItem>
+                    ))}
+                    {eventVendors.map(v => (
+                      <SelectItem key={`vendor:${v.id}`} value={`vendor:${v.id}`}>
+                        {v.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            ))}
+          </div>
+          <div className="mt-4 rounded-lg border bg-muted/30 p-3">
+            <p className="text-xs font-medium text-foreground mb-2">Tasks to be created ({templateItems.length})</p>
+            <div className="space-y-1.5 max-h-40 overflow-y-auto">
+              {templateItems.map(item => {
+                const eventDate = eventStartDate ? startOfDay(new Date(eventStartDate + "T00:00:00")) : null;
+                const today = startOfDay(new Date());
+                let dueDateLabel: string;
+                if (eventDate) {
+                  const computed = subDays(eventDate, item.days_before_event);
+                  dueDateLabel = isBefore(computed, today) ? "Due today (adjusted)" : format(computed, "MMM d, yyyy");
+                } else {
+                  dueDateLabel = "Due today (no event date)";
+                }
+                return (
+                  <div key={item.id} className="flex items-center justify-between text-[11px]">
+                    <span className="text-foreground truncate mr-2">{item.title}</span>
+                    <span className="text-muted-foreground shrink-0">{dueDateLabel}</span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+          <div className="flex justify-end gap-2 mt-2">
+            <Button variant="outline" size="sm" onClick={() => setShowTemplateMapping(false)}>Cancel</Button>
+            <Button size="sm" onClick={applyTemplate} disabled={applyingSaving}>
+              {applyingSaving ? "Applying…" : `Apply ${templateItems.length} Tasks`}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </>
   );
 };

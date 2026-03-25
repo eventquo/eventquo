@@ -1502,6 +1502,85 @@ export type Database = {
           },
         ]
       }
+      event_task_template_items: {
+        Row: {
+          assignee_label: string
+          category: string
+          created_at: string
+          days_before_event: number
+          description: string | null
+          id: string
+          priority: string
+          sort_order: number
+          template_id: string
+          title: string
+        }
+        Insert: {
+          assignee_label?: string
+          category?: string
+          created_at?: string
+          days_before_event?: number
+          description?: string | null
+          id?: string
+          priority?: string
+          sort_order?: number
+          template_id: string
+          title: string
+        }
+        Update: {
+          assignee_label?: string
+          category?: string
+          created_at?: string
+          days_before_event?: number
+          description?: string | null
+          id?: string
+          priority?: string
+          sort_order?: number
+          template_id?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "event_task_template_items_template_id_fkey"
+            columns: ["template_id"]
+            isOneToOne: false
+            referencedRelation: "event_task_templates"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      event_task_templates: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          org_id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          org_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          org_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "event_task_templates_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       event_todo_notes: {
         Row: {
           content: string

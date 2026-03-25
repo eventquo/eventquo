@@ -905,6 +905,7 @@ const AdminTripDetail = () => {
           associatedContacts={associatedContacts}
           eventVendors={tripVendorOptions}
           plannerName={plannerName}
+          eventStartDate={trip.start_date || null}
         />
       </div>
       )}
