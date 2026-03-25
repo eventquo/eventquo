@@ -37,6 +37,7 @@ interface FilterSidebarProps {
   fields: FilterFieldConfig[];
   filters: FilterValues;
   onFiltersChange: (filters: FilterValues) => void;
+  matchingCount?: number;
 }
 
 const SearchableMultiSelect = ({ field, value, filters, onFiltersChange }: { field: FilterFieldConfig; value: any; filters: FilterValues; onFiltersChange: (f: FilterValues) => void }) => {
