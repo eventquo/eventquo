@@ -5,12 +5,40 @@ import type { User, Session } from "@supabase/supabase-js";
 
 type UserRole = "super_admin" | "admin" | "client" | "vendor" | "staff" | null;
 
+/** Detect if the user is likely in Canada based on timezone */
+export function detectUserCountry(): "CA" | "OTHER" {
+  try {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const canadianTimezones = [
+      "America/Toronto", "America/Vancouver", "America/Montreal",
+      "America/Edmonton", "America/Winnipeg", "America/Halifax",
+      "America/St_Johns", "America/Regina", "America/Yellowknife",
+      "America/Iqaluit", "America/Whitehorse", "America/Moncton",
+      "America/Goose_Bay", "America/Glace_Bay", "America/Rankin_Inlet",
+      "America/Resolute", "America/Thunder_Bay", "America/Nipigon",
+      "America/Rainy_River", "America/Atikokan", "America/Cambridge_Bay",
+      "America/Inuvik", "America/Creston", "America/Dawson_Creek",
+      "America/Fort_Nelson", "America/Dawson", "America/Swift_Current",
+    ];
+    if (tz && canadianTimezones.includes(tz)) return "CA";
+  } catch {}
+  return "OTHER";
+}
+
+export function getUserCurrencySymbol(): string {
+  return detectUserCountry() === "CA" ? "CA$" : "$";
+}
+
 export const PLAN_TIERS = {
   package_one: {
     price_id: "price_1TDWjyLsAwzWAa1F6hn6iU8Z",
     yearly_price_id: "price_1TDWkRLsAwzWAa1FZnehGYZP",
+    cad_price_id: "price_1TEsgaLsAwzWAa1FAuxBkumb",
+    cad_yearly_price_id: "price_1TEshCLsAwzWAa1F1r0sqmM5",
     product_id: "prod_UBuZVRtymguRAV",
     yearly_product_id: "prod_UBuZCSzGryP6ID",
+    cad_product_id: "prod_UDJJrd8e3rDEjj",
+    cad_yearly_product_id: "prod_UDJJilHfqnz6Qz",
     name: "Starter",
     price: 29,
     yearly_price: 290,
