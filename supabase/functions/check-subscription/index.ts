@@ -197,10 +197,16 @@ serve(async (req) => {
     const productToPlan: Record<string, string> = {
       "prod_UBuZVRtymguRAV": "package_one",
       "prod_UBuZCSzGryP6ID": "package_one",
+      "prod_UDJJrd8e3rDEjj": "package_one",
+      "prod_UDJJilHfqnz6Qz": "package_one",
       "prod_UBuaPE1P3LrnPG": "package_two",
       "prod_UBuahEa5470Lg4": "package_two",
+      "prod_UDJKgwhyVzAlcd": "package_two",
+      "prod_UDJKX5WIrlpyM5": "package_two",
       "prod_UBuacFlUQ4lrn3": "package_three",
       "prod_UBubnt5AprVX19": "package_three",
+      "prod_UDJLvOguIORtIY": "package_three",
+      "prod_UDJLyVYkQ6czG7": "package_three",
     };
     const resolvedPlan = onTrial ? "trial" : (productToPlan[productId] || "active");
     if (roleData?.org_id) {
@@ -224,10 +230,16 @@ serve(async (req) => {
         const productToAmount: Record<string, { monthly: number; yearly: number }> = {
           "prod_UBuZVRtymguRAV": { monthly: 29, yearly: 290 },
           "prod_UBuZCSzGryP6ID": { monthly: 29, yearly: 290 },
+          "prod_UDJJrd8e3rDEjj": { monthly: 29, yearly: 290 },
+          "prod_UDJJilHfqnz6Qz": { monthly: 29, yearly: 290 },
           "prod_UBuaPE1P3LrnPG": { monthly: 49, yearly: 490 },
           "prod_UBuahEa5470Lg4": { monthly: 49, yearly: 490 },
+          "prod_UDJKgwhyVzAlcd": { monthly: 49, yearly: 490 },
+          "prod_UDJKX5WIrlpyM5": { monthly: 49, yearly: 490 },
           "prod_UBuacFlUQ4lrn3": { monthly: 99, yearly: 990 },
           "prod_UBubnt5AprVX19": { monthly: 99, yearly: 990 },
+          "prod_UDJLvOguIORtIY": { monthly: 99, yearly: 990 },
+          "prod_UDJLyVYkQ6czG7": { monthly: 99, yearly: 990 },
         };
         const pricing = productToAmount[productId];
         if (pricing) {

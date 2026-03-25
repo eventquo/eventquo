@@ -1,10 +1,10 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import SEO from "@/components/SEO";
 import { motion } from "framer-motion";
 import { Check, X, Loader2, CheckCircle2, ArrowRight, TrendingDown, DollarSign, Clock, Users, Rocket, ShieldCheck } from "lucide-react";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
-import { PLAN_TIERS } from "@/hooks/useAuth";
+import { PLAN_TIERS, detectUserCountry, getUserCurrencySymbol } from "@/hooks/useAuth";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 
@@ -59,12 +59,14 @@ const savingsStats = [
 const Pricing = () => {
   const [billingInterval, setBillingInterval] = useState<"monthly" | "yearly">("monthly");
   const [loadingId, setLoadingId] = useState<string | null>(null);
+  const country = useMemo(() => detectUserCountry(), []);
+  const currencySymbol = useMemo(() => getUserCurrencySymbol(), []);
 
   const handleBook = async (packageId: string) => {
     setLoadingId(packageId);
     try {
       const { data, error } = await supabase.functions.invoke("create-checkout", {
-        body: { packageId },
+        body: { packageId, country, interval: billingInterval === "yearly" ? "yearly" : "monthly" },
       });
       if (error) throw error;
       if (data?.url) window.open(data.url, "_blank");
@@ -186,9 +188,9 @@ const Pricing = () => {
               transition={{ delay: 0.3 }}
             >
               <p className="text-primary-foreground/60 font-sans text-sm mb-1">EventQuo Professional</p>
-              <p className="text-4xl font-serif font-semibold text-accent">${eventQuoPrice}/mo</p>
+              <p className="text-4xl font-serif font-semibold text-accent">{currencySymbol}{eventQuoPrice}/mo</p>
               <p className="text-xs text-primary-foreground/50 font-sans mt-1">
-                Save up to ${yearlySavings}+ per year
+                Save up to {currencySymbol}{yearlySavings}+ per year
               </p>
             </motion.div>
           </div>
@@ -269,13 +271,13 @@ const Pricing = () => {
                   )}
                   <h3 className="text-xl font-serif font-medium text-foreground">{pkg.name}</h3>
                   <div className="mt-4 mb-1">
-                    <span className="text-4xl font-serif font-semibold text-foreground">${displayPrice.toFixed(2)}</span>
+                    <span className="text-4xl font-serif font-semibold text-foreground">{currencySymbol}{displayPrice.toFixed(2)}</span>
                     <span className="text-muted-foreground font-sans text-sm">/{billingInterval === "yearly" ? "yr" : "mo"}</span>
                   </div>
                   {billingInterval === "yearly" ? (
                     <div className="mb-6">
                       <span className="text-xs font-sans text-muted-foreground">
-                        ${perMonthYearly.toFixed(2)}/mo · <span className="text-accent font-semibold line-through decoration-muted-foreground/50">${(pkg.price * 12).toFixed(2)}</span>
+                        {currencySymbol}{perMonthYearly.toFixed(2)}/mo · <span className="text-accent font-semibold line-through decoration-muted-foreground/50">{currencySymbol}{(pkg.price * 12).toFixed(2)}</span>
                       </span>
                     </div>
                   ) : (

@@ -1,5 +1,5 @@
-import { useState, useEffect } from "react";
-import { useAuth, PLAN_TIERS, PlanTier } from "@/hooks/useAuth";
+import { useState, useEffect, useMemo } from "react";
+import { useAuth, PLAN_TIERS, PlanTier, detectUserCountry, getUserCurrencySymbol } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { CreditCard, CheckCircle2, XCircle, Loader2, ExternalLink, Crown, Clock, Download, Receipt } from "lucide-react";
 import { toast } from "sonner";
@@ -123,13 +123,18 @@ const AdminBilling = () => {
     return targetIdx < currentIdx;
   };
 
+  const country = useMemo(() => detectUserCountry(), []);
+  const currencySymbol = useMemo(() => getUserCurrencySymbol(), []);
+
   const handleCheckout = async (tierKey: PlanTier) => {
     if (!tierKey) return;
     setCheckingOut(tierKey);
     try {
+      const isCAD = country === "CA";
+      const tier = PLAN_TIERS[tierKey];
       const priceId = billingInterval === "yearly"
-        ? PLAN_TIERS[tierKey].yearly_price_id
-        : PLAN_TIERS[tierKey].price_id;
+        ? (isCAD ? tier.cad_yearly_price_id : tier.yearly_price_id)
+        : (isCAD ? tier.cad_price_id : tier.price_id);
       const { data, error } = await supabase.functions.invoke("create-checkout", {
         body: { priceId },
       });
@@ -282,13 +287,13 @@ const AdminBilling = () => {
               <h3 className="text-lg font-serif font-medium text-foreground">{tier.name}</h3>
               <p className="text-xs text-muted-foreground mt-1 mb-3 leading-relaxed">{tier.tagline}</p>
               <div className="mt-1 mb-1">
-                <span className="text-3xl font-serif font-semibold text-foreground">${displayPrice.toFixed(2)}</span>
+                <span className="text-3xl font-serif font-semibold text-foreground">{currencySymbol}{displayPrice.toFixed(2)}</span>
                 <span className="text-muted-foreground font-sans text-sm">/{billingInterval === "yearly" ? "yr" : "mo"}</span>
               </div>
               {billingInterval === "yearly" && (
                 <div className="mb-5">
                   <span className="text-xs font-sans text-muted-foreground">
-                    ${perMonthYearly.toFixed(2)}/mo · <span className="text-accent font-semibold line-through decoration-muted-foreground/50">${(monthlyPrice * 12).toFixed(2)}</span>
+                    {currencySymbol}{perMonthYearly.toFixed(2)}/mo · <span className="text-accent font-semibold line-through decoration-muted-foreground/50">{currencySymbol}{(monthlyPrice * 12).toFixed(2)}</span>
                   </span>
                 </div>
               )}
