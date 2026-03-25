@@ -6,7 +6,7 @@ import {
   UserCog, Key, FileText, Percent, Building2, Users, ScrollText,
   ChevronLeft, ChevronRight, Tag, CreditCard, Layers, Mail, Receipt,
   Puzzle, Inbox, GraduationCap, Mails, SlidersHorizontal, Plug,
-  ToggleRight, MessageCircle, Shield, Wallet, Workflow, Radio, BellRing
+  ToggleRight, MessageCircle, Shield, Wallet, Workflow, Radio, BellRing, ClipboardList
 } from "lucide-react";
 import { useLearnProgress } from "@/hooks/useLearnProgress";
 import { Button } from "@/components/ui/button";
@@ -63,6 +63,7 @@ const sections: SettingsSection[] = [
   { id: "tags", label: "Tags", description: "Organize contacts and vendors with color-coded labels", icon: Tag, component: TagSettings, pillar: "workflow" },
   { id: "custom_fields", label: "Custom Fields", description: "Add custom data points to contacts, vendors & events", icon: SlidersHorizontal, component: CustomFieldsSettings, pillar: "workflow" },
   { id: "agreements", label: "Agreement Templates", description: "Reusable contract templates for booking flows", icon: ScrollText, component: AgreementTemplatesSettings, pillar: "workflow" },
+  { id: "task_templates", label: "Task Templates", description: "Reusable event task checklists with role-based assignments", icon: ClipboardList, component: TaskTemplatesSettings, pillar: "workflow" },
 
   // Communications
   { id: "email_templates", label: "Message Templates", description: "Design reusable email, SMS & social templates with merge tokens", icon: Mail, component: EmailTemplatesSettings, pillar: "communications" },
