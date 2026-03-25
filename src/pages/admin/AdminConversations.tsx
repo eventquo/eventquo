@@ -1408,26 +1408,26 @@ const AdminConversations = () => {
               ) : (
                 <div className="flex-1 flex items-center justify-center"><p className="text-sm text-muted-foreground">Coming soon</p></div>
               )}
-
-              {/* Floating SMS Compose Popup */}
-              <AnimatePresence>
-                {showSmsCompose && (
-                  <motion.div
-                    initial={{ y: 100, opacity: 0, scale: 0.9 }}
-                    animate={{ y: 0, opacity: 1, scale: 1 }}
-                    exit={{ y: 100, opacity: 0, scale: 0.9 }}
-                    transition={{ type: "spring", damping: 22, stiffness: 300 }}
-                    className="absolute bottom-4 left-3 right-3 sm:left-auto sm:right-4 sm:w-80 z-50 shadow-xl rounded-xl overflow-hidden"
-                  >
-                    <SmsComposeView
-                      onClose={() => setShowSmsCompose(false)}
-                      onSent={() => { setShowSmsCompose(false); fetchConversations(); }}
-                    />
-                  </motion.div>
-                )}
-              </AnimatePresence>
             </div>
           )}
+
+          {/* Floating SMS Compose Popup - outside detail panel so it works on mobile */}
+          <AnimatePresence>
+            {showSmsCompose && (
+              <motion.div
+                initial={{ y: 100, opacity: 0, scale: 0.9 }}
+                animate={{ y: 0, opacity: 1, scale: 1 }}
+                exit={{ y: 100, opacity: 0, scale: 0.9 }}
+                transition={{ type: "spring", damping: 22, stiffness: 300 }}
+                className="fixed bottom-4 left-3 right-3 sm:absolute sm:bottom-4 sm:left-auto sm:right-4 sm:w-80 z-50 shadow-xl rounded-xl overflow-hidden"
+              >
+                <SmsComposeView
+                  onClose={() => setShowSmsCompose(false)}
+                  onSent={() => { setShowSmsCompose(false); fetchConversations(); }}
+                />
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
       </div>
     </UpgradeGate>
