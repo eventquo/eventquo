@@ -41,6 +41,7 @@ const TaskTemplatesSettings = () => {
   const [templateName, setTemplateName] = useState("");
   const [saving, setSaving] = useState(false);
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const csvInputRef = useRef<HTMLInputElement>(null);
 
   // Item form state
   const [showItemForm, setShowItemForm] = useState<string | null>(null);
