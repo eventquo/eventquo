@@ -39,6 +39,12 @@ const XIcon = ({ className }: { className?: string }) => (
   </svg>
 );
 
+const TikTokIcon = ({ className }: { className?: string }) => (
+  <svg viewBox="0 0 24 24" className={className} fill="currentColor">
+    <path d="M19.59 6.69a4.83 4.83 0 01-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 01-2.88 2.5 2.89 2.89 0 01-2.89-2.89 2.89 2.89 0 012.89-2.89c.28 0 .54.04.79.1v-3.5a6.37 6.37 0 00-.79-.05A6.34 6.34 0 003.15 15.2a6.34 6.34 0 006.34 6.34 6.34 6.34 0 006.34-6.34V8.73a8.19 8.19 0 004.76 1.52v-3.4a4.85 4.85 0 01-1-.16z" />
+  </svg>
+);
+
 const CLIENT_CARDS = [
   { key: "contact_info", label: "Contact Info" },
   { key: "notes", label: "Notes" },
@@ -116,7 +122,7 @@ const AdminClientDetail = () => {
   const [showAddTrip, setShowAddTrip] = useState(false);
   const [showCompleted, setShowCompleted] = useState(false);
   const [showEdit, setShowEdit] = useState(false);
-  const [editForm, setEditForm] = useState({ first_name: "", last_name: "", email: "", phone: "", notes: "", client_type: "lead", source: "", location: "", company_name: "", instagram: "", facebook: "", x_handle: "", linkedin: "" });
+  const [editForm, setEditForm] = useState({ first_name: "", last_name: "", email: "", phone: "", notes: "", client_type: "lead", source: "", location: "", company_name: "", instagram: "", facebook: "", x_handle: "", linkedin: "", tiktok: "", website: "" });
   // Social DM dialog state
   const [socialDm, setSocialDm] = useState<{ platform: "instagram" | "facebook" | "x" | "linkedin"; handle: string } | null>(null);
   const [saving, setSaving] = useState(false);
@@ -358,6 +364,8 @@ const AdminClientDetail = () => {
       facebook: (client as any).facebook || "",
       x_handle: (client as any).x_handle || "",
       linkedin: (client as any).linkedin || "",
+      tiktok: (client as any).tiktok || "",
+      website: (client as any).website || "",
     });
     setShowEdit(true);
   };
@@ -380,6 +388,8 @@ const AdminClientDetail = () => {
       facebook: editForm.facebook.trim() || null,
       x_handle: editForm.x_handle.trim() || null,
       linkedin: editForm.linkedin.trim() || null,
+      tiktok: editForm.tiktok.trim() || null,
+      website: editForm.website.trim() || null,
     } as any).eq("id", clientId) as any);
     setSaving(false);
     if (error) {
@@ -747,6 +757,39 @@ const AdminClientDetail = () => {
                       {(client as any).linkedin}
                     </button>
                   )}
+                  {(client as any).tiktok && (
+                    <button
+                      onClick={() => {
+                        window.open(`https://www.tiktok.com/@${(client as any).tiktok.replace("@", "")}`, "_blank");
+                        // Log as note
+                        if (user) {
+                          supabase.from("client_comments").insert({
+                            client_id: clientId!,
+                            user_id: user.id,
+                            content: `Opened TikTok DM for @${(client as any).tiktok.replace("@", "")}`,
+                            comm_type: "other" as any,
+                            subject: `TikTok DM to @${(client as any).tiktok.replace("@", "")}`,
+                          } as any).then(() => fetchData());
+                        }
+                      }}
+                      className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-foreground/10 text-foreground hover:bg-foreground/20 transition-colors"
+                    >
+                      <TikTokIcon className="w-3.5 h-3.5" />
+                      @{(client as any).tiktok.replace("@", "")}
+                    </button>
+                  )}
+                  {(client as any).website && (
+                    <a
+                      href={(client as any).website.startsWith("http") ? (client as any).website : `https://${(client as any).website}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-muted text-muted-foreground hover:bg-muted/80 transition-colors"
+                    >
+                      <Globe className="w-3.5 h-3.5" />
+                      {(client as any).website.replace(/^https?:\/\//, "").replace(/\/$/, "")}
+                      <ExternalLink className="w-3 h-3" />
+                    </a>
+                  )}
                   {/* Find Socials button */}
                   {!((client as any).instagram && (client as any).facebook && (client as any).x_handle && (client as any).linkedin) && (
                     <Popover>
@@ -756,7 +799,7 @@ const AdminClientDetail = () => {
                           Find Socials
                         </button>
                       </PopoverTrigger>
-                      <PopoverContent align="start" className="w-56 p-2">
+                      <PopoverContent align="start" className="w-72 p-2">
                         <p className="text-xs text-muted-foreground mb-2 px-1">Search for <strong>{client.first_name} {client.last_name}</strong></p>
                         <div className="space-y-1">
                           {!(client as any).instagram && (
@@ -807,16 +850,18 @@ const AdminClientDetail = () => {
                               <ExternalLink className="w-3 h-3 ml-auto text-muted-foreground" />
                             </a>
                           )}
-                          <a
-                            href={`https://www.google.com/search?q=${encodeURIComponent(`${client.first_name} ${client.last_name} ${(client as any).company_name || ""} site:tiktok.com`)}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="flex items-center gap-2 px-2 py-1.5 rounded-md text-sm hover:bg-accent transition-colors"
-                          >
-                            <svg viewBox="0 0 24 24" className="w-4 h-4" fill="currentColor"><path d="M19.59 6.69a4.83 4.83 0 01-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 01-2.88 2.5 2.89 2.89 0 01-2.89-2.89 2.89 2.89 0 012.89-2.89c.28 0 .54.04.79.1v-3.5a6.37 6.37 0 00-.79-.05A6.34 6.34 0 003.15 15.2a6.34 6.34 0 006.34 6.34 6.34 6.34 0 006.34-6.34V8.73a8.19 8.19 0 004.76 1.52v-3.4a4.85 4.85 0 01-1-.16z"/></svg>
-                            Find on TikTok
-                            <ExternalLink className="w-3 h-3 ml-auto text-muted-foreground" />
-                          </a>
+                          {!(client as any).tiktok && (
+                            <a
+                              href={`https://www.google.com/search?q=${encodeURIComponent(`${client.first_name} ${client.last_name} ${(client as any).company_name || ""} site:tiktok.com`)}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="flex items-center gap-2 px-2 py-1.5 rounded-md text-sm hover:bg-accent transition-colors"
+                            >
+                              <TikTokIcon className="w-4 h-4" />
+                              Find on TikTok
+                              <ExternalLink className="w-3 h-3 ml-auto text-muted-foreground" />
+                            </a>
+                          )}
                           {!(client as any).website && (
                             <a
                               href={`https://www.google.com/search?q=${encodeURIComponent(`${client.first_name} ${client.last_name} ${(client as any).company_name || ""} contact`)}`}
@@ -1936,6 +1981,14 @@ const AdminClientDetail = () => {
                 <div className="relative">
                   <Linkedin className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                   <Input placeholder="LinkedIn username" value={editForm.linkedin} onChange={(e) => setEditForm({ ...editForm, linkedin: e.target.value })} className="pl-9" />
+                </div>
+                <div className="relative">
+                  <TikTokIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                  <Input placeholder="TikTok username" value={editForm.tiktok} onChange={(e) => setEditForm({ ...editForm, tiktok: e.target.value })} className="pl-9" />
+                </div>
+                <div className="relative">
+                  <Globe className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                  <Input placeholder="Website URL" value={editForm.website} onChange={(e) => setEditForm({ ...editForm, website: e.target.value })} className="pl-9" />
                 </div>
               </div>
             </div>

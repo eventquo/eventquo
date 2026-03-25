@@ -791,6 +791,7 @@ export type Database = {
           portal_invite_sent_at: string | null
           source: string | null
           stripe_customer_id: string | null
+          tiktok: string | null
           updated_at: string
           user_id: string | null
           website: string | null
@@ -823,6 +824,7 @@ export type Database = {
           portal_invite_sent_at?: string | null
           source?: string | null
           stripe_customer_id?: string | null
+          tiktok?: string | null
           updated_at?: string
           user_id?: string | null
           website?: string | null
@@ -855,6 +857,7 @@ export type Database = {
           portal_invite_sent_at?: string | null
           source?: string | null
           stripe_customer_id?: string | null
+          tiktok?: string | null
           updated_at?: string
           user_id?: string | null
           website?: string | null
