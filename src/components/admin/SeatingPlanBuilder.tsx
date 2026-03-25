@@ -210,6 +210,38 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
   const [savingToVendor, setSavingToVendor] = useState(false);
   const [roomTemplateName, setRoomTemplateName] = useState("");
 
+  // Event guests integration
+  interface EventGuest { id: string; name: string; email: string | null; category: string; status: string; notes: string | null; custom_fields: Record<string, string>; }
+  const [eventGuests, setEventGuests] = useState<EventGuest[]>([]);
+  useEffect(() => {
+    if (!plan.trip_id) return;
+    (async () => {
+      const { data } = await (supabase.from("event_guests" as any).select("*").eq("event_id", plan.trip_id).eq("status", "confirmed").order("name") as any);
+      setEventGuests((data as EventGuest[]) || []);
+    })();
+    const channel = supabase.channel(`sp-guests-${plan.trip_id}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "event_guests", filter: `event_id=eq.${plan.trip_id}` }, () => {
+        (async () => {
+          const { data } = await (supabase.from("event_guests" as any).select("*").eq("event_id", plan.trip_id).eq("status", "confirmed").order("name") as any);
+          setEventGuests((data as EventGuest[]) || []);
+        })();
+      }).subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, [plan.trip_id]);
+
+  // Get all assigned guest names across all tables
+  const getAssignedGuestNames = useCallback(() => {
+    const assigned = new Set<string>();
+    tables.forEach(t => {
+      if (t.seatNames) {
+        Object.values(t.seatNames).forEach(n => { if (n) assigned.add(n); });
+      }
+    });
+    return assigned;
+  }, [tables]);
+
+  const CATEGORY_COLORS: Record<string, string> = { VIP: "#eab308", Family: "#3b82f6", Child: "#f59e0b", Vendor: "#8b5cf6", Friend: "#10b981", General: "#6b7280", Colleague: "#06b6d4", "Plus One": "#ec4899" };
+
   const canvasRef = useRef<SVGSVGElement>(null);
   const dragRef = useRef<{ id: string; offsetX: number; offsetY: number } | null>(null);
   const justSelectedRef = useRef(false);
