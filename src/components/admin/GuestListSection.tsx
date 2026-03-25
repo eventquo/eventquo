@@ -12,6 +12,17 @@ import { toast } from "sonner";
 
 const CATEGORIES = ["General", "Family", "VIP", "Child", "Vendor", "Friend", "Colleague", "Plus One"];
 
+const CATEGORY_COLORS: Record<string, string> = {
+  VIP: "#eab308",
+  Family: "#3b82f6",
+  Child: "#f59e0b",
+  Vendor: "#8b5cf6",
+  Friend: "#10b981",
+  General: "#6b7280",
+  Colleague: "#06b6d4",
+  "Plus One": "#ec4899",
+};
+
 interface Guest {
   id: string;
   event_id: string;
