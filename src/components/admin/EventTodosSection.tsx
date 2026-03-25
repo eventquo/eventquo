@@ -95,7 +95,7 @@ function priorityDotColor(p: string) {
 type GroupMode = "none" | "category" | "due_date" | "priority";
 
 /* ── Component ── */
-const EventTodosSection = ({ tripId, clientId, primaryContact, associatedContacts, eventVendors, plannerName }: EventTodosSectionProps) => {
+const EventTodosSection = ({ tripId, clientId, primaryContact, associatedContacts, eventVendors, plannerName, eventStartDate }: EventTodosSectionProps) => {
   const { user } = useAuth();
   const { orgId } = useOrgId();
   const [todos, setTodos] = useState<EventTodo[]>([]);
