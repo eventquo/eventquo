@@ -279,6 +279,7 @@ const AdminClients = () => {
       await (supabase.from("form_submissions" as any) as any).delete().eq("client_id", id);
       await (supabase.from("payments" as any) as any).delete().eq("client_id", id);
       await (supabase.from("sms_log" as any) as any).delete().eq("client_id", id);
+      await (supabase.from("call_log" as any) as any).delete().eq("client_id", id);
       await (supabase.from("todos" as any) as any).delete().eq("client_id", id);
       await (supabase.from("trip_clients" as any) as any).delete().eq("client_id", id);
       await (supabase.from("trips" as any) as any).delete().eq("client_id", id);
@@ -344,6 +345,7 @@ const AdminClients = () => {
         await (supabase.from("form_submissions" as any) as any).delete().in("client_id", batch);
         await (supabase.from("payments" as any) as any).delete().in("client_id", batch);
         await (supabase.from("sms_log" as any) as any).delete().in("client_id", batch);
+        await (supabase.from("call_log" as any) as any).delete().in("client_id", batch);
         await (supabase.from("todos" as any) as any).delete().in("client_id", batch);
         await (supabase.from("trip_clients" as any) as any).delete().in("client_id", batch);
         await (supabase.from("trips" as any) as any).delete().in("client_id", batch);
