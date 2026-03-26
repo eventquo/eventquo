@@ -67,16 +67,16 @@ const CreateBookingLinkDialog = ({ open, onOpenChange, tripId, tripName, clientE
   const [customPrice, setCustomPrice] = useState("");
 
   useEffect(() => {
-    if (!open) return;
+    if (!open || !orgId) return;
     setStep(0);
     setGeneratedLink(null);
 
     const fetchAll = async () => {
       const [{ data: pt }, { data: at }, { data: f }, { data: li }] = await Promise.all([
-        supabase.from("payment_terms" as any).select("id, label, deposit_percent, balance_due_days, is_default").order("sort_order") as any,
-        supabase.from("agreement_templates").select("id, name").order("name"),
-        supabase.from("forms").select("id, name").eq("form_type", "internal").eq("is_active", true).order("name"),
-        supabase.from("invoice_line_items").select("id, label, price, has_quantity, unit_label").eq("is_active", true).order("sort_order"),
+        supabase.from("payment_terms" as any).select("id, label, deposit_percent, balance_due_days, is_default").eq("org_id", orgId).order("sort_order") as any,
+        supabase.from("agreement_templates").select("id, name").eq("org_id", orgId).order("name"),
+        supabase.from("forms").select("id, name").eq("org_id", orgId).eq("form_type", "internal").eq("is_active", true).order("name"),
+        supabase.from("invoice_line_items").select("id, label, price, has_quantity, unit_label").eq("org_id", orgId).eq("is_active", true).order("sort_order"),
       ]);
       const terms = (pt as PaymentTerm[]) || [];
       setPaymentTerms(terms);
@@ -108,11 +108,11 @@ const CreateBookingLinkDialog = ({ open, onOpenChange, tripId, tripName, clientE
       }
 
       // Fetch tax rate
-      const { data: fees } = await (supabase.from("org_fees" as any).select("tax_rate").maybeSingle() as any);
+      const { data: fees } = await (supabase.from("org_fees" as any).select("tax_rate").eq("org_id", orgId).maybeSingle() as any);
       setTaxRate(fees?.tax_rate || 0);
     };
     fetchAll();
-  }, [open, tripId]);
+  }, [open, tripId, orgId]);
 
   const resetForm = () => {
     setStep(0);
