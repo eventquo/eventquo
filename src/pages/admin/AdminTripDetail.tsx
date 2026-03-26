@@ -120,6 +120,7 @@ const AdminTripDetail = () => {
   const [allClients, setAllClients] = useState<{ id: string; first_name: string; last_name: string }[]>([]);
   const [showBookingLink, setShowBookingLink] = useState(false);
   const [bookingLinks, setBookingLinks] = useState<any[]>([]);
+  const [editingBookingLink, setEditingBookingLink] = useState<any | null>(null);
 
 
   // Trip updates
