@@ -189,7 +189,7 @@ const CreateBookingLinkDialog = ({ open, onOpenChange, tripId, tripName, clientE
       email: c.email,
     }));
 
-    const { data, error } = await (supabase.from("booking_links" as any) as any).insert({
+    const payload = {
       trip_id: tripId,
       payment_term_id: selectedTermId || null,
       agreement_template_id: selectedAgreementId || null,
@@ -200,24 +200,39 @@ const CreateBookingLinkDialog = ({ open, onOpenChange, tripId, tripName, clientE
       invoice_items: selectedInvoiceItems.length > 0 ? selectedInvoiceItems : null,
       signers: signerData,
       tax_rate: taxRate,
-      created_by: user.id,
-    }).select("token").single();
+    };
 
-    setSaving(false);
+    let link: string;
 
-    if (error || !data) {
-      toast.error("Failed to create booking link");
-      return;
+    if (editingLink) {
+      // Update existing
+      const { error } = await (supabase.from("booking_links" as any) as any).update(payload).eq("id", editingLink.id);
+      setSaving(false);
+      if (error) {
+        toast.error("Failed to update booking link");
+        return;
+      }
+      link = `${window.location.origin}/book/${editingLink.token}`;
+      toast.success("Booking link updated!");
+    } else {
+      // Create new
+      const { data, error } = await (supabase.from("booking_links" as any) as any).insert({
+        ...payload,
+        created_by: user.id,
+      }).select("token").single();
+      setSaving(false);
+      if (error || !data) {
+        toast.error("Failed to create booking link");
+        return;
+      }
+      link = `${window.location.origin}/book/${(data as any).token}`;
+      // Auto-update event status to "booking"
+      await supabase.from("trips").update({ status: "booking" }).eq("id", tripId);
+      toast.success("Booking link created!");
     }
 
-    const link = `${window.location.origin}/book/${(data as any).token}`;
     setGeneratedLink(link);
-
-    // Auto-update event status to "booking"
-    await supabase.from("trips").update({ status: "booking" }).eq("id", tripId);
-
     onCreated();
-    toast.success("Booking link created!");
   };
 
   const copyLink = () => {
