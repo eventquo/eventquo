@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/hooks/useAuth";
+import { useClientPortal } from "@/hooks/useClientPortal";
 import { ClipboardList, CheckCircle2, ExternalLink, Printer, Pencil } from "lucide-react";
 import { format } from "date-fns";
 import {
@@ -28,7 +28,7 @@ interface FormWithTrip {
 }
 
 const ClientForms = () => {
-  const { user } = useAuth();
+  const { clientId, clientIds, isPreview, loading: ctxLoading } = useClientPortal();
   const [forms, setForms] = useState<FormWithTrip[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -42,13 +42,31 @@ const ClientForms = () => {
   const printRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!user) return;
+    if (ctxLoading) return;
     fetchForms();
-  }, [user]);
+  }, [clientIds, ctxLoading]);
 
   const fetchForms = async () => {
+    if (clientIds.length === 0) { setForms([]); setLoading(false); return; }
+
+    // Get trip IDs this client is associated with
+    const [{ data: primaryTrips }, { data: linkedRows }] = await Promise.all([
+      supabase.from("trips").select("id, name").in("client_id", clientIds),
+      supabase.from("trip_clients").select("trip_id, trips:trip_id(id, name)").in("client_id", clientIds),
+    ]);
+
+    const tripMap = new Map<string, string>();
+    (primaryTrips || []).forEach((t: any) => tripMap.set(t.id, t.name));
+    ((linkedRows || []) as any[]).forEach(tc => {
+      if (tc.trips) tripMap.set(tc.trips.id, tc.trips.name);
+    });
+    const tripIds = Array.from(tripMap.keys());
+    if (tripIds.length === 0) { setForms([]); setLoading(false); return; }
+
+    // Get forms linked to those trips
     const { data: tf } = await (supabase.from("trip_forms" as any) as any)
-      .select("form_id, trip_id, forms:form_id(id, name, description, brand_color), trips:trip_id(id, name)")
+      .select("form_id, trip_id, forms:form_id(id, name, description, brand_color)")
+      .in("trip_id", tripIds)
       .order("created_at", { ascending: false });
 
     if (!tf || tf.length === 0) {
@@ -57,15 +75,13 @@ const ClientForms = () => {
       return;
     }
 
-    const { data: clientId } = await supabase.rpc("get_client_id_for_user");
-
     const formIds = tf.map((t: any) => t.form_id);
     let submissions: any[] = [];
     if (clientId) {
       const { data: subs } = await supabase
         .from("form_submissions")
         .select("id, form_id, created_at, data")
-        .eq("client_id", clientId)
+        .in("client_id", clientIds)
         .in("form_id", formIds);
       submissions = subs || [];
     }
@@ -74,7 +90,7 @@ const ClientForms = () => {
     submissions.forEach((s) => submissionMap.set(s.form_id, s));
 
     const mapped: FormWithTrip[] = tf
-      .filter((t: any) => t.forms && t.trips)
+      .filter((t: any) => t.forms)
       .map((t: any) => {
         const sub = submissionMap.get(t.form_id);
         return {
@@ -82,8 +98,8 @@ const ClientForms = () => {
           formName: t.forms.name,
           formDescription: t.forms.description,
           brandColor: t.forms.brand_color || "#c9a96e",
-          tripId: t.trips.id,
-          tripName: t.trips.name,
+          tripId: t.trip_id,
+          tripName: tripMap.get(t.trip_id) || "Event",
           submitted: !!sub,
           submittedAt: sub?.created_at || null,
           submissionId: sub?.id || null,
@@ -128,13 +144,12 @@ const ClientForms = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData) return;
+    if (isPreview) { toast.info("Form submission disabled in preview mode"); return; }
     setSubmitting(true);
     try {
-      const { data: clientId } = await supabase.rpc("get_client_id_for_user");
       const formEntry = forms.find((fm) => fm.formId === formData.id);
 
       if (formEntry?.submissionId && dialogMode === "edit") {
-        // Update existing submission
         const { error } = await supabase
           .from("form_submissions")
           .update({ data: values })
@@ -142,7 +157,6 @@ const ClientForms = () => {
         if (error) throw error;
         toast.success("Form updated successfully.");
       } else {
-        // New submission
         const res = await supabase.functions.invoke("submit-form", {
           body: { form_id: formData.id, client_id: clientId || undefined, ...values },
         });
@@ -150,7 +164,6 @@ const ClientForms = () => {
         toast.success("Form submitted successfully.");
       }
 
-      // Refresh forms list, then show view mode
       await fetchForms();
       setDialogMode("view");
     } catch {
@@ -292,7 +305,6 @@ table{width:100%;border-collapse:collapse;font-size:14px;}
               </ResponsiveDialogHeader>
             </>
           ) : dialogMode === "view" ? (
-            /* ── View submitted data ── */
             <>
               <ResponsiveDialogHeader>
                 <ResponsiveDialogTitle>{formData.name}</ResponsiveDialogTitle>
@@ -309,14 +321,15 @@ table{width:100%;border-collapse:collapse;font-size:14px;}
                 <Button variant="outline" size="sm" onClick={handlePrint} className="gap-1.5">
                   <Printer className="w-3.5 h-3.5" /> Print
                 </Button>
-                <Button variant="outline" size="sm" onClick={() => setDialogMode("edit")} className="gap-1.5">
-                  <Pencil className="w-3.5 h-3.5" /> Edit
-                </Button>
+                {!isPreview && (
+                  <Button variant="outline" size="sm" onClick={() => setDialogMode("edit")} className="gap-1.5">
+                    <Pencil className="w-3.5 h-3.5" /> Edit
+                  </Button>
+                )}
                 <Button variant="ghost" size="sm" onClick={closeDialog} className="ml-auto">Close</Button>
               </div>
             </>
           ) : (
-            /* ── Fill / Edit form ── */
             <>
               <ResponsiveDialogHeader>
                 <ResponsiveDialogTitle>{dialogMode === "edit" ? `Edit: ${formData.name}` : formData.name}</ResponsiveDialogTitle>
@@ -328,7 +341,7 @@ table{width:100%;border-collapse:collapse;font-size:14px;}
                 <FormRenderer rawFields={formData.fields} values={values} onChange={setValues} brandColor={formData.brand_color} />
                 <Button
                   type="submit"
-                  disabled={submitting}
+                  disabled={submitting || isPreview}
                   className="w-full"
                   style={{ background: formData.brand_color || undefined }}
                 >

@@ -13,6 +13,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import logoFallback from "@/assets/logo-eventquo-white.png";
+import { ClientPortalProvider, useClientPortal } from "@/hooks/useClientPortal";
 
 
 const navItems = [
@@ -24,12 +25,13 @@ const navItems = [
   { to: "/portal/messages", icon: MessageCircle, label: "Messages" },
 ];
 
-const ClientLayout = () => {
+const ClientLayoutInner = () => {
   const navigate = useNavigate();
   const { user, role, loading, signOut } = useAuth();
   const location = useLocation();
   const [searchParams] = useSearchParams();
-  const isPreview = searchParams.get("preview") === "true" && (role === "admin" || role === "super_admin");
+  const { clientId: effectiveClientId, clientIds, isPreview } = useClientPortal();
+  const previewClientId = searchParams.get("clientId");
   const [profileName, setProfileName] = useState<string | null>(null);
   const [profileEmail, setProfileEmail] = useState<string | null>(null);
   const [orgLogoUrl, setOrgLogoUrl] = useState<string | null>(null);
@@ -82,54 +84,73 @@ const ClientLayout = () => {
 
   useEffect(() => {
     if (!user) return;
-    // Fetch profile
-    supabase
-      .from("profiles")
-      .select("full_name, first_name, last_name, email")
-      .eq("id", user.id)
-      .single()
-      .then(({ data }) => {
-        if (data) {
-          setProfileName(
-            data.full_name ||
-              [data.first_name, data.last_name].filter(Boolean).join(" ") ||
-              null
-          );
-          setProfileEmail(data.email || user.email || null);
-        } else {
-          setProfileEmail(user.email || null);
-        }
-      });
-    // Fetch org logo via client -> org
-    const fetchOrgLogo = async () => {
-      const { data: clientRec } = await supabase
-        .from("clients")
-        .select("org_id")
-        .eq("user_id", user.id)
-        .maybeSingle();
-      if (clientRec?.org_id) {
-        const { data: org } = await supabase
-          .from("organizations")
-          .select("logo_url, brand_color")
-          .eq("id", clientRec.org_id)
+
+    if (isPreview && effectiveClientId) {
+      // In preview mode, fetch the client's info instead of the admin's
+      const fetchClientProfile = async () => {
+        const { data: clientRec } = await supabase
+          .from("clients")
+          .select("first_name, last_name, email, org_id")
+          .eq("id", effectiveClientId)
           .maybeSingle();
-        if (org?.logo_url) setOrgLogoUrl(org.logo_url);
-        if ((org as any)?.brand_color) setOrgBrandColor((org as any).brand_color);
-      }
-    };
-    fetchOrgLogo();
-  }, [user]);
+        if (clientRec) {
+          setProfileName([clientRec.first_name, clientRec.last_name].filter(Boolean).join(" ") || null);
+          setProfileEmail(clientRec.email || null);
+          if (clientRec.org_id) {
+            const { data: org } = await supabase
+              .from("organizations")
+              .select("logo_url, brand_color")
+              .eq("id", clientRec.org_id)
+              .maybeSingle();
+            if (org?.logo_url) setOrgLogoUrl(org.logo_url);
+            if ((org as any)?.brand_color) setOrgBrandColor((org as any).brand_color);
+          }
+        }
+      };
+      fetchClientProfile();
+    } else {
+      // Real client
+      supabase
+        .from("profiles")
+        .select("full_name, first_name, last_name, email")
+        .eq("id", user.id)
+        .single()
+        .then(({ data }) => {
+          if (data) {
+            setProfileName(
+              data.full_name ||
+                [data.first_name, data.last_name].filter(Boolean).join(" ") ||
+                null
+            );
+            setProfileEmail(data.email || user.email || null);
+          } else {
+            setProfileEmail(user.email || null);
+          }
+        });
+      // Fetch org logo via client -> org
+      const fetchOrgLogo = async () => {
+        const { data: clientRec } = await supabase
+          .from("clients")
+          .select("org_id")
+          .eq("user_id", user.id)
+          .maybeSingle();
+        if (clientRec?.org_id) {
+          const { data: org } = await supabase
+            .from("organizations")
+            .select("logo_url, brand_color")
+            .eq("id", clientRec.org_id)
+            .maybeSingle();
+          if (org?.logo_url) setOrgLogoUrl(org.logo_url);
+          if ((org as any)?.brand_color) setOrgBrandColor((org as any).brand_color);
+        }
+      };
+      fetchOrgLogo();
+    }
+  }, [user, isPreview, effectiveClientId]);
 
   useEffect(() => {
-    if (!user) return;
+    if (!user || clientIds.length === 0) return;
     const fetchNotifications = async () => {
-      // Get all client records for this user (may have multiple)
-      const { data: clientRecs } = await supabase
-        .from("clients")
-        .select("id")
-        .eq("user_id", user.id);
-      const clientIds = (clientRecs || []).map((c) => c.id);
-
       const [agreementsRes, paymentsRes, unreadMsgsRes, tripFormsRes, tripUpdatesRes] = await Promise.all([
         supabase
           .from("agreements")
@@ -138,10 +159,12 @@ const ClientLayout = () => {
         supabase
           .from("payments")
           .select("id, amount, currency")
+          .in("client_id", clientIds)
           .eq("status", "pending"),
         supabase
           .from("chat_messages")
           .select("id", { count: "exact", head: true })
+          .in("client_id", clientIds)
           .eq("sender_role", "admin")
           .eq("read", false),
         (supabase.from("trip_forms" as any) as any)
@@ -226,7 +249,7 @@ const ClientLayout = () => {
     fetchNotifications();
     const interval = setInterval(fetchNotifications, 30000);
     return () => clearInterval(interval);
-  }, [user]);
+  }, [user, clientIds]);
 
   if (loading) return <FullPageLoader />;
   if (!user) return <Navigate to="/auth" replace />;
@@ -243,12 +266,15 @@ const ClientLayout = () => {
     tabBadges[route] = (tabBadges[route] || 0) + 1;
   });
 
+  // Build preview query string to propagate through nav links
+  const previewQuery = isPreview ? `?preview=true${previewClientId ? `&clientId=${previewClientId}` : ""}` : "";
+
   return (
     <div className="min-h-screen bg-muted">
       {/* Preview Banner */}
       {isPreview && (
         <div className="bg-accent text-accent-foreground px-4 py-2 text-center text-sm font-sans font-medium flex items-center justify-center gap-3">
-          <span>Client Portal Preview Mode</span>
+          <span>Client Portal Preview Mode{profileName ? ` — ${profileName}` : ""}</span>
           <Link
             to="/admin"
             className="inline-flex items-center gap-1 underline hover:no-underline text-xs"
@@ -289,14 +315,25 @@ const ClientLayout = () => {
                 </button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-48">
-                <DropdownMenuItem asChild>
-                  <Link to="/portal/profile">
-                    <UserCog className="w-4 h-4 mr-2" /> Profile
-                  </Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={signOut}>
-                  <LogOut className="w-4 h-4 mr-2" /> Sign Out
-                </DropdownMenuItem>
+                {!isPreview && (
+                  <>
+                    <DropdownMenuItem asChild>
+                      <Link to="/portal/profile">
+                        <UserCog className="w-4 h-4 mr-2" /> Profile
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={signOut}>
+                      <LogOut className="w-4 h-4 mr-2" /> Sign Out
+                    </DropdownMenuItem>
+                  </>
+                )}
+                {isPreview && (
+                  <DropdownMenuItem asChild>
+                    <Link to="/admin">
+                      <ArrowLeft className="w-4 h-4 mr-2" /> Back to Admin
+                    </Link>
+                  </DropdownMenuItem>
+                )}
               </DropdownMenuContent>
               </DropdownMenu>
 
@@ -322,7 +359,7 @@ const ClientLayout = () => {
                       {visibleNotifications.map((n) => (
                         <div key={n.id} className="flex items-center gap-1 group">
                           <DropdownMenuItem
-                            onClick={() => navigate(n.link)}
+                            onClick={() => navigate(n.link + previewQuery)}
                             className="cursor-pointer flex-1 min-w-0"
                           >
                             {n.type === "agreement" ? (
@@ -372,7 +409,7 @@ const ClientLayout = () => {
               return (
                 <Link
                   key={item.to}
-                  to={isPreview ? `${item.to}?preview=true` : item.to}
+                  to={item.to + previewQuery}
                   className={`relative flex items-center gap-2 px-4 py-2.5 text-sm font-sans font-medium rounded-t-md transition-colors ${
                     active
                       ? "bg-muted text-foreground"
@@ -400,5 +437,11 @@ const ClientLayout = () => {
     </div>
   );
 };
+
+const ClientLayout = () => (
+  <ClientPortalProvider>
+    <ClientLayoutInner />
+  </ClientPortalProvider>
+);
 
 export default ClientLayout;
