@@ -1,8 +1,17 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
+import { useOrgId } from "@/hooks/useOrgId";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { DollarSign, CalendarClock, AlertTriangle, CheckCircle2, TrendingUp } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { CalendarClock, AlertTriangle, CheckCircle2, TrendingUp, ListPlus, Loader2 } from "lucide-react";
 import { format } from "date-fns";
+import { toast } from "sonner";
+
+interface ContactOption { id: string; first_name: string; last_name: string | null; }
+interface VendorOption { id: string; name: string; }
 
 interface Props {
   open: boolean;
@@ -10,6 +19,8 @@ interface Props {
   tripId: string;
   tripName: string;
   budget: number;
+  associatedContacts?: ContactOption[];
+  eventVendors?: VendorOption[];
 }
 
 interface VendorRow {
