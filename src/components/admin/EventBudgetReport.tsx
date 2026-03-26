@@ -36,9 +36,44 @@ interface VendorRow {
   total_paid: number;
 }
 
-const EventBudgetReport = ({ open, onOpenChange, tripId, tripName, budget }: Props) => {
+const EventBudgetReport = ({ open, onOpenChange, tripId, tripName, budget, associatedContacts = [], eventVendors = [] }: Props) => {
+  const { user } = useAuth();
+  const orgId = useOrgId();
   const [rows, setRows] = useState<VendorRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [creatingTodoFor, setCreatingTodoFor] = useState<string | null>(null);
+  const [todoAssignee, setTodoAssignee] = useState("planner");
+  const [savingTodo, setSavingTodo] = useState(false);
+
+  const handleCreateTodo = async (r: VendorRow) => {
+    if (!user || !orgId) return;
+    setSavingTodo(true);
+    let assigned_type = "planner";
+    let assigned_client_id: string | null = null;
+    let assigned_vendor_id: string | null = null;
+    if (todoAssignee.startsWith("contact:")) { assigned_type = "contact"; assigned_client_id = todoAssignee.replace("contact:", ""); }
+    else if (todoAssignee.startsWith("vendor:")) { assigned_type = "vendor"; assigned_vendor_id = todoAssignee.replace("vendor:", ""); }
+
+    const balance = r.contract_price + r.extras - r.total_paid;
+    const { error } = await (supabase.from("event_todos" as any) as any).insert({
+      trip_id: tripId,
+      title: `Pay balance for ${r.vendor_name} — $${balance.toFixed(2)}`,
+      description: `Vendor balance of $${balance.toFixed(2)} due ${r.balance_due_date ? new Date(r.balance_due_date + 'T00:00:00').toLocaleDateString() : 'TBD'}`,
+      priority: "high",
+      due_date: r.balance_due_date || null,
+      category: "Payments",
+      assigned_type,
+      assigned_client_id,
+      assigned_vendor_id,
+      created_by: user.id,
+      org_id: orgId,
+    });
+    setSavingTodo(false);
+    setCreatingTodoFor(null);
+    setTodoAssignee("planner");
+    if (error) { toast.error("Failed to create to-do"); return; }
+    toast.success("To-do created");
+  };
 
   useEffect(() => {
     if (!open) return;
