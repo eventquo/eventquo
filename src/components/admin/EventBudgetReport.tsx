@@ -95,6 +95,7 @@ const EventBudgetReport = ({ open, onOpenChange, tripId, tripName, budget, assoc
   useEffect(() => {
     if (!open) return;
     setLoading(true);
+    fetchExistingTodos();
     (async () => {
       const { data: tvs } = await (supabase.from("trip_vendors" as any) as any)
         .select("id, vendor_id, cost, extras, deposit_amount, balance_due_date, charge_mgmt_fee")
