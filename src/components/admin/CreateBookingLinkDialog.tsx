@@ -9,6 +9,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Loader2, Link as LinkIcon, FileText, ScrollText, ClipboardList, CreditCard, ChevronRight, ChevronLeft, Check, Copy, Send, DollarSign, Plus, Trash2, Users } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
+import { useOrgId } from "@/hooks/useOrgId";
 import RichTextEditor from "@/components/admin/RichTextEditor";
 
 interface Props {
