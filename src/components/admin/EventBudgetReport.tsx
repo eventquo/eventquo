@@ -241,6 +241,49 @@ const EventBudgetReport = ({ open, onOpenChange, tripId, tripName, budget, assoc
                           </span>
                         </div>
                       )}
+
+                      {/* Create To-Do button — show when there's a balance */}
+                      {balance > 0 && (
+                        <div className="mt-3">
+                          {creatingTodoFor === r.tv_id ? (
+                            <div className="flex items-center gap-2">
+                              <Select value={todoAssignee} onValueChange={setTodoAssignee}>
+                                <SelectTrigger className="h-8 text-xs flex-1">
+                                  <SelectValue placeholder="Assign to…" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="planner">Planner (me)</SelectItem>
+                                  {associatedContacts.map(c => (
+                                    <SelectItem key={c.id} value={`contact:${c.id}`}>
+                                      {c.first_name} {c.last_name || ""}
+                                    </SelectItem>
+                                  ))}
+                                  {eventVendors.map(v => (
+                                    <SelectItem key={v.id} value={`vendor:${v.id}`}>
+                                      {v.name}
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                              <Button size="sm" className="h-8 text-xs" disabled={savingTodo} onClick={() => handleCreateTodo(r)}>
+                                {savingTodo ? <Loader2 className="h-3 w-3 animate-spin" /> : "Create"}
+                              </Button>
+                              <Button size="sm" variant="ghost" className="h-8 text-xs" onClick={() => { setCreatingTodoFor(null); setTodoAssignee("planner"); }}>
+                                Cancel
+                              </Button>
+                            </div>
+                          ) : (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              className="h-7 text-xs gap-1.5 w-full"
+                              onClick={() => { setCreatingTodoFor(r.tv_id); setTodoAssignee("planner"); }}
+                            >
+                              <ListPlus className="h-3 w-3" /> Create Payment To-Do
+                            </Button>
+                          )}
+                        </div>
+                      )}
                     </div>
                   );
                 })}
