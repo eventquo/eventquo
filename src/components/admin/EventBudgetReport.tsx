@@ -258,8 +258,8 @@ const EventBudgetReport = ({ open, onOpenChange, tripId, tripName, budget, assoc
                   const isOverdue = r.balance_due_date && r.balance_due_date < today && balance > 0;
                   const isPaid = balance <= 0;
 
-                  return (
-                    <div key={r.tv_id} className={`rounded-xl border p-4 ${isOverdue ? 'border-destructive/30 bg-destructive/5' : 'bg-card'}`}>
+                    return (
+                      <div key={r.tv_id} className={`vendor-card rounded-xl border p-4 ${isOverdue ? 'overdue border-destructive/30 bg-destructive/5' : 'bg-card'}`}>
                       <div className="flex items-start justify-between mb-2">
                         <div>
                           <p className="text-sm font-semibold text-foreground">{r.vendor_name}</p>
