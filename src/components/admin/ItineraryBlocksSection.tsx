@@ -1035,6 +1035,134 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
           </form>
         </DialogContent>
       </Dialog>
+
+      {/* Templates Dialog */}
+      <Dialog open={showTemplateDialog} onOpenChange={setShowTemplateDialog}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="font-serif">Day Planner Templates</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            {templates.length === 0 ? (
+              <p className="text-sm text-muted-foreground text-center py-4">No templates saved yet.</p>
+            ) : (
+              <div className="space-y-2 max-h-[300px] overflow-y-auto">
+                {templates.map((t: any) => (
+                  <div key={t.id} className="flex items-center justify-between p-3 border border-border rounded-lg hover:bg-muted/30">
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-medium text-foreground">{t.name}</p>
+                      {t.description && <p className="text-xs text-muted-foreground">{t.description}</p>}
+                      <p className="text-[10px] text-muted-foreground mt-1">{(t.template_data || []).length} blocks</p>
+                    </div>
+                    <div className="flex gap-1 shrink-0">
+                      <Button size="sm" variant="outline" onClick={() => applyTemplate(t)} className="gap-1 text-xs">
+                        <FolderOpen className="w-3 h-3" /> Apply
+                      </Button>
+                      <Button size="sm" variant="ghost" onClick={() => deleteTemplate(t.id)} className="text-destructive hover:text-destructive">
+                        <Trash2 className="w-3 h-3" />
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+            {blocks.length > 0 && (
+              <div className="border-t border-border pt-4">
+                {showSaveTemplate ? (
+                  <div className="space-y-2">
+                    <Input placeholder="Template name *" value={templateName} onChange={(e) => setTemplateName(e.target.value)} />
+                    <Input placeholder="Description (optional)" value={templateDesc} onChange={(e) => setTemplateDesc(e.target.value)} />
+                    <div className="flex gap-2">
+                      <Button size="sm" onClick={saveAsTemplate} className="gap-1">
+                        <Save className="w-3 h-3" /> Save Template
+                      </Button>
+                      <Button size="sm" variant="ghost" onClick={() => setShowSaveTemplate(false)}>Cancel</Button>
+                    </div>
+                  </div>
+                ) : (
+                  <Button size="sm" variant="outline" onClick={() => setShowSaveTemplate(true)} className="gap-1.5 w-full">
+                    <Save className="w-3.5 h-3.5" /> Save Current as Template
+                  </Button>
+                )}
+              </div>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Bulk Time-Shift Dialog */}
+      <Dialog open={showBulkShift} onOpenChange={(open) => { setShowBulkShift(open); if (!open) { setSelectedEvents(new Set()); setSelectedBlocks(new Set()); } }}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="font-serif">Bulk Time Shift</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <p className="text-xs text-muted-foreground">Select blocks and events below using the checkboxes, then shift their times.</p>
+            <div className="space-y-2 max-h-[250px] overflow-y-auto">
+              {blocks.map(block => {
+                const blockEvts = events[block.id] || [];
+                return (
+                  <div key={block.id} className="space-y-1">
+                    <label className="flex items-center gap-2 p-2 rounded-lg hover:bg-muted/30 cursor-pointer">
+                      <Checkbox checked={selectedBlocks.has(block.id)} onCheckedChange={() => toggleBlockSelection(block.id)} />
+                      <span className="text-sm font-medium">{block.title}</span>
+                      {block.start_time && <span className="text-[10px] text-muted-foreground">{block.start_time.slice(0, 5)}</span>}
+                    </label>
+                    {blockEvts.map(ev => (
+                      <label key={ev.id} className="flex items-center gap-2 pl-8 py-1 rounded hover:bg-muted/20 cursor-pointer">
+                        <Checkbox checked={selectedEvents.has(ev.id)} onCheckedChange={() => toggleEventSelection(ev.id)} />
+                        <span className="text-xs">{ev.title}</span>
+                        {ev.start_time && <span className="text-[10px] text-muted-foreground">{ev.start_time.slice(0, 5)}</span>}
+                      </label>
+                    ))}
+                  </div>
+                );
+              })}
+            </div>
+            <div className="flex items-center gap-2">
+              <Select value={shiftDirection} onValueChange={(v) => setShiftDirection(v as "forward" | "backward")}>
+                <SelectTrigger className="w-32">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="forward">Forward</SelectItem>
+                  <SelectItem value="backward">Backward</SelectItem>
+                </SelectContent>
+              </Select>
+              <Input type="number" min={1} placeholder="Minutes" value={shiftMinutes || ""} onChange={(e) => setShiftMinutes(parseInt(e.target.value) || 0)} className="w-24" />
+              <span className="text-xs text-muted-foreground">minutes</span>
+            </div>
+            <Button onClick={applyBulkShift} disabled={saving || (selectedEvents.size + selectedBlocks.size === 0)} className="w-full gap-1.5">
+              <Timer className="w-4 h-4" /> Shift {selectedBlocks.size + selectedEvents.size} Items
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Vendor-Specific PDF Dialog */}
+      <Dialog open={showVendorPdf} onOpenChange={setShowVendorPdf}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle className="font-serif">Vendor-Specific Itinerary</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <p className="text-xs text-muted-foreground">Generate a filtered itinerary showing only events relevant to a specific vendor.</p>
+            <Select value={pdfVendorId} onValueChange={setPdfVendorId}>
+              <SelectTrigger>
+                <SelectValue placeholder="Select vendor" />
+              </SelectTrigger>
+              <SelectContent>
+                {usedVendors.map(v => (
+                  <SelectItem key={v.id} value={v.id}>{v.name}{v.category ? ` (${v.category})` : ""}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Button onClick={generateVendorPdf} disabled={generatingPdf || !pdfVendorId} className="w-full gap-1.5">
+              <FileText className="w-4 h-4" /> {generatingPdf ? "Generating…" : "Generate & Print"}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
