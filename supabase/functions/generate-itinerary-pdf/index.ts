@@ -31,7 +31,8 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const { tripId } = await req.json();
+    const { tripId, vendorId } = await req.json();
+    const filterByVendor = vendorId || null;
     if (!tripId) throw new Error("tripId is required");
 
     const authHeader = req.headers.get("Authorization");
@@ -91,11 +92,21 @@ Deno.serve(async (req) => {
       .order("item_date")
       .order("sort_order");
 
-    // Also fetch vendors linked to blocks
+    // Filter and enrich blocks
     const enrichedBlocks = (blocks || []).map((b: any) => {
-      const events = (b.block_events || []).sort((a: any, b2: any) => (a.sort_order ?? 0) - (b2.sort_order ?? 0));
-      return { ...b, block_events: events };
-    });
+      let evts = (b.block_events || []).sort((a: any, b2: any) => (a.sort_order ?? 0) - (b2.sort_order ?? 0));
+      if (filterByVendor) {
+        evts = evts.filter((e: any) => e.vendor_id === filterByVendor);
+      }
+      return { ...b, block_events: evts };
+    }).filter((b: any) => !filterByVendor || b.block_events.length > 0);
+
+    // Get vendor name for title if filtering
+    let vendorFilterName = "";
+    if (filterByVendor) {
+      const { data: vd } = await serviceClient.from("vendors").select("name").eq("id", filterByVendor).maybeSingle();
+      vendorFilterName = vd?.name || "";
+    }
 
     // Group blocks by date
     const grouped: Record<string, any[]> = {};
@@ -207,8 +218,8 @@ Deno.serve(async (req) => {
 <body>
   ${headerHtml}
   <div style="text-align:center;margin-bottom:24px;">
-    <h1 style="font-size:22px;color:#2E3D4F;margin:0 0 4px;">${escapeHtml(trip.name)}</h1>
-    <p style="color:#666;font-size:14px;margin:0;">Prepared for ${escapeHtml(clientName)}</p>
+    <h1 style="font-size:22px;color:#2E3D4F;margin:0 0 4px;">${escapeHtml(trip.name)}${vendorFilterName ? ` — ${escapeHtml(vendorFilterName)}` : ""}</h1>
+    <p style="color:#666;font-size:14px;margin:0;">${vendorFilterName ? `Itinerary for ${escapeHtml(vendorFilterName)}` : `Prepared for ${escapeHtml(clientName)}`}</p>
     ${trip.destination ? `<p style="color:#888;font-size:13px;margin:4px 0 0;">${escapeHtml(trip.destination)}</p>` : ""}
     <p style="color:#888;font-size:13px;margin:4px 0 0;">${escapeHtml(tripDates)}</p>
   </div>

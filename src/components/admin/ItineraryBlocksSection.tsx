@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useOrgId } from "@/hooks/useOrgId";
@@ -6,11 +6,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ResponsiveDialog as Dialog, ResponsiveDialogContent as DialogContent, ResponsiveDialogHeader as DialogHeader, ResponsiveDialogTitle as DialogTitle } from "@/components/ui/responsive-dialog";
-import { Plus, Clock, MapPin, Trash2, Pencil, ChevronDown, ChevronUp, User, UserPlus, X, StickyNote, PlusCircle } from "lucide-react";
+import { Plus, Clock, MapPin, Trash2, Pencil, ChevronDown, ChevronUp, User, UserPlus, X, StickyNote, PlusCircle, Save, FolderOpen, Timer, CheckSquare, Paperclip, FileText, Download } from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Checkbox } from "@/components/ui/checkbox";
 
 interface Vendor {
   id: string;
@@ -42,6 +43,8 @@ interface BlockEvent {
   cost: number | null;
   notes: string | null;
   confirmation_number: string | null;
+  file_url: string | null;
+  file_name: string | null;
 }
 
 interface TripVendorRecord {
@@ -116,6 +119,29 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
 
   const [saving, setSaving] = useState(false);
   const [collapsedBlocks, setCollapsedBlocks] = useState<Set<string>>(new Set());
+
+  // Templates
+  const [showTemplateDialog, setShowTemplateDialog] = useState(false);
+  const [templates, setTemplates] = useState<any[]>([]);
+  const [templateName, setTemplateName] = useState("");
+  const [templateDesc, setTemplateDesc] = useState("");
+  const [showSaveTemplate, setShowSaveTemplate] = useState(false);
+
+  // Bulk time-shift
+  const [showBulkShift, setShowBulkShift] = useState(false);
+  const [selectedEvents, setSelectedEvents] = useState<Set<string>>(new Set());
+  const [selectedBlocks, setSelectedBlocks] = useState<Set<string>>(new Set());
+  const [shiftMinutes, setShiftMinutes] = useState(0);
+  const [shiftDirection, setShiftDirection] = useState<"forward" | "backward">("forward");
+
+  // Vendor-specific PDF
+  const [showVendorPdf, setShowVendorPdf] = useState(false);
+  const [pdfVendorId, setPdfVendorId] = useState("");
+  const [generatingPdf, setGeneratingPdf] = useState(false);
+
+  // File attachments
+  const [uploadingFile, setUploadingFile] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const isSingleDay = tripStartDate && (!tripEndDate || tripStartDate === tripEndDate);
   const isMultiDay = tripStartDate && tripEndDate && tripStartDate !== tripEndDate;
@@ -381,21 +407,231 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
     return s?.name || s?.email || "Unknown";
   };
 
+  // === TEMPLATES ===
+  const fetchTemplates = async () => {
+    const { data } = await supabase.from("itinerary_templates" as any).select("*").eq("org_id", orgId).order("name") as any;
+    setTemplates(data || []);
+  };
+
+  const saveAsTemplate = async () => {
+    if (!templateName.trim()) { toast.error("Template name is required"); return; }
+    const templateData = blocks.map(b => ({
+      title: b.title,
+      start_time: b.start_time,
+      end_time: b.end_time,
+      location_name: b.location_name,
+      events: (events[b.id] || []).map(ev => ({
+        title: ev.title,
+        start_time: ev.start_time,
+        description: ev.description,
+      })),
+    }));
+    await (supabase.from("itinerary_templates" as any) as any).insert({
+      org_id: orgId,
+      name: templateName.trim(),
+      description: templateDesc.trim() || null,
+      template_data: templateData,
+      created_by: user?.id,
+    });
+    toast.success("Template saved!");
+    setShowSaveTemplate(false);
+    setTemplateName("");
+    setTemplateDesc("");
+  };
+
+  const applyTemplate = async (template: any) => {
+    if (blocks.length > 0 && !window.confirm("This will add template blocks to your existing itinerary. Continue?")) return;
+    setSaving(true);
+    const templateBlocks = template.template_data || [];
+    for (let i = 0; i < templateBlocks.length; i++) {
+      const tb = templateBlocks[i];
+      const { data: newBlock } = await (supabase.from("itinerary_blocks" as any) as any)
+        .insert({
+          trip_id: tripId,
+          title: tb.title,
+          start_time: tb.start_time || null,
+          end_time: tb.end_time || null,
+          item_date: isSingleDay ? tripStartDate : null,
+          location_name: tb.location_name || null,
+          sort_order: blocks.length + i,
+        })
+        .select("id")
+        .single();
+      if (newBlock && tb.events?.length) {
+        const eventInserts = tb.events.map((ev: any, j: number) => ({
+          block_id: newBlock.id,
+          title: ev.title,
+          start_time: ev.start_time || null,
+          description: ev.description || null,
+          sort_order: j,
+        }));
+        await (supabase.from("block_events" as any) as any).insert(eventInserts);
+      }
+    }
+    setSaving(false);
+    toast.success(`Template "${template.name}" applied!`);
+    setShowTemplateDialog(false);
+    fetchAll();
+  };
+
+  const deleteTemplate = async (id: string) => {
+    if (!window.confirm("Delete this template?")) return;
+    await (supabase.from("itinerary_templates" as any) as any).delete().eq("id", id);
+    toast.success("Template deleted");
+    fetchTemplates();
+  };
+
+  // === BULK TIME-SHIFT ===
+  const toggleEventSelection = (eventId: string) => {
+    setSelectedEvents(prev => {
+      const next = new Set(prev);
+      if (next.has(eventId)) next.delete(eventId); else next.add(eventId);
+      return next;
+    });
+  };
+
+  const toggleBlockSelection = (blockId: string) => {
+    setSelectedBlocks(prev => {
+      const next = new Set(prev);
+      if (next.has(blockId)) next.delete(blockId); else next.add(blockId);
+      return next;
+    });
+    // Also select/deselect all events in this block
+    const blockEvts = events[blockId] || [];
+    setSelectedEvents(prev => {
+      const next = new Set(prev);
+      const allSelected = blockEvts.every(e => prev.has(e.id));
+      blockEvts.forEach(e => allSelected ? next.delete(e.id) : next.add(e.id));
+      return next;
+    });
+  };
+
+  const applyBulkShift = async () => {
+    if (shiftMinutes <= 0) { toast.error("Enter a positive number of minutes"); return; }
+    const delta = shiftDirection === "forward" ? shiftMinutes : -shiftMinutes;
+    setSaving(true);
+
+    const shiftTime = (t: string | null): string | null => {
+      if (!t) return null;
+      const [h, m] = t.slice(0, 5).split(":").map(Number);
+      const total = h * 60 + m + delta;
+      if (total < 0 || total >= 1440) return t; // don't wrap past midnight
+      const hh = String(Math.floor(total / 60)).padStart(2, "0");
+      const mm = String(total % 60).padStart(2, "0");
+      return `${hh}:${mm}`;
+    };
+
+    // Shift selected blocks
+    for (const blockId of selectedBlocks) {
+      const block = blocks.find(b => b.id === blockId);
+      if (block) {
+        await (supabase.from("itinerary_blocks" as any) as any).update({
+          start_time: shiftTime(block.start_time),
+          end_time: shiftTime(block.end_time),
+        }).eq("id", blockId);
+      }
+    }
+
+    // Shift selected events
+    for (const eventId of selectedEvents) {
+      const ev = Object.values(events).flat().find(e => e.id === eventId);
+      if (ev) {
+        await (supabase.from("block_events" as any) as any).update({
+          start_time: shiftTime(ev.start_time),
+        }).eq("id", eventId);
+      }
+    }
+
+    setSaving(false);
+    setShowBulkShift(false);
+    setSelectedEvents(new Set());
+    setSelectedBlocks(new Set());
+    setShiftMinutes(0);
+    toast.success(`Shifted ${selectedBlocks.size + selectedEvents.size} items by ${shiftMinutes} minutes`);
+    fetchAll();
+  };
+
+  // === VENDOR-SPECIFIC PDF ===
+  const generateVendorPdf = async () => {
+    if (!pdfVendorId) { toast.error("Select a vendor"); return; }
+    setGeneratingPdf(true);
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) throw new Error("Not authenticated");
+      const res = await supabase.functions.invoke("generate-itinerary-pdf", {
+        body: { tripId, vendorId: pdfVendorId },
+      });
+      if (res.error) throw new Error(res.error.message);
+      const { html } = res.data;
+      const win = window.open("", "_blank");
+      if (win) {
+        win.document.write(html);
+        win.document.close();
+        setTimeout(() => win.print(), 500);
+      }
+    } catch (err: any) {
+      toast.error(err.message || "Failed to generate PDF");
+    }
+    setGeneratingPdf(false);
+    setShowVendorPdf(false);
+  };
+
+  // === FILE ATTACHMENTS ===
+  const handleFileUpload = async (eventId: string, file: File) => {
+    setUploadingFile(true);
+    const ext = file.name.split(".").pop();
+    const filePath = `${tripId}/${eventId}/${Date.now()}.${ext}`;
+    const { error: uploadError } = await supabase.storage.from("itinerary-files").upload(filePath, file);
+    if (uploadError) { toast.error("Upload failed"); setUploadingFile(false); return; }
+    const { data: { publicUrl } } = supabase.storage.from("itinerary-files").getPublicUrl(filePath);
+    await (supabase.from("block_events" as any) as any).update({ file_url: publicUrl, file_name: file.name }).eq("id", eventId);
+    toast.success("File attached!");
+    setUploadingFile(false);
+    fetchAll();
+  };
+
+  const removeFileAttachment = async (eventId: string) => {
+    await (supabase.from("block_events" as any) as any).update({ file_url: null, file_name: null }).eq("id", eventId);
+    toast.success("File removed");
+    fetchAll();
+  };
+
+  // Unique vendors used in events (for vendor-specific PDF)
+  const usedVendorIds = new Set(Object.values(events).flat().filter(e => e.vendor_id).map(e => e.vendor_id!));
+  const usedVendors = allVendors.filter(v => usedVendorIds.has(v.id));
+
   if (loading) return <p className="text-muted-foreground text-sm">Loading…</p>;
 
   return (
     <div>
       {/* Header */}
-      <div className="flex items-center justify-between mb-4">
+      <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
         <h2 className="text-sm font-sans font-semibold tracking-widest uppercase text-foreground flex items-center gap-2">
           <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-accent/10">
             <Clock className="w-4 h-4 text-accent" />
           </span>
           Day Planner
         </h2>
-        <Button size="sm" variant="ghost" onClick={openAddBlock} className="gap-1.5 text-xs">
-          <Plus className="w-3.5 h-3.5" /> Add Time Block
-        </Button>
+        <div className="flex items-center gap-1 flex-wrap">
+          <Button size="sm" variant="ghost" onClick={() => { setShowTemplateDialog(true); fetchTemplates(); }} className="gap-1.5 text-xs">
+            <FolderOpen className="w-3.5 h-3.5" /> Templates
+          </Button>
+          {blocks.length > 0 && (
+            <>
+              <Button size="sm" variant="ghost" onClick={() => setShowBulkShift(true)} className="gap-1.5 text-xs">
+                <Timer className="w-3.5 h-3.5" /> Shift Times
+              </Button>
+              {usedVendors.length > 0 && (
+                <Button size="sm" variant="ghost" onClick={() => setShowVendorPdf(true)} className="gap-1.5 text-xs">
+                  <Download className="w-3.5 h-3.5" /> Vendor PDF
+                </Button>
+              )}
+            </>
+          )}
+          <Button size="sm" variant="ghost" onClick={openAddBlock} className="gap-1.5 text-xs">
+            <Plus className="w-3.5 h-3.5" /> Add Time Block
+          </Button>
+        </div>
       </div>
 
       {blocks.length === 0 ? (
@@ -425,6 +661,12 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
                 {/* Block Header Card */}
                 <div className="relative bg-card border border-border rounded-xl overflow-hidden hover:border-accent/40 hover:shadow-sm transition-all duration-200">
                   <div className="px-4 py-3.5 flex items-center gap-3">
+                    {/* Bulk-shift checkbox */}
+                    {showBulkShift && (
+                      <div className="shrink-0">
+                        <Checkbox checked={selectedBlocks.has(block.id)} onCheckedChange={() => toggleBlockSelection(block.id)} />
+                      </div>
+                    )}
                     {/* Time pill */}
                     <div className="shrink-0 w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center z-10">
                       <Clock className="w-4 h-4 text-primary" />
@@ -523,6 +765,12 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
                             const vendorName = getVendorName(ev.vendor_id);
                             return (
                               <div key={ev.id} className="group/event flex items-start gap-3 py-2 px-3 rounded-lg hover:bg-muted/40 transition-colors -mx-1">
+                                {/* Bulk-shift checkbox */}
+                                {showBulkShift && (
+                                  <div className="shrink-0 pt-1">
+                                    <Checkbox checked={selectedEvents.has(ev.id)} onCheckedChange={() => toggleEventSelection(ev.id)} />
+                                  </div>
+                                )}
                                 {/* Time */}
                                 <div className="shrink-0 w-11 pt-0.5">
                                   {ev.start_time ? (
@@ -545,9 +793,25 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
                                     )}
                                   </div>
                                   {ev.description && <p className="text-[11px] text-muted-foreground mt-0.5">{ev.description}</p>}
+                                  {/* File attachment display */}
+                                  {ev.file_url && (
+                                    <div className="flex items-center gap-2 mt-1">
+                                      <a href={ev.file_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[10px] text-primary hover:underline bg-primary/5 px-1.5 py-0.5 rounded">
+                                        <Paperclip className="w-2.5 h-2.5" />
+                                        {ev.file_name || "Attached file"}
+                                      </a>
+                                      <button onClick={() => removeFileAttachment(ev.id)} className="text-muted-foreground hover:text-destructive">
+                                        <X className="w-3 h-3" />
+                                      </button>
+                                    </div>
+                                  )}
                                 </div>
                                 {/* Actions */}
                                 <div className="flex items-center gap-0.5 shrink-0 opacity-0 group-hover/event:opacity-100 transition-opacity">
+                                  <label className="text-muted-foreground hover:text-accent transition-colors p-1 rounded-md hover:bg-accent/10 cursor-pointer" title="Attach file">
+                                    <Paperclip className="w-3 h-3" />
+                                    <input type="file" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) handleFileUpload(ev.id, f); e.target.value = ""; }} />
+                                  </label>
                                   <button onClick={() => openEditEvent(ev)} className="text-muted-foreground hover:text-accent transition-colors p-1 rounded-md hover:bg-accent/10">
                                     <Pencil className="w-3 h-3" />
                                   </button>
@@ -775,6 +1039,134 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
               {saving ? "Saving…" : editingEvent ? "Save Changes" : "Add Event"}
             </Button>
           </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Templates Dialog */}
+      <Dialog open={showTemplateDialog} onOpenChange={setShowTemplateDialog}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="font-serif">Day Planner Templates</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            {templates.length === 0 ? (
+              <p className="text-sm text-muted-foreground text-center py-4">No templates saved yet.</p>
+            ) : (
+              <div className="space-y-2 max-h-[300px] overflow-y-auto">
+                {templates.map((t: any) => (
+                  <div key={t.id} className="flex items-center justify-between p-3 border border-border rounded-lg hover:bg-muted/30">
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-medium text-foreground">{t.name}</p>
+                      {t.description && <p className="text-xs text-muted-foreground">{t.description}</p>}
+                      <p className="text-[10px] text-muted-foreground mt-1">{(t.template_data || []).length} blocks</p>
+                    </div>
+                    <div className="flex gap-1 shrink-0">
+                      <Button size="sm" variant="outline" onClick={() => applyTemplate(t)} className="gap-1 text-xs">
+                        <FolderOpen className="w-3 h-3" /> Apply
+                      </Button>
+                      <Button size="sm" variant="ghost" onClick={() => deleteTemplate(t.id)} className="text-destructive hover:text-destructive">
+                        <Trash2 className="w-3 h-3" />
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+            {blocks.length > 0 && (
+              <div className="border-t border-border pt-4">
+                {showSaveTemplate ? (
+                  <div className="space-y-2">
+                    <Input placeholder="Template name *" value={templateName} onChange={(e) => setTemplateName(e.target.value)} />
+                    <Input placeholder="Description (optional)" value={templateDesc} onChange={(e) => setTemplateDesc(e.target.value)} />
+                    <div className="flex gap-2">
+                      <Button size="sm" onClick={saveAsTemplate} className="gap-1">
+                        <Save className="w-3 h-3" /> Save Template
+                      </Button>
+                      <Button size="sm" variant="ghost" onClick={() => setShowSaveTemplate(false)}>Cancel</Button>
+                    </div>
+                  </div>
+                ) : (
+                  <Button size="sm" variant="outline" onClick={() => setShowSaveTemplate(true)} className="gap-1.5 w-full">
+                    <Save className="w-3.5 h-3.5" /> Save Current as Template
+                  </Button>
+                )}
+              </div>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Bulk Time-Shift Dialog */}
+      <Dialog open={showBulkShift} onOpenChange={(open) => { setShowBulkShift(open); if (!open) { setSelectedEvents(new Set()); setSelectedBlocks(new Set()); } }}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="font-serif">Bulk Time Shift</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <p className="text-xs text-muted-foreground">Select blocks and events below using the checkboxes, then shift their times.</p>
+            <div className="space-y-2 max-h-[250px] overflow-y-auto">
+              {blocks.map(block => {
+                const blockEvts = events[block.id] || [];
+                return (
+                  <div key={block.id} className="space-y-1">
+                    <label className="flex items-center gap-2 p-2 rounded-lg hover:bg-muted/30 cursor-pointer">
+                      <Checkbox checked={selectedBlocks.has(block.id)} onCheckedChange={() => toggleBlockSelection(block.id)} />
+                      <span className="text-sm font-medium">{block.title}</span>
+                      {block.start_time && <span className="text-[10px] text-muted-foreground">{block.start_time.slice(0, 5)}</span>}
+                    </label>
+                    {blockEvts.map(ev => (
+                      <label key={ev.id} className="flex items-center gap-2 pl-8 py-1 rounded hover:bg-muted/20 cursor-pointer">
+                        <Checkbox checked={selectedEvents.has(ev.id)} onCheckedChange={() => toggleEventSelection(ev.id)} />
+                        <span className="text-xs">{ev.title}</span>
+                        {ev.start_time && <span className="text-[10px] text-muted-foreground">{ev.start_time.slice(0, 5)}</span>}
+                      </label>
+                    ))}
+                  </div>
+                );
+              })}
+            </div>
+            <div className="flex items-center gap-2">
+              <Select value={shiftDirection} onValueChange={(v) => setShiftDirection(v as "forward" | "backward")}>
+                <SelectTrigger className="w-32">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="forward">Forward</SelectItem>
+                  <SelectItem value="backward">Backward</SelectItem>
+                </SelectContent>
+              </Select>
+              <Input type="number" min={1} placeholder="Minutes" value={shiftMinutes || ""} onChange={(e) => setShiftMinutes(parseInt(e.target.value) || 0)} className="w-24" />
+              <span className="text-xs text-muted-foreground">minutes</span>
+            </div>
+            <Button onClick={applyBulkShift} disabled={saving || (selectedEvents.size + selectedBlocks.size === 0)} className="w-full gap-1.5">
+              <Timer className="w-4 h-4" /> Shift {selectedBlocks.size + selectedEvents.size} Items
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Vendor-Specific PDF Dialog */}
+      <Dialog open={showVendorPdf} onOpenChange={setShowVendorPdf}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle className="font-serif">Vendor-Specific Itinerary</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <p className="text-xs text-muted-foreground">Generate a filtered itinerary showing only events relevant to a specific vendor.</p>
+            <Select value={pdfVendorId} onValueChange={setPdfVendorId}>
+              <SelectTrigger>
+                <SelectValue placeholder="Select vendor" />
+              </SelectTrigger>
+              <SelectContent>
+                {usedVendors.map(v => (
+                  <SelectItem key={v.id} value={v.id}>{v.name}{v.category ? ` (${v.category})` : ""}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Button onClick={generateVendorPdf} disabled={generatingPdf || !pdfVendorId} className="w-full gap-1.5">
+              <FileText className="w-4 h-4" /> {generatingPdf ? "Generating…" : "Generate & Print"}
+            </Button>
+          </div>
         </DialogContent>
       </Dialog>
     </div>
