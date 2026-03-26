@@ -759,6 +759,12 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
                             const vendorName = getVendorName(ev.vendor_id);
                             return (
                               <div key={ev.id} className="group/event flex items-start gap-3 py-2 px-3 rounded-lg hover:bg-muted/40 transition-colors -mx-1">
+                                {/* Bulk-shift checkbox */}
+                                {showBulkShift && (
+                                  <div className="shrink-0 pt-1">
+                                    <Checkbox checked={selectedEvents.has(ev.id)} onCheckedChange={() => toggleEventSelection(ev.id)} />
+                                  </div>
+                                )}
                                 {/* Time */}
                                 <div className="shrink-0 w-11 pt-0.5">
                                   {ev.start_time ? (
@@ -781,9 +787,25 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
                                     )}
                                   </div>
                                   {ev.description && <p className="text-[11px] text-muted-foreground mt-0.5">{ev.description}</p>}
+                                  {/* File attachment display */}
+                                  {ev.file_url && (
+                                    <div className="flex items-center gap-2 mt-1">
+                                      <a href={ev.file_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[10px] text-primary hover:underline bg-primary/5 px-1.5 py-0.5 rounded">
+                                        <Paperclip className="w-2.5 h-2.5" />
+                                        {ev.file_name || "Attached file"}
+                                      </a>
+                                      <button onClick={() => removeFileAttachment(ev.id)} className="text-muted-foreground hover:text-destructive">
+                                        <X className="w-3 h-3" />
+                                      </button>
+                                    </div>
+                                  )}
                                 </div>
                                 {/* Actions */}
                                 <div className="flex items-center gap-0.5 shrink-0 opacity-0 group-hover/event:opacity-100 transition-opacity">
+                                  <label className="text-muted-foreground hover:text-accent transition-colors p-1 rounded-md hover:bg-accent/10 cursor-pointer" title="Attach file">
+                                    <Paperclip className="w-3 h-3" />
+                                    <input type="file" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) handleFileUpload(ev.id, f); e.target.value = ""; }} />
+                                  </label>
                                   <button onClick={() => openEditEvent(ev)} className="text-muted-foreground hover:text-accent transition-colors p-1 rounded-md hover:bg-accent/10">
                                     <Pencil className="w-3 h-3" />
                                   </button>
