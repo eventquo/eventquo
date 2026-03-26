@@ -218,8 +218,8 @@ Deno.serve(async (req) => {
 <body>
   ${headerHtml}
   <div style="text-align:center;margin-bottom:24px;">
-    <h1 style="font-size:22px;color:#2E3D4F;margin:0 0 4px;">${escapeHtml(trip.name)}</h1>
-    <p style="color:#666;font-size:14px;margin:0;">Prepared for ${escapeHtml(clientName)}</p>
+    <h1 style="font-size:22px;color:#2E3D4F;margin:0 0 4px;">${escapeHtml(trip.name)}${vendorFilterName ? ` — ${escapeHtml(vendorFilterName)}` : ""}</h1>
+    <p style="color:#666;font-size:14px;margin:0;">${vendorFilterName ? `Itinerary for ${escapeHtml(vendorFilterName)}` : `Prepared for ${escapeHtml(clientName)}`}</p>
     ${trip.destination ? `<p style="color:#888;font-size:13px;margin:4px 0 0;">${escapeHtml(trip.destination)}</p>` : ""}
     <p style="color:#888;font-size:13px;margin:4px 0 0;">${escapeHtml(tripDates)}</p>
   </div>
