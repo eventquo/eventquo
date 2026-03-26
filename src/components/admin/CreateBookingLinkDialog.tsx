@@ -605,7 +605,7 @@ const CreateBookingLinkDialog = ({ open, onOpenChange, tripId, tripName, clientE
                   className="gap-1.5"
                 >
                   {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <LinkIcon className="w-4 h-4" />}
-                  Generate Link
+                  {editingLink ? "Update Link" : "Generate Link"}
                 </Button>
               )}
             </div>
