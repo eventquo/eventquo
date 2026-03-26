@@ -780,7 +780,7 @@ const ClientTripDetail = ({ previewMode = false }: { previewMode?: boolean }) =>
                     })}
                   </div>
                 </motion.div>
-              )}
+
 
               <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} className="bg-primary rounded-lg p-4 text-center">
                 <p className="text-[10px] font-sans font-semibold tracking-widest uppercase text-primary-foreground/70 mb-0.5">Enhance Your Experience</p>
