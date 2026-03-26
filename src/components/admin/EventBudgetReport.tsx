@@ -6,7 +6,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sh
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { CalendarClock, AlertTriangle, CheckCircle2, TrendingUp, ListPlus, Loader2 } from "lucide-react";
+import { CalendarClock, AlertTriangle, CheckCircle2, TrendingUp, ListPlus, Loader2, Printer, Download } from "lucide-react";
 import { format } from "date-fns";
 import { toast } from "sonner";
 
