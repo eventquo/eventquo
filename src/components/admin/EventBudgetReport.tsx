@@ -198,10 +198,17 @@ const EventBudgetReport = ({ open, onOpenChange, tripId, tripName, budget, assoc
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent side="right" className="w-full sm:max-w-xl overflow-y-auto">
-        <SheetHeader className="mb-6">
-          <SheetTitle className="font-serif text-xl flex items-center gap-2">
-            <TrendingUp className="w-5 h-5 text-primary" /> Event Budget Report
-          </SheetTitle>
+        <SheetHeader className="mb-4">
+          <div className="flex items-center justify-between">
+            <SheetTitle className="font-serif text-xl flex items-center gap-2">
+              <TrendingUp className="w-5 h-5 text-primary" /> Event Budget Report
+            </SheetTitle>
+            {!loading && rows.length > 0 && (
+              <Button size="sm" variant="outline" className="gap-1.5 text-xs" onClick={handlePrint}>
+                <Printer className="h-3.5 w-3.5" /> Print / PDF
+              </Button>
+            )}
+          </div>
           <p className="text-sm text-muted-foreground">{tripName}</p>
         </SheetHeader>
 
