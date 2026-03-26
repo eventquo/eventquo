@@ -214,7 +214,9 @@ const AdminLayout = () => {
 
   const isImpersonating = typeof window !== "undefined" && !!sessionStorage.getItem("impersonating_as");
   const shouldEnforceTiers = role !== "super_admin" || isImpersonating;
-  const currentTierLevel = subscription.tier ? (TIER_LEVEL[subscription.tier] ?? 0) : 0;
+  const currentTierLevel = subscription.onTrial
+    ? TIER_LEVEL.package_three
+    : subscription.tier ? (TIER_LEVEL[subscription.tier] ?? 0) : 0;
 
   const navItems = allNavItems.filter(item => {
     if ('hideOnMobile' in item && item.hideOnMobile && isMobile) return false;
