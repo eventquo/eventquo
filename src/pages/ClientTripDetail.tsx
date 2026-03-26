@@ -121,21 +121,36 @@ const AddOnsDialog = ({ trigger, tripId }: { trigger: React.ReactNode; tripId: s
   const [quantities, setQuantities] = useState<Record<string, number>>({});
   const [loading, setLoading] = useState(false);
   const [fetching, setFetching] = useState(true);
+  const [submitted, setSubmitted] = useState(false);
 
   useEffect(() => {
     const fetchAddons = async () => {
       setFetching(true);
+      // Get the trip's org_id first
+      const { data: tripData } = await supabase
+        .from("trips")
+        .select("client_id")
+        .eq("id", tripId)
+        .maybeSingle();
+      if (!tripData?.client_id) { setFetching(false); return; }
+      const { data: clientData } = await supabase
+        .from("clients")
+        .select("org_id")
+        .eq("id", tripData.client_id)
+        .maybeSingle();
+      if (!clientData?.org_id) { setFetching(false); return; }
       const { data } = await supabase
         .from("invoice_line_items")
         .select("id, label, price, has_quantity, unit_label")
         .eq("item_type", "addon")
         .eq("is_active", true)
+        .eq("org_id", clientData.org_id)
         .order("sort_order");
       setAddons((data as DbAddon[]) || []);
       setFetching(false);
     };
     fetchAddons();
-  }, []);
+  }, [tripId]);
 
   const toggle = (id: string) => {
     setSelected((s) => s.includes(id) ? s.filter((x) => x !== id) : [...s, id]);
@@ -144,20 +159,38 @@ const AddOnsDialog = ({ trigger, tripId }: { trigger: React.ReactNode; tripId: s
   const setQty = (id: string, val: number) => setQuantities((q) => ({ ...q, [id]: Math.max(1, val) }));
   const total = addons.filter((a) => selected.includes(a.id)).reduce((s, a) => s + a.price * (quantities[a.id] || 1), 0);
 
-  const handleCheckout = async () => {
+  const handleAddServices = async () => {
     setLoading(true);
     try {
-      const qtyMap: Record<string, number> = {};
-      selected.forEach((id) => { qtyMap[id] = quantities[id] || 1; });
-      const { data, error } = await supabase.functions.invoke("create-addon-checkout", {
-        body: { addonIds: selected, tripId, quantities: qtyMap },
+      // Get client_id for the current user
+      const { data: clientId } = await supabase.rpc("get_client_id_for_user");
+      if (!clientId) throw new Error("Could not determine client");
+
+      // Build description from selected items
+      const selectedAddons = addons.filter((a) => selected.includes(a.id));
+      const description = selectedAddons.map((a) => {
+        const qty = quantities[a.id] || 1;
+        const hasUnit = a.has_quantity && !!a.unit_label;
+        return hasUnit ? `${a.label} (×${qty})` : a.label;
+      }).join(", ");
+
+      // Create a payment/invoice record
+      const { error } = await supabase.from("payments").insert({
+        client_id: clientId,
+        trip_id: tripId,
+        amount: total,
+        currency: "cad",
+        status: "pending",
+        package_type: `Add-ons: ${description}`,
       });
+
       if (error) throw error;
-      if (data?.url) {
-        window.location.href = data.url;
-      }
+      toast.success("Services added! An invoice has been created.");
+      setSelected([]);
+      setQuantities({});
+      setSubmitted(true);
     } catch (e: any) {
-      console.error("Checkout error:", e);
+      console.error("Add-on error:", e);
       toast.error("Something went wrong. Please try again.");
     }
     setLoading(false);
@@ -166,19 +199,25 @@ const AddOnsDialog = ({ trigger, tripId }: { trigger: React.ReactNode; tripId: s
   return (
     <Dialog>
       <DialogTrigger asChild>{trigger}</DialogTrigger>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle className="font-serif text-xl">Add Services to Your Event</DialogTitle>
-          <p className="text-sm text-muted-foreground mt-1">Enhance your experience with these optional add-ons.</p>
+          <p className="text-sm text-muted-foreground mt-1">Select any services you'd like to add. An invoice will be created for your selection.</p>
         </DialogHeader>
-        {fetching ? (
+        {submitted ? (
+          <div className="py-8 text-center space-y-2">
+            <Check className="w-10 h-10 text-accent mx-auto" />
+            <p className="text-sm font-medium text-foreground">Services added successfully!</p>
+            <p className="text-xs text-muted-foreground">You can view your invoice in the Invoices tab.</p>
+          </div>
+        ) : fetching ? (
           <div className="py-8 flex items-center justify-center text-muted-foreground text-sm">
-            <Loader2 className="w-4 h-4 animate-spin mr-2" /> Loading add-ons…
+            <Loader2 className="w-4 h-4 animate-spin mr-2" /> Loading available services…
           </div>
         ) : addons.length === 0 ? (
-          <p className="text-sm text-muted-foreground text-center py-6">No add-ons available at this time.</p>
+          <p className="text-sm text-muted-foreground text-center py-6">No additional services available at this time.</p>
         ) : (
-          <div className="space-y-3 mt-2">
+          <div className="space-y-3 mt-2 max-h-[50vh] overflow-y-auto pr-1">
             {addons.map((addon) => {
               const isSelected = selected.includes(addon.id);
               const hasUnit = addon.has_quantity && !!addon.unit_label;
@@ -187,14 +226,14 @@ const AddOnsDialog = ({ trigger, tripId }: { trigger: React.ReactNode; tripId: s
                 <div key={addon.id}>
                   <button
                     onClick={() => toggle(addon.id)}
-                    className={`w-full text-left p-4 rounded-sm border-2 transition-all ${
+                    className={`w-full text-left p-4 rounded-lg border-2 transition-all ${
                       isSelected ? "border-accent bg-accent/5" : "border-border hover:border-accent/40"
                     }`}
                   >
                     <div className="flex items-center justify-between">
                       <span className="font-sans font-semibold text-foreground">{addon.label}</span>
                       <div className="flex items-center gap-2">
-                        <span className="text-sm font-semibold text-accent">${Number(addon.price).toFixed(2)}{hasUnit ? ` ${addon.unit_label}` : ""}</span>
+                        <span className="text-sm font-semibold text-accent">${Number(addon.price).toFixed(2)}{hasUnit ? ` / ${addon.unit_label}` : ""}</span>
                         {isSelected && <Check className="w-4 h-4 text-accent" />}
                       </div>
                     </div>
@@ -213,19 +252,19 @@ const AddOnsDialog = ({ trigger, tripId }: { trigger: React.ReactNode; tripId: s
             })}
           </div>
         )}
-        {selected.length > 0 && (
+        {!submitted && selected.length > 0 && (
           <div className="mt-4 pt-4 border-t border-border">
             <div className="flex items-center justify-between mb-3">
               <span className="text-sm font-sans font-semibold text-foreground">Total</span>
               <span className="text-lg font-semibold text-accent">${total.toFixed(2)}</span>
             </div>
             <Button
-              onClick={handleCheckout}
+              onClick={handleAddServices}
               disabled={loading}
               className="w-full bg-accent text-accent-foreground hover:bg-accent/90 font-sans font-semibold text-xs tracking-widest uppercase"
             >
               {loading ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
-              {loading ? "Redirecting to checkout…" : "Proceed to Payment"}
+              {loading ? "Adding services…" : "Add to My Invoice"}
             </Button>
           </div>
         )}
@@ -233,7 +272,6 @@ const AddOnsDialog = ({ trigger, tripId }: { trigger: React.ReactNode; tripId: s
     </Dialog>
   );
 };
-
 const ClientTripDetail = ({ previewMode = false }: { previewMode?: boolean }) => {
   const { tripId } = useParams();
   const [searchParams] = useSearchParams();
