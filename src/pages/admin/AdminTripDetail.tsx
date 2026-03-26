@@ -656,7 +656,10 @@ const AdminTripDetail = () => {
         backTo="/admin/events"
         backLabel="Events"
       >
-        <Button variant="outline" size="sm" onClick={() => navigate(`/admin/events/${tripId}/preview`)} className="gap-2">
+        <Button variant="outline" size="sm" onClick={() => {
+          const clientId = trip?.client_id;
+          navigate(`/portal?preview=true${clientId ? `&clientId=${clientId}` : ""}`);
+        }} className="gap-2">
           <Eye className="w-4 h-4" /> Preview as Client
         </Button>
         <CardVisibilityToggle cards={EVENT_CARDS} hiddenCards={hiddenCards} onToggle={toggleCard} />
