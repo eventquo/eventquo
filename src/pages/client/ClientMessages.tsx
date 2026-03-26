@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { useClientPortal } from "@/hooks/useClientPortal";
 import { Send, Loader2, MessageCircle } from "lucide-react";
 import { useTypingIndicator } from "@/hooks/useTypingIndicator";
 import TypingIndicator from "@/components/chat/TypingIndicator";
@@ -17,7 +18,7 @@ interface Message {
 
 const ClientMessages = () => {
   const { user } = useAuth();
-  const [clientId, setClientId] = useState<string | null>(null);
+  const { clientId, isPreview, loading: ctxLoading } = useClientPortal();
   const [clientName, setClientName] = useState("");
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
@@ -32,21 +33,17 @@ const ClientMessages = () => {
   });
 
   useEffect(() => {
-    if (!user) return;
+    if (ctxLoading) return;
+    if (!clientId) { setLoading(false); return; }
     supabase
       .from("clients")
-      .select("id, first_name")
-      .eq("user_id", user.id)
-      .limit(1)
+      .select("first_name")
+      .eq("id", clientId)
+      .maybeSingle()
       .then(({ data }) => {
-        if (data && data.length > 0) {
-          setClientId(data[0].id);
-          setClientName(data[0].first_name || "");
-        } else {
-          setLoading(false);
-        }
+        if (data) setClientName(data.first_name || "");
       });
-  }, [user]);
+  }, [clientId, ctxLoading]);
 
   const fetchMessages = useCallback(async () => {
     if (!clientId) return;
@@ -85,25 +82,28 @@ const ClientMessages = () => {
       )
       .subscribe();
 
-    const now = new Date().toISOString();
-    supabase
-      .from("chat_messages")
-      .update({ read: true, read_at: now } as any)
-      .eq("client_id", clientId)
-      .eq("sender_role", "admin")
-      .eq("read", false)
-      .then();
+    if (!isPreview) {
+      const now = new Date().toISOString();
+      supabase
+        .from("chat_messages")
+        .update({ read: true, read_at: now } as any)
+        .eq("client_id", clientId)
+        .eq("sender_role", "admin")
+        .eq("read", false)
+        .then();
+    }
 
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [clientId, fetchMessages]);
+  }, [clientId, fetchMessages, isPreview]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, typingUsers]);
 
   const sendMessage = async () => {
+    if (isPreview) return;
     const text = input.trim();
     if (!text || !clientId) return;
     setSending(true);
@@ -129,7 +129,7 @@ const ClientMessages = () => {
     if (e.target.value.trim()) sendTyping();
   };
 
-  if (loading) {
+  if (loading || ctxLoading) {
     return (
       <div className="flex justify-center py-12">
         <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
@@ -210,12 +210,13 @@ const ClientMessages = () => {
               value={input}
               onChange={handleInputChange}
               onKeyDown={handleKeyDown}
-              placeholder="Type a message…"
-              className="flex-1 px-3 py-2 border border-border rounded-md text-sm bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+              placeholder={isPreview ? "Messaging disabled in preview" : "Type a message…"}
+              disabled={isPreview}
+              className="flex-1 px-3 py-2 border border-border rounded-md text-sm bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-50"
             />
             <button
               onClick={sendMessage}
-              disabled={sending || !input.trim()}
+              disabled={sending || !input.trim() || isPreview}
               className="px-3 py-2 bg-primary text-primary-foreground rounded-md hover:opacity-90 transition-colors disabled:opacity-50"
             >
               <Send className="w-4 h-4" />

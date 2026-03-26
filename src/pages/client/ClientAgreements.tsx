@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/hooks/useAuth";
+import { useClientPortal } from "@/hooks/useClientPortal";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -27,7 +27,7 @@ interface Agreement {
 }
 
 const ClientAgreements = () => {
-  const { user } = useAuth();
+  const { clientIds, isPreview, loading: ctxLoading } = useClientPortal();
   const [agreements, setAgreements] = useState<Agreement[]>([]);
   const [loading, setLoading] = useState(true);
   const [showSign, setShowSign] = useState<Agreement | null>(null);
@@ -41,15 +41,7 @@ const ClientAgreements = () => {
   const [hasDrawn, setHasDrawn] = useState(false);
 
   const fetchAgreements = async () => {
-    if (!user) return;
-
-    // Get all client IDs for this user
-    const { data: clientRecords } = await supabase
-      .from("clients")
-      .select("id")
-      .eq("user_id", user.id);
-    if (!clientRecords || clientRecords.length === 0) { setLoading(false); return; }
-    const clientIds = clientRecords.map(c => c.id);
+    if (ctxLoading || clientIds.length === 0) { setLoading(false); return; }
 
     // Get trip IDs from direct + trip_clients
     const [{ data: directTrips }, { data: tcTrips }] = await Promise.all([
@@ -76,7 +68,7 @@ const ClientAgreements = () => {
     setLoading(false);
   };
 
-  useEffect(() => { fetchAgreements(); }, [user]);
+  useEffect(() => { fetchAgreements(); }, [clientIds, ctxLoading]);
 
   const openSign = (a: Agreement) => {
     setShowSign(a);
@@ -124,6 +116,7 @@ const ClientAgreements = () => {
 
   const handleSign = async () => {
     if (!showSign) return;
+    if (isPreview) { toast.info("Signing disabled in preview mode"); return; }
     let sigData = "";
     let sigName = "";
 
@@ -318,7 +311,7 @@ const ClientAgreements = () => {
                     By clicking "Sign Agreement" you agree to the terms above and confirm your electronic signature is legally binding.
                   </p>
 
-                  <Button onClick={handleSign} disabled={signing} className="w-full gap-2">
+                  <Button onClick={handleSign} disabled={signing || isPreview} className="w-full gap-2">
                     {signing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
                     {signing ? "Signing…" : "Sign Agreement"}
                   </Button>

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/hooks/useAuth";
+import { useClientPortal } from "@/hooks/useClientPortal";
 import { MapPin, Calendar } from "lucide-react";
 
 interface Event {
@@ -14,23 +14,51 @@ interface Event {
 }
 
 const ClientEvents = () => {
-  const { user } = useAuth();
+  const { clientId, clientIds, isPreview, loading: ctxLoading } = useClientPortal();
   const [events, setEvents] = useState<Event[]>([]);
   const [fetching, setFetching] = useState(true);
   const [showCompleted, setShowCompleted] = useState(false);
 
   useEffect(() => {
-    if (!user) return;
+    if (ctxLoading || clientIds.length === 0) {
+      if (!ctxLoading) setFetching(false);
+      return;
+    }
     const fetchEvents = async () => {
-      const { data } = await supabase
-        .from("trips")
-        .select("id, name, destination, start_date, end_date, status")
-        .order("start_date", { ascending: false });
-      setEvents((data as Event[]) || []);
+      // Get trips where this client is primary or linked via trip_clients
+      const [{ data: primaryTrips }, { data: linkedRows }] = await Promise.all([
+        supabase
+          .from("trips")
+          .select("id, name, destination, start_date, end_date, status")
+          .in("client_id", clientIds)
+          .order("start_date", { ascending: false }),
+        supabase
+          .from("trip_clients")
+          .select("trip_id")
+          .in("client_id", clientIds),
+      ]);
+
+      const linkedTripIds = (linkedRows || []).map(r => r.trip_id);
+      let linkedTrips: Event[] = [];
+      if (linkedTripIds.length > 0) {
+        const { data } = await supabase
+          .from("trips")
+          .select("id, name, destination, start_date, end_date, status")
+          .in("id", linkedTripIds)
+          .order("start_date", { ascending: false });
+        linkedTrips = (data as Event[]) || [];
+      }
+
+      // Deduplicate
+      const all = [...(primaryTrips || []), ...linkedTrips];
+      const seen = new Set<string>();
+      const unique = all.filter(e => { if (seen.has(e.id)) return false; seen.add(e.id); return true; });
+
+      setEvents(unique as Event[]);
       setFetching(false);
     };
     fetchEvents();
-  }, [user]);
+  }, [clientIds, ctxLoading]);
 
   const now = new Date();
   const upcoming = events.filter(
@@ -44,6 +72,8 @@ const ClientEvents = () => {
       e.status === "complete" ||
       (e.start_date && new Date(e.start_date) < now)
   );
+
+  const previewQuery = isPreview ? `?preview=true&clientId=${clientId}` : "";
 
   return (
     <div className="max-w-4xl">
@@ -71,7 +101,7 @@ const ClientEvents = () => {
                 return (
                   <Link
                     key={event.id}
-                    to={`/portal/events/${event.id}`}
+                    to={`/portal/events/${event.id}${previewQuery}`}
                     className="bg-background border border-border rounded-sm p-6 block transition-colors relative hover:border-accent"
                   >
                     <span className="absolute top-4 right-4 text-xs font-sans font-semibold tracking-widest uppercase px-3 py-1 bg-green-100 text-green-800 rounded-full">
@@ -111,7 +141,7 @@ const ClientEvents = () => {
                   {past.map((event) => (
                     <Link
                       key={event.id}
-                      to={`/portal/events/${event.id}`}
+                      to={`/portal/events/${event.id}${previewQuery}`}
                       className="bg-background border border-border rounded-sm p-6 hover:border-accent transition-colors block opacity-75"
                     >
                       <h3 className="text-lg font-serif font-medium text-foreground mb-1">{event.name}</h3>

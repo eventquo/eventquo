@@ -1,6 +1,6 @@
 import { useEffect, useState, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/hooks/useAuth";
+import { useClientPortal } from "@/hooks/useClientPortal";
 import {
   CheckCircle2, Loader2, AlertTriangle, CalendarDays,
   FolderOpen, ChevronDown, ChevronUp, User,
@@ -36,69 +36,71 @@ const PriorityDot = ({ priority }: { priority: string }) => {
 };
 
 const ClientTodos = () => {
-  const { user } = useAuth();
+  const { clientId: myClientId, clientIds, loading: ctxLoading } = useClientPortal();
   const [todos, setTodos] = useState<ClientTodo[]>([]);
   const [loading, setLoading] = useState(true);
   const [groupMode, setGroupMode] = useState<GroupMode>("none");
   const [showCompleted, setShowCompleted] = useState(false);
   const [showOnlyMine, setShowOnlyMine] = useState(false);
-  const [myClientId, setMyClientId] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!user) return;
+    if (ctxLoading || clientIds.length === 0) {
+      if (!ctxLoading) setLoading(false);
+      return;
+    }
     const fetchTodos = async () => {
       setLoading(true);
 
-      // Get current user's client id
-      const { data: clientId } = await supabase.rpc("get_client_id_for_user");
-      setMyClientId(clientId);
+      // Get trip IDs this client is associated with
+      const [{ data: primaryTrips }, { data: linkedRows }] = await Promise.all([
+        supabase.from("trips").select("id, name").in("client_id", clientIds),
+        supabase.from("trip_clients").select("trip_id, trips:trip_id(id, name)").in("client_id", clientIds),
+      ]);
 
-      // Fetch ALL todos on trips this user is associated with (RLS handles scoping)
+      const tripMap: Record<string, string> = {};
+      (primaryTrips || []).forEach((t: any) => { tripMap[t.id] = t.name; });
+      ((linkedRows || []) as any[]).forEach(tc => {
+        if (tc.trips) tripMap[tc.trips.id] = tc.trips.name;
+      });
+
+      const tripIds = Object.keys(tripMap);
+      if (tripIds.length === 0) { setTodos([]); setLoading(false); return; }
+
       const { data } = await supabase
         .from("event_todos")
         .select("id, title, description, priority, due_date, category, status, completed_at, trip_id, assigned_client_id, assigned_type, assigned_vendor_id")
+        .in("trip_id", tripIds)
         .order("due_date", { ascending: true, nullsFirst: false });
 
       const items = (data || []) as ClientTodo[];
 
-      if (items.length > 0) {
-        // Fetch trip names
-        const tripIds = [...new Set(items.map(t => t.trip_id))];
-        const { data: trips } = await supabase
-          .from("trips")
-          .select("id, name")
-          .in("id", tripIds);
-        const tripMap: Record<string, string> = {};
-        (trips || []).forEach((t: any) => { tripMap[t.id] = t.name; });
-
-        // Fetch assignee names (clients)
-        const clientIds = [...new Set(items.filter(t => t.assigned_client_id).map(t => t.assigned_client_id!))];
-        const clientMap: Record<string, string> = {};
-        if (clientIds.length > 0) {
-          const { data: clients } = await supabase
-            .from("clients")
-            .select("id, first_name, last_name")
-            .in("id", clientIds);
-          (clients || []).forEach((c: any) => {
-            clientMap[c.id] = [c.first_name, c.last_name].filter(Boolean).join(" ");
-          });
-        }
-
-        items.forEach(t => {
-          t.trip_name = tripMap[t.trip_id] || "Event";
-          if (t.assigned_client_id && clientMap[t.assigned_client_id]) {
-            t.assignee_name = clientMap[t.assigned_client_id];
-          } else if (t.assigned_type === "planner") {
-            t.assignee_name = "Planner";
-          }
+      // Fetch assignee names (clients)
+      const assignedClientIds = [...new Set(items.filter(t => t.assigned_client_id).map(t => t.assigned_client_id!))];
+      const clientMap: Record<string, string> = {};
+      if (assignedClientIds.length > 0) {
+        const { data: clients } = await supabase
+          .from("clients")
+          .select("id, first_name, last_name")
+          .in("id", assignedClientIds);
+        (clients || []).forEach((c: any) => {
+          clientMap[c.id] = [c.first_name, c.last_name].filter(Boolean).join(" ");
         });
       }
+
+      items.forEach(t => {
+        t.trip_name = tripMap[t.trip_id] || "Event";
+        if (t.assigned_client_id && clientMap[t.assigned_client_id]) {
+          t.assignee_name = clientMap[t.assigned_client_id];
+        } else if (t.assigned_type === "planner") {
+          t.assignee_name = "Planner";
+        }
+      });
 
       setTodos(items);
       setLoading(false);
     };
     fetchTodos();
-  }, [user]);
+  }, [clientIds, ctxLoading]);
 
   const filteredTodos = useMemo(() => {
     if (showOnlyMine && myClientId) {
