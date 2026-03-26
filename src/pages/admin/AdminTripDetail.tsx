@@ -1380,6 +1380,14 @@ const AdminTripDetail = () => {
         editingLink={editingBookingLink}
       />
 
+      <EventBudgetReport
+        open={showBudgetReport}
+        onOpenChange={setShowBudgetReport}
+        tripId={tripId!}
+        tripName={trip.name}
+        budget={trip.budget || 0}
+      />
+
     </div>
   );
 };
