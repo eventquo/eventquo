@@ -263,8 +263,10 @@ const CreateBookingLinkDialog = ({ open, onOpenChange, tripId, tripName, clientE
       <DialogContent className="max-w-lg">
         <DialogHeader>
           <DialogTitle className="font-serif flex items-center gap-2">
-            <LinkIcon className="w-5 h-5 text-accent" /> Create Booking Link
+            <LinkIcon className="w-5 h-5 text-accent" /> {editingLink ? "Edit Booking Link" : "Create Booking Link"}
           </DialogTitle>
+          <p className="text-xs text-muted-foreground font-sans mt-1">{tripName}</p>
+        </DialogHeader>
           <p className="text-xs text-muted-foreground font-sans mt-1">{tripName}</p>
         </DialogHeader>
 
