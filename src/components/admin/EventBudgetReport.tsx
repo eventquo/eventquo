@@ -277,34 +277,34 @@ const EventBudgetReport = ({ open, onOpenChange, tripId, tripName, budget, assoc
                       </div>
 
                       <div className="space-y-1 text-xs font-mono">
-                        <div className="flex justify-between">
+                        <div className="line-item flex justify-between">
                           <span className="text-muted-foreground">Contract</span>
                           <span className="text-foreground">${r.contract_price.toFixed(2)}</span>
                         </div>
                         {r.extras > 0 && (
-                          <div className="flex justify-between">
+                          <div className="line-item flex justify-between">
                             <span className="text-muted-foreground">+ Extras</span>
                             <span className="text-foreground">${r.extras.toFixed(2)}</span>
                           </div>
                         )}
                         {r.deposit_amount > 0 && (
-                          <div className="flex justify-between">
+                          <div className="line-item flex justify-between">
                             <span className="text-muted-foreground">Deposit</span>
                             <span className="text-primary">${r.deposit_amount.toFixed(2)}</span>
                           </div>
                         )}
-                        <div className="flex justify-between">
+                        <div className="line-item flex justify-between">
                           <span className="text-muted-foreground">Paid</span>
                           <span className="text-accent">${r.total_paid.toFixed(2)}</span>
                         </div>
-                        <div className="flex justify-between pt-1 border-t border-border">
+                        <div className="line-item total flex justify-between pt-1 border-t border-border">
                           <span className="font-medium text-muted-foreground">Balance</span>
                           <span className={`font-semibold ${balance <= 0 ? 'text-accent' : 'text-foreground'}`}>${balance.toFixed(2)}</span>
                         </div>
                       </div>
 
                       {r.balance_due_date && (
-                        <div className="flex items-center gap-1.5 mt-2 text-xs">
+                        <div className={`due-date flex items-center gap-1.5 mt-2 text-xs ${isOverdue ? 'overdue' : ''}`}>
                           <CalendarClock className={`w-3.5 h-3.5 ${isOverdue ? 'text-destructive' : 'text-muted-foreground'}`} />
                           <span className={isOverdue ? 'text-destructive font-semibold' : 'text-muted-foreground'}>
                             Balance due {new Date(r.balance_due_date + 'T00:00:00').toLocaleDateString()}
