@@ -25,6 +25,15 @@ function formatDate(d: string): string {
   return date.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" });
 }
 
+function formatShortDate(d: string): string {
+  const date = new Date(d + "T00:00:00");
+  return date.toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric", year: "numeric" });
+}
+
+function validateCssColor(c: string): string {
+  return /^#[0-9a-fA-F]{3,8}$/.test(c) ? c : "#c9a96e";
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
@@ -50,12 +59,10 @@ Deno.serve(async (req) => {
     if (userError || !user) throw new Error("Not authenticated");
 
     const userId = user.id;
-
     const serviceClient = createClient(supabaseUrl, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "");
 
     // Auth check
-    const { data: roleRows } = await serviceClient
-      .from("user_roles").select("role").eq("user_id", userId);
+    const { data: roleRows } = await serviceClient.from("user_roles").select("role").eq("user_id", userId);
     const roles = (roleRows || []).map((r: any) => r.role);
     const isAdmin = roles.includes("admin") || roles.includes("super_admin");
 
@@ -117,111 +124,287 @@ Deno.serve(async (req) => {
     }
 
     const clientName = trip.clients ? `${trip.clients.first_name} ${trip.clients.last_name}` : "Guest";
-    const brandColor = org?.brand_color || "#c9a96e";
+    const brandColor = validateCssColor(org?.brand_color || "#c9a96e");
     const companyName = org?.name || "EventQuo";
 
     // Build header HTML
     let headerHtml = "";
     if (org?.header_image_url) {
-      headerHtml = `<div style="text-align:center;margin-bottom:24px;"><img src="${escapeHtml(org.header_image_url)}" style="max-width:100%;max-height:120px;object-fit:contain;" alt="Header" /></div>`;
-    } else {
-      headerHtml = `<div style="text-align:center;margin-bottom:24px;padding:20px 0;">
-        <h1 style="font-size:28px;font-weight:700;color:#2E3D4F;margin:0;">${escapeHtml(companyName)}</h1>
-        ${org?.tagline ? `<p style="color:#888;font-size:13px;margin:6px 0 0;">${escapeHtml(org.tagline)}</p>` : ""}
+      const headerUrl = /^https:\/\//.test(org.header_image_url) ? escapeHtml(org.header_image_url) : "";
+      if (headerUrl) {
+        headerHtml = `<div class="header-img"><img src="${headerUrl}" alt="Header" /></div>`;
+      }
+    }
+    if (!headerHtml) {
+      headerHtml = `<div class="header-text">
+        ${org?.logo_url && /^https:\/\//.test(org.logo_url) ? `<img src="${escapeHtml(org.logo_url)}" class="logo" alt="Logo" />` : ""}
+        <h1 class="company-name">${escapeHtml(companyName)}</h1>
+        ${org?.tagline ? `<p class="tagline">${escapeHtml(org.tagline)}</p>` : ""}
       </div>`;
     }
 
     // Build footer HTML
     let footerHtml = "";
-    if (org?.footer_image_url) {
-      footerHtml = `<div style="text-align:center;margin-top:32px;padding-top:16px;border-top:1px solid #eee;"><img src="${escapeHtml(org.footer_image_url)}" style="max-width:100%;max-height:100px;object-fit:contain;" alt="Footer" /></div>`;
+    if (org?.footer_image_url && /^https:\/\//.test(org.footer_image_url)) {
+      footerHtml = `<div class="footer-img"><img src="${escapeHtml(org.footer_image_url)}" alt="Footer" /></div>`;
     } else {
       const parts: string[] = [];
       if (org?.contact_email) parts.push(escapeHtml(org.contact_email));
       if (org?.contact_phone) parts.push(escapeHtml(org.contact_phone));
-      footerHtml = `<div style="text-align:center;margin-top:32px;padding-top:16px;border-top:1px solid #eee;">
-        <p style="font-size:13px;color:#888;margin:0;">${escapeHtml(companyName)}${parts.length ? " | " + parts.join(" | ") : ""}</p>
-        ${org?.tagline ? `<p style="font-size:12px;color:#aaa;margin:4px 0 0;font-style:italic;">${escapeHtml(org.tagline)}</p>` : ""}
+      footerHtml = `<div class="footer">
+        <p>${escapeHtml(companyName)}${parts.length ? " &nbsp;·&nbsp; " + parts.join(" &nbsp;·&nbsp; ") : ""}</p>
+        ${org?.tagline ? `<p class="footer-tagline">${escapeHtml(org.tagline)}</p>` : ""}
       </div>`;
     }
 
-    // Build trip info
+    // Trip dates
     const tripDates = trip.start_date
-      ? `${formatDate(trip.start_date)}${trip.end_date ? " — " + formatDate(trip.end_date) : ""}`
+      ? `${formatShortDate(trip.start_date)}${trip.end_date ? " — " + formatShortDate(trip.end_date) : ""}`
       : "Dates TBD";
 
-    // Build itinerary tables
+    // Build itinerary rows - modern two-column layout
     let itineraryHtml = "";
     const sortedDates = Object.keys(grouped).sort();
 
     for (const dateKey of sortedDates) {
-      const dateLabel = dateKey === "Unscheduled" ? "Unscheduled" : formatDate(dateKey);
+      const dateLabel = dateKey === "Unscheduled" ? "Unscheduled" : formatShortDate(dateKey);
       const dayBlocks = grouped[dateKey];
 
-      itineraryHtml += `<h2 style="font-size:16px;color:${brandColor};margin:24px 0 8px;border-bottom:2px solid ${brandColor};padding-bottom:4px;">${escapeHtml(dateLabel)}</h2>`;
+      itineraryHtml += `<div class="date-header"><span>${escapeHtml(dateLabel)}</span></div>`;
 
       for (const block of dayBlocks) {
-        const timeRange = block.start_time
-          ? `${formatTime(block.start_time)}${block.end_time ? " – " + formatTime(block.end_time) : ""}`
-          : "";
+        // Render the block itself as a row
+        const blockStartTime = block.start_time ? formatTime(block.start_time) : "";
+        const blockEndTime = block.end_time ? formatTime(block.end_time) : "";
         const locationName = block.location_name || "";
 
-        itineraryHtml += `<h3 style="font-size:14px;color:#2E3D4F;margin:16px 0 4px;">
-          ${escapeHtml(block.title)}${timeRange ? ` <span style="color:#888;font-weight:400;font-size:12px;">(${escapeHtml(timeRange)})</span>` : ""}
-          ${locationName ? `<span style="color:#888;font-weight:400;font-size:12px;"> @ ${escapeHtml(locationName)}</span>` : ""}
-        </h3>`;
+        itineraryHtml += `<div class="timeline-row block-row">
+          <div class="time-col">
+            <span class="time-start">${escapeHtml(blockStartTime)}</span>
+            ${blockEndTime ? `<span class="time-end">${escapeHtml(blockEndTime)}</span>` : ""}
+          </div>
+          <div class="content-col">
+            <div class="block-title">${escapeHtml(block.title)}</div>
+            ${locationName ? `<span class="location-pill">📍 ${escapeHtml(locationName)}</span>` : ""}
+          </div>
+        </div>`;
 
-        if (block.block_events.length > 0) {
-          itineraryHtml += `<table style="width:100%;border-collapse:collapse;margin-bottom:12px;font-size:12px;">
-            <thead>
-              <tr style="background:${brandColor}22;">
-                <th style="text-align:left;padding:6px 8px;border:1px solid #ddd;color:#2E3D4F;">Activity</th>
-                <th style="text-align:left;padding:6px 8px;border:1px solid #ddd;color:#2E3D4F;width:80px;">Time</th>
-                <th style="text-align:left;padding:6px 8px;border:1px solid #ddd;color:#2E3D4F;">Vendor</th>
-                <th style="text-align:left;padding:6px 8px;border:1px solid #ddd;color:#2E3D4F;">Details</th>
-                <th style="text-align:left;padding:6px 8px;border:1px solid #ddd;color:#2E3D4F;width:100px;">Confirmation</th>
-              </tr>
-            </thead>
-            <tbody>`;
+        // Render each event within the block
+        for (const evt of block.block_events) {
+          const evtTime = evt.start_time ? formatTime(evt.start_time) : "";
+          const vendorName = evt.vendors?.name || "";
+          const description = evt.description || "";
+          const confirmation = evt.confirmation_number || "";
+          const fileName = evt.file_name || "";
+          const fileUrl = evt.file_url || "";
 
-          for (const evt of block.block_events) {
-            itineraryHtml += `<tr>
-              <td style="padding:6px 8px;border:1px solid #eee;">${escapeHtml(evt.title)}</td>
-              <td style="padding:6px 8px;border:1px solid #eee;">${evt.start_time ? formatTime(evt.start_time) : ""}</td>
-              <td style="padding:6px 8px;border:1px solid #eee;">${escapeHtml(evt.vendors?.name)}</td>
-              <td style="padding:6px 8px;border:1px solid #eee;">${escapeHtml(evt.description)}</td>
-              <td style="padding:6px 8px;border:1px solid #eee;">${escapeHtml(evt.confirmation_number)}</td>
-            </tr>`;
-          }
-
-          itineraryHtml += `</tbody></table>`;
+          itineraryHtml += `<div class="timeline-row event-row">
+            <div class="time-col">
+              <span class="time-start">${escapeHtml(evtTime)}</span>
+            </div>
+            <div class="content-col">
+              <div class="event-title">${escapeHtml(evt.title)}</div>
+              ${vendorName ? `<span class="vendor-pill">${escapeHtml(vendorName)}</span>` : ""}
+              ${confirmation ? `<span class="conf-pill">Conf# ${escapeHtml(confirmation)}</span>` : ""}
+              ${description ? `<p class="event-details">${escapeHtml(description)}</p>` : ""}
+              ${fileName && fileUrl && /^https:\/\//.test(fileUrl) ? `<div class="attachment"><span class="attach-icon">📎</span> <a href="${escapeHtml(fileUrl)}" class="attach-link">${escapeHtml(fileName)}</a></div>` : ""}
+              <div class="divider"></div>
+            </div>
+          </div>`;
         }
       }
     }
 
     if (!sortedDates.length) {
-      itineraryHtml = `<p style="color:#888;text-align:center;padding:40px 0;">No itinerary items yet.</p>`;
+      itineraryHtml = `<p class="empty-msg">No itinerary items yet.</p>`;
     }
 
-    // Assemble full HTML
+    // Assemble full HTML with modern styling
     const html = `<!DOCTYPE html>
 <html>
 <head>
   <meta charset="utf-8">
   <title>${escapeHtml(trip.name)} - Itinerary</title>
   <style>
-    @page { size: letter; margin: 0.75in; }
-    body { font-family: 'Segoe UI', Arial, Helvetica, sans-serif; color: #333; margin: 0; padding: 40px; max-width: 800px; margin: 0 auto; }
-    * { box-sizing: border-box; }
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+    @page { size: letter; margin: 0.6in 0.75in; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      color: #1a1a2e;
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 36px 40px;
+      background: #fff;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    /* Header */
+    .header-img { text-align: center; margin-bottom: 28px; }
+    .header-img img { max-width: 100%; max-height: 100px; object-fit: contain; }
+    .header-text { text-align: center; margin-bottom: 28px; padding: 16px 0; }
+    .logo { max-height: 48px; object-fit: contain; margin-bottom: 8px; }
+    .company-name { font-size: 24px; font-weight: 700; color: #1a1a2e; letter-spacing: -0.5px; }
+    .tagline { color: #888; font-size: 12px; margin-top: 4px; font-weight: 300; letter-spacing: 0.5px; text-transform: uppercase; }
+
+    /* Title block */
+    .title-block { text-align: center; margin-bottom: 32px; padding-bottom: 20px; border-bottom: 2px solid ${brandColor}; }
+    .trip-name { font-size: 20px; font-weight: 700; color: #1a1a2e; margin-bottom: 4px; letter-spacing: -0.3px; }
+    .trip-subtitle { font-size: 13px; color: #666; font-weight: 400; }
+    .trip-meta { font-size: 12px; color: #999; margin-top: 4px; font-weight: 300; }
+
+    /* Date header */
+    .date-header {
+      margin: 28px 0 12px;
+      padding: 8px 16px;
+      background: ${brandColor};
+      border-radius: 6px;
+      display: inline-block;
+    }
+    .date-header span {
+      font-size: 13px;
+      font-weight: 600;
+      color: #fff;
+      letter-spacing: 0.3px;
+      text-transform: uppercase;
+    }
+
+    /* Timeline rows */
+    .timeline-row {
+      display: flex;
+      align-items: flex-start;
+      min-height: 36px;
+    }
+    .time-col {
+      width: 100px;
+      min-width: 100px;
+      padding: 10px 16px 10px 0;
+      text-align: right;
+      border-right: 2px solid #e8e8ee;
+      position: relative;
+    }
+    .time-col::after {
+      content: '';
+      position: absolute;
+      right: -5px;
+      top: 16px;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: ${brandColor};
+    }
+    .block-row .time-col::after {
+      width: 10px;
+      height: 10px;
+      right: -6px;
+      top: 14px;
+      border: 2px solid ${brandColor};
+      background: #fff;
+    }
+    .time-start { display: block; font-size: 13px; font-weight: 600; color: #1a1a2e; }
+    .time-end { display: block; font-size: 11px; font-weight: 400; color: #999; }
+
+    .content-col {
+      flex: 1;
+      padding: 8px 0 8px 20px;
+    }
+
+    /* Block title (time block header) */
+    .block-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: #1a1a2e;
+      margin-bottom: 4px;
+      letter-spacing: -0.2px;
+    }
+    .location-pill {
+      display: inline-block;
+      font-size: 11px;
+      color: #666;
+      background: #f0f0f5;
+      padding: 2px 10px;
+      border-radius: 12px;
+      font-weight: 500;
+    }
+
+    /* Event rows */
+    .event-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: #2d2d44;
+      margin-bottom: 5px;
+    }
+    .vendor-pill {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 500;
+      color: ${brandColor};
+      background: ${brandColor}15;
+      border: 1px solid ${brandColor}40;
+      padding: 2px 10px;
+      border-radius: 12px;
+      margin-right: 6px;
+      margin-bottom: 4px;
+    }
+    .conf-pill {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 500;
+      color: #888;
+      background: #f5f5f8;
+      border: 1px solid #e0e0e8;
+      padding: 2px 8px;
+      border-radius: 10px;
+      margin-bottom: 4px;
+    }
+    .event-details {
+      font-size: 11px;
+      color: #555;
+      line-height: 1.6;
+      margin: 6px 0 0;
+      font-weight: 400;
+    }
+    .attachment {
+      margin-top: 6px;
+      font-size: 11px;
+    }
+    .attach-icon { font-size: 12px; }
+    .attach-link { color: ${brandColor}; text-decoration: none; font-weight: 500; }
+    .attach-link:hover { text-decoration: underline; }
+
+    .divider {
+      height: 1px;
+      background: #ececf0;
+      margin: 10px 0 2px;
+    }
+    /* Hide divider on last event before next block */
+    .timeline-row:last-child .divider,
+    .block-row + .block-row .divider { display: none; }
+
+    /* Footer */
+    .footer { text-align: center; margin-top: 36px; padding-top: 16px; border-top: 1px solid #e8e8ee; }
+    .footer p { font-size: 11px; color: #999; font-weight: 400; }
+    .footer-tagline { font-style: italic; margin-top: 2px; font-size: 10px !important; color: #bbb !important; }
+    .footer-img { text-align: center; margin-top: 32px; padding-top: 16px; border-top: 1px solid #e8e8ee; }
+    .footer-img img { max-width: 100%; max-height: 80px; object-fit: contain; }
+
+    .empty-msg { color: #999; text-align: center; padding: 60px 0; font-size: 13px; }
+
+    @media print {
+      body { padding: 0; }
+      .date-header { break-after: avoid; }
+      .timeline-row { break-inside: avoid; }
+    }
   </style>
 </head>
 <body>
   ${headerHtml}
-  <div style="text-align:center;margin-bottom:24px;">
-    <h1 style="font-size:22px;color:#2E3D4F;margin:0 0 4px;">${escapeHtml(trip.name)}${vendorFilterName ? ` — ${escapeHtml(vendorFilterName)}` : ""}</h1>
-    <p style="color:#666;font-size:14px;margin:0;">${vendorFilterName ? `Itinerary for ${escapeHtml(vendorFilterName)}` : `Prepared for ${escapeHtml(clientName)}`}</p>
-    ${trip.destination ? `<p style="color:#888;font-size:13px;margin:4px 0 0;">${escapeHtml(trip.destination)}</p>` : ""}
-    <p style="color:#888;font-size:13px;margin:4px 0 0;">${escapeHtml(tripDates)}</p>
+  <div class="title-block">
+    <div class="trip-name">${escapeHtml(trip.name)}${vendorFilterName ? ` — ${escapeHtml(vendorFilterName)}` : ""}</div>
+    <div class="trip-subtitle">${vendorFilterName ? `Itinerary for ${escapeHtml(vendorFilterName)}` : `Prepared for ${escapeHtml(clientName)}`}</div>
+    ${trip.destination ? `<div class="trip-meta">${escapeHtml(trip.destination)}</div>` : ""}
+    <div class="trip-meta">${escapeHtml(tripDates)}</div>
   </div>
   ${itineraryHtml}
   ${footerHtml}
