@@ -267,8 +267,6 @@ const CreateBookingLinkDialog = ({ open, onOpenChange, tripId, tripName, clientE
           </DialogTitle>
           <p className="text-xs text-muted-foreground font-sans mt-1">{tripName}</p>
         </DialogHeader>
-          <p className="text-xs text-muted-foreground font-sans mt-1">{tripName}</p>
-        </DialogHeader>
 
         {/* Step indicator */}
         {!generatedLink && (
