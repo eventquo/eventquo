@@ -93,7 +93,7 @@ const TripVendorsSection = ({ tripId, onVendorsChange, onTotalsChange }: Props) 
   const getPaidTotal = (tvId: string) => paymentSummaries.find(p => p.trip_vendor_id === tvId)?.total_paid || 0;
 
   const resetForm = () => {
-    setForm({ vendor_id: "", cost: "", extras: "", confirmation_number: "", notes: "", charge_mgmt_fee: true });
+    setForm({ vendor_id: "", cost: "", extras: "", confirmation_number: "", notes: "", charge_mgmt_fee: true, deposit_amount: "", balance_due_date: "" });
     setCreatingNew(false);
     setNewVendor({ name: "", category: "", vendor_type: "service" });
   };
