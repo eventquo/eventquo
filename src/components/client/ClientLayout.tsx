@@ -84,6 +84,8 @@ const ClientLayoutInner = () => {
 
   useEffect(() => {
     if (!user) return;
+    // In preview mode, wait for the client ID to resolve before fetching anything
+    if (isPreview && !effectiveClientId) return;
 
     if (isPreview && effectiveClientId) {
       // In preview mode, fetch the client's info instead of the admin's
