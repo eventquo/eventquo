@@ -4,9 +4,8 @@ import { Helmet } from "react-helmet-async";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
-import { MapPin, Clock, ExternalLink, Download, Loader2, Bell, CalendarDays, ArrowDown, Check, CheckCircle2, FileText, Mail, Users, Phone, User, X, ClipboardList, ArrowLeft, Eye, Star } from "lucide-react";
-import ClientDesignReview from "@/components/client/ClientDesignReview";
-import GuestListSection from "@/components/admin/GuestListSection";
+import { MapPin, Clock, ExternalLink, Download, Loader2, Bell, CalendarDays, ArrowDown, Check, CheckCircle2, FileText, Mail, Phone, User, X, ClipboardList, ArrowLeft, Eye, Star } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -255,7 +254,7 @@ const ClientTripDetail = ({ previewMode = false }: { previewMode?: boolean }) =>
   const [openUpdateId, setOpenUpdateId] = useState<string | null>(null);
   const [eventForms, setEventForms] = useState<EventForm[]>([]);
   const countdown = useCountdown(trip?.start_date ?? null);
-  const [clientTab, setClientTab] = useState<"itinerary" | "approvals" | "guests">("itinerary");
+  
 
   // Auto-dismiss update notifications for this trip when viewed
   useEffect(() => {
