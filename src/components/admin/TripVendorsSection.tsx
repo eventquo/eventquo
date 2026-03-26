@@ -375,7 +375,16 @@ const TripVendorsSection = ({ tripId, onVendorsChange, onTotalsChange }: Props) 
               <label className="text-xs text-muted-foreground mb-1 block">Notes</label>
               <Input placeholder="Optional notes" value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
             </div>
-            {/* Only show mgmt fee toggle when there's a cost */}
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="text-xs text-muted-foreground mb-1 block">Deposit Amount</label>
+                <Input placeholder="0.00" type="number" step="0.01" value={form.deposit_amount} onChange={(e) => setForm({ ...form, deposit_amount: e.target.value })} />
+              </div>
+              <div>
+                <label className="text-xs text-muted-foreground mb-1 block">Balance Due Date</label>
+                <Input type="date" value={form.balance_due_date} onChange={(e) => setForm({ ...form, balance_due_date: e.target.value })} />
+              </div>
+            </div>
             {form.cost && parseFloat(form.cost) > 0 && (
               <div className="flex items-center justify-between py-1">
                 <label className="text-xs text-muted-foreground">Charge management fee on this vendor</label>
