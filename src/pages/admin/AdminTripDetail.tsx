@@ -779,9 +779,9 @@ const AdminTripDetail = () => {
           </div>
           <div className="flex items-center gap-2 flex-wrap">
             <EventStatusSelect value={trip.status} onChange={(val) => updateStatus(val)} />
-            {trip.status === "inquiry" && bookingLinks.length === 0 && (
-              <Button size="sm" onClick={() => setShowBookingLink(true)} className="gap-2">
-                <LinkIcon className="w-4 h-4" /> Create Booking Link
+            {trip.status !== "booked" && trip.status !== "complete" && (
+              <Button size="sm" onClick={() => { setEditingBookingLink(null); setShowBookingLink(true); }} className="gap-2">
+                <LinkIcon className="w-4 h-4" /> {bookingLinks.length > 0 ? "New Booking Link" : "Create Booking Link"}
               </Button>
             )}
             {bookingLinks.length > 0 && trip.status !== "booked" && trip.status !== "complete" && (
