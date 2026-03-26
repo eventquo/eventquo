@@ -66,7 +66,12 @@ serve(async (req) => {
       .eq("id", client_id)
       .single();
 
-    if (!client?.org_id) throw new Error("Client not found or has no organization");
+    if (!client?.org_id) {
+      return new Response(JSON.stringify({ has_card: false }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 200,
+      });
+    }
 
     // Authorization: caller must be admin in same org or the client themselves
     const isClientSelf = client.user_id === userId;
