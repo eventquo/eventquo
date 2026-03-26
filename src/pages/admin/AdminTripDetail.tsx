@@ -1365,11 +1365,12 @@ const AdminTripDetail = () => {
       {/* Booking Link Dialog */}
       <CreateBookingLinkDialog
         open={showBookingLink}
-        onOpenChange={setShowBookingLink}
+        onOpenChange={(v) => { setShowBookingLink(v); if (!v) setEditingBookingLink(null); }}
         tripId={tripId!}
         tripName={trip.name}
         clientEmail={clientInfo?.email || null}
         onCreated={fetchData}
+        editingLink={editingBookingLink}
       />
 
     </div>
