@@ -1173,17 +1173,40 @@ const AdminTripDetail = () => {
                     </span>
                   </div>
                 </div>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => {
-                    navigator.clipboard.writeText(`${window.location.origin}/book/${bl.token}`);
-                    toast.success("Link copied");
-                  }}
-                  className="shrink-0 ml-2"
-                >
-                  Copy
-                </Button>
+                <div className="flex items-center gap-1 shrink-0 ml-2">
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => {
+                      navigator.clipboard.writeText(`${window.location.origin}/book/${bl.token}`);
+                      toast.success("Link copied");
+                    }}
+                  >
+                    <Copy className="w-3.5 h-3.5" />
+                  </Button>
+                  {bl.status === "active" && (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => { setEditingBookingLink(bl); setShowBookingLink(true); }}
+                    >
+                      <Pencil className="w-3.5 h-3.5" />
+                    </Button>
+                  )}
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="text-destructive hover:text-destructive"
+                    onClick={async () => {
+                      if (!window.confirm("Delete this booking link?")) return;
+                      await (supabase.from("booking_links" as any) as any).delete().eq("id", bl.id);
+                      toast.success("Booking link deleted");
+                      fetchData();
+                    }}
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </Button>
+                </div>
               </div>
             ))}
           </div>
