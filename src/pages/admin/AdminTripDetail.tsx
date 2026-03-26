@@ -933,7 +933,7 @@ const AdminTripDetail = () => {
                     <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-primary/10"><DollarSign className="w-4 h-4 text-primary" /></span> Event Budget
                   </h2>
                   <div className="flex items-center gap-3">
-                    <Button size="sm" variant="outline" onClick={() => setShowBudgetReport(true)} className="gap-1.5 text-xs">
+                    <Button size="sm" variant="outline" onClick={() => setShowBudgetReport(true)} className="gap-1.5 text-xs hidden sm:inline-flex">
                       <TrendingUp className="w-3.5 h-3.5" /> Full Report
                     </Button>
                     <span className="text-lg font-semibold text-foreground">${spent.toFixed(2)} {budget > 0 && <>/ ${budget.toFixed(2)}</>}</span>
