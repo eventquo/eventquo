@@ -1386,6 +1386,11 @@ const AdminTripDetail = () => {
         tripId={tripId!}
         tripName={trip.name}
         budget={trip.budget || 0}
+        associatedContacts={[
+          ...(clientInfo ? [{ id: clientInfo.id, first_name: clientInfo.first_name, last_name: clientInfo.last_name }] : []),
+          ...associatedContacts.map(c => ({ id: c.id, first_name: c.first_name, last_name: c.last_name })),
+        ]}
+        eventVendors={tripVendorOptions}
       />
 
     </div>
