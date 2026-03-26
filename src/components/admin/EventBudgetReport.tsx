@@ -217,7 +217,7 @@ const EventBudgetReport = ({ open, onOpenChange, tripId, tripName, budget, assoc
         ) : rows.length === 0 ? (
           <p className="text-muted-foreground text-sm text-center py-12">No vendors assigned to this event.</p>
         ) : (
-          <div className="space-y-6">
+          <div ref={printRef} className="space-y-6">
             {/* Summary cards */}
             <div className="grid grid-cols-2 gap-3">
               <div className="rounded-xl border bg-card p-4">
