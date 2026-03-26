@@ -250,7 +250,7 @@ const EventBudgetReport = ({ open, onOpenChange, tripId, tripName, budget, assoc
 
             {/* Vendor breakdown */}
             <div>
-              <h3 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-3">Vendor Breakdown</h3>
+              <h3 className="section-title text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-3">Vendor Breakdown</h3>
               <div className="space-y-3">
                 {rows.map((r) => {
                   const total = r.contract_price + r.extras;
