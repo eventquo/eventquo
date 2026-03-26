@@ -291,6 +291,8 @@ export type Database = {
           cost: number | null
           created_at: string
           description: string | null
+          file_name: string | null
+          file_url: string | null
           id: string
           notes: string | null
           sort_order: number
@@ -305,6 +307,8 @@ export type Database = {
           cost?: number | null
           created_at?: string
           description?: string | null
+          file_name?: string | null
+          file_url?: string | null
           id?: string
           notes?: string | null
           sort_order?: number
@@ -319,6 +323,8 @@ export type Database = {
           cost?: number | null
           created_at?: string
           description?: string | null
+          file_name?: string | null
+          file_url?: string | null
           id?: string
           notes?: string | null
           sort_order?: number
@@ -2628,6 +2634,47 @@ export type Database = {
             columns: ["vendor_id"]
             isOneToOne: false
             referencedRelation: "vendors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      itinerary_templates: {
+        Row: {
+          created_at: string
+          created_by: string
+          description: string | null
+          id: string
+          name: string
+          org_id: string
+          template_data: Json
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by: string
+          description?: string | null
+          id?: string
+          name: string
+          org_id: string
+          template_data?: Json
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          description?: string | null
+          id?: string
+          name?: string
+          org_id?: string
+          template_data?: Json
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "itinerary_templates_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
             referencedColumns: ["id"]
           },
         ]
