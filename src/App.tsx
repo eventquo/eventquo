@@ -27,6 +27,8 @@ import ClientAgreements from "./pages/client/ClientAgreements";
 import ClientForms from "./pages/client/ClientForms";
 import ClientMessages from "./pages/client/ClientMessages";
 import ClientTodos from "./pages/client/ClientTodos";
+import ClientGuestList from "./pages/client/ClientGuestList";
+import ClientApprovals from "./pages/client/ClientApprovals";
 import AdminLayout from "./components/admin/AdminLayout";
 import AdminClients from "./pages/admin/AdminClients";
 import AdminClientDetail from "./pages/admin/AdminClientDetail";
@@ -164,6 +166,8 @@ const App = () => (
                 <Route path="forms" element={<ClientForms />} />
                 <Route path="invoices" element={<ClientInvoices />} />
                 <Route path="agreements" element={<ClientAgreements />} />
+                <Route path="guests" element={<ClientGuestList />} />
+                <Route path="approvals" element={<ClientApprovals />} />
                 <Route path="messages" element={<ClientMessages />} />
                 <Route path="profile" element={<ClientProfile />} />
                 <Route path="events/:tripId" element={<ClientTripDetail />} />
