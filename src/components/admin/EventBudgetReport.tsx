@@ -1,0 +1,210 @@
+import { useEffect, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { DollarSign, CalendarClock, AlertTriangle, CheckCircle2, TrendingUp } from "lucide-react";
+import { format } from "date-fns";
+
+interface Props {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  tripId: string;
+  tripName: string;
+  budget: number;
+}
+
+interface VendorRow {
+  tv_id: string;
+  vendor_name: string;
+  vendor_category: string | null;
+  vendor_type: string;
+  contract_price: number;
+  extras: number;
+  deposit_amount: number;
+  balance_due_date: string | null;
+  charge_mgmt_fee: boolean;
+  total_paid: number;
+}
+
+const EventBudgetReport = ({ open, onOpenChange, tripId, tripName, budget }: Props) => {
+  const [rows, setRows] = useState<VendorRow[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (!open) return;
+    setLoading(true);
+    (async () => {
+      const { data: tvs } = await (supabase.from("trip_vendors" as any) as any)
+        .select("id, vendor_id, cost, extras, deposit_amount, balance_due_date, charge_mgmt_fee")
+        .eq("trip_id", tripId);
+
+      if (!tvs || tvs.length === 0) { setRows([]); setLoading(false); return; }
+
+      const vendorIds = (tvs as any[]).map((t: any) => t.vendor_id);
+      const tvIds = (tvs as any[]).map((t: any) => t.id);
+
+      const [{ data: vendors }, { data: payments }] = await Promise.all([
+        supabase.from("vendors").select("id, name, category, vendor_type").in("id", vendorIds),
+        (supabase.from("trip_vendor_payments" as any) as any).select("trip_vendor_id, amount").in("trip_vendor_id", tvIds),
+      ]);
+
+      const vendorMap = new Map((vendors || []).map((v: any) => [v.id, v]));
+      const paidMap = new Map<string, number>();
+      ((payments as any[]) || []).forEach((p: any) => {
+        paidMap.set(p.trip_vendor_id, (paidMap.get(p.trip_vendor_id) || 0) + (p.amount || 0));
+      });
+
+      const result: VendorRow[] = (tvs as any[]).map((tv: any) => {
+        const v = vendorMap.get(tv.vendor_id) as any;
+        return {
+          tv_id: tv.id,
+          vendor_name: v?.name || "Unknown",
+          vendor_category: v?.category || null,
+          vendor_type: v?.vendor_type || "service",
+          contract_price: tv.cost || 0,
+          extras: tv.extras || 0,
+          deposit_amount: tv.deposit_amount || 0,
+          balance_due_date: tv.balance_due_date || null,
+          charge_mgmt_fee: tv.charge_mgmt_fee,
+          total_paid: paidMap.get(tv.id) || 0,
+        };
+      });
+
+      setRows(result.sort((a, b) => {
+        if (a.balance_due_date && b.balance_due_date) return a.balance_due_date.localeCompare(b.balance_due_date);
+        if (a.balance_due_date) return -1;
+        if (b.balance_due_date) return 1;
+        return a.vendor_name.localeCompare(b.vendor_name);
+      }));
+      setLoading(false);
+    })();
+  }, [open, tripId]);
+
+  const totalContract = rows.reduce((s, r) => s + r.contract_price + r.extras, 0);
+  const totalDeposits = rows.reduce((s, r) => s + r.deposit_amount, 0);
+  const totalPaid = rows.reduce((s, r) => s + r.total_paid, 0);
+  const totalOwing = totalContract - totalPaid;
+  const today = format(new Date(), "yyyy-MM-dd");
+  const overdue = rows.filter(r => r.balance_due_date && r.balance_due_date < today && (r.contract_price + r.extras - r.total_paid) > 0);
+
+  return (
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent side="right" className="w-full sm:max-w-xl overflow-y-auto">
+        <SheetHeader className="mb-6">
+          <SheetTitle className="font-serif text-xl flex items-center gap-2">
+            <TrendingUp className="w-5 h-5 text-primary" /> Event Budget Report
+          </SheetTitle>
+          <p className="text-sm text-muted-foreground">{tripName}</p>
+        </SheetHeader>
+
+        {loading ? (
+          <p className="text-muted-foreground text-sm text-center py-12">Loading…</p>
+        ) : rows.length === 0 ? (
+          <p className="text-muted-foreground text-sm text-center py-12">No vendors assigned to this event.</p>
+        ) : (
+          <div className="space-y-6">
+            {/* Summary cards */}
+            <div className="grid grid-cols-2 gap-3">
+              <div className="rounded-xl border bg-card p-4">
+                <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground mb-1">Total Contract</p>
+                <p className="text-xl font-bold text-foreground">${totalContract.toFixed(2)}</p>
+                {budget > 0 && (
+                  <p className={`text-xs mt-1 ${totalContract > budget ? 'text-destructive' : 'text-primary'}`}>
+                    {totalContract > budget ? `$${(totalContract - budget).toFixed(2)} over budget` : `$${(budget - totalContract).toFixed(2)} under budget`}
+                  </p>
+                )}
+              </div>
+              <div className="rounded-xl border bg-card p-4">
+                <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground mb-1">Total Paid</p>
+                <p className="text-xl font-bold text-accent">${totalPaid.toFixed(2)}</p>
+                <p className="text-xs text-muted-foreground mt-1">
+                  ${totalOwing.toFixed(2)} remaining
+                </p>
+              </div>
+              <div className="rounded-xl border bg-card p-4">
+                <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground mb-1">Deposits</p>
+                <p className="text-xl font-bold text-foreground">${totalDeposits.toFixed(2)}</p>
+              </div>
+              <div className="rounded-xl border bg-card p-4">
+                <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground mb-1">Overdue</p>
+                <p className={`text-xl font-bold ${overdue.length > 0 ? 'text-destructive' : 'text-accent'}`}>
+                  {overdue.length} vendor{overdue.length !== 1 ? 's' : ''}
+                </p>
+              </div>
+            </div>
+
+            {/* Vendor breakdown */}
+            <div>
+              <h3 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-3">Vendor Breakdown</h3>
+              <div className="space-y-3">
+                {rows.map((r) => {
+                  const total = r.contract_price + r.extras;
+                  const balance = total - r.total_paid;
+                  const isOverdue = r.balance_due_date && r.balance_due_date < today && balance > 0;
+                  const isPaid = balance <= 0;
+
+                  return (
+                    <div key={r.tv_id} className={`rounded-xl border p-4 ${isOverdue ? 'border-destructive/30 bg-destructive/5' : 'bg-card'}`}>
+                      <div className="flex items-start justify-between mb-2">
+                        <div>
+                          <p className="text-sm font-semibold text-foreground">{r.vendor_name}</p>
+                          {r.vendor_category && <p className="text-[10px] text-muted-foreground">{r.vendor_category}</p>}
+                        </div>
+                        {isPaid ? (
+                          <span className="flex items-center gap-1 text-[10px] font-semibold text-accent bg-accent/10 px-2 py-1 rounded-full">
+                            <CheckCircle2 className="w-3 h-3" /> Paid
+                          </span>
+                        ) : isOverdue ? (
+                          <span className="flex items-center gap-1 text-[10px] font-semibold text-destructive bg-destructive/10 px-2 py-1 rounded-full">
+                            <AlertTriangle className="w-3 h-3" /> Overdue
+                          </span>
+                        ) : null}
+                      </div>
+
+                      <div className="space-y-1 text-xs font-mono">
+                        <div className="flex justify-between">
+                          <span className="text-muted-foreground">Contract</span>
+                          <span className="text-foreground">${r.contract_price.toFixed(2)}</span>
+                        </div>
+                        {r.extras > 0 && (
+                          <div className="flex justify-between">
+                            <span className="text-muted-foreground">+ Extras</span>
+                            <span className="text-foreground">${r.extras.toFixed(2)}</span>
+                          </div>
+                        )}
+                        {r.deposit_amount > 0 && (
+                          <div className="flex justify-between">
+                            <span className="text-muted-foreground">Deposit</span>
+                            <span className="text-primary">${r.deposit_amount.toFixed(2)}</span>
+                          </div>
+                        )}
+                        <div className="flex justify-between">
+                          <span className="text-muted-foreground">Paid</span>
+                          <span className="text-accent">${r.total_paid.toFixed(2)}</span>
+                        </div>
+                        <div className="flex justify-between pt-1 border-t border-border">
+                          <span className="font-medium text-muted-foreground">Balance</span>
+                          <span className={`font-semibold ${balance <= 0 ? 'text-accent' : 'text-foreground'}`}>${balance.toFixed(2)}</span>
+                        </div>
+                      </div>
+
+                      {r.balance_due_date && (
+                        <div className="flex items-center gap-1.5 mt-2 text-xs">
+                          <CalendarClock className={`w-3.5 h-3.5 ${isOverdue ? 'text-destructive' : 'text-muted-foreground'}`} />
+                          <span className={isOverdue ? 'text-destructive font-semibold' : 'text-muted-foreground'}>
+                            Balance due {new Date(r.balance_due_date + 'T00:00:00').toLocaleDateString()}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        )}
+      </SheetContent>
+    </Sheet>
+  );
+};
+
+export default EventBudgetReport;

@@ -283,6 +283,12 @@ const TripVendorsSection = ({ tripId, onVendorsChange, onTotalsChange }: Props) 
 
                 {/* Detail chips */}
                 <div className="flex items-center gap-2 flex-wrap mt-2">
+                  {tv.deposit_amount && tv.deposit_amount > 0 ? (
+                    <span className="text-[10px] font-medium text-primary bg-primary/10 px-2 py-1 rounded-lg">Deposit: ${tv.deposit_amount.toFixed(2)}</span>
+                  ) : null}
+                  {tv.balance_due_date && (
+                    <span className="text-[10px] font-medium text-foreground bg-muted/50 px-2 py-1 rounded-lg">Due: {new Date(tv.balance_due_date + 'T00:00:00').toLocaleDateString()}</span>
+                  )}
                   {tv.charge_mgmt_fee && contractPrice > 0 && (
                     <span className="text-[10px] font-medium text-accent bg-accent/10 px-2 py-1 rounded-lg">Mgmt Fee</span>
                   )}
