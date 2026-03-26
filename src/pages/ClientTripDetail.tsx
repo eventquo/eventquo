@@ -523,39 +523,7 @@ const ClientTripDetail = ({ previewMode = false }: { previewMode?: boolean }) =>
       {/* Content */}
       <main className="pb-16 bg-[hsl(var(--cream))]">
         <div className="container mx-auto px-4 sm:px-6 max-w-5xl">
-          {/* Tab Bar */}
-          <div className="flex gap-1 mb-6 bg-background/80 p-1 rounded-xl w-fit">
-            <button
-              onClick={() => setClientTab("itinerary")}
-              className={`px-4 py-2 text-sm font-medium rounded-lg transition-colors ${
-                clientTab === "itinerary" ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              Your Itinerary
-            </button>
-            <button
-              onClick={() => setClientTab("approvals")}
-              className={`px-4 py-2 text-sm font-medium rounded-lg transition-colors ${
-                clientTab === "approvals" ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              Approvals
-            </button>
-            <button
-              onClick={() => setClientTab("guests")}
-              className={`px-4 py-2 text-sm font-medium rounded-lg transition-colors ${
-                clientTab === "guests" ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              <span className="flex items-center gap-1.5"><Users className="w-4 h-4" /> Guest List</span>
-            </button>
-          </div>
 
-          {clientTab === "guests" ? (
-            <GuestListSection tripId={trip.id} />
-          ) : clientTab === "approvals" ? (
-            <ClientDesignReview tripId={trip.id} />
-          ) : (
           <div className="grid lg:grid-cols-[1fr_300px] gap-6">
 
             {/* ── Main: Your Itinerary ── */}
