@@ -28,6 +28,8 @@ interface TripVendor {
   confirmation_number: string | null;
   notes: string | null;
   charge_mgmt_fee: boolean;
+  deposit_amount: number | null;
+  balance_due_date: string | null;
 }
 
 interface TripVendorPaymentSummary {
@@ -49,7 +51,7 @@ const TripVendorsSection = ({ tripId, onVendorsChange, onTotalsChange }: Props) 
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [editingTv, setEditingTv] = useState<TripVendor | null>(null);
-  const [form, setForm] = useState({ vendor_id: "", cost: "", extras: "", confirmation_number: "", notes: "", charge_mgmt_fee: true });
+  const [form, setForm] = useState({ vendor_id: "", cost: "", extras: "", confirmation_number: "", notes: "", charge_mgmt_fee: true, deposit_amount: "", balance_due_date: "" });
   const [saving, setSaving] = useState(false);
   const [creatingNew, setCreatingNew] = useState(false);
   const [newVendor, setNewVendor] = useState({ name: "", category: "", vendor_type: "service" });
@@ -130,6 +132,8 @@ const TripVendorsSection = ({ tripId, onVendorsChange, onTotalsChange }: Props) 
       confirmation_number: tv.confirmation_number || "",
       notes: tv.notes || "",
       charge_mgmt_fee: tv.charge_mgmt_fee ?? true,
+      deposit_amount: tv.deposit_amount?.toString() || "",
+      balance_due_date: tv.balance_due_date || "",
     });
     setShowForm(true);
   };
@@ -145,6 +149,8 @@ const TripVendorsSection = ({ tripId, onVendorsChange, onTotalsChange }: Props) 
       confirmation_number: form.confirmation_number.trim() || null,
       notes: form.notes.trim() || null,
       charge_mgmt_fee: form.charge_mgmt_fee,
+      deposit_amount: form.deposit_amount ? parseFloat(form.deposit_amount) : 0,
+      balance_due_date: form.balance_due_date || null,
     };
 
     if (editingTv) {
