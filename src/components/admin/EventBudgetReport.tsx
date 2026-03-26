@@ -314,7 +314,7 @@ const EventBudgetReport = ({ open, onOpenChange, tripId, tripName, budget, assoc
 
                       {/* Create To-Do button — show when there's a balance */}
                       {balance > 0 && (
-                        <div className="mt-3">
+                        <div className="no-print mt-3">
                           {creatingTodoFor === r.tv_id ? (
                             <div className="flex items-center gap-2">
                               <Select value={todoAssignee} onValueChange={setTodoAssignee}>
