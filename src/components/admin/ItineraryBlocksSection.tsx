@@ -43,6 +43,8 @@ interface BlockEvent {
   cost: number | null;
   notes: string | null;
   confirmation_number: string | null;
+  file_url: string | null;
+  file_name: string | null;
 }
 
 interface TripVendorRecord {
