@@ -39,6 +39,7 @@ const STEPS = [
 
 const CreateBookingLinkDialog = ({ open, onOpenChange, tripId, tripName, clientEmail, onCreated }: Props) => {
   const { user } = useAuth();
+  const { orgId } = useOrgId();
   const [step, setStep] = useState(0);
   const [saving, setSaving] = useState(false);
   const [generatedLink, setGeneratedLink] = useState<string | null>(null);
