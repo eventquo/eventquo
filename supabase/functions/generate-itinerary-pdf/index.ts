@@ -31,7 +31,8 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const { tripId } = await req.json();
+    const { tripId, vendorId } = await req.json();
+    const filterByVendor = vendorId || null;
     if (!tripId) throw new Error("tripId is required");
 
     const authHeader = req.headers.get("Authorization");
