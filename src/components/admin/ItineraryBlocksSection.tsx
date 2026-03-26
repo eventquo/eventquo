@@ -661,6 +661,12 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
                 {/* Block Header Card */}
                 <div className="relative bg-card border border-border rounded-xl overflow-hidden hover:border-accent/40 hover:shadow-sm transition-all duration-200">
                   <div className="px-4 py-3.5 flex items-center gap-3">
+                    {/* Bulk-shift checkbox */}
+                    {showBulkShift && (
+                      <div className="shrink-0">
+                        <Checkbox checked={selectedBlocks.has(block.id)} onCheckedChange={() => toggleBlockSelection(block.id)} />
+                      </div>
+                    )}
                     {/* Time pill */}
                     <div className="shrink-0 w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center z-10">
                       <Clock className="w-4 h-4 text-primary" />
