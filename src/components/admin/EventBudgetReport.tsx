@@ -45,6 +45,51 @@ const EventBudgetReport = ({ open, onOpenChange, tripId, tripName, budget, assoc
   const [todoAssignee, setTodoAssignee] = useState("planner");
   const [savingTodo, setSavingTodo] = useState(false);
   const [existingTodoVendors, setExistingTodoVendors] = useState<Set<string>>(new Set());
+  const printRef = useRef<HTMLDivElement>(null);
+
+  const handlePrint = () => {
+    if (!printRef.current) return;
+    const printContent = printRef.current.innerHTML;
+    const win = window.open("", "_blank");
+    if (!win) return;
+    win.document.write(`
+      <html><head><title>Budget Report – ${tripName}</title>
+      <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: system-ui, -apple-system, sans-serif; padding: 32px; color: #1a1a1a; }
+        .summary-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 24px; }
+        .summary-card { border: 1px solid #e5e5e5; border-radius: 8px; padding: 12px; }
+        .summary-label { font-size: 9px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.1em; color: #888; margin-bottom: 4px; }
+        .summary-value { font-size: 18px; font-weight: 700; }
+        .summary-sub { font-size: 11px; color: #888; margin-top: 2px; }
+        .vendor-card { border: 1px solid #e5e5e5; border-radius: 8px; padding: 12px; margin-bottom: 8px; page-break-inside: avoid; }
+        .vendor-card.overdue { border-color: #ef4444; background: #fef2f2; }
+        .vendor-name { font-size: 13px; font-weight: 600; }
+        .vendor-cat { font-size: 10px; color: #888; }
+        .line-item { display: flex; justify-content: space-between; font-size: 11px; font-family: monospace; padding: 2px 0; }
+        .line-item.total { border-top: 1px solid #e5e5e5; padding-top: 4px; margin-top: 4px; font-weight: 600; }
+        .badge { display: inline-block; font-size: 9px; font-weight: 600; padding: 2px 8px; border-radius: 12px; }
+        .badge-paid { background: #dcfce7; color: #16a34a; }
+        .badge-overdue { background: #fee2e2; color: #dc2626; }
+        .due-date { font-size: 11px; color: #888; margin-top: 6px; }
+        .due-date.overdue { color: #dc2626; font-weight: 600; }
+        .section-title { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.1em; color: #888; margin-bottom: 12px; }
+        h1 { font-size: 18px; margin-bottom: 4px; }
+        .subtitle { font-size: 12px; color: #888; margin-bottom: 20px; }
+        .text-over { color: #dc2626; }
+        .text-under { color: #16a34a; }
+        .no-print { display: none !important; }
+        @media print { body { padding: 16px; } }
+      </style></head><body>
+      <h1>Event Budget Report</h1>
+      <p class="subtitle">${tripName} — Generated ${new Date().toLocaleDateString()}</p>
+      ${printContent}
+      </body></html>
+    `);
+    win.document.close();
+    win.focus();
+    setTimeout(() => { win.print(); }, 400);
+  };
 
   // Fetch existing payment todos for this event to prevent duplicates
   const fetchExistingTodos = async () => {
