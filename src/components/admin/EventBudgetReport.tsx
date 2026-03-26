@@ -44,6 +44,22 @@ const EventBudgetReport = ({ open, onOpenChange, tripId, tripName, budget, assoc
   const [creatingTodoFor, setCreatingTodoFor] = useState<string | null>(null);
   const [todoAssignee, setTodoAssignee] = useState("planner");
   const [savingTodo, setSavingTodo] = useState(false);
+  const [existingTodoVendors, setExistingTodoVendors] = useState<Set<string>>(new Set());
+
+  // Fetch existing payment todos for this event to prevent duplicates
+  const fetchExistingTodos = async () => {
+    const { data } = await (supabase.from("event_todos" as any) as any)
+      .select("title")
+      .eq("trip_id", tripId)
+      .eq("category", "Payments");
+    const names = new Set<string>();
+    ((data as any[]) || []).forEach((t: any) => {
+      // Extract vendor name from title pattern "Pay balance for VendorName —"
+      const match = t.title?.match(/^Pay balance for (.+?) —/);
+      if (match) names.add(match[1]);
+    });
+    setExistingTodoVendors(names);
+  };
 
   const handleCreateTodo = async (r: VendorRow) => {
     if (!user || !orgId) return;
@@ -73,11 +89,13 @@ const EventBudgetReport = ({ open, onOpenChange, tripId, tripName, budget, assoc
     setTodoAssignee("planner");
     if (error) { toast.error("Failed to create to-do"); return; }
     toast.success("To-do created");
+    setExistingTodoVendors(prev => new Set(prev).add(r.vendor_name));
   };
 
   useEffect(() => {
     if (!open) return;
     setLoading(true);
+    fetchExistingTodos();
     (async () => {
       const { data: tvs } = await (supabase.from("trip_vendors" as any) as any)
         .select("id, vendor_id, cost, extras, deposit_amount, balance_due_date, charge_mgmt_fee")
@@ -272,6 +290,15 @@ const EventBudgetReport = ({ open, onOpenChange, tripId, tripName, budget, assoc
                                 Cancel
                               </Button>
                             </div>
+                          ) : existingTodoVendors.has(r.vendor_name) ? (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              className="h-7 text-xs gap-1.5 w-full opacity-50"
+                              disabled
+                            >
+                              <CheckCircle2 className="h-3 w-3" /> To-Do Already Created
+                            </Button>
                           ) : (
                             <Button
                               size="sm"
