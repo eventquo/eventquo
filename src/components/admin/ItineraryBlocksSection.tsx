@@ -605,16 +605,33 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
   return (
     <div>
       {/* Header */}
-      <div className="flex items-center justify-between mb-4">
+      <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
         <h2 className="text-sm font-sans font-semibold tracking-widest uppercase text-foreground flex items-center gap-2">
           <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-accent/10">
             <Clock className="w-4 h-4 text-accent" />
           </span>
           Day Planner
         </h2>
-        <Button size="sm" variant="ghost" onClick={openAddBlock} className="gap-1.5 text-xs">
-          <Plus className="w-3.5 h-3.5" /> Add Time Block
-        </Button>
+        <div className="flex items-center gap-1 flex-wrap">
+          <Button size="sm" variant="ghost" onClick={() => { setShowTemplateDialog(true); fetchTemplates(); }} className="gap-1.5 text-xs">
+            <FolderOpen className="w-3.5 h-3.5" /> Templates
+          </Button>
+          {blocks.length > 0 && (
+            <>
+              <Button size="sm" variant="ghost" onClick={() => setShowBulkShift(true)} className="gap-1.5 text-xs">
+                <Timer className="w-3.5 h-3.5" /> Shift Times
+              </Button>
+              {usedVendors.length > 0 && (
+                <Button size="sm" variant="ghost" onClick={() => setShowVendorPdf(true)} className="gap-1.5 text-xs">
+                  <Download className="w-3.5 h-3.5" /> Vendor PDF
+                </Button>
+              )}
+            </>
+          )}
+          <Button size="sm" variant="ghost" onClick={openAddBlock} className="gap-1.5 text-xs">
+            <Plus className="w-3.5 h-3.5" /> Add Time Block
+          </Button>
+        </div>
       </div>
 
       {blocks.length === 0 ? (
