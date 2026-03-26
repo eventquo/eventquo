@@ -44,6 +44,22 @@ const EventBudgetReport = ({ open, onOpenChange, tripId, tripName, budget, assoc
   const [creatingTodoFor, setCreatingTodoFor] = useState<string | null>(null);
   const [todoAssignee, setTodoAssignee] = useState("planner");
   const [savingTodo, setSavingTodo] = useState(false);
+  const [existingTodoVendors, setExistingTodoVendors] = useState<Set<string>>(new Set());
+
+  // Fetch existing payment todos for this event to prevent duplicates
+  const fetchExistingTodos = async () => {
+    const { data } = await (supabase.from("event_todos" as any) as any)
+      .select("title")
+      .eq("trip_id", tripId)
+      .eq("category", "Payments");
+    const names = new Set<string>();
+    ((data as any[]) || []).forEach((t: any) => {
+      // Extract vendor name from title pattern "Pay balance for VendorName —"
+      const match = t.title?.match(/^Pay balance for (.+?) —/);
+      if (match) names.add(match[1]);
+    });
+    setExistingTodoVendors(names);
+  };
 
   const handleCreateTodo = async (r: VendorRow) => {
     if (!user || !orgId) return;
@@ -73,6 +89,7 @@ const EventBudgetReport = ({ open, onOpenChange, tripId, tripName, budget, assoc
     setTodoAssignee("planner");
     if (error) { toast.error("Failed to create to-do"); return; }
     toast.success("To-do created");
+    setExistingTodoVendors(prev => new Set(prev).add(r.vendor_name));
   };
 
   useEffect(() => {
