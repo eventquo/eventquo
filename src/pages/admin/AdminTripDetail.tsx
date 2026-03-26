@@ -933,9 +933,7 @@ const AdminTripDetail = () => {
                     <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-primary/10"><DollarSign className="w-4 h-4 text-primary" /></span> Event Budget
                   </h2>
                   <div className="flex items-center gap-3">
-                    <Button size="sm" variant="outline" onClick={() => setShowBudgetReport(true)} className="gap-1.5 text-xs hidden sm:inline-flex">
-                      <TrendingUp className="w-3.5 h-3.5" /> Full Report
-                    </Button>
+                    
                     <span className="text-lg font-semibold text-foreground">${spent.toFixed(2)} {budget > 0 && <>/ ${budget.toFixed(2)}</>}</span>
                   </div>
                 </div>
@@ -964,6 +962,11 @@ const AdminTripDetail = () => {
       {(trip.status === "booked" || trip.status === "complete") && isVisible("event_vendors") && (
       <div className="rounded-xl border bg-card p-6">
         <TripVendorsSection tripId={tripId!} onTotalsChange={(total, count) => { setEventBudgetTotal(total); setEventVendorCount(count); }} />
+        <div className="mt-4 pt-4 border-t border-border">
+          <Button size="sm" variant="outline" onClick={() => setShowBudgetReport(true)} className="gap-1.5 text-xs w-full sm:w-auto">
+            <TrendingUp className="w-3.5 h-3.5" /> Full Budget Report
+          </Button>
+        </div>
       </div>
       )}
 
