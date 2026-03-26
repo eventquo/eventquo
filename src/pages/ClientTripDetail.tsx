@@ -819,12 +819,12 @@ const ClientTripDetail = ({ previewMode = false }: { previewMode?: boolean }) =>
               )}
 
               <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} className="bg-primary rounded-lg p-4 text-center">
-                <p className="text-[10px] font-sans font-semibold tracking-widest uppercase text-primary-foreground/70 mb-0.5">Enhance Your Experience</p>
-                <p className="text-[11px] text-primary-foreground/40 mb-3 font-sans">Add accommodation, transport & more.</p>
+                <p className="text-[10px] font-sans font-semibold tracking-widest uppercase text-primary-foreground/70 mb-0.5">Additional Services</p>
+                <p className="text-[11px] text-primary-foreground/40 mb-3 font-sans">Browse available add-on services for your event.</p>
                 <AddOnsDialog
                   trigger={
                     <Button size="sm" className="bg-accent text-accent-foreground hover:bg-accent/90 text-[11px] font-sans font-semibold tracking-wider uppercase w-full">
-                      View Add-Ons
+                      View Available Services
                     </Button>
                   }
                   tripId={trip.id}
