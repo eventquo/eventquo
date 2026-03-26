@@ -219,30 +219,30 @@ const EventBudgetReport = ({ open, onOpenChange, tripId, tripName, budget, assoc
         ) : (
           <div ref={printRef} className="space-y-6">
             {/* Summary cards */}
-            <div className="grid grid-cols-2 gap-3">
-              <div className="rounded-xl border bg-card p-4">
-                <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground mb-1">Total Contract</p>
-                <p className="text-xl font-bold text-foreground">${totalContract.toFixed(2)}</p>
+            <div className="summary-grid grid grid-cols-2 gap-3">
+              <div className="summary-card rounded-xl border bg-card p-4">
+                <p className="summary-label text-[10px] font-semibold uppercase tracking-widest text-muted-foreground mb-1">Total Contract</p>
+                <p className="summary-value text-xl font-bold text-foreground">${totalContract.toFixed(2)}</p>
                 {budget > 0 && (
-                  <p className={`text-xs mt-1 ${totalContract > budget ? 'text-destructive' : 'text-primary'}`}>
+                  <p className={`summary-sub text-xs mt-1 ${totalContract > budget ? 'text-destructive text-over' : 'text-primary text-under'}`}>
                     {totalContract > budget ? `$${(totalContract - budget).toFixed(2)} over budget` : `$${(budget - totalContract).toFixed(2)} under budget`}
                   </p>
                 )}
               </div>
-              <div className="rounded-xl border bg-card p-4">
-                <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground mb-1">Total Paid</p>
-                <p className="text-xl font-bold text-accent">${totalPaid.toFixed(2)}</p>
-                <p className="text-xs text-muted-foreground mt-1">
+              <div className="summary-card rounded-xl border bg-card p-4">
+                <p className="summary-label text-[10px] font-semibold uppercase tracking-widest text-muted-foreground mb-1">Total Paid</p>
+                <p className="summary-value text-xl font-bold text-accent">${totalPaid.toFixed(2)}</p>
+                <p className="summary-sub text-xs text-muted-foreground mt-1">
                   ${totalOwing.toFixed(2)} remaining
                 </p>
               </div>
-              <div className="rounded-xl border bg-card p-4">
-                <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground mb-1">Deposits</p>
-                <p className="text-xl font-bold text-foreground">${totalDeposits.toFixed(2)}</p>
+              <div className="summary-card rounded-xl border bg-card p-4">
+                <p className="summary-label text-[10px] font-semibold uppercase tracking-widest text-muted-foreground mb-1">Deposits</p>
+                <p className="summary-value text-xl font-bold text-foreground">${totalDeposits.toFixed(2)}</p>
               </div>
-              <div className="rounded-xl border bg-card p-4">
-                <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground mb-1">Overdue</p>
-                <p className={`text-xl font-bold ${overdue.length > 0 ? 'text-destructive' : 'text-accent'}`}>
+              <div className="summary-card rounded-xl border bg-card p-4">
+                <p className="summary-label text-[10px] font-semibold uppercase tracking-widest text-muted-foreground mb-1">Overdue</p>
+                <p className={`summary-value text-xl font-bold ${overdue.length > 0 ? 'text-destructive' : 'text-accent'}`}>
                   {overdue.length} vendor{overdue.length !== 1 ? 's' : ''}
                 </p>
               </div>
