@@ -11,14 +11,15 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const { token, action, booking_id, payment_method, etransfer_date } = await req.json();
+    const body = await req.json();
+    const { token, action, booking_id, payment_method, etransfer_date } = body;
 
     const supabase = createClient(
       Deno.env.get("SUPABASE_URL")!,
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
     );
 
-    // Action: mark_viewed / mark_started / complete
+    // Action: mark_viewed / mark_started
     if (action === "mark_viewed" && booking_id) {
       await supabase
         .from("booking_links")
@@ -37,6 +38,62 @@ Deno.serve(async (req) => {
       return new Response(JSON.stringify({ ok: true }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
+    // Action: sign_agreement
+    if (action === "sign_agreement" && booking_id) {
+      const { trip_id, org_id, agreement_title, agreement_body, signed_by_name, signature_data } = body;
+
+      if (!trip_id || !agreement_body) {
+        return new Response(JSON.stringify({ error: "Missing agreement data" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+
+      const { error: insertErr } = await supabase.from("agreements").insert({
+        trip_id,
+        title: agreement_title || "Booking Agreement",
+        body: agreement_body,
+        status: "signed",
+        signed_by_name: signed_by_name || "",
+        signed_at: new Date().toISOString(),
+        signature_method: "typed",
+        signature_data: signature_data || signed_by_name || "",
+        org_id: org_id || null,
+      });
+
+      if (insertErr) {
+        console.error("[lookup-booking] sign_agreement error:", insertErr);
+        return new Response(JSON.stringify({ error: "Failed to save agreement" }), { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+
+      return new Response(JSON.stringify({ ok: true }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
+
+    // Action: submit_form
+    if (action === "submit_form" && booking_id) {
+      const { form_id, form_data, client_id, trip_id } = body;
+
+      if (!form_id) {
+        return new Response(JSON.stringify({ error: "Missing form data" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+
+      const { error: formErr } = await supabase.from("form_submissions").insert({
+        form_id,
+        data: form_data || {},
+        client_id: client_id || null,
+      });
+
+      if (formErr) {
+        console.error("[lookup-booking] submit_form error:", formErr);
+        return new Response(JSON.stringify({ error: "Failed to submit form" }), { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+
+      // Link form to trip
+      if (trip_id) {
+        await supabase.from("trip_forms").insert({ trip_id, form_id });
+      }
+
+      return new Response(JSON.stringify({ ok: true }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
+
+    // Action: complete
     if (action === "complete" && booking_id) {
       const { data: bl } = await supabase
         .from("booking_links")
@@ -49,7 +106,6 @@ Deno.serve(async (req) => {
         return new Response(JSON.stringify({ error: "Booking link not found" }), { status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" } });
       }
 
-      // Save payment method and etransfer date
       const updatePayload: Record<string, any> = {
         completed_at: new Date().toISOString(),
         status: "completed",
@@ -67,9 +123,8 @@ Deno.serve(async (req) => {
         .update({ status: "booked" })
         .eq("id", bl.trip_id);
 
-      // Create payment record in payments table from invoice items
+      // Create payment record
       if (bl.invoice_items && Array.isArray(bl.invoice_items) && bl.invoice_items.length > 0) {
-        // Get the trip's client_id
         const { data: trip } = await supabase
           .from("trips")
           .select("client_id")
@@ -96,9 +151,8 @@ Deno.serve(async (req) => {
         }
       }
 
-      // Send push notification for booking completion
+      // Send push notification
       if (bl.org_id) {
-        // Get client name from trip
         const { data: tripForName } = await supabase
           .from("trips")
           .select("client_id, clients(first_name, last_name)")
@@ -109,7 +163,6 @@ Deno.serve(async (req) => {
           ? `${(tripForName as any).clients.first_name} ${(tripForName as any).clients.last_name || ""}`.trim()
           : "";
 
-        // Fire and forget — don't block completion
         fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/send-push-notification`, {
           method: "POST",
           headers: {
@@ -127,7 +180,7 @@ Deno.serve(async (req) => {
       return new Response(JSON.stringify({ ok: true }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
-    // Default action: lookup by token
+    // Default: lookup by token
     if (!token || typeof token !== "string" || token.length < 10) {
       return new Response(JSON.stringify({ error: "Invalid token" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
@@ -143,7 +196,6 @@ Deno.serve(async (req) => {
       return new Response(JSON.stringify({ error: "This booking link is invalid or has expired." }), { status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
-    // Fetch related data
     const results: Record<string, any> = { bookingLink: bl };
 
     const { data: trip } = await supabase
@@ -162,7 +214,6 @@ Deno.serve(async (req) => {
         .single();
       results.org = org || null;
 
-      // Check if org has Stripe connected
       const { data: stripeKey } = await supabase
         .from("org_stripe_keys")
         .select("id")
@@ -198,7 +249,6 @@ Deno.serve(async (req) => {
       results.formTemplate = data || null;
     }
 
-    // Mark viewed
     if (!bl.viewed_at) {
       await supabase
         .from("booking_links")
@@ -206,7 +256,6 @@ Deno.serve(async (req) => {
         .eq("id", bl.id);
     }
 
-    // Mark started
     if (!bl.started_at) {
       await supabase
         .from("booking_links")
