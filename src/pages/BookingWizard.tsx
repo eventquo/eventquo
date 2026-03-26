@@ -203,22 +203,22 @@ const BookingWizard = () => {
     if (!formTemplate || !bookingLink || !trip) return false;
     setSaving(true);
 
-    const { error } = await supabase.from("form_submissions").insert({
-      form_id: formTemplate.id,
-      data: formValues,
-      client_id: (trip as any).client_id || null,
+    const { data, error } = await supabase.functions.invoke("lookup-booking", {
+      body: {
+        action: "submit_form",
+        booking_id: bookingLink.id,
+        form_id: formTemplate.id,
+        form_data: formValues,
+        client_id: (trip as any).client_id || null,
+        trip_id: trip.id,
+      },
     });
 
-    if (error) {
+    if (error || data?.error) {
       setSaving(false);
-      toast.error("Failed to submit form");
+      toast.error(data?.error || "Failed to submit form");
       return false;
     }
-
-    await supabase.from("trip_forms").insert({
-      trip_id: trip.id,
-      form_id: formTemplate.id,
-    } as any);
 
     setSaving(false);
     setFormSubmitted(true);
