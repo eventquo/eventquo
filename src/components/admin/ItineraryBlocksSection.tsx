@@ -405,6 +405,199 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
     return s?.name || s?.email || "Unknown";
   };
 
+  // === TEMPLATES ===
+  const fetchTemplates = async () => {
+    const { data } = await supabase.from("itinerary_templates" as any).select("*").eq("org_id", orgId).order("name") as any;
+    setTemplates(data || []);
+  };
+
+  const saveAsTemplate = async () => {
+    if (!templateName.trim()) { toast.error("Template name is required"); return; }
+    const templateData = blocks.map(b => ({
+      title: b.title,
+      start_time: b.start_time,
+      end_time: b.end_time,
+      location_name: b.location_name,
+      events: (events[b.id] || []).map(ev => ({
+        title: ev.title,
+        start_time: ev.start_time,
+        description: ev.description,
+      })),
+    }));
+    await (supabase.from("itinerary_templates" as any) as any).insert({
+      org_id: orgId,
+      name: templateName.trim(),
+      description: templateDesc.trim() || null,
+      template_data: templateData,
+      created_by: user?.id,
+    });
+    toast.success("Template saved!");
+    setShowSaveTemplate(false);
+    setTemplateName("");
+    setTemplateDesc("");
+  };
+
+  const applyTemplate = async (template: any) => {
+    if (blocks.length > 0 && !window.confirm("This will add template blocks to your existing itinerary. Continue?")) return;
+    setSaving(true);
+    const templateBlocks = template.template_data || [];
+    for (let i = 0; i < templateBlocks.length; i++) {
+      const tb = templateBlocks[i];
+      const { data: newBlock } = await (supabase.from("itinerary_blocks" as any) as any)
+        .insert({
+          trip_id: tripId,
+          title: tb.title,
+          start_time: tb.start_time || null,
+          end_time: tb.end_time || null,
+          item_date: isSingleDay ? tripStartDate : null,
+          location_name: tb.location_name || null,
+          sort_order: blocks.length + i,
+        })
+        .select("id")
+        .single();
+      if (newBlock && tb.events?.length) {
+        const eventInserts = tb.events.map((ev: any, j: number) => ({
+          block_id: newBlock.id,
+          title: ev.title,
+          start_time: ev.start_time || null,
+          description: ev.description || null,
+          sort_order: j,
+        }));
+        await (supabase.from("block_events" as any) as any).insert(eventInserts);
+      }
+    }
+    setSaving(false);
+    toast.success(`Template "${template.name}" applied!`);
+    setShowTemplateDialog(false);
+    fetchAll();
+  };
+
+  const deleteTemplate = async (id: string) => {
+    if (!window.confirm("Delete this template?")) return;
+    await (supabase.from("itinerary_templates" as any) as any).delete().eq("id", id);
+    toast.success("Template deleted");
+    fetchTemplates();
+  };
+
+  // === BULK TIME-SHIFT ===
+  const toggleEventSelection = (eventId: string) => {
+    setSelectedEvents(prev => {
+      const next = new Set(prev);
+      if (next.has(eventId)) next.delete(eventId); else next.add(eventId);
+      return next;
+    });
+  };
+
+  const toggleBlockSelection = (blockId: string) => {
+    setSelectedBlocks(prev => {
+      const next = new Set(prev);
+      if (next.has(blockId)) next.delete(blockId); else next.add(blockId);
+      return next;
+    });
+    // Also select/deselect all events in this block
+    const blockEvts = events[blockId] || [];
+    setSelectedEvents(prev => {
+      const next = new Set(prev);
+      const allSelected = blockEvts.every(e => prev.has(e.id));
+      blockEvts.forEach(e => allSelected ? next.delete(e.id) : next.add(e.id));
+      return next;
+    });
+  };
+
+  const applyBulkShift = async () => {
+    if (shiftMinutes <= 0) { toast.error("Enter a positive number of minutes"); return; }
+    const delta = shiftDirection === "forward" ? shiftMinutes : -shiftMinutes;
+    setSaving(true);
+
+    const shiftTime = (t: string | null): string | null => {
+      if (!t) return null;
+      const [h, m] = t.slice(0, 5).split(":").map(Number);
+      const total = h * 60 + m + delta;
+      if (total < 0 || total >= 1440) return t; // don't wrap past midnight
+      const hh = String(Math.floor(total / 60)).padStart(2, "0");
+      const mm = String(total % 60).padStart(2, "0");
+      return `${hh}:${mm}`;
+    };
+
+    // Shift selected blocks
+    for (const blockId of selectedBlocks) {
+      const block = blocks.find(b => b.id === blockId);
+      if (block) {
+        await (supabase.from("itinerary_blocks" as any) as any).update({
+          start_time: shiftTime(block.start_time),
+          end_time: shiftTime(block.end_time),
+        }).eq("id", blockId);
+      }
+    }
+
+    // Shift selected events
+    for (const eventId of selectedEvents) {
+      const ev = Object.values(events).flat().find(e => e.id === eventId);
+      if (ev) {
+        await (supabase.from("block_events" as any) as any).update({
+          start_time: shiftTime(ev.start_time),
+        }).eq("id", eventId);
+      }
+    }
+
+    setSaving(false);
+    setShowBulkShift(false);
+    setSelectedEvents(new Set());
+    setSelectedBlocks(new Set());
+    setShiftMinutes(0);
+    toast.success(`Shifted ${selectedBlocks.size + selectedEvents.size} items by ${shiftMinutes} minutes`);
+    fetchAll();
+  };
+
+  // === VENDOR-SPECIFIC PDF ===
+  const generateVendorPdf = async () => {
+    if (!pdfVendorId) { toast.error("Select a vendor"); return; }
+    setGeneratingPdf(true);
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) throw new Error("Not authenticated");
+      const res = await supabase.functions.invoke("generate-itinerary-pdf", {
+        body: { tripId, vendorId: pdfVendorId },
+      });
+      if (res.error) throw new Error(res.error.message);
+      const { html } = res.data;
+      const win = window.open("", "_blank");
+      if (win) {
+        win.document.write(html);
+        win.document.close();
+        setTimeout(() => win.print(), 500);
+      }
+    } catch (err: any) {
+      toast.error(err.message || "Failed to generate PDF");
+    }
+    setGeneratingPdf(false);
+    setShowVendorPdf(false);
+  };
+
+  // === FILE ATTACHMENTS ===
+  const handleFileUpload = async (eventId: string, file: File) => {
+    setUploadingFile(true);
+    const ext = file.name.split(".").pop();
+    const filePath = `${tripId}/${eventId}/${Date.now()}.${ext}`;
+    const { error: uploadError } = await supabase.storage.from("itinerary-files").upload(filePath, file);
+    if (uploadError) { toast.error("Upload failed"); setUploadingFile(false); return; }
+    const { data: { publicUrl } } = supabase.storage.from("itinerary-files").getPublicUrl(filePath);
+    await (supabase.from("block_events" as any) as any).update({ file_url: publicUrl, file_name: file.name }).eq("id", eventId);
+    toast.success("File attached!");
+    setUploadingFile(false);
+    fetchAll();
+  };
+
+  const removeFileAttachment = async (eventId: string) => {
+    await (supabase.from("block_events" as any) as any).update({ file_url: null, file_name: null }).eq("id", eventId);
+    toast.success("File removed");
+    fetchAll();
+  };
+
+  // Unique vendors used in events (for vendor-specific PDF)
+  const usedVendorIds = new Set(Object.values(events).flat().filter(e => e.vendor_id).map(e => e.vendor_id!));
+  const usedVendors = allVendors.filter(v => usedVendorIds.has(v.id));
+
   if (loading) return <p className="text-muted-foreground text-sm">Loading…</p>;
 
   return (
