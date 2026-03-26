@@ -262,15 +262,15 @@ const EventBudgetReport = ({ open, onOpenChange, tripId, tripName, budget, assoc
                       <div key={r.tv_id} className={`vendor-card rounded-xl border p-4 ${isOverdue ? 'overdue border-destructive/30 bg-destructive/5' : 'bg-card'}`}>
                       <div className="flex items-start justify-between mb-2">
                         <div>
-                          <p className="text-sm font-semibold text-foreground">{r.vendor_name}</p>
-                          {r.vendor_category && <p className="text-[10px] text-muted-foreground">{r.vendor_category}</p>}
+                          <p className="vendor-name text-sm font-semibold text-foreground">{r.vendor_name}</p>
+                          {r.vendor_category && <p className="vendor-cat text-[10px] text-muted-foreground">{r.vendor_category}</p>}
                         </div>
                         {isPaid ? (
-                          <span className="flex items-center gap-1 text-[10px] font-semibold text-accent bg-accent/10 px-2 py-1 rounded-full">
+                          <span className="badge badge-paid flex items-center gap-1 text-[10px] font-semibold text-accent bg-accent/10 px-2 py-1 rounded-full">
                             <CheckCircle2 className="w-3 h-3" /> Paid
                           </span>
                         ) : isOverdue ? (
-                          <span className="flex items-center gap-1 text-[10px] font-semibold text-destructive bg-destructive/10 px-2 py-1 rounded-full">
+                          <span className="badge badge-overdue flex items-center gap-1 text-[10px] font-semibold text-destructive bg-destructive/10 px-2 py-1 rounded-full">
                             <AlertTriangle className="w-3 h-3" /> Overdue
                           </span>
                         ) : null}
