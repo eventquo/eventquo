@@ -121,7 +121,8 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
   const isMultiDay = tripStartDate && tripEndDate && tripStartDate !== tripEndDate;
 
   const locationVendors = vendors.filter(v => v.vendor_type === "location");
-  const serviceVendors = vendors.filter(v => v.vendor_type === "service" && tripVendors.some(tv => tv.vendor_id === v.id));
+  const serviceVendors = vendors.filter(v => v.vendor_type === "service");
+  const allVendors = vendors;
 
   const fetchAll = async () => {
     setLoading(true);
@@ -674,14 +675,14 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
               const blockStart = currentBlock?.start_time?.slice(0, 5) || null;
               const blockEnd = currentBlock?.end_time?.slice(0, 5) || null;
 
-              // Generate time options in 15-min increments within block range
+              // Generate time options in 1-min increments within block range
               const timeOptions: string[] = [];
               if (blockStart && blockEnd) {
                 const [sh, sm] = blockStart.split(":").map(Number);
                 const [eh, em] = blockEnd.split(":").map(Number);
                 const startMin = sh * 60 + sm;
                 const endMin = eh * 60 + em;
-                for (let m = startMin; m <= endMin; m += 15) {
+                for (let m = startMin; m <= endMin; m += 1) {
                   const hh = String(Math.floor(m / 60)).padStart(2, "0");
                   const mm = String(m % 60).padStart(2, "0");
                   timeOptions.push(`${hh}:${mm}`);
