@@ -177,21 +177,22 @@ const BookingWizard = () => {
     const signedNames = signers.map(s => `${s.name}: ${signerSignatures[s.id]}`).join("; ");
     const primarySignerName = signers.length > 0 ? signerSignatures[signers[0].id] : "";
 
-    const { error } = await supabase.from("agreements").insert({
-      trip_id: trip.id,
-      title: agreementTemplate?.name || "Booking Agreement",
-      body: fullBody,
-      status: "signed",
-      signed_by_name: signers.length > 1 ? signedNames : primarySignerName,
-      signed_at: new Date().toISOString(),
-      signature_method: "typed",
-      signature_data: signers.length > 1 ? signedNames : primarySignerName,
-      org_id: bookingLink.org_id,
+    const { data, error } = await supabase.functions.invoke("lookup-booking", {
+      body: {
+        action: "sign_agreement",
+        booking_id: bookingLink.id,
+        trip_id: trip.id,
+        org_id: bookingLink.org_id,
+        agreement_title: agreementTemplate?.name || "Booking Agreement",
+        agreement_body: fullBody,
+        signed_by_name: signers.length > 1 ? signedNames : primarySignerName,
+        signature_data: signers.length > 1 ? signedNames : primarySignerName,
+      },
     });
 
     setSaving(false);
-    if (error) {
-      toast.error("Failed to save agreement");
+    if (error || data?.error) {
+      toast.error(data?.error || "Failed to save agreement");
       return;
     }
     setAgreementSigned(true);
