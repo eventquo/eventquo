@@ -118,6 +118,29 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
   const [saving, setSaving] = useState(false);
   const [collapsedBlocks, setCollapsedBlocks] = useState<Set<string>>(new Set());
 
+  // Templates
+  const [showTemplateDialog, setShowTemplateDialog] = useState(false);
+  const [templates, setTemplates] = useState<any[]>([]);
+  const [templateName, setTemplateName] = useState("");
+  const [templateDesc, setTemplateDesc] = useState("");
+  const [showSaveTemplate, setShowSaveTemplate] = useState(false);
+
+  // Bulk time-shift
+  const [showBulkShift, setShowBulkShift] = useState(false);
+  const [selectedEvents, setSelectedEvents] = useState<Set<string>>(new Set());
+  const [selectedBlocks, setSelectedBlocks] = useState<Set<string>>(new Set());
+  const [shiftMinutes, setShiftMinutes] = useState(0);
+  const [shiftDirection, setShiftDirection] = useState<"forward" | "backward">("forward");
+
+  // Vendor-specific PDF
+  const [showVendorPdf, setShowVendorPdf] = useState(false);
+  const [pdfVendorId, setPdfVendorId] = useState("");
+  const [generatingPdf, setGeneratingPdf] = useState(false);
+
+  // File attachments
+  const [uploadingFile, setUploadingFile] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
   const isSingleDay = tripStartDate && (!tripEndDate || tripStartDate === tripEndDate);
   const isMultiDay = tripStartDate && tripEndDate && tripStartDate !== tripEndDate;
 
