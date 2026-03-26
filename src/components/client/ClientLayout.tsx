@@ -153,11 +153,21 @@ const ClientLayoutInner = () => {
   useEffect(() => {
     if (!user || clientIds.length === 0) return;
     const fetchNotifications = async () => {
+      // First get trip IDs for this client to scope agreements, forms, updates
+      const { data: clientTrips } = await supabase
+        .from("trips")
+        .select("id")
+        .in("client_id", clientIds);
+      const tripIds = (clientTrips || []).map(t => t.id);
+
       const [agreementsRes, paymentsRes, unreadMsgsRes, tripFormsRes, tripUpdatesRes] = await Promise.all([
-        supabase
-          .from("agreements")
-          .select("id, title")
-          .eq("status", "sent"),
+        tripIds.length > 0
+          ? supabase
+              .from("agreements")
+              .select("id, title")
+              .in("trip_id", tripIds)
+              .eq("status", "sent")
+          : Promise.resolve({ data: [] }),
         supabase
           .from("payments")
           .select("id, amount, currency")
@@ -169,13 +179,19 @@ const ClientLayoutInner = () => {
           .in("client_id", clientIds)
           .eq("sender_role", "admin")
           .eq("read", false),
-        (supabase.from("trip_forms" as any) as any)
-          .select("form_id, forms:form_id(id, name)"),
-        supabase
-          .from("trip_updates")
-          .select("id, title, trip_id, trips:trip_id(name)")
-          .order("created_at", { ascending: false })
-          .limit(20),
+        tripIds.length > 0
+          ? (supabase.from("trip_forms" as any) as any)
+              .select("form_id, trip_id, forms:form_id(id, name)")
+              .in("trip_id", tripIds)
+          : Promise.resolve({ data: [] }),
+        tripIds.length > 0
+          ? supabase
+              .from("trip_updates")
+              .select("id, title, trip_id, trips:trip_id(name)")
+              .in("trip_id", tripIds)
+              .order("created_at", { ascending: false })
+              .limit(20)
+          : Promise.resolve({ data: [] }),
       ]);
 
       const items: NotificationItem[] = [];
