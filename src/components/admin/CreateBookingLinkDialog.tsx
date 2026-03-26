@@ -12,6 +12,21 @@ import { useAuth } from "@/hooks/useAuth";
 import { useOrgId } from "@/hooks/useOrgId";
 import RichTextEditor from "@/components/admin/RichTextEditor";
 
+interface BookingLinkData {
+  id: string;
+  token: string;
+  payment_term_id: string | null;
+  agreement_template_id: string | null;
+  form_id: string | null;
+  appendix_enabled: boolean;
+  appendix_title: string | null;
+  appendix_body: string | null;
+  invoice_items: any[] | null;
+  signers: any[] | null;
+  tax_rate: number | null;
+  payment_method: string | null;
+}
+
 interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -19,6 +34,7 @@ interface Props {
   tripName: string;
   clientEmail: string | null;
   onCreated: () => void;
+  editingLink?: BookingLinkData | null;
 }
 
 interface PaymentTerm { id: string; label: string; deposit_percent: number; balance_due_days: number; is_default: boolean; }
@@ -37,7 +53,7 @@ const STEPS = [
   { key: "review", label: "Review & Send", icon: Send },
 ];
 
-const CreateBookingLinkDialog = ({ open, onOpenChange, tripId, tripName, clientEmail, onCreated }: Props) => {
+const CreateBookingLinkDialog = ({ open, onOpenChange, tripId, tripName, clientEmail, onCreated, editingLink }: Props) => {
   const { user } = useAuth();
   const { orgId } = useOrgId();
   const [step, setStep] = useState(0);
@@ -84,17 +100,12 @@ const CreateBookingLinkDialog = ({ open, onOpenChange, tripId, tripName, clientE
       setForms((f as FormTemplate[]) || []);
       setLineItems((li as InvoiceLineItem[]) || []);
 
-      // Pre-select defaults
-      const defaultTerm = terms.find(t => t.is_default);
-      if (defaultTerm) setSelectedTermId(defaultTerm.id);
-      else if (terms.length > 0) setSelectedTermId(terms[0].id);
-
       // Fetch event contacts (primary + associated)
       const { data: trip } = await supabase.from("trips").select("client_id").eq("id", tripId).maybeSingle();
+      let allContacts: ContactOption[] = [];
       if (trip) {
         const { data: primary } = await supabase.from("clients").select("id, first_name, last_name, email").eq("id", trip.client_id).maybeSingle();
         const { data: tc } = await supabase.from("trip_clients").select("client_id, clients:client_id(id, first_name, last_name, email)").eq("trip_id", tripId);
-        const allContacts: ContactOption[] = [];
         if (primary) allContacts.push(primary as ContactOption);
         if (tc) {
           for (const r of tc) {
@@ -103,16 +114,38 @@ const CreateBookingLinkDialog = ({ open, onOpenChange, tripId, tripName, clientE
           }
         }
         setContacts(allContacts);
-        // Default: all contacts are signers
-        setSelectedSigners(allContacts.map(c => c.id));
       }
 
       // Fetch tax rate
       const { data: fees } = await (supabase.from("org_fees" as any).select("tax_rate").eq("org_id", orgId).maybeSingle() as any);
       setTaxRate(fees?.tax_rate || 0);
+
+      // If editing, pre-fill selections
+      if (editingLink) {
+        setSelectedTermId(editingLink.payment_term_id || "");
+        setSelectedAgreementId(editingLink.agreement_template_id || "");
+        setSelectedFormId(editingLink.form_id || "");
+        setAppendixEnabled(editingLink.appendix_enabled || false);
+        setAppendixTitle(editingLink.appendix_title || "Schedule A");
+        setAppendixBody(editingLink.appendix_body || "");
+        setTaxRate(editingLink.tax_rate || fees?.tax_rate || 0);
+        if (editingLink.invoice_items && Array.isArray(editingLink.invoice_items)) {
+          setSelectedInvoiceItems(editingLink.invoice_items as SelectedLineItem[]);
+        }
+        if (editingLink.signers && Array.isArray(editingLink.signers)) {
+          setSelectedSigners((editingLink.signers as any[]).map((s: any) => s.id));
+        }
+      } else {
+        // Pre-select defaults for new link
+        const defaultTerm = terms.find(t => t.is_default);
+        if (defaultTerm) setSelectedTermId(defaultTerm.id);
+        else if (terms.length > 0) setSelectedTermId(terms[0].id);
+        // Default: all contacts are signers
+        setSelectedSigners(allContacts.map(c => c.id));
+      }
     };
     fetchAll();
-  }, [open, tripId, orgId]);
+  }, [open, tripId, orgId, editingLink]);
 
   const resetForm = () => {
     setStep(0);
@@ -156,7 +189,7 @@ const CreateBookingLinkDialog = ({ open, onOpenChange, tripId, tripName, clientE
       email: c.email,
     }));
 
-    const { data, error } = await (supabase.from("booking_links" as any) as any).insert({
+    const payload = {
       trip_id: tripId,
       payment_term_id: selectedTermId || null,
       agreement_template_id: selectedAgreementId || null,
@@ -167,24 +200,39 @@ const CreateBookingLinkDialog = ({ open, onOpenChange, tripId, tripName, clientE
       invoice_items: selectedInvoiceItems.length > 0 ? selectedInvoiceItems : null,
       signers: signerData,
       tax_rate: taxRate,
-      created_by: user.id,
-    }).select("token").single();
+    };
 
-    setSaving(false);
+    let link: string;
 
-    if (error || !data) {
-      toast.error("Failed to create booking link");
-      return;
+    if (editingLink) {
+      // Update existing
+      const { error } = await (supabase.from("booking_links" as any) as any).update(payload).eq("id", editingLink.id);
+      setSaving(false);
+      if (error) {
+        toast.error("Failed to update booking link");
+        return;
+      }
+      link = `${window.location.origin}/book/${editingLink.token}`;
+      toast.success("Booking link updated!");
+    } else {
+      // Create new
+      const { data, error } = await (supabase.from("booking_links" as any) as any).insert({
+        ...payload,
+        created_by: user.id,
+      }).select("token").single();
+      setSaving(false);
+      if (error || !data) {
+        toast.error("Failed to create booking link");
+        return;
+      }
+      link = `${window.location.origin}/book/${(data as any).token}`;
+      // Auto-update event status to "booking"
+      await supabase.from("trips").update({ status: "booking" }).eq("id", tripId);
+      toast.success("Booking link created!");
     }
 
-    const link = `${window.location.origin}/book/${(data as any).token}`;
     setGeneratedLink(link);
-
-    // Auto-update event status to "booking"
-    await supabase.from("trips").update({ status: "booking" }).eq("id", tripId);
-
     onCreated();
-    toast.success("Booking link created!");
   };
 
   const copyLink = () => {
@@ -215,7 +263,7 @@ const CreateBookingLinkDialog = ({ open, onOpenChange, tripId, tripName, clientE
       <DialogContent className="max-w-lg">
         <DialogHeader>
           <DialogTitle className="font-serif flex items-center gap-2">
-            <LinkIcon className="w-5 h-5 text-accent" /> Create Booking Link
+            <LinkIcon className="w-5 h-5 text-accent" /> {editingLink ? "Edit Booking Link" : "Create Booking Link"}
           </DialogTitle>
           <p className="text-xs text-muted-foreground font-sans mt-1">{tripName}</p>
         </DialogHeader>
@@ -557,7 +605,7 @@ const CreateBookingLinkDialog = ({ open, onOpenChange, tripId, tripName, clientE
                   className="gap-1.5"
                 >
                   {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <LinkIcon className="w-4 h-4" />}
-                  Generate Link
+                  {editingLink ? "Update Link" : "Generate Link"}
                 </Button>
               )}
             </div>

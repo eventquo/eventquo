@@ -120,6 +120,7 @@ const AdminTripDetail = () => {
   const [allClients, setAllClients] = useState<{ id: string; first_name: string; last_name: string }[]>([]);
   const [showBookingLink, setShowBookingLink] = useState(false);
   const [bookingLinks, setBookingLinks] = useState<any[]>([]);
+  const [editingBookingLink, setEditingBookingLink] = useState<any | null>(null);
 
 
   // Trip updates
@@ -778,9 +779,9 @@ const AdminTripDetail = () => {
           </div>
           <div className="flex items-center gap-2 flex-wrap">
             <EventStatusSelect value={trip.status} onChange={(val) => updateStatus(val)} />
-            {trip.status === "inquiry" && bookingLinks.length === 0 && (
-              <Button size="sm" onClick={() => setShowBookingLink(true)} className="gap-2">
-                <LinkIcon className="w-4 h-4" /> Create Booking Link
+            {trip.status !== "booked" && trip.status !== "complete" && (
+              <Button size="sm" onClick={() => { setEditingBookingLink(null); setShowBookingLink(true); }} className="gap-2">
+                <LinkIcon className="w-4 h-4" /> {bookingLinks.length > 0 ? "New Booking Link" : "Create Booking Link"}
               </Button>
             )}
             {bookingLinks.length > 0 && trip.status !== "booked" && trip.status !== "complete" && (
@@ -1172,17 +1173,40 @@ const AdminTripDetail = () => {
                     </span>
                   </div>
                 </div>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => {
-                    navigator.clipboard.writeText(`${window.location.origin}/book/${bl.token}`);
-                    toast.success("Link copied");
-                  }}
-                  className="shrink-0 ml-2"
-                >
-                  Copy
-                </Button>
+                <div className="flex items-center gap-1 shrink-0 ml-2">
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => {
+                      navigator.clipboard.writeText(`${window.location.origin}/book/${bl.token}`);
+                      toast.success("Link copied");
+                    }}
+                  >
+                    <Copy className="w-3.5 h-3.5" />
+                  </Button>
+                  {bl.status === "active" && (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => { setEditingBookingLink(bl); setShowBookingLink(true); }}
+                    >
+                      <Pencil className="w-3.5 h-3.5" />
+                    </Button>
+                  )}
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="text-destructive hover:text-destructive"
+                    onClick={async () => {
+                      if (!window.confirm("Delete this booking link?")) return;
+                      await (supabase.from("booking_links" as any) as any).delete().eq("id", bl.id);
+                      toast.success("Booking link deleted");
+                      fetchData();
+                    }}
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </Button>
+                </div>
               </div>
             ))}
           </div>
@@ -1341,11 +1365,12 @@ const AdminTripDetail = () => {
       {/* Booking Link Dialog */}
       <CreateBookingLinkDialog
         open={showBookingLink}
-        onOpenChange={setShowBookingLink}
+        onOpenChange={(v) => { setShowBookingLink(v); if (!v) setEditingBookingLink(null); }}
         tripId={tripId!}
         tripName={trip.name}
         clientEmail={clientInfo?.email || null}
         onCreated={fetchData}
+        editingLink={editingBookingLink}
       />
 
     </div>
