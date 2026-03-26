@@ -92,11 +92,21 @@ Deno.serve(async (req) => {
       .order("item_date")
       .order("sort_order");
 
-    // Also fetch vendors linked to blocks
+    // Filter and enrich blocks
     const enrichedBlocks = (blocks || []).map((b: any) => {
-      const events = (b.block_events || []).sort((a: any, b2: any) => (a.sort_order ?? 0) - (b2.sort_order ?? 0));
-      return { ...b, block_events: events };
-    });
+      let evts = (b.block_events || []).sort((a: any, b2: any) => (a.sort_order ?? 0) - (b2.sort_order ?? 0));
+      if (filterByVendor) {
+        evts = evts.filter((e: any) => e.vendor_id === filterByVendor);
+      }
+      return { ...b, block_events: evts };
+    }).filter((b: any) => !filterByVendor || b.block_events.length > 0);
+
+    // Get vendor name for title if filtering
+    let vendorFilterName = "";
+    if (filterByVendor) {
+      const { data: vd } = await serviceClient.from("vendors").select("name").eq("id", filterByVendor).maybeSingle();
+      vendorFilterName = vd?.name || "";
+    }
 
     // Group blocks by date
     const grouped: Record<string, any[]> = {};
