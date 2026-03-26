@@ -4774,10 +4774,12 @@ export type Database = {
       }
       trip_vendors: {
         Row: {
+          balance_due_date: string | null
           charge_mgmt_fee: boolean
           confirmation_number: string | null
           cost: number | null
           created_at: string
+          deposit_amount: number | null
           extras: number | null
           id: string
           notes: string | null
@@ -4786,10 +4788,12 @@ export type Database = {
           vendor_id: string
         }
         Insert: {
+          balance_due_date?: string | null
           charge_mgmt_fee?: boolean
           confirmation_number?: string | null
           cost?: number | null
           created_at?: string
+          deposit_amount?: number | null
           extras?: number | null
           id?: string
           notes?: string | null
@@ -4798,10 +4802,12 @@ export type Database = {
           vendor_id: string
         }
         Update: {
+          balance_due_date?: string | null
           charge_mgmt_fee?: boolean
           confirmation_number?: string | null
           cost?: number | null
           created_at?: string
+          deposit_amount?: number | null
           extras?: number | null
           id?: string
           notes?: string | null

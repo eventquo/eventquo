@@ -28,6 +28,8 @@ interface TripVendor {
   confirmation_number: string | null;
   notes: string | null;
   charge_mgmt_fee: boolean;
+  deposit_amount: number | null;
+  balance_due_date: string | null;
 }
 
 interface TripVendorPaymentSummary {
@@ -49,7 +51,7 @@ const TripVendorsSection = ({ tripId, onVendorsChange, onTotalsChange }: Props) 
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [editingTv, setEditingTv] = useState<TripVendor | null>(null);
-  const [form, setForm] = useState({ vendor_id: "", cost: "", extras: "", confirmation_number: "", notes: "", charge_mgmt_fee: true });
+  const [form, setForm] = useState({ vendor_id: "", cost: "", extras: "", confirmation_number: "", notes: "", charge_mgmt_fee: true, deposit_amount: "", balance_due_date: "" });
   const [saving, setSaving] = useState(false);
   const [creatingNew, setCreatingNew] = useState(false);
   const [newVendor, setNewVendor] = useState({ name: "", category: "", vendor_type: "service" });
@@ -91,7 +93,7 @@ const TripVendorsSection = ({ tripId, onVendorsChange, onTotalsChange }: Props) 
   const getPaidTotal = (tvId: string) => paymentSummaries.find(p => p.trip_vendor_id === tvId)?.total_paid || 0;
 
   const resetForm = () => {
-    setForm({ vendor_id: "", cost: "", extras: "", confirmation_number: "", notes: "", charge_mgmt_fee: true });
+    setForm({ vendor_id: "", cost: "", extras: "", confirmation_number: "", notes: "", charge_mgmt_fee: true, deposit_amount: "", balance_due_date: "" });
     setCreatingNew(false);
     setNewVendor({ name: "", category: "", vendor_type: "service" });
   };
@@ -130,6 +132,8 @@ const TripVendorsSection = ({ tripId, onVendorsChange, onTotalsChange }: Props) 
       confirmation_number: tv.confirmation_number || "",
       notes: tv.notes || "",
       charge_mgmt_fee: tv.charge_mgmt_fee ?? true,
+      deposit_amount: tv.deposit_amount?.toString() || "",
+      balance_due_date: tv.balance_due_date || "",
     });
     setShowForm(true);
   };
@@ -145,6 +149,8 @@ const TripVendorsSection = ({ tripId, onVendorsChange, onTotalsChange }: Props) 
       confirmation_number: form.confirmation_number.trim() || null,
       notes: form.notes.trim() || null,
       charge_mgmt_fee: form.charge_mgmt_fee,
+      deposit_amount: form.deposit_amount ? parseFloat(form.deposit_amount) : 0,
+      balance_due_date: form.balance_due_date || null,
     };
 
     if (editingTv) {
@@ -277,6 +283,12 @@ const TripVendorsSection = ({ tripId, onVendorsChange, onTotalsChange }: Props) 
 
                 {/* Detail chips */}
                 <div className="flex items-center gap-2 flex-wrap mt-2">
+                  {tv.deposit_amount && tv.deposit_amount > 0 ? (
+                    <span className="text-[10px] font-medium text-primary bg-primary/10 px-2 py-1 rounded-lg">Deposit: ${tv.deposit_amount.toFixed(2)}</span>
+                  ) : null}
+                  {tv.balance_due_date && (
+                    <span className="text-[10px] font-medium text-foreground bg-muted/50 px-2 py-1 rounded-lg">Due: {new Date(tv.balance_due_date + 'T00:00:00').toLocaleDateString()}</span>
+                  )}
                   {tv.charge_mgmt_fee && contractPrice > 0 && (
                     <span className="text-[10px] font-medium text-accent bg-accent/10 px-2 py-1 rounded-lg">Mgmt Fee</span>
                   )}
@@ -369,7 +381,16 @@ const TripVendorsSection = ({ tripId, onVendorsChange, onTotalsChange }: Props) 
               <label className="text-xs text-muted-foreground mb-1 block">Notes</label>
               <Input placeholder="Optional notes" value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
             </div>
-            {/* Only show mgmt fee toggle when there's a cost */}
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="text-xs text-muted-foreground mb-1 block">Deposit Amount</label>
+                <Input placeholder="0.00" type="number" step="0.01" value={form.deposit_amount} onChange={(e) => setForm({ ...form, deposit_amount: e.target.value })} />
+              </div>
+              <div>
+                <label className="text-xs text-muted-foreground mb-1 block">Balance Due Date</label>
+                <Input type="date" value={form.balance_due_date} onChange={(e) => setForm({ ...form, balance_due_date: e.target.value })} />
+              </div>
+            </div>
             {form.cost && parseFloat(form.cost) > 0 && (
               <div className="flex items-center justify-between py-1">
                 <label className="text-xs text-muted-foreground">Charge management fee on this vendor</label>

@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ResponsiveDialog as Dialog, ResponsiveDialogContent as DialogContent, ResponsiveDialogHeader as DialogHeader, ResponsiveDialogTitle as DialogTitle } from "@/components/ui/responsive-dialog";
-import { ArrowLeft, Plus, MapPin, Trash2, Pencil, Loader2, Bell, AlertTriangle, Paperclip, FileText, X, CreditCard, Percent, DollarSign, Download, Calendar, User, Mail, Phone, ShoppingBag, Check, ImagePlus, Eye, Link as LinkIcon, Copy, CheckSquare, LayoutGrid, Users, ThumbsUp } from "lucide-react";
+import { ArrowLeft, Plus, MapPin, Trash2, Pencil, Loader2, Bell, AlertTriangle, Paperclip, FileText, X, CreditCard, Percent, DollarSign, Download, Calendar, User, Mail, Phone, ShoppingBag, Check, ImagePlus, Eye, Link as LinkIcon, Copy, CheckSquare, LayoutGrid, Users, ThumbsUp, TrendingUp } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
 import ItineraryBlocksSection from "@/components/admin/ItineraryBlocksSection";
@@ -26,6 +26,7 @@ import SeatingPlanSection from "@/components/admin/SeatingPlanSection";
 import DesignReviewSection from "@/components/admin/DesignReviewSection";
 import CustomFieldsCard from "@/components/admin/CustomFieldsCard";
 import GuestListSection from "@/components/admin/GuestListSection";
+import EventBudgetReport from "@/components/admin/EventBudgetReport";
 
 const EVENT_CARDS = [
   { key: "cover_photo", label: "Cover Photo" },
@@ -121,6 +122,7 @@ const AdminTripDetail = () => {
   const [showBookingLink, setShowBookingLink] = useState(false);
   const [bookingLinks, setBookingLinks] = useState<any[]>([]);
   const [editingBookingLink, setEditingBookingLink] = useState<any | null>(null);
+  const [showBudgetReport, setShowBudgetReport] = useState(false);
 
 
   // Trip updates
@@ -930,7 +932,12 @@ const AdminTripDetail = () => {
                   <h2 className="text-sm font-semibold tracking-widest uppercase text-foreground flex items-center gap-2">
                     <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-primary/10"><DollarSign className="w-4 h-4 text-primary" /></span> Event Budget
                   </h2>
-                  <span className="text-lg font-semibold text-foreground">${spent.toFixed(2)} {budget > 0 && <>/ ${budget.toFixed(2)}</>}</span>
+                  <div className="flex items-center gap-3">
+                    <Button size="sm" variant="outline" onClick={() => setShowBudgetReport(true)} className="gap-1.5 text-xs">
+                      <TrendingUp className="w-3.5 h-3.5" /> Full Report
+                    </Button>
+                    <span className="text-lg font-semibold text-foreground">${spent.toFixed(2)} {budget > 0 && <>/ ${budget.toFixed(2)}</>}</span>
+                  </div>
                 </div>
                 {budget > 0 && (
                   <div className="mb-3">
@@ -1371,6 +1378,14 @@ const AdminTripDetail = () => {
         clientEmail={clientInfo?.email || null}
         onCreated={fetchData}
         editingLink={editingBookingLink}
+      />
+
+      <EventBudgetReport
+        open={showBudgetReport}
+        onOpenChange={setShowBudgetReport}
+        tripId={tripId!}
+        tripName={trip.name}
+        budget={trip.budget || 0}
       />
 
     </div>
