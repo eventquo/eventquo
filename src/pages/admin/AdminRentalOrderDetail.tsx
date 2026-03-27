@@ -3,7 +3,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import { Button } from "@/components/ui/button";
-import { Plus, Trash2, UserPlus, Pencil } from "lucide-react";
+import { Plus, Trash2, UserPlus, Pencil, Trash } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -113,6 +113,18 @@ const AdminRentalOrderDetail = () => {
     },
   });
 
+  const deleteOrder = useMutation({
+    mutationFn: async () => {
+      const { error } = await supabase.from("rental_orders").delete().eq("id", orderId!);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast.success("Order deleted");
+      navigate("/admin/rentals");
+    },
+    onError: (e: any) => toast.error(e.message),
+  });
+
   if (isLoading) return <div className="space-y-4">{[1,2,3].map(i => <div key={i} className="h-20 rounded-lg bg-muted animate-pulse" />)}</div>;
   if (!order) return <div className="text-center py-12 text-muted-foreground">Order not found</div>;
 
@@ -131,6 +143,11 @@ const AdminRentalOrderDetail = () => {
         )}
         {order.status === "cancelled" && (
           <Button size="sm" onClick={() => updateStatus.mutate("draft")}>Reopen</Button>
+        )}
+        {(order.status === "draft" || order.status === "cancelled") && (
+          <Button size="sm" variant="destructive" onClick={() => { if (confirm("Delete this order permanently?")) deleteOrder.mutate(); }}>
+            <Trash className="w-3.5 h-3.5 mr-1" /> Delete
+          </Button>
         )}
       </AdminPageHeader>
 
