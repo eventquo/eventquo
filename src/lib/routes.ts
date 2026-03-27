@@ -1,0 +1,44 @@
+/**
+ * Centralised public route paths – long-tail SEO URLs.
+ * Import from here so every Link/NavLink stays in sync.
+ */
+
+export const ROUTES = {
+  home: "/",
+  about: "/about-eventquo-event-planning-crm",
+  pricing: "/event-planner-crm-pricing",
+  features: "/event-planning-crm-features",
+  featureContacts: "/features/contact-management-for-event-planners",
+  featureVendors: "/features/vendor-management-for-events",
+  featureEvents: "/features/event-budget-management-software",
+  featureTaskFlows: "/features/task-automation-for-event-planners",
+  contact: "/contact-eventquo",
+  demo: "/book-demo-event-planner-crm",
+  beta: "/beta-signup-event-planning-crm",
+  help: "/help-center-for-event-planners",
+  privacy: "/privacy-policy",
+  conditions: "/terms-and-conditions",
+  knownIssues: "/known-issues",
+  auth: "/auth",
+} as const;
+
+/**
+ * Old → new redirect pairs for backwards compatibility.
+ * Each old path maps to the canonical new path.
+ */
+export const REDIRECTS: Record<string, string> = {
+  "/about": ROUTES.about,
+  "/pricing": ROUTES.pricing,
+  "/features": ROUTES.features,
+  "/features/contacts": ROUTES.featureContacts,
+  "/features/vendors": ROUTES.featureVendors,
+  "/features/events": ROUTES.featureEvents,
+  "/features/task-flows": ROUTES.featureTaskFlows,
+  "/contact": ROUTES.contact,
+  "/demo": ROUTES.demo,
+  "/webinar": ROUTES.demo,
+  "/beta": ROUTES.beta,
+  "/help": ROUTES.help,
+  "/privacy": ROUTES.privacy,
+  "/conditions": ROUTES.conditions,
+};
