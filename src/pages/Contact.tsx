@@ -9,7 +9,7 @@ const Contact = () => {
       <SEO
         title="Contact Us | EventQuo"
         description="Get in touch with EventQuo — the all-in-one CRM for event and wedding planners. We'd love to learn about your business."
-        path="/contact"
+        path="/contact-eventquo"
       />
 
       <Navbar />

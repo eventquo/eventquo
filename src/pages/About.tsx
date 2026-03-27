@@ -64,7 +64,7 @@ const About = () => {
       <SEO
         title="About EventQuo | CRM for Event & Wedding Planners"
         description="EventQuo is the all-in-one CRM built for event and wedding planners. Manage contacts, build itineraries, collect payments, and delight clients with a branded portal."
-        path="/about"
+        path="/about-eventquo-event-planning-crm"
       />
 
       <Navbar />

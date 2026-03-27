@@ -9,6 +9,7 @@ import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { CalendarCheck, Users, CreditCard, BarChart3, Shield, Zap, CheckCircle2 } from "lucide-react";
 import { PLAN_TIERS } from "@/hooks/useAuth";
+import { ROUTES } from "@/lib/routes";
 
 const features = [
   { icon: CalendarCheck, title: "Event Management", desc: "Create, organize, and track every detail of your events from start to finish." },
@@ -235,7 +236,7 @@ const Index = () => {
               🔒 Founder price guarantee — no surprise increases, ever.
             </p>
             <Link
-              to="/demo"
+              to={ROUTES.demo}
               className="inline-block px-10 py-4 bg-accent text-accent-foreground font-sans font-semibold text-sm tracking-widest uppercase rounded-sm hover:bg-gold-dark transition-colors"
             >
               Book Your Demo

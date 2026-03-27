@@ -180,7 +180,7 @@ const BetaSignup = () => {
       <SEO
         title="Beta Program | EventQuo — Free Access for Life"
         description="Claim one of 25 beta spots to get EventQuo's Base Package FREE for life, or 50% off any higher tier. Limited spots available."
-        path="/beta"
+        path="/beta-signup-event-planning-crm"
       />
 
       <Navbar />

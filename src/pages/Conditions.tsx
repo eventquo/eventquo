@@ -8,7 +8,7 @@ const Conditions = () => (
     <SEO
       title="Terms of Service | EventQuo"
       description="EventQuo Terms of Service — Master Service Agreement governing your use of the EventQuo platform."
-      path="/conditions"
+      path="/terms-and-conditions"
     />
     <Navbar />
     <main className="pt-24 pb-16 min-h-screen bg-background">
