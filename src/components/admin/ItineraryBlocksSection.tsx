@@ -174,15 +174,33 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
         supabase.from("block_events" as any).select("*").in("block_id", blockIds).order("start_time") as any,
         supabase.from("staff_assignments" as any).select("id, block_id, user_id, note").in("block_id", blockIds) as any,
       ]);
+      const evList = (ev as BlockEvent[]) || [];
       const evMap: Record<string, BlockEvent[]> = {};
-      ((ev as BlockEvent[]) || []).forEach(e => {
+      evList.forEach(e => {
         if (!evMap[e.block_id]) evMap[e.block_id] = [];
         evMap[e.block_id].push(e);
       });
       setEvents(evMap);
       setStaffAssignments((sa as StaffAssignment[]) || []);
+
+      // Fetch vendor assignments from junction table
+      const eventIds = evList.map(e => e.id);
+      if (eventIds.length > 0) {
+        const { data: bev } = await (supabase.from("block_event_vendors" as any) as any)
+          .select("id, block_event_id, vendor_id")
+          .in("block_event_id", eventIds);
+        const evVendorMap: Record<string, string[]> = {};
+        ((bev as EventVendorAssignment[]) || []).forEach(r => {
+          if (!evVendorMap[r.block_event_id]) evVendorMap[r.block_event_id] = [];
+          evVendorMap[r.block_event_id].push(r.vendor_id);
+        });
+        setEventVendors(evVendorMap);
+      } else {
+        setEventVendors({});
+      }
     } else {
       setEvents({});
+      setEventVendors({});
       setStaffAssignments([]);
     }
 
@@ -314,7 +332,7 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
 
   // Event CRUD
   const resetEventForm = () => {
-    setEventForm({ title: "", start_time: "", vendor_id: "", description: "" });
+    setEventForm({ title: "", start_time: "", vendor_ids: [], description: "" });
     setCreatingServiceVendor(false);
     setNewServiceVendor({ name: "", category: "" });
   };
@@ -330,7 +348,7 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
     setEventForm({
       title: ev.title,
       start_time: ev.start_time?.slice(0, 5) || "",
-      vendor_id: ev.vendor_id || "",
+      vendor_ids: eventVendors[ev.id] || [],
       description: ev.description || "",
     });
     setShowEventForm(ev.block_id);
@@ -343,17 +361,30 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
     const payload = {
       title: eventForm.title.trim(),
       start_time: eventForm.start_time || null,
-      vendor_id: eventForm.vendor_id || null,
+      vendor_id: eventForm.vendor_ids[0] || null, // keep legacy column in sync
       description: eventForm.description.trim() || null,
     };
 
+    let eventId: string;
     if (editingEvent) {
       await (supabase.from("block_events" as any) as any).update(payload).eq("id", editingEvent.id);
+      eventId = editingEvent.id;
+      // Clear old vendor assignments
+      await (supabase.from("block_event_vendors" as any) as any).delete().eq("block_event_id", eventId);
       toast.success("Event updated");
     } else {
       const blockEvents = events[showEventForm] || [];
-      await (supabase.from("block_events" as any) as any).insert({ ...payload, block_id: showEventForm, sort_order: blockEvents.length });
+      const { data: newEv } = await (supabase.from("block_events" as any) as any)
+        .insert({ ...payload, block_id: showEventForm, sort_order: blockEvents.length })
+        .select("id")
+        .single();
+      eventId = newEv?.id;
       toast.success("Event added");
+    }
+    // Insert vendor assignments
+    if (eventId && eventForm.vendor_ids.length > 0) {
+      const inserts = eventForm.vendor_ids.map(vid => ({ block_event_id: eventId, vendor_id: vid }));
+      await (supabase.from("block_event_vendors" as any) as any).insert(inserts);
     }
     setSaving(false);
     setShowEventForm(null);
