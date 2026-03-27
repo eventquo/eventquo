@@ -131,7 +131,26 @@ const AdminRentalOrderDetail = () => {
     },
   });
 
-  const deleteOrder = useMutation({
+  const updateDetails = useMutation({
+    mutationFn: async () => {
+      const { error } = await supabase.from("rental_orders").update({
+        client_id: editClientId || null,
+        delivery_date: editDeliveryDate || null,
+        pickup_date: editPickupDate || null,
+        delivery_address: editDeliveryAddress || null,
+        notes: editNotes || null,
+      }).eq("id", orderId!);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["rental-order", orderId] });
+      toast.success("Order details updated");
+      setEditingDetails(false);
+    },
+    onError: (e: any) => toast.error(e.message),
+  });
+
+
     mutationFn: async () => {
       const { error } = await supabase.from("rental_orders").delete().eq("id", orderId!);
       if (error) throw error;
