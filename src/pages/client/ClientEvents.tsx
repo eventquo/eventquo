@@ -77,54 +77,53 @@ const ClientEvents = () => {
 
   return (
     <div className="max-w-4xl">
-      <h1 className="text-2xl font-serif font-bold text-foreground mb-1">My Events</h1>
-      <p className="text-sm text-muted-foreground mb-6">View your upcoming and past events.</p>
+      <h1 className="text-2xl font-sans font-bold text-foreground tracking-tight mb-1">My Events</h1>
+      <p className="text-sm text-muted-foreground mb-8">View your upcoming and past events.</p>
 
       {fetching ? (
         <p className="text-muted-foreground text-sm">Loading your events…</p>
       ) : events.length === 0 ? (
-        <div className="bg-background border border-border rounded-sm p-8 text-center">
+        <div className="bg-card border border-border rounded-2xl p-10 text-center">
+          <Calendar className="w-10 h-10 text-muted-foreground/40 mx-auto mb-3" />
           <p className="text-muted-foreground font-sans">No events yet.</p>
         </div>
       ) : (
         <>
-          <h2 className="text-xs font-sans font-semibold tracking-widest uppercase text-muted-foreground mb-4 flex items-center gap-2">
-            <Calendar className="w-4 h-4 text-accent" /> Upcoming
-          </h2>
+          <p className="text-xs font-sans font-semibold tracking-wide uppercase text-muted-foreground mb-3">
+            Upcoming
+          </p>
           {upcoming.length === 0 ? (
-            <div className="bg-background border border-border rounded-sm p-8 text-center mb-8">
+            <div className="bg-card border border-border rounded-2xl p-10 text-center mb-8">
               <p className="text-muted-foreground font-sans">No upcoming events.</p>
             </div>
           ) : (
-            <div className="grid md:grid-cols-2 gap-6 mb-8">
-              {upcoming.map((event) => {
-                return (
-                  <Link
-                    key={event.id}
-                    to={`/portal/events/${event.id}${previewQuery}`}
-                    className="bg-background border border-border rounded-sm p-6 block transition-colors relative hover:border-accent"
-                  >
-                    <span className="absolute top-4 right-4 text-xs font-sans font-semibold tracking-widest uppercase px-3 py-1 bg-green-100 text-green-800 rounded-full">
-                      Booked
-                    </span>
-                    <h3 className="text-xl font-serif font-medium text-foreground mb-2 pr-24">{event.name}</h3>
-                    {event.destination && (
-                      <p className="text-sm text-muted-foreground flex items-center gap-1">
-                        <MapPin className="w-3 h-3" /> {event.destination}
-                      </p>
-                    )}
-                    {event.start_date && (
-                      <p className="text-sm text-muted-foreground flex items-center gap-1 mt-1">
-                        <Calendar className="w-3 h-3" />{" "}
-                        {new Date(event.start_date + "T00:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
-                        {event.end_date && event.end_date !== event.start_date
-                          ? ` — ${new Date(event.end_date + "T00:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}`
-                          : ""}
-                      </p>
-                    )}
-                  </Link>
-                );
-              })}
+            <div className="grid md:grid-cols-2 gap-4 mb-8">
+              {upcoming.map((event) => (
+                <Link
+                  key={event.id}
+                  to={`/portal/events/${event.id}${previewQuery}`}
+                  className="group bg-card border border-border rounded-2xl p-5 block transition-all hover:shadow-md hover:border-primary/20 relative"
+                >
+                  <span className="absolute top-4 right-4 text-[11px] font-sans font-medium px-2.5 py-0.5 bg-green-500/10 text-green-700 rounded-full">
+                    Booked
+                  </span>
+                  <h3 className="text-lg font-sans font-semibold text-foreground mb-2 pr-20 group-hover:text-primary transition-colors">{event.name}</h3>
+                  {event.destination && (
+                    <p className="text-sm text-muted-foreground flex items-center gap-1.5">
+                      <MapPin className="w-3.5 h-3.5" /> {event.destination}
+                    </p>
+                  )}
+                  {event.start_date && (
+                    <p className="text-sm text-muted-foreground flex items-center gap-1.5 mt-1">
+                      <Calendar className="w-3.5 h-3.5" />{" "}
+                      {new Date(event.start_date + "T00:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
+                      {event.end_date && event.end_date !== event.start_date
+                        ? ` — ${new Date(event.end_date + "T00:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}`
+                        : ""}
+                    </p>
+                  )}
+                </Link>
+              ))}
             </div>
           )}
 
@@ -132,25 +131,25 @@ const ClientEvents = () => {
             <>
               <button
                 onClick={() => setShowCompleted(!showCompleted)}
-                className="text-xs font-sans text-muted-foreground hover:text-accent transition-colors mb-4"
+                className="text-xs font-sans font-medium text-muted-foreground hover:text-foreground transition-colors mb-4"
               >
                 {showCompleted ? "Hide" : "Show"} past events ({past.length})
               </button>
               {showCompleted && (
-                <div className="grid md:grid-cols-2 gap-6">
+                <div className="grid md:grid-cols-2 gap-4">
                   {past.map((event) => (
                     <Link
                       key={event.id}
                       to={`/portal/events/${event.id}${previewQuery}`}
-                      className="bg-background border border-border rounded-sm p-6 hover:border-accent transition-colors block opacity-75"
+                      className="bg-card border border-border rounded-2xl p-5 hover:shadow-sm transition-all block opacity-60 hover:opacity-80"
                     >
-                      <h3 className="text-lg font-serif font-medium text-foreground mb-1">{event.name}</h3>
+                      <h3 className="text-base font-sans font-semibold text-foreground mb-1">{event.name}</h3>
                       {event.destination && (
-                        <p className="text-sm text-muted-foreground flex items-center gap-1">
-                          <MapPin className="w-3 h-3" /> {event.destination}
+                        <p className="text-sm text-muted-foreground flex items-center gap-1.5">
+                          <MapPin className="w-3.5 h-3.5" /> {event.destination}
                         </p>
                       )}
-                      <span className="inline-block mt-2 text-xs font-sans font-semibold tracking-widest uppercase px-3 py-1 bg-muted rounded-full text-muted-foreground">
+                      <span className="inline-block mt-2 text-[11px] font-sans font-medium px-2.5 py-0.5 bg-muted rounded-full text-muted-foreground capitalize">
                         {event.status.replace("_", " ")}
                       </span>
                     </Link>
