@@ -33,6 +33,12 @@ const AdminRentalOrderDetail = () => {
   const [showAddItem, setShowAddItem] = useState(false);
   const [showAddStaff, setShowAddStaff] = useState(false);
   const [editingItem, setEditingItem] = useState<any>(null);
+  const [editingDetails, setEditingDetails] = useState(false);
+  const [editClientId, setEditClientId] = useState("");
+  const [editDeliveryDate, setEditDeliveryDate] = useState("");
+  const [editPickupDate, setEditPickupDate] = useState("");
+  const [editDeliveryAddress, setEditDeliveryAddress] = useState("");
+  const [editNotes, setEditNotes] = useState("");
 
   const { data: order, isLoading } = useQuery({
     queryKey: ["rental-order", orderId],
