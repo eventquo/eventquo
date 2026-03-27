@@ -12,28 +12,29 @@ const AdminRentals = () => {
   const [showAddOrder, setShowAddOrder] = useState(false);
   const [showAddItem, setShowAddItem] = useState(false);
 
-  return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between gap-4">
-        <AdminPageHeader title="Rentals" subtitle="Manage equipment inventory, orders & scheduling." />
-        {tab === "orders" && (
-          <Button size="sm" onClick={() => setShowAddOrder(true)}>
-            <Plus className="w-4 h-4 mr-1.5" /> New Order
-          </Button>
-        )}
-        {tab === "inventory" && (
-          <Button size="sm" onClick={() => setShowAddItem(true)}>
-            <Plus className="w-4 h-4 mr-1.5" /> Add Item
-          </Button>
-        )}
-      </div>
+  const tabs = (
+    <TabsList>
+      <TabsTrigger value="orders">Orders</TabsTrigger>
+      <TabsTrigger value="inventory">Inventory</TabsTrigger>
+      <TabsTrigger value="calendar">Calendar</TabsTrigger>
+    </TabsList>
+  );
 
+  return (
+    <div>
       <Tabs value={tab} onValueChange={setTab}>
-        <TabsList>
-          <TabsTrigger value="orders">Orders</TabsTrigger>
-          <TabsTrigger value="inventory">Inventory</TabsTrigger>
-          <TabsTrigger value="calendar">Calendar</TabsTrigger>
-        </TabsList>
+        <AdminPageHeader title="Rentals" subtitle="Manage equipment inventory, orders & scheduling." tabs={tabs}>
+          {tab === "orders" && (
+            <Button size="sm" onClick={() => setShowAddOrder(true)}>
+              <Plus className="w-4 h-4 mr-1.5" /> New Order
+            </Button>
+          )}
+          {tab === "inventory" && (
+            <Button size="sm" onClick={() => setShowAddItem(true)}>
+              <Plus className="w-4 h-4 mr-1.5" /> Add Item
+            </Button>
+          )}
+        </AdminPageHeader>
 
         <TabsContent value="orders">
           <RentalOrdersTab showAdd={showAddOrder} onCloseAdd={() => setShowAddOrder(false)} />
