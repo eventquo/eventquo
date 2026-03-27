@@ -34,6 +34,27 @@ const RentalInventoryTab = ({ showAdd, onCloseAdd }: Props) => {
     },
   });
 
+  // Get currently committed quantities across active orders
+  const { data: committedMap = {} } = useQuery({
+    queryKey: ["rental-committed-counts"],
+    queryFn: async () => {
+      const now = new Date().toISOString();
+      const { data, error } = await supabase
+        .from("rental_order_items")
+        .select("inventory_item_id, quantity, order:rental_orders!inner(status, delivery_date, pickup_date)");
+      if (error) throw error;
+      const map: Record<string, number> = {};
+      (data ?? []).forEach((roi: any) => {
+        const o = roi.order;
+        if (!o || o.status === "cancelled" || o.status === "returned") return;
+        if (o.status === "delivered" || (o.delivery_date <= now && o.pickup_date > now)) {
+          map[roi.inventory_item_id] = (map[roi.inventory_item_id] || 0) + roi.quantity;
+        }
+      });
+      return map;
+    },
+  });
+
   if (isLoading) return <div className="space-y-3 mt-4">{[1,2,3].map(i => <div key={i} className="h-14 rounded-lg bg-muted animate-pulse" />)}</div>;
 
   return (
