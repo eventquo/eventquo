@@ -92,7 +92,7 @@ import StaffCommunications from "./pages/staff/StaffCommunications";
 import StaffDocuments from "./pages/staff/StaffDocuments";
 import BookingWizard from "./pages/BookingWizard";
 import RsvpPortal from "./pages/RsvpPortal";
-import WebinarRegistration from "./pages/WebinarRegistration";
+import BookDemo from "./pages/BookDemo";
 import AccountWizard from "./pages/AccountWizard";
 import SignupConfirm from "./pages/SignupConfirm";
 import ResetPassword from "./pages/ResetPassword";
@@ -100,13 +100,13 @@ import EmailCallback from "./pages/EmailCallback";
 import Unsubscribe from "./pages/Unsubscribe";
 import { usePageTracker } from "./hooks/usePageTracker";
 import ChatBubble from "./components/chat/ChatBubble";
-import WebinarBanner from "./components/WebinarBanner";
+
 
 const queryClient = new QueryClient();
 
 const PageTracker = () => { usePageTracker(); return null; };
 
-const PUBLIC_PATHS = ["/", "/about", "/contact", "/auth", "/beta", "/known-issues", "/pricing", "/webinar", "/help", "/features", "/features/contacts", "/features/vendors", "/features/events", "/features/task-flows"];
+const PUBLIC_PATHS = ["/", "/about", "/contact", "/auth", "/beta", "/known-issues", "/pricing", "/demo", "/help", "/features", "/features/contacts", "/features/vendors", "/features/events", "/features/task-flows"];
 
 const PublicChatWidget = () => {
   const location = useLocation();
@@ -125,7 +125,7 @@ const App = () => (
           <AuthProvider>
             <PageTracker />
             <PublicChatWidget />
-            <WebinarBanner />
+            
             <ImpersonationBanner />
             <Routes>
               {/* Public pages */}
@@ -151,7 +151,8 @@ const App = () => (
               <Route path="/signup-confirm" element={<SignupConfirm />} />
               <Route path="/reset-password" element={<ResetPassword />} />
               <Route path="/email-callback" element={<EmailCallback />} />
-              <Route path="/webinar" element={<WebinarRegistration />} />
+              <Route path="/demo" element={<BookDemo />} />
+              <Route path="/webinar" element={<BookDemo />} />
               <Route path="/unsubscribe" element={<Unsubscribe />} />
               <Route path="/setup" element={<AccountWizard />} />
               <Route path="/help" element={<HelpCenter />} />

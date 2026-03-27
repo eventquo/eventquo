@@ -61,16 +61,16 @@ const HeroSection = () => {
           transition={{ duration: 0.8, delay: 0.8 }}
         >
           <Link
-            to="/auth?tab=signup"
+            to="/demo"
             className="px-10 py-4 bg-accent text-accent-foreground font-sans font-semibold text-sm tracking-widest uppercase rounded-sm hover:bg-gold-dark transition-colors flex items-center justify-center gap-2"
           >
-            Claim Your Founder Price <ArrowRight className="w-4 h-4" />
+            Book Your Demo <ArrowRight className="w-4 h-4" />
           </Link>
           <Link
-            to="/pricing"
+            to="/auth?tab=signup"
             className="px-10 py-4 border border-accent/40 text-accent font-sans font-semibold text-sm tracking-widest uppercase rounded-sm hover:bg-accent/10 transition-colors"
           >
-            View Pricing
+            Start Free Trial
           </Link>
         </motion.div>
       </div>
