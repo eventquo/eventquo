@@ -47,6 +47,12 @@ interface BlockEvent {
   file_name: string | null;
 }
 
+interface EventVendorAssignment {
+  id: string;
+  block_event_id: string;
+  vendor_id: string;
+}
+
 interface TripVendorRecord {
   id: string;
   vendor_id: string;
