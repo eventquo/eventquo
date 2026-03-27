@@ -258,6 +258,12 @@ const AdminRentalOrderDetail = () => {
         onOpenChange={setShowAddItem}
         orderId={orderId!}
       />
+      <EditRentalLineItemDialog
+        open={!!editingItem}
+        onOpenChange={(open) => { if (!open) setEditingItem(null); }}
+        orderId={orderId!}
+        item={editingItem}
+      />
       <AddRentalStaffDialog
         open={showAddStaff}
         onOpenChange={setShowAddStaff}
