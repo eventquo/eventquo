@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { ArrowRight, Rocket, ShieldCheck } from "lucide-react";
+import { ROUTES } from "@/lib/routes";
 
 const HeroSection = () => {
   return (
@@ -61,7 +62,7 @@ const HeroSection = () => {
           transition={{ duration: 0.8, delay: 0.8 }}
         >
           <Link
-            to="/demo"
+            to={ROUTES.demo}
             className="px-10 py-4 bg-accent text-accent-foreground font-sans font-semibold text-sm tracking-widest uppercase rounded-sm hover:bg-gold-dark transition-colors flex items-center justify-center gap-2"
           >
             Book Your Demo <ArrowRight className="w-4 h-4" />

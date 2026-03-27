@@ -5,6 +5,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
 import { HelmetProvider } from "react-helmet-async";
 import { AuthProvider } from "@/hooks/useAuth";
+import { ROUTES, REDIRECTS } from "@/lib/routes";
+import Redirect from "@/components/Redirect";
 import Index from "./pages/Index";
 import About from "./pages/About";
 import Pricing from "./pages/Pricing";
@@ -106,7 +108,14 @@ const queryClient = new QueryClient();
 
 const PageTracker = () => { usePageTracker(); return null; };
 
-const PUBLIC_PATHS = ["/", "/about", "/contact", "/auth", "/beta", "/known-issues", "/pricing", "/demo", "/help", "/features", "/features/contacts", "/features/vendors", "/features/events", "/features/task-flows"];
+const PUBLIC_PATHS = [
+  "/",
+  ROUTES.about, ROUTES.contact, ROUTES.auth, ROUTES.beta,
+  ROUTES.knownIssues, ROUTES.pricing, ROUTES.demo, ROUTES.help,
+  ROUTES.features, ROUTES.featureContacts, ROUTES.featureVendors,
+  ROUTES.featureEvents, ROUTES.featureTaskFlows,
+  ROUTES.privacy, ROUTES.conditions,
+];
 
 const PublicChatWidget = () => {
   const location = useLocation();
@@ -128,34 +137,38 @@ const App = () => (
             
             <ImpersonationBanner />
             <Routes>
-              {/* Public pages */}
+              {/* Public pages — long-tail SEO URLs */}
               <Route path="/" element={<Index />} />
-              <Route path="/about" element={<About />} />
-              <Route path="/pricing" element={<Pricing />} />
-              <Route path="/features" element={<Features />} />
-              <Route path="/features/contacts" element={<FeatureContacts />} />
-              <Route path="/features/vendors" element={<FeatureVendors />} />
-              <Route path="/features/events" element={<FeatureEvents />} />
-              <Route path="/features/task-flows" element={<FeatureTaskFlows />} />
+              <Route path={ROUTES.about} element={<About />} />
+              <Route path={ROUTES.pricing} element={<Pricing />} />
+              <Route path={ROUTES.features} element={<Features />} />
+              <Route path={ROUTES.featureContacts} element={<FeatureContacts />} />
+              <Route path={ROUTES.featureVendors} element={<FeatureVendors />} />
+              <Route path={ROUTES.featureEvents} element={<FeatureEvents />} />
+              <Route path={ROUTES.featureTaskFlows} element={<FeatureTaskFlows />} />
               
-              <Route path="/contact" element={<Contact />} />
+              <Route path={ROUTES.contact} element={<Contact />} />
               <Route path="/auth" element={<Auth />} />
-              <Route path="/beta" element={<BetaSignup />} />
+              <Route path={ROUTES.beta} element={<BetaSignup />} />
               <Route path="/beta-full" element={<BetaFull />} />
-              <Route path="/privacy" element={<Privacy />} />
-              <Route path="/conditions" element={<Conditions />} />
+              <Route path={ROUTES.privacy} element={<Privacy />} />
+              <Route path={ROUTES.conditions} element={<Conditions />} />
               <Route path="/forms/:formId" element={<PublicForm />} />
-              <Route path="/known-issues" element={<KnownIssues />} />
+              <Route path={ROUTES.knownIssues} element={<KnownIssues />} />
               <Route path="/book/:token" element={<BookingWizard />} />
               <Route path="/rsvp/:eventId" element={<RsvpPortal />} />
               <Route path="/signup-confirm" element={<SignupConfirm />} />
               <Route path="/reset-password" element={<ResetPassword />} />
               <Route path="/email-callback" element={<EmailCallback />} />
-              <Route path="/demo" element={<BookDemo />} />
-              <Route path="/webinar" element={<BookDemo />} />
+              <Route path={ROUTES.demo} element={<BookDemo />} />
               <Route path="/unsubscribe" element={<Unsubscribe />} />
               <Route path="/setup" element={<AccountWizard />} />
-              <Route path="/help" element={<HelpCenter />} />
+              <Route path={ROUTES.help} element={<HelpCenter />} />
+
+              {/* Legacy redirects */}
+              {Object.keys(REDIRECTS).map((oldPath) => (
+                <Route key={oldPath} path={oldPath} element={<Redirect />} />
+              ))}
 
               {/* Dashboard redirect */}
               <Route path="/dashboard" element={<Dashboard />} />

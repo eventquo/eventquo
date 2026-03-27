@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { X, Rocket } from "lucide-react";
 import { Link } from "react-router-dom";
+import { ROUTES } from "@/lib/routes";
 
 const StickyBanner = ({ onSubscribeClick }: { onSubscribeClick?: () => void }) => {
   const [visible, setVisible] = useState(true);
@@ -13,7 +14,7 @@ const StickyBanner = ({ onSubscribeClick }: { onSubscribeClick?: () => void }) =
         <Rocket className="w-4 h-4 shrink-0 hidden sm:block" />
         <p className="font-sans text-xs md:text-sm font-medium tracking-wide">
           🚀 See EventQuo in action —{" "}
-          <Link to="/demo" className="underline underline-offset-2 hover:no-underline font-semibold">
+          <Link to={ROUTES.demo} className="underline underline-offset-2 hover:no-underline font-semibold">
             Book your free demo
           </Link>{" "}
           and get a personalized walkthrough.

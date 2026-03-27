@@ -2,14 +2,15 @@ import { useState, useRef, useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Menu, X, LogOut, ChevronDown } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
+import { ROUTES } from "@/lib/routes";
 import logoWhite from "@/assets/logo-eventquo-white.png";
 import logoColor from "@/assets/logo-dark-long.png";
 
 const featureLinks = [
-  { to: "/features/contacts", label: "Contact & Lead Management" },
-  { to: "/features/vendors", label: "Vendor Management" },
-  { to: "/features/events", label: "Event Budget Management" },
-  { to: "/features/task-flows", label: "Task Flow Automation" },
+  { to: ROUTES.featureContacts, label: "Contact & Lead Management" },
+  { to: ROUTES.featureVendors, label: "Vendor Management" },
+  { to: ROUTES.featureEvents, label: "Event Budget Management" },
+  { to: ROUTES.featureTaskFlows, label: "Task Flow Automation" },
 ];
 
 const Navbar = () => {
@@ -31,9 +32,9 @@ const Navbar = () => {
 
   const links = [
     { to: "/", label: "Home" },
-    { to: "/pricing", label: "Pricing" },
-    { to: "/about", label: "About" },
-    { to: "/contact", label: "Contact" },
+    { to: ROUTES.pricing, label: "Pricing" },
+    { to: ROUTES.about, label: "About" },
+    { to: ROUTES.contact, label: "Contact" },
   ];
 
   const isLoggedIn = !!user;
@@ -69,7 +70,7 @@ const Navbar = () => {
             <button
               onClick={() => setFeaturesOpen(!featuresOpen)}
               className={`flex items-center gap-1 text-sm font-sans font-medium tracking-widest uppercase transition-colors hover:text-accent ${
-                location.pathname.startsWith("/features") ? "text-accent" : "text-foreground"
+                location.pathname.startsWith("/features") || location.pathname === ROUTES.features ? "text-accent" : "text-foreground"
               }`}
             >
               Features
@@ -78,10 +79,10 @@ const Navbar = () => {
             {featuresOpen && (
               <div className="absolute top-full left-0 mt-2 w-64 bg-background border border-border rounded-md shadow-lg py-2 z-50">
                 <Link
-                  to="/features"
+                  to={ROUTES.features}
                   onClick={() => setFeaturesOpen(false)}
                   className={`block px-4 py-2.5 text-sm font-sans font-semibold hover:bg-muted transition-colors ${
-                    location.pathname === "/features" ? "text-accent" : "text-foreground"
+                    location.pathname === ROUTES.features ? "text-accent" : "text-foreground"
                   }`}
                 >
                   All Features

@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { ROUTES } from "@/lib/routes";
 import logoWhite from "@/assets/logo-eventquo-white.png";
 
 const Footer = () => {
@@ -11,11 +12,11 @@ const Footer = () => {
           </div>
           <div className="flex flex-wrap justify-center gap-8 mb-8">
             <Link to="/" className="text-gold-light/70 font-sans text-xs tracking-widest uppercase hover:text-accent transition-colors">Home</Link>
-            <Link to="/pricing" className="text-gold-light/70 font-sans text-xs tracking-widest uppercase hover:text-accent transition-colors">Pricing</Link>
-            <Link to="/about" className="text-gold-light/70 font-sans text-xs tracking-widest uppercase hover:text-accent transition-colors">About</Link>
-            <Link to="/contact" className="text-gold-light/70 font-sans text-xs tracking-widest uppercase hover:text-accent transition-colors">Contact</Link>
-            <Link to="/privacy" className="text-gold-light/70 font-sans text-xs tracking-widest uppercase hover:text-accent transition-colors">Privacy</Link>
-            <Link to="/conditions" className="text-gold-light/70 font-sans text-xs tracking-widest uppercase hover:text-accent transition-colors">Terms</Link>
+            <Link to={ROUTES.pricing} className="text-gold-light/70 font-sans text-xs tracking-widest uppercase hover:text-accent transition-colors">Pricing</Link>
+            <Link to={ROUTES.about} className="text-gold-light/70 font-sans text-xs tracking-widest uppercase hover:text-accent transition-colors">About</Link>
+            <Link to={ROUTES.contact} className="text-gold-light/70 font-sans text-xs tracking-widest uppercase hover:text-accent transition-colors">Contact</Link>
+            <Link to={ROUTES.privacy} className="text-gold-light/70 font-sans text-xs tracking-widest uppercase hover:text-accent transition-colors">Privacy</Link>
+            <Link to={ROUTES.conditions} className="text-gold-light/70 font-sans text-xs tracking-widest uppercase hover:text-accent transition-colors">Terms</Link>
             <Link to="/auth" className="text-gold-light/70 font-sans text-xs tracking-widest uppercase hover:text-accent transition-colors">Sign In</Link>
           </div>
           <div className="w-16 h-px bg-accent/20 mb-8" />
