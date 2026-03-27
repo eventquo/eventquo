@@ -34,7 +34,6 @@ const RentalInventoryTab = ({ showAdd, onCloseAdd }: Props) => {
     },
   });
 
-  // Get currently committed quantities across active orders
   const { data: committedMap = {} } = useQuery({
     queryKey: ["rental-committed-counts"],
     queryFn: async () => {
@@ -80,18 +79,20 @@ const RentalInventoryTab = ({ showAdd, onCloseAdd }: Props) => {
               const out = committedMap[item.id] || 0;
               const inStock = (item.quantity_owned || 0) - out;
               return (
-              <TableRow key={item.id} className="cursor-pointer" onClick={() => setSelectedId(item.id)}>
-                <TableCell className="font-medium">{item.name}</TableCell>
-                <TableCell className="capitalize">{item.category}</TableCell>
-                <TableCell className="text-right">{item.quantity_owned}</TableCell>
-                <TableCell className="text-right">{out > 0 ? <span className="text-amber-600 font-medium">{out}</span> : "0"}</TableCell>
-                <TableCell className="text-right"><span className={inStock <= 0 ? "text-destructive font-medium" : "text-emerald-600 font-medium"}>{inStock}</span></TableCell>
-                <TableCell><Badge className={CONDITION_COLORS[item.condition] || ""}>{item.condition}</Badge></TableCell>
-                <TableCell className="text-right">${Number(item.daily_rate).toFixed(2)}</TableCell>
-                <TableCell className="text-muted-foreground">{item.storage_location || "—"}</TableCell>
-              </TableRow>
+                <TableRow key={item.id} className="cursor-pointer" onClick={() => setSelectedId(item.id)}>
+                  <TableCell className="font-medium">{item.name}</TableCell>
+                  <TableCell className="capitalize">{item.category}</TableCell>
+                  <TableCell className="text-right">{item.quantity_owned}</TableCell>
+                  <TableCell className="text-right">{out > 0 ? <span className="font-medium text-amber-600">{out}</span> : "0"}</TableCell>
+                  <TableCell className="text-right">
+                    <span className={inStock <= 0 ? "text-destructive font-medium" : "font-medium text-emerald-600"}>{inStock}</span>
+                  </TableCell>
+                  <TableCell><Badge className={CONDITION_COLORS[item.condition] || ""}>{item.condition}</Badge></TableCell>
+                  <TableCell className="text-right">${Number(item.daily_rate).toFixed(2)}</TableCell>
+                  <TableCell className="text-muted-foreground">{item.storage_location || "—"}</TableCell>
+                </TableRow>
               );
-          </TableBody>
+            })}
           </TableBody>
         </Table>
       </div>
