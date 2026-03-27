@@ -154,15 +154,20 @@ const AdminRentalOrderDetail = () => {
               {lineItems.length === 0 ? (
                 <TableRow><TableCell colSpan={5} className="text-center text-muted-foreground py-6">No items yet</TableCell></TableRow>
               ) : lineItems.map((li: any) => (
-                <TableRow key={li.id}>
+                <TableRow key={li.id} className="cursor-pointer hover:bg-muted/50" onClick={() => setEditingItem(li)}>
                   <TableCell className="font-medium">{li.inventory_item?.name || "Unknown"}</TableCell>
                   <TableCell className="text-right">{li.quantity}</TableCell>
                   <TableCell className="text-right">${Number(li.rate).toFixed(2)}/{li.rate_type}</TableCell>
                   <TableCell className="text-right">${Number(li.subtotal).toFixed(2)}</TableCell>
                   <TableCell>
-                    <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => deleteItem.mutate(li.id)}>
-                      <Trash2 className="w-3.5 h-3.5 text-muted-foreground" />
-                    </Button>
+                    <div className="flex gap-1">
+                      <Button size="icon" variant="ghost" className="h-7 w-7" onClick={(e) => { e.stopPropagation(); setEditingItem(li); }}>
+                        <Pencil className="w-3.5 h-3.5 text-muted-foreground" />
+                      </Button>
+                      <Button size="icon" variant="ghost" className="h-7 w-7" onClick={(e) => { e.stopPropagation(); deleteItem.mutate(li.id); }}>
+                        <Trash2 className="w-3.5 h-3.5 text-muted-foreground" />
+                      </Button>
+                    </div>
                   </TableCell>
                 </TableRow>
               ))}
