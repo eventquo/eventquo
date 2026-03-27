@@ -1250,32 +1250,6 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
             value={planName}
             onChange={(e) => setPlanName(e.target.value)}
           />
-          {/* Seats vs Confirmed Guests indicator */}
-          {plan.trip_id && (() => {
-            const totalSeats = tables.reduce((a, t) => a + getTableSeatCount(t), 0);
-            const confirmedCount = eventGuests.length;
-            const diff = totalSeats - confirmedCount;
-            const isOver = diff < 0;
-            const isExact = diff === 0;
-            return (
-              <div className="flex items-center gap-2 ml-2 px-3 py-1 rounded-md bg-muted/50 border border-border text-xs">
-                <Users className="w-3.5 h-3.5 text-muted-foreground" />
-                <span className="text-muted-foreground">Seats</span>
-                <span className="font-semibold text-foreground">{totalSeats}</span>
-                <span className="text-muted-foreground">/</span>
-                <span className="text-muted-foreground">Confirmed</span>
-                <span className="font-semibold text-foreground">{confirmedCount}</span>
-                {!isExact && (
-                  <span className={`ml-1 font-medium ${isOver ? "text-destructive" : "text-amber-500"}`}>
-                    ({isOver ? `${Math.abs(diff)} over` : `${diff} open`})
-                  </span>
-                )}
-                {isExact && (
-                  <span className="ml-1 font-medium text-emerald-500">✓ Full</span>
-                )}
-              </div>
-            );
-          })()}
         </div>
 
         <div className="flex items-center gap-2">
@@ -1912,8 +1886,44 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
 
         {/* ── Right Sidebar: Inspector ── */}
         <div className="w-60 border-l border-border bg-muted/20 shrink-0 flex flex-col">
-          <div className="px-4 pt-3 pb-2">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Inspector</p>
+          {/* Seat Stats Banner */}
+          {plan.trip_id && (() => {
+            const totalSeats = tables.reduce((a, t) => a + getTableSeatCount(t), 0);
+            const confirmedCount = eventGuests.length;
+            const diff = totalSeats - confirmedCount;
+            const isOver = diff < 0;
+            const isExact = diff === 0;
+            const pct = totalSeats > 0 ? Math.min(100, Math.round((confirmedCount / totalSeats) * 100)) : 0;
+            return (
+              <div className="px-4 pt-3 pb-2 border-b border-border space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-1.5">
+                    <Users className="w-3.5 h-3.5 text-muted-foreground" />
+                    <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Capacity</span>
+                  </div>
+                  {!isExact ? (
+                    <span className={`text-[10px] font-medium ${isOver ? "text-destructive" : "text-amber-500"}`}>
+                      {isOver ? `${Math.abs(diff)} over` : `${diff} open`}
+                    </span>
+                  ) : (
+                    <span className="text-[10px] font-medium text-emerald-500">✓ Full</span>
+                  )}
+                </div>
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-muted-foreground">{confirmedCount} confirmed</span>
+                  <span className="text-muted-foreground">{totalSeats} seats</span>
+                </div>
+                <div className="h-1.5 rounded-full bg-muted overflow-hidden">
+                  <div
+                    className={`h-full rounded-full transition-all ${isOver ? "bg-destructive" : isExact ? "bg-emerald-500" : "bg-amber-500"}`}
+                    style={{ width: `${pct}%` }}
+                  />
+                </div>
+              </div>
+            );
+          })()}
+          <div className="px-4 pt-2 pb-2">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Properties</p>
           </div>
           <ScrollArea className="flex-1">
             <div className="px-4 pb-4">
