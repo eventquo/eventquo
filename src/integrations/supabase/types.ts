@@ -3843,6 +3843,91 @@ export type Database = {
           },
         ]
       }
+      rental_booking_links: {
+        Row: {
+          agreement_template_id: string | null
+          client_payment_method: string | null
+          completed_at: string | null
+          created_at: string
+          created_by: string
+          etransfer_date: string | null
+          id: string
+          order_id: string
+          org_id: string
+          paid_at: string | null
+          payment_method: string
+          signature_data: string | null
+          signed_at: string | null
+          signed_by_name: string | null
+          status: string
+          token: string
+          updated_at: string
+          viewed_at: string | null
+        }
+        Insert: {
+          agreement_template_id?: string | null
+          client_payment_method?: string | null
+          completed_at?: string | null
+          created_at?: string
+          created_by: string
+          etransfer_date?: string | null
+          id?: string
+          order_id: string
+          org_id: string
+          paid_at?: string | null
+          payment_method?: string
+          signature_data?: string | null
+          signed_at?: string | null
+          signed_by_name?: string | null
+          status?: string
+          token?: string
+          updated_at?: string
+          viewed_at?: string | null
+        }
+        Update: {
+          agreement_template_id?: string | null
+          client_payment_method?: string | null
+          completed_at?: string | null
+          created_at?: string
+          created_by?: string
+          etransfer_date?: string | null
+          id?: string
+          order_id?: string
+          org_id?: string
+          paid_at?: string | null
+          payment_method?: string
+          signature_data?: string | null
+          signed_at?: string | null
+          signed_by_name?: string | null
+          status?: string
+          token?: string
+          updated_at?: string
+          viewed_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rental_booking_links_agreement_template_id_fkey"
+            columns: ["agreement_template_id"]
+            isOneToOne: false
+            referencedRelation: "agreement_templates"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rental_booking_links_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "rental_orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rental_booking_links_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       rental_inventory: {
         Row: {
           category: string
