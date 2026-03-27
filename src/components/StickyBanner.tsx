@@ -12,11 +12,11 @@ const StickyBanner = ({ onSubscribeClick }: { onSubscribeClick?: () => void }) =
       <div className="container mx-auto flex items-center justify-center gap-3 px-6 py-2.5 text-center">
         <Rocket className="w-4 h-4 shrink-0 hidden sm:block" />
         <p className="font-sans text-xs md:text-sm font-medium tracking-wide">
-          🚀 We're a startup — today's prices won't last forever.{" "}
-          <Link to="/auth?tab=signup" className="underline underline-offset-2 hover:no-underline font-semibold">
-            Sign up now
+          🚀 See EventQuo in action —{" "}
+          <Link to="/demo" className="underline underline-offset-2 hover:no-underline font-semibold">
+            Book your free demo
           </Link>{" "}
-          and your rate is <strong>locked in for life</strong>.
+          and get a personalized walkthrough.
         </p>
         <button
           onClick={() => setVisible(false)}
