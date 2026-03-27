@@ -178,7 +178,15 @@ const AdminRentalOrderDetail = () => {
 
       {/* Payments */}
       <Card>
-        <CardHeader><CardTitle className="text-base">Payments</CardTitle></CardHeader>
+        <CardHeader className="flex flex-row items-center justify-between pb-3">
+          <CardTitle className="text-base">Payments</CardTitle>
+          <GenerateRentalInvoiceButton
+            orderId={orderId!}
+            clientId={order.client_id}
+            tripId={order.trip_id}
+            total={subtotal}
+          />
+        </CardHeader>
         <CardContent>
           {payments.length === 0 ? (
             <p className="text-sm text-muted-foreground">No payments recorded</p>
@@ -197,16 +205,28 @@ const AdminRentalOrderDetail = () => {
 
       {/* Staff Assignments */}
       <Card>
-        <CardHeader><CardTitle className="text-base">Staff Assignments</CardTitle></CardHeader>
+        <CardHeader className="flex flex-row items-center justify-between pb-3">
+          <CardTitle className="text-base">Staff Assignments</CardTitle>
+          <Button size="sm" variant="outline" onClick={() => setShowAddStaff(true)}>
+            <UserPlus className="w-3.5 h-3.5 mr-1" /> Assign
+          </Button>
+        </CardHeader>
         <CardContent>
           {staffAssignments.length === 0 ? (
             <p className="text-sm text-muted-foreground">No staff assigned</p>
           ) : (
-            <div className="space-y-2">
+            <div className="space-y-3">
               {staffAssignments.map((sa: any) => (
-                <div key={sa.id} className="flex justify-between text-sm">
-                  <span>{sa.role}</span>
-                  <span className="text-muted-foreground">{sa.scheduled_start ? new Date(sa.scheduled_start).toLocaleDateString() : "TBD"}</span>
+                <div key={sa.id} className="flex items-center justify-between text-sm border-b border-border pb-2 last:border-0 last:pb-0">
+                  <div>
+                    <span className="font-medium">{sa.staff_name}</span>
+                    <Badge variant="outline" className="ml-2">{sa.role}</Badge>
+                  </div>
+                  <div className="text-muted-foreground text-xs">
+                    {sa.scheduled_start
+                      ? `${new Date(sa.scheduled_start).toLocaleString()} → ${sa.scheduled_end ? new Date(sa.scheduled_end).toLocaleString() : "TBD"}`
+                      : "No schedule set"}
+                  </div>
                 </div>
               ))}
             </div>
