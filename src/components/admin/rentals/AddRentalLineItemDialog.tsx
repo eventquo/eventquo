@@ -20,22 +20,51 @@ const AddRentalLineItemDialog = ({ open, onOpenChange, orderId }: Props) => {
   const [quantity, setQuantity] = useState("1");
   const [rateType, setRateType] = useState("daily");
 
+  // Fetch current order dates for availability check
+  const { data: order } = useQuery({
+    queryKey: ["rental-order-dates", orderId],
+    queryFn: async () => {
+      const { data } = await supabase.from("rental_orders").select("delivery_date, pickup_date").eq("id", orderId).limit(1);
+      return data?.[0] ?? null;
+    },
+    enabled: open,
+  });
+
   const { data: inventory = [] } = useQuery({
     queryKey: ["rental-inventory"],
     queryFn: async () => {
-      const { data } = await supabase.from("rental_inventory").select("id, name, daily_rate, hourly_rate").eq("is_active", true).order("name");
+      const { data } = await supabase.from("rental_inventory").select("id, name, daily_rate, hourly_rate, quantity_owned").eq("is_active", true).order("name");
       return data ?? [];
     },
     enabled: open,
   });
 
+  // Check available quantity for selected item
+  const { data: availableQty } = useQuery({
+    queryKey: ["rental-availability", inventoryItemId, orderId],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("get_rental_item_available_qty", {
+        p_inventory_item_id: inventoryItemId,
+        p_delivery_date: order!.delivery_date,
+        p_pickup_date: order!.pickup_date,
+        p_exclude_order_id: orderId,
+      });
+      if (error) throw error;
+      return data as number;
+    },
+    enabled: !!inventoryItemId && !!order?.delivery_date && !!order?.pickup_date,
+  });
+
   const selectedItem = inventory.find((i: any) => i.id === inventoryItemId);
   const rate = selectedItem ? (rateType === "hourly" ? Number(selectedItem.hourly_rate || 0) : Number(selectedItem.daily_rate)) : 0;
-  const subtotal = rate * (parseInt(quantity) || 0);
+  const qty = parseInt(quantity) || 0;
+  const subtotal = rate * qty;
+  const overbooked = availableQty !== undefined && qty > availableQty;
 
   const create = useMutation({
     mutationFn: async () => {
       if (!inventoryItemId) throw new Error("Select an item");
+      if (overbooked) throw new Error(`Only ${availableQty} available (${selectedItem?.quantity_owned} owned, ${(selectedItem?.quantity_owned ?? 0) - availableQty} already committed)`);
       const { error } = await supabase.from("rental_order_items").insert({
         order_id: orderId,
         inventory_item_id: inventoryItemId,
@@ -89,12 +118,20 @@ const AddRentalLineItemDialog = ({ open, onOpenChange, orderId }: Props) => {
             </div>
           </div>
           {selectedItem && (
-            <div className="text-sm text-muted-foreground">
-              Rate: ${rate.toFixed(2)}/{rateType} · Subtotal: ${subtotal.toFixed(2)}
+            <div className="space-y-1">
+              <div className="text-sm text-muted-foreground">
+                Rate: ${rate.toFixed(2)}/{rateType} · Subtotal: ${subtotal.toFixed(2)}
+              </div>
+              {availableQty !== undefined && (
+                <div className={`text-sm font-medium ${overbooked ? "text-destructive" : "text-emerald-600"}`}>
+                  {availableQty} of {selectedItem.quantity_owned} available for these dates
+                  {overbooked && ` — requesting ${qty} would overbooking by ${qty - availableQty}`}
+                </div>
+              )}
             </div>
           )}
-          <Button className="w-full" onClick={() => create.mutate()} disabled={create.isPending}>
-            {create.isPending ? "Adding…" : "Add Item"}
+          <Button className="w-full" onClick={() => create.mutate()} disabled={create.isPending || overbooked}>
+            {create.isPending ? "Adding…" : overbooked ? "Insufficient Stock" : "Add Item"}
           </Button>
         </div>
       </DialogContent>
