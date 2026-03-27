@@ -91,12 +91,7 @@ const RentalInventoryTab = ({ showAdd, onCloseAdd }: Props) => {
                 <TableCell className="text-muted-foreground">{item.storage_location || "—"}</TableCell>
               </TableRow>
               );
-            })}
-                <TableCell><Badge className={CONDITION_COLORS[item.condition] || ""}>{item.condition}</Badge></TableCell>
-                <TableCell className="text-right">${Number(item.daily_rate).toFixed(2)}</TableCell>
-                <TableCell className="text-muted-foreground">{item.storage_location || "—"}</TableCell>
-              </TableRow>
-            ))}
+          </TableBody>
           </TableBody>
         </Table>
       </div>
