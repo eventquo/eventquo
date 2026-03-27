@@ -144,6 +144,11 @@ const AdminRentalOrderDetail = () => {
         {order.status === "cancelled" && (
           <Button size="sm" onClick={() => updateStatus.mutate("draft")}>Reopen</Button>
         )}
+        {(order.status === "draft" || order.status === "cancelled") && (
+          <Button size="sm" variant="destructive" onClick={() => { if (confirm("Delete this order permanently?")) deleteOrder.mutate(); }}>
+            <Trash className="w-3.5 h-3.5 mr-1" /> Delete
+          </Button>
+        )}
       </AdminPageHeader>
 
       {/* Line Items */}
