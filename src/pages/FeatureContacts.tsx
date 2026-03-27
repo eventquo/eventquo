@@ -79,8 +79,14 @@ const FeatureContacts = () => (
             initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.7 }}
           >
             <Link
-              to="/auth?tab=signup"
+              to="/demo"
               className="px-10 py-4 bg-accent text-accent-foreground font-sans font-semibold text-sm tracking-widest uppercase rounded-sm hover:bg-accent/90 transition-colors"
+            >
+              Book Your Demo
+            </Link>
+            <Link
+              to="/auth?tab=signup"
+              className="px-10 py-4 border border-primary-foreground/30 text-primary-foreground font-sans font-semibold text-sm tracking-widest uppercase rounded-sm hover:bg-primary-foreground/10 transition-colors"
             >
               Start Free Trial
             </Link>
@@ -312,10 +318,10 @@ const FeatureContacts = () => (
                 Start Your Free Trial
               </Link>
               <Link
-                to="/features"
+                to="/demo"
                 className="inline-block px-10 py-4 border border-primary-foreground/30 text-primary-foreground font-sans font-semibold text-sm tracking-widest uppercase rounded-sm hover:bg-primary-foreground/10 transition-colors"
               >
-                Explore All Features
+                Book Your Demo
               </Link>
             </div>
           </motion.div>
