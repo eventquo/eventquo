@@ -290,89 +290,45 @@ const ClientLayoutInner = () => {
   const previewQuery = isPreview ? `?preview=true${previewClientId ? `&clientId=${previewClientId}` : ""}` : "";
 
   return (
-    <div className="min-h-screen bg-muted">
+    <div className="min-h-screen bg-background">
       {/* Preview Banner */}
       {isPreview && (
-        <div className="bg-accent text-accent-foreground px-4 py-2 text-center text-sm font-sans font-medium flex items-center justify-center gap-3">
-          <span>Client Portal Preview Mode{profileName ? ` — ${profileName}` : ""}</span>
+        <div className="bg-primary text-primary-foreground px-4 py-2 text-center text-xs font-sans font-medium flex items-center justify-center gap-3">
+          <span>Preview Mode{profileName ? ` — ${profileName}` : ""}</span>
           <Link
             to="/admin"
-            className="inline-flex items-center gap-1 underline hover:no-underline text-xs"
+            className="inline-flex items-center gap-1 underline hover:no-underline text-[10px]"
           >
-            <ArrowLeft className="w-3 h-3" /> Back to Admin
+            <ArrowLeft className="w-3 h-3" /> Back
           </Link>
         </div>
       )}
-      {/* Hero Header */}
-      <header className="relative bg-primary" style={orgBrandColor ? { backgroundColor: orgBrandColor } : undefined}>
 
-        <div className="relative z-10 container mx-auto px-4 sm:px-6">
-          {/* Top row: logo + user badge */}
-          <div className="flex items-center justify-between pt-6 pb-4">
-            <img src={orgLogoUrl || logoFallback} alt="Logo" className="h-8 sm:h-10" />
+      {/* Modern Header */}
+      <header className="sticky top-0 z-30 border-b border-border bg-background/80 backdrop-blur-xl">
+        <div className="container mx-auto px-4 sm:px-6">
+          {/* Top row */}
+          <div className="flex items-center justify-between h-16">
+            <img src={orgLogoUrl || logoFallback} alt="Logo" className="h-7 sm:h-8 dark:brightness-200" style={!orgLogoUrl ? { filter: "brightness(0)" } : undefined} />
 
-            <div className="flex items-center gap-2">
-              {/* Glass user badge */}
-              <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <button className="flex items-center gap-2.5 px-3 py-2 rounded-lg bg-white/10 backdrop-blur-md border border-white/20 hover:bg-white/20 transition-colors">
-                  <Avatar className="h-7 w-7">
-                    <AvatarFallback className="bg-accent/30 text-accent text-xs font-semibold">
-                      {initials}
-                    </AvatarFallback>
-                  </Avatar>
-                  <div className="hidden sm:block text-left">
-                    {profileName && (
-                      <p className="text-xs font-medium text-white/90 leading-tight truncate max-w-[120px]">
-                        {profileName}
-                      </p>
-                    )}
-                    <p className="text-[10px] text-white/50 leading-tight truncate max-w-[120px]">
-                      {profileEmail}
-                    </p>
-                  </div>
-                  <ChevronDown className="w-3.5 h-3.5 text-white/50" />
-                </button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-48">
-                {!isPreview && (
-                  <>
-                    <DropdownMenuItem asChild>
-                      <Link to="/portal/profile">
-                        <UserCog className="w-4 h-4 mr-2" /> Profile
-                      </Link>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={signOut}>
-                      <LogOut className="w-4 h-4 mr-2" /> Sign Out
-                    </DropdownMenuItem>
-                  </>
-                )}
-                {isPreview && (
-                  <DropdownMenuItem asChild>
-                    <Link to="/admin">
-                      <ArrowLeft className="w-4 h-4 mr-2" /> Back to Admin
-                    </Link>
-                  </DropdownMenuItem>
-                )}
-              </DropdownMenuContent>
-              </DropdownMenu>
-
+            <div className="flex items-center gap-1.5">
               {/* Notification bell */}
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <button className="relative flex items-center justify-center px-3 py-2 rounded-lg bg-white/10 backdrop-blur-md border border-white/20 hover:bg-white/20 transition-colors self-stretch">
-                    <Bell className="w-5 h-5 text-white/80" />
+                  <button className="relative flex items-center justify-center w-9 h-9 rounded-full hover:bg-muted transition-colors">
+                    <Bell className="w-[18px] h-[18px] text-muted-foreground" />
                     {visibleNotifications.length > 0 && (
-                      <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] flex items-center justify-center rounded-full bg-accent text-accent-foreground text-[10px] font-bold px-1">
+                      <span className="absolute top-0.5 right-0.5 min-w-[16px] h-4 flex items-center justify-center rounded-full bg-destructive text-destructive-foreground text-[10px] font-bold px-1">
                         {visibleNotifications.length}
                       </span>
                     )}
                   </button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-72">
+                <DropdownMenuContent align="end" className="w-80 rounded-xl p-1">
+                  <p className="px-3 py-2 text-xs font-semibold text-muted-foreground tracking-wide uppercase">Notifications</p>
                   {visibleNotifications.length === 0 ? (
-                    <div className="px-3 py-4 text-center text-sm text-muted-foreground">
-                      You're all caught up!
+                    <div className="px-3 py-6 text-center text-sm text-muted-foreground">
+                      You're all caught up! ✨
                     </div>
                   ) : (
                     <>
@@ -380,34 +336,36 @@ const ClientLayoutInner = () => {
                         <div key={n.id} className="flex items-center gap-1 group">
                           <DropdownMenuItem
                             onClick={() => navigate(n.link + previewQuery)}
-                            className="cursor-pointer flex-1 min-w-0"
+                            className="cursor-pointer flex-1 min-w-0 rounded-lg"
                           >
-                            {n.type === "agreement" ? (
-                              <PenLine className="w-4 h-4 mr-2 shrink-0 text-accent" />
-                            ) : n.type === "message" ? (
-                              <MessageCircle className="w-4 h-4 mr-2 shrink-0 text-accent" />
-                            ) : n.type === "form" ? (
-                              <ClipboardList className="w-4 h-4 mr-2 shrink-0 text-accent" />
-                            ) : n.type === "update" ? (
-                              <RefreshCw className="w-4 h-4 mr-2 shrink-0 text-accent" />
-                            ) : (
-                              <CreditCard className="w-4 h-4 mr-2 shrink-0 text-accent" />
-                            )}
-                            <span className="truncate">{n.label}</span>
+                            <div className="w-8 h-8 rounded-full bg-muted flex items-center justify-center shrink-0 mr-2.5">
+                              {n.type === "agreement" ? (
+                                <PenLine className="w-3.5 h-3.5 text-foreground" />
+                              ) : n.type === "message" ? (
+                                <MessageCircle className="w-3.5 h-3.5 text-foreground" />
+                              ) : n.type === "form" ? (
+                                <ClipboardList className="w-3.5 h-3.5 text-foreground" />
+                              ) : n.type === "update" ? (
+                                <RefreshCw className="w-3.5 h-3.5 text-foreground" />
+                              ) : (
+                                <CreditCard className="w-3.5 h-3.5 text-foreground" />
+                              )}
+                            </div>
+                            <span className="truncate text-sm">{n.label}</span>
                           </DropdownMenuItem>
                           <button
                             onClick={(e) => { e.stopPropagation(); dismissNotification(n.id); }}
-                            className="p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground opacity-0 group-hover:opacity-100 transition-opacity shrink-0 mr-1"
+                            className="p-1 rounded-full hover:bg-muted text-muted-foreground hover:text-foreground opacity-0 group-hover:opacity-100 transition-opacity shrink-0 mr-1"
                             title="Dismiss"
                           >
-                            <X className="w-3.5 h-3.5" />
+                            <X className="w-3 h-3" />
                           </button>
                         </div>
                       ))}
                       <div className="border-t border-border mt-1 pt-1 px-2 pb-1">
                         <button
                           onClick={clearAllNotifications}
-                          className="w-full text-xs text-muted-foreground hover:text-foreground py-1.5 text-center transition-colors"
+                          className="w-full text-xs text-muted-foreground hover:text-foreground py-1.5 text-center transition-colors rounded-md"
                         >
                           Clear all
                         </button>
@@ -416,11 +374,50 @@ const ClientLayoutInner = () => {
                   )}
                 </DropdownMenuContent>
               </DropdownMenu>
+
+              {/* User menu */}
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button className="flex items-center gap-2 pl-2 pr-1 py-1 rounded-full hover:bg-muted transition-colors">
+                    <Avatar className="h-8 w-8 border-2 border-muted">
+                      <AvatarFallback className="bg-primary text-primary-foreground text-xs font-semibold">
+                        {initials}
+                      </AvatarFallback>
+                    </Avatar>
+                    <ChevronDown className="w-3 h-3 text-muted-foreground hidden sm:block" />
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-56 rounded-xl p-1">
+                  <div className="px-3 py-2.5 border-b border-border mb-1">
+                    {profileName && <p className="text-sm font-medium text-foreground truncate">{profileName}</p>}
+                    <p className="text-xs text-muted-foreground truncate">{profileEmail}</p>
+                  </div>
+                  {!isPreview && (
+                    <>
+                      <DropdownMenuItem asChild className="rounded-lg">
+                        <Link to="/portal/profile">
+                          <UserCog className="w-4 h-4 mr-2" /> Profile
+                        </Link>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={signOut} className="rounded-lg text-destructive focus:text-destructive">
+                        <LogOut className="w-4 h-4 mr-2" /> Sign Out
+                      </DropdownMenuItem>
+                    </>
+                  )}
+                  {isPreview && (
+                    <DropdownMenuItem asChild className="rounded-lg">
+                      <Link to="/admin">
+                        <ArrowLeft className="w-4 h-4 mr-2" /> Back to Admin
+                      </Link>
+                    </DropdownMenuItem>
+                  )}
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
           </div>
 
-          {/* Navigation tabs */}
-          <nav className="flex gap-1 pb-0 -mb-px">
+          {/* Navigation — horizontal scroll on mobile, pill-style tabs */}
+          <nav className="flex gap-1 overflow-x-auto scrollbar-hide -mb-px pb-0" style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}>
             {navItems.map((item) => {
               const active = item.end
                 ? location.pathname === item.to
@@ -430,16 +427,20 @@ const ClientLayoutInner = () => {
                 <Link
                   key={item.to}
                   to={item.to + previewQuery}
-                  className={`relative flex items-center gap-2 px-4 py-2.5 text-sm font-sans font-medium rounded-t-md transition-colors ${
+                  className={`relative flex items-center gap-1.5 px-3.5 py-2 text-[13px] font-sans font-medium whitespace-nowrap rounded-full mb-2 transition-all ${
                     active
-                      ? "bg-muted text-foreground"
-                      : "text-white/70 hover:text-white hover:bg-white/10"
+                      ? "bg-primary text-primary-foreground shadow-sm"
+                      : "text-muted-foreground hover:text-foreground hover:bg-muted"
                   }`}
                 >
-                  <item.icon className="w-4 h-4" />
-                  <span className="hidden sm:inline">{item.label}</span>
+                  <item.icon className="w-3.5 h-3.5" />
+                  <span>{item.label}</span>
                   {badgeCount > 0 && (
-                    <span className="min-w-[18px] h-[18px] flex items-center justify-center rounded-full bg-accent text-accent-foreground text-[10px] font-bold px-1">
+                    <span className={`min-w-[16px] h-4 flex items-center justify-center rounded-full text-[10px] font-bold px-1 ${
+                      active
+                        ? "bg-primary-foreground/20 text-primary-foreground"
+                        : "bg-destructive text-destructive-foreground"
+                    }`}>
                       {badgeCount}
                     </span>
                   )}
@@ -451,7 +452,7 @@ const ClientLayoutInner = () => {
       </header>
 
       {/* Main content */}
-      <main className="container mx-auto px-4 sm:px-6 py-6 lg:py-8">
+      <main className="container mx-auto px-4 sm:px-6 py-6 lg:py-10">
         <Outlet />
       </main>
     </div>
