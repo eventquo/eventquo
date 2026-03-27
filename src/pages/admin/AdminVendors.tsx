@@ -147,7 +147,7 @@ const AdminVendors = () => {
       supabase.from("vendors").select("*").eq("org_id", orgId).order("name"),
       supabase.from("tags" as any).select("id, name, color").order("name") as any,
       supabase.from("vendor_tags" as any).select("vendor_id, tag_id") as any,
-      supabase.from("vendor_categories" as any).select("id, name, icon, color").order("sort_order") as any,
+      supabase.from("vendor_categories" as any).select("id, name, icon, color").eq("org_id", orgId).order("sort_order") as any,
     ]);
     setVendors((data as Vendor[]) || []);
     setAllTags((tags as any[]) || []);

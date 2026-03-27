@@ -3,6 +3,7 @@ import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import VendorRoomsSection from "@/components/admin/VendorRoomsSection";
 import VendorRatingStars from "@/components/admin/VendorRatingStars";
 import { useOrgAddons } from "@/hooks/useOrgAddons";
+import { useOrgId } from "@/hooks/useOrgId";
 import { useParams, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { formatPhone } from "@/lib/utils";
@@ -63,6 +64,7 @@ const AdminVendorDetail = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { addons } = useOrgAddons();
+  const { orgId } = useOrgId();
   const [vendor, setVendor] = useState<Vendor | null>(null);
   const [showEdit, setShowEdit] = useState(false);
   const [form, setForm] = useState({ name: "", category: "", phone: "", email: "", website: "", notes: "", address: "", latitude: "", longitude: "", hours: "", google_rating: "", vendor_type: "service" });
@@ -106,7 +108,8 @@ const AdminVendorDetail = () => {
   };
 
   const fetchCategories = async () => {
-    const { data } = await supabase.from("vendor_categories").select("id, name, icon, color").order("sort_order");
+    if (!orgId) return;
+    const { data } = await supabase.from("vendor_categories").select("id, name, icon, color").eq("org_id", orgId).order("sort_order");
     setVendorCategories((data as any[]) || []);
   };
 
