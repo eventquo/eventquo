@@ -20,7 +20,7 @@ const ROLES = ["Setup", "Delivery", "Pickup", "Teardown", "On-site"];
 
 const AddRentalStaffDialog = ({ open, onOpenChange, orderId }: Props) => {
   const qc = useQueryClient();
-  const orgId = useOrgId();
+  const { orgId } = useOrgId();
   const [userId, setUserId] = useState("");
   const [role, setRole] = useState("Setup");
   const [scheduledStart, setScheduledStart] = useState("");
