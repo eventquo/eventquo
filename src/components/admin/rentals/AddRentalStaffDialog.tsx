@@ -63,7 +63,7 @@ const AddRentalStaffDialog = ({ open, onOpenChange, orderId }: Props) => {
         scheduled_start: scheduledStart || null,
         scheduled_end: scheduledEnd || null,
         notes: notes || null,
-      });
+      } as any);
       if (error) throw error;
     },
     onSuccess: () => {
