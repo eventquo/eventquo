@@ -34,6 +34,26 @@ const RentalInventoryTab = ({ showAdd, onCloseAdd }: Props) => {
     },
   });
 
+  const { data: committedMap = {} } = useQuery({
+    queryKey: ["rental-committed-counts"],
+    queryFn: async () => {
+      const now = new Date().toISOString();
+      const { data, error } = await supabase
+        .from("rental_order_items")
+        .select("inventory_item_id, quantity, order:rental_orders!inner(status, delivery_date, pickup_date)");
+      if (error) throw error;
+      const map: Record<string, number> = {};
+      (data ?? []).forEach((roi: any) => {
+        const o = roi.order;
+        if (!o || o.status === "cancelled" || o.status === "returned") return;
+        if (o.status === "delivered" || (o.delivery_date <= now && o.pickup_date > now)) {
+          map[roi.inventory_item_id] = (map[roi.inventory_item_id] || 0) + roi.quantity;
+        }
+      });
+      return map;
+    },
+  });
+
   if (isLoading) return <div className="space-y-3 mt-4">{[1,2,3].map(i => <div key={i} className="h-14 rounded-lg bg-muted animate-pulse" />)}</div>;
 
   return (
@@ -44,7 +64,9 @@ const RentalInventoryTab = ({ showAdd, onCloseAdd }: Props) => {
             <TableRow>
               <TableHead>Item</TableHead>
               <TableHead>Category</TableHead>
-              <TableHead className="text-right">Stock</TableHead>
+              <TableHead className="text-right">Owned</TableHead>
+              <TableHead className="text-right">Out</TableHead>
+              <TableHead className="text-right">In Stock</TableHead>
               <TableHead>Condition</TableHead>
               <TableHead className="text-right">Daily Rate</TableHead>
               <TableHead>Location</TableHead>
@@ -52,17 +74,25 @@ const RentalInventoryTab = ({ showAdd, onCloseAdd }: Props) => {
           </TableHeader>
           <TableBody>
             {items.length === 0 ? (
-              <TableRow><TableCell colSpan={6} className="text-center text-muted-foreground py-8">No inventory items yet</TableCell></TableRow>
-            ) : items.map((item: any) => (
-              <TableRow key={item.id} className="cursor-pointer" onClick={() => setSelectedId(item.id)}>
-                <TableCell className="font-medium">{item.name}</TableCell>
-                <TableCell className="capitalize">{item.category}</TableCell>
-                <TableCell className="text-right">{item.quantity_owned}</TableCell>
-                <TableCell><Badge className={CONDITION_COLORS[item.condition] || ""}>{item.condition}</Badge></TableCell>
-                <TableCell className="text-right">${Number(item.daily_rate).toFixed(2)}</TableCell>
-                <TableCell className="text-muted-foreground">{item.storage_location || "—"}</TableCell>
-              </TableRow>
-            ))}
+              <TableRow><TableCell colSpan={8} className="text-center text-muted-foreground py-8">No inventory items yet</TableCell></TableRow>
+            ) : items.map((item: any) => {
+              const out = committedMap[item.id] || 0;
+              const inStock = (item.quantity_owned || 0) - out;
+              return (
+                <TableRow key={item.id} className="cursor-pointer" onClick={() => setSelectedId(item.id)}>
+                  <TableCell className="font-medium">{item.name}</TableCell>
+                  <TableCell className="capitalize">{item.category}</TableCell>
+                  <TableCell className="text-right">{item.quantity_owned}</TableCell>
+                  <TableCell className="text-right">{out > 0 ? <span className="font-medium text-amber-600">{out}</span> : "0"}</TableCell>
+                  <TableCell className="text-right">
+                    <span className={inStock <= 0 ? "text-destructive font-medium" : "font-medium text-emerald-600"}>{inStock}</span>
+                  </TableCell>
+                  <TableCell><Badge className={CONDITION_COLORS[item.condition] || ""}>{item.condition}</Badge></TableCell>
+                  <TableCell className="text-right">${Number(item.daily_rate).toFixed(2)}</TableCell>
+                  <TableCell className="text-muted-foreground">{item.storage_location || "—"}</TableCell>
+                </TableRow>
+              );
+            })}
           </TableBody>
         </Table>
       </div>
