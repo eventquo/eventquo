@@ -64,6 +64,7 @@ const AdminVendorDetail = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { addons } = useOrgAddons();
+  const { orgId } = useOrgId();
   const [vendor, setVendor] = useState<Vendor | null>(null);
   const [showEdit, setShowEdit] = useState(false);
   const [form, setForm] = useState({ name: "", category: "", phone: "", email: "", website: "", notes: "", address: "", latitude: "", longitude: "", hours: "", google_rating: "", vendor_type: "service" });
