@@ -222,11 +222,17 @@ Deno.serve(async (req) => {
         // Render each event within the block
         for (const evt of block.block_events) {
           const evtTime = evt.start_time ? formatTime(evt.start_time) : "";
-          const vendorName = evt.vendors?.name || "";
+          // Get vendor names from junction table
+          const assignedVendorIds = eventVendorMap[evt.id] || [];
+          const vendorNames = assignedVendorIds.map((vid: string) => vendorNameMap[vid]).filter(Boolean);
+          // Fallback to legacy vendor_id
+          if (vendorNames.length === 0 && evt.vendors?.name) vendorNames.push(evt.vendors.name);
           const description = evt.description || "";
           const confirmation = evt.confirmation_number || "";
           const fileName = evt.file_name || "";
           const fileUrl = evt.file_url || "";
+
+          const vendorPillsHtml = vendorNames.map((vn: string) => `<span class="vendor-pill">${escapeHtml(vn)}</span>`).join(" ");
 
           itineraryHtml += `<div class="timeline-row event-row">
             <div class="time-col">
@@ -234,7 +240,7 @@ Deno.serve(async (req) => {
             </div>
             <div class="content-col">
               <div class="event-title">${escapeHtml(evt.title)}</div>
-              ${vendorName ? `<span class="vendor-pill">${escapeHtml(vendorName)}</span>` : ""}
+              ${vendorPillsHtml}
               ${confirmation ? `<span class="conf-pill">Conf# ${escapeHtml(confirmation)}</span>` : ""}
               ${description ? `<p class="event-details">${escapeHtml(description)}</p>` : ""}
               ${fileName && fileUrl && /^https:\/\//.test(fileUrl) ? `<div class="attachment"><span class="attach-icon">📎</span> <a href="${escapeHtml(fileUrl)}" class="attach-link">${escapeHtml(fileName)}</a></div>` : ""}
