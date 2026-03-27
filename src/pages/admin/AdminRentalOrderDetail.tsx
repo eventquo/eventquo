@@ -109,25 +109,15 @@ const AdminRentalOrderDetail = () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center gap-3">
-        <Button variant="ghost" size="icon" onClick={() => navigate("/admin/rentals")}>
-          <ArrowLeft className="w-4 h-4" />
-        </Button>
-        <div className="flex-1">
-          <AdminPageHeader title={`Order ${order.order_number}`} subtitle={clientName} />
-        </div>
+      <AdminPageHeader title={`Order ${order.order_number}`} subtitle={clientName} backTo="/admin/rentals" backLabel="Rentals">
         <Badge className={STATUS_COLORS[order.status] || ""}>{order.status}</Badge>
-      </div>
-
-      {/* Status actions */}
-      <div className="flex gap-2 flex-wrap">
         {order.status === "draft" && <Button size="sm" onClick={() => updateStatus.mutate("confirmed")}>Confirm</Button>}
         {order.status === "confirmed" && <Button size="sm" onClick={() => updateStatus.mutate("delivered")}>Mark Delivered</Button>}
         {order.status === "delivered" && <Button size="sm" onClick={() => updateStatus.mutate("returned")}>Mark Returned</Button>}
         {order.status !== "cancelled" && order.status !== "returned" && (
           <Button size="sm" variant="outline" onClick={() => updateStatus.mutate("cancelled")}>Cancel</Button>
         )}
-      </div>
+      </AdminPageHeader>
 
       {/* Line Items */}
       <Card>
