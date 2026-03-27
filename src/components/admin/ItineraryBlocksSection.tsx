@@ -153,8 +153,8 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
   const isSingleDay = tripStartDate && (!tripEndDate || tripStartDate === tripEndDate);
   const isMultiDay = tripStartDate && tripEndDate && tripStartDate !== tripEndDate;
 
-  const locationVendors = vendors.filter(v => v.vendor_type === "location");
-  const serviceVendors = vendors.filter(v => v.vendor_type === "service");
+  const locationVendors = vendors.filter(v => v.vendor_type === "location" || (v.category && v.category.toLowerCase() === "venue"));
+  const serviceVendors = vendors.filter(v => v.vendor_type === "service" && !(v.category && v.category.toLowerCase() === "venue"));
   const allVendors = vendors;
 
   const fetchAll = async () => {
