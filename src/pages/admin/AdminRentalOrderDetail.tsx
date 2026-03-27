@@ -309,13 +309,66 @@ const AdminRentalOrderDetail = () => {
 
       {/* Order details */}
       <Card>
-        <CardHeader><CardTitle className="text-base">Details</CardTitle></CardHeader>
-        <CardContent className="space-y-2 text-sm">
-          {order.trip?.name && <div><span className="text-muted-foreground">Event:</span> {order.trip.name}</div>}
-          {order.delivery_date && <div><span className="text-muted-foreground">Delivery:</span> {new Date(order.delivery_date).toLocaleString()}</div>}
-          {order.pickup_date && <div><span className="text-muted-foreground">Pickup:</span> {new Date(order.pickup_date).toLocaleString()}</div>}
-          {order.delivery_address && <div><span className="text-muted-foreground">Address:</span> {order.delivery_address}</div>}
-          {order.notes && <div><span className="text-muted-foreground">Notes:</span> {order.notes}</div>}
+        <CardHeader className="flex flex-row items-center justify-between pb-3">
+          <CardTitle className="text-base">Details</CardTitle>
+          {!editingDetails ? (
+            <Button size="sm" variant="outline" onClick={startEditing}>
+              <Pencil className="w-3.5 h-3.5 mr-1" /> Edit
+            </Button>
+          ) : (
+            <div className="flex gap-2">
+              <Button size="sm" onClick={() => updateDetails.mutate()} disabled={updateDetails.isPending}>
+                <Save className="w-3.5 h-3.5 mr-1" /> Save
+              </Button>
+              <Button size="sm" variant="outline" onClick={() => setEditingDetails(false)}>
+                <X className="w-3.5 h-3.5 mr-1" /> Cancel
+              </Button>
+            </div>
+          )}
+        </CardHeader>
+        <CardContent>
+          {editingDetails ? (
+            <div className="space-y-4">
+              <div>
+                <Label>Client</Label>
+                <Select value={editClientId} onValueChange={setEditClientId}>
+                  <SelectTrigger><SelectValue placeholder="Select client" /></SelectTrigger>
+                  <SelectContent>
+                    {clients.map((c: any) => (
+                      <SelectItem key={c.id} value={c.id}>{c.first_name} {c.last_name || ""}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <Label>Delivery Date</Label>
+                  <Input type="datetime-local" value={editDeliveryDate} onChange={e => setEditDeliveryDate(e.target.value)} />
+                </div>
+                <div>
+                  <Label>Pickup Date</Label>
+                  <Input type="datetime-local" value={editPickupDate} onChange={e => setEditPickupDate(e.target.value)} />
+                </div>
+              </div>
+              <div>
+                <Label>Delivery Address</Label>
+                <Input value={editDeliveryAddress} onChange={e => setEditDeliveryAddress(e.target.value)} />
+              </div>
+              <div>
+                <Label>Notes</Label>
+                <Textarea value={editNotes} onChange={e => setEditNotes(e.target.value)} rows={2} />
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-2 text-sm">
+              <div><span className="text-muted-foreground">Client:</span> {clientName}</div>
+              {order.trip?.name && <div><span className="text-muted-foreground">Event:</span> {order.trip.name}</div>}
+              {order.delivery_date && <div><span className="text-muted-foreground">Delivery:</span> {new Date(order.delivery_date).toLocaleString()}</div>}
+              {order.pickup_date && <div><span className="text-muted-foreground">Pickup:</span> {new Date(order.pickup_date).toLocaleString()}</div>}
+              {order.delivery_address && <div><span className="text-muted-foreground">Address:</span> {order.delivery_address}</div>}
+              {order.notes && <div><span className="text-muted-foreground">Notes:</span> {order.notes}</div>}
+            </div>
+          )}
         </CardContent>
       </Card>
 
