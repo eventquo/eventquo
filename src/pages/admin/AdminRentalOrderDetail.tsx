@@ -168,6 +168,15 @@ const AdminRentalOrderDetail = () => {
   const clientName = order.client ? `${order.client.first_name} ${order.client.last_name || ""}`.trim() : "No client";
   const subtotal = lineItems.reduce((s: number, li: any) => s + Number(li.subtotal || 0), 0);
 
+  const startEditing = () => {
+    setEditClientId(order.client_id || "");
+    setEditDeliveryDate(order.delivery_date ? order.delivery_date.slice(0, 16) : "");
+    setEditPickupDate(order.pickup_date ? order.pickup_date.slice(0, 16) : "");
+    setEditDeliveryAddress(order.delivery_address || "");
+    setEditNotes(order.notes || "");
+    setEditingDetails(true);
+  };
+
   return (
     <div className="space-y-6">
       <AdminPageHeader title={`Order ${order.order_number}`} subtitle={clientName} backTo="/admin/rentals" backLabel="Rentals">
