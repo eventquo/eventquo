@@ -251,6 +251,11 @@ const AdminRentalOrderDetail = () => {
         onOpenChange={setShowAddItem}
         orderId={orderId!}
       />
+      <AddRentalStaffDialog
+        open={showAddStaff}
+        onOpenChange={setShowAddStaff}
+        orderId={orderId!}
+      />
     </div>
   );
 };
