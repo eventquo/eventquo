@@ -37,18 +37,14 @@ const RentalInventoryTab = ({ showAdd, onCloseAdd }: Props) => {
   const { data: committedMap = {} } = useQuery({
     queryKey: ["rental-committed-counts"],
     queryFn: async () => {
-      const now = new Date().toISOString();
       const { data, error } = await supabase
         .from("rental_order_items")
-        .select("inventory_item_id, quantity, order:rental_orders!inner(status, delivery_date, pickup_date)");
+        .select("inventory_item_id, quantity, order:rental_orders!inner(status)")
+        .eq("rental_orders.status", "delivered");
       if (error) throw error;
       const map: Record<string, number> = {};
       (data ?? []).forEach((roi: any) => {
-        const o = roi.order;
-        if (!o || o.status === "cancelled" || o.status === "returned") return;
-        if (o.status === "delivered" || (o.delivery_date <= now && o.pickup_date > now)) {
-          map[roi.inventory_item_id] = (map[roi.inventory_item_id] || 0) + roi.quantity;
-        }
+        map[roi.inventory_item_id] = (map[roi.inventory_item_id] || 0) + roi.quantity;
       });
       return map;
     },

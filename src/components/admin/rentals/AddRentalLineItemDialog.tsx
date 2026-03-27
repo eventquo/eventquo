@@ -102,8 +102,8 @@ const AddRentalLineItemDialog = ({ open, onOpenChange, orderId }: Props) => {
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <Label>Quantity</Label>
-              <Input type="number" min="1" value={quantity} onChange={e => setQuantity(e.target.value)} />
+              <Label>Quantity{availableQty !== undefined ? ` (max ${availableQty})` : ""}</Label>
+              <Input type="number" min="1" max={availableQty ?? undefined} value={quantity} onChange={e => setQuantity(e.target.value)} />
             </div>
             <div>
               <Label>Rate Type</Label>
