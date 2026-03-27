@@ -55,6 +55,8 @@ import AdminTodoDetail from "./pages/admin/AdminTodoDetail";
 import AdminFlows from "./pages/admin/AdminFlows";
 import AdminFlowDetail from "./pages/admin/AdminFlowDetail";
 import AdminFloorPlan from "./pages/admin/AdminFloorPlan";
+import AdminRentals from "./pages/admin/AdminRentals";
+import AdminRentalOrderDetail from "./pages/admin/AdminRentalOrderDetail";
 import AdminLearn from "./pages/admin/AdminLearn";
 import SuperAdminLayout from "./components/super-admin/SuperAdminLayout";
 import SuperAdminOverview from "./pages/super-admin/SuperAdminOverview";
@@ -237,6 +239,8 @@ const App = () => (
                 <Route path="flows" element={<AdminFlows />} />
                 <Route path="flows/:flowId" element={<AdminFlowDetail />} />
                 <Route path="learn" element={<AdminLearn />} />
+                <Route path="rentals" element={<AdminRentals />} />
+                <Route path="rentals/:orderId" element={<AdminRentalOrderDetail />} />
               </Route>
 
               {/* Super Admin Platform */}
