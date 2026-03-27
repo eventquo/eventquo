@@ -153,11 +153,11 @@ const BetaSignup = () => {
         />
         <span className="text-xs font-sans text-muted-foreground leading-relaxed">
           I agree to the{" "}
-          <Link to="/conditions" target="_blank" className="text-accent underline hover:no-underline">
+          <Link to="/terms-and-conditions" target="_blank" className="text-accent underline hover:no-underline">
             Terms &amp; Conditions
           </Link>{" "}
           and{" "}
-          <Link to="/privacy" target="_blank" className="text-accent underline hover:no-underline">
+          <Link to="/privacy-policy" target="_blank" className="text-accent underline hover:no-underline">
             Privacy Policy
           </Link>
         </span>
@@ -180,7 +180,7 @@ const BetaSignup = () => {
       <SEO
         title="Beta Program | EventQuo — Free Access for Life"
         description="Claim one of 25 beta spots to get EventQuo's Base Package FREE for life, or 50% off any higher tier. Limited spots available."
-        path="/beta"
+        path="/beta-signup-event-planning-crm"
       />
 
       <Navbar />

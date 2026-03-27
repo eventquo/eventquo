@@ -358,11 +358,11 @@ const Auth = () => {
                         />
                         <span className="text-xs font-sans text-muted-foreground leading-relaxed">
                           I agree to the{" "}
-                          <Link to="/conditions" target="_blank" className="text-accent underline hover:no-underline">
+                          <Link to="/terms-and-conditions" target="_blank" className="text-accent underline hover:no-underline">
                             Terms &amp; Conditions
                           </Link>{" "}
                           and{" "}
-                          <Link to="/privacy" target="_blank" className="text-accent underline hover:no-underline">
+                          <Link to="/privacy-policy" target="_blank" className="text-accent underline hover:no-underline">
                             Privacy Policy
                           </Link>
                         </span>

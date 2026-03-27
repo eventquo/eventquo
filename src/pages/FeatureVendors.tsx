@@ -44,7 +44,7 @@ const FeatureVendors = () => (
     <SEO
       title="Vendor Management Module | EventQuo CRM for Event Planners"
       description="Organize, track, and collaborate with every partner in your ecosystem. EventQuo's Vendor Management Module turns your vendor list into a strategic asset."
-      path="/features/vendors"
+      path="/features/vendor-management-for-events"
     />
     <Navbar />
     <main>
@@ -75,7 +75,7 @@ const FeatureVendors = () => (
             initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.7 }}
           >
             <Link
-              to="/demo"
+              to="/book-demo-event-planner-crm"
               className="px-10 py-4 bg-accent text-accent-foreground font-sans font-semibold text-sm tracking-widest uppercase rounded-sm hover:bg-accent/90 transition-colors"
             >
               Book Your Demo
@@ -281,7 +281,7 @@ const FeatureVendors = () => (
                 Start Your Free Trial
               </Link>
               <Link
-                to="/demo"
+                to="/book-demo-event-planner-crm"
                 className="inline-block px-10 py-4 border border-primary-foreground/30 text-primary-foreground font-sans font-semibold text-sm tracking-widest uppercase rounded-sm hover:bg-primary-foreground/10 transition-colors"
               >
                 Book Your Demo

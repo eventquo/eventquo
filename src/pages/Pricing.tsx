@@ -84,7 +84,7 @@ const Pricing = () => {
       <SEO
         title="Pricing — Save Money with EventQuo | Event Planning CRM"
         description={`EventQuo starts at $${PLAN_TIERS.package_one.price}/mo — save $${yearlySavings}+ per year compared to HoneyBook, Dubsado & others. All-in-one event CRM with no hidden fees.`}
-        path="/pricing"
+        path="/event-planner-crm-pricing"
       />
 
       <Navbar />
@@ -399,7 +399,7 @@ const Pricing = () => {
                 Start Free Trial <ArrowRight className="w-4 h-4" />
               </Link>
               <Link
-                to="/demo"
+                to="/book-demo-event-planner-crm"
                 className="inline-flex items-center gap-2 px-10 py-4 border border-primary-foreground/30 text-primary-foreground font-sans font-semibold text-sm tracking-widest uppercase rounded-sm hover:bg-primary-foreground/10 transition-colors"
               >
                 Book Your Demo

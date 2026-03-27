@@ -7,7 +7,7 @@ const Privacy = () => (
     <SEO
       title="Privacy Policy | EventQuo"
       description="EventQuo privacy policy – how we collect, use, and protect your data."
-      path="/privacy"
+      path="/privacy-policy"
     />
     <Navbar />
     <main className="pt-24 pb-16 min-h-screen bg-background">

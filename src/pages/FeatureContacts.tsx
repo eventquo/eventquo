@@ -48,7 +48,7 @@ const FeatureContacts = () => (
     <SEO
       title="Contacts Module | EventQuo CRM for Event Planners"
       description="Master your relationships with EventQuo's Contacts Module. Track leads, automate outreach, offer a branded client portal, and gain insights to grow your event business."
-      path="/features/contacts"
+      path="/features/contact-management-for-event-planners"
     />
     <Navbar />
     <main>
@@ -79,7 +79,7 @@ const FeatureContacts = () => (
             initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.7 }}
           >
             <Link
-              to="/demo"
+              to="/book-demo-event-planner-crm"
               className="px-10 py-4 bg-accent text-accent-foreground font-sans font-semibold text-sm tracking-widest uppercase rounded-sm hover:bg-accent/90 transition-colors"
             >
               Book Your Demo
@@ -318,7 +318,7 @@ const FeatureContacts = () => (
                 Start Your Free Trial
               </Link>
               <Link
-                to="/demo"
+                to="/book-demo-event-planner-crm"
                 className="inline-block px-10 py-4 border border-primary-foreground/30 text-primary-foreground font-sans font-semibold text-sm tracking-widest uppercase rounded-sm hover:bg-primary-foreground/10 transition-colors"
               >
                 Book Your Demo

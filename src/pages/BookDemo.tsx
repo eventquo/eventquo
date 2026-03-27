@@ -1,4 +1,4 @@
-import { Helmet } from "react-helmet-async";
+import SEO from "@/components/SEO";
 import { motion } from "framer-motion";
 import { Calendar, Clock, Video, CheckCircle2 } from "lucide-react";
 import Navbar from "@/components/Navbar";
@@ -14,13 +14,11 @@ const benefits = [
 const BookDemo = () => {
   return (
     <>
-      <Helmet>
-        <title>Book Your Demo | EventQuo</title>
-        <meta
-          name="description"
-          content="Schedule a free one-on-one demo of EventQuo. See how the CRM built for event planners can streamline your business."
-        />
-      </Helmet>
+      <SEO
+        title="Book Your Demo | EventQuo — CRM for Event Planners"
+        description="Schedule a free one-on-one demo of EventQuo. See how the CRM built for event planners can streamline your business."
+        path="/book-demo-event-planner-crm"
+      />
 
       <Navbar />
 

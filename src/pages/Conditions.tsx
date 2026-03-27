@@ -8,7 +8,7 @@ const Conditions = () => (
     <SEO
       title="Terms of Service | EventQuo"
       description="EventQuo Terms of Service — Master Service Agreement governing your use of the EventQuo platform."
-      path="/conditions"
+      path="/terms-and-conditions"
     />
     <Navbar />
     <main className="pt-24 pb-16 min-h-screen bg-background">
@@ -30,7 +30,7 @@ const Conditions = () => (
         </p>
         <p className="uppercase text-sm font-sans font-semibold">
           BY ACCESSING OR USING THE SERVICES, YOU REPRESENT THAT YOU ARE AUTHORIZED TO ACCEPT THIS AGREEMENT ON CLIENT'S BEHALF, AND YOU ACCEPT THE TERMS AND CONDITIONS OF THIS AGREEMENT AND THE TERMS AND CONDITIONS OF EVENTQUO'S{" "}
-          <Link to="/privacy" className="text-accent hover:underline">PRIVACY POLICY</Link>.
+          <Link to="/privacy-policy" className="text-accent hover:underline">PRIVACY POLICY</Link>.
           IF YOU DO NOT ACCEPT ALL OF THE TERMS AND CONDITIONS OF THIS AGREEMENT, YOU ARE PROHIBITED FROM ACCESSING THE SERVICES. THE SERVICES ARE OFFERED AND AVAILABLE TO USERS WHO ARE EIGHTEEN (18) YEARS OF AGE OR OLDER.
         </p>
 
