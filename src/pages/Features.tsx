@@ -84,10 +84,10 @@ const Features = () => (
             initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.7 }}
           >
             <Link
-              to="/auth?tab=signup"
+              to="/demo"
               className="px-10 py-4 bg-accent text-accent-foreground font-sans font-semibold text-sm tracking-widest uppercase rounded-sm hover:bg-accent/90 transition-colors"
             >
-              Start Free Trial
+              Book Your Demo
             </Link>
           </motion.div>
         </div>
@@ -161,10 +161,10 @@ const Features = () => (
               We're constantly building new tools — from itinerary builders to client portals, workflow automation, and beyond.
             </p>
             <Link
-              to="/auth?tab=signup"
+              to="/demo"
               className="inline-block px-10 py-4 bg-accent text-accent-foreground font-sans font-semibold text-sm tracking-widest uppercase rounded-sm hover:bg-accent/90 transition-colors"
             >
-              Get Started Today
+              Book Your Demo
             </Link>
           </motion.div>
         </div>

@@ -235,10 +235,10 @@ const Index = () => {
               🔒 Founder price guarantee — no surprise increases, ever.
             </p>
             <Link
-              to="/auth?tab=signup"
+              to="/demo"
               className="inline-block px-10 py-4 bg-accent text-accent-foreground font-sans font-semibold text-sm tracking-widest uppercase rounded-sm hover:bg-gold-dark transition-colors"
             >
-              Claim Your Founder Price
+              Book Your Demo
             </Link>
           </div>
         </section>
