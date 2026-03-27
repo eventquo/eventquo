@@ -56,27 +56,43 @@ const SeatingPlanSection = ({ tripId }: SeatingPlanSectionProps) => {
 
   const checkVenueTemplates = async (): Promise<{ rooms: VenueRoom[]; venue: string }> => {
     // Get location vendors for this trip
-    const { data: tvs } = await (supabase
+    const { data: tvs, error: vendorsError } = await (supabase
       .from("trip_vendors" as any)
-      .select("vendor_id, vendors:vendor_id(company_name, vendor_type, category)")
+      .select("vendor_id, vendors:vendor_id(name, vendor_type, category)")
       .eq("trip_id", tripId) as any);
+
+    if (vendorsError) {
+      console.error("Failed to load trip vendors for floor plan templates", vendorsError);
+      return { rooms: [], venue: "" };
+    }
+
+    const normalize = (value?: string | null) => value?.trim().toLowerCase() || "";
     
     const locationVendors = ((tvs as any[]) || [])
-      .filter((tv: any) => tv.vendors?.vendor_type === "location" || (tv.vendors?.category && tv.vendors.category.toLowerCase() === "venue"));
+      .filter((tv: any) => {
+        const vendorType = normalize(tv.vendors?.vendor_type);
+        const category = normalize(tv.vendors?.category);
+        return vendorType === "location" || vendorType === "venue" || category === "venue" || category === "location";
+      });
     
     if (locationVendors.length === 0) return { rooms: [], venue: "" };
 
     const vendorIds = locationVendors.map((tv: any) => tv.vendor_id);
     const vendorNameMap: Record<string, string> = {};
     locationVendors.forEach((tv: any) => {
-      vendorNameMap[tv.vendor_id] = tv.vendors?.company_name || "Venue";
+      vendorNameMap[tv.vendor_id] = tv.vendors?.name || "Venue";
     });
 
-    const { data: rooms } = await (supabase
+    const { data: rooms, error: roomsError } = await (supabase
       .from("vendor_rooms" as any)
       .select("id, name, width_ft, height_ft, canvas_data, vendor_id")
       .in("vendor_id", vendorIds)
       .order("sort_order") as any);
+
+    if (roomsError) {
+      console.error("Failed to load venue room templates", roomsError);
+      return { rooms: [], venue: "" };
+    }
 
     const enrichedRooms: VenueRoom[] = ((rooms as any[]) || []).map((r: any) => ({
       ...r,
@@ -85,7 +101,7 @@ const SeatingPlanSection = ({ tripId }: SeatingPlanSectionProps) => {
 
     return {
       rooms: enrichedRooms,
-      venue: locationVendors[0]?.vendors?.company_name || "Venue",
+      venue: locationVendors[0]?.vendors?.name || "Venue",
     };
   };
 
