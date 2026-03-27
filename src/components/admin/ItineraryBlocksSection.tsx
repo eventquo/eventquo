@@ -272,7 +272,7 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
     if (error || !data) { toast.error("Failed to create vendor"); return; }
     const created = data as unknown as Vendor;
     setVendors(prev => [...prev, created].sort((a, b) => a.name.localeCompare(b.name)));
-    setEventForm(prev => ({ ...prev, vendor_id: created.id, title: prev.title || created.name }));
+    setEventForm(prev => ({ ...prev, vendor_ids: [...prev.vendor_ids, created.id], title: prev.title || created.name }));
     setCreatingServiceVendor(false);
     setNewServiceVendor({ name: "", category: "" });
     toast.success(`"${created.name}" created`);
@@ -635,7 +635,7 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
   };
 
   // Unique vendors used in events (for vendor-specific PDF)
-  const usedVendorIds = new Set(Object.values(events).flat().filter(e => e.vendor_id).map(e => e.vendor_id!));
+  const usedVendorIds = new Set(Object.values(eventVendors).flat());
   const usedVendors = allVendors.filter(v => usedVendorIds.has(v.id));
 
   if (loading) return <p className="text-muted-foreground text-sm">Loading…</p>;
@@ -800,7 +800,8 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
                       ) : (
                         <div className="ml-[52px] space-y-1">
                           {blockEvents.map((ev) => {
-                            const vendorName = getVendorName(ev.vendor_id);
+                            const evVendorIds = eventVendors[ev.id] || [];
+                            const evVendorNames = evVendorIds.map(vid => getVendorName(vid)).filter(Boolean);
                             return (
                               <div key={ev.id} className="group/event flex items-start gap-3 py-2 px-3 rounded-lg hover:bg-muted/40 transition-colors -mx-1">
                                 {/* Bulk-shift checkbox */}
@@ -823,11 +824,12 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
                                 <div className="flex-1 min-w-0">
                                   <div className="flex items-center gap-2 flex-wrap">
                                     <span className="text-sm font-medium text-foreground">{ev.title}</span>
-                                    {vendorName && (
-                                      <span className="inline-flex items-center gap-1 text-[10px] font-medium text-accent bg-accent/10 px-1.5 py-0.5 rounded-full">
+                                    {evVendorNames.map((vn, i) => (
+                                      <span key={i} className="inline-flex items-center gap-1 text-[10px] font-medium text-accent bg-accent/10 px-1.5 py-0.5 rounded-full">
                                         <User className="w-2.5 h-2.5" />
-                                        {vendorName}
+                                        {vn}
                                       </span>
+                                    ))}
                                     )}
                                   </div>
                                   {ev.description && <p className="text-[11px] text-muted-foreground mt-0.5">{ev.description}</p>}
@@ -1026,30 +1028,48 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
               );
             })()}
             <div>
-              <label className="text-xs text-muted-foreground mb-1 block">Vendor</label>
+              <label className="text-xs text-muted-foreground mb-1 block">Vendors</label>
+              {/* Assigned vendor pills */}
+              {eventForm.vendor_ids.length > 0 && (
+                <div className="flex flex-wrap gap-1.5 mb-2">
+                  {eventForm.vendor_ids.map(vid => {
+                    const v = allVendors.find(x => x.id === vid);
+                    return (
+                      <span key={vid} className="inline-flex items-center gap-1 text-[11px] font-medium text-accent bg-accent/10 px-2 py-0.5 rounded-full border border-accent/20">
+                        <User className="w-2.5 h-2.5" />
+                        {v?.name || "Unknown"}
+                        <button type="button" onClick={() => setEventForm(prev => ({ ...prev, vendor_ids: prev.vendor_ids.filter(id => id !== vid) }))} className="text-muted-foreground hover:text-destructive ml-0.5">
+                          <X className="w-3 h-3" />
+                        </button>
+                      </span>
+                    );
+                  })}
+                </div>
+              )}
               {!creatingServiceVendor ? (
-                <Select value={eventForm.vendor_id} onValueChange={(v) => {
+                <Select value="" onValueChange={(v) => {
                   if (v === "__create_new__") {
                     setCreatingServiceVendor(true);
                     return;
                   }
-                  const vid = v === "none" ? "" : v;
-                  if (vid) {
-                    const sv = allVendors.find(s => s.id === vid);
-                    setEventForm({ ...eventForm, vendor_id: vid, title: eventForm.title || sv?.name || "" });
-                  } else {
-                    setEventForm({ ...eventForm, vendor_id: "" });
+                  if (v && v !== "none" && !eventForm.vendor_ids.includes(v)) {
+                    const sv = allVendors.find(s => s.id === v);
+                    setEventForm(prev => ({
+                      ...prev,
+                      vendor_ids: [...prev.vendor_ids, v],
+                      title: prev.title || (prev.vendor_ids.length === 0 ? sv?.name || "" : prev.title),
+                    }));
                   }
                 }}>
                   <SelectTrigger>
-                    <SelectValue placeholder="Select vendor (optional)" />
+                    <SelectValue placeholder="Add vendor (optional)" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="none">No vendor</SelectItem>
+                    <SelectItem value="none">—</SelectItem>
                     <SelectItem value="__create_new__" className="text-accent font-medium">
                       <span className="flex items-center gap-1.5"><PlusCircle className="w-3.5 h-3.5" /> Create New Vendor</span>
                     </SelectItem>
-                    {allVendors.map(v => (
+                    {allVendors.filter(v => !eventForm.vendor_ids.includes(v.id)).map(v => (
                       <SelectItem key={v.id} value={v.id}>{v.name}{v.category ? ` (${v.category})` : ""}</SelectItem>
                     ))}
                   </SelectContent>
