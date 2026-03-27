@@ -100,7 +100,7 @@ const VendorEventDetail = () => {
   const [planner, setPlanner] = useState<PlannerInfo | null>(null);
   const [orgName, setOrgName] = useState("");
   const [vendorIds, setVendorIds] = useState<string[]>([]);
-  const [fetching, setFetching] = useState(true);
+  const [generatingPdf, setGeneratingPdf] = useState(false);
 
   const countdown = useCountdown(trip?.start_date ?? null);
 
@@ -314,6 +314,44 @@ const VendorEventDetail = () => {
                 <h2 className="text-2xl font-serif font-medium text-foreground">Event Itinerary</h2>
                 <p className="text-sm text-muted-foreground mt-1 font-sans">Your assigned items are highlighted.</p>
               </div>
+              <Button
+                size="sm"
+                variant="outline"
+                className="gap-1.5 text-xs"
+                disabled={generatingPdf}
+                onClick={async () => {
+                  setGeneratingPdf(true);
+                  const printWindow = window.open("", "_blank");
+                  if (printWindow) {
+                    printWindow.document.write("<html><body><p style='font-family:sans-serif;padding:40px;color:#666'>Generating your itinerary PDF…</p></body></html>");
+                  }
+                  try {
+                    const vid = vendorIds[0] || undefined;
+                    const { data, error } = await supabase.functions.invoke("generate-itinerary-pdf", {
+                      body: { tripId, vendorId: vid },
+                    });
+                    if (error) throw error;
+                    const html = data.html;
+                    if (printWindow) {
+                      printWindow.document.open();
+                      printWindow.document.write(html);
+                      printWindow.document.close();
+                    }
+                  } catch (e) {
+                    console.error("PDF generation failed:", e);
+                    if (printWindow) {
+                      printWindow.document.open();
+                      printWindow.document.write("<html><body><p style='font-family:sans-serif;padding:40px;color:red'>Failed to generate PDF. Please try again.</p></body></html>");
+                      printWindow.document.close();
+                    }
+                  } finally {
+                    setGeneratingPdf(false);
+                  }
+                }}
+              >
+                {generatingPdf ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
+                PDF
+              </Button>
             </div>
 
             {items.length === 0 ? (
