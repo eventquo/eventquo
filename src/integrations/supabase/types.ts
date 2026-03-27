@@ -5923,6 +5923,15 @@ export type Database = {
         }[]
       }
       get_client_id_for_user: { Args: never; Returns: string }
+      get_rental_item_available_qty: {
+        Args: {
+          p_delivery_date: string
+          p_exclude_order_id?: string
+          p_inventory_item_id: string
+          p_pickup_date: string
+        }
+        Returns: number
+      }
       get_staff_org_id: { Args: never; Returns: string }
       get_user_org_id: { Args: never; Returns: string }
       get_users_last_sign_in: {
