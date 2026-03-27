@@ -95,7 +95,7 @@ import StaffProfile from "./pages/staff/StaffProfile";
 import StaffCommunications from "./pages/staff/StaffCommunications";
 import StaffDocuments from "./pages/staff/StaffDocuments";
 import BookingWizard from "./pages/BookingWizard";
-import RsvpPortal from "./pages/RsvpPortal";
+import RentalOrderBooking from "./pages/RentalOrderBooking";
 import BookDemo from "./pages/BookDemo";
 import AccountWizard from "./pages/AccountWizard";
 import SignupConfirm from "./pages/SignupConfirm";
