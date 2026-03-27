@@ -1250,6 +1250,32 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
             value={planName}
             onChange={(e) => setPlanName(e.target.value)}
           />
+          {/* Seats vs Confirmed Guests indicator */}
+          {plan.trip_id && (() => {
+            const totalSeats = tables.reduce((a, t) => a + getTableSeatCount(t), 0);
+            const confirmedCount = eventGuests.length;
+            const diff = totalSeats - confirmedCount;
+            const isOver = diff < 0;
+            const isExact = diff === 0;
+            return (
+              <div className="flex items-center gap-2 ml-2 px-3 py-1 rounded-md bg-muted/50 border border-border text-xs">
+                <Users className="w-3.5 h-3.5 text-muted-foreground" />
+                <span className="text-muted-foreground">Seats</span>
+                <span className="font-semibold text-foreground">{totalSeats}</span>
+                <span className="text-muted-foreground">/</span>
+                <span className="text-muted-foreground">Confirmed</span>
+                <span className="font-semibold text-foreground">{confirmedCount}</span>
+                {!isExact && (
+                  <span className={`ml-1 font-medium ${isOver ? "text-destructive" : "text-amber-500"}`}>
+                    ({isOver ? `${Math.abs(diff)} over` : `${diff} open`})
+                  </span>
+                )}
+                {isExact && (
+                  <span className="ml-1 font-medium text-emerald-500">✓ Full</span>
+                )}
+              </div>
+            );
+          })()}
         </div>
 
         <div className="flex items-center gap-2">
