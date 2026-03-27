@@ -218,7 +218,7 @@ const AdminRentalOrderDetail = () => {
       <Card>
         <CardHeader><CardTitle className="text-base">Details</CardTitle></CardHeader>
         <CardContent className="space-y-2 text-sm">
-          {order.trip?.title && <div><span className="text-muted-foreground">Event:</span> {order.trip.title}</div>}
+          {order.trip?.name && <div><span className="text-muted-foreground">Event:</span> {order.trip.name}</div>}
           {order.delivery_date && <div><span className="text-muted-foreground">Delivery:</span> {new Date(order.delivery_date).toLocaleString()}</div>}
           {order.pickup_date && <div><span className="text-muted-foreground">Pickup:</span> {new Date(order.pickup_date).toLocaleString()}</div>}
           {order.delivery_address && <div><span className="text-muted-foreground">Address:</span> {order.delivery_address}</div>}
