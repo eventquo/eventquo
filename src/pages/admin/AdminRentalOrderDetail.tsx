@@ -3,7 +3,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import { Button } from "@/components/ui/button";
-import { Plus, Trash2, UserPlus, Pencil, Trash, Save, X } from "lucide-react";
+import { Plus, Trash2, UserPlus, Pencil, Trash, Save, X, Send } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -17,6 +17,7 @@ import AddRentalLineItemDialog from "@/components/admin/rentals/AddRentalLineIte
 import EditRentalLineItemDialog from "@/components/admin/rentals/EditRentalLineItemDialog";
 import AddRentalStaffDialog from "@/components/admin/rentals/AddRentalStaffDialog";
 import GenerateRentalInvoiceButton from "@/components/admin/rentals/GenerateRentalInvoiceButton";
+import SendRentalOrderDialog from "@/components/admin/rentals/SendRentalOrderDialog";
 
 const STATUS_COLORS: Record<string, string> = {
   draft: "bg-muted text-muted-foreground",
@@ -32,6 +33,7 @@ const AdminRentalOrderDetail = () => {
   const qc = useQueryClient();
   const [showAddItem, setShowAddItem] = useState(false);
   const [showAddStaff, setShowAddStaff] = useState(false);
+  const [showSendOrder, setShowSendOrder] = useState(false);
   const [editingItem, setEditingItem] = useState<any>(null);
   const [editingDetails, setEditingDetails] = useState(false);
   const [editClientId, setEditClientId] = useState("");
