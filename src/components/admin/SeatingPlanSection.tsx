@@ -2,8 +2,11 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { Plus, LayoutGrid, Pencil, Trash2, Loader2 } from "lucide-react";
+import { Plus, LayoutGrid, Pencil, Trash2, Loader2, Building2, Sparkles } from "lucide-react";
 import { toast } from "sonner";
+import {
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
+} from "@/components/ui/dialog";
 
 interface SeatingPlan {
   id: string;
@@ -15,6 +18,15 @@ interface SeatingPlan {
   updated_at: string;
 }
 
+interface VenueRoom {
+  id: string;
+  name: string;
+  width_ft: number;
+  height_ft: number;
+  canvas_data: any;
+  vendor_name: string;
+}
+
 interface SeatingPlanSectionProps {
   tripId: string;
 }
@@ -23,6 +35,10 @@ const SeatingPlanSection = ({ tripId }: SeatingPlanSectionProps) => {
   const [plans, setPlans] = useState<SeatingPlan[]>([]);
   const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
+  const [showTemplateDialog, setShowTemplateDialog] = useState(false);
+  const [venueRooms, setVenueRooms] = useState<VenueRoom[]>([]);
+  const [venueName, setVenueName] = useState("");
+  const [loadingTemplates, setLoadingTemplates] = useState(false);
   const navigate = useNavigate();
 
   const fetchPlans = async () => {
@@ -38,8 +54,58 @@ const SeatingPlanSection = ({ tripId }: SeatingPlanSectionProps) => {
 
   useEffect(() => { fetchPlans(); }, [tripId]);
 
-  const createPlan = async () => {
+  const checkVenueTemplates = async (): Promise<{ rooms: VenueRoom[]; venue: string }> => {
+    // Get location vendors for this trip
+    const { data: tvs } = await (supabase
+      .from("trip_vendors" as any)
+      .select("vendor_id, vendors:vendor_id(company_name, vendor_type)")
+      .eq("trip_id", tripId) as any);
+    
+    const locationVendors = ((tvs as any[]) || [])
+      .filter((tv: any) => tv.vendors?.vendor_type === "location");
+    
+    if (locationVendors.length === 0) return { rooms: [], venue: "" };
+
+    const vendorIds = locationVendors.map((tv: any) => tv.vendor_id);
+    const vendorNameMap: Record<string, string> = {};
+    locationVendors.forEach((tv: any) => {
+      vendorNameMap[tv.vendor_id] = tv.vendors?.company_name || "Venue";
+    });
+
+    const { data: rooms } = await (supabase
+      .from("vendor_rooms" as any)
+      .select("id, name, width_ft, height_ft, canvas_data, vendor_id")
+      .in("vendor_id", vendorIds)
+      .order("sort_order") as any);
+
+    const enrichedRooms: VenueRoom[] = ((rooms as any[]) || []).map((r: any) => ({
+      ...r,
+      vendor_name: vendorNameMap[r.vendor_id] || "Venue",
+    }));
+
+    return {
+      rooms: enrichedRooms,
+      venue: locationVendors[0]?.vendors?.company_name || "Venue",
+    };
+  };
+
+  const handleCreatePlan = async () => {
+    setLoadingTemplates(true);
+    const { rooms, venue } = await checkVenueTemplates();
+    setLoadingTemplates(false);
+
+    if (rooms.length > 0) {
+      setVenueRooms(rooms);
+      setVenueName(venue);
+      setShowTemplateDialog(true);
+    } else {
+      await createFromScratch();
+    }
+  };
+
+  const createFromScratch = async () => {
     setCreating(true);
+    setShowTemplateDialog(false);
     const { data, error } = await (supabase
       .from("seating_plans" as any)
       .insert({ trip_id: tripId, name: `Floor Plan ${plans.length + 1}` })
@@ -47,6 +113,26 @@ const SeatingPlanSection = ({ tripId }: SeatingPlanSectionProps) => {
       .single() as any);
     setCreating(false);
     if (error) { toast.error("Failed to create plan"); return; }
+    navigate(`/admin/events/${tripId}/floor-plan/${(data as SeatingPlan).id}`);
+  };
+
+  const createFromTemplate = async (room: VenueRoom) => {
+    setCreating(true);
+    setShowTemplateDialog(false);
+    const { data, error } = await (supabase
+      .from("seating_plans" as any)
+      .insert({
+        trip_id: tripId,
+        name: room.name,
+        width: room.width_ft * 12,
+        height: room.height_ft * 12,
+        canvas_data: room.canvas_data || {},
+      })
+      .select()
+      .single() as any);
+    setCreating(false);
+    if (error) { toast.error("Failed to create plan"); return; }
+    toast.success(`Created from template: ${room.name}`);
     navigate(`/admin/events/${tripId}/floor-plan/${(data as SeatingPlan).id}`);
   };
 
@@ -63,8 +149,8 @@ const SeatingPlanSection = ({ tripId }: SeatingPlanSectionProps) => {
           <LayoutGrid className="w-4 h-4 text-accent" />
           Floor Plans
         </h2>
-        <Button size="sm" variant="outline" onClick={createPlan} disabled={creating}>
-          {creating ? <Loader2 className="w-3.5 h-3.5 animate-spin mr-1" /> : <Plus className="w-3.5 h-3.5 mr-1" />}
+        <Button size="sm" variant="outline" onClick={handleCreatePlan} disabled={creating || loadingTemplates}>
+          {(creating || loadingTemplates) ? <Loader2 className="w-3.5 h-3.5 animate-spin mr-1" /> : <Plus className="w-3.5 h-3.5 mr-1" />}
           Add New
         </Button>
       </div>
@@ -77,7 +163,7 @@ const SeatingPlanSection = ({ tripId }: SeatingPlanSectionProps) => {
         <div className="text-center py-8 border border-dashed rounded-lg">
           <LayoutGrid className="w-8 h-8 mx-auto text-muted-foreground/40 mb-2" />
           <p className="text-sm text-muted-foreground mb-3">No floor plans yet</p>
-          <Button size="sm" onClick={createPlan} disabled={creating}>
+          <Button size="sm" onClick={handleCreatePlan} disabled={creating || loadingTemplates}>
             <Plus className="w-3.5 h-3.5 mr-1" /> Create First Plan
           </Button>
         </div>
@@ -116,6 +202,68 @@ const SeatingPlanSection = ({ tripId }: SeatingPlanSectionProps) => {
           })}
         </div>
       )}
+
+      {/* Venue Template Selection Dialog */}
+      <Dialog open={showTemplateDialog} onOpenChange={setShowTemplateDialog}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Building2 className="w-5 h-5 text-accent" />
+              Start from a venue template?
+            </DialogTitle>
+            <DialogDescription>
+              We see your event is at <span className="font-semibold text-foreground">{venueName}</span>. Would you like to start with a saved room layout or from scratch?
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-2 max-h-64 overflow-y-auto py-2">
+            {venueRooms.map((room) => {
+              const tableCount = (room.canvas_data?.tables || []).length;
+              return (
+                <button
+                  key={room.id}
+                  onClick={() => createFromTemplate(room)}
+                  className="w-full flex items-center gap-3 p-3 rounded-lg border border-border hover:border-accent/50 hover:bg-accent/5 transition-all text-left group"
+                >
+                  <div className="w-16 h-12 bg-muted/40 rounded-md flex items-center justify-center shrink-0 overflow-hidden">
+                    {room.canvas_data?.tables?.length > 0 ? (
+                      <svg viewBox={`0 0 ${room.width_ft * 12} ${room.height_ft * 12}`} className="w-full h-full p-1" preserveAspectRatio="xMidYMid meet">
+                        {(room.canvas_data.tables as any[]).map((t: any, i: number) => (
+                          t.shape === "round" || t.shape === "highboy" ? (
+                            <circle key={i} cx={t.x} cy={t.y} r={t.radius || 30} fill="hsl(var(--accent) / 0.2)" stroke="hsl(var(--accent) / 0.5)" strokeWidth={2} />
+                          ) : (
+                            <rect key={i} x={t.x - (t.w || 60) / 2} y={t.y - (t.h || 40) / 2} width={t.w || 60} height={t.h || 40} rx={3} fill="hsl(var(--accent) / 0.2)" stroke="hsl(var(--accent) / 0.5)" strokeWidth={2} />
+                          )
+                        ))}
+                      </svg>
+                    ) : (
+                      <LayoutGrid className="w-4 h-4 text-muted-foreground/40" />
+                    )}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-medium text-foreground truncate">{room.name}</p>
+                    <p className="text-[11px] text-muted-foreground">
+                      {room.width_ft}×{room.height_ft} ft
+                      {tableCount > 0 && ` · ${tableCount} element${tableCount !== 1 ? "s" : ""}`}
+                    </p>
+                  </div>
+                  <Sparkles className="w-4 h-4 text-accent opacity-0 group-hover:opacity-100 transition-opacity shrink-0" />
+                </button>
+              );
+            })}
+          </div>
+
+          <DialogFooter className="flex-col sm:flex-row gap-2">
+            <Button variant="outline" onClick={() => setShowTemplateDialog(false)} className="w-full sm:w-auto">
+              Cancel
+            </Button>
+            <Button variant="default" onClick={createFromScratch} disabled={creating} className="w-full sm:w-auto">
+              {creating ? <Loader2 className="w-3.5 h-3.5 animate-spin mr-1" /> : null}
+              Start from scratch
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
