@@ -199,7 +199,7 @@ const SuperAdminHelpCenter = () => {
           <h1 className="text-xl font-bold text-foreground">Help Center</h1>
           <p className="text-sm text-muted-foreground">Manage public documentation & walkthroughs</p>
         </div>
-        <a href="/help" target="_blank" rel="noopener noreferrer" className="text-xs text-primary hover:underline inline-flex items-center gap-1">
+        <a href="/help-center-for-event-planners" target="_blank" rel="noopener noreferrer" className="text-xs text-primary hover:underline inline-flex items-center gap-1">
           View public page <ExternalLink className="w-3 h-3" />
         </a>
       </div>
