@@ -77,7 +77,14 @@ const AdminRentalOrderDetail = () => {
         .select("*")
         .eq("order_id", orderId!);
       if (error) throw error;
-      return data ?? [];
+      if (!data?.length) return [];
+      // Fetch profile names for assigned staff
+      const userIds = data.map((sa: any) => sa.user_id);
+      const { data: profiles } = await supabase.from("profiles").select("id, full_name").in("id", userIds);
+      return data.map((sa: any) => ({
+        ...sa,
+        staff_name: profiles?.find((p: any) => p.id === sa.user_id)?.full_name || "Unknown",
+      }));
     },
     enabled: !!orderId,
   });
