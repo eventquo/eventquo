@@ -3,7 +3,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import { Button } from "@/components/ui/button";
-import { Plus, Trash2, UserPlus, Pencil, Trash, Save, X } from "lucide-react";
+import { Plus, Trash2, UserPlus, Pencil, Trash, Save, X, Send } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -17,6 +17,7 @@ import AddRentalLineItemDialog from "@/components/admin/rentals/AddRentalLineIte
 import EditRentalLineItemDialog from "@/components/admin/rentals/EditRentalLineItemDialog";
 import AddRentalStaffDialog from "@/components/admin/rentals/AddRentalStaffDialog";
 import GenerateRentalInvoiceButton from "@/components/admin/rentals/GenerateRentalInvoiceButton";
+import SendRentalOrderDialog from "@/components/admin/rentals/SendRentalOrderDialog";
 
 const STATUS_COLORS: Record<string, string> = {
   draft: "bg-muted text-muted-foreground",
@@ -32,6 +33,7 @@ const AdminRentalOrderDetail = () => {
   const qc = useQueryClient();
   const [showAddItem, setShowAddItem] = useState(false);
   const [showAddStaff, setShowAddStaff] = useState(false);
+  const [showSendOrder, setShowSendOrder] = useState(false);
   const [editingItem, setEditingItem] = useState<any>(null);
   const [editingDetails, setEditingDetails] = useState(false);
   const [editClientId, setEditClientId] = useState("");
@@ -45,7 +47,7 @@ const AdminRentalOrderDetail = () => {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("rental_orders")
-        .select("*, client:clients(first_name, last_name), trip:trips(name)")
+        .select("*, client:clients(first_name, last_name, email), trip:trips(name)")
         .eq("id", orderId!)
         .limit(1);
       if (error) throw error;
@@ -181,6 +183,11 @@ const AdminRentalOrderDetail = () => {
     <div className="space-y-6">
       <AdminPageHeader title={`Order ${order.order_number}`} subtitle={clientName} backTo="/admin/rentals" backLabel="Rentals">
         <Badge className={STATUS_COLORS[order.status] || ""}>{order.status}</Badge>
+        {lineItems.length > 0 && order.client_id && (
+          <Button size="sm" variant="outline" onClick={() => setShowSendOrder(true)}>
+            <Send className="w-3.5 h-3.5 mr-1" /> Send to Client
+          </Button>
+        )}
         {order.status === "draft" && <Button size="sm" onClick={() => updateStatus.mutate("confirmed")}>Confirm</Button>}
         {order.status === "confirmed" && <Button size="sm" onClick={() => updateStatus.mutate("delivered")}>Mark Delivered</Button>}
         {order.status === "delivered" && <Button size="sm" onClick={() => updateStatus.mutate("returned")}>Mark Returned</Button>}
@@ -387,6 +394,12 @@ const AdminRentalOrderDetail = () => {
         open={showAddStaff}
         onOpenChange={setShowAddStaff}
         orderId={orderId!}
+      />
+      <SendRentalOrderDialog
+        open={showSendOrder}
+        onOpenChange={setShowSendOrder}
+        orderId={orderId!}
+        clientEmail={order?.client?.email}
       />
     </div>
   );
