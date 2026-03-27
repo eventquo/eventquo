@@ -147,14 +147,14 @@ const ClientMessages = () => {
 
   return (
     <div className="max-w-2xl mx-auto">
-      <div className="bg-card border border-border rounded-lg shadow-sm overflow-hidden flex flex-col" style={{ height: "calc(100vh - 240px)", minHeight: "400px" }}>
-        <div className="px-5 py-4 border-b border-border bg-muted/30">
+      <div className="bg-card border border-border rounded-2xl shadow-sm overflow-hidden flex flex-col" style={{ height: "calc(100vh - 240px)", minHeight: "400px" }}>
+        <div className="px-5 py-4 border-b border-border">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center">
-              <MessageCircle className="w-4.5 h-4.5 text-primary" />
+            <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
+              <MessageCircle className="w-5 h-5 text-primary" />
             </div>
             <div>
-              <p className="text-sm font-semibold text-foreground">Your Planner</p>
+              <p className="text-sm font-sans font-semibold text-foreground">Your Planner</p>
               <p className="text-xs text-muted-foreground">Send a message and we'll reply as soon as possible</p>
             </div>
           </div>
@@ -162,7 +162,7 @@ const ClientMessages = () => {
 
         <div className="flex-1 overflow-y-auto p-4 space-y-3">
           <div className="flex justify-start">
-            <div className="max-w-[75%] px-3 py-2 rounded-lg text-sm bg-muted text-foreground">
+            <div className="max-w-[75%] px-4 py-2.5 rounded-2xl rounded-bl-md text-sm bg-muted text-foreground">
               Hello{clientName ? ` ${clientName}` : ""}! 👋 How can we help you today?
             </div>
           </div>
@@ -172,10 +172,10 @@ const ClientMessages = () => {
               className={`flex ${msg.sender_role === "client" ? "justify-end" : "justify-start"}`}
             >
               <div
-                className={`max-w-[75%] px-3 py-2 rounded-lg text-sm ${
+                className={`max-w-[75%] px-4 py-2.5 text-sm ${
                   msg.sender_role === "client"
-                    ? "bg-primary text-primary-foreground"
-                    : "bg-muted text-foreground"
+                    ? "bg-primary text-primary-foreground rounded-2xl rounded-br-md"
+                    : "bg-muted text-foreground rounded-2xl rounded-bl-md"
                 }`}
               >
                 {msg.content}
@@ -212,12 +212,12 @@ const ClientMessages = () => {
               onKeyDown={handleKeyDown}
               placeholder={isPreview ? "Messaging disabled in preview" : "Type a message…"}
               disabled={isPreview}
-              className="flex-1 px-3 py-2 border border-border rounded-md text-sm bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-50"
+              className="flex-1 px-4 py-2.5 border border-border rounded-xl text-sm bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all disabled:opacity-50"
             />
             <button
               onClick={sendMessage}
               disabled={sending || !input.trim() || isPreview}
-              className="px-3 py-2 bg-primary text-primary-foreground rounded-md hover:opacity-90 transition-colors disabled:opacity-50"
+              className="px-3.5 py-2.5 bg-primary text-primary-foreground rounded-xl hover:opacity-90 transition-all disabled:opacity-50"
             >
               <Send className="w-4 h-4" />
             </button>
