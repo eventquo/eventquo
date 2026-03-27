@@ -30,7 +30,7 @@ const AdminRentalOrderDetail = () => {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("rental_orders")
-        .select("*, client:clients(first_name, last_name), trip:trips(title)")
+        .select("*, client:clients(first_name, last_name), trip:trips(name)")
         .eq("id", orderId!)
         .limit(1);
       if (error) throw error;
