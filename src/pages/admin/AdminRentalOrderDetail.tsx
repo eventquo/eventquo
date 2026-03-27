@@ -113,6 +113,18 @@ const AdminRentalOrderDetail = () => {
     },
   });
 
+  const deleteOrder = useMutation({
+    mutationFn: async () => {
+      const { error } = await supabase.from("rental_orders").delete().eq("id", orderId!);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast.success("Order deleted");
+      navigate("/admin/rentals");
+    },
+    onError: (e: any) => toast.error(e.message),
+  });
+
   if (isLoading) return <div className="space-y-4">{[1,2,3].map(i => <div key={i} className="h-20 rounded-lg bg-muted animate-pulse" />)}</div>;
   if (!order) return <div className="text-center py-12 text-muted-foreground">Order not found</div>;
 
