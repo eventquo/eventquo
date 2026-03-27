@@ -830,7 +830,6 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
                                         {vn}
                                       </span>
                                     ))}
-                                    )}
                                   </div>
                                   {ev.description && <p className="text-[11px] text-muted-foreground mt-0.5">{ev.description}</p>}
                                   {/* File attachment display */}
