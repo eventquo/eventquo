@@ -38,7 +38,7 @@ const AddRentalOrderDialog = ({ open, onOpenChange }: Props) => {
   const { data: trips = [] } = useQuery({
     queryKey: ["trips-list"],
     queryFn: async () => {
-      const { data } = await supabase.from("trips").select("id, title").order("title");
+      const { data } = await supabase.from("trips").select("id, name").order("name");
       return data ?? [];
     },
     enabled: open,
@@ -47,7 +47,7 @@ const AddRentalOrderDialog = ({ open, onOpenChange }: Props) => {
   const create = useMutation({
     mutationFn: async () => {
       const num = orderNumber.trim() || `RO-${Date.now().toString(36).toUpperCase()}`;
-      const { error } = await supabase.from("rental_orders").insert({
+      const { error } = await (supabase.from("rental_orders") as any).insert({
         order_number: num,
         client_id: clientId || null,
         trip_id: tripId || null,
@@ -99,7 +99,7 @@ const AddRentalOrderDialog = ({ open, onOpenChange }: Props) => {
               <SelectTrigger><SelectValue placeholder="Link to event (optional)" /></SelectTrigger>
               <SelectContent>
                 {trips.map((t: any) => (
-                  <SelectItem key={t.id} value={t.id}>{t.title}</SelectItem>
+                  <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>
                 ))}
               </SelectContent>
             </Select>

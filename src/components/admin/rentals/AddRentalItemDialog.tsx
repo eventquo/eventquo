@@ -31,7 +31,7 @@ const AddRentalItemDialog = ({ open, onOpenChange }: Props) => {
   const create = useMutation({
     mutationFn: async () => {
       if (!name.trim()) throw new Error("Name is required");
-      const { error } = await supabase.from("rental_inventory").insert({
+      const { error } = await (supabase.from("rental_inventory") as any).insert({
         name: name.trim(),
         category,
         daily_rate: parseFloat(dailyRate) || 0,

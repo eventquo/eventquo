@@ -48,7 +48,7 @@ const RentalItemDetailSheet = ({ itemId, onClose }: Props) => {
 
   const addLog = useMutation({
     mutationFn: async () => {
-      const { error } = await supabase.from("rental_maintenance_log").insert({
+      const { error } = await (supabase.from("rental_maintenance_log") as any).insert({
         inventory_item_id: itemId!,
         log_type: logType,
         description: logDesc || null,
