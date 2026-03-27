@@ -2,7 +2,7 @@ import { useEffect, useState, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useOrgId } from "@/hooks/useOrgId";
 
-export type ModuleKey = "events" | "vendors" | "task_flows" | "todos" | "staff" | "expenses";
+export type ModuleKey = "events" | "vendors" | "task_flows" | "todos" | "staff" | "expenses" | "rentals";
 
 export const MODULE_META: Record<ModuleKey, { label: string; description: string }> = {
   events: { label: "Events", description: "Event planning, calendar, budgets & seating plans" },
@@ -11,9 +11,10 @@ export const MODULE_META: Record<ModuleKey, { label: string; description: string
   todos: { label: "To Do", description: "Task lists and to-do management" },
   staff: { label: "Staff", description: "Staff scheduling, roster & open shifts" },
   expenses: { label: "Expenses", description: "Expense tracking and categories" },
+  rentals: { label: "Rentals", description: "Equipment rental orders, inventory & scheduling" },
 };
 
-export const ALL_MODULE_KEYS: ModuleKey[] = ["events", "vendors", "task_flows", "todos", "staff", "expenses"];
+export const ALL_MODULE_KEYS: ModuleKey[] = ["events", "vendors", "task_flows", "todos", "staff", "expenses", "rentals"];
 
 type ModuleState = Record<ModuleKey, boolean>;
 
@@ -24,6 +25,7 @@ const DEFAULT_STATE: ModuleState = {
   todos: true,
   staff: true,
   expenses: true,
+  rentals: false,
 };
 
 export function useOrgModules() {
