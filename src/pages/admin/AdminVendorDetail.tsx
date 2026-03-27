@@ -106,7 +106,8 @@ const AdminVendorDetail = () => {
   };
 
   const fetchCategories = async () => {
-    const { data } = await supabase.from("vendor_categories").select("id, name, icon, color").order("sort_order");
+    if (!orgId) return;
+    const { data } = await supabase.from("vendor_categories").select("id, name, icon, color").eq("org_id", orgId).order("sort_order");
     setVendorCategories((data as any[]) || []);
   };
 
