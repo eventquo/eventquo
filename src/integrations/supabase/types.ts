@@ -284,6 +284,42 @@ export type Database = {
         }
         Relationships: []
       }
+      block_event_vendors: {
+        Row: {
+          block_event_id: string
+          created_at: string
+          id: string
+          vendor_id: string
+        }
+        Insert: {
+          block_event_id: string
+          created_at?: string
+          id?: string
+          vendor_id: string
+        }
+        Update: {
+          block_event_id?: string
+          created_at?: string
+          id?: string
+          vendor_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "block_event_vendors_block_event_id_fkey"
+            columns: ["block_event_id"]
+            isOneToOne: false
+            referencedRelation: "block_events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "block_event_vendors_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       block_events: {
         Row: {
           block_id: string
