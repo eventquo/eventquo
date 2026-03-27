@@ -150,7 +150,7 @@ const AdminRentalOrderDetail = () => {
     onError: (e: any) => toast.error(e.message),
   });
 
-
+  const deleteOrder = useMutation({
     mutationFn: async () => {
       const { error } = await supabase.from("rental_orders").delete().eq("id", orderId!);
       if (error) throw error;
