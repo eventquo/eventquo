@@ -101,6 +101,14 @@ const AdminRentalOrderDetail = () => {
     enabled: !!orderId,
   });
 
+  const { data: clients = [] } = useQuery({
+    queryKey: ["clients-list"],
+    queryFn: async () => {
+      const { data } = await supabase.from("clients").select("id, first_name, last_name").order("first_name");
+      return data ?? [];
+    },
+  });
+
   const deleteItem = useMutation({
     mutationFn: async (itemId: string) => {
       const { error } = await supabase.from("rental_order_items").delete().eq("id", itemId);
