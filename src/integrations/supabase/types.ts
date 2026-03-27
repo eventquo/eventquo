@@ -3780,6 +3780,420 @@ export type Database = {
         }
         Relationships: []
       }
+      rental_agreements: {
+        Row: {
+          body: string
+          created_at: string
+          id: string
+          order_id: string
+          org_id: string
+          signature_data: string | null
+          signature_method: string | null
+          signed_at: string | null
+          signed_by_name: string | null
+          signer_ip: string | null
+          status: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          body?: string
+          created_at?: string
+          id?: string
+          order_id: string
+          org_id: string
+          signature_data?: string | null
+          signature_method?: string | null
+          signed_at?: string | null
+          signed_by_name?: string | null
+          signer_ip?: string | null
+          status?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          id?: string
+          order_id?: string
+          org_id?: string
+          signature_data?: string | null
+          signature_method?: string | null
+          signed_at?: string | null
+          signed_by_name?: string | null
+          signer_ip?: string | null
+          status?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rental_agreements_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "rental_orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rental_agreements_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      rental_inventory: {
+        Row: {
+          category: string
+          condition: string
+          created_at: string
+          daily_rate: number
+          description: string | null
+          hourly_rate: number | null
+          id: string
+          image_url: string | null
+          is_active: boolean
+          name: string
+          notes: string | null
+          org_id: string
+          quantity_owned: number
+          sku: string | null
+          storage_location: string | null
+          updated_at: string
+        }
+        Insert: {
+          category?: string
+          condition?: string
+          created_at?: string
+          daily_rate?: number
+          description?: string | null
+          hourly_rate?: number | null
+          id?: string
+          image_url?: string | null
+          is_active?: boolean
+          name: string
+          notes?: string | null
+          org_id: string
+          quantity_owned?: number
+          sku?: string | null
+          storage_location?: string | null
+          updated_at?: string
+        }
+        Update: {
+          category?: string
+          condition?: string
+          created_at?: string
+          daily_rate?: number
+          description?: string | null
+          hourly_rate?: number | null
+          id?: string
+          image_url?: string | null
+          is_active?: boolean
+          name?: string
+          notes?: string | null
+          org_id?: string
+          quantity_owned?: number
+          sku?: string | null
+          storage_location?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rental_inventory_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      rental_maintenance_log: {
+        Row: {
+          cost: number | null
+          created_at: string
+          description: string | null
+          id: string
+          inventory_item_id: string
+          log_type: string
+          org_id: string
+          performed_at: string
+          performed_by: string | null
+        }
+        Insert: {
+          cost?: number | null
+          created_at?: string
+          description?: string | null
+          id?: string
+          inventory_item_id: string
+          log_type?: string
+          org_id: string
+          performed_at?: string
+          performed_by?: string | null
+        }
+        Update: {
+          cost?: number | null
+          created_at?: string
+          description?: string | null
+          id?: string
+          inventory_item_id?: string
+          log_type?: string
+          org_id?: string
+          performed_at?: string
+          performed_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rental_maintenance_log_inventory_item_id_fkey"
+            columns: ["inventory_item_id"]
+            isOneToOne: false
+            referencedRelation: "rental_inventory"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rental_maintenance_log_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      rental_order_items: {
+        Row: {
+          created_at: string
+          id: string
+          inventory_item_id: string
+          notes: string | null
+          order_id: string
+          quantity: number
+          rate: number
+          rate_type: string
+          subtotal: number
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          inventory_item_id: string
+          notes?: string | null
+          order_id: string
+          quantity?: number
+          rate?: number
+          rate_type?: string
+          subtotal?: number
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          inventory_item_id?: string
+          notes?: string | null
+          order_id?: string
+          quantity?: number
+          rate?: number
+          rate_type?: string
+          subtotal?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rental_order_items_inventory_item_id_fkey"
+            columns: ["inventory_item_id"]
+            isOneToOne: false
+            referencedRelation: "rental_inventory"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rental_order_items_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "rental_orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      rental_orders: {
+        Row: {
+          client_id: string | null
+          created_at: string
+          created_by: string
+          delivery_address: string | null
+          delivery_date: string | null
+          delivery_notes: string | null
+          id: string
+          notes: string | null
+          order_number: string
+          org_id: string
+          pickup_date: string | null
+          status: string
+          subtotal: number
+          tax_rate: number
+          total: number
+          trip_id: string | null
+          updated_at: string
+        }
+        Insert: {
+          client_id?: string | null
+          created_at?: string
+          created_by: string
+          delivery_address?: string | null
+          delivery_date?: string | null
+          delivery_notes?: string | null
+          id?: string
+          notes?: string | null
+          order_number: string
+          org_id: string
+          pickup_date?: string | null
+          status?: string
+          subtotal?: number
+          tax_rate?: number
+          total?: number
+          trip_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          client_id?: string | null
+          created_at?: string
+          created_by?: string
+          delivery_address?: string | null
+          delivery_date?: string | null
+          delivery_notes?: string | null
+          id?: string
+          notes?: string | null
+          order_number?: string
+          org_id?: string
+          pickup_date?: string | null
+          status?: string
+          subtotal?: number
+          tax_rate?: number
+          total?: number
+          trip_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rental_orders_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rental_orders_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rental_orders_trip_id_fkey"
+            columns: ["trip_id"]
+            isOneToOne: false
+            referencedRelation: "trips"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      rental_payments: {
+        Row: {
+          amount: number
+          created_at: string
+          id: string
+          method: string
+          notes: string | null
+          order_id: string
+          org_id: string
+          paid_at: string | null
+          status: string
+        }
+        Insert: {
+          amount?: number
+          created_at?: string
+          id?: string
+          method?: string
+          notes?: string | null
+          order_id: string
+          org_id: string
+          paid_at?: string | null
+          status?: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          id?: string
+          method?: string
+          notes?: string | null
+          order_id?: string
+          org_id?: string
+          paid_at?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rental_payments_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "rental_orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rental_payments_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      rental_staff_assignments: {
+        Row: {
+          created_at: string
+          id: string
+          notes: string | null
+          order_id: string
+          org_id: string
+          role: string
+          scheduled_end: string | null
+          scheduled_start: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          notes?: string | null
+          order_id: string
+          org_id: string
+          role?: string
+          scheduled_end?: string | null
+          scheduled_start?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          notes?: string | null
+          order_id?: string
+          org_id?: string
+          role?: string
+          scheduled_end?: string | null
+          scheduled_start?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rental_staff_assignments_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "rental_orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rental_staff_assignments_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       sa_client_tags: {
         Row: {
           client_id: string
