@@ -5,7 +5,7 @@ import RentalInventoryTab from "@/components/admin/rentals/RentalInventoryTab";
 import RentalOrdersTab from "@/components/admin/rentals/RentalOrdersTab";
 import RentalCalendarTab from "@/components/admin/rentals/RentalCalendarTab";
 import { Button } from "@/components/ui/button";
-import { Plus } from "lucide-react";
+import { Plus, ClipboardList, Warehouse, CalendarDays } from "lucide-react";
 
 const AdminRentals = () => {
   const [tab, setTab] = useState("orders");
@@ -14,16 +14,16 @@ const AdminRentals = () => {
 
   const tabs = (
     <TabsList>
-      <TabsTrigger value="orders">Orders</TabsTrigger>
-      <TabsTrigger value="inventory">Inventory</TabsTrigger>
-      <TabsTrigger value="calendar">Calendar</TabsTrigger>
+      <TabsTrigger value="orders"><ClipboardList className="w-3.5 h-3.5 mr-1.5" />Orders</TabsTrigger>
+      <TabsTrigger value="inventory"><Warehouse className="w-3.5 h-3.5 mr-1.5" />Inventory</TabsTrigger>
+      <TabsTrigger value="calendar"><CalendarDays className="w-3.5 h-3.5 mr-1.5" />Calendar</TabsTrigger>
     </TabsList>
   );
 
   return (
     <div>
       <Tabs value={tab} onValueChange={setTab}>
-        <AdminPageHeader title="Rentals" subtitle="Manage equipment inventory, orders & scheduling." tabs={tabs}>
+        <AdminPageHeader title="Rentals" tabs={tabs}>
           {tab === "orders" && (
             <Button size="sm" onClick={() => setShowAddOrder(true)}>
               <Plus className="w-4 h-4 mr-1.5" /> New Order
