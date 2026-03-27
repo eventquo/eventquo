@@ -183,6 +183,11 @@ const AdminRentalOrderDetail = () => {
     <div className="space-y-6">
       <AdminPageHeader title={`Order ${order.order_number}`} subtitle={clientName} backTo="/admin/rentals" backLabel="Rentals">
         <Badge className={STATUS_COLORS[order.status] || ""}>{order.status}</Badge>
+        {lineItems.length > 0 && order.client_id && (
+          <Button size="sm" variant="outline" onClick={() => setShowSendOrder(true)}>
+            <Send className="w-3.5 h-3.5 mr-1" /> Send to Client
+          </Button>
+        )}
         {order.status === "draft" && <Button size="sm" onClick={() => updateStatus.mutate("confirmed")}>Confirm</Button>}
         {order.status === "confirmed" && <Button size="sm" onClick={() => updateStatus.mutate("delivered")}>Mark Delivered</Button>}
         {order.status === "delivered" && <Button size="sm" onClick={() => updateStatus.mutate("returned")}>Mark Returned</Button>}
