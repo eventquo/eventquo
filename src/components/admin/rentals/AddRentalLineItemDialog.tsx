@@ -118,12 +118,20 @@ const AddRentalLineItemDialog = ({ open, onOpenChange, orderId }: Props) => {
             </div>
           </div>
           {selectedItem && (
-            <div className="text-sm text-muted-foreground">
-              Rate: ${rate.toFixed(2)}/{rateType} · Subtotal: ${subtotal.toFixed(2)}
+            <div className="space-y-1">
+              <div className="text-sm text-muted-foreground">
+                Rate: ${rate.toFixed(2)}/{rateType} · Subtotal: ${subtotal.toFixed(2)}
+              </div>
+              {availableQty !== undefined && (
+                <div className={`text-sm font-medium ${overbooked ? "text-destructive" : "text-emerald-600"}`}>
+                  {availableQty} of {selectedItem.quantity_owned} available for these dates
+                  {overbooked && ` — requesting ${qty} would overbooking by ${qty - availableQty}`}
+                </div>
+              )}
             </div>
           )}
-          <Button className="w-full" onClick={() => create.mutate()} disabled={create.isPending}>
-            {create.isPending ? "Adding…" : "Add Item"}
+          <Button className="w-full" onClick={() => create.mutate()} disabled={create.isPending || overbooked}>
+            {create.isPending ? "Adding…" : overbooked ? "Insufficient Stock" : "Add Item"}
           </Button>
         </div>
       </DialogContent>
