@@ -395,6 +395,12 @@ const AdminRentalOrderDetail = () => {
         onOpenChange={setShowAddStaff}
         orderId={orderId!}
       />
+      <SendRentalOrderDialog
+        open={showSendOrder}
+        onOpenChange={setShowSendOrder}
+        orderId={orderId!}
+        clientEmail={order?.client?.email}
+      />
     </div>
   );
 };
