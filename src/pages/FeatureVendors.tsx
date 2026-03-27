@@ -44,7 +44,7 @@ const FeatureVendors = () => (
     <SEO
       title="Vendor Management Module | EventQuo CRM for Event Planners"
       description="Organize, track, and collaborate with every partner in your ecosystem. EventQuo's Vendor Management Module turns your vendor list into a strategic asset."
-      path="/features/vendors"
+      path="/features/vendor-management-for-events"
     />
     <Navbar />
     <main>

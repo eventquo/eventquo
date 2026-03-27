@@ -2,6 +2,7 @@ import SEO from "@/components/SEO";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { Link } from "react-router-dom";
+import { ROUTES } from "@/lib/routes";
 import { motion } from "framer-motion";
 import { Users, Building2, CalendarDays, Workflow, ArrowRight } from "lucide-react";
 import contactsImg from "@/assets/feature-contacts-list.png";
@@ -23,28 +24,28 @@ const features = [
     title: "Contact & Lead Management",
     desc: "A comprehensive relationship management system — from the first inquiry to the final invoice. Organize, communicate, and convert with one central hub.",
     img: contactsImg,
-    to: "/features/contacts",
+    to: ROUTES.featureContacts,
   },
   {
     icon: Building2,
     title: "Vendor Management",
     desc: "Your central hub for organizing, tracking, and collaborating with every partner in your ecosystem — from local florists to global venues.",
     img: vendorsImg,
-    to: "/features/vendors",
+    to: ROUTES.featureVendors,
   },
   {
     icon: CalendarDays,
     title: "Event Budget Management",
     desc: "Take the guesswork out of event finances. Manage client budgets and vendor costs in one synchronized, real-time view.",
     img: eventsImg,
-    to: "/features/events",
+    to: ROUTES.featureEvents,
   },
   {
     icon: Workflow,
     title: "Task Flow Automation",
     desc: "Automate follow-ups, emails, and workflows with intelligent triggers across contacts, payments, forms, and events.",
     img: flowsImg,
-    to: "/features/task-flows",
+    to: ROUTES.featureTaskFlows,
   },
 ];
 
@@ -53,7 +54,7 @@ const Features = () => (
     <SEO
       title="Features | EventQuo — CRM Built for Event Planners"
       description="Explore EventQuo's powerful feature set: Contact & Lead Management, Vendor Management, Event Budgets, and more. Everything you need to run your event business."
-      path="/features"
+      path="/event-planning-crm-features"
     />
     <Navbar />
     <main>
@@ -84,7 +85,7 @@ const Features = () => (
             initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.7 }}
           >
             <Link
-              to="/demo"
+              to={ROUTES.demo}
               className="px-10 py-4 bg-accent text-accent-foreground font-sans font-semibold text-sm tracking-widest uppercase rounded-sm hover:bg-accent/90 transition-colors"
             >
               Book Your Demo
@@ -161,7 +162,7 @@ const Features = () => (
               We're constantly building new tools — from itinerary builders to client portals, workflow automation, and beyond.
             </p>
             <Link
-              to="/demo"
+              to={ROUTES.demo}
               className="inline-block px-10 py-4 bg-accent text-accent-foreground font-sans font-semibold text-sm tracking-widest uppercase rounded-sm hover:bg-accent/90 transition-colors"
             >
               Book Your Demo

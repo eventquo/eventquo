@@ -48,7 +48,7 @@ const FeatureContacts = () => (
     <SEO
       title="Contacts Module | EventQuo CRM for Event Planners"
       description="Master your relationships with EventQuo's Contacts Module. Track leads, automate outreach, offer a branded client portal, and gain insights to grow your event business."
-      path="/features/contacts"
+      path="/features/contact-management-for-event-planners"
     />
     <Navbar />
     <main>

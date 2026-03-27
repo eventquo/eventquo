@@ -41,7 +41,7 @@ const FeatureTaskFlows = () => (
     <SEO
       title="Task Flow Automation | EventQuo CRM for Event Planners"
       description="Scale your event business with EventQuo's Task Flow Automation. Automate follow-ups, emails, and workflows with intelligent triggers across contacts, payments, forms, and events."
-      path="/features/task-flows"
+      path="/features/task-automation-for-event-planners"
     />
     <Navbar />
     <main>

@@ -42,7 +42,7 @@ const FeatureEvents = () => (
     <SEO
       title="Event Budget Management | EventQuo CRM for Event Planners"
       description="Take the guesswork out of event finances. EventQuo's budgeting tool lets you manage client budgets and vendor costs in one synchronized view."
-      path="/features/events"
+      path="/features/event-budget-management-software"
     />
     <Navbar />
     <main>
