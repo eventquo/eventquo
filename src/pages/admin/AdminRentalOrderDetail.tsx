@@ -129,6 +129,9 @@ const AdminRentalOrderDetail = () => {
         {order.status !== "cancelled" && order.status !== "returned" && (
           <Button size="sm" variant="outline" onClick={() => updateStatus.mutate("cancelled")}>Cancel</Button>
         )}
+        {order.status === "cancelled" && (
+          <Button size="sm" onClick={() => updateStatus.mutate("draft")}>Reopen</Button>
+        )}
       </AdminPageHeader>
 
       {/* Line Items */}
