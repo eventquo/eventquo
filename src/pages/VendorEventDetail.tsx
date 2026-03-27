@@ -100,6 +100,7 @@ const VendorEventDetail = () => {
   const [planner, setPlanner] = useState<PlannerInfo | null>(null);
   const [orgName, setOrgName] = useState("");
   const [vendorIds, setVendorIds] = useState<string[]>([]);
+  const [fetching, setFetching] = useState(true);
   const [generatingPdf, setGeneratingPdf] = useState(false);
 
   const countdown = useCountdown(trip?.start_date ?? null);
