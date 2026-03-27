@@ -28,6 +28,7 @@ const AdminRentalOrderDetail = () => {
   const qc = useQueryClient();
   const [showAddItem, setShowAddItem] = useState(false);
   const [showAddStaff, setShowAddStaff] = useState(false);
+  const [editingItem, setEditingItem] = useState<any>(null);
 
   const { data: order, isLoading } = useQuery({
     queryKey: ["rental-order", orderId],
