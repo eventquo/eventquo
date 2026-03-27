@@ -10,6 +10,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { toast } from "sonner";
 import { useState } from "react";
 import AddRentalLineItemDialog from "@/components/admin/rentals/AddRentalLineItemDialog";
+import EditRentalLineItemDialog from "@/components/admin/rentals/EditRentalLineItemDialog";
 import AddRentalStaffDialog from "@/components/admin/rentals/AddRentalStaffDialog";
 import GenerateRentalInvoiceButton from "@/components/admin/rentals/GenerateRentalInvoiceButton";
 
