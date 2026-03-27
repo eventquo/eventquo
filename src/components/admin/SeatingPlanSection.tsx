@@ -58,11 +58,11 @@ const SeatingPlanSection = ({ tripId }: SeatingPlanSectionProps) => {
     // Get location vendors for this trip
     const { data: tvs } = await (supabase
       .from("trip_vendors" as any)
-      .select("vendor_id, vendors:vendor_id(company_name, vendor_type)")
+      .select("vendor_id, vendors:vendor_id(company_name, vendor_type, category)")
       .eq("trip_id", tripId) as any);
     
     const locationVendors = ((tvs as any[]) || [])
-      .filter((tv: any) => tv.vendors?.vendor_type === "location");
+      .filter((tv: any) => tv.vendors?.vendor_type === "location" || (tv.vendors?.category && tv.vendors.category.toLowerCase() === "venue"));
     
     if (locationVendors.length === 0) return { rooms: [], venue: "" };
 
