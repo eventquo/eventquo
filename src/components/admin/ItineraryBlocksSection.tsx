@@ -47,6 +47,12 @@ interface BlockEvent {
   file_name: string | null;
 }
 
+interface EventVendorAssignment {
+  id: string;
+  block_event_id: string;
+  vendor_id: string;
+}
+
 interface TripVendorRecord {
   id: string;
   vendor_id: string;
@@ -96,6 +102,7 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
   const { orgId } = useOrgId();
   const [blocks, setBlocks] = useState<ItineraryBlock[]>([]);
   const [events, setEvents] = useState<Record<string, BlockEvent[]>>({});
+  const [eventVendors, setEventVendors] = useState<Record<string, string[]>>({});
   const [vendors, setVendors] = useState<Vendor[]>([]);
   const [loading, setLoading] = useState(true);
   const [staffUsers, setStaffUsers] = useState<StaffUser[]>([]);
@@ -113,7 +120,7 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
   // Event form
   const [showEventForm, setShowEventForm] = useState<string | null>(null); // block_id
   const [editingEvent, setEditingEvent] = useState<BlockEvent | null>(null);
-  const [eventForm, setEventForm] = useState({ title: "", start_time: "", vendor_id: "", description: "" });
+  const [eventForm, setEventForm] = useState({ title: "", start_time: "", vendor_ids: [] as string[], description: "" });
   const [creatingServiceVendor, setCreatingServiceVendor] = useState(false);
   const [newServiceVendor, setNewServiceVendor] = useState({ name: "", category: "" });
 
@@ -167,15 +174,33 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
         supabase.from("block_events" as any).select("*").in("block_id", blockIds).order("start_time") as any,
         supabase.from("staff_assignments" as any).select("id, block_id, user_id, note").in("block_id", blockIds) as any,
       ]);
+      const evList = (ev as BlockEvent[]) || [];
       const evMap: Record<string, BlockEvent[]> = {};
-      ((ev as BlockEvent[]) || []).forEach(e => {
+      evList.forEach(e => {
         if (!evMap[e.block_id]) evMap[e.block_id] = [];
         evMap[e.block_id].push(e);
       });
       setEvents(evMap);
       setStaffAssignments((sa as StaffAssignment[]) || []);
+
+      // Fetch vendor assignments from junction table
+      const eventIds = evList.map(e => e.id);
+      if (eventIds.length > 0) {
+        const { data: bev } = await (supabase.from("block_event_vendors" as any) as any)
+          .select("id, block_event_id, vendor_id")
+          .in("block_event_id", eventIds);
+        const evVendorMap: Record<string, string[]> = {};
+        ((bev as EventVendorAssignment[]) || []).forEach(r => {
+          if (!evVendorMap[r.block_event_id]) evVendorMap[r.block_event_id] = [];
+          evVendorMap[r.block_event_id].push(r.vendor_id);
+        });
+        setEventVendors(evVendorMap);
+      } else {
+        setEventVendors({});
+      }
     } else {
       setEvents({});
+      setEventVendors({});
       setStaffAssignments([]);
     }
 
@@ -247,7 +272,7 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
     if (error || !data) { toast.error("Failed to create vendor"); return; }
     const created = data as unknown as Vendor;
     setVendors(prev => [...prev, created].sort((a, b) => a.name.localeCompare(b.name)));
-    setEventForm(prev => ({ ...prev, vendor_id: created.id, title: prev.title || created.name }));
+    setEventForm(prev => ({ ...prev, vendor_ids: [...prev.vendor_ids, created.id], title: prev.title || created.name }));
     setCreatingServiceVendor(false);
     setNewServiceVendor({ name: "", category: "" });
     toast.success(`"${created.name}" created`);
@@ -307,7 +332,7 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
 
   // Event CRUD
   const resetEventForm = () => {
-    setEventForm({ title: "", start_time: "", vendor_id: "", description: "" });
+    setEventForm({ title: "", start_time: "", vendor_ids: [], description: "" });
     setCreatingServiceVendor(false);
     setNewServiceVendor({ name: "", category: "" });
   };
@@ -323,7 +348,7 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
     setEventForm({
       title: ev.title,
       start_time: ev.start_time?.slice(0, 5) || "",
-      vendor_id: ev.vendor_id || "",
+      vendor_ids: eventVendors[ev.id] || [],
       description: ev.description || "",
     });
     setShowEventForm(ev.block_id);
@@ -336,17 +361,30 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
     const payload = {
       title: eventForm.title.trim(),
       start_time: eventForm.start_time || null,
-      vendor_id: eventForm.vendor_id || null,
+      vendor_id: eventForm.vendor_ids[0] || null, // keep legacy column in sync
       description: eventForm.description.trim() || null,
     };
 
+    let eventId: string;
     if (editingEvent) {
       await (supabase.from("block_events" as any) as any).update(payload).eq("id", editingEvent.id);
+      eventId = editingEvent.id;
+      // Clear old vendor assignments
+      await (supabase.from("block_event_vendors" as any) as any).delete().eq("block_event_id", eventId);
       toast.success("Event updated");
     } else {
       const blockEvents = events[showEventForm] || [];
-      await (supabase.from("block_events" as any) as any).insert({ ...payload, block_id: showEventForm, sort_order: blockEvents.length });
+      const { data: newEv } = await (supabase.from("block_events" as any) as any)
+        .insert({ ...payload, block_id: showEventForm, sort_order: blockEvents.length })
+        .select("id")
+        .single();
+      eventId = newEv?.id;
       toast.success("Event added");
+    }
+    // Insert vendor assignments
+    if (eventId && eventForm.vendor_ids.length > 0) {
+      const inserts = eventForm.vendor_ids.map(vid => ({ block_event_id: eventId, vendor_id: vid }));
+      await (supabase.from("block_event_vendors" as any) as any).insert(inserts);
     }
     setSaving(false);
     setShowEventForm(null);
@@ -597,7 +635,7 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
   };
 
   // Unique vendors used in events (for vendor-specific PDF)
-  const usedVendorIds = new Set(Object.values(events).flat().filter(e => e.vendor_id).map(e => e.vendor_id!));
+  const usedVendorIds = new Set(Object.values(eventVendors).flat());
   const usedVendors = allVendors.filter(v => usedVendorIds.has(v.id));
 
   if (loading) return <p className="text-muted-foreground text-sm">Loading…</p>;
@@ -762,7 +800,8 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
                       ) : (
                         <div className="ml-[52px] space-y-1">
                           {blockEvents.map((ev) => {
-                            const vendorName = getVendorName(ev.vendor_id);
+                            const evVendorIds = eventVendors[ev.id] || [];
+                            const evVendorNames = evVendorIds.map(vid => getVendorName(vid)).filter(Boolean);
                             return (
                               <div key={ev.id} className="group/event flex items-start gap-3 py-2 px-3 rounded-lg hover:bg-muted/40 transition-colors -mx-1">
                                 {/* Bulk-shift checkbox */}
@@ -785,12 +824,12 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
                                 <div className="flex-1 min-w-0">
                                   <div className="flex items-center gap-2 flex-wrap">
                                     <span className="text-sm font-medium text-foreground">{ev.title}</span>
-                                    {vendorName && (
-                                      <span className="inline-flex items-center gap-1 text-[10px] font-medium text-accent bg-accent/10 px-1.5 py-0.5 rounded-full">
+                                    {evVendorNames.map((vn, i) => (
+                                      <span key={i} className="inline-flex items-center gap-1 text-[10px] font-medium text-accent bg-accent/10 px-1.5 py-0.5 rounded-full">
                                         <User className="w-2.5 h-2.5" />
-                                        {vendorName}
+                                        {vn}
                                       </span>
-                                    )}
+                                    ))}
                                   </div>
                                   {ev.description && <p className="text-[11px] text-muted-foreground mt-0.5">{ev.description}</p>}
                                   {/* File attachment display */}
@@ -988,30 +1027,48 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
               );
             })()}
             <div>
-              <label className="text-xs text-muted-foreground mb-1 block">Vendor</label>
+              <label className="text-xs text-muted-foreground mb-1 block">Vendors</label>
+              {/* Assigned vendor pills */}
+              {eventForm.vendor_ids.length > 0 && (
+                <div className="flex flex-wrap gap-1.5 mb-2">
+                  {eventForm.vendor_ids.map(vid => {
+                    const v = allVendors.find(x => x.id === vid);
+                    return (
+                      <span key={vid} className="inline-flex items-center gap-1 text-[11px] font-medium text-accent bg-accent/10 px-2 py-0.5 rounded-full border border-accent/20">
+                        <User className="w-2.5 h-2.5" />
+                        {v?.name || "Unknown"}
+                        <button type="button" onClick={() => setEventForm(prev => ({ ...prev, vendor_ids: prev.vendor_ids.filter(id => id !== vid) }))} className="text-muted-foreground hover:text-destructive ml-0.5">
+                          <X className="w-3 h-3" />
+                        </button>
+                      </span>
+                    );
+                  })}
+                </div>
+              )}
               {!creatingServiceVendor ? (
-                <Select value={eventForm.vendor_id} onValueChange={(v) => {
+                <Select value="" onValueChange={(v) => {
                   if (v === "__create_new__") {
                     setCreatingServiceVendor(true);
                     return;
                   }
-                  const vid = v === "none" ? "" : v;
-                  if (vid) {
-                    const sv = allVendors.find(s => s.id === vid);
-                    setEventForm({ ...eventForm, vendor_id: vid, title: eventForm.title || sv?.name || "" });
-                  } else {
-                    setEventForm({ ...eventForm, vendor_id: "" });
+                  if (v && v !== "none" && !eventForm.vendor_ids.includes(v)) {
+                    const sv = allVendors.find(s => s.id === v);
+                    setEventForm(prev => ({
+                      ...prev,
+                      vendor_ids: [...prev.vendor_ids, v],
+                      title: prev.title || (prev.vendor_ids.length === 0 ? sv?.name || "" : prev.title),
+                    }));
                   }
                 }}>
                   <SelectTrigger>
-                    <SelectValue placeholder="Select vendor (optional)" />
+                    <SelectValue placeholder="Add vendor (optional)" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="none">No vendor</SelectItem>
+                    <SelectItem value="none">—</SelectItem>
                     <SelectItem value="__create_new__" className="text-accent font-medium">
                       <span className="flex items-center gap-1.5"><PlusCircle className="w-3.5 h-3.5" /> Create New Vendor</span>
                     </SelectItem>
-                    {allVendors.map(v => (
+                    {allVendors.filter(v => !eventForm.vendor_ids.includes(v.id)).map(v => (
                       <SelectItem key={v.id} value={v.id}>{v.name}{v.category ? ` (${v.category})` : ""}</SelectItem>
                     ))}
                   </SelectContent>

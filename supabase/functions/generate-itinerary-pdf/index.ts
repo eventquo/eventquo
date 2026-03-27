@@ -99,11 +99,41 @@ Deno.serve(async (req) => {
       .order("item_date")
       .order("sort_order");
 
+    // Fetch vendor assignments from junction table
+    const allBlockEvents = (blocks || []).flatMap((b: any) => b.block_events || []);
+    const allEventIds = allBlockEvents.map((e: any) => e.id);
+    let eventVendorMap: Record<string, string[]> = {};
+    if (allEventIds.length > 0) {
+      const { data: bevData } = await serviceClient
+        .from("block_event_vendors")
+        .select("block_event_id, vendor_id, vendors(name)")
+        .in("block_event_id", allEventIds);
+      for (const row of (bevData || []) as any[]) {
+        if (!eventVendorMap[row.block_event_id]) eventVendorMap[row.block_event_id] = [];
+        eventVendorMap[row.block_event_id].push(row.vendor_id);
+      }
+    }
+
+    // Build a vendor name lookup from junction data
+    let vendorNameMap: Record<string, string> = {};
+    if (allEventIds.length > 0) {
+      const { data: bevNames } = await serviceClient
+        .from("block_event_vendors")
+        .select("vendor_id, vendors(name)")
+        .in("block_event_id", allEventIds);
+      for (const row of (bevNames || []) as any[]) {
+        if (row.vendors?.name) vendorNameMap[row.vendor_id] = row.vendors.name;
+      }
+    }
+
     // Filter and enrich blocks
     const enrichedBlocks = (blocks || []).map((b: any) => {
       let evts = (b.block_events || []).sort((a: any, b2: any) => (a.sort_order ?? 0) - (b2.sort_order ?? 0));
       if (filterByVendor) {
-        evts = evts.filter((e: any) => e.vendor_id === filterByVendor);
+        evts = evts.filter((e: any) => {
+          const assignedVendors = eventVendorMap[e.id] || [];
+          return assignedVendors.includes(filterByVendor);
+        });
       }
       return { ...b, block_events: evts };
     }).filter((b: any) => !filterByVendor || b.block_events.length > 0);
@@ -192,11 +222,17 @@ Deno.serve(async (req) => {
         // Render each event within the block
         for (const evt of block.block_events) {
           const evtTime = evt.start_time ? formatTime(evt.start_time) : "";
-          const vendorName = evt.vendors?.name || "";
+          // Get vendor names from junction table
+          const assignedVendorIds = eventVendorMap[evt.id] || [];
+          const vendorNames = assignedVendorIds.map((vid: string) => vendorNameMap[vid]).filter(Boolean);
+          // Fallback to legacy vendor_id
+          if (vendorNames.length === 0 && evt.vendors?.name) vendorNames.push(evt.vendors.name);
           const description = evt.description || "";
           const confirmation = evt.confirmation_number || "";
           const fileName = evt.file_name || "";
           const fileUrl = evt.file_url || "";
+
+          const vendorPillsHtml = vendorNames.map((vn: string) => `<span class="vendor-pill">${escapeHtml(vn)}</span>`).join(" ");
 
           itineraryHtml += `<div class="timeline-row event-row">
             <div class="time-col">
@@ -204,7 +240,7 @@ Deno.serve(async (req) => {
             </div>
             <div class="content-col">
               <div class="event-title">${escapeHtml(evt.title)}</div>
-              ${vendorName ? `<span class="vendor-pill">${escapeHtml(vendorName)}</span>` : ""}
+              ${vendorPillsHtml}
               ${confirmation ? `<span class="conf-pill">Conf# ${escapeHtml(confirmation)}</span>` : ""}
               ${description ? `<p class="event-details">${escapeHtml(description)}</p>` : ""}
               ${fileName && fileUrl && /^https:\/\//.test(fileUrl) ? `<div class="attachment"><span class="attach-icon">📎</span> <a href="${escapeHtml(fileUrl)}" class="attach-link">${escapeHtml(fileName)}</a></div>` : ""}
