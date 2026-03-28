@@ -4,12 +4,13 @@ import Footer from "@/components/Footer";
 import { Link } from "react-router-dom";
 import { ROUTES } from "@/lib/routes";
 import { motion } from "framer-motion";
-import { Users, Building2, CalendarDays, Workflow, ArrowRight, UsersRound } from "lucide-react";
+import { Users, Building2, CalendarDays, Workflow, ArrowRight, UsersRound, Mail } from "lucide-react";
 import contactsImg from "@/assets/feature-contacts-list.png";
 import vendorsImg from "@/assets/screenshot-vendors.png";
 import eventsImg from "@/assets/screenshot-events-calendar.png";
 import flowsImg from "@/assets/screenshot-task-flows-list.png";
 import guestSeatingImg from "@/assets/feature-floor-planner.png";
+import emailTemplatesImg from "@/assets/feature-email-templates.png";
 
 const fadeUp = {
   hidden: { opacity: 0, y: 30 },
@@ -54,6 +55,13 @@ const features = [
     desc: "Manage guest RSVPs, assign seats, and design professional floor plans with a CAD-style drag-and-drop builder.",
     img: guestSeatingImg,
     to: ROUTES.featureGuestSeating,
+  },
+  {
+    icon: Mail,
+    title: "Email Marketing & Templates",
+    desc: "Build branded email campaigns with a drag-and-drop builder, manage templates across Email, SMS, and Social DMs with token personalization.",
+    img: emailTemplatesImg,
+    to: ROUTES.featureEmailMarketing,
   },
 ];
 
