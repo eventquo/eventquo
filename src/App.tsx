@@ -14,6 +14,7 @@ import FeatureContacts from "./pages/FeatureContacts";
 import FeatureVendors from "./pages/FeatureVendors";
 import FeatureEvents from "./pages/FeatureEvents";
 import FeatureTaskFlows from "./pages/FeatureTaskFlows";
+import FeatureGuestSeating from "./pages/FeatureGuestSeating";
 import Features from "./pages/Features";
 
 import Contact from "./pages/Contact";
@@ -116,7 +117,7 @@ const PUBLIC_PATHS = [
   ROUTES.about, ROUTES.contact, ROUTES.auth, ROUTES.beta,
   ROUTES.knownIssues, ROUTES.pricing, ROUTES.demo, ROUTES.help,
   ROUTES.features, ROUTES.featureContacts, ROUTES.featureVendors,
-  ROUTES.featureEvents, ROUTES.featureTaskFlows,
+  ROUTES.featureEvents, ROUTES.featureTaskFlows, ROUTES.featureGuestSeating,
   ROUTES.privacy, ROUTES.conditions,
 ];
 
@@ -149,6 +150,7 @@ const App = () => (
               <Route path={ROUTES.featureVendors} element={<FeatureVendors />} />
               <Route path={ROUTES.featureEvents} element={<FeatureEvents />} />
               <Route path={ROUTES.featureTaskFlows} element={<FeatureTaskFlows />} />
+              <Route path={ROUTES.featureGuestSeating} element={<FeatureGuestSeating />} />
               
               <Route path={ROUTES.contact} element={<Contact />} />
               <Route path="/auth" element={<Auth />} />
