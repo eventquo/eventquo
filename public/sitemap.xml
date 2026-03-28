@@ -41,6 +41,11 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://eventquo.com/features/guest-list-floor-planner-for-events</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://eventquo.com/contact-eventquo</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>

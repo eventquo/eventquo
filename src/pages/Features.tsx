@@ -4,11 +4,12 @@ import Footer from "@/components/Footer";
 import { Link } from "react-router-dom";
 import { ROUTES } from "@/lib/routes";
 import { motion } from "framer-motion";
-import { Users, Building2, CalendarDays, Workflow, ArrowRight } from "lucide-react";
+import { Users, Building2, CalendarDays, Workflow, ArrowRight, UsersRound } from "lucide-react";
 import contactsImg from "@/assets/feature-contacts-list.png";
 import vendorsImg from "@/assets/screenshot-vendors.png";
 import eventsImg from "@/assets/screenshot-events-calendar.png";
 import flowsImg from "@/assets/screenshot-task-flows-list.png";
+import guestSeatingImg from "@/assets/feature-floor-planner.png";
 
 const fadeUp = {
   hidden: { opacity: 0, y: 30 },
@@ -46,6 +47,13 @@ const features = [
     desc: "Automate follow-ups, emails, and workflows with intelligent triggers across contacts, payments, forms, and events.",
     img: flowsImg,
     to: ROUTES.featureTaskFlows,
+  },
+  {
+    icon: UsersRound,
+    title: "Guest List & Floor Planner",
+    desc: "Manage guest RSVPs, assign seats, and design professional floor plans with a CAD-style drag-and-drop builder.",
+    img: guestSeatingImg,
+    to: ROUTES.featureGuestSeating,
   },
 ];
 
