@@ -11,6 +11,8 @@ const featureLinks = [
   { to: ROUTES.featureVendors, label: "Vendor Management" },
   { to: ROUTES.featureEvents, label: "Event Budget Management" },
   { to: ROUTES.featureTaskFlows, label: "Task Flow Automation" },
+  { to: ROUTES.featureGuestSeating, label: "Guest List & Floor Planner" },
+  { to: ROUTES.featureEmailMarketing, label: "Email Marketing & Templates" },
 ];
 
 const Navbar = () => {
