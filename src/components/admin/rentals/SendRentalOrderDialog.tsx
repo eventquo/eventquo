@@ -9,6 +9,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
+import { useOrgId } from "@/hooks/useOrgId";
 import { Copy, Send, Link as LinkIcon } from "lucide-react";
 
 interface Props {
@@ -20,6 +21,7 @@ interface Props {
 
 const SendRentalOrderDialog = ({ open, onOpenChange, orderId, clientEmail }: Props) => {
   const { user } = useAuth();
+  const { orgId } = useOrgId();
   const qc = useQueryClient();
   const [includeAgreement, setIncludeAgreement] = useState(false);
   const [agreementTemplateId, setAgreementTemplateId] = useState("");
@@ -32,10 +34,11 @@ const SendRentalOrderDialog = ({ open, onOpenChange, orderId, clientEmail }: Pro
       const { data } = await supabase
         .from("agreement_templates")
         .select("id, name")
+        .eq("org_id", orgId!)
         .order("name");
       return data ?? [];
     },
-    enabled: open,
+    enabled: open && !!orgId,
   });
 
   // Check if a link already exists for this order
