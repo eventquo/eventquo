@@ -13,6 +13,7 @@ const featureLinks = [
   { to: ROUTES.featureTaskFlows, label: "Task Flow Automation" },
   { to: ROUTES.featureGuestSeating, label: "Guest List & Floor Planner" },
   { to: ROUTES.featureEmailMarketing, label: "Email Marketing & Templates" },
+  { to: ROUTES.featureAccounting, label: "Accounting & Reports" },
 ];
 
 const Navbar = () => {

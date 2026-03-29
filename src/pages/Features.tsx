@@ -4,7 +4,7 @@ import Footer from "@/components/Footer";
 import { Link } from "react-router-dom";
 import { ROUTES } from "@/lib/routes";
 import { motion } from "framer-motion";
-import { Users, Building2, CalendarDays, Workflow, ArrowRight, UsersRound, Mail } from "lucide-react";
+import { Users, Building2, CalendarDays, Workflow, ArrowRight, UsersRound, Mail, Receipt } from "lucide-react";
 import contactsImg from "@/assets/feature-contacts-list.png";
 import vendorsImg from "@/assets/screenshot-vendors.png";
 import eventsImg from "@/assets/screenshot-events-calendar.png";
