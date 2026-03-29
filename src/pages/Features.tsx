@@ -4,13 +4,14 @@ import Footer from "@/components/Footer";
 import { Link } from "react-router-dom";
 import { ROUTES } from "@/lib/routes";
 import { motion } from "framer-motion";
-import { Users, Building2, CalendarDays, Workflow, ArrowRight, UsersRound, Mail } from "lucide-react";
+import { Users, Building2, CalendarDays, Workflow, ArrowRight, UsersRound, Mail, Receipt } from "lucide-react";
 import contactsImg from "@/assets/feature-contacts-list.png";
 import vendorsImg from "@/assets/screenshot-vendors.png";
 import eventsImg from "@/assets/screenshot-events-calendar.png";
 import flowsImg from "@/assets/screenshot-task-flows-list.png";
 import guestSeatingImg from "@/assets/feature-floor-planner.png";
 import emailTemplatesImg from "@/assets/feature-email-templates.png";
+import accountingImg from "@/assets/feature-accounting-invoices.png";
 
 const fadeUp = {
   hidden: { opacity: 0, y: 30 },
@@ -62,6 +63,13 @@ const features = [
     desc: "Build branded email campaigns with a drag-and-drop builder, manage templates across Email, SMS, and Social DMs with token personalization.",
     img: emailTemplatesImg,
     to: ROUTES.featureEmailMarketing,
+  },
+  {
+    icon: Receipt,
+    title: "Accounting & Reports",
+    desc: "Track invoices, manage expenses with category tagging, and generate P&L reports — all built into your event planning workflow.",
+    img: accountingImg,
+    to: ROUTES.featureAccounting,
   },
 ];
 
