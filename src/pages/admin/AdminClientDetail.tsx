@@ -1458,6 +1458,28 @@ const AdminClientDetail = () => {
                   ))}
                 </div>
               )}
+
+              {pastFlowEnrollments.length > 0 && (
+                <div className="mt-3 space-y-1.5">
+                  <p className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider">Past Automations</p>
+                  {pastFlowEnrollments.map((enrollment) => (
+                    <div key={enrollment.id} className="flex items-center justify-between rounded-lg border border-dashed bg-muted/10 px-3 py-2">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <Zap className="w-3 h-3 text-muted-foreground shrink-0" />
+                        <Link
+                          to={`/admin/flows/${enrollment.flow_id}`}
+                          className="text-sm text-muted-foreground hover:underline truncate"
+                        >
+                          {enrollment.flow_name}
+                        </Link>
+                        <Badge variant="outline" className="text-[10px] shrink-0">
+                          {enrollment.status === "exited" ? (enrollment.exit_reason === "manually_removed" ? "Removed" : "Exited") : "Completed"}
+                        </Badge>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           )}
 
