@@ -400,20 +400,9 @@ const ContactPipeline = ({ clientId, clientType, currentStageId, orgId, onStageC
         </div>
       ) : (
         <>
-          {/* Labels row */}
-          <div className="px-4 flex items-stretch">
-            {stages.map((stage) => (
-              <div key={stage.id} className="flex-1 min-w-0">
-                <span className="text-[10px] font-medium text-muted-foreground truncate block px-1">
-                  {stage.name}
-                </span>
-              </div>
-            ))}
-          </div>
-
-          {/* Arrow Track */}
-          <div className="px-4 pb-4 pt-1.5">
-            <div className="flex items-stretch overflow-x-auto">
+          {/* Scrollable pipeline track */}
+          <div className="px-2 sm:px-4 pb-3 pt-1 overflow-x-auto">
+            <div className="flex items-stretch" style={{ minWidth: stages.length > 4 ? `${stages.length * 90}px` : undefined }}>
               {stages.map((stage, idx) => {
                 const isActive = stage.id === currentStageId;
                 const isPast = currentIdx >= 0 && idx < currentIdx;
@@ -428,20 +417,25 @@ const ContactPipeline = ({ clientId, clientType, currentStageId, orgId, onStageC
                 return (
                   <div
                     key={stage.id}
-                    className="flex-1 min-w-0 relative flex items-stretch"
-                    style={{ minHeight: 40 }}
+                    className="flex-1 min-w-[72px] relative flex flex-col items-stretch"
                   >
+                    {/* Label */}
+                    <span className="text-[9px] sm:text-[10px] font-medium text-muted-foreground truncate block px-1 mb-1">
+                      {stage.name}
+                    </span>
+                    {/* Arrow segment */}
                     <button
                       onClick={() => handleSelectStage(stage.id)}
                       className={cn(
-                        "w-full flex items-center justify-center gap-1.5 text-[11px] font-medium transition-all relative",
+                        "w-full flex items-center justify-center gap-1 text-[10px] sm:text-[11px] font-medium transition-all relative",
                         "cursor-pointer hover:brightness-110",
                       )}
                       style={{
                         backgroundColor: bgColor,
                         color: textColor,
-                        paddingLeft: isFirst ? 12 : arrowSize + 4,
-                        paddingRight: isLast ? 12 : 4,
+                        height: 36,
+                        paddingLeft: isFirst ? 8 : arrowSize + 2,
+                        paddingRight: isLast ? 8 : 2,
                         borderRadius: isFirst ? "8px 0 0 8px" : isLast ? "0 8px 8px 0" : 0,
                         clipPath: isFirst
                           ? `polygon(0 0, calc(100% - ${arrowSize}px) 0, 100% 50%, calc(100% - ${arrowSize}px) 100%, 0 100%)`
@@ -453,7 +447,8 @@ const ContactPipeline = ({ clientId, clientType, currentStageId, orgId, onStageC
                       {stageDate && isReached ? (
                         <>
                           <Calendar className="w-3 h-3 shrink-0" />
-                          <span className="truncate">{format(new Date(stageDate), "MMM d, yyyy")}</span>
+                          <span className="truncate hidden sm:inline">{format(new Date(stageDate), "MMM d, yyyy")}</span>
+                          <span className="truncate sm:hidden">{format(new Date(stageDate), "M/d")}</span>
                         </>
                       ) : (
                         <span className="truncate opacity-60">—</span>
@@ -462,14 +457,14 @@ const ContactPipeline = ({ clientId, clientType, currentStageId, orgId, onStageC
 
                     {!isFirst && (
                       <svg
-                        className="absolute left-0 top-0 h-full pointer-events-none"
+                        className="absolute left-0 h-[36px] pointer-events-none"
+                        style={{ top: "auto", bottom: 0 }}
                         width={arrowSize}
-                        viewBox={`0 0 ${arrowSize} 40`}
+                        viewBox={`0 0 ${arrowSize} 36`}
                         preserveAspectRatio="none"
-                        style={{ zIndex: 2 }}
                       >
                         <polygon
-                          points={`0,0 ${arrowSize},20 0,40`}
+                          points={`0,0 ${arrowSize},18 0,36`}
                           fill={bgColor}
                           opacity="0.3"
                         />
