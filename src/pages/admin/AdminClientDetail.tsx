@@ -190,9 +190,11 @@ const AdminClientDetail = () => {
     flow_id: string;
     status: string;
     triggered_at: string | null;
+    exit_reason?: string | null;
     flow_name: string;
   }
   const [flowEnrollments, setFlowEnrollments] = useState<FlowEnrollment[]>([]);
+  const [pastFlowEnrollments, setPastFlowEnrollments] = useState<FlowEnrollment[]>([]);
   const [removingEnrollment, setRemovingEnrollment] = useState<string | null>(null);
   const [availableFlows, setAvailableFlows] = useState<{ id: string; name: string }[]>([]);
   const [showEnrollPopover, setShowEnrollPopover] = useState(false);
@@ -244,22 +246,22 @@ const AdminClientDetail = () => {
       });
       setNoteUserNames(nameMap);
     }
-    // Fetch flow enrollments
+    // Fetch flow enrollments — active ones shown prominently, past ones in history
     const { data: enrollments } = await supabase
       .from("flow_enrollments")
-      .select("id, flow_id, status, triggered_at, flows(name)")
+      .select("id, flow_id, status, triggered_at, exit_reason, flows(name)")
       .eq("entity_id", clientId)
-      .eq("entity_type", "contact")
-      .in("status", ["active", "completed"] as any[]);
-    setFlowEnrollments(
-      (enrollments || []).map((e: any) => ({
-        id: e.id,
-        flow_id: e.flow_id,
-        status: e.status,
-        triggered_at: e.triggered_at,
-        flow_name: e.flows?.name || "Unknown Flow",
-      }))
-    );
+      .eq("entity_type", "contact");
+    const allEnrollments = (enrollments || []).map((e: any) => ({
+      id: e.id,
+      flow_id: e.flow_id,
+      status: e.status,
+      triggered_at: e.triggered_at,
+      exit_reason: e.exit_reason,
+      flow_name: e.flows?.name || "Unknown Flow",
+    }));
+    setFlowEnrollments(allEnrollments.filter((e: any) => e.status === "active"));
+    setPastFlowEnrollments(allEnrollments.filter((e: any) => ["completed", "exited"].includes(e.status)));
 
     // Fetch available live flows for manual enrollment
     const { data: allFlows } = await (supabase.from("flows") as any)
@@ -1452,6 +1454,28 @@ const AdminClientDetail = () => {
                           <XCircle className="w-3.5 h-3.5" />
                         )}
                       </Button>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {pastFlowEnrollments.length > 0 && (
+                <div className="mt-3 space-y-1.5">
+                  <p className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider">Past Automations</p>
+                  {pastFlowEnrollments.map((enrollment) => (
+                    <div key={enrollment.id} className="flex items-center justify-between rounded-lg border border-dashed bg-muted/10 px-3 py-2">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <Zap className="w-3 h-3 text-muted-foreground shrink-0" />
+                        <Link
+                          to={`/admin/flows/${enrollment.flow_id}`}
+                          className="text-sm text-muted-foreground hover:underline truncate"
+                        >
+                          {enrollment.flow_name}
+                        </Link>
+                        <Badge variant="outline" className="text-[10px] shrink-0">
+                          {enrollment.status === "exited" ? (enrollment.exit_reason === "manually_removed" ? "Removed" : "Exited") : "Completed"}
+                        </Badge>
+                      </div>
                     </div>
                   ))}
                 </div>

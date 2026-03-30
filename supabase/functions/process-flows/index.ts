@@ -265,6 +265,8 @@ async function enrollNewEntities(supabase: any, flow: any, results: any, isBackf
   if (steps.length === 0) return;
 
   // Get entity IDs that are actively enrolled OR already completed this flow
+  // Get ALL entity IDs that have ANY enrollment record for this flow
+  // (active, completed, exited, cancelled) — prevents re-enrollment loops
   const enrolledIds = new Set<string>();
   let enrollPage = 0;
   const ENROLL_PAGE_SIZE = 5000;
@@ -273,21 +275,12 @@ async function enrollNewEntities(supabase: any, flow: any, results: any, isBackf
       .from("flow_enrollments")
       .select("entity_id")
       .eq("flow_id", flow.id)
-      .in("status", ["active", "completed"])
       .range(enrollPage * ENROLL_PAGE_SIZE, (enrollPage + 1) * ENROLL_PAGE_SIZE - 1);
     if (!batch || batch.length === 0) break;
     for (const e of batch) enrolledIds.add(e.entity_id);
     if (batch.length < ENROLL_PAGE_SIZE) break;
     enrollPage++;
   }
-
-  // Delete exited enrollments so contacts can be re-enrolled
-  // (the unique constraint on flow_id,entity_id would block re-insert otherwise)
-  await supabase
-    .from("flow_enrollments")
-    .delete()
-    .eq("flow_id", flow.id)
-    .eq("status", "exited");
 
   // Find eligible entities based on trigger
   let eligibleEntities: { id: string; created_at: string }[] = [];
