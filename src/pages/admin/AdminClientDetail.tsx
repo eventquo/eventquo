@@ -190,9 +190,11 @@ const AdminClientDetail = () => {
     flow_id: string;
     status: string;
     triggered_at: string | null;
+    exit_reason?: string | null;
     flow_name: string;
   }
   const [flowEnrollments, setFlowEnrollments] = useState<FlowEnrollment[]>([]);
+  const [pastFlowEnrollments, setPastFlowEnrollments] = useState<FlowEnrollment[]>([]);
   const [removingEnrollment, setRemovingEnrollment] = useState<string | null>(null);
   const [availableFlows, setAvailableFlows] = useState<{ id: string; name: string }[]>([]);
   const [showEnrollPopover, setShowEnrollPopover] = useState(false);
