@@ -244,22 +244,22 @@ const AdminClientDetail = () => {
       });
       setNoteUserNames(nameMap);
     }
-    // Fetch flow enrollments
+    // Fetch flow enrollments — active ones shown prominently, past ones in history
     const { data: enrollments } = await supabase
       .from("flow_enrollments")
-      .select("id, flow_id, status, triggered_at, flows(name)")
+      .select("id, flow_id, status, triggered_at, exit_reason, flows(name)")
       .eq("entity_id", clientId)
-      .eq("entity_type", "contact")
-      .in("status", ["active", "completed"] as any[]);
-    setFlowEnrollments(
-      (enrollments || []).map((e: any) => ({
-        id: e.id,
-        flow_id: e.flow_id,
-        status: e.status,
-        triggered_at: e.triggered_at,
-        flow_name: e.flows?.name || "Unknown Flow",
-      }))
-    );
+      .eq("entity_type", "contact");
+    const allEnrollments = (enrollments || []).map((e: any) => ({
+      id: e.id,
+      flow_id: e.flow_id,
+      status: e.status,
+      triggered_at: e.triggered_at,
+      exit_reason: e.exit_reason,
+      flow_name: e.flows?.name || "Unknown Flow",
+    }));
+    setFlowEnrollments(allEnrollments.filter((e: any) => e.status === "active"));
+    setPastFlowEnrollments(allEnrollments.filter((e: any) => ["completed", "exited"].includes(e.status)));
 
     // Fetch available live flows for manual enrollment
     const { data: allFlows } = await (supabase.from("flows") as any)
