@@ -121,7 +121,7 @@ const PUBLIC_PATHS = [
   ROUTES.knownIssues, ROUTES.pricing, ROUTES.demo, ROUTES.help,
   ROUTES.features, ROUTES.featureContacts, ROUTES.featureVendors,
   ROUTES.featureEvents, ROUTES.featureTaskFlows, ROUTES.featureGuestSeating, ROUTES.featureEmailMarketing,
-  ROUTES.featureAccounting,
+  ROUTES.featureAccounting, ROUTES.featureMobileApp,
   ROUTES.privacy, ROUTES.conditions,
 ];
 
