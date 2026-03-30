@@ -4,7 +4,7 @@ import Footer from "@/components/Footer";
 import { Link } from "react-router-dom";
 import { ROUTES } from "@/lib/routes";
 import { motion } from "framer-motion";
-import { Users, Building2, CalendarDays, Workflow, ArrowRight, UsersRound, Mail, Receipt } from "lucide-react";
+import { Users, Building2, CalendarDays, Workflow, ArrowRight, UsersRound, Mail, Receipt, Smartphone } from "lucide-react";
 import contactsImg from "@/assets/feature-contacts-list.png";
 import vendorsImg from "@/assets/screenshot-vendors.png";
 import eventsImg from "@/assets/screenshot-events-calendar.png";
@@ -12,6 +12,7 @@ import flowsImg from "@/assets/screenshot-task-flows-list.png";
 import guestSeatingImg from "@/assets/feature-floor-planner.png";
 import emailTemplatesImg from "@/assets/feature-email-templates.png";
 import accountingImg from "@/assets/feature-accounting-invoices.png";
+import mobileAppImg from "@/assets/feature-mobile-dashboard.png";
 
 const fadeUp = {
   hidden: { opacity: 0, y: 30 },
@@ -70,6 +71,13 @@ const features = [
     desc: "Track invoices, manage expenses with category tagging, and generate P&L reports — all built into your event planning workflow.",
     img: accountingImg,
     to: ROUTES.featureAccounting,
+  },
+  {
+    icon: Smartphone,
+    title: "Mobile App & PWA",
+    desc: "Install EventQuo on your phone — no app store needed. Full mobile experience with push notifications, offline access, and every feature at your fingertips.",
+    img: mobileAppImg,
+    to: ROUTES.featureMobileApp,
   },
 ];
 

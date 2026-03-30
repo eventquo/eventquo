@@ -14,6 +14,7 @@ const featureLinks = [
   { to: ROUTES.featureGuestSeating, label: "Guest List & Floor Planner" },
   { to: ROUTES.featureEmailMarketing, label: "Email Marketing & Templates" },
   { to: ROUTES.featureAccounting, label: "Accounting & Reports" },
+  { to: ROUTES.featureMobileApp, label: "Mobile App & PWA" },
 ];
 
 const Navbar = () => {
