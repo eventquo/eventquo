@@ -839,7 +839,7 @@ const AdminFlowDetail = () => {
                 <div className="space-y-1.5 pt-2 border-t border-border">
                   <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Lead status changes to</p>
                   <div className="flex flex-wrap gap-1">
-                    {CONTACT_STATUSES.map(status => {
+                    {orgClientTypes.map(status => {
                       const isSelected = stopClientTypes.includes(status.value);
                       return (
                         <button
