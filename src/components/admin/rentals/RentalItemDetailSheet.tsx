@@ -7,8 +7,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
-import { useState, useEffect } from "react";
+import { useState, useRef } from "react";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { ImagePlus, X, Upload } from "lucide-react";
 
 interface Props {
   itemId: string | null;
@@ -17,6 +18,8 @@ interface Props {
 
 const RentalItemDetailSheet = ({ itemId, onClose }: Props) => {
   const qc = useQueryClient();
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [uploading, setUploading] = useState(false);
 
   const { data: item } = useQuery({
     queryKey: ["rental-inventory-item", itemId],
@@ -63,6 +66,47 @@ const RentalItemDetailSheet = ({ itemId, onClose }: Props) => {
     },
   });
 
+  const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !itemId) return;
+    if (!file.type.startsWith("image/")) { toast.error("Please select an image file"); return; }
+    if (file.size > 5 * 1024 * 1024) { toast.error("Image must be under 5MB"); return; }
+
+    setUploading(true);
+    try {
+      const ext = file.name.split(".").pop() || "jpg";
+      const path = `${crypto.randomUUID()}.${ext}`;
+      const { error: uploadErr } = await supabase.storage.from("rental-images").upload(path, file);
+      if (uploadErr) throw uploadErr;
+      const { data: urlData } = supabase.storage.from("rental-images").getPublicUrl(path);
+
+      const { error } = await (supabase.from("rental_inventory") as any)
+        .update({ image_url: urlData.publicUrl })
+        .eq("id", itemId);
+      if (error) throw error;
+
+      qc.invalidateQueries({ queryKey: ["rental-inventory-item", itemId] });
+      qc.invalidateQueries({ queryKey: ["rental-inventory"] });
+      toast.success("Photo updated");
+    } catch (err: any) {
+      toast.error(err.message);
+    } finally {
+      setUploading(false);
+      if (fileRef.current) fileRef.current.value = "";
+    }
+  };
+
+  const removePhoto = async () => {
+    if (!itemId) return;
+    const { error } = await (supabase.from("rental_inventory") as any)
+      .update({ image_url: null })
+      .eq("id", itemId);
+    if (error) { toast.error(error.message); return; }
+    qc.invalidateQueries({ queryKey: ["rental-inventory-item", itemId] });
+    qc.invalidateQueries({ queryKey: ["rental-inventory"] });
+    toast.success("Photo removed");
+  };
+
   if (!itemId) return null;
 
   return (
@@ -80,6 +124,38 @@ const RentalItemDetailSheet = ({ itemId, onClose }: Props) => {
             </TabsList>
 
             <TabsContent value="details" className="space-y-3 mt-3">
+              {/* Photo section */}
+              <div>
+                <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={handlePhotoUpload} />
+                {item.image_url ? (
+                  <div className="relative w-full h-40 rounded-lg overflow-hidden border border-border">
+                    <img src={item.image_url} alt={item.name} className="w-full h-full object-cover" />
+                    <div className="absolute top-1.5 right-1.5 flex gap-1">
+                      <button
+                        onClick={() => fileRef.current?.click()}
+                        disabled={uploading}
+                        className="bg-background/80 rounded-full p-1.5 hover:bg-background"
+                      >
+                        <Upload className="w-3.5 h-3.5" />
+                      </button>
+                      <button onClick={removePhoto} className="bg-background/80 rounded-full p-1.5 hover:bg-background">
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => fileRef.current?.click()}
+                    disabled={uploading}
+                    className="w-full h-28 border-2 border-dashed border-border rounded-lg flex flex-col items-center justify-center gap-1 text-muted-foreground hover:border-primary/50 transition-colors"
+                  >
+                    <ImagePlus className="w-6 h-6" />
+                    <span className="text-xs">{uploading ? "Uploading…" : "Add photo"}</span>
+                  </button>
+                )}
+              </div>
+
               <div className="grid grid-cols-2 gap-3 text-sm">
                 <div><span className="text-muted-foreground">Category:</span> <span className="capitalize">{item.category}</span></div>
                 <div><span className="text-muted-foreground">Condition:</span> <span className="capitalize">{item.condition}</span></div>
