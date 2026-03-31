@@ -58,6 +58,7 @@ const RentalInventoryTab = ({ showAdd, onCloseAdd }: Props) => {
         <Table>
           <TableHeader>
             <TableRow>
+              <TableHead className="w-12"></TableHead>
               <TableHead>Item</TableHead>
               <TableHead>Category</TableHead>
               <TableHead className="text-right">Owned</TableHead>
