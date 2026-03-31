@@ -305,7 +305,19 @@ const TwilioConnectionCard = () => {
                   <Switch
                     id="forward-toggle"
                     checked={forwardEnabled}
-                    onCheckedChange={setForwardEnabled}
+                    onCheckedChange={async (checked) => {
+                      setForwardEnabled(checked);
+                      try {
+                        const { data, error } = await supabase.functions.invoke("manage-twilio-connection", {
+                          body: { action: "update_voice_settings", forward_enabled: checked },
+                        });
+                        if (error || data?.error) throw new Error(data?.error || "Failed");
+                        toast.success(checked ? "Call forwarding enabled" : "Call forwarding disabled");
+                      } catch {
+                        setForwardEnabled(!checked);
+                        toast.error("Failed to update forwarding");
+                      }
+                    }}
                   />
                 </div>
                 <div className="flex-1">
