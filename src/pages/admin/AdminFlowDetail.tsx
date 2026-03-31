@@ -142,6 +142,7 @@ const AdminFlowDetail = () => {
   const [tagGroups, setTagGroups] = useState<TagGroupRow[]>([]);
   const [templates, setTemplates] = useState<MessageTemplate[]>([]);
   const [orgForms, setOrgForms] = useState<{ id: string; name: string }[]>([]);
+  const [orgClientTypes, setOrgClientTypes] = useState<{ value: string; label: string }[]>([]);
   const [customDateFields, setCustomDateFields] = useState<{ id: string; field_name: string; entity_type: string }[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
