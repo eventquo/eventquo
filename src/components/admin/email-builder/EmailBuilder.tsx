@@ -282,7 +282,7 @@ const EmailBuilder = ({ initialData, templateName, templateSubject, onSave, onCl
             >
               <div className="mx-auto py-8 px-4" style={{ maxWidth: template.globalStyles.contentWidth + 80 }}>
                 <div
-                  className="mx-auto shadow-md overflow-hidden"
+                  className="mx-auto shadow-md"
                   style={{
                     maxWidth: template.globalStyles.contentWidth,
                     backgroundColor: template.globalStyles.contentBackgroundColor,
@@ -298,7 +298,7 @@ const EmailBuilder = ({ initialData, templateName, templateSubject, onSave, onCl
                       <p className="text-xs text-muted-foreground mt-1">Then drag content blocks into the columns</p>
                     </div>
                   )}
-                  <div className="space-y-1 p-2">
+                  <div className="space-y-3 p-2">
                     {template.rows.map((row, idx) => (
                       <CanvasRow
                         key={row.id}
