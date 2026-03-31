@@ -278,7 +278,7 @@ const EmailBuilder = ({ initialData, templateName, templateSubject, onSave, onCl
             <div
               className="flex-1 overflow-y-auto"
               style={{ backgroundColor: template.globalStyles.backgroundColor }}
-              onClick={() => setSelectedBlockId(null)}
+              onClick={() => { setSelectedBlockId(null); setSelectedRowId(null); }}
             >
               <div className="mx-auto py-8 px-4" style={{ maxWidth: template.globalStyles.contentWidth + 80 }}>
                 <div
@@ -304,7 +304,9 @@ const EmailBuilder = ({ initialData, templateName, templateSubject, onSave, onCl
                         key={row.id}
                         row={row}
                         selectedBlockId={selectedBlockId}
-                        onSelectBlock={setSelectedBlockId}
+                        isSelectedRow={selectedRowId === row.id}
+                        onSelectBlock={handleSelectBlock}
+                        onSelectRow={() => handleSelectRow(row.id)}
                         onDeleteBlock={(colId, blockId) => handleDeleteBlock(colId, blockId)}
                         onUpdateBlock={handleUpdateBlock}
                         onDeleteRow={() => handleDeleteRow(idx)}
@@ -329,6 +331,18 @@ const EmailBuilder = ({ initialData, templateName, templateSubject, onSave, onCl
                 }}
               />
             )}
+            {!selectedBlock && selectedRowId && (() => {
+              const selectedRow = template.rows.find(r => r.id === selectedRowId);
+              const selectedRowIdx = template.rows.findIndex(r => r.id === selectedRowId);
+              if (!selectedRow) return null;
+              return (
+                <RowEditor
+                  row={selectedRow}
+                  onUpdate={(updates) => handleUpdateRow(selectedRowId, updates)}
+                  onDelete={() => handleDeleteRow(selectedRowIdx)}
+                />
+              );
+            })()}
           </div>
 
           <DragOverlay>
