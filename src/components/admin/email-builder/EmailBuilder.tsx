@@ -28,8 +28,26 @@ const EmailBuilder = ({ initialData, templateName, templateSubject, onSave, onCl
   const [name, setName] = useState(templateName);
   const [subject, setSubject] = useState(templateSubject);
   const [selectedBlockId, setSelectedBlockId] = useState<string | null>(null);
+  const [selectedRowId, setSelectedRowId] = useState<string | null>(null);
   const [previewMode, setPreviewMode] = useState(false);
   const [activeId, setActiveId] = useState<string | null>(null);
+
+  const handleSelectBlock = (id: string) => {
+    setSelectedBlockId(id);
+    setSelectedRowId(null);
+  };
+
+  const handleSelectRow = (rowId: string) => {
+    setSelectedRowId(rowId);
+    setSelectedBlockId(null);
+  };
+
+  const handleUpdateRow = (rowId: string, updates: Partial<import('./types').Row>) => {
+    updateTemplate((prev) => ({
+      ...prev,
+      rows: prev.rows.map((r) => (r.id === rowId ? { ...r, ...updates } : r)),
+    }));
+  };
 
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }));
 
