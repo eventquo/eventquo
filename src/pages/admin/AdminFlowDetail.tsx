@@ -142,6 +142,7 @@ const AdminFlowDetail = () => {
   const [tagGroups, setTagGroups] = useState<TagGroupRow[]>([]);
   const [templates, setTemplates] = useState<MessageTemplate[]>([]);
   const [orgForms, setOrgForms] = useState<{ id: string; name: string }[]>([]);
+  const [orgClientTypes, setOrgClientTypes] = useState<{ value: string; label: string }[]>([]);
   const [customDateFields, setCustomDateFields] = useState<{ id: string; field_name: string; entity_type: string }[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -162,7 +163,7 @@ const AdminFlowDetail = () => {
 
   const fetchData = async () => {
     if (!flowId || !orgId) return;
-    const [{ data: flowData }, { data: stepsData }, { data: tagsData }, { data: templatesData }, { data: runCounts }, { data: formsData }, { data: tagGroupsData }, { data: dateFieldsData }] = await Promise.all([
+    const [{ data: flowData }, { data: stepsData }, { data: tagsData }, { data: templatesData }, { data: runCounts }, { data: formsData }, { data: tagGroupsData }, { data: dateFieldsData }, { data: clientTypesData }] = await Promise.all([
       (supabase.from("flows") as any).select("*").eq("id", flowId).single(),
       (supabase.from("flow_steps") as any).select("*").eq("flow_id", flowId).order("sort_order"),
       (supabase.from("tags") as any).select("id, name, color, group_id").eq("org_id", orgId).order("name"),
@@ -171,6 +172,7 @@ const AdminFlowDetail = () => {
       (supabase.from("forms") as any).select("id, name").eq("org_id", orgId).eq("is_active", true).order("name"),
       (supabase.from("tag_groups") as any).select("id, name, color").eq("org_id", orgId).order("name"),
       (supabase.from("custom_fields") as any).select("id, field_name, entity_type").eq("org_id", orgId).in("field_type", ["date", "datetime"]).order("field_name"),
+      (supabase.from("client_types") as any).select("key, label").eq("org_id", orgId).order("sort_order"),
     ]);
     if (flowData) setFlow(flowData as Flow);
     if (stepsData) setSteps(stepsData as FlowStep[]);
@@ -179,7 +181,16 @@ const AdminFlowDetail = () => {
     if (templatesData) setTemplates((templatesData as MessageTemplate[]) || []);
     if (formsData) setOrgForms(formsData as { id: string; name: string }[]);
     if (dateFieldsData) setCustomDateFields(dateFieldsData as { id: string; field_name: string; entity_type: string }[]);
-
+    if (clientTypesData && clientTypesData.length > 0) {
+      setOrgClientTypes((clientTypesData as { key: string; label: string }[]).map(ct => ({ value: ct.key, label: ct.label })));
+    } else {
+      setOrgClientTypes([
+        { value: "lead", label: "Lead" },
+        { value: "booked", label: "Booked" },
+        { value: "current", label: "Current Contact" },
+        { value: "past", label: "Past Contact" },
+      ]);
+    }
     // Build step counts from run data
     const counts: Record<string, { completed: number; scheduled: number; failed: number; skipped: number }> = {};
     const stepIds = new Set((stepsData || []).map((s: any) => s.id));
@@ -417,12 +428,6 @@ const AdminFlowDetail = () => {
     setFlow({ ...flow, conditions: { ...(flow.conditions || {}), trigger_tag_type: type, trigger_tag_id: "" } });
   };
 
-  const CONTACT_STATUSES = [
-    { value: "lead", label: "Lead" },
-    { value: "booked", label: "Booked" },
-    { value: "current", label: "Current Contact" },
-    { value: "past", label: "Past Contact" },
-  ];
 
   const setTriggerTag = (tagId: string) => {
     if (!flow) return;
@@ -834,7 +839,7 @@ const AdminFlowDetail = () => {
                 <div className="space-y-1.5 pt-2 border-t border-border">
                   <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Lead status changes to</p>
                   <div className="flex flex-wrap gap-1">
-                    {CONTACT_STATUSES.map(status => {
+                    {orgClientTypes.map(status => {
                       const isSelected = stopClientTypes.includes(status.value);
                       return (
                         <button
@@ -1115,7 +1120,7 @@ const AdminFlowDetail = () => {
                                 conditions={step.conditions as StepConditions | null}
                                 onChange={(c) => handleUpdateStep(step.id, { conditions: c })}
                                 tags={tags}
-                                contactTypes={CONTACT_STATUSES}
+                                contactTypes={orgClientTypes}
                                 forms={orgForms}
                               />
 
@@ -1423,7 +1428,7 @@ const AdminFlowDetail = () => {
                                           <SelectValue placeholder="Select status…" />
                                         </SelectTrigger>
                                         <SelectContent>
-                                          {CONTACT_STATUSES.map(s => (
+                                          {orgClientTypes.map(s => (
                                             <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>
                                           ))}
                                         </SelectContent>
