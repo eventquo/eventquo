@@ -428,12 +428,6 @@ const AdminFlowDetail = () => {
     setFlow({ ...flow, conditions: { ...(flow.conditions || {}), trigger_tag_type: type, trigger_tag_id: "" } });
   };
 
-  const CONTACT_STATUSES = [
-    { value: "lead", label: "Lead" },
-    { value: "booked", label: "Booked" },
-    { value: "current", label: "Current Contact" },
-    { value: "past", label: "Past Contact" },
-  ];
 
   const setTriggerTag = (tagId: string) => {
     if (!flow) return;
