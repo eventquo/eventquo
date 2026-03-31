@@ -1428,7 +1428,7 @@ const AdminFlowDetail = () => {
                                           <SelectValue placeholder="Select status…" />
                                         </SelectTrigger>
                                         <SelectContent>
-                                          {CONTACT_STATUSES.map(s => (
+                                          {orgClientTypes.map(s => (
                                             <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>
                                           ))}
                                         </SelectContent>
