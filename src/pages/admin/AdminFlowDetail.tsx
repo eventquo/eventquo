@@ -1120,7 +1120,7 @@ const AdminFlowDetail = () => {
                                 conditions={step.conditions as StepConditions | null}
                                 onChange={(c) => handleUpdateStep(step.id, { conditions: c })}
                                 tags={tags}
-                                contactTypes={CONTACT_STATUSES}
+                                contactTypes={orgClientTypes}
                                 forms={orgForms}
                               />
 
