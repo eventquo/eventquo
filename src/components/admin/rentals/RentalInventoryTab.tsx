@@ -77,6 +77,13 @@ const RentalInventoryTab = ({ showAdd, onCloseAdd }: Props) => {
               const inStock = (item.quantity_owned || 0) - out;
               return (
                 <TableRow key={item.id} className="cursor-pointer" onClick={() => setSelectedId(item.id)}>
+                  <TableCell className="p-1.5">
+                    {item.image_url ? (
+                      <img src={item.image_url} alt={item.name} className="w-10 h-10 rounded object-cover" />
+                    ) : (
+                      <div className="w-10 h-10 rounded bg-muted flex items-center justify-center text-muted-foreground text-xs">—</div>
+                    )}
+                  </TableCell>
                   <TableCell className="font-medium">{item.name}</TableCell>
                   <TableCell className="capitalize">{item.category}</TableCell>
                   <TableCell className="text-right">{item.quantity_owned}</TableCell>
