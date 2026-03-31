@@ -8,6 +8,7 @@ import { createBlock, createRow, createDefaultTemplate } from './defaults';
 import BlockPalette from './BlockPalette';
 import CanvasRow from './CanvasRow';
 import BlockEditor from './BlockEditor';
+import RowEditor from './RowEditor';
 import GlobalStylesEditor from './GlobalStylesEditor';
 import EmailPreview from './EmailPreview';
 import { renderToHtml } from './renderToHtml';
