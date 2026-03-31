@@ -163,7 +163,7 @@ const AdminFlowDetail = () => {
 
   const fetchData = async () => {
     if (!flowId || !orgId) return;
-    const [{ data: flowData }, { data: stepsData }, { data: tagsData }, { data: templatesData }, { data: runCounts }, { data: formsData }, { data: tagGroupsData }, { data: dateFieldsData }] = await Promise.all([
+    const [{ data: flowData }, { data: stepsData }, { data: tagsData }, { data: templatesData }, { data: runCounts }, { data: formsData }, { data: tagGroupsData }, { data: dateFieldsData }, { data: clientTypesData }] = await Promise.all([
       (supabase.from("flows") as any).select("*").eq("id", flowId).single(),
       (supabase.from("flow_steps") as any).select("*").eq("flow_id", flowId).order("sort_order"),
       (supabase.from("tags") as any).select("id, name, color, group_id").eq("org_id", orgId).order("name"),
@@ -172,6 +172,7 @@ const AdminFlowDetail = () => {
       (supabase.from("forms") as any).select("id, name").eq("org_id", orgId).eq("is_active", true).order("name"),
       (supabase.from("tag_groups") as any).select("id, name, color").eq("org_id", orgId).order("name"),
       (supabase.from("custom_fields") as any).select("id, field_name, entity_type").eq("org_id", orgId).in("field_type", ["date", "datetime"]).order("field_name"),
+      (supabase.from("client_types") as any).select("key, label").eq("org_id", orgId).order("sort_order"),
     ]);
     if (flowData) setFlow(flowData as Flow);
     if (stepsData) setSteps(stepsData as FlowStep[]);
