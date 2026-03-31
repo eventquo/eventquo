@@ -181,7 +181,16 @@ const AdminFlowDetail = () => {
     if (templatesData) setTemplates((templatesData as MessageTemplate[]) || []);
     if (formsData) setOrgForms(formsData as { id: string; name: string }[]);
     if (dateFieldsData) setCustomDateFields(dateFieldsData as { id: string; field_name: string; entity_type: string }[]);
-
+    if (clientTypesData && clientTypesData.length > 0) {
+      setOrgClientTypes((clientTypesData as { key: string; label: string }[]).map(ct => ({ value: ct.key, label: ct.label })));
+    } else {
+      setOrgClientTypes([
+        { value: "lead", label: "Lead" },
+        { value: "booked", label: "Booked" },
+        { value: "current", label: "Current Contact" },
+        { value: "past", label: "Past Contact" },
+      ]);
+    }
     // Build step counts from run data
     const counts: Record<string, { completed: number; scheduled: number; failed: number; skipped: number }> = {};
     const stepIds = new Set((stepsData || []).map((s: any) => s.id));
