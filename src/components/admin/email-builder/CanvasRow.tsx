@@ -1,13 +1,15 @@
 import { useDroppable } from '@dnd-kit/core';
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
-import { GripVertical, Trash2, Plus } from 'lucide-react';
+import { ChevronUp, ChevronDown, Trash2, Plus, Settings } from 'lucide-react';
 import { Row, Block, BlockProps } from './types';
 import CanvasBlock from './CanvasBlock';
 
 interface CanvasRowProps {
   row: Row;
   selectedBlockId: string | null;
+  isSelectedRow: boolean;
   onSelectBlock: (id: string) => void;
+  onSelectRow: () => void;
   onDeleteBlock: (colId: string, blockId: string) => void;
   onUpdateBlock?: (blockId: string, props: Partial<BlockProps>) => void;
   onDeleteRow: () => void;
