@@ -8,6 +8,7 @@ import { createBlock, createRow, createDefaultTemplate } from './defaults';
 import BlockPalette from './BlockPalette';
 import CanvasRow from './CanvasRow';
 import BlockEditor from './BlockEditor';
+import RowEditor from './RowEditor';
 import GlobalStylesEditor from './GlobalStylesEditor';
 import EmailPreview from './EmailPreview';
 import { renderToHtml } from './renderToHtml';
@@ -27,8 +28,26 @@ const EmailBuilder = ({ initialData, templateName, templateSubject, onSave, onCl
   const [name, setName] = useState(templateName);
   const [subject, setSubject] = useState(templateSubject);
   const [selectedBlockId, setSelectedBlockId] = useState<string | null>(null);
+  const [selectedRowId, setSelectedRowId] = useState<string | null>(null);
   const [previewMode, setPreviewMode] = useState(false);
   const [activeId, setActiveId] = useState<string | null>(null);
+
+  const handleSelectBlock = (id: string) => {
+    setSelectedBlockId(id);
+    setSelectedRowId(null);
+  };
+
+  const handleSelectRow = (rowId: string) => {
+    setSelectedRowId(rowId);
+    setSelectedBlockId(null);
+  };
+
+  const handleUpdateRow = (rowId: string, updates: Partial<import('./types').Row>) => {
+    updateTemplate((prev) => ({
+      ...prev,
+      rows: prev.rows.map((r) => (r.id === rowId ? { ...r, ...updates } : r)),
+    }));
+  };
 
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }));
 
@@ -259,7 +278,7 @@ const EmailBuilder = ({ initialData, templateName, templateSubject, onSave, onCl
             <div
               className="flex-1 overflow-y-auto"
               style={{ backgroundColor: template.globalStyles.backgroundColor }}
-              onClick={() => setSelectedBlockId(null)}
+              onClick={() => { setSelectedBlockId(null); setSelectedRowId(null); }}
             >
               <div className="mx-auto py-8 px-4" style={{ maxWidth: template.globalStyles.contentWidth + 80 }}>
                 <div
@@ -285,7 +304,9 @@ const EmailBuilder = ({ initialData, templateName, templateSubject, onSave, onCl
                         key={row.id}
                         row={row}
                         selectedBlockId={selectedBlockId}
-                        onSelectBlock={setSelectedBlockId}
+                        isSelectedRow={selectedRowId === row.id}
+                        onSelectBlock={handleSelectBlock}
+                        onSelectRow={() => handleSelectRow(row.id)}
                         onDeleteBlock={(colId, blockId) => handleDeleteBlock(colId, blockId)}
                         onUpdateBlock={handleUpdateBlock}
                         onDeleteRow={() => handleDeleteRow(idx)}
@@ -310,6 +331,18 @@ const EmailBuilder = ({ initialData, templateName, templateSubject, onSave, onCl
                 }}
               />
             )}
+            {!selectedBlock && selectedRowId && (() => {
+              const selectedRow = template.rows.find(r => r.id === selectedRowId);
+              const selectedRowIdx = template.rows.findIndex(r => r.id === selectedRowId);
+              if (!selectedRow) return null;
+              return (
+                <RowEditor
+                  row={selectedRow}
+                  onUpdate={(updates) => handleUpdateRow(selectedRowId, updates)}
+                  onDelete={() => handleDeleteRow(selectedRowIdx)}
+                />
+              );
+            })()}
           </div>
 
           <DragOverlay>

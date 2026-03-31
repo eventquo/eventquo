@@ -1,13 +1,15 @@
 import { useDroppable } from '@dnd-kit/core';
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
-import { GripVertical, Trash2, Plus } from 'lucide-react';
+import { ChevronUp, ChevronDown, Trash2, Plus, Settings } from 'lucide-react';
 import { Row, Block, BlockProps } from './types';
 import CanvasBlock from './CanvasBlock';
 
 interface CanvasRowProps {
   row: Row;
   selectedBlockId: string | null;
+  isSelectedRow: boolean;
   onSelectBlock: (id: string) => void;
+  onSelectRow: () => void;
   onDeleteBlock: (colId: string, blockId: string) => void;
   onUpdateBlock?: (blockId: string, props: Partial<BlockProps>) => void;
   onDeleteRow: () => void;
@@ -69,7 +71,9 @@ function ColumnDropZone({
 const CanvasRow = ({
   row,
   selectedBlockId,
+  isSelectedRow,
   onSelectBlock,
+  onSelectRow,
   onDeleteBlock,
   onUpdateBlock,
   onDeleteRow,
@@ -79,37 +83,46 @@ const CanvasRow = ({
 }: CanvasRowProps) => {
   return (
     <div
-      className="group/row relative rounded-md border border-border bg-background transition-shadow hover:shadow-sm"
+      className={`group/row relative rounded-md border transition-shadow hover:shadow-sm ${
+        isSelectedRow ? 'border-primary ring-1 ring-primary/30' : 'border-border'
+      }`}
       style={{
         backgroundColor: row.backgroundColor || 'transparent',
         padding: `${row.paddingTop ?? 16}px ${row.paddingRight ?? 24}px ${row.paddingBottom ?? 16}px ${row.paddingLeft ?? 24}px`,
       }}
     >
-      {/* Row controls */}
-      <div className="absolute -left-1 top-1/2 -translate-y-1/2 -translate-x-full opacity-0 group-hover/row:opacity-100 transition-opacity flex flex-col gap-0.5 z-10">
+      {/* Row toolbar - always visible on hover, top-left */}
+      <div className="absolute -top-3 left-1/2 -translate-x-1/2 opacity-0 group-hover/row:opacity-100 transition-opacity z-10 flex items-center gap-0.5 bg-background border border-border rounded-md shadow-sm px-1 py-0.5">
         <button
           type="button"
-          onClick={() => onMoveRow('up')}
+          onClick={(e) => { e.stopPropagation(); onMoveRow('up'); }}
           disabled={isFirst}
-          className="p-0.5 text-muted-foreground hover:text-foreground disabled:opacity-30 transition-colors"
-          title="Move up"
+          className="p-1 text-muted-foreground hover:text-foreground disabled:opacity-30 transition-colors"
+          title="Move row up"
         >
-          <GripVertical className="w-3.5 h-3.5 rotate-90 scale-x-[-1]" />
+          <ChevronUp className="w-3.5 h-3.5" />
         </button>
         <button
           type="button"
-          onClick={() => onMoveRow('down')}
+          onClick={(e) => { e.stopPropagation(); onMoveRow('down'); }}
           disabled={isLast}
-          className="p-0.5 text-muted-foreground hover:text-foreground disabled:opacity-30 transition-colors"
-          title="Move down"
+          className="p-1 text-muted-foreground hover:text-foreground disabled:opacity-30 transition-colors"
+          title="Move row down"
         >
-          <GripVertical className="w-3.5 h-3.5 rotate-90" />
+          <ChevronDown className="w-3.5 h-3.5" />
         </button>
-      </div>
-      <div className="absolute -right-1 top-0 translate-x-full opacity-0 group-hover/row:opacity-100 transition-opacity z-10">
+        <div className="w-px h-4 bg-border mx-0.5" />
         <button
           type="button"
-          onClick={onDeleteRow}
+          onClick={(e) => { e.stopPropagation(); onSelectRow(); }}
+          className={`p-1 transition-colors ${isSelectedRow ? 'text-primary' : 'text-muted-foreground hover:text-foreground'}`}
+          title="Row settings"
+        >
+          <Settings className="w-3.5 h-3.5" />
+        </button>
+        <button
+          type="button"
+          onClick={(e) => { e.stopPropagation(); onDeleteRow(); }}
           className="p-1 text-muted-foreground hover:text-destructive transition-colors"
           title="Delete row"
         >
