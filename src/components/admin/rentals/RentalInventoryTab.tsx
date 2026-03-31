@@ -71,7 +71,7 @@ const RentalInventoryTab = ({ showAdd, onCloseAdd }: Props) => {
           </TableHeader>
           <TableBody>
             {items.length === 0 ? (
-              <TableRow><TableCell colSpan={8} className="text-center text-muted-foreground py-8">No inventory items yet</TableCell></TableRow>
+              <TableRow><TableCell colSpan={9} className="text-center text-muted-foreground py-8">No inventory items yet</TableCell></TableRow>
             ) : items.map((item: any) => {
               const out = committedMap[item.id] || 0;
               const inStock = (item.quantity_owned || 0) - out;
