@@ -161,6 +161,19 @@ const ClientTodos = () => {
     return [{ label: "", tasks }];
   };
 
+  const handleComplete = useCallback(async (todoId: string) => {
+    if (isPreview) { toast.info("Preview mode — no changes saved"); return; }
+    setCompleting(todoId);
+    const { error } = await supabase
+      .from("event_todos")
+      .update({ status: "done", completed_at: new Date().toISOString() })
+      .eq("id", todoId);
+    setCompleting(null);
+    if (error) { toast.error("Failed to complete task"); return; }
+    toast.success("Task completed!");
+    setTodos(prev => prev.map(t => t.id === todoId ? { ...t, status: "done", completed_at: new Date().toISOString() } : t));
+  }, [isPreview]);
+
   const grouped = groupTasks(activeTodos);
 
   const TodoRow = ({ todo, isDone = false }: { todo: ClientTodo; isDone?: boolean }) => {
