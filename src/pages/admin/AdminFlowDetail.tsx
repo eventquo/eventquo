@@ -803,10 +803,6 @@ const AdminFlowDetail = () => {
                   })()}
                 </div>
 
-                <Button onClick={handleSaveFlow} disabled={saving} size="sm" className="w-full sm:w-auto">
-                  {saving && <Loader2 className="w-3.5 h-3.5 animate-spin mr-1.5" />}
-                  Save Settings
-                </Button>
               </div>
 
               {/* Stop Flow Conditions Card */}
