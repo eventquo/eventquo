@@ -35,6 +35,8 @@ import ClientMessages from "./pages/client/ClientMessages";
 import ClientTodos from "./pages/client/ClientTodos";
 import ClientGuestList from "./pages/client/ClientGuestList";
 import ClientApprovals from "./pages/client/ClientApprovals";
+import ClientWeddingWebsite from "./pages/client/ClientWeddingWebsite";
+import PublicWeddingWebsite from "./pages/PublicWeddingWebsite";
 import AdminLayout from "./components/admin/AdminLayout";
 import AdminClients from "./pages/admin/AdminClients";
 import AdminClientDetail from "./pages/admin/AdminClientDetail";
