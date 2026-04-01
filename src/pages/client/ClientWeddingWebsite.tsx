@@ -53,6 +53,22 @@ interface FaqItem {
   answer: string;
 }
 
+const TRAVEL_CATEGORIES = [
+  { value: "dining", label: "Dining" },
+  { value: "accommodations", label: "Accommodations" },
+  { value: "activities", label: "Activities & Events" },
+  { value: "transportation", label: "Transportation" },
+  { value: "attractions", label: "Attractions" },
+  { value: "other", label: "Other" },
+];
+
+interface TravelSuggestion {
+  category: string;
+  name: string;
+  description: string;
+  url: string;
+}
+
 interface WeddingSite {
   id: string;
   slug: string;
