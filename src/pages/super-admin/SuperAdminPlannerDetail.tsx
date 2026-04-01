@@ -89,7 +89,6 @@ const SuperAdminPlannerDetail = () => {
         supabase.from("trips").select("id", { count: "exact", head: true }).eq("org_id", orgId),
         supabase.from("vendors").select("id", { count: "exact", head: true }).eq("org_id", orgId),
         supabase.from("org_notes" as any).select("*").eq("org_id", orgId).order("created_at", { ascending: false }),
-        supabase.from("org_addons" as any).select("addon_key, is_active").eq("org_id", orgId),
       ]);
       setOwner(profileRes.data);
       setCounts({
