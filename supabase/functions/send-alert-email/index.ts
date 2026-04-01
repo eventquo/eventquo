@@ -177,6 +177,7 @@ function buildInstantEmailHtml(
   recipientName: string
 ): string {
   const greeting = recipientName ? `Hi ${recipientName.split(" ")[0]},` : "Hi,";
+  const year = new Date().getFullYear();
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -194,7 +195,7 @@ function buildInstantEmailHtml(
           <td style="background-color:#1a2238;padding:32px 40px;text-align:center;border-radius:2px 2px 0 0;">
             <p style="margin:0;font-family:Georgia,serif;font-size:11px;letter-spacing:4px;text-transform:uppercase;color:#c9a96e;">${orgName}</p>
             <div style="margin:12px auto 0;width:40px;height:1px;background-color:#c9a96e;opacity:0.5;"></div>
-            <p style="margin:12px 0 0;font-family:Georgia,serif;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#8a9ab5;">
+            <p style="margin:12px 0 0;font-family:Georgia,serif;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#8a9ab5;font-weight:normal;">
               Alert Notification
             </p>
           </td>
@@ -203,13 +204,18 @@ function buildInstantEmailHtml(
         <!-- Body -->
         <tr>
           <td style="background-color:#ffffff;padding:40px;border-left:1px solid #e5e2db;border-right:1px solid #e5e2db;">
-            <p style="margin:0 0 16px;font-size:14px;color:#555;line-height:1.5;">${greeting}</p>
-            <p style="margin:0 0 8px;font-size:18px;color:#1a2238;font-weight:bold;line-height:1.4;">${title}</p>
-            <p style="margin:0 0 24px;font-size:14px;color:#555;line-height:1.6;">${body}</p>
-            <table cellpadding="0" cellspacing="0" border="0">
+            <p style="margin:0 0 20px;font-size:16px;color:#1a2238;line-height:1.6;">${greeting}</p>
+
+            <div style="background-color:#f5f3ef;border-left:3px solid #c9a96e;padding:16px 20px;margin:0 0 24px;border-radius:0 2px 2px 0;">
+              <p style="margin:0 0 4px;font-size:16px;font-weight:bold;color:#1a2238;line-height:1.4;">${title}</p>
+              <p style="margin:0;font-size:14px;color:#4a5568;line-height:1.6;">${body}</p>
+            </div>
+
+            <!-- CTA Button -->
+            <table width="100%" cellpadding="0" cellspacing="0" style="margin:24px 0 8px;">
               <tr>
-                <td style="background-color:#c9a96e;border-radius:2px;padding:12px 28px;">
-                  <a href="${actionUrl}" style="color:#ffffff;font-family:sans-serif;font-size:13px;font-weight:bold;text-decoration:none;letter-spacing:1px;text-transform:uppercase;">
+                <td align="center">
+                  <a href="${actionUrl}" style="display:inline-block;background-color:#c9a96e;color:#1a2238;padding:14px 36px;text-decoration:none;font-family:sans-serif;font-size:11px;font-weight:700;letter-spacing:3px;text-transform:uppercase;border-radius:2px;">
                     View Details
                   </a>
                 </td>
@@ -220,9 +226,12 @@ function buildInstantEmailHtml(
 
         <!-- Footer -->
         <tr>
-          <td style="background-color:#faf9f7;padding:20px 40px;text-align:center;border:1px solid #e5e2db;border-top:none;border-radius:0 0 2px 2px;">
-            <p style="margin:0;font-family:sans-serif;font-size:11px;color:#999;">
-              This is an automated alert from ${orgName}. You can change your notification preferences in Settings → Email Alerts.
+          <td style="background-color:#1a2238;padding:24px 40px;text-align:center;border-radius:0 0 2px 2px;">
+            <p style="margin:0;font-family:sans-serif;font-size:11px;color:#8a9ab5;letter-spacing:1px;">
+              You can change your notification preferences in Settings → Email Alerts.
+            </p>
+            <p style="margin:8px 0 0;font-family:sans-serif;font-size:10px;color:#4a5568;">
+              © ${year} ${orgName}
             </p>
           </td>
         </tr>
