@@ -115,6 +115,26 @@ serve(async (req) => {
       console.error("Failed to send push notification:", e);
     }
 
+    // Send alert email
+    try {
+      await fetch(`${supabaseUrl}/functions/v1/send-alert-email`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${serviceKey}`,
+        },
+        body: JSON.stringify({
+          action_key: "incoming_call",
+          org_id: twilioConn.org_id,
+          title: `Incoming Call from ${clientName || callerNumber}`,
+          body: `You received a phone call from ${clientName || callerNumber}.`,
+          url: "/admin/conversations",
+        }),
+      });
+    } catch (e) {
+      console.error("Failed to send alert email:", e);
+    }
+
     const voicemailGreeting = twilioConn.voicemail_greeting || "Please leave a message after the beep.";
     const voicemailCallbackUrl = `${supabaseUrl}/functions/v1/twilio-voicemail-callback?org_id=${twilioConn.org_id}&call_sid=${callSid}&from=${encodeURIComponent(callerNumber)}&to=${encodeURIComponent(calledNumber)}${clientId ? `&client_id=${clientId}` : ""}`;
     const escapedVoicemailCallbackUrl = escapeXml(voicemailCallbackUrl);
