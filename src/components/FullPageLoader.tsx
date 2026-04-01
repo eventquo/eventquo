@@ -1,13 +1,13 @@
-import logoMark from "@/assets/logo-mark-white.png";
+import monogram from "@/assets/eq-monogram.jpg";
 
 const FullPageLoader = () => (
   <div className="min-h-screen flex items-center justify-center bg-[#13191A]">
-    <div className="relative w-16 h-16">
+    <div className="relative w-20 h-20">
       {/* Spinning ring */}
-      <div className="absolute inset-0 rounded-full border-2 border-transparent border-t-primary border-r-primary/40 animate-spin" />
-      {/* Logo mark centered */}
-      <div className="absolute inset-0 flex items-center justify-center">
-        <img src={logoMark} alt="" className="w-8 h-8 rounded-full object-contain" />
+      <div className="absolute inset-0 rounded-full border-[3px] border-muted/20 border-t-primary animate-spin" />
+      {/* Logo cropped into circle */}
+      <div className="absolute inset-[6px] rounded-full overflow-hidden">
+        <img src={monogram} alt="" className="w-full h-full object-cover" />
       </div>
     </div>
   </div>
