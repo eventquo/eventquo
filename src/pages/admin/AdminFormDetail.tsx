@@ -907,6 +907,11 @@ const FieldEditor = ({ field, allFields, onUpdate, onRemove, isActive, onActivat
         <div className="flex-1 space-y-2">
           <div className="flex items-center gap-2">
             <input value={field.label} onChange={(e) => onUpdate({ label: e.target.value })} className={`${inputClass} font-medium`} placeholder="Field Label" />
+            {field.contact_mapping && (
+              <span className="shrink-0 text-[9px] font-medium px-1.5 py-0.5 rounded bg-accent/10 text-accent border border-accent/20">
+                → {field.contact_mapping.type === "standard" ? field.contact_mapping.key : "custom field"}
+              </span>
+            )}
           </div>
           <div className="flex items-center gap-2">
             <Select value={field.type} onValueChange={(v: FieldType) => onUpdate({ type: v })}>
