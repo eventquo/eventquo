@@ -360,7 +360,13 @@ const ClientLayoutInner = () => {
                       {visibleNotifications.map((n) => (
                         <div key={n.id} className="flex items-center gap-1 group">
                           <DropdownMenuItem
-                            onClick={() => navigate(n.link + previewQuery)}
+                            onClick={() => {
+                              if (n.link === "__open_chat__") {
+                                setChatOpen(true);
+                              } else {
+                                navigate(n.link + previewQuery);
+                              }
+                            }}
                             className="cursor-pointer flex-1 min-w-0 rounded-lg"
                           >
                             <div className="w-8 h-8 rounded-full bg-muted flex items-center justify-center shrink-0 mr-2.5">
