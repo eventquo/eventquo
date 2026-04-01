@@ -136,11 +136,13 @@ const TeamSettings = () => {
   const adminMembers = members.filter(m => m.role === "admin");
   const staffMembers = members.filter(m => m.role === "staff");
 
+  const { has: hasOverride } = useOrgOverrides();
+  const unlimitedUsers = hasOverride("unlimited_users");
   const tier = subscription.tier ? PLAN_TIERS[subscription.tier] : null;
-  const userLimit = tier?.users ?? 1;
+  const userLimit = unlimitedUsers ? Infinity : (tier?.users ?? 1);
   const totalMembers = members.length;
   const pendingCount = invites.filter(i => i.status === "pending").length;
-  const atLimit = (totalMembers + pendingCount) >= userLimit;
+  const atLimit = !unlimitedUsers && (totalMembers + pendingCount) >= userLimit;
 
   return (
     <div className="max-w-xl">
