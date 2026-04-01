@@ -1,16 +1,8 @@
 import SEO from "@/components/SEO";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
-import { useState } from "react";
 import { motion } from "framer-motion";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Button } from "@/components/ui/button";
-import { Loader2, CheckCircle, Mail, ArrowRight, Sparkles, Users, Calendar, MessageCircle } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
-import { toast } from "sonner";
-import { trackEvent } from "@/lib/fbpixel";
-import { logFormAttempt } from "@/lib/logFormAttempt";
+import { Mail, Sparkles, Users, Calendar, MessageCircle } from "lucide-react";
 
 const reasons = [
   { icon: Sparkles, label: "See a live demo" },
@@ -40,34 +32,6 @@ const Contact = () => {
 };
 
 const ContactSection = () => {
-  const [form, setForm] = useState({ first_name: "", last_name: "", email: "", message: "" });
-  const [saving, setSaving] = useState(false);
-  const [submitted, setSubmitted] = useState(false);
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setSaving(true);
-    try {
-      const res = await supabase.functions.invoke("submit-form", {
-        body: {
-          form_id: "b0f08ecf-7026-4650-8c1f-ca6ea9d72ae2",
-          // Map values to the form field IDs
-          "5eefaee8-c632-4f71-9ef4-bf28e1b1e7e5": form.first_name,
-          "2053c8b5-a524-4992-a367-267463316b3c": form.last_name,
-          "c8ef4558-e377-4bbd-aedc-107357ff7ac4": form.email,
-          "a3925a66-bfd9-41b2-aa50-c229d457fb32": form.message,
-        },
-      });
-      if (res.error) throw res.error;
-      setSubmitted(true);
-      trackEvent("Lead", { content_name: "Contact Form" });
-      logFormAttempt({ form_name: "Contact Form", form_data: { email: form.email }, status: "success" });
-    } catch (err: any) {
-      toast.error("Something went wrong. Please try again.");
-      logFormAttempt({ form_name: "Contact Form", form_data: { email: form.email }, status: "error", error_message: err?.message || "Unknown error" });
-    }
-    setSaving(false);
-  };
 
   return (
     <section className="py-20 sm:py-28 px-4">
