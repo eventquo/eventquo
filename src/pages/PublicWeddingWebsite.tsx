@@ -4,7 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Helmet } from "react-helmet-async";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { MapPin, Calendar, Heart, Lock, Camera, ChevronDown, Gift, HelpCircle, ExternalLink } from "lucide-react";
+import { MapPin, Calendar, Heart, Lock, Camera, ChevronDown, Gift, HelpCircle, ExternalLink, Utensils, Hotel, Compass } from "lucide-react";
 import WeddingRsvpSection from "@/components/wedding/WeddingRsvpSection";
 import { motion } from "framer-motion";
 
