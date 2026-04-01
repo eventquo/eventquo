@@ -72,65 +72,86 @@ const CustomWidgetCard = ({ widget }: CustomWidgetCardProps) => {
           const filters = (filter.filters || {}) as Record<string, any>;
           const tableName = section === "contacts" ? "clients" : section === "events" ? "trips" : "vendors";
 
+          // --- Resolve tag filter to IDs first ---
           const tagIds = Array.isArray(filters.tags) ? filters.tags : [];
-          const remainingFilters = { ...filters };
-          delete remainingFilters.tags;
-
+          let tagFilteredIds: string[] | null = null;
           if (tagIds.length > 0 && tableName === "clients") {
             const { data: taggedClients, error: tagErr } = await supabase
               .from("contact_tags")
               .select("client_id")
               .in("tag_id", tagIds);
-
             if (tagErr) { console.error("Widget tag query error:", tagErr); setCount(0); setLoading(false); return; }
-
-            const clientIds = [...new Set((taggedClients || []).map(t => t.client_id))];
-            if (clientIds.length === 0) { setCount(0); setLoading(false); return; }
-
-            let query = supabase.from("clients" as any).select("id", { count: "exact", head: true })
-              .eq("org_id", orgId)
-              .in("id", clientIds);
-
-            for (const [key, value] of Object.entries(remainingFilters)) {
-              if (value === undefined || value === null || value === "" || (Array.isArray(value) && value.length === 0)) continue;
-              if (typeof value === "object" && !Array.isArray(value)) continue;
-              if (typeof value === "string") {
-                if (key.includes("date") || key === "search") continue;
-                if (key === "status" || key === "client_type" || key === "source" || key === "category") {
-                  query = query.eq(key, value);
-                } else {
-                  query = query.ilike(key, `%${value}%`);
-                }
-              } else if (Array.isArray(value)) {
-                query = query.in(key, value);
-              }
-            }
-
-            const { count: resultCount, error: countErr } = await query;
-            if (countErr) console.error("Widget count query error:", countErr);
-            setCount(resultCount ?? 0);
-          } else {
-            let query = supabase.from(tableName as any).select("id", { count: "exact", head: true }).eq("org_id", orgId);
-
-            for (const [key, value] of Object.entries(remainingFilters)) {
-              if (value === undefined || value === null || value === "" || (Array.isArray(value) && value.length === 0)) continue;
-              if (typeof value === "object" && !Array.isArray(value)) continue;
-              if (typeof value === "string") {
-                if (key.includes("date") || key === "search") continue;
-                if (key === "status" || key === "client_type" || key === "source" || key === "category") {
-                  query = query.eq(key, value);
-                } else {
-                  query = query.ilike(key, `%${value}%`);
-                }
-              } else if (Array.isArray(value)) {
-                query = query.in(key, value);
-              }
-            }
-
-            const { count: resultCount, error: countErr } = await query;
-            if (countErr) console.error("Widget count query error:", countErr, { tableName, filters });
-            setCount(resultCount ?? 0);
+            tagFilteredIds = [...new Set((taggedClients || []).map(t => t.client_id))];
+            if (tagFilteredIds.length === 0) { setCount(0); setLoading(false); return; }
           }
+
+          // --- Build query with all filter types ---
+          let query = supabase.from(tableName as any).select("id", { count: "exact", head: true }).eq("org_id", orgId);
+
+          if (tagFilteredIds) {
+            query = query.in("id", tagFilteredIds);
+          }
+
+          for (const [key, value] of Object.entries(filters)) {
+            if (key === "tags" || key === "search" || key === "days_since_emailed") continue;
+            if (value === undefined || value === null || value === "" || (Array.isArray(value) && value.length === 0)) continue;
+
+            // Date-range / dynamic-date objects like { preset: "this_week" }
+            if (typeof value === "object" && !Array.isArray(value) && value.preset) {
+              const dateCol = key; // e.g. "created_at", "event_date", "start_date"
+              const range = resolveDatePreset(value.preset, value.from, value.to);
+              if (range.from) query = query.gte(dateCol, range.from);
+              if (range.to) query = query.lte(dateCol, range.to);
+              continue;
+            }
+
+            // Skip other complex objects we can't translate
+            if (typeof value === "object" && !Array.isArray(value)) continue;
+
+            // Boolean-ish selects stored as "true"/"false"
+            if (key === "has_portal_access") {
+              query = query.eq("has_portal_access", value === "true");
+              continue;
+            }
+            if (key === "has_phone") {
+              if (value === "true") query = query.neq("phone", null).neq("phone", "");
+              if (value === "false") query = query.or("phone.is.null,phone.eq.");
+              continue;
+            }
+            if (key === "is_read") {
+              query = query.eq("is_read", value === "read");
+              continue;
+            }
+
+            // Multi-select arrays (pipeline_stage_id, etc.)
+            if (Array.isArray(value)) {
+              query = query.in(key, value);
+              continue;
+            }
+
+            // Simple string eq filters
+            if (typeof value === "string") {
+              if (key === "client_type" || key === "source" || key === "category" || key === "status" || key === "email_status") {
+                query = query.eq(key, value);
+              } else if (key === "name" || key === "email") {
+                // Text search — use ilike on appropriate column
+                if (key === "name") {
+                  query = query.or(`first_name.ilike.%${value}%,last_name.ilike.%${value}%`);
+                } else {
+                  query = query.ilike(key, `%${value}%`);
+                }
+              } else if (key === "area_code") {
+                // Can't do area code extraction in postgrest, skip
+                continue;
+              } else {
+                query = query.eq(key, value);
+              }
+            }
+          }
+
+          const { count: resultCount, error: countErr } = await query;
+          if (countErr) console.error("Widget count query error:", countErr);
+          setCount(resultCount ?? 0);
         } else if (widget.type === "manual" && widget.table) {
           let query = supabase.from(widget.table as any).select("id", { count: "exact", head: true }).eq("org_id", orgId);
           if (widget.statusFilter && widget.statusFilter !== "all") {
