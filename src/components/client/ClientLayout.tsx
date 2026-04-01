@@ -167,6 +167,7 @@ const ClientLayoutInner = () => {
   }, [clientIds]);
 
 
+  useEffect(() => {
     if (!user || clientIds.length === 0) return;
     const fetchNotifications = async () => {
       // First get trip IDs for this client to scope agreements, forms, updates
