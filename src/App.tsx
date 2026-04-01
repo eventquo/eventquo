@@ -276,6 +276,16 @@ const App = () => (
                 <Route path="users" element={<SuperAdminUsers />} />
                 <Route path="help-center" element={<SuperAdminHelpCenter />} />
                 <Route path="settings" element={<SuperAdminSiteSettings />} />
+                <Route path="referrals" element={<SuperAdminReferrals />} />
+                <Route path="referral-settings" element={<SuperAdminReferralSettings />} />
+              </Route>
+
+              {/* Referrer portal */}
+              <Route path="/referrer" element={<ReferrerLayout />}>
+                <Route index element={<ReferrerDashboard />} />
+                <Route path="referrals" element={<ReferrerReferrals />} />
+                <Route path="payouts" element={<ReferrerPayouts />} />
+                <Route path="agreement" element={<ReferrerAgreement />} />
               </Route>
 
               <Route path="*" element={<NotFound />} />
