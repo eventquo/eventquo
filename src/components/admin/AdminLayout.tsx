@@ -65,6 +65,7 @@ const AdminLayout = () => {
   const [profileName, setProfileName] = useState<string | null>(null);
   const [profileInitials, setProfileInitials] = useState("?");
   const [profileEmail, setProfileEmail] = useState<string | null>(null);
+  const [profileAvatarUrl, setProfileAvatarUrl] = useState<string | null>(null);
   const [orgLogoUrl, setOrgLogoUrl] = useState<string | null>(null);
   const [orgMonogramUrl, setOrgMonogramUrl] = useState<string | null>(null);
   const bugReportTrigger = useRef<(() => void) | null>(null);
@@ -105,8 +106,9 @@ const AdminLayout = () => {
 
   useEffect(() => {
     if (!user) return;
-    supabase.from("profiles").select("full_name, first_name, last_name, email").eq("id", user.id).single().then(({ data }) => {
+    supabase.from("profiles").select("full_name, first_name, last_name, email, avatar_url").eq("id", user.id).single().then(({ data }) => {
       if (data) {
+        setProfileAvatarUrl(data.avatar_url || null);
         const fn = data.first_name || "";
         const ln = data.last_name || "";
         setProfileName(data.full_name || [fn, ln].filter(Boolean).join(" ") || null);
@@ -443,6 +445,7 @@ const AdminLayout = () => {
                   collapsed ? "justify-center p-2" : "px-3 py-2.5"
                 )}>
                   <Avatar className="h-8 w-8 shrink-0">
+                    {profileAvatarUrl && <AvatarImage src={profileAvatarUrl} alt={profileName || ""} />}
                     <AvatarFallback className="bg-primary-foreground/15 text-primary-foreground text-[11px] font-semibold">
                       {profileInitials}
                     </AvatarFallback>
@@ -502,6 +505,7 @@ const AdminLayout = () => {
             <div className="flex items-center justify-between px-4 py-3 border-b border-primary-foreground/10 shrink-0">
               <div className="flex items-center gap-3">
                 <Avatar className="h-9 w-9 shrink-0">
+                  {profileAvatarUrl && <AvatarImage src={profileAvatarUrl} alt={profileName || ""} />}
                   <AvatarFallback className="bg-primary-foreground/15 text-primary-foreground text-xs font-semibold">
                     {profileInitials}
                   </AvatarFallback>
