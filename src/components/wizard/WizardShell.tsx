@@ -42,9 +42,16 @@ const WizardShell = ({
               <span className="text-xs font-sans font-medium text-muted-foreground tracking-wide uppercase">
                 Step {currentStep} of {TOTAL_STEPS - 1}
               </span>
-              <span className="text-xs font-sans font-semibold text-accent">
-                {progress}% complete
-              </span>
+              <div className="flex items-center gap-3">
+                <span className="text-xs font-sans font-semibold text-accent">
+                  {progress}% complete
+                </span>
+                {onClose && (
+                  <Button variant="ghost" size="icon" onClick={onClose} className="h-7 w-7 text-muted-foreground hover:text-foreground">
+                    <X className="w-4 h-4" />
+                  </Button>
+                )}
+              </div>
             </div>
             <Progress value={progress} className="h-2" />
           </div>
