@@ -3487,6 +3487,54 @@ export type Database = {
           },
         ]
       }
+      pending_alert_digests: {
+        Row: {
+          action_key: string
+          body: string
+          created_at: string
+          id: string
+          org_id: string
+          title: string
+          url: string | null
+          user_id: string
+        }
+        Insert: {
+          action_key: string
+          body: string
+          created_at?: string
+          id?: string
+          org_id: string
+          title: string
+          url?: string | null
+          user_id: string
+        }
+        Update: {
+          action_key?: string
+          body?: string
+          created_at?: string
+          id?: string
+          org_id?: string
+          title?: string
+          url?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pending_alert_digests_action_key_fkey"
+            columns: ["action_key"]
+            isOneToOne: false
+            referencedRelation: "alert_actions"
+            referencedColumns: ["key"]
+          },
+          {
+            foreignKeyName: "pending_alert_digests_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       pipeline_stages: {
         Row: {
           client_type_key: string
