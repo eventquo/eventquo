@@ -6119,7 +6119,13 @@ export type Database = {
       vendor_has_trip_access: { Args: { p_trip_id: string }; Returns: boolean }
     }
     Enums: {
-      app_role: "admin" | "client" | "super_admin" | "vendor" | "staff"
+      app_role:
+        | "admin"
+        | "client"
+        | "super_admin"
+        | "vendor"
+        | "staff"
+        | "referrer"
       comm_type:
         | "email"
         | "call"
@@ -6306,7 +6312,14 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      app_role: ["admin", "client", "super_admin", "vendor", "staff"],
+      app_role: [
+        "admin",
+        "client",
+        "super_admin",
+        "vendor",
+        "staff",
+        "referrer",
+      ],
       comm_type: [
         "email",
         "call",
