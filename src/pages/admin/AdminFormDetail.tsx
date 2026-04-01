@@ -19,11 +19,12 @@ import {
 import { format } from "date-fns";
 import { toast } from "sonner";
 import {
-  FormSchema, FormRow, FormField, FormSettings,
+  FormSchema, FormRow, FormField, FormSettings, ContactMapping,
   isLegacySchema, migrateToV2, createRow, createField,
   FIELD_TYPES, isStaticField, getInputFields, getAllFields, isFieldVisible,
-  FieldType, VisibilityRule, VisibilityCondition,
+  FieldType, VisibilityRule, VisibilityCondition, STANDARD_CONTACT_FIELDS,
 } from "@/lib/form-types";
+import { useCustomFields, CustomField } from "@/hooks/useCustomFields";
 import FormRenderer from "@/components/FormRenderer";
 
 interface FormData {
