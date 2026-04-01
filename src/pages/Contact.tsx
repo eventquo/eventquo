@@ -109,57 +109,13 @@ const ContactSection = () => {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6, delay: 0.15 }}
         >
-          {!submitted ? (
-            <div className="bg-card border border-border rounded-2xl p-8 sm:p-10">
-              <h2 className="text-xl font-semibold text-foreground mb-1">Send us a message</h2>
-              <p className="text-sm text-muted-foreground mb-8">Fill out the form below and we'll get back to you promptly.</p>
-
-              <form onSubmit={handleSubmit} className="space-y-5">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="text-xs font-medium uppercase tracking-wider text-muted-foreground mb-1.5 block">First Name *</label>
-                    <Input required value={form.first_name} onChange={(e) => setForm({ ...form, first_name: e.target.value })} />
-                  </div>
-                  <div>
-                    <label className="text-xs font-medium uppercase tracking-wider text-muted-foreground mb-1.5 block">Last Name *</label>
-                    <Input required value={form.last_name} onChange={(e) => setForm({ ...form, last_name: e.target.value })} />
-                  </div>
-                </div>
-                <div>
-                  <label className="text-xs font-medium uppercase tracking-wider text-muted-foreground mb-1.5 block">Email *</label>
-                  <Input required type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
-                </div>
-                <div>
-                  <label className="text-xs font-medium uppercase tracking-wider text-muted-foreground mb-1.5 block">Message</label>
-                  <Textarea
-                    rows={4}
-                    placeholder="Tell us about your business — team size, types of events you plan, what you're looking for…"
-                    value={form.message}
-                    onChange={(e) => setForm({ ...form, message: e.target.value })}
-                  />
-                </div>
-                <Button type="submit" disabled={saving} className="w-full h-12 text-sm font-semibold uppercase tracking-wider">
-                  {saving ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <ArrowRight className="w-4 h-4 mr-2" />}
-                  Send Inquiry
-                </Button>
-                <p className="text-xs text-center text-muted-foreground mt-3">
-                  By submitting, you agree to our privacy policy. We'll never share your information.
-                </p>
-              </form>
-            </div>
-          ) : (
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              className="bg-card border border-border rounded-2xl p-10 text-center"
-            >
-              <div className="w-16 h-16 rounded-full bg-accent/10 flex items-center justify-center mx-auto mb-6">
-                <CheckCircle className="w-8 h-8 text-accent" />
-              </div>
-              <h2 className="text-2xl font-bold text-foreground mb-2">Thank you!</h2>
-              <p className="text-muted-foreground">We'll be in touch soon.</p>
-            </motion.div>
-          )}
+          <div className="bg-card border border-border rounded-2xl overflow-hidden">
+            <iframe
+              src="https://wbidlizbdvoqneagxddb.supabase.co/functions/v1/submit-form?form_id=b0f08ecf-7026-4650-8c1f-ca6ea9d72ae2&embed=1"
+              style={{ width: "100%", minHeight: "500px", border: "none" }}
+              title="Send us a Message"
+            />
+          </div>
         </motion.div>
       </div>
     </section>
