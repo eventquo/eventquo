@@ -198,6 +198,24 @@ const AccountWizard = () => {
         onNext={handleNext}
         onBack={back}
         onSkip={skip}
+        onClose={async () => {
+          try {
+            const { data: roleData } = await supabase
+              .from("user_roles")
+              .select("org_id")
+              .eq("user_id", user?.id ?? "")
+              .eq("role", "admin" as any)
+              .maybeSingle();
+            if (roleData?.org_id) {
+              await supabase.from("organizations").update({
+                wizard_completed_at: new Date().toISOString(),
+              }).eq("id", roleData.org_id);
+            }
+          } catch (e) {
+            console.error("Failed to mark wizard complete:", e);
+          }
+          navigate("/admin");
+        }}
         canSkip={currentStep > 1}
         canProceed={canProceed}
         nextLabel={currentStep === 18 ? "Finish Setup" : "Continue"}

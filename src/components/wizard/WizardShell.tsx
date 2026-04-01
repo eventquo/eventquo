@@ -24,6 +24,7 @@ const WizardShell = ({
   onNext,
   onBack,
   onSkip,
+  onClose,
   canSkip = true,
   canProceed = true,
   nextLabel = "Continue",
