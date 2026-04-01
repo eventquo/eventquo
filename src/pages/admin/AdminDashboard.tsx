@@ -56,7 +56,17 @@ const AdminDashboard = () => {
   const [clientTypes, setClientTypes] = useState<{ key: string; label: string; color: string }[]>([]);
   const [isEditing, setIsEditing] = useState(false);
   const [showAddWidget, setShowAddWidget] = useState(false);
+  const [firstName, setFirstName] = useState<string | null>(null);
   const { orgId, loading: orgLoading } = useOrgId();
+
+  useEffect(() => {
+    supabase.auth.getUser().then(({ data: { user } }) => {
+      if (!user) return;
+      supabase.from("profiles").select("first_name, full_name").eq("id", user.id).single().then(({ data }) => {
+        if (data) setFirstName(data.first_name || data.full_name?.split(" ")[0] || null);
+      });
+    });
+  }, []);
 
   // Redirect to setup wizard if org hasn't completed it
   useEffect(() => {
