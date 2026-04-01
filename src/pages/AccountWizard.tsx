@@ -302,7 +302,7 @@ const AccountWizard = () => {
         progress={progress}
         onNext={handleNext}
         onBack={back}
-        onSkip={skip}
+        onSkip={handleSkip}
         onClose={async () => {
           try {
             const { data: roleData } = await supabase
