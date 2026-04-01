@@ -462,7 +462,40 @@ const AdminFormDetail = () => {
                   </SelectContent>
                 </Select>
               </div>
-              {/* Card Radius */}
+              {/* Button Icon */}
+              <div>
+                <label className="block text-xs text-muted-foreground mb-1">Button Icon</label>
+                <Select value={form.button_icon || "none"} onValueChange={(v) => setForm({ ...form, button_icon: v === "none" ? null : v })}>
+                  <SelectTrigger className="h-9 text-sm"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">None</SelectItem>
+                    <SelectItem value="arrow-right">Arrow Right →</SelectItem>
+                    <SelectItem value="send">Send ✈</SelectItem>
+                    <SelectItem value="check">Checkmark ✓</SelectItem>
+                    <SelectItem value="sparkles">Sparkles ✦</SelectItem>
+                    <SelectItem value="heart">Heart ♥</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              {/* Button Hover Animation */}
+              <div>
+                <label className="block text-xs text-muted-foreground mb-1">Button Hover Effect</label>
+                <Select value={form.button_hover_animation || "none"} onValueChange={(v) => setForm({ ...form, button_hover_animation: v })}>
+                  <SelectTrigger className="h-9 text-sm"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">None</SelectItem>
+                    <SelectItem value="scale">Scale Up</SelectItem>
+                    <SelectItem value="glow">Glow</SelectItem>
+                    <SelectItem value="slide">Slide Right</SelectItem>
+                    <SelectItem value="lift">Lift (Shadow)</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              {/* Show Top Bar */}
+              <div className="flex items-center justify-between">
+                <label className="text-xs text-muted-foreground">Show Top Bar</label>
+                <Switch checked={form.show_top_bar} onCheckedChange={(v) => setForm({ ...form, show_top_bar: v })} />
+              </div>
               <div>
                 <label className="block text-xs text-muted-foreground mb-1">Card Radius (px)</label>
                 <input type="number" min={0} max={32} value={form.border_radius ?? 12} onChange={(e) => setForm({ ...form, border_radius: parseInt(e.target.value) || 0 })} className={inputClass} />
