@@ -36,29 +36,42 @@ const PublicForm = () => {
   useEffect(() => {
     if (!isEmbed || typeof window === "undefined" || window.parent === window) return;
 
+    let lastHeight = 0;
     const sendHeight = () => {
-      window.parent.postMessage(
-        {
-          type: "eventquo:form-height",
-          formId,
-          height: document.documentElement.scrollHeight,
-        },
-        "*",
-      );
+      const h = document.documentElement.scrollHeight;
+      if (h !== lastHeight) {
+        lastHeight = h;
+        window.parent.postMessage(
+          { type: "eventquo:form-height", formId, height: h },
+          "*",
+        );
+      }
     };
 
+    // Initial send
     const timeout = window.setTimeout(sendHeight, 50);
-    const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(sendHeight) : null;
 
-    if (observer && document.body) {
-      observer.observe(document.body);
-    }
+    // ResizeObserver for layout changes
+    const resizeObs = typeof ResizeObserver !== "undefined" ? new ResizeObserver(sendHeight) : null;
+    if (resizeObs && document.body) resizeObs.observe(document.body);
+
+    // MutationObserver for DOM changes (validation errors, new fields, etc.)
+    const mutObs = new MutationObserver(sendHeight);
+    mutObs.observe(document.body, { childList: true, subtree: true, attributes: true });
+
+    // Interval fallback for edge cases (input growth, etc.)
+    const interval = window.setInterval(sendHeight, 300);
 
     window.addEventListener("load", sendHeight);
+    window.addEventListener("resize", sendHeight);
+
     return () => {
       window.clearTimeout(timeout);
-      observer?.disconnect();
+      window.clearInterval(interval);
+      resizeObs?.disconnect();
+      mutObs.disconnect();
       window.removeEventListener("load", sendHeight);
+      window.removeEventListener("resize", sendHeight);
     };
   }, [formId, isEmbed, loading, submitted, form]);
 
