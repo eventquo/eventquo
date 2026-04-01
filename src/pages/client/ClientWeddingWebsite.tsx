@@ -40,6 +40,7 @@ const SECTION_OPTIONS = [
   { id: "rsvp", label: "RSVP" },
   { id: "registry", label: "Registry" },
   { id: "faq", label: "FAQ" },
+  { id: "travel", label: "Local Suggestions" },
 ];
 
 interface RegistryItem {
