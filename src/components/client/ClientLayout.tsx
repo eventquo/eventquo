@@ -228,7 +228,7 @@ const ClientLayoutInner = () => {
           id: "unread-messages",
           label: `${unreadCount} new message${unreadCount > 1 ? "s" : ""}`,
           type: "message",
-          link: "/portal/messages",
+          link: "__open_chat__",
         });
       }
 
