@@ -103,14 +103,24 @@ const PublicForm = () => {
           <link rel="stylesheet" href={`https://fonts.googleapis.com/css2?family=${encodeURIComponent(fontFamily)}:wght@300;400;500;600;700&display=swap`} />
         </Helmet>
       )}
+      <style>{`
+        .form-btn-scale { transition: transform 0.2s, box-shadow 0.3s; }
+        .form-btn-scale:hover { transform: scale(1.03); }
+        .form-btn-glow { transition: box-shadow 0.3s; }
+        .form-btn-glow:hover { box-shadow: 0 0 20px rgba(0,0,0,0.2); }
+        .form-btn-slide { transition: transform 0.2s; }
+        .form-btn-slide:hover { transform: translateX(4px); }
+        .form-btn-lift { transition: transform 0.2s, box-shadow 0.3s; }
+        .form-btn-lift:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,0.15); }
+      `}</style>
       <div style={{ minHeight: "100vh", display: "flex", alignItems: "flex-start", justifyContent: "center", padding: "40px 16px", background: bgColor, fontFamily }}>
         <div style={{ maxWidth: typeof maxWidth === "number" ? maxWidth : undefined, width: "100%", borderRadius: radius, overflow: "hidden", boxShadow: isTransparent ? "none" : "0 4px 24px rgba(0,0,0,0.08)" }}>
           {headerImage ? (
             <div style={{ width: "100%", height: 200, background: `url('${headerImage}') center/cover no-repeat`, borderRadius: `${radius}px ${radius}px 0 0` }} />
-          ) : (
+          ) : showTopBar ? (
             <div style={{ width: "100%", height: 12, background: brandColor, borderRadius: `${radius}px ${radius}px 0 0` }} />
-          )}
-          <div style={{ background: "#fff", padding: `${padding}px`, fontFamily }}>
+          ) : null}
+          <div style={{ background: "#fff", padding: `${padding}px`, fontFamily, borderRadius: (!headerImage && !showTopBar) ? radius : undefined }}>
             {logoUrl && <div style={{ marginBottom: 16 }}><img src={logoUrl} alt={orgName} style={{ maxHeight: 48, maxWidth: 200, objectFit: "contain" }} /></div>}
             {!submitted ? (
               <>
@@ -126,8 +136,14 @@ const PublicForm = () => {
                     labelStyle={labelStyle}
                     inputBorderRadius={inputRadius}
                   />
-                  <button type="submit" disabled={submitting} style={buttonStyles[buttonStyle] || buttonStyles.filled}>
+                  <button
+                    type="submit"
+                    disabled={submitting}
+                    className={hoverCssMap[buttonHoverAnimation] || ""}
+                    style={buttonStyles[buttonStyle] || buttonStyles.filled}
+                  >
                     {submitting ? "Submitting…" : form.submit_button_text}
+                    {iconSvg && !submitting && <span dangerouslySetInnerHTML={{ __html: iconSvg }} />}
                   </button>
                 </form>
               </>
