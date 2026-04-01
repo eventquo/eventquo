@@ -1223,7 +1223,7 @@ const FormPreview = ({ form, schema }: { form: FormData; schema: FormSchema }) =
   };
 
   return (
-    <div style={{ background: bgColor, borderRadius: radius, overflow: "hidden", fontFamily, maxWidth, margin: "0 auto" }}>
+    <div style={{ background: bgColor, borderRadius: radius, overflow: "hidden", fontFamily, maxWidth, margin: "0 auto", border: (form.form_border_width ?? 0) > 0 ? `${form.form_border_width}px solid ${form.form_border_color || "#cccccc"}` : undefined }}>
       {form.show_top_bar && <div style={{ width: "100%", height: 12, background: brandColor, borderRadius: `${radius}px ${radius}px 0 0` }} />}
       <div style={{ background: "#fff", padding, fontFamily, borderRadius: form.show_top_bar ? undefined : radius }}>
         <h2 style={{ fontSize: 20, fontWeight: 700, color: "#1a2238", marginBottom: 6, fontFamily }}>{form.name}</h2>
