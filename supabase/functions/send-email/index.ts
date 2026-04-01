@@ -183,10 +183,11 @@ Deno.serve(async (req) => {
     // Create unsubscribe token for the primary recipient
     const unsubToken = crypto.randomUUID();
     if (primaryRecipient) {
-      await supabaseAdmin.from("email_unsubscribe_tokens").insert({
+      await supabaseAdmin.from("email_unsubscribe_tokens").upsert({
         email: primaryRecipient.trim(),
         token: unsubToken,
-      });
+        used_at: null,
+      }, { onConflict: "email" });
     }
 
     // Append compliance footer
