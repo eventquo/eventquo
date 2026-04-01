@@ -23,6 +23,9 @@ serve(async (req) => {
       callerId = url.searchParams.get("From") || url.searchParams.get("Caller") || "";
     }
 
+    // Normalize phone number: ensure E.164 for North American numbers
+    toNumber = normalizePhone(toNumber);
+
     console.log(`Voice Connect: dialing ${toNumber}, callerId: ${callerId}`);
 
     if (!toNumber) {
@@ -52,6 +55,21 @@ serve(async (req) => {
     return new Response(twiml, { headers: { "Content-Type": "text/xml" } });
   }
 });
+
+function normalizePhone(phone: string): string {
+  let cleaned = phone.replace(/[\s\-\(\)\.]/g, "");
+  if (!cleaned.startsWith("+")) {
+    const digits = cleaned.replace(/\D/g, "");
+    if (digits.length === 10) {
+      cleaned = "+1" + digits;
+    } else if (digits.length === 11 && digits.startsWith("1")) {
+      cleaned = "+" + digits;
+    } else {
+      cleaned = "+" + digits;
+    }
+  }
+  return cleaned;
+}
 
 function escapeXml(str: string): string {
   return str
