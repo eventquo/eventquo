@@ -591,30 +591,55 @@ const ClientWeddingWebsite = () => {
           <section className="bg-card border border-border rounded-xl p-5 space-y-3">
             <h2 className="font-semibold text-foreground text-sm">Sections</h2>
             <p className="text-xs text-muted-foreground">Toggle sections on/off and drag to reorder.</p>
-            <div className="space-y-2">
-              {SECTION_OPTIONS.map((sec) => {
-                const enabled = site.sections.includes(sec.id);
+            <Reorder.Group
+              axis="y"
+              values={site.sections}
+              onReorder={(newOrder) => setSite({ ...site, sections: newOrder })}
+              className="space-y-2"
+            >
+              {site.sections.map((secId) => {
+                const sec = SECTION_OPTIONS.find((s) => s.id === secId);
+                if (!sec) return null;
                 return (
-                  <div key={sec.id} className="flex items-center justify-between py-2 px-3 rounded-lg bg-muted/50">
+                  <Reorder.Item
+                    key={secId}
+                    value={secId}
+                    className="flex items-center justify-between py-2 px-3 rounded-lg bg-muted/50 cursor-grab active:cursor-grabbing"
+                  >
                     <div className="flex items-center gap-2">
                       <GripVertical className="w-3.5 h-3.5 text-muted-foreground" />
                       <span className="text-sm">{sec.label}</span>
                     </div>
-                    <Switch
-                      checked={enabled}
-                      disabled={sec.required}
-                      onCheckedChange={(v) => {
-                        if (v) {
-                          setSite({ ...site, sections: [...site.sections, sec.id] });
-                        } else {
-                          setSite({ ...site, sections: site.sections.filter((s) => s !== sec.id) });
-                        }
-                      }}
-                    />
-                  </div>
+                    {!sec.required && (
+                      <button
+                        onClick={() => setSite({ ...site, sections: site.sections.filter((s) => s !== secId) })}
+                        className="text-muted-foreground hover:text-destructive transition-colors"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </Reorder.Item>
                 );
               })}
-            </div>
+            </Reorder.Group>
+
+            {/* Add sections not yet enabled */}
+            {SECTION_OPTIONS.filter((s) => !site.sections.includes(s.id)).length > 0 && (
+              <div className="pt-2 border-t border-border space-y-1">
+                <p className="text-xs text-muted-foreground">Add section:</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {SECTION_OPTIONS.filter((s) => !site.sections.includes(s.id)).map((sec) => (
+                    <button
+                      key={sec.id}
+                      onClick={() => setSite({ ...site, sections: [...site.sections, sec.id] })}
+                      className="text-xs px-2.5 py-1 rounded-full border border-border bg-background hover:bg-muted transition-colors"
+                    >
+                      + {sec.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
           </section>
 
           {/* Quick change template */}
