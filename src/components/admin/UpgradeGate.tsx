@@ -33,7 +33,7 @@ const UpgradeGate = ({ minTier, featureName, children, upgradeMessage }: Upgrade
   if (role === "super_admin" && !isImpersonating) return <>{children}</>;
 
   // If all_modules or all_addons override is active, bypass tier gate
-  if (hasOverride("all_modules") || hasOverride("all_addons")) return <>{children}</>;
+  if (hasOverride("all_modules")) return <>{children}</>;
 
   // Trial accounts get full feature access (package_three level)
   const currentLevel = subscription.onTrial
