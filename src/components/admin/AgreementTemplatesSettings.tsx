@@ -3,10 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useOrgId } from "@/hooks/useOrgId";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  Sheet, SheetContent, SheetHeader, SheetTitle,
-} from "@/components/ui/sheet";
-import { Plus, Trash2, Loader2, Pencil, FileText } from "lucide-react";
+import { Plus, Trash2, Loader2, Pencil, FileText, ArrowLeft, Save } from "lucide-react";
 import { toast } from "sonner";
 import RichTextEditor from "./RichTextEditor";
 
@@ -37,7 +34,8 @@ const AgreementTemplatesSettings = () => {
   const [loading, setLoading] = useState(true);
   const [showEditor, setShowEditor] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [form, setForm] = useState({ name: "", body: "" });
+  const [name, setName] = useState("");
+  const [body, setBody] = useState("");
   const [saving, setSaving] = useState(false);
 
   const fetchTemplates = async () => {
@@ -50,32 +48,33 @@ const AgreementTemplatesSettings = () => {
   useEffect(() => { if (orgId) fetchTemplates(); }, [orgId]);
 
   const openCreate = () => {
-    setForm({ name: "", body: "" });
+    setName("");
+    setBody("");
     setEditingId(null);
     setShowEditor(true);
   };
 
   const openEdit = (t: Template) => {
-    setForm({ name: t.name, body: t.body });
+    setName(t.name);
+    setBody(t.body);
     setEditingId(t.id);
     setShowEditor(true);
   };
 
-  const handleSave = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!form.name.trim()) return;
+  const handleSave = async () => {
+    if (!name.trim()) return;
     setSaving(true);
     if (editingId) {
       const { error } = await (supabase.from("agreement_templates" as any) as any).update({
-        name: form.name.trim(),
-        body: form.body,
+        name: name.trim(),
+        body,
       }).eq("id", editingId);
       if (error) { toast.error("Failed to update template"); setSaving(false); return; }
       toast.success("Template updated");
     } else {
       const { error } = await (supabase.from("agreement_templates" as any) as any).insert({
-        name: form.name.trim(),
-        body: form.body,
+        name: name.trim(),
+        body,
         org_id: orgId,
       });
       if (error) { toast.error("Failed to create template"); setSaving(false); return; }
@@ -93,12 +92,42 @@ const AgreementTemplatesSettings = () => {
     fetchTemplates();
   };
 
-  const insertToken = (token: string) => {
-    // Insert token as inline text at current cursor position by appending to body
-    setForm((prev) => ({ ...prev, body: prev.body + token }));
-  };
-
   if (loading || orgLoading) return <p className="text-sm text-muted-foreground">Loading templates…</p>;
+
+  if (showEditor) {
+    return (
+      <div className="fixed inset-0 z-50 bg-background flex flex-col">
+        {/* Top bar */}
+        <div className="flex items-center gap-3 px-4 py-2.5 border-b border-border bg-background shrink-0 flex-wrap">
+          <Button type="button" variant="ghost" size="sm" onClick={() => setShowEditor(false)} className="gap-1.5">
+            <ArrowLeft className="w-4 h-4" /> Back
+          </Button>
+          <div className="h-5 w-px bg-border" />
+          <Input
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="Template name *"
+            className="max-w-[260px] h-8 text-sm font-medium"
+          />
+          <div className="flex-1" />
+          <Button type="button" size="sm" onClick={handleSave} disabled={saving || !name.trim()} className="gap-1.5">
+            {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
+            {editingId ? "Save Changes" : "Create Template"}
+          </Button>
+        </div>
+
+        {/* Editor */}
+        <div className="flex-1 min-h-0 overflow-hidden">
+          <RichTextEditor
+            content={body}
+            onChange={setBody}
+            placeholder="Start typing your agreement contract here…"
+            tokens={AVAILABLE_TOKENS}
+          />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div>
@@ -142,46 +171,6 @@ const AgreementTemplatesSettings = () => {
           ))}
         </div>
       )}
-
-      {/* Editor Sheet — slides in from right, full height */}
-      <Sheet open={showEditor} onOpenChange={setShowEditor}>
-        <SheetContent side="right" className="w-full sm:max-w-4xl p-0 flex flex-col">
-          <SheetHeader className="px-6 pt-6 pb-4 border-b border-border shrink-0">
-            <SheetTitle className="font-serif text-xl">{editingId ? "Edit Template" : "New Template"}</SheetTitle>
-          </SheetHeader>
-          <form onSubmit={handleSave} className="flex flex-col flex-1 min-h-0">
-            <div className="px-6 pt-4 shrink-0">
-              <Input
-                placeholder="Template name *"
-                required
-                value={form.name}
-                onChange={(e) => setForm({ ...form, name: e.target.value })}
-                className="text-base"
-              />
-            </div>
-
-            <div className="flex-1 min-h-0 overflow-y-auto px-6 py-4">
-              <RichTextEditor
-                content={form.body}
-                onChange={(html) => setForm((prev) => ({ ...prev, body: html }))}
-                placeholder="Start typing your agreement contract here…"
-                tokens={AVAILABLE_TOKENS}
-                onInsertToken={insertToken}
-              />
-            </div>
-
-            <div className="flex items-center gap-3 px-6 py-4 border-t border-border shrink-0 bg-muted/30">
-              <Button type="submit" disabled={saving} className="flex-1">
-                {saving && <Loader2 className="w-4 h-4 animate-spin mr-2" />}
-                {editingId ? "Save Changes" : "Create Template"}
-              </Button>
-              <Button type="button" variant="outline" onClick={() => setShowEditor(false)}>
-                Cancel
-              </Button>
-            </div>
-          </form>
-        </SheetContent>
-      </Sheet>
     </div>
   );
 };
