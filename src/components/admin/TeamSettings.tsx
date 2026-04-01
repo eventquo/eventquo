@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth, PLAN_TIERS } from "@/hooks/useAuth";
+import { useOrgOverrides } from "@/hooks/useOrgOverrides";
 import { toast } from "sonner";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
