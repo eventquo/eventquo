@@ -76,29 +76,28 @@ const SuperAdminReferrals = () => {
 
   const handleAdd = async (e: React.FormEvent) => {
     e.preventDefault();
+    const trimmedName = addName.trim();
     const trimmedEmail = addEmail.trim().toLowerCase();
     const trimmedCode = addCode.trim().toLowerCase().replace(/\s+/g, "-");
-    if (!trimmedEmail || !trimmedCode) return;
+    if (!trimmedName || !trimmedCode) return;
 
     setAdding(true);
 
-    // Find user by email
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("id")
-      .eq("email", trimmedEmail)
-      .maybeSingle();
-
-    if (!profile) {
-      toast.error("No user found with that email. They must sign up first.");
-      setAdding(false);
-      return;
+    // Optionally find existing user by email
+    let userId: string | null = null;
+    if (trimmedEmail) {
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("id")
+        .eq("email", trimmedEmail)
+        .maybeSingle();
+      userId = profile?.id || null;
     }
 
-    // Check if already a referrer
-    const existing = referrers.find((r) => r.user_id === profile.id);
-    if (existing) {
-      toast.error("This user is already a referrer.");
+    // Check if code already exists
+    const existingCode = referrers.find((r) => r.referral_code === trimmedCode);
+    if (existingCode) {
+      toast.error("This referral code is already in use.");
       setAdding(false);
       return;
     }
@@ -111,9 +110,11 @@ const SuperAdminReferrals = () => {
 
     const s = settings?.[0];
 
-    // Insert referrer
+    // Insert referrer (user_id is optional now)
     const { error: refError } = await supabase.from("referrers").insert({
-      user_id: profile.id,
+      user_id: userId,
+      name: trimmedName,
+      email: trimmedEmail || null,
       referral_code: trimmedCode,
       commission_type: s?.default_commission_type || "percentage",
       commission_value: s?.default_commission_value || 10,
@@ -128,17 +129,19 @@ const SuperAdminReferrals = () => {
       return;
     }
 
-    // Add referrer role
-    const { error: roleError } = await supabase.from("user_roles").insert({
-      user_id: profile.id,
-      role: "referrer" as any,
-    });
-
-    if (roleError && !roleError.message.includes("duplicate")) {
-      console.error("Role assignment error:", roleError);
+    // Add referrer role if user exists
+    if (userId) {
+      const { error: roleError } = await supabase.from("user_roles").insert({
+        user_id: userId,
+        role: "referrer" as any,
+      });
+      if (roleError && !roleError.message.includes("duplicate")) {
+        console.error("Role assignment error:", roleError);
+      }
     }
 
     toast.success("Referrer added successfully.");
+    setAddName("");
     setAddEmail("");
     setAddCode("");
     setAddSuperRef(false);
