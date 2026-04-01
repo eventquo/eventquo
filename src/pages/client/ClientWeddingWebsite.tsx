@@ -110,6 +110,8 @@ const ClientWeddingWebsite = () => {
           ...siteData,
           gallery_images: Array.isArray(siteData.gallery_images) ? siteData.gallery_images : [],
           sections: Array.isArray(siteData.sections) ? siteData.sections : ["hero", "about", "details", "gallery", "rsvp"],
+          registry_items: Array.isArray(siteData.registry_items) ? siteData.registry_items : [],
+          faq_items: Array.isArray(siteData.faq_items) ? siteData.faq_items : [],
         });
         setStep("edit");
       }
