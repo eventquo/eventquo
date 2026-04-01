@@ -4,6 +4,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { useNavigate } from "react-router-dom";
 import AddRentalOrderDialog from "./AddRentalOrderDialog";
+import RentalStatCards from "./RentalStatCards";
+import { useMemo } from "react";
 
 const STATUS_COLORS: Record<string, string> = {
   draft: "bg-muted text-muted-foreground",
@@ -33,11 +35,24 @@ const RentalOrdersTab = ({ showAdd, onCloseAdd }: Props) => {
     },
   });
 
+  const stats = useMemo(() => {
+    const now = new Date();
+    const totalOrders = orders.length;
+    const activeOrders = orders.filter((o: any) => o.status === "confirmed" || o.status === "delivered").length;
+    const deliveredOrders = orders.filter((o: any) => o.status === "returned").length;
+    const totalRevenue = orders.filter((o: any) => o.status !== "cancelled").reduce((s: number, o: any) => s + Number(o.total || 0), 0);
+    const overdueReturns = orders.filter((o: any) => o.status === "delivered" && o.pickup_date && new Date(o.pickup_date) < now).length;
+    return { totalOrders, activeOrders, deliveredOrders, totalRevenue, overdueReturns };
+  }, [orders]);
+
   if (isLoading) return <div className="space-y-3 mt-4">{[1,2,3].map(i => <div key={i} className="h-14 rounded-lg bg-muted animate-pulse" />)}</div>;
 
   return (
     <>
-      <div className="rounded-lg border border-border bg-card mt-4">
+      <div className="mt-4">
+        <RentalStatCards stats={stats} />
+      </div>
+      <div className="rounded-lg border border-border bg-card">
         <Table>
           <TableHeader>
             <TableRow>
