@@ -271,7 +271,7 @@ const SuperAdminReferrals = () => {
                         </span>
                       )}
                     </p>
-                    <p className="text-xs text-[hsl(220,10%,50%)]">{r.profile?.email}</p>
+                    <p className="text-xs text-[hsl(220,10%,50%)]">{(r as any).email || r.profile?.email}</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-6 text-xs text-[hsl(220,10%,50%)]">
