@@ -12,7 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import {
   Globe, Paintbrush, Eye, Save, Copy, Share2, Check,
   Upload, Trash2, GripVertical, ExternalLink, Lock,
-  Heart, Sparkles, ArrowLeft,
+  Heart, Sparkles, ArrowLeft, Plus, Gift, HelpCircle,
 } from "lucide-react";
 import { motion, AnimatePresence, Reorder } from "framer-motion";
 
