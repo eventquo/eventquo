@@ -65,6 +65,7 @@ const AdminLayout = () => {
   const [profileName, setProfileName] = useState<string | null>(null);
   const [profileInitials, setProfileInitials] = useState("?");
   const [profileEmail, setProfileEmail] = useState<string | null>(null);
+  const [profileAvatarUrl, setProfileAvatarUrl] = useState<string | null>(null);
   const [orgLogoUrl, setOrgLogoUrl] = useState<string | null>(null);
   const [orgMonogramUrl, setOrgMonogramUrl] = useState<string | null>(null);
   const bugReportTrigger = useRef<(() => void) | null>(null);
