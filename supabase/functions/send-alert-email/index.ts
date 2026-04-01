@@ -172,66 +172,62 @@ Deno.serve(async (req) => {
 function buildInstantEmailHtml(
   title: string,
   body: string,
-  orgName: string,
+  _orgName: string,
   actionUrl: string,
   recipientName: string
 ): string {
   const greeting = recipientName ? `Hi ${recipientName.split(" ")[0]},` : "Hi,";
-  const year = new Date().getFullYear();
   return `<!DOCTYPE html>
-<html lang="en">
+<html lang="en" dir="ltr">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>${title}</title>
+  <meta name="color-scheme" content="light">
+  <meta name="supported-color-schemes" content="light">
 </head>
-<body style="margin:0;padding:0;background-color:#f5f3ef;font-family:Georgia,'Times New Roman',serif;">
-  <table width="100%" cellpadding="0" cellspacing="0" style="background-color:#f5f3ef;padding:40px 20px;">
+<body style="margin:0;padding:0;background-color:#ffffff;font-family:'Poppins','Raleway','Helvetica Neue',Arial,sans-serif;padding:40px 20px;">
+  <table width="100%" cellpadding="0" cellspacing="0">
     <tr><td align="center">
-      <table width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;">
+      <table width="480" cellpadding="0" cellspacing="0" style="max-width:480px;width:100%;background-color:#ffffff;border:1px solid #e2dad4;border-radius:8px;padding:40px 32px;">
 
-        <!-- Header -->
+        <!-- Logo -->
         <tr>
-          <td style="background-color:#1a2238;padding:32px 40px;text-align:center;border-radius:2px 2px 0 0;">
-            <p style="margin:0;font-family:Georgia,serif;font-size:11px;letter-spacing:4px;text-transform:uppercase;color:#c9a96e;">${orgName}</p>
-            <div style="margin:12px auto 0;width:40px;height:1px;background-color:#c9a96e;opacity:0.5;"></div>
-            <p style="margin:12px 0 0;font-family:Georgia,serif;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#8a9ab5;font-weight:normal;">
-              Alert Notification
-            </p>
+          <td style="text-align:center;padding-bottom:24px;">
+            <img src="https://wbidlizbdvoqneagxddb.supabase.co/storage/v1/object/public/email-assets/logo.png" alt="EventQuo" width="160" height="auto" style="margin:0 auto;display:block;" />
           </td>
         </tr>
 
-        <!-- Body -->
+        <!-- Divider -->
+        <tr><td style="border-top:1px solid #f0ece8;margin:0;padding:0;height:1px;"></td></tr>
+
+        <!-- Heading -->
         <tr>
-          <td style="background-color:#ffffff;padding:40px;border-left:1px solid #e5e2db;border-right:1px solid #e5e2db;">
-            <p style="margin:0 0 20px;font-size:16px;color:#1a2238;line-height:1.6;">${greeting}</p>
-
-            <div style="background-color:#f5f3ef;border-left:3px solid #c9a96e;padding:16px 20px;margin:0 0 24px;border-radius:0 2px 2px 0;">
-              <p style="margin:0 0 4px;font-size:16px;font-weight:bold;color:#1a2238;line-height:1.4;">${title}</p>
-              <p style="margin:0;font-size:14px;color:#4a5568;line-height:1.6;">${body}</p>
-            </div>
-
-            <!-- CTA Button -->
-            <table width="100%" cellpadding="0" cellspacing="0" style="margin:24px 0 8px;">
-              <tr>
-                <td align="center">
-                  <a href="${actionUrl}" style="display:inline-block;background-color:#c9a96e;color:#1a2238;padding:14px 36px;text-decoration:none;font-family:sans-serif;font-size:11px;font-weight:700;letter-spacing:3px;text-transform:uppercase;border-radius:2px;">
-                    View Details
-                  </a>
-                </td>
-              </tr>
-            </table>
+          <td style="padding-top:24px;">
+            <h1 style="font-size:24px;font-weight:600;color:#131919;margin:0 0 16px;letter-spacing:-0.01em;">🔔 ${title}</h1>
+            <p style="font-size:15px;color:#4a4f4f;line-height:1.6;margin:0 0 8px;">${greeting}</p>
+            <p style="font-size:15px;color:#4a4f4f;line-height:1.6;margin:0 0 16px;">${body}</p>
           </td>
         </tr>
+
+        <!-- Button -->
+        <tr>
+          <td style="text-align:center;padding:28px 0;">
+            <a href="${actionUrl}" style="display:inline-block;background-color:#131919;color:#e2dad4;font-size:14px;font-weight:600;border-radius:6px;padding:14px 28px;text-decoration:none;letter-spacing:0.02em;">
+              View Details
+            </a>
+          </td>
+        </tr>
+
+        <!-- Divider -->
+        <tr><td style="border-top:1px solid #f0ece8;margin:0;padding:0;height:1px;"></td></tr>
 
         <!-- Footer -->
         <tr>
-          <td style="background-color:#1a2238;padding:24px 40px;text-align:center;border-radius:0 0 2px 2px;">
-            <p style="margin:0;font-family:sans-serif;font-size:11px;color:#8a9ab5;letter-spacing:1px;">
+          <td style="padding-top:24px;">
+            <p style="font-size:12px;color:#8a8f8f;margin:0 0 8px;line-height:1.5;">
               You can change your notification preferences in Settings → Email Alerts.
             </p>
-            <p style="margin:8px 0 0;font-family:sans-serif;font-size:10px;color:#4a5568;">
-              © ${year} ${orgName}
+            <p style="font-size:11px;color:#b0b5b5;margin:0;letter-spacing:0.02em;">
+              © EventQuo · Thoughtfully planned. Locally curated.
             </p>
           </td>
         </tr>
