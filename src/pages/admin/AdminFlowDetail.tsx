@@ -450,18 +450,24 @@ const AdminFlowDetail = () => {
     setFlow({ ...flow, conditions: { ...(flow.conditions || {}), trigger_tag_id: tagId } });
   };
 
-  const toggleStopTag = (tagId: string) => {
+  const toggleStopTag = async (tagId: string) => {
     if (!flow) return;
     const current: string[] = flow.conditions?.stop_tag_ids || [];
     const updated = current.includes(tagId) ? current.filter((id: string) => id !== tagId) : [...current, tagId];
-    setFlow({ ...flow, conditions: { ...(flow.conditions || {}), stop_tag_ids: updated } });
+    const updatedConditions = { ...(flow.conditions || {}), stop_tag_ids: updated };
+    setFlow({ ...flow, conditions: updatedConditions });
+    const { error } = await (supabase.from("flows") as any).update({ conditions: updatedConditions }).eq("id", flow.id);
+    if (error) toast.error("Failed to save stop tags");
   };
 
-  const toggleStopClientType = (type: string) => {
+  const toggleStopClientType = async (type: string) => {
     if (!flow) return;
     const current: string[] = flow.conditions?.stop_client_types || [];
     const updated = current.includes(type) ? current.filter((t: string) => t !== type) : [...current, type];
-    setFlow({ ...flow, conditions: { ...(flow.conditions || {}), stop_client_types: updated } });
+    const updatedConditions = { ...(flow.conditions || {}), stop_client_types: updated };
+    setFlow({ ...flow, conditions: updatedConditions });
+    const { error } = await (supabase.from("flows") as any).update({ conditions: updatedConditions }).eq("id", flow.id);
+    if (error) toast.error("Failed to save stop conditions");
   };
 
   const getEmailMode = (stepId: string) => emailMode[stepId] || "template";
