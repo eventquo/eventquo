@@ -233,254 +233,71 @@ async function sendPortalAccessEmail(firstName: string, email: string, resendKey
   }).catch(err => console.error("[invite-contact] Portal access email failed:", err));
 }
 
+function emailShell(heading: string, bodyContent: string, footerNote?: string): string {
+  const logoUrl = "https://wbidlizbdvoqneagxddb.supabase.co/storage/v1/object/public/email-assets/logo.png";
+  return `<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"><title>${heading}</title></head>
+<body style="margin:0;padding:0;background-color:#ffffff;font-family:'Poppins','Raleway','Helvetica Neue',Arial,sans-serif;">
+<table width="100%" cellpadding="0" cellspacing="0" style="background-color:#ffffff;padding:40px 20px;"><tr><td align="center">
+<table width="480" cellpadding="0" cellspacing="0" style="max-width:480px;width:100%;background-color:#ffffff;border:1px solid #e2dad4;border-radius:8px;padding:40px 32px;">
+<tr><td style="text-align:center;padding-bottom:24px;"><img src="${logoUrl}" alt="EventQuo" width="160" style="display:block;margin:0 auto;" /></td></tr>
+<tr><td style="border-top:1px solid #f0ece8;margin:0;padding:0;height:1px;font-size:0;line-height:0;">&nbsp;</td></tr>
+<tr><td style="padding-top:24px;">
+<h1 style="font-size:24px;font-weight:600;color:#131919;margin:0 0 16px;letter-spacing:-0.01em;">${heading}</h1>
+${bodyContent}
+</td></tr>
+<tr><td style="border-top:1px solid #f0ece8;padding-top:24px;">
+${footerNote ? `<p style="font-size:12px;color:#8a8f8f;margin:0 0 8px;line-height:1.5;">${footerNote}</p>` : ""}
+<p style="font-size:11px;color:#b0b5b5;margin:0;letter-spacing:0.02em;">© EventQuo · Thoughtfully planned. Locally curated.</p>
+</td></tr>
+</table>
+</td></tr></table>
+</body></html>`;
+}
+
+function emailButton(label: string, href: string): string {
+  return `<table width="100%" cellpadding="0" cellspacing="0" style="margin:28px 0;"><tr><td align="center">
+<a href="${href}" style="display:inline-block;background-color:#131919;color:#e2dad4;font-size:14px;font-weight:600;border-radius:6px;padding:14px 28px;text-decoration:none;letter-spacing:0.02em;">${label}</a>
+</td></tr></table>`;
+}
+
+function emailText(content: string): string {
+  return `<p style="font-size:15px;color:#4a4f4f;line-height:1.6;margin:0 0 16px;">${content}</p>`;
+}
+
 function buildPortalInviteEmail(firstName: string, actionLink: string): string {
-  return `
-    <!DOCTYPE html>
-    <html lang="en">
-    <head>
-      <meta charset="utf-8">
-      <meta name="viewport" content="width=device-width, initial-scale=1.0">
-      <title>Your Client Portal</title>
-    </head>
-    <body style="margin: 0; padding: 0; background-color: #f5f3ef; font-family: Georgia, 'Times New Roman', serif;">
-      <table width="100%" cellpadding="0" cellspacing="0" style="background-color: #f5f3ef; padding: 40px 20px;">
-        <tr><td align="center">
-          <table width="600" cellpadding="0" cellspacing="0" style="max-width: 600px; width: 100%;">
-            <tr>
-              <td style="background-color: #1a2238; padding: 32px 40px; text-align: center; border-radius: 2px 2px 0 0;">
-                <p style="margin: 0; font-family: Georgia, serif; font-size: 11px; letter-spacing: 4px; text-transform: uppercase; color: #c9a96e;">EventQuo</p>
-                <div style="margin: 12px auto 0; width: 40px; height: 1px; background-color: #c9a96e; opacity: 0.5;"></div>
-                <p style="margin: 12px 0 0; font-family: Georgia, serif; font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: #8a9ab5;">Client Portal</p>
-              </td>
-            </tr>
-            <tr>
-              <td style="background-color: #ffffff; padding: 40px; border-left: 1px solid #e5e2db; border-right: 1px solid #e5e2db;">
-                <p style="margin: 0 0 20px; font-size: 16px; color: #1a2238; line-height: 1.6;">
-                  Hi ${firstName},
-                </p>
-                <p style="margin: 0 0 24px; font-size: 15px; color: #4a5568; line-height: 1.7;">
-                  Your personal Client Portal is ready! From here you can view your events, manage payments, sign agreements, and stay updated on all the details.
-                </p>
-                <p style="margin: 0 0 28px; font-size: 15px; color: #4a5568; line-height: 1.7;">
-                  Click below to create your account and access your portal:
-                </p>
-                <table width="100%" cellpadding="0" cellspacing="0" style="margin: 0 0 32px;">
-                  <tr>
-                    <td align="center">
-                      <a href="${actionLink}" style="display: inline-block; background-color: #c9a96e; color: #1a2238; padding: 14px 36px; text-decoration: none; font-family: sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 3px; text-transform: uppercase; border-radius: 2px;">
-                        Set Up My Account
-                      </a>
-                    </td>
-                  </tr>
-                </table>
-                <div style="background-color: #f5f3ef; border-left: 3px solid #c9a96e; padding: 14px 18px; margin: 0 0 24px; border-radius: 0 2px 2px 0;">
-                  <p style="margin: 0; font-family: sans-serif; font-size: 11px; color: #6b7280; line-height: 1.6;">
-                    Bookmark this link for quick access to your portal anytime:
-                  </p>
-                  <p style="margin: 8px 0 0; font-family: sans-serif; font-size: 11px; color: #c9a96e; word-break: break-all;">${"https://eventquo.com/auth"}</p>
-                </div>
-              </td>
-            </tr>
-            <tr>
-              <td style="background-color: #1a2238; padding: 24px 40px; text-align: center; border-radius: 0 0 2px 2px;">
-                <p style="margin: 0; font-family: sans-serif; font-size: 11px; color: #8a9ab5; letter-spacing: 1px;">
-                  Thoughtfully planned. Locally curated. Stress-free.
-                </p>
-                <p style="margin: 8px 0 0; font-family: sans-serif; font-size: 10px; color: #4a5568;">
-                  © ${new Date().getFullYear()} EventQuo
-                </p>
-              </td>
-            </tr>
-          </table>
-        </td></tr>
-      </table>
-    </body>
-    </html>
-  `;
+  return emailShell("Your Client Portal is Ready", `
+${emailText(`Hi ${firstName},`)}
+${emailText("Your personal Client Portal is ready! From here you can view your events, manage payments, sign agreements, and stay updated on all the details.")}
+${emailText("Click below to create your account and access your portal:")}
+${emailButton("Set Up My Account", actionLink)}
+${emailText(`<span style="font-size:12px;color:#8a8f8f;">If the button doesn't work, copy and paste this link into your browser: <a href="${actionLink}" style="color:#131919;">${actionLink}</a></span>`)}
+  `, "If you weren't expecting this invitation, you can safely ignore this email.");
 }
 
 function buildPortalAccessEmail(firstName: string): string {
-  return `
-    <!DOCTYPE html>
-    <html lang="en">
-    <head>
-      <meta charset="utf-8">
-      <meta name="viewport" content="width=device-width, initial-scale=1.0">
-      <title>Your Client Portal</title>
-    </head>
-    <body style="margin: 0; padding: 0; background-color: #f5f3ef; font-family: Georgia, 'Times New Roman', serif;">
-      <table width="100%" cellpadding="0" cellspacing="0" style="background-color: #f5f3ef; padding: 40px 20px;">
-        <tr><td align="center">
-          <table width="600" cellpadding="0" cellspacing="0" style="max-width: 600px; width: 100%;">
-            <tr>
-              <td style="background-color: #1a2238; padding: 32px 40px; text-align: center; border-radius: 2px 2px 0 0;">
-                <p style="margin: 0; font-family: Georgia, serif; font-size: 11px; letter-spacing: 4px; text-transform: uppercase; color: #c9a96e;">EventQuo</p>
-                <div style="margin: 12px auto 0; width: 40px; height: 1px; background-color: #c9a96e; opacity: 0.5;"></div>
-                <p style="margin: 12px 0 0; font-family: Georgia, serif; font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: #8a9ab5;">Client Portal</p>
-              </td>
-            </tr>
-            <tr>
-              <td style="background-color: #ffffff; padding: 40px; border-left: 1px solid #e5e2db; border-right: 1px solid #e5e2db;">
-                <p style="margin: 0 0 20px; font-size: 16px; color: #1a2238; line-height: 1.6;">
-                  Hi ${firstName},
-                </p>
-                <p style="margin: 0 0 24px; font-size: 15px; color: #4a5568; line-height: 1.7;">
-                  Here's your quick access link to your Client Portal. From here you can view your events, manage payments, sign agreements, and stay updated.
-                </p>
-                <table width="100%" cellpadding="0" cellspacing="0" style="margin: 0 0 32px;">
-                  <tr>
-                    <td align="center">
-                      <a href="${"https://eventquo.com/auth"}" style="display: inline-block; background-color: #c9a96e; color: #1a2238; padding: 14px 36px; text-decoration: none; font-family: sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 3px; text-transform: uppercase; border-radius: 2px;">
-                        Access My Portal
-                      </a>
-                    </td>
-                  </tr>
-                </table>
-                <div style="background-color: #f5f3ef; border-left: 3px solid #c9a96e; padding: 14px 18px; margin: 0 0 24px; border-radius: 0 2px 2px 0;">
-                  <p style="margin: 0; font-family: sans-serif; font-size: 11px; color: #6b7280; line-height: 1.6;">
-                    Bookmark this link for quick access anytime:
-                  </p>
-                  <p style="margin: 8px 0 0; font-family: sans-serif; font-size: 11px; color: #c9a96e; word-break: break-all;">${"https://eventquo.com/auth"}</p>
-                </div>
-              </td>
-            </tr>
-            <tr>
-              <td style="background-color: #1a2238; padding: 24px 40px; text-align: center; border-radius: 0 0 2px 2px;">
-                <p style="margin: 0; font-family: sans-serif; font-size: 11px; color: #8a9ab5; letter-spacing: 1px;">
-                  Thoughtfully planned. Locally curated. Stress-free.
-                </p>
-                <p style="margin: 8px 0 0; font-family: sans-serif; font-size: 10px; color: #4a5568;">
-                  © ${new Date().getFullYear()} EventQuo
-                </p>
-              </td>
-            </tr>
-          </table>
-        </td></tr>
-      </table>
-    </body>
-    </html>
-  `;
+  return emailShell("Your Client Portal — Quick Access", `
+${emailText(`Hi ${firstName},`)}
+${emailText("Here's your quick access link to your Client Portal. From here you can view your events, manage payments, sign agreements, and stay updated.")}
+${emailButton("Access My Portal", "https://eventquo.com/auth")}
+${emailText(`<span style="font-size:12px;color:#8a8f8f;">Bookmark this link for quick access anytime: <a href="https://eventquo.com/auth" style="color:#131919;">https://eventquo.com/auth</a></span>`)}
+  `);
 }
 
 function buildInviteEmail(firstName: string, tripName: string, actionLink: string): string {
-  return `
-    <!DOCTYPE html>
-    <html lang="en">
-    <head>
-      <meta charset="utf-8">
-      <meta name="viewport" content="width=device-width, initial-scale=1.0">
-      <title>You're Invited</title>
-    </head>
-    <body style="margin: 0; padding: 0; background-color: #f5f3ef; font-family: Georgia, 'Times New Roman', serif;">
-      <table width="100%" cellpadding="0" cellspacing="0" style="background-color: #f5f3ef; padding: 40px 20px;">
-        <tr><td align="center">
-          <table width="600" cellpadding="0" cellspacing="0" style="max-width: 600px; width: 100%;">
-            <tr>
-              <td style="background-color: #1a2238; padding: 32px 40px; text-align: center; border-radius: 2px 2px 0 0;">
-                <p style="margin: 0; font-family: Georgia, serif; font-size: 11px; letter-spacing: 4px; text-transform: uppercase; color: #c9a96e;">EventQuo</p>
-                <div style="margin: 12px auto 0; width: 40px; height: 1px; background-color: #c9a96e; opacity: 0.5;"></div>
-                <p style="margin: 12px 0 0; font-family: Georgia, serif; font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: #8a9ab5;">You're Invited</p>
-              </td>
-            </tr>
-            <tr>
-              <td style="background-color: #ffffff; padding: 40px; border-left: 1px solid #e5e2db; border-right: 1px solid #e5e2db;">
-                <p style="margin: 0 0 20px; font-size: 16px; color: #1a2238; line-height: 1.6;">
-                  Hi ${firstName},
-                </p>
-                <p style="margin: 0 0 24px; font-size: 15px; color: #4a5568; line-height: 1.7;">
-                  You've been added to <strong>${tripName}</strong>. We've set up a personal portal where you can view your itinerary, manage payments, and stay updated on all the details.
-                </p>
-                <p style="margin: 0 0 28px; font-size: 15px; color: #4a5568; line-height: 1.7;">
-                  Click below to create your account and access your portal:
-                </p>
-                <table width="100%" cellpadding="0" cellspacing="0" style="margin: 0 0 32px;">
-                  <tr>
-                    <td align="center">
-                      <a href="${actionLink}" style="display: inline-block; background-color: #c9a96e; color: #1a2238; padding: 14px 36px; text-decoration: none; font-family: sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 3px; text-transform: uppercase; border-radius: 2px;">
-                        Set Up My Account
-                      </a>
-                    </td>
-                  </tr>
-                </table>
-                <div style="background-color: #f5f3ef; border-left: 3px solid #c9a96e; padding: 14px 18px; margin: 0 0 24px; border-radius: 0 2px 2px 0;">
-                  <p style="margin: 0; font-family: sans-serif; font-size: 11px; color: #6b7280; line-height: 1.6;">
-                    If the button doesn't work, copy and paste this link into your browser:
-                  </p>
-                  <p style="margin: 8px 0 0; font-family: sans-serif; font-size: 11px; color: #c9a96e; word-break: break-all;">${actionLink}</p>
-                </div>
-              </td>
-            </tr>
-            <tr>
-              <td style="background-color: #1a2238; padding: 24px 40px; text-align: center; border-radius: 0 0 2px 2px;">
-                <p style="margin: 0; font-family: sans-serif; font-size: 11px; color: #8a9ab5; letter-spacing: 1px;">
-                  Thoughtfully planned. Locally curated. Stress-free.
-                </p>
-                <p style="margin: 8px 0 0; font-family: sans-serif; font-size: 10px; color: #4a5568;">
-                  © ${new Date().getFullYear()} EventQuo
-                </p>
-              </td>
-            </tr>
-          </table>
-        </td></tr>
-      </table>
-    </body>
-    </html>
-  `;
+  return emailShell(`You've been added to ${tripName}`, `
+${emailText(`Hi ${firstName},`)}
+${emailText(`You've been added to <strong>${tripName}</strong>. We've set up a personal portal where you can view your itinerary, manage payments, and stay updated on all the details.`)}
+${emailText("Click below to create your account and access your portal:")}
+${emailButton("Set Up My Account", actionLink)}
+${emailText(`<span style="font-size:12px;color:#8a8f8f;">If the button doesn't work, copy and paste this link into your browser: <a href="${actionLink}" style="color:#131919;">${actionLink}</a></span>`)}
+  `, "If you weren't expecting this invitation, you can safely ignore this email.");
 }
 
 function buildNotificationEmail(firstName: string, tripName: string): string {
-  return `
-    <!DOCTYPE html>
-    <html lang="en">
-    <head>
-      <meta charset="utf-8">
-      <meta name="viewport" content="width=device-width, initial-scale=1.0">
-      <title>Added to Event</title>
-    </head>
-    <body style="margin: 0; padding: 0; background-color: #f5f3ef; font-family: Georgia, 'Times New Roman', serif;">
-      <table width="100%" cellpadding="0" cellspacing="0" style="background-color: #f5f3ef; padding: 40px 20px;">
-        <tr><td align="center">
-          <table width="600" cellpadding="0" cellspacing="0" style="max-width: 600px; width: 100%;">
-            <tr>
-              <td style="background-color: #1a2238; padding: 32px 40px; text-align: center; border-radius: 2px 2px 0 0;">
-                <p style="margin: 0; font-family: Georgia, serif; font-size: 11px; letter-spacing: 4px; text-transform: uppercase; color: #c9a96e;">EventQuo</p>
-                <div style="margin: 12px auto 0; width: 40px; height: 1px; background-color: #c9a96e; opacity: 0.5;"></div>
-                <p style="margin: 12px 0 0; font-family: Georgia, serif; font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: #8a9ab5;">Event Update</p>
-              </td>
-            </tr>
-            <tr>
-              <td style="background-color: #ffffff; padding: 40px; border-left: 1px solid #e5e2db; border-right: 1px solid #e5e2db;">
-                <p style="margin: 0 0 20px; font-size: 16px; color: #1a2238; line-height: 1.6;">
-                  Hi ${firstName},
-                </p>
-                <p style="margin: 0 0 24px; font-size: 15px; color: #4a5568; line-height: 1.7;">
-                  You've been added to <strong>${tripName}</strong>. Log in to your portal to view the latest details.
-                </p>
-                <table width="100%" cellpadding="0" cellspacing="0" style="margin: 0 0 32px;">
-                  <tr>
-                    <td align="center">
-                      <a href="${"https://eventquo.com"}/auth" style="display: inline-block; background-color: #c9a96e; color: #1a2238; padding: 14px 36px; text-decoration: none; font-family: sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 3px; text-transform: uppercase; border-radius: 2px;">
-                        View My Portal
-                      </a>
-                    </td>
-                  </tr>
-                </table>
-              </td>
-            </tr>
-            <tr>
-              <td style="background-color: #1a2238; padding: 24px 40px; text-align: center; border-radius: 0 0 2px 2px;">
-                <p style="margin: 0; font-family: sans-serif; font-size: 11px; color: #8a9ab5; letter-spacing: 1px;">
-                  Thoughtfully planned. Locally curated. Stress-free.
-                </p>
-                <p style="margin: 8px 0 0; font-family: sans-serif; font-size: 10px; color: #4a5568;">
-                  © ${new Date().getFullYear()} EventQuo
-                </p>
-              </td>
-            </tr>
-          </table>
-        </td></tr>
-      </table>
-    </body>
-    </html>
-  `;
+  return emailShell(`You've been added to ${tripName}`, `
+${emailText(`Hi ${firstName},`)}
+${emailText(`You've been added to <strong>${tripName}</strong>. Log in to your portal to view the latest details.`)}
+${emailButton("View My Portal", "https://eventquo.com/auth")}
+  `);
 }
