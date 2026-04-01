@@ -200,7 +200,7 @@ table{width:100%;border-collapse:collapse;font-size:14px;}
   const completed = forms.filter((f) => f.submitted);
 
   return (
-    <div className="max-w-4xl">
+    <div>
       <h1 className="text-2xl font-serif font-bold text-foreground mb-1">My Forms</h1>
       <p className="text-sm text-muted-foreground mb-6">
         Forms your planner has shared with you. Please complete any pending forms.

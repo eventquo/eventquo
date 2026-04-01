@@ -263,7 +263,7 @@ const ClientTodos = () => {
   const myTaskCount = myClientId ? todos.filter(t => t.assigned_client_id === myClientId && t.status !== "done").length : 0;
 
   return (
-    <div className="max-w-3xl">
+    <div>
       <h1 className="text-2xl font-serif font-bold text-foreground mb-1">My To-Dos</h1>
       <p className="text-sm text-muted-foreground mb-6">All tasks across your events. Keep track of what needs to be done.</p>
 
