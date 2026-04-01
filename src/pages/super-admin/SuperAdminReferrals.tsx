@@ -1,12 +1,14 @@
 import { useEffect, useState, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { Link2, Plus, Loader2, Globe, Users, DollarSign, MousePointerClick } from "lucide-react";
+import { Link2, Plus, Loader2, Globe, Users, DollarSign, MousePointerClick, ChevronDown, ChevronUp, Save, X } from "lucide-react";
 import { toast } from "sonner";
 import { format } from "date-fns";
 
 interface Referrer {
   id: string;
-  user_id: string;
+  user_id: string | null;
+  name: string | null;
+  email: string | null;
   referral_code: string;
   commission_type: string;
   commission_value: number;
@@ -21,13 +23,38 @@ interface Referrer {
   total_clicks: number;
 }
 
+const COMMISSION_TYPES = [
+  { value: "percentage", label: "Percentage of sale" },
+  { value: "fixed", label: "Fixed amount per signup" },
+];
+
+const COMMISSION_TERMS = [
+  { value: "one_month", label: "1 Month" },
+  { value: "three_months", label: "3 Months" },
+  { value: "six_months", label: "6 Months" },
+  { value: "one_year", label: "1 Year" },
+  { value: "lifetime", label: "Lifetime" },
+];
+
+const inputClass = "w-full bg-[hsl(220,15%,12%)] border border-[hsl(220,15%,25%)] text-white text-sm rounded-lg px-4 py-2.5 placeholder:text-[hsl(220,10%,35%)] focus:outline-none focus:border-[hsl(210,100%,55%)]";
+const labelClass = "block text-xs text-[hsl(220,10%,50%)] mb-1.5";
+const selectClass = "w-full bg-[hsl(220,15%,12%)] border border-[hsl(220,15%,25%)] text-white text-sm rounded-lg px-3 py-2.5 focus:outline-none focus:border-[hsl(210,100%,55%)]";
+
 const SuperAdminReferrals = () => {
   const [referrers, setReferrers] = useState<Referrer[]>([]);
   const [loading, setLoading] = useState(true);
   const [showAdd, setShowAdd] = useState(false);
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [editData, setEditData] = useState<Partial<Referrer>>({});
+  const [saving, setSaving] = useState(false);
+
+  // Add form state
   const [addName, setAddName] = useState("");
   const [addEmail, setAddEmail] = useState("");
   const [addCode, setAddCode] = useState("");
+  const [addCommissionType, setAddCommissionType] = useState("percentage");
+  const [addCommissionValue, setAddCommissionValue] = useState("10");
+  const [addCommissionTerm, setAddCommissionTerm] = useState("lifetime");
   const [addSuperRef, setAddSuperRef] = useState(false);
   const [addCountry, setAddCountry] = useState("");
   const [adding, setAdding] = useState(false);
@@ -40,13 +67,11 @@ const SuperAdminReferrals = () => {
 
     if (!refs) { setReferrers([]); setLoading(false); return; }
 
-    const userIds = refs.map((r: any) => r.user_id);
-    const { data: profiles } = await supabase
-      .from("profiles")
-      .select("id, full_name, email")
-      .in("id", userIds);
+    const userIds = refs.filter((r: any) => r.user_id).map((r: any) => r.user_id);
+    const { data: profiles } = userIds.length > 0
+      ? await supabase.from("profiles").select("id, full_name, email").in("id", userIds)
+      : { data: [] };
 
-    // Get referral counts and earnings
     const { data: referralStats } = await supabase
       .from("referrals")
       .select("referrer_id, commission_earned");
@@ -83,7 +108,6 @@ const SuperAdminReferrals = () => {
 
     setAdding(true);
 
-    // Optionally find existing user by email
     let userId: string | null = null;
     if (trimmedEmail) {
       const { data: profile } = await supabase
@@ -94,7 +118,6 @@ const SuperAdminReferrals = () => {
       userId = profile?.id || null;
     }
 
-    // Check if code already exists
     const existingCode = referrers.find((r) => r.referral_code === trimmedCode);
     if (existingCode) {
       toast.error("This referral code is already in use.");
@@ -102,23 +125,14 @@ const SuperAdminReferrals = () => {
       return;
     }
 
-    // Get default settings
-    const { data: settings } = await supabase
-      .from("referral_settings")
-      .select("*")
-      .limit(1);
-
-    const s = settings?.[0];
-
-    // Insert referrer (user_id is optional now)
     const { error: refError } = await supabase.from("referrers").insert({
       user_id: userId,
       name: trimmedName,
       email: trimmedEmail || null,
       referral_code: trimmedCode,
-      commission_type: s?.default_commission_type || "percentage",
-      commission_value: s?.default_commission_value || 10,
-      commission_term: s?.default_commission_term || "lifetime",
+      commission_type: addCommissionType,
+      commission_value: parseFloat(addCommissionValue) || 10,
+      commission_term: addCommissionTerm,
       is_super_referrer: addSuperRef,
       assigned_country: addSuperRef ? addCountry || null : null,
     } as any);
@@ -129,7 +143,6 @@ const SuperAdminReferrals = () => {
       return;
     }
 
-    // Add referrer role if user exists
     if (userId) {
       const { error: roleError } = await supabase.from("user_roles").insert({
         user_id: userId,
@@ -141,14 +154,56 @@ const SuperAdminReferrals = () => {
     }
 
     toast.success("Referrer added successfully.");
-    setAddName("");
-    setAddEmail("");
-    setAddCode("");
-    setAddSuperRef(false);
-    setAddCountry("");
-    setShowAdd(false);
-    setAdding(false);
+    setAddName(""); setAddEmail(""); setAddCode("");
+    setAddCommissionType("percentage"); setAddCommissionValue("10"); setAddCommissionTerm("lifetime");
+    setAddSuperRef(false); setAddCountry(""); setShowAdd(false); setAdding(false);
     await fetchReferrers();
+  };
+
+  const openEdit = (r: Referrer) => {
+    if (expandedId === r.id) {
+      setExpandedId(null);
+      return;
+    }
+    setExpandedId(r.id);
+    setEditData({
+      name: r.name || r.profile?.full_name || "",
+      email: r.email || r.profile?.email || "",
+      referral_code: r.referral_code,
+      commission_type: r.commission_type,
+      commission_value: r.commission_value,
+      commission_term: r.commission_term,
+      is_super_referrer: r.is_super_referrer,
+      assigned_country: r.assigned_country || "",
+      status: r.status,
+    });
+  };
+
+  const handleSave = async (id: string) => {
+    setSaving(true);
+    const { error } = await supabase
+      .from("referrers")
+      .update({
+        name: editData.name || null,
+        email: editData.email || null,
+        referral_code: editData.referral_code,
+        commission_type: editData.commission_type,
+        commission_value: editData.commission_value,
+        commission_term: editData.commission_term,
+        is_super_referrer: editData.is_super_referrer,
+        assigned_country: editData.is_super_referrer ? editData.assigned_country || null : null,
+        status: editData.status,
+      } as any)
+      .eq("id", id);
+
+    if (error) {
+      toast.error("Failed to update: " + error.message);
+    } else {
+      toast.success("Referrer updated.");
+      setExpandedId(null);
+      await fetchReferrers();
+    }
+    setSaving(false);
   };
 
   const appUrl = window.location.origin;
@@ -171,30 +226,37 @@ const SuperAdminReferrals = () => {
       {/* Add form */}
       {showAdd && (
         <form onSubmit={handleAdd} className="bg-[hsl(220,15%,15%)] border border-[hsl(220,15%,22%)] rounded-xl p-5 space-y-4">
+          <p className="text-sm font-medium text-white">New Referrer</p>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
-              <label className="block text-xs text-[hsl(220,10%,50%)] mb-1.5">Full Name *</label>
-              <input
-                type="text" value={addName} onChange={(e) => setAddName(e.target.value)} required
-                placeholder="John Doe"
-                className="w-full bg-[hsl(220,15%,12%)] border border-[hsl(220,15%,25%)] text-white text-sm rounded-lg px-4 py-2.5 placeholder:text-[hsl(220,10%,35%)] focus:outline-none focus:border-[hsl(210,100%,55%)]"
-              />
+              <label className={labelClass}>Full Name *</label>
+              <input type="text" value={addName} onChange={(e) => setAddName(e.target.value)} required placeholder="John Doe" className={inputClass} />
             </div>
             <div>
-              <label className="block text-xs text-[hsl(220,10%,50%)] mb-1.5">Email Address</label>
-              <input
-                type="email" value={addEmail} onChange={(e) => setAddEmail(e.target.value)}
-                placeholder="referrer@example.com (optional)"
-                className="w-full bg-[hsl(220,15%,12%)] border border-[hsl(220,15%,25%)] text-white text-sm rounded-lg px-4 py-2.5 placeholder:text-[hsl(220,10%,35%)] focus:outline-none focus:border-[hsl(210,100%,55%)]"
-              />
+              <label className={labelClass}>Email Address</label>
+              <input type="email" value={addEmail} onChange={(e) => setAddEmail(e.target.value)} placeholder="optional" className={inputClass} />
             </div>
             <div>
-              <label className="block text-xs text-[hsl(220,10%,50%)] mb-1.5">Referral Code *</label>
-              <input
-                type="text" value={addCode} onChange={(e) => setAddCode(e.target.value)} required
-                placeholder="john-doe"
-                className="w-full bg-[hsl(220,15%,12%)] border border-[hsl(220,15%,25%)] text-white text-sm rounded-lg px-4 py-2.5 placeholder:text-[hsl(220,10%,35%)] focus:outline-none focus:border-[hsl(210,100%,55%)]"
-              />
+              <label className={labelClass}>Referral Code *</label>
+              <input type="text" value={addCode} onChange={(e) => setAddCode(e.target.value)} required placeholder="john-doe" className={inputClass} />
+            </div>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label className={labelClass}>Commission Type</label>
+              <select value={addCommissionType} onChange={(e) => setAddCommissionType(e.target.value)} className={selectClass}>
+                {COMMISSION_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
+              </select>
+            </div>
+            <div>
+              <label className={labelClass}>{addCommissionType === "percentage" ? "Percentage (%)" : "Amount ($)"}</label>
+              <input type="number" step="0.01" min="0" value={addCommissionValue} onChange={(e) => setAddCommissionValue(e.target.value)} className={inputClass} />
+            </div>
+            <div>
+              <label className={labelClass}>Commission Term</label>
+              <select value={addCommissionTerm} onChange={(e) => setAddCommissionTerm(e.target.value)} className={selectClass}>
+                {COMMISSION_TERMS.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
+              </select>
             </div>
           </div>
           <div className="flex items-center gap-4">
@@ -204,11 +266,8 @@ const SuperAdminReferrals = () => {
               Super Referrer
             </label>
             {addSuperRef && (
-              <input
-                type="text" value={addCountry} onChange={(e) => setAddCountry(e.target.value)}
-                placeholder="Country (e.g. Canada)"
-                className="flex-1 bg-[hsl(220,15%,12%)] border border-[hsl(220,15%,25%)] text-white text-sm rounded-lg px-4 py-2.5 placeholder:text-[hsl(220,10%,35%)] focus:outline-none focus:border-[hsl(210,100%,55%)]"
-              />
+              <input type="text" value={addCountry} onChange={(e) => setAddCountry(e.target.value)}
+                placeholder="Country (e.g. Canada)" className={`flex-1 ${inputClass}`} />
             )}
           </div>
           <div className="flex gap-3">
@@ -256,42 +315,119 @@ const SuperAdminReferrals = () => {
       ) : (
         <div className="space-y-3">
           {referrers.map((r) => (
-            <div key={r.id} className="bg-[hsl(220,15%,15%)] border border-[hsl(220,15%,20%)] rounded-xl p-5">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="flex items-center gap-3">
-                  <div className={`w-10 h-10 rounded-full ${r.is_super_referrer ? "bg-purple-500/20" : "bg-blue-500/20"} flex items-center justify-center`}>
-                    {r.is_super_referrer ? <Globe className="w-5 h-5 text-purple-400" /> : <Link2 className="w-5 h-5 text-blue-400" />}
+            <div key={r.id} className="bg-[hsl(220,15%,15%)] border border-[hsl(220,15%,20%)] rounded-xl overflow-hidden">
+              {/* Summary row */}
+              <button
+                type="button"
+                onClick={() => openEdit(r)}
+                className="w-full p-5 text-left hover:bg-[hsl(220,15%,17%)] transition-colors"
+              >
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <div className={`w-10 h-10 rounded-full ${r.is_super_referrer ? "bg-purple-500/20" : "bg-blue-500/20"} flex items-center justify-center`}>
+                      {r.is_super_referrer ? <Globe className="w-5 h-5 text-purple-400" /> : <Link2 className="w-5 h-5 text-blue-400" />}
+                    </div>
+                    <div>
+                      <p className="text-sm font-medium text-white">
+                        {r.name || r.profile?.full_name || "Unnamed"}
+                        {r.is_super_referrer && (
+                          <span className="ml-2 text-[10px] uppercase tracking-widest text-purple-400 font-semibold">
+                            Super · {r.assigned_country}
+                          </span>
+                        )}
+                      </p>
+                      <p className="text-xs text-[hsl(220,10%,50%)]">{r.email || r.profile?.email}</p>
+                    </div>
                   </div>
-                  <div>
-                    <p className="text-sm font-medium text-white">
-                      {(r as any).name || r.profile?.full_name || "Unnamed"}
-                      {r.is_super_referrer && (
-                        <span className="ml-2 text-[10px] uppercase tracking-widest text-purple-400 font-semibold">
-                          Super · {r.assigned_country}
-                        </span>
-                      )}
-                    </p>
-                    <p className="text-xs text-[hsl(220,10%,50%)]">{(r as any).email || r.profile?.email}</p>
+                  <div className="flex items-center gap-6 text-xs text-[hsl(220,10%,50%)]">
+                    <div className="flex items-center gap-1.5"><MousePointerClick className="w-3.5 h-3.5" /> {r.total_clicks} clicks</div>
+                    <div className="flex items-center gap-1.5"><Users className="w-3.5 h-3.5" /> {r.total_referrals} referrals</div>
+                    <div className="flex items-center gap-1.5"><DollarSign className="w-3.5 h-3.5" /> ${r.total_earned.toFixed(2)} earned</div>
+                    {expandedId === r.id ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
                   </div>
                 </div>
-                <div className="flex items-center gap-6 text-xs text-[hsl(220,10%,50%)]">
-                  <div className="flex items-center gap-1.5"><MousePointerClick className="w-3.5 h-3.5" /> {r.total_clicks} clicks</div>
-                  <div className="flex items-center gap-1.5"><Users className="w-3.5 h-3.5" /> {r.total_referrals} referrals</div>
-                  <div className="flex items-center gap-1.5"><DollarSign className="w-3.5 h-3.5" /> ${r.total_earned.toFixed(2)} earned</div>
+                <div className="mt-3 flex flex-wrap items-center gap-3 text-xs">
+                  <span className={`px-2.5 py-1 rounded-full font-medium ${r.status === "active" ? "bg-emerald-500/20 text-emerald-400" : "bg-red-500/20 text-red-400"}`}>
+                    {r.status}
+                  </span>
+                  <span className="text-[hsl(220,10%,40%)]">
+                    {r.commission_type === "percentage" ? `${r.commission_value}%` : `$${r.commission_value}`} · {r.commission_term.replace(/_/g, " ")}
+                  </span>
+                  <code className="px-2 py-0.5 bg-[hsl(220,15%,12%)] rounded text-[hsl(210,100%,65%)] select-all">
+                    {appUrl}/?ref={r.referral_code}
+                  </code>
+                  <span className="text-[hsl(220,10%,35%)]">Since {format(new Date(r.created_at), "MMM d, yyyy")}</span>
                 </div>
-              </div>
-              <div className="mt-3 flex flex-wrap items-center gap-3 text-xs">
-                <span className={`px-2.5 py-1 rounded-full font-medium ${r.status === "active" ? "bg-emerald-500/20 text-emerald-400" : "bg-red-500/20 text-red-400"}`}>
-                  {r.status}
-                </span>
-                <span className="text-[hsl(220,10%,40%)]">
-                  {r.commission_type === "percentage" ? `${r.commission_value}%` : `$${r.commission_value}`} · {r.commission_term.replace("_", " ")}
-                </span>
-                <code className="px-2 py-0.5 bg-[hsl(220,15%,12%)] rounded text-[hsl(210,100%,65%)] select-all">
-                  {appUrl}/?ref={r.referral_code}
-                </code>
-                <span className="text-[hsl(220,10%,35%)]">Since {format(new Date(r.created_at), "MMM d, yyyy")}</span>
-              </div>
+              </button>
+
+              {/* Expanded edit panel */}
+              {expandedId === r.id && (
+                <div className="border-t border-[hsl(220,15%,22%)] p-5 space-y-4 bg-[hsl(220,15%,13%)]">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                      <label className={labelClass}>Name</label>
+                      <input type="text" value={editData.name || ""} onChange={(e) => setEditData({ ...editData, name: e.target.value })} className={inputClass} />
+                    </div>
+                    <div>
+                      <label className={labelClass}>Email</label>
+                      <input type="email" value={editData.email || ""} onChange={(e) => setEditData({ ...editData, email: e.target.value })} className={inputClass} />
+                    </div>
+                    <div>
+                      <label className={labelClass}>Referral Code</label>
+                      <input type="text" value={editData.referral_code || ""} onChange={(e) => setEditData({ ...editData, referral_code: e.target.value })} className={inputClass} />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+                    <div>
+                      <label className={labelClass}>Commission Type</label>
+                      <select value={editData.commission_type} onChange={(e) => setEditData({ ...editData, commission_type: e.target.value })} className={selectClass}>
+                        {COMMISSION_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
+                      </select>
+                    </div>
+                    <div>
+                      <label className={labelClass}>{editData.commission_type === "percentage" ? "Percentage (%)" : "Amount ($)"}</label>
+                      <input type="number" step="0.01" min="0" value={editData.commission_value ?? 0}
+                        onChange={(e) => setEditData({ ...editData, commission_value: parseFloat(e.target.value) || 0 })} className={inputClass} />
+                    </div>
+                    <div>
+                      <label className={labelClass}>Term</label>
+                      <select value={editData.commission_term} onChange={(e) => setEditData({ ...editData, commission_term: e.target.value })} className={selectClass}>
+                        {COMMISSION_TERMS.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
+                      </select>
+                    </div>
+                    <div>
+                      <label className={labelClass}>Status</label>
+                      <select value={editData.status} onChange={(e) => setEditData({ ...editData, status: e.target.value })} className={selectClass}>
+                        <option value="active">Active</option>
+                        <option value="paused">Paused</option>
+                        <option value="inactive">Inactive</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-4">
+                    <label className="flex items-center gap-2 text-sm text-[hsl(220,10%,70%)] cursor-pointer">
+                      <input type="checkbox" checked={editData.is_super_referrer || false}
+                        onChange={(e) => setEditData({ ...editData, is_super_referrer: e.target.checked })}
+                        className="w-4 h-4 rounded border-[hsl(220,15%,25%)] bg-[hsl(220,15%,12%)]" />
+                      Super Referrer
+                    </label>
+                    {editData.is_super_referrer && (
+                      <input type="text" value={editData.assigned_country || ""} onChange={(e) => setEditData({ ...editData, assigned_country: e.target.value })}
+                        placeholder="Country" className={`flex-1 ${inputClass}`} />
+                    )}
+                  </div>
+                  <div className="flex gap-3 pt-2">
+                    <button onClick={() => handleSave(r.id)} disabled={saving}
+                      className="flex items-center gap-2 px-5 py-2.5 bg-[hsl(210,100%,55%)] text-white text-sm font-semibold rounded-lg hover:bg-[hsl(210,100%,50%)] disabled:opacity-50 transition-colors">
+                      {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />} Save Changes
+                    </button>
+                    <button onClick={() => setExpandedId(null)}
+                      className="flex items-center gap-2 px-4 py-2.5 text-sm text-[hsl(220,10%,50%)] hover:text-white transition-colors">
+                      <X className="w-4 h-4" /> Cancel
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
           ))}
         </div>
