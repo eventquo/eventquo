@@ -654,11 +654,15 @@ const AdminFormDetail = () => {
                         </button>
                       </PopoverTrigger>
                       <PopoverContent className="w-52 p-1 max-h-72 overflow-y-auto" align="start">
-                        <p className="px-3 py-1.5 text-[10px] font-semibold tracking-widest uppercase text-muted-foreground">Input Fields</p>
-                        {FIELD_TYPES.filter((t) => t.group === "input").map((t) => (
-                          <button key={t.value} onClick={() => addFieldToRow(row.id, t.value)} className="w-full text-left px-3 py-2 text-sm hover:bg-muted rounded-sm">{t.label}</button>
-                        ))}
-                        <div className="border-t border-border my-1" />
+                        {!isExternal && (
+                          <>
+                            <p className="px-3 py-1.5 text-[10px] font-semibold tracking-widest uppercase text-muted-foreground">Input Fields</p>
+                            {FIELD_TYPES.filter((t) => t.group === "input").map((t) => (
+                              <button key={t.value} onClick={() => addFieldToRow(row.id, t.value)} className="w-full text-left px-3 py-2 text-sm hover:bg-muted rounded-sm">{t.label}</button>
+                            ))}
+                            <div className="border-t border-border my-1" />
+                          </>
+                        )}
                         <p className="px-3 py-1.5 text-[10px] font-semibold tracking-widest uppercase text-muted-foreground">Contact Fields</p>
                         {STANDARD_CONTACT_FIELDS.map((cf) => (
                           <button key={cf.key} onClick={() => addContactFieldToRow(row.id, { type: "standard", key: cf.key }, cf.label, cf.type, cf.placeholder)} className="w-full text-left px-3 py-2 text-sm hover:bg-muted rounded-sm">{cf.label}</button>
