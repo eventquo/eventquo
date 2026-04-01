@@ -116,59 +116,31 @@ Deno.serve(async (req) => {
       const actionLink =
         inviteData?.properties?.action_link || `${SITE_URL}/auth`;
 
-      const emailHtml = `
-        <!DOCTYPE html>
-        <html lang="en">
-        <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"></head>
-        <body style="margin:0;padding:0;background-color:#f5f3ef;font-family:Georgia,'Times New Roman',serif;">
-          <table width="100%" cellpadding="0" cellspacing="0" style="background-color:#f5f3ef;padding:40px 20px;">
-            <tr><td align="center">
-              <table width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;">
-                <tr>
-                  <td style="background-color:#1a2238;padding:32px 40px;text-align:center;border-radius:2px 2px 0 0;">
-                    <p style="margin:0;font-family:Georgia,serif;font-size:11px;letter-spacing:4px;text-transform:uppercase;color:#c9a96e;">${org?.name || "EventQuo"}</p>
-                    <div style="margin:12px auto 0;width:40px;height:1px;background-color:#c9a96e;opacity:0.5;"></div>
-                    <p style="margin:12px 0 0;font-family:Georgia,serif;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#8a9ab5;">Team Invitation</p>
-                  </td>
-                </tr>
-                <tr>
-                  <td style="background-color:#ffffff;padding:40px;border-left:1px solid #e5e2db;border-right:1px solid #e5e2db;">
-                     <p style="margin:0 0 20px;font-size:16px;color:#1a2238;line-height:1.6;">
-                       You've been invited to join <strong>${org?.name || "a team"}</strong> as ${role === "staff" ? "a staff member" : "an admin"}.
-                     </p>
-                    <p style="margin:0 0 28px;font-size:15px;color:#4a5568;line-height:1.7;">
-                      Click below to create your account and start managing events, contacts, and more.
-                    </p>
-                    <table width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 32px;">
-                      <tr>
-                        <td align="center">
-                          <a href="${actionLink}" style="display:inline-block;background-color:#c9a96e;color:#1a2238;padding:14px 36px;text-decoration:none;font-family:sans-serif;font-size:11px;font-weight:700;letter-spacing:3px;text-transform:uppercase;border-radius:2px;">
-                            Accept Invitation
-                          </a>
-                        </td>
-                      </tr>
-                    </table>
-                    <div style="background-color:#f5f3ef;border-left:3px solid #c9a96e;padding:14px 18px;border-radius:0 2px 2px 0;">
-                      <p style="margin:0;font-family:sans-serif;font-size:11px;color:#6b7280;line-height:1.6;">
-                        If the button doesn't work, copy and paste this link:
-                      </p>
-                      <p style="margin:8px 0 0;font-family:sans-serif;font-size:11px;color:#c9a96e;word-break:break-all;">${actionLink}</p>
-                    </div>
-                  </td>
-                </tr>
-                <tr>
-                  <td style="background-color:#1a2238;padding:24px 40px;text-align:center;border-radius:0 0 2px 2px;">
-                    <p style="margin:0;font-family:sans-serif;font-size:10px;color:#4a5568;">
-                      © ${new Date().getFullYear()} ${org?.name || "EventQuo"}
-                    </p>
-                  </td>
-                </tr>
-              </table>
-            </td></tr>
-          </table>
-        </body>
-        </html>
-      `;
+      const logoUrl = "https://wbidlizbdvoqneagxddb.supabase.co/storage/v1/object/public/email-assets/logo.png";
+      const roleLabel = role === "staff" ? "a staff member" : "an admin";
+      const emailHtml = `<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"></head>
+<body style="margin:0;padding:0;background-color:#ffffff;font-family:'Poppins','Raleway','Helvetica Neue',Arial,sans-serif;">
+<table width="100%" cellpadding="0" cellspacing="0" style="background-color:#ffffff;padding:40px 20px;"><tr><td align="center">
+<table width="480" cellpadding="0" cellspacing="0" style="max-width:480px;width:100%;background-color:#ffffff;border:1px solid #e2dad4;border-radius:8px;padding:40px 32px;">
+<tr><td style="text-align:center;padding-bottom:24px;"><img src="${logoUrl}" alt="EventQuo" width="160" style="display:block;margin:0 auto;" /></td></tr>
+<tr><td style="border-top:1px solid #f0ece8;height:1px;font-size:0;line-height:0;">&nbsp;</td></tr>
+<tr><td style="padding-top:24px;">
+<h1 style="font-size:24px;font-weight:600;color:#131919;margin:0 0 16px;letter-spacing:-0.01em;">You've been invited</h1>
+<p style="font-size:15px;color:#4a4f4f;line-height:1.6;margin:0 0 16px;">You've been invited to join <strong>${org?.name || "a team"}</strong> as ${roleLabel}.</p>
+<p style="font-size:15px;color:#4a4f4f;line-height:1.6;margin:0 0 16px;">Click below to create your account and start managing events, contacts, and more.</p>
+<table width="100%" cellpadding="0" cellspacing="0" style="margin:28px 0;"><tr><td align="center">
+<a href="${actionLink}" style="display:inline-block;background-color:#131919;color:#e2dad4;font-size:14px;font-weight:600;border-radius:6px;padding:14px 28px;text-decoration:none;letter-spacing:0.02em;">Accept Invitation</a>
+</td></tr></table>
+<p style="font-size:12px;color:#8a8f8f;margin:0 0 16px;line-height:1.5;">If the button doesn't work, copy and paste this link into your browser: <a href="${actionLink}" style="color:#131919;">${actionLink}</a></p>
+</td></tr>
+<tr><td style="border-top:1px solid #f0ece8;padding-top:24px;">
+<p style="font-size:12px;color:#8a8f8f;margin:0 0 8px;line-height:1.5;">If you weren't expecting this invitation, you can safely ignore this email.</p>
+<p style="font-size:11px;color:#b0b5b5;margin:0;letter-spacing:0.02em;">© EventQuo · Thoughtfully planned. Locally curated.</p>
+</td></tr>
+</table>
+</td></tr></table>
+</body></html>`;
 
       await fetch("https://api.resend.com/emails", {
         method: "POST",
