@@ -153,19 +153,25 @@ const TeamSettings = () => {
 
       <div className="rounded-lg border border-border bg-muted/30 p-4 mb-6">
         <div className="flex items-center justify-between mb-2">
-          <span className="text-sm font-medium text-foreground">{totalMembers} / {userLimit} users</span>
-          {atLimit && (
+          <span className="text-sm font-medium text-foreground">
+            {totalMembers}{unlimitedUsers ? "" : ` / ${userLimit}`} users
+          </span>
+          {!unlimitedUsers && atLimit && (
             <span className="text-xs font-medium text-accent">+ Add more users</span>
           )}
         </div>
-        <div className="w-full h-2 rounded-full bg-muted overflow-hidden">
-          <div
-            className="h-full rounded-full transition-all bg-accent"
-            style={{ width: `${Math.min((totalMembers / userLimit) * 100, 100)}%` }}
-          />
-        </div>
+        {!unlimitedUsers && (
+          <div className="w-full h-2 rounded-full bg-muted overflow-hidden">
+            <div
+              className="h-full rounded-full transition-all bg-accent"
+              style={{ width: `${Math.min((totalMembers / userLimit) * 100, 100)}%` }}
+            />
+          </div>
+        )}
         <p className="text-xs text-muted-foreground mt-2">
-          Your plan includes {userLimit} user{userLimit > 1 ? "s" : ""}. Additional users are $10/month each.
+          {unlimitedUsers
+            ? "Unlimited users enabled for your organization."
+            : `Your plan includes ${userLimit} user${userLimit > 1 ? "s" : ""}. Additional users are $10/month each.`}
         </p>
       </div>
 
