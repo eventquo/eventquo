@@ -536,6 +536,21 @@ const AdminFormDetail = () => {
                 </div>
               )}
             </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
+              <div>
+                <label className="block text-xs text-muted-foreground mb-1">Border Width (px)</label>
+                <input type="number" min={0} max={10} value={form.form_border_width ?? 0} onChange={(e) => setForm({ ...form, form_border_width: parseInt(e.target.value) || 0 })} className={inputClass} />
+              </div>
+              {(form.form_border_width ?? 0) > 0 && (
+                <div>
+                  <label className="block text-xs text-muted-foreground mb-1">Border Color</label>
+                  <div className="flex items-center gap-2">
+                    <input type="color" value={form.form_border_color || "#cccccc"} onChange={(e) => setForm({ ...form, form_border_color: e.target.value })} className="w-9 h-9 rounded cursor-pointer border border-border" />
+                    <input type="text" value={form.form_border_color || "#cccccc"} onChange={(e) => setForm({ ...form, form_border_color: e.target.value })} className={inputClass} />
+                  </div>
+                </div>
+              )}
+            </div>
             <div className="flex flex-wrap gap-6 pt-2">
               <div className="flex items-center gap-2">
                 <Switch checked={form.show_top_bar} onCheckedChange={(v) => setForm({ ...form, show_top_bar: v })} />
