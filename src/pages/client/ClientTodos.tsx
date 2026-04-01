@@ -37,9 +37,10 @@ const PriorityDot = ({ priority }: { priority: string }) => {
 };
 
 const ClientTodos = () => {
-  const { clientId: myClientId, clientIds, loading: ctxLoading } = useClientPortal();
+  const { clientId: myClientId, clientIds, loading: ctxLoading, isPreview } = useClientPortal();
   const [todos, setTodos] = useState<ClientTodo[]>([]);
   const [loading, setLoading] = useState(true);
+  const [completing, setCompleting] = useState<string | null>(null);
   const [groupMode, setGroupMode] = useState<GroupMode>("none");
   const [showCompleted, setShowCompleted] = useState(false);
   const [showOnlyMine, setShowOnlyMine] = useState(false);
