@@ -24,6 +24,7 @@ const OrgOverridesCard = ({ orgId }: Props) => {
   const { overrides, loading, toggle } = useOrgOverridesAdmin(orgId);
   const [uploading, setUploading] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  const monoRef = useRef<HTMLInputElement>(null);
 
   const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
