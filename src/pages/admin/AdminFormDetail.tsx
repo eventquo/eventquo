@@ -235,6 +235,21 @@ const AdminFormDetail = () => {
     setSchema({ ...schema, rows: [...schema.rows, row] });
   };
 
+  const addContactFieldRow = (mapping: ContactMapping, label: string, type: FieldType, placeholder: string, options?: string[]) => {
+    if (!schema) return;
+    const field: FormField = {
+      id: crypto.randomUUID(),
+      label,
+      type,
+      required: mapping.key === "first_name" || mapping.key === "email",
+      placeholder,
+      contact_mapping: mapping,
+      ...(options ? { options } : {}),
+    };
+    const row: FormRow = { id: crypto.randomUUID(), columns: 1, fields: [field] };
+    setSchema({ ...schema, rows: [...schema.rows, row] });
+  };
+
   // ─── Settings ───
   const updateSettings = (updates: Partial<FormSettings>) => {
     if (!schema) return;
