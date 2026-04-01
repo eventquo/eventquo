@@ -84,23 +84,11 @@ const AccountWizard = () => {
         .maybeSingle();
 
       if (roleData?.org_id) {
+        // Update only columns that exist on the organizations table
         await supabase.from("organizations").update({
-          name: data.company_name,
-          street: data.street,
-          city: data.city,
-          state: data.state,
-          zip: data.zip,
-          country: data.country,
-          default_tax_rate: data.tax_rate ? parseFloat(data.tax_rate) : null,
-          service_fee_percent: data.service_fee ? parseFloat(data.service_fee) : null,
-          timezone: data.timezone,
-          currency: data.currency,
-          website: data.website,
-          instagram: data.instagram,
-          facebook: data.facebook,
-          linkedin: data.linkedin,
-          notification_preference: data.notification_pref,
-          email_signature: data.email_signature,
+          name: data.company_name || undefined,
+          social_facebook: data.facebook || null,
+          social_instagram: data.instagram || null,
           wizard_completed_at: new Date().toISOString(),
         }).eq("id", roleData.org_id);
       }
