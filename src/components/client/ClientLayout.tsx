@@ -273,6 +273,29 @@ const ClientLayoutInner = () => {
     return () => clearInterval(interval);
   }, [user, clientIds]);
 
+  // Track unread chat count separately for the floating button
+  useEffect(() => {
+    if (clientIds.length === 0) return;
+    const fetchUnread = async () => {
+      const { count } = await supabase
+        .from("chat_messages")
+        .select("id", { count: "exact", head: true })
+        .in("client_id", clientIds)
+        .eq("sender_role", "admin")
+        .eq("read", false);
+      setUnreadChat(count ?? 0);
+    };
+    fetchUnread();
+    // Subscribe to realtime for instant updates
+    const channels = clientIds.map((cid) =>
+      supabase
+        .channel(`chat-unread-${cid}`)
+        .on("postgres_changes", { event: "*", schema: "public", table: "chat_messages", filter: `client_id=eq.${cid}` }, () => fetchUnread())
+        .subscribe()
+    );
+    return () => { channels.forEach((ch) => supabase.removeChannel(ch)); };
+  }, [clientIds]);
+
   if (loading) return <FullPageLoader />;
   if (!user) return <Navigate to="/auth" replace />;
   if (role === "admin" && !isPreview) return <Navigate to="/admin" replace />;
