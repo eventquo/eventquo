@@ -12,7 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import {
   Globe, Paintbrush, Eye, Save, Copy, Share2, Check,
   Upload, Trash2, GripVertical, ExternalLink, Lock,
-  Heart, Sparkles, ArrowLeft, Plus, Gift, HelpCircle,
+  Heart, Sparkles, ArrowLeft, Plus, Gift, HelpCircle, MapPin,
 } from "lucide-react";
 import { motion, AnimatePresence, Reorder } from "framer-motion";
 
@@ -40,6 +40,7 @@ const SECTION_OPTIONS = [
   { id: "rsvp", label: "RSVP" },
   { id: "registry", label: "Registry" },
   { id: "faq", label: "FAQ" },
+  { id: "travel", label: "Local Suggestions" },
 ];
 
 interface RegistryItem {
@@ -50,6 +51,22 @@ interface RegistryItem {
 interface FaqItem {
   question: string;
   answer: string;
+}
+
+const TRAVEL_CATEGORIES = [
+  { value: "dining", label: "Dining" },
+  { value: "accommodations", label: "Accommodations" },
+  { value: "activities", label: "Activities & Events" },
+  { value: "transportation", label: "Transportation" },
+  { value: "attractions", label: "Attractions" },
+  { value: "other", label: "Other" },
+];
+
+interface TravelSuggestion {
+  category: string;
+  name: string;
+  description: string;
+  url: string;
 }
 
 interface WeddingSite {
@@ -71,6 +88,7 @@ interface WeddingSite {
   trip_id: string | null;
   registry_items: RegistryItem[];
   faq_items: FaqItem[];
+  travel_suggestions: TravelSuggestion[];
 }
 
 type Step = "pick" | "edit" | "preview";
@@ -112,6 +130,7 @@ const ClientWeddingWebsite = () => {
           sections: Array.isArray(siteData.sections) ? siteData.sections : ["hero", "about", "details", "gallery", "rsvp"],
           registry_items: Array.isArray(siteData.registry_items) ? siteData.registry_items : [],
           faq_items: Array.isArray(siteData.faq_items) ? siteData.faq_items : [],
+          travel_suggestions: Array.isArray(siteData.travel_suggestions) ? siteData.travel_suggestions : [],
         });
         setStep("edit");
       }
@@ -206,6 +225,7 @@ const ClientWeddingWebsite = () => {
       trip_id: site.trip_id,
       registry_items: site.registry_items as any,
       faq_items: site.faq_items as any,
+      travel_suggestions: site.travel_suggestions as any,
     } as any)
       .eq("id", site.id);
     setSaving(false);
@@ -705,6 +725,87 @@ const ClientWeddingWebsite = () => {
                     size="icon"
                     className="h-8 w-8 shrink-0 text-muted-foreground hover:text-destructive"
                     onClick={() => setSite({ ...site, faq_items: site.faq_items.filter((_, j) => j !== i) })}
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </Button>
+                </div>
+              ))}
+            </section>
+          )}
+
+          {/* Local Suggestions */}
+          {site.sections.includes("travel") && (
+            <section className="bg-card border border-border rounded-xl p-5 space-y-4">
+              <div className="flex items-center justify-between">
+                <h2 className="font-semibold text-foreground flex items-center gap-2">
+                  <MapPin className="w-4 h-4" /> Local Suggestions
+                </h2>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setSite({ ...site, travel_suggestions: [...site.travel_suggestions, { category: "dining", name: "", description: "", url: "" }] })}
+                  className="gap-1.5 text-xs"
+                >
+                  <Plus className="w-3 h-3" /> Add Suggestion
+                </Button>
+              </div>
+              {site.travel_suggestions.length === 0 && (
+                <p className="text-xs text-muted-foreground">Add local recommendations for your guests — restaurants, hotels, things to do, and more.</p>
+              )}
+              {site.travel_suggestions.map((item, i) => (
+                <div key={i} className="flex gap-2 items-start">
+                  <div className="flex-1 space-y-1.5">
+                    <Select
+                      value={item.category}
+                      onValueChange={(v) => {
+                        const items = [...site.travel_suggestions];
+                        items[i] = { ...items[i], category: v };
+                        setSite({ ...site, travel_suggestions: items });
+                      }}
+                    >
+                      <SelectTrigger className="h-8 text-sm"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        {TRAVEL_CATEGORIES.map((c) => (
+                          <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <Input
+                      placeholder="Name (e.g., The Italian Kitchen)"
+                      value={item.name}
+                      onChange={(e) => {
+                        const items = [...site.travel_suggestions];
+                        items[i] = { ...items[i], name: e.target.value };
+                        setSite({ ...site, travel_suggestions: items });
+                      }}
+                      className="h-8 text-sm"
+                    />
+                    <Textarea
+                      placeholder="Short description or tips..."
+                      value={item.description}
+                      onChange={(e) => {
+                        const items = [...site.travel_suggestions];
+                        items[i] = { ...items[i], description: e.target.value };
+                        setSite({ ...site, travel_suggestions: items });
+                      }}
+                      className="text-sm min-h-[50px]"
+                    />
+                    <Input
+                      placeholder="Website URL (optional)"
+                      value={item.url}
+                      onChange={(e) => {
+                        const items = [...site.travel_suggestions];
+                        items[i] = { ...items[i], url: e.target.value };
+                        setSite({ ...site, travel_suggestions: items });
+                      }}
+                      className="h-8 text-sm"
+                    />
+                  </div>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8 shrink-0 text-muted-foreground hover:text-destructive"
+                    onClick={() => setSite({ ...site, travel_suggestions: site.travel_suggestions.filter((_, j) => j !== i) })}
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </Button>
