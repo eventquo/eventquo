@@ -155,7 +155,18 @@ const ClientLayoutInner = () => {
     }
   }, [user, isPreview, effectiveClientId]);
 
+  // Check if client has a wedding website
   useEffect(() => {
+    if (clientIds.length === 0) return;
+    supabase
+      .from("wedding_websites")
+      .select("id")
+      .in("client_id", clientIds)
+      .maybeSingle()
+      .then(({ data }) => setHasWeddingSite(!!data));
+  }, [clientIds]);
+
+
     if (!user || clientIds.length === 0) return;
     const fetchNotifications = async () => {
       // First get trip IDs for this client to scope agreements, forms, updates
