@@ -142,27 +142,16 @@ const PublicWeddingWebsite = () => {
     }
   };
 
-  return (
-    <>
-      <Helmet>
-        <title>{site.couple_names || "Wedding"}</title>
-      </Helmet>
-
-      <div className={`min-h-screen ${style.bg} ${style.text} ${style.fontClass}`}>
-        {/* Hero */}
-        {sections.includes("hero") && (
-          <section className="relative min-h-screen flex items-center justify-center overflow-hidden">
+  // ─── Section renderers keyed by id ───
+  const renderSection = (sectionId: string) => {
+    switch (sectionId) {
+      case "hero":
+        return (
+          <section key="hero" className="relative min-h-screen flex items-center justify-center overflow-hidden">
             {site.hero_image_url ? (
-              <img
-                src={site.hero_image_url}
-                alt="Hero"
-                className="absolute inset-0 w-full h-full object-cover"
-              />
+              <img src={site.hero_image_url} alt="Hero" className="absolute inset-0 w-full h-full object-cover" />
             ) : (
-              <div
-                className="absolute inset-0"
-                style={{ background: `linear-gradient(135deg, ${accent}33, ${accent}11)` }}
-              />
+              <div className="absolute inset-0" style={{ background: `linear-gradient(135deg, ${accent}33, ${accent}11)` }} />
             )}
             <div className={`absolute inset-0 bg-gradient-to-b ${style.heroOverlay}`} />
             <motion.div
@@ -189,45 +178,33 @@ const PublicWeddingWebsite = () => {
               <ChevronDown className="w-8 h-8" />
             </button>
           </section>
-        )}
+        );
 
-        {/* About / Our Story */}
-        {sections.includes("about") && site.about_text && (
-          <section className="py-20 px-4">
+      case "about":
+        if (!site.about_text) return null;
+        return (
+          <section key="about" className="py-20 px-4">
             <div className="max-w-2xl mx-auto text-center">
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.6 }}
-              >
+              <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.6 }}>
                 <Heart className="w-8 h-8 mx-auto mb-6" style={{ color: accent }} />
                 <h2 className="text-3xl sm:text-4xl font-bold mb-8">Our Story</h2>
                 <p className="text-lg leading-relaxed opacity-80 whitespace-pre-line">{site.about_text}</p>
               </motion.div>
             </div>
           </section>
-        )}
+        );
 
-        {/* Wedding Details */}
-        {sections.includes("details") && (site.wedding_date || site.venue_name) && (
-          <section className={`py-20 px-4 ${style.sectionBg}`}>
+      case "details":
+        if (!site.wedding_date && !site.venue_name) return null;
+        return (
+          <section key="details" className={`py-20 px-4 ${style.sectionBg}`}>
             <div className="max-w-3xl mx-auto">
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.6 }}
-                className="text-center"
-              >
+              <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.6 }} className="text-center">
                 <h2 className="text-3xl sm:text-4xl font-bold mb-12">Wedding Details</h2>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-8">
                   {site.wedding_date && (
                     <div className="space-y-3">
-                      <div
-                        className="w-16 h-16 rounded-full flex items-center justify-center mx-auto"
-                        style={{ backgroundColor: `${accent}20` }}
-                      >
+                      <div className="w-16 h-16 rounded-full flex items-center justify-center mx-auto" style={{ backgroundColor: `${accent}20` }}>
                         <Calendar className="w-7 h-7" style={{ color: accent }} />
                       </div>
                       <h3 className="text-xl font-semibold">When</h3>
@@ -236,35 +213,26 @@ const PublicWeddingWebsite = () => {
                   )}
                   {site.venue_name && (
                     <div className="space-y-3">
-                      <div
-                        className="w-16 h-16 rounded-full flex items-center justify-center mx-auto"
-                        style={{ backgroundColor: `${accent}20` }}
-                      >
+                      <div className="w-16 h-16 rounded-full flex items-center justify-center mx-auto" style={{ backgroundColor: `${accent}20` }}>
                         <MapPin className="w-7 h-7" style={{ color: accent }} />
                       </div>
                       <h3 className="text-xl font-semibold">Where</h3>
                       <p className="opacity-80">{site.venue_name}</p>
-                      {site.venue_address && (
-                        <p className="text-sm opacity-60">{site.venue_address}</p>
-                      )}
+                      {site.venue_address && <p className="text-sm opacity-60">{site.venue_address}</p>}
                     </div>
                   )}
                 </div>
               </motion.div>
             </div>
           </section>
-        )}
+        );
 
-        {/* Gallery */}
-        {sections.includes("gallery") && site.gallery_images.length > 0 && (
-          <section className="py-20 px-4">
+      case "gallery":
+        if (!site.gallery_images.length) return null;
+        return (
+          <section key="gallery" className="py-20 px-4">
             <div className="max-w-5xl mx-auto">
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.6 }}
-              >
+              <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.6 }}>
                 <div className="text-center mb-12">
                   <Camera className="w-8 h-8 mx-auto mb-4" style={{ color: accent }} />
                   <h2 className="text-3xl sm:text-4xl font-bold">Gallery</h2>
@@ -284,12 +252,26 @@ const PublicWeddingWebsite = () => {
               </motion.div>
             </div>
           </section>
-        )}
+        );
 
-        {/* RSVP */}
-        {sections.includes("rsvp") && site.trip_id && (
-          <WeddingRsvpSection tripId={site.trip_id} accent={accent} sectionBg={style.sectionBg} />
-        )}
+      case "rsvp":
+        if (!site.trip_id) return null;
+        return <WeddingRsvpSection key="rsvp" tripId={site.trip_id} accent={accent} sectionBg={style.sectionBg} />;
+
+      default:
+        return null;
+    }
+  };
+
+  return (
+    <>
+      <Helmet>
+        <title>{site.couple_names || "Wedding"}</title>
+      </Helmet>
+
+      <div className={`min-h-screen ${style.bg} ${style.text} ${style.fontClass}`}>
+        {/* Render sections in the order defined by the builder */}
+        {sections.map((sectionId) => renderSection(sectionId))}
 
         {/* Footer */}
         <footer className="py-12 text-center">

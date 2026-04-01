@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { CheckCircle2, XCircle, Loader2, Heart } from "lucide-react";
 import { motion } from "framer-motion";
 import { toast } from "sonner";
@@ -20,6 +21,13 @@ interface Guest {
   custom_fields: Record<string, string> | null;
 }
 
+interface GuestField {
+  id: string;
+  field_name: string;
+  field_type: string;
+  field_options: string[];
+}
+
 const WeddingRsvpSection = ({ tripId, accent, sectionBg }: WeddingRsvpSectionProps) => {
   const [step, setStep] = useState<"lookup" | "rsvp" | "done">("lookup");
   const [email, setEmail] = useState("");
@@ -27,6 +35,26 @@ const WeddingRsvpSection = ({ tripId, accent, sectionBg }: WeddingRsvpSectionPro
   const [name, setName] = useState("");
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [fields, setFields] = useState<GuestField[]>([]);
+  const [customValues, setCustomValues] = useState<Record<string, string>>({});
+
+  // Fetch custom guest fields for this event
+  useEffect(() => {
+    if (!tripId) return;
+    (async () => {
+      const { data } = await (supabase
+        .from("event_guest_fields" as any)
+        .select("*")
+        .eq("event_id", tripId)
+        .order("sort_order") as any);
+      setFields(
+        (data || []).map((fd: any) => ({
+          ...fd,
+          field_options: Array.isArray(fd.field_options) ? fd.field_options : [],
+        }))
+      );
+    })();
+  }, [tripId]);
 
   const lookupGuest = async () => {
     if (!email.trim()) return;
@@ -42,6 +70,7 @@ const WeddingRsvpSection = ({ tripId, accent, sectionBg }: WeddingRsvpSectionPro
     if (found) {
       setGuest(found);
       setName(found.name);
+      setCustomValues(found.custom_fields || {});
       setStep("rsvp");
     } else {
       toast.error("No invitation found for this email.");
@@ -54,9 +83,13 @@ const WeddingRsvpSection = ({ tripId, accent, sectionBg }: WeddingRsvpSectionPro
     setSaving(true);
     await (supabase
       .from("event_guests" as any)
-      .update({ name: name.trim() || guest.name, status: newStatus })
+      .update({
+        name: name.trim() || guest.name,
+        status: newStatus,
+        custom_fields: customValues,
+      })
       .eq("id", guest.id) as any);
-    setGuest({ ...guest, status: newStatus, name: name.trim() || guest.name });
+    setGuest({ ...guest, status: newStatus, name: name.trim() || guest.name, custom_fields: customValues });
     setStep("done");
     setSaving(false);
   };
@@ -85,7 +118,7 @@ const WeddingRsvpSection = ({ tripId, accent, sectionBg }: WeddingRsvpSectionPro
                 : `Thank you for letting us know, ${guest?.name}.`}
             </p>
             <button
-              onClick={() => { setStep("lookup"); setEmail(""); setGuest(null); }}
+              onClick={() => { setStep("lookup"); setEmail(""); setGuest(null); setCustomValues({}); }}
               className="text-sm underline opacity-50 hover:opacity-80"
             >
               RSVP for another guest
@@ -173,6 +206,32 @@ const WeddingRsvpSection = ({ tripId, accent, sectionBg }: WeddingRsvpSectionPro
                 />
               </div>
 
+              {/* Custom Fields */}
+              {fields.map((f) => (
+                <div key={f.id} className="text-left space-y-1">
+                  <label className="text-sm font-medium opacity-70">{f.field_name}</label>
+                  {f.field_type === "select" ? (
+                    <Select
+                      value={customValues[f.field_name] || ""}
+                      onValueChange={(v) => setCustomValues({ ...customValues, [f.field_name]: v })}
+                    >
+                      <SelectTrigger><SelectValue placeholder="Select…" /></SelectTrigger>
+                      <SelectContent>
+                        {f.field_options.map((o) => (
+                          <SelectItem key={o} value={o}>{o}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  ) : (
+                    <Input
+                      value={customValues[f.field_name] || ""}
+                      onChange={(e) => setCustomValues({ ...customValues, [f.field_name]: e.target.value })}
+                      placeholder={f.field_name}
+                    />
+                  )}
+                </div>
+              ))}
+
               {saving && (
                 <div className="flex items-center justify-center gap-2 text-sm opacity-60">
                   <Loader2 className="w-4 h-4 animate-spin" />
@@ -181,7 +240,7 @@ const WeddingRsvpSection = ({ tripId, accent, sectionBg }: WeddingRsvpSectionPro
               )}
 
               <button
-                onClick={() => { setStep("lookup"); setEmail(""); setGuest(null); }}
+                onClick={() => { setStep("lookup"); setEmail(""); setGuest(null); setCustomValues({}); }}
                 className="text-xs underline opacity-40 hover:opacity-70"
               >
                 Not you? Try a different email
