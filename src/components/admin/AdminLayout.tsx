@@ -662,7 +662,7 @@ const AdminLayout = () => {
         {/* Main */}
         <div className="flex-1 flex flex-col h-screen overflow-hidden min-w-0">
           <TrialBanner />
-          <main className="flex-1 overflow-auto px-3 sm:px-6 lg:px-8 pb-20 sm:pb-6 lg:pb-8">
+          <main className="flex-1 relative flex flex-col overflow-auto px-3 sm:px-6 lg:px-8 pb-20 sm:pb-6 lg:pb-8 [&:has(.conversations-full-bleed)]:pb-0 [&:has(.conversations-full-bleed)]:overflow-hidden">
             <Outlet />
           </main>
           <BugReportButton

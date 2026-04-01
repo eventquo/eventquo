@@ -1192,7 +1192,7 @@ const AdminConversations = () => {
     );
     return (
       <UpgradeGate minTier="package_two" featureName="Conversations">
-        <div className="h-full min-h-0 flex flex-col overflow-hidden bg-card -mx-3 sm:-mx-6 lg:-mx-8 -mb-20 sm:-mb-6 lg:-mb-8">
+        <div className="conversations-full-bleed h-full flex-1 min-h-0 flex flex-col overflow-hidden bg-card -mx-3 sm:-mx-6 lg:-mx-8">
           {renderPageHeader(emailHeaderExtra)}
           <div className="flex-1 min-h-0 overflow-hidden">
             {showEmailActivity ? <EmailActivityLog /> : <EmailInbox accentColor={activeColor} />}
@@ -1255,7 +1255,7 @@ const AdminConversations = () => {
     );
     return (
       <UpgradeGate minTier="package_two" featureName="Conversations">
-        <div className="h-full min-h-0 flex flex-col overflow-hidden bg-card -mx-3 sm:-mx-6 lg:-mx-8 -mb-20 sm:-mb-6 lg:-mb-8">
+        <div className="conversations-full-bleed h-full flex-1 min-h-0 flex flex-col overflow-hidden bg-card -mx-3 sm:-mx-6 lg:-mx-8">
           {renderPageHeader(dialerHeaderExtra)}
           <TwilioLockGate>
             <DialerTabContent accentColor={activeColor} defaultNumber={dialerDefaultNumber} autoOpen={showDialerOverlay} />
@@ -1269,7 +1269,7 @@ const AdminConversations = () => {
   if (activeChannel === "sms" && hasTwilio === false) {
     return (
       <UpgradeGate minTier="package_two" featureName="Conversations">
-        <div className="h-full min-h-0 flex flex-col overflow-hidden bg-card -mx-3 sm:-mx-6 lg:-mx-8 -mb-20 sm:-mb-6 lg:-mb-8">
+        <div className="conversations-full-bleed h-full flex-1 min-h-0 flex flex-col overflow-hidden bg-card -mx-3 sm:-mx-6 lg:-mx-8">
           {renderPageHeader()}
           <TwilioLockGate><></></TwilioLockGate>
         </div>
@@ -1279,7 +1279,7 @@ const AdminConversations = () => {
 
   return (
     <UpgradeGate minTier="package_two" featureName="Conversations">
-      <div className="h-full min-h-0 flex flex-col overflow-hidden bg-card -mx-3 sm:-mx-6 lg:-mx-8 -mb-20 sm:-mb-6 lg:-mb-8">
+      <div className="conversations-full-bleed h-full flex-1 min-h-0 flex flex-col overflow-hidden bg-card -mx-3 sm:-mx-6 lg:-mx-8">
         {renderPageHeader()}
         {/* Conversation split view */}
         <div className="flex-1 flex min-h-0">
