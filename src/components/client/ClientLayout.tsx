@@ -38,6 +38,8 @@ const ClientLayoutInner = () => {
   const [profileEmail, setProfileEmail] = useState<string | null>(null);
   const [orgLogoUrl, setOrgLogoUrl] = useState<string | null>(null);
   const [orgBrandColor, setOrgBrandColor] = useState<string | null>(null);
+  const [chatOpen, setChatOpen] = useState(false);
+  const [unreadChat, setUnreadChat] = useState(0);
   interface NotificationItem {
     id: string;
     label: string;
