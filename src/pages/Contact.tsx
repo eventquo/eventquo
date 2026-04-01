@@ -73,10 +73,10 @@ const ContactSection = () => {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6, delay: 0.15 }}
         >
-          <div className="bg-card border border-border rounded-2xl overflow-hidden">
+          <div className="rounded-2xl overflow-hidden">
             <iframe
               src="/forms/b0f08ecf-7026-4650-8c1f-ca6ea9d72ae2?embed=1"
-              style={{ width: "100%", minHeight: "500px", border: "none" }}
+              style={{ width: "100%", minHeight: "500px", border: "none", background: "transparent" }}
               title="Send us a Message"
             />
           </div>
