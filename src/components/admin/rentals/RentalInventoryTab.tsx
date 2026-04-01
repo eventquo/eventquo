@@ -3,7 +3,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import AddRentalItemDialog from "./AddRentalItemDialog";
-import { useState } from "react";
+import InventoryStatCards from "./InventoryStatCards";
+import { useMemo, useState } from "react";
 import RentalItemDetailSheet from "./RentalItemDetailSheet";
 
 const CONDITION_COLORS: Record<string, string> = {
