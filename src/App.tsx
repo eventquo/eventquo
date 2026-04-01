@@ -179,6 +179,7 @@ const App = () => (
               <Route path="/book/:token" element={<BookingWizard />} />
               <Route path="/rental-order/:token" element={<RentalOrderBooking />} />
               <Route path="/rsvp/:eventId" element={<RsvpPortal />} />
+              <Route path="/w/:slug" element={<PublicWeddingWebsite />} />
               <Route path="/signup-confirm" element={<SignupConfirm />} />
               <Route path="/reset-password" element={<ResetPassword />} />
               <Route path="/email-callback" element={<EmailCallback />} />
