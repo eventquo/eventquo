@@ -212,12 +212,39 @@ const AccountWizard = () => {
     next(); // go to final screen (step 19)
   };
 
+  // Ensure wizard_completed_at is always saved, even on skip
+  const saveWizardComplete = async () => {
+    try {
+      const { data: roleData } = await supabase
+        .from("user_roles")
+        .select("org_id")
+        .eq("user_id", user?.id ?? "")
+        .eq("role", "admin" as any)
+        .maybeSingle();
+      if (roleData?.org_id) {
+        await supabase.from("organizations").update({
+          wizard_completed_at: new Date().toISOString(),
+        }).eq("id", roleData.org_id);
+      }
+    } catch (e) {
+      console.error("Failed to mark wizard complete:", e);
+    }
+  };
+
   const handleNext = () => {
     if (currentStep === 18) {
       handleFinish();
     } else {
       next();
     }
+  };
+
+  const handleSkip = async () => {
+    // If skipping the last real step (18), still save wizard as complete
+    if (currentStep === 18) {
+      await saveWizardComplete();
+    }
+    skip();
   };
 
   // ─── Step renderers ────────────────────────────────
@@ -242,22 +269,7 @@ const AccountWizard = () => {
       case 17: return <Step17 data={data} updateData={updateData} />;
       case 18: return <Step18 data={data} updateData={updateData} />;
       case 19: return <FinalScreen onEnter={async () => {
-        // Safety net: ensure wizard is marked complete before navigating
-        try {
-          const { data: roleData } = await supabase
-            .from("user_roles")
-            .select("org_id")
-            .eq("user_id", user?.id ?? "")
-            .eq("role", "admin" as any)
-            .maybeSingle();
-          if (roleData?.org_id) {
-            await supabase.from("organizations").update({
-              wizard_completed_at: new Date().toISOString(),
-            }).eq("id", roleData.org_id);
-          }
-        } catch (e) {
-          console.error("Failed to mark wizard complete:", e);
-        }
+        await saveWizardComplete();
         navigate("/admin");
       }} />;
       default: return null;
@@ -275,23 +287,9 @@ const AccountWizard = () => {
         progress={progress}
         onNext={handleNext}
         onBack={back}
-        onSkip={skip}
+        onSkip={handleSkip}
         onClose={async () => {
-          try {
-            const { data: roleData } = await supabase
-              .from("user_roles")
-              .select("org_id")
-              .eq("user_id", user?.id ?? "")
-              .eq("role", "admin" as any)
-              .maybeSingle();
-            if (roleData?.org_id) {
-              await supabase.from("organizations").update({
-                wizard_completed_at: new Date().toISOString(),
-              }).eq("id", roleData.org_id);
-            }
-          } catch (e) {
-            console.error("Failed to mark wizard complete:", e);
-          }
+          await saveWizardComplete();
           navigate("/admin");
         }}
         canSkip={currentStep > 1}
