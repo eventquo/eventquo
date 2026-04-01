@@ -77,6 +77,29 @@ const ClientEvents = () => {
 
   return (
     <div className="max-w-4xl">
+      {/* Wedding Website CTA */}
+      <Link
+        to={`/portal/wedding-website${previewQuery ? previewQuery : ""}`}
+        className="block mb-8 group"
+      >
+        <div className="relative overflow-hidden rounded-2xl border border-border bg-gradient-to-r from-primary/5 via-primary/10 to-accent/5 p-6 hover:shadow-lg transition-all">
+          <div className="flex items-center gap-4">
+            <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
+              <Heart className="w-6 h-6 text-primary" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <h3 className="font-semibold text-foreground group-hover:text-primary transition-colors">
+                Build Your Wedding Website
+              </h3>
+              <p className="text-sm text-muted-foreground mt-0.5">
+                Choose from beautiful templates, share your story, and keep guests informed.
+              </p>
+            </div>
+            <ArrowRight className="w-5 h-5 text-muted-foreground group-hover:text-primary group-hover:translate-x-1 transition-all shrink-0" />
+          </div>
+        </div>
+      </Link>
+
       <h1 className="text-2xl font-sans font-bold text-foreground tracking-tight mb-1">My Events</h1>
       <p className="text-sm text-muted-foreground mb-8">View your upcoming and past events.</p>
 
