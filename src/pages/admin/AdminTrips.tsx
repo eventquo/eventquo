@@ -5,7 +5,7 @@ import { format } from "date-fns";
 import { Link, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useOrgId } from "@/hooks/useOrgId";
-import { MapPin, Calendar, Search, Trash2, Plus, Filter, Ban, ChevronUp, ChevronDown, ChevronRight, Check, ArrowUp, ArrowDown } from "lucide-react";
+import { MapPin, Calendar, Search, Trash2, Plus, Filter, Ban, ChevronUp, ChevronDown, ChevronRight, Check, ArrowUp, ArrowDown, Loader2 } from "lucide-react";
 import SectionTabBar, { type SectionTab } from "@/components/admin/SectionTabBar";
 import EventsAnalytics from "@/components/admin/analytics/EventsAnalytics";
 import EventsActivity from "@/components/admin/activity/EventsActivity";

@@ -6,7 +6,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Plus, CheckCircle2, Circle, Clock, XCircle, AlertTriangle, Filter, ListTodo, CalendarCheck, Inbox, Check, X, Trash2, UserPlus } from "lucide-react";
+import { Plus, CheckCircle2, Circle, Clock, XCircle, AlertTriangle, Filter, ListTodo, CalendarCheck, Inbox, Check, X, Trash2, UserPlus, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { format, isToday, isTomorrow, isThisWeek, isPast } from "date-fns";
 import { cn } from "@/lib/utils";
