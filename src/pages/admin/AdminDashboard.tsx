@@ -398,7 +398,7 @@ const AdminDashboard = () => {
 
   return (
     <div>
-      <AdminPageHeader title="Welcome Back">
+      <AdminPageHeader title={`Welcome Back${firstName ? `, ${firstName}` : ""}!`}>
         <div className="flex items-center gap-1.5 sm:gap-2">
           {isEditing && (
             <>
