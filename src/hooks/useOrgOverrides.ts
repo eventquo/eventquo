@@ -10,7 +10,6 @@ export const OVERRIDE_KEYS = [
   "unlimited_users",
   "white_label",
   "all_modules",
-  "all_addons",
   "priority_support",
   "custom_domain",
   "api_access",
