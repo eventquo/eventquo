@@ -48,6 +48,36 @@ interface CustomWidgetCardProps {
   widget: NonNullable<DashboardCardLayout["widget"]>;
 }
 
+function resolveDatePreset(preset: string, fromStr?: string, toStr?: string): { from: string | null; to: string | null } {
+  const now = new Date();
+  const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  const sod = startOfDay(now);
+  let from: Date | null = null;
+  let to: Date | null = null;
+
+  switch (preset) {
+    case "today": from = sod; to = now; break;
+    case "yesterday": { const y = new Date(sod); y.setDate(y.getDate() - 1); from = y; to = sod; break; }
+    case "this_week": { const d = new Date(sod); d.setDate(d.getDate() - d.getDay()); from = d; to = now; break; }
+    case "last_week": { const d = new Date(sod); d.setDate(d.getDate() - d.getDay() - 7); from = d; const e = new Date(d); e.setDate(e.getDate() + 7); to = e; break; }
+    case "this_month": from = new Date(now.getFullYear(), now.getMonth(), 1); to = now; break;
+    case "last_month": from = new Date(now.getFullYear(), now.getMonth() - 1, 1); to = new Date(now.getFullYear(), now.getMonth(), 1); break;
+    case "last_7_days": { const d = new Date(sod); d.setDate(d.getDate() - 7); from = d; to = now; break; }
+    case "last_30_days": { const d = new Date(sod); d.setDate(d.getDate() - 30); from = d; to = now; break; }
+    case "last_90_days": { const d = new Date(sod); d.setDate(d.getDate() - 90); from = d; to = now; break; }
+    case "this_year": from = new Date(now.getFullYear(), 0, 1); to = now; break;
+    case "custom":
+      if (fromStr) from = new Date(fromStr);
+      if (toStr) to = new Date(toStr + "T23:59:59");
+      break;
+  }
+
+  return {
+    from: from ? from.toISOString() : null,
+    to: to ? to.toISOString() : null,
+  };
+}
+
 const CustomWidgetCard = ({ widget }: CustomWidgetCardProps) => {
   const [count, setCount] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
