@@ -1,7 +1,6 @@
 import SEO from "@/components/SEO";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
-import ContactForm from "@/components/ContactForm";
 
 const Contact = () => {
   return (
@@ -15,8 +14,6 @@ const Contact = () => {
       <Navbar />
 
       <main className="pt-28 bg-cream">
-        <ContactForm />
-
         <section className="py-16 px-4">
           <div className="max-w-2xl mx-auto">
             <iframe
