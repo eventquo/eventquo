@@ -157,7 +157,12 @@ const AdminFormDetail = () => {
   // ─── Row operations ───
   const addRow = (columns: number) => {
     if (!schema) return;
-    setSchema({ ...schema, rows: [...schema.rows, createRow(columns)] });
+
+    const nextRow = isExternal
+      ? { id: crypto.randomUUID(), columns, fields: [] as FormField[] }
+      : createRow(columns);
+
+    setSchema({ ...schema, rows: [...schema.rows, nextRow] });
   };
 
   const removeRow = (rowId: string) => {
@@ -189,9 +194,10 @@ const AdminFormDetail = () => {
       rows: schema.rows.map((r) => {
         if (r.id !== rowId) return r;
         const fields = [...r.fields];
-        // Trim or pad fields to match columns
         while (fields.length > columns) fields.pop();
-        while (fields.length < columns) fields.push(createField("text"));
+        if (!isExternal) {
+          while (fields.length < columns) fields.push(createField("text"));
+        }
         return { ...r, columns, fields };
       }),
     });
