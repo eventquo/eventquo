@@ -23,6 +23,9 @@ serve(async (req) => {
       callerId = url.searchParams.get("From") || url.searchParams.get("Caller") || "";
     }
 
+    // Normalize phone number: ensure E.164 for North American numbers
+    toNumber = normalizePhone(toNumber);
+
     console.log(`Voice Connect: dialing ${toNumber}, callerId: ${callerId}`);
 
     if (!toNumber) {
