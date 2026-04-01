@@ -106,6 +106,8 @@ const AdminFormDetail = () => {
         button_icon: (data as any).button_icon || null,
         button_hover_animation: (data as any).button_hover_animation || "none",
         show_top_bar: (data as any).show_top_bar ?? true,
+        form_border_color: (data as any).form_border_color || null,
+        form_border_width: (data as any).form_border_width ?? 0,
       } as FormData;
       setForm(fd);
 
