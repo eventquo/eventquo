@@ -58,24 +58,17 @@ const AccountWizard = () => {
   })();
 
   const handleFinish = async () => {
-    // Save core data to org & profile
     try {
-      // Update profile name
+      // Update profile
       if (user) {
         await supabase.from("profiles").update({
           first_name: data.first_name,
           last_name: data.last_name,
+          website: data.website || null,
         }).eq("id", user.id);
       }
 
-      // Upload logo if provided
-      if (data.logo_file && user) {
-        const ext = data.logo_file.name.split(".").pop();
-        const path = `${user.id}/logo.${ext}`;
-        await supabase.storage.from("org-assets").upload(path, data.logo_file, { upsert: true });
-      }
-
-      // Save other wizard data to org
+      // Get org_id
       const { data: roleData } = await supabase
         .from("user_roles")
         .select("org_id")
@@ -83,34 +76,119 @@ const AccountWizard = () => {
         .eq("role", "admin" as any)
         .maybeSingle();
 
-      if (roleData?.org_id) {
-        // Update only columns that exist on the organizations table
+      const orgId = roleData?.org_id;
+
+      if (orgId) {
+        // Build mailing address
+        const addressParts = [data.street, data.city, data.state, data.zip, data.country].filter(Boolean);
+        const mailingAddress = addressParts.length > 0 ? addressParts.join(", ") : null;
+
+        // Update organization with all collected data
         await supabase.from("organizations").update({
           name: data.company_name || undefined,
+          mailing_address: mailingAddress,
           social_facebook: data.facebook || null,
           social_instagram: data.instagram || null,
+          social_linkedin: data.linkedin || null,
+          social_website: data.website || null,
+          timezone: data.timezone || "America/New_York",
+          currency: data.currency || "USD",
+          email_signature: data.email_signature || null,
           wizard_completed_at: new Date().toISOString(),
-        }).eq("id", roleData.org_id);
+        } as any).eq("id", orgId);
+
+        // Upload logo
+        if (data.logo_file) {
+          const ext = data.logo_file.name.split(".").pop();
+          const path = `${orgId}/logo.${ext}`;
+          const { data: uploadData } = await supabase.storage.from("avatars").upload(path, data.logo_file, { upsert: true });
+          if (uploadData?.path) {
+            const { data: urlData } = supabase.storage.from("avatars").getPublicUrl(uploadData.path);
+            await supabase.from("organizations").update({ logo_url: urlData.publicUrl }).eq("id", orgId);
+          }
+        }
+
+        // Upload letterhead
+        if (data.letterhead_file) {
+          const ext = data.letterhead_file.name.split(".").pop();
+          const path = `${orgId}/letterhead.${ext}`;
+          const { data: uploadData } = await supabase.storage.from("avatars").upload(path, data.letterhead_file, { upsert: true });
+          if (uploadData?.path) {
+            const { data: urlData } = supabase.storage.from("avatars").getPublicUrl(uploadData.path);
+            await supabase.from("organizations").update({ header_image_url: urlData.publicUrl }).eq("id", orgId);
+          }
+        }
+
+        // Upload footer
+        if (data.footer_file) {
+          const ext = data.footer_file.name.split(".").pop();
+          const path = `${orgId}/footer.${ext}`;
+          const { data: uploadData } = await supabase.storage.from("avatars").upload(path, data.footer_file, { upsert: true });
+          if (uploadData?.path) {
+            const { data: urlData } = supabase.storage.from("avatars").getPublicUrl(uploadData.path);
+            await supabase.from("organizations").update({ footer_image_url: urlData.publicUrl }).eq("id", orgId);
+          }
+        }
+
+        // Save lead labels as client_types
+        if (data.lead_labels.filter(Boolean).length > 0) {
+          const colors = ["#3b82f6", "#22c55e", "#f59e0b", "#ef4444", "#8b5cf6", "#06b6d4"];
+          const rows = data.lead_labels.filter(Boolean).map((label, i) => ({
+            org_id: orgId,
+            key: label.toLowerCase().replace(/\s+/g, "_"),
+            label,
+            color: colors[i % colors.length],
+            sort_order: i,
+          }));
+          await supabase.from("client_types").upsert(rows, { onConflict: "org_id,key" } as any);
+        }
+
+        // Save pipeline stages
+        if (data.pipeline_stages.filter(Boolean).length > 0) {
+          const stageColors = ["#3b82f6", "#f59e0b", "#22c55e", "#8b5cf6", "#ef4444"];
+          const stageRows = data.pipeline_stages.filter(Boolean).map((name, i) => ({
+            org_id: orgId,
+            client_type_key: "new",
+            name,
+            color: stageColors[i % stageColors.length],
+            sort_order: i,
+          }));
+          await supabase.from("pipeline_stages").insert(stageRows);
+        }
+
+        // Save tax rate and service fee
+        if (data.tax_rate || data.service_fee) {
+          await supabase.from("org_fees").upsert({
+            org_id: orgId,
+            tax_rate: data.tax_rate ? parseFloat(data.tax_rate) : 0,
+            management_fee_rate: data.service_fee ? parseFloat(data.service_fee) : 0,
+          } as any, { onConflict: "org_id" } as any);
+        }
+
+        // Invite team members
+        if (user) {
+          const validEmails = data.team_emails.filter((e) => e.trim() && e.includes("@"));
+          for (const email of validEmails) {
+            await supabase.from("admin_invites").insert({
+              org_id: orgId,
+              email: email.trim(),
+              invited_by: user.id,
+              invite_role: "admin",
+              status: "pending",
+            });
+          }
+        }
       }
 
-      // Save alert preferences — bulk set all actions to the chosen mode
-      if (user && data.notification_pref !== "none") {
+      // Save alert preferences
+      if (user) {
+        const mode = data.notification_pref === "none" ? "off" : data.notification_pref;
         const { data: allActions } = await supabase.from("alert_actions").select("key");
         if (allActions && allActions.length > 0) {
           const rows = allActions.map((a: any) => ({
             user_id: user.id,
             action_key: a.key,
-            mode: data.notification_pref,
-          }));
-          await supabase.from("alert_preferences").upsert(rows, { onConflict: "user_id,action_key" });
-        }
-      } else if (user && data.notification_pref === "none") {
-        const { data: allActions } = await supabase.from("alert_actions").select("key");
-        if (allActions && allActions.length > 0) {
-          const rows = allActions.map((a: any) => ({
-            user_id: user.id,
-            action_key: a.key,
-            mode: "off",
+            mode,
           }));
           await supabase.from("alert_preferences").upsert(rows, { onConflict: "user_id,action_key" });
         }
