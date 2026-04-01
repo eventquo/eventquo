@@ -153,6 +153,8 @@ const AdminFormDetail = () => {
       button_icon: form.button_icon,
       button_hover_animation: form.button_hover_animation,
       show_top_bar: form.show_top_bar,
+      form_border_color: form.form_border_color,
+      form_border_width: form.form_border_width,
     }).eq("id", form.id);
     setSaving(false);
     toast.success("Form saved");
