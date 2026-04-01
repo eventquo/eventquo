@@ -30,6 +30,7 @@ interface WeddingSite {
   trip_id: string | null;
   registry_items: RegistryItem[];
   faq_items: FaqItem[];
+  travel_suggestions: TravelSuggestion[];
 }
 
 // ─── Template Styles ─────────────────────────────
