@@ -37,7 +37,6 @@ const OrgOverridesCard = ({ orgId }: Props) => {
         .upload(path, file, { upsert: true });
       if (upErr) throw upErr;
       const { data: urlData } = supabase.storage.from("avatars").getPublicUrl(path);
-      // Save logo URL to organization
       await supabase.from("organizations").update({ logo_url: urlData.publicUrl }).eq("id", orgId);
       toast.success("White-label logo uploaded");
     } catch (err: any) {
@@ -45,6 +44,27 @@ const OrgOverridesCard = ({ orgId }: Props) => {
     }
     setUploading(false);
     if (fileRef.current) fileRef.current.value = "";
+  };
+
+  const handleMonogramUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !orgId) return;
+    setUploading(true);
+    try {
+      const ext = file.name.split(".").pop();
+      const path = `${orgId}/whitelabel-monogram.${ext}`;
+      const { error: upErr } = await supabase.storage
+        .from("avatars")
+        .upload(path, file, { upsert: true });
+      if (upErr) throw upErr;
+      const { data: urlData } = supabase.storage.from("avatars").getPublicUrl(path);
+      await supabase.from("organizations").update({ monogram_url: urlData.publicUrl } as any).eq("id", orgId);
+      toast.success("Monogram uploaded");
+    } catch (err: any) {
+      toast.error("Upload failed: " + (err.message || "Unknown error"));
+    }
+    setUploading(false);
+    if (monoRef.current) monoRef.current.value = "";
   };
 
   if (loading) {
