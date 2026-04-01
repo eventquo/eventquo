@@ -1,6 +1,8 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { useOrgId } from "@/hooks/useOrgId";
+import { EVENT_STATUSES } from "@/components/admin/EventStatusBadge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -160,19 +162,29 @@ const DashboardAddWidgetSheet = ({ open, onOpenChange, onAddCustomWidget, editin
   const SelectedIcon = selectedIconOption?.Icon || Hash;
   const selectedTheme = WIDGET_COLOR_THEMES.find(t => t.value === widgetColorTheme) || WIDGET_COLOR_THEMES[0];
 
+  const { orgId } = useOrgId();
+  const [clientTypes, setClientTypes] = useState<{ value: string; label: string }[]>([]);
+
+  useEffect(() => {
+    if (!orgId) return;
+    supabase
+      .from("client_types")
+      .select("key, label")
+      .eq("org_id", orgId)
+      .order("sort_order")
+      .then(({ data }) => {
+        setClientTypes((data || []).map((t) => ({ value: t.key, label: t.label })));
+      });
+  }, [orgId]);
+
   const statusOptions: Record<string, { value: string; label: string }[]> = {
     clients: [
       { value: "all", label: "All" },
-      { value: "lead", label: "Lead" },
-      { value: "booked", label: "Booked" },
-      { value: "current", label: "Current" },
+      ...clientTypes,
     ],
     trips: [
       { value: "all", label: "All" },
-      { value: "inquiry", label: "Inquiry" },
-      { value: "booking", label: "Booking" },
-      { value: "booked", label: "Booked" },
-      { value: "complete", label: "Complete" },
+      ...EVENT_STATUSES.map((s) => ({ value: s.value, label: s.label })),
     ],
     vendors: [{ value: "all", label: "All" }],
     payments: [
