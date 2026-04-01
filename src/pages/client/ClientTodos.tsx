@@ -1,4 +1,5 @@
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState, useMemo, useCallback } from "react";
+import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useClientPortal } from "@/hooks/useClientPortal";
 import {
@@ -36,9 +37,10 @@ const PriorityDot = ({ priority }: { priority: string }) => {
 };
 
 const ClientTodos = () => {
-  const { clientId: myClientId, clientIds, loading: ctxLoading } = useClientPortal();
+  const { clientId: myClientId, clientIds, loading: ctxLoading, isPreview } = useClientPortal();
   const [todos, setTodos] = useState<ClientTodo[]>([]);
   const [loading, setLoading] = useState(true);
+  const [completing, setCompleting] = useState<string | null>(null);
   const [groupMode, setGroupMode] = useState<GroupMode>("none");
   const [showCompleted, setShowCompleted] = useState(false);
   const [showOnlyMine, setShowOnlyMine] = useState(false);
@@ -159,11 +161,25 @@ const ClientTodos = () => {
     return [{ label: "", tasks }];
   };
 
+  const handleComplete = useCallback(async (todoId: string) => {
+    if (isPreview) { toast.info("Preview mode — no changes saved"); return; }
+    setCompleting(todoId);
+    const { error } = await supabase
+      .from("event_todos")
+      .update({ status: "done", completed_at: new Date().toISOString() })
+      .eq("id", todoId);
+    setCompleting(null);
+    if (error) { toast.error("Failed to complete task"); return; }
+    toast.success("Task completed!");
+    setTodos(prev => prev.map(t => t.id === todoId ? { ...t, status: "done", completed_at: new Date().toISOString() } : t));
+  }, [isPreview]);
+
   const grouped = groupTasks(activeTodos);
 
   const TodoRow = ({ todo, isDone = false }: { todo: ClientTodo; isDone?: boolean }) => {
     const isOverdue = !isDone && todo.due_date && new Date(todo.due_date + "T23:59:59") < new Date();
     const isMyTask = myClientId && todo.assigned_client_id === myClientId;
+    const isCompleting = completing === todo.id;
 
     return (
       <div
@@ -179,7 +195,16 @@ const ClientTodos = () => {
           {isDone ? (
             <CheckCircle2 className="w-5 h-5 text-green-500" />
           ) : (
-            <div className={cn("w-5 h-5 rounded-full border-2", isOverdue ? "border-destructive" : "border-muted-foreground/30")} />
+            <button
+              onClick={() => handleComplete(todo.id)}
+              disabled={isCompleting}
+              title="Mark complete"
+              className={cn(
+                "w-5 h-5 rounded-full border-2 transition-colors hover:border-green-500 hover:bg-green-500/10",
+                isOverdue ? "border-destructive" : "border-muted-foreground/30",
+                isCompleting && "animate-pulse"
+              )}
+            />
           )}
         </div>
 
