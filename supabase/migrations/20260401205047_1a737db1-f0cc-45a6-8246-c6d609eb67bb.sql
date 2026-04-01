@@ -1,0 +1,1 @@
+ALTER TABLE public.wedding_websites ADD COLUMN IF NOT EXISTS travel_suggestions jsonb DEFAULT '[]'::jsonb;

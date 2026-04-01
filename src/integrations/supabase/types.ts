@@ -6255,6 +6255,7 @@ export type Database = {
           sections: Json | null
           slug: string
           template: string
+          travel_suggestions: Json | null
           trip_id: string | null
           updated_at: string
           venue_address: string | null
@@ -6279,6 +6280,7 @@ export type Database = {
           sections?: Json | null
           slug: string
           template?: string
+          travel_suggestions?: Json | null
           trip_id?: string | null
           updated_at?: string
           venue_address?: string | null
@@ -6303,6 +6305,7 @@ export type Database = {
           sections?: Json | null
           slug?: string
           template?: string
+          travel_suggestions?: Json | null
           trip_id?: string | null
           updated_at?: string
           venue_address?: string | null
