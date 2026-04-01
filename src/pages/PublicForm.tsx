@@ -134,6 +134,8 @@ const PublicForm = () => {
   const showTopBar = form.show_top_bar ?? true;
   const buttonIcon = form.button_icon || null;
   const buttonHoverAnimation = form.button_hover_animation || "none";
+  const formBorderColor = form.form_border_color || "#cccccc";
+  const formBorderWidth = form.form_border_width ?? 0;
 
   const BUTTON_ICONS: Record<string, string> = {
     "arrow-right": `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>`,
