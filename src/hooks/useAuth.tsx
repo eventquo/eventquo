@@ -3,7 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { clearOrgIdCache } from "@/hooks/useOrgId";
 import type { User, Session } from "@supabase/supabase-js";
 
-type UserRole = "super_admin" | "admin" | "client" | "vendor" | "staff" | null;
+type UserRole = "super_admin" | "admin" | "referrer" | "client" | "vendor" | "staff" | null;
 
 /** Detect if the user is likely in Canada based on timezone */
 export function detectUserCountry(): "CA" | "OTHER" {
