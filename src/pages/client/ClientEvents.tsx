@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useClientPortal } from "@/hooks/useClientPortal";
-import { MapPin, Calendar } from "lucide-react";
+import { MapPin, Calendar, Heart, ArrowRight } from "lucide-react";
 
 interface Event {
   id: string;
