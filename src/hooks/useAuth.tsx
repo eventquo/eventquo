@@ -178,6 +178,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const roles = data.map((r) => r.role as UserRole);
     if (roles.includes("super_admin")) setRole("super_admin");
     else if (roles.includes("admin")) setRole("admin");
+    else if (roles.includes("referrer")) setRole("referrer");
     else if (roles.includes("vendor")) setRole("vendor" as UserRole);
     else if (roles.includes("staff")) setRole("staff" as UserRole);
     else setRole(roles[0]);
