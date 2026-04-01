@@ -203,8 +203,10 @@ const ClientWeddingWebsite = () => {
         password: site.password,
         slug: site.slug,
         template: site.template,
-        trip_id: site.trip_id,
-      } as any)
+      trip_id: site.trip_id,
+      registry_items: site.registry_items as any,
+      faq_items: site.faq_items as any,
+    } as any)
       .eq("id", site.id);
     setSaving(false);
     if (error) {
