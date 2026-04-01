@@ -101,6 +101,26 @@ serve(async (req) => {
       console.error("Failed to send push notification:", e);
     }
 
+    // Send alert email
+    try {
+      await fetch(`${supabaseUrl}/functions/v1/send-alert-email`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${serviceKey}`,
+        },
+        body: JSON.stringify({
+          action_key: "new_sms",
+          org_id: twilioConn.org_id,
+          title: `New SMS from ${clientName || fromNumber}`,
+          body: body.substring(0, 200) || "New text message received.",
+          url: "/admin/conversations",
+        }),
+      });
+    } catch (e) {
+      console.error("Failed to send alert email:", e);
+    }
+
     // Return empty TwiML (no auto-reply)
     return new Response(
       `<?xml version="1.0" encoding="UTF-8"?><Response></Response>`,

@@ -175,6 +175,22 @@ Deno.serve(async (req) => {
             contact_name: clientName,
           }),
         }).catch(() => {});
+
+        // Alert email
+        fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/send-alert-email`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")}`,
+          },
+          body: JSON.stringify({
+            action_key: "booking_link_completed",
+            org_id: bl.org_id,
+            title: `Booking Completed — ${clientName || "Client"}`,
+            body: `${clientName || "A client"} has completed their booking.`,
+            url: "/admin/trips",
+          }),
+        }).catch(() => {});
       }
 
       return new Response(JSON.stringify({ ok: true }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
