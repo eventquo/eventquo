@@ -51,6 +51,8 @@ interface FormData {
   button_icon: string | null;
   button_hover_animation: string;
   show_top_bar: boolean;
+  form_border_color: string | null;
+  form_border_width: number;
 }
 
 const AdminFormDetail = () => {
@@ -104,6 +106,8 @@ const AdminFormDetail = () => {
         button_icon: (data as any).button_icon || null,
         button_hover_animation: (data as any).button_hover_animation || "none",
         show_top_bar: (data as any).show_top_bar ?? true,
+        form_border_color: (data as any).form_border_color || null,
+        form_border_width: (data as any).form_border_width ?? 0,
       } as FormData;
       setForm(fd);
 
@@ -149,6 +153,8 @@ const AdminFormDetail = () => {
       button_icon: form.button_icon,
       button_hover_animation: form.button_hover_animation,
       show_top_bar: form.show_top_bar,
+      form_border_color: form.form_border_color,
+      form_border_width: form.form_border_width,
     }).eq("id", form.id);
     setSaving(false);
     toast.success("Form saved");
@@ -527,6 +533,21 @@ const AdminFormDetail = () => {
                 <div>
                   <label className="block text-xs text-muted-foreground mb-1">Max Width (px)</label>
                   <input type="number" min={320} max={1200} value={form.form_max_width} onChange={(e) => setForm({ ...form, form_max_width: parseInt(e.target.value) || 640 })} className={inputClass} />
+                </div>
+              )}
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
+              <div>
+                <label className="block text-xs text-muted-foreground mb-1">Border Width (px)</label>
+                <input type="number" min={0} max={10} value={form.form_border_width ?? 0} onChange={(e) => setForm({ ...form, form_border_width: parseInt(e.target.value) || 0 })} className={inputClass} />
+              </div>
+              {(form.form_border_width ?? 0) > 0 && (
+                <div>
+                  <label className="block text-xs text-muted-foreground mb-1">Border Color</label>
+                  <div className="flex items-center gap-2">
+                    <input type="color" value={form.form_border_color || "#cccccc"} onChange={(e) => setForm({ ...form, form_border_color: e.target.value })} className="w-9 h-9 rounded cursor-pointer border border-border" />
+                    <input type="text" value={form.form_border_color || "#cccccc"} onChange={(e) => setForm({ ...form, form_border_color: e.target.value })} className={inputClass} />
+                  </div>
                 </div>
               )}
             </div>
@@ -1202,7 +1223,7 @@ const FormPreview = ({ form, schema }: { form: FormData; schema: FormSchema }) =
   };
 
   return (
-    <div style={{ background: bgColor, borderRadius: radius, overflow: "hidden", fontFamily, maxWidth, margin: "0 auto" }}>
+    <div style={{ background: bgColor, borderRadius: radius, overflow: "hidden", fontFamily, maxWidth, margin: "0 auto", border: (form.form_border_width ?? 0) > 0 ? `${form.form_border_width}px solid ${form.form_border_color || "#cccccc"}` : undefined }}>
       {form.show_top_bar && <div style={{ width: "100%", height: 12, background: brandColor, borderRadius: `${radius}px ${radius}px 0 0` }} />}
       <div style={{ background: "#fff", padding, fontFamily, borderRadius: form.show_top_bar ? undefined : radius }}>
         <h2 style={{ fontSize: 20, fontWeight: 700, color: "#1a2238", marginBottom: 6, fontFamily }}>{form.name}</h2>

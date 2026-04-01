@@ -2236,6 +2236,8 @@ export type Database = {
           description: string | null
           fields: Json
           font_family: string | null
+          form_border_color: string | null
+          form_border_width: number | null
           form_max_width: number
           form_padding: number | null
           form_type: string
@@ -2264,6 +2266,8 @@ export type Database = {
           description?: string | null
           fields?: Json
           font_family?: string | null
+          form_border_color?: string | null
+          form_border_width?: number | null
           form_max_width?: number
           form_padding?: number | null
           form_type?: string
@@ -2292,6 +2296,8 @@ export type Database = {
           description?: string | null
           fields?: Json
           font_family?: string | null
+          form_border_color?: string | null
+          form_border_width?: number | null
           form_max_width?: number
           form_padding?: number | null
           form_type?: string

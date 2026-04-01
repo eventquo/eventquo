@@ -134,6 +134,8 @@ const PublicForm = () => {
   const showTopBar = form.show_top_bar ?? true;
   const buttonIcon = form.button_icon || null;
   const buttonHoverAnimation = form.button_hover_animation || "none";
+  const formBorderColor = form.form_border_color || "#cccccc";
+  const formBorderWidth = form.form_border_width ?? 0;
 
   const BUTTON_ICONS: Record<string, string> = {
     "arrow-right": `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>`,
@@ -194,8 +196,9 @@ const PublicForm = () => {
         .form-btn-lift { transition: transform 0.2s, box-shadow 0.3s; }
         .form-btn-lift:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,0.15); }
       `}</style>
+      {isEmbed && <style>{`html, body { background: transparent !important; }`}</style>}
       <div style={{ minHeight: isEmbed ? "auto" : "100vh", display: "flex", alignItems: isEmbed ? "stretch" : "flex-start", justifyContent: "center", padding: isEmbed ? "0" : "40px 16px", background: bgColor, fontFamily }}>
-        <div style={{ maxWidth: typeof maxWidth === "number" ? maxWidth : undefined, width: "100%", borderRadius: radius, overflow: "hidden", boxShadow: isTransparent && !isEmbed ? "none" : "0 4px 24px rgba(0,0,0,0.08)" }}>
+        <div style={{ maxWidth: typeof maxWidth === "number" ? maxWidth : undefined, width: "100%", borderRadius: radius, overflow: "hidden", boxShadow: isTransparent && !isEmbed ? "none" : "0 4px 24px rgba(0,0,0,0.08)", border: formBorderWidth > 0 ? `${formBorderWidth}px solid ${formBorderColor}` : undefined }}>
           {headerImage ? (
             <div style={{ width: "100%", height: 200, background: `url('${headerImage}') center/cover no-repeat`, borderRadius: `${radius}px ${radius}px 0 0` }} />
           ) : showTopBar ? (
