@@ -650,7 +650,7 @@ const AdminTripDetail = () => {
 
   const [activeTab, setActiveTab] = useState<"details" | "todos" | "floorplans" | "guests" | "approvals">("details");
 
-  if (!trip) return <p className="text-muted-foreground">Loading…</p>;
+  if (!trip) return <div className="flex items-center justify-center py-12"><Loader2 className="w-5 h-5 animate-spin text-muted-foreground" /></div>;
 
   return (
     <div>

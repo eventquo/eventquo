@@ -2,7 +2,7 @@ import { useEffect, useState, useCallback } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useOrgId } from "@/hooks/useOrgId";
-import { Users, CalendarCheck, Building2, CreditCard, ArrowRight, Calendar, TrendingUp, Clock, DollarSign, Settings2, Pencil, Check, Plus, RotateCcw } from "lucide-react";
+import { Users, CalendarCheck, Building2, CreditCard, ArrowRight, Calendar, TrendingUp, Clock, DollarSign, Settings2, Pencil, Check, Plus, RotateCcw, Loader2 } from "lucide-react";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from "recharts";
 import UsageLimits from "@/components/admin/UsageLimits";
 import OnboardingChecklist from "@/components/admin/OnboardingChecklist";
@@ -178,7 +178,7 @@ const AdminDashboard = () => {
     }
   }, [layout, isEditing, moveCard]);
 
-  if (loading) return <p className="text-muted-foreground">Loading…</p>;
+  if (loading) return <div className="flex items-center justify-center py-12"><Loader2 className="w-5 h-5 animate-spin text-muted-foreground" /></div>;
   if (!stats) return null;
 
   const statCards = [
