@@ -56,6 +56,21 @@ serve(async (req) => {
   }
 });
 
+function normalizePhone(phone: string): string {
+  let cleaned = phone.replace(/[\s\-\(\)\.]/g, "");
+  if (!cleaned.startsWith("+")) {
+    const digits = cleaned.replace(/\D/g, "");
+    if (digits.length === 10) {
+      cleaned = "+1" + digits;
+    } else if (digits.length === 11 && digits.startsWith("1")) {
+      cleaned = "+" + digits;
+    } else {
+      cleaned = "+" + digits;
+    }
+  }
+  return cleaned;
+}
+
 function escapeXml(str: string): string {
   return str
     .replace(/&/g, "&amp;")
