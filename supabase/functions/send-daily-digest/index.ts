@@ -171,16 +171,25 @@ function buildDigestEmailHtml(
   items: DigestItem[],
   appUrl: string
 ): string {
+  const year = new Date().getFullYear();
   const rows = items
     .map(
       (item) => `
     <tr>
-      <td style="padding:16px 20px;border-bottom:1px solid #f0ede8;">
-        <p style="margin:0 0 4px;font-size:15px;font-weight:bold;color:#1a2238;">${item.title}</p>
-        <p style="margin:0 0 8px;font-size:13px;color:#555;line-height:1.5;">${item.body}</p>
-        <a href="${appUrl}${item.url}" style="font-family:sans-serif;font-size:12px;color:#c9a96e;text-decoration:none;font-weight:bold;letter-spacing:0.5px;">
-          VIEW →
-        </a>
+      <td style="padding:14px 0;border-bottom:1px solid #f0ede8;">
+        <table width="100%" cellpadding="0" cellspacing="0">
+          <tr>
+            <td>
+              <p style="margin:0 0 4px;font-size:15px;font-weight:bold;color:#1a2238;">${item.title}</p>
+              <p style="margin:0;font-size:13px;color:#4a5568;line-height:1.5;">${item.body}</p>
+            </td>
+            <td width="70" style="text-align:right;vertical-align:middle;">
+              <a href="${appUrl}${item.url}" style="font-family:sans-serif;font-size:11px;color:#c9a96e;text-decoration:none;font-weight:bold;letter-spacing:1px;text-transform:uppercase;">
+                View
+              </a>
+            </td>
+          </tr>
+        </table>
       </td>
     </tr>`
     )
@@ -203,7 +212,7 @@ function buildDigestEmailHtml(
           <td style="background-color:#1a2238;padding:32px 40px;text-align:center;border-radius:2px 2px 0 0;">
             <p style="margin:0;font-family:Georgia,serif;font-size:11px;letter-spacing:4px;text-transform:uppercase;color:#c9a96e;">${orgName}</p>
             <div style="margin:12px auto 0;width:40px;height:1px;background-color:#c9a96e;opacity:0.5;"></div>
-            <p style="margin:12px 0 0;font-family:Georgia,serif;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#8a9ab5;">
+            <p style="margin:12px 0 0;font-family:Georgia,serif;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#8a9ab5;font-weight:normal;">
               Daily Activity Summary
             </p>
           </td>
@@ -211,30 +220,22 @@ function buildDigestEmailHtml(
 
         <!-- Body -->
         <tr>
-          <td style="background-color:#ffffff;padding:32px 40px 16px;border-left:1px solid #e5e2db;border-right:1px solid #e5e2db;">
-            <p style="margin:0 0 8px;font-size:14px;color:#555;line-height:1.5;">${greeting}</p>
-            <p style="margin:0 0 24px;font-size:14px;color:#555;line-height:1.5;">
-              Here's a summary of ${items.length} event${items.length > 1 ? "s" : ""} from the past 24 hours:
+          <td style="background-color:#ffffff;padding:40px;border-left:1px solid #e5e2db;border-right:1px solid #e5e2db;">
+            <p style="margin:0 0 20px;font-size:16px;color:#1a2238;line-height:1.6;">${greeting}</p>
+            <p style="margin:0 0 24px;font-size:14px;color:#4a5568;line-height:1.6;">
+              Here's a summary of <strong>${items.length}</strong> event${items.length > 1 ? "s" : ""} from the past 24 hours:
             </p>
-          </td>
-        </tr>
 
-        <!-- Items -->
-        <tr>
-          <td style="background-color:#ffffff;border-left:1px solid #e5e2db;border-right:1px solid #e5e2db;padding:0 20px;">
+            <!-- Items -->
             <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;">
               ${rows}
             </table>
-          </td>
-        </tr>
 
-        <!-- CTA -->
-        <tr>
-          <td style="background-color:#ffffff;padding:24px 40px 32px;border-left:1px solid #e5e2db;border-right:1px solid #e5e2db;text-align:center;">
-            <table cellpadding="0" cellspacing="0" border="0" style="margin:0 auto;">
+            <!-- CTA Button -->
+            <table width="100%" cellpadding="0" cellspacing="0" style="margin:32px 0 8px;">
               <tr>
-                <td style="background-color:#c9a96e;border-radius:2px;padding:12px 28px;">
-                  <a href="${appUrl}/admin" style="color:#ffffff;font-family:sans-serif;font-size:13px;font-weight:bold;text-decoration:none;letter-spacing:1px;text-transform:uppercase;">
+                <td align="center">
+                  <a href="${appUrl}/admin" style="display:inline-block;background-color:#c9a96e;color:#1a2238;padding:14px 36px;text-decoration:none;font-family:sans-serif;font-size:11px;font-weight:700;letter-spacing:3px;text-transform:uppercase;border-radius:2px;">
                     Open Dashboard
                   </a>
                 </td>
@@ -245,9 +246,12 @@ function buildDigestEmailHtml(
 
         <!-- Footer -->
         <tr>
-          <td style="background-color:#faf9f7;padding:20px 40px;text-align:center;border:1px solid #e5e2db;border-top:none;border-radius:0 0 2px 2px;">
-            <p style="margin:0;font-family:sans-serif;font-size:11px;color:#999;">
-              This is your daily digest from ${orgName}. You can change your notification preferences in Settings → Email Alerts.
+          <td style="background-color:#1a2238;padding:24px 40px;text-align:center;border-radius:0 0 2px 2px;">
+            <p style="margin:0;font-family:sans-serif;font-size:11px;color:#8a9ab5;letter-spacing:1px;">
+              You can change your notification preferences in Settings → Email Alerts.
+            </p>
+            <p style="margin:8px 0 0;font-family:sans-serif;font-size:10px;color:#4a5568;">
+              © ${year} ${orgName}
             </p>
           </td>
         </tr>
