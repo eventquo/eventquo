@@ -14,6 +14,11 @@ export interface VisibilityRule {
   conditions: VisibilityCondition[];
 }
 
+export interface ContactMapping {
+  type: "standard" | "custom";
+  key: string; // column name for standard, custom_field_id for custom
+}
+
 export interface FormField {
   id: string;
   label: string;
@@ -22,7 +27,25 @@ export interface FormField {
   placeholder: string;
   options?: string[]; // for select
   visibility?: VisibilityRule;
+  contact_mapping?: ContactMapping;
 }
+
+export const STANDARD_CONTACT_FIELDS: { key: string; label: string; type: FieldType; placeholder: string }[] = [
+  { key: "first_name", label: "First Name", type: "text", placeholder: "First name" },
+  { key: "last_name", label: "Last Name", type: "text", placeholder: "Last name" },
+  { key: "email", label: "Email", type: "email", placeholder: "Email address" },
+  { key: "phone", label: "Phone", type: "tel", placeholder: "Phone number" },
+  { key: "company_name", label: "Company Name", type: "text", placeholder: "Company name" },
+  { key: "source", label: "Source", type: "text", placeholder: "How did you hear about us?" },
+  { key: "location", label: "Location", type: "text", placeholder: "City, state" },
+  { key: "notes", label: "Notes / Message", type: "textarea", placeholder: "Tell us more…" },
+  { key: "website", label: "Website", type: "text", placeholder: "https://…" },
+  { key: "instagram", label: "Instagram", type: "text", placeholder: "@handle" },
+  { key: "facebook", label: "Facebook", type: "text", placeholder: "Facebook URL" },
+  { key: "linkedin", label: "LinkedIn", type: "text", placeholder: "LinkedIn URL" },
+  { key: "tiktok", label: "TikTok", type: "text", placeholder: "@handle" },
+  { key: "x_handle", label: "X (Twitter)", type: "text", placeholder: "@handle" },
+];
 
 export interface FormRow {
   id: string;
