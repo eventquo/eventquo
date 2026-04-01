@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
 import { useOrgId } from "@/hooks/useOrgId";
 import { Users, CalendarCheck, Building2, CreditCard, ArrowRight, Calendar, TrendingUp, Clock, DollarSign, Settings2, Pencil, Check, Plus, RotateCcw, Loader2 } from "lucide-react";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from "recharts";
@@ -58,15 +59,14 @@ const AdminDashboard = () => {
   const [showAddWidget, setShowAddWidget] = useState(false);
   const [firstName, setFirstName] = useState<string | null>(null);
   const { orgId, loading: orgLoading } = useOrgId();
+  const { user } = useAuth();
 
   useEffect(() => {
-    supabase.auth.getUser().then(({ data: { user } }) => {
-      if (!user) return;
-      supabase.from("profiles").select("first_name, full_name").eq("id", user.id).single().then(({ data }) => {
-        if (data) setFirstName(data.first_name || data.full_name?.split(" ")[0] || null);
-      });
+    if (!user) return;
+    supabase.from("profiles").select("first_name, full_name").eq("id", user.id).single().then(({ data }) => {
+      if (data) setFirstName(data.first_name || data.full_name?.split(" ")[0] || null);
     });
-  }, []);
+  }, [user]);
 
   // Redirect to setup wizard if org hasn't completed it
   useEffect(() => {
