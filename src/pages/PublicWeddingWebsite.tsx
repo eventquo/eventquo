@@ -265,6 +265,58 @@ const PublicWeddingWebsite = () => {
         if (!site.trip_id) return null;
         return <WeddingRsvpSection key="rsvp" tripId={site.trip_id} accent={accent} sectionBg={style.sectionBg} />;
 
+      case "registry":
+        if (!site.registry_items.length) return null;
+        return (
+          <section key="registry" className={`py-20 px-4 ${style.sectionBg}`}>
+            <div className="max-w-2xl mx-auto text-center">
+              <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.6 }}>
+                <Gift className="w-8 h-8 mx-auto mb-6" style={{ color: accent }} />
+                <h2 className="text-3xl sm:text-4xl font-bold mb-4">Registry</h2>
+                <p className="opacity-60 mb-10">Your presence is the greatest gift, but if you'd like to celebrate with a present:</p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {site.registry_items.map((item, i) => (
+                    <a
+                      key={i}
+                      href={item.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center justify-center gap-2 px-6 py-4 rounded-xl border-2 transition-all hover:shadow-md"
+                      style={{ borderColor: `${accent}40`, backgroundColor: `${accent}08` }}
+                    >
+                      <span className="font-semibold">{item.name}</span>
+                      <ExternalLink className="w-4 h-4 opacity-50" />
+                    </a>
+                  ))}
+                </div>
+              </motion.div>
+            </div>
+          </section>
+        );
+
+      case "faq":
+        if (!site.faq_items.length) return null;
+        return (
+          <section key="faq" className="py-20 px-4">
+            <div className="max-w-2xl mx-auto">
+              <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.6 }}>
+                <div className="text-center mb-12">
+                  <HelpCircle className="w-8 h-8 mx-auto mb-6" style={{ color: accent }} />
+                  <h2 className="text-3xl sm:text-4xl font-bold">FAQ</h2>
+                </div>
+                <div className="space-y-6">
+                  {site.faq_items.map((item, i) => (
+                    <div key={i} className="text-left">
+                      <h3 className="text-lg font-semibold mb-2">{item.question}</h3>
+                      <p className="opacity-70 leading-relaxed whitespace-pre-line">{item.answer}</p>
+                    </div>
+                  ))}
+                </div>
+              </motion.div>
+            </div>
+          </section>
+        );
+
       default:
         return null;
     }
