@@ -179,6 +179,7 @@ const ClientTodos = () => {
   const TodoRow = ({ todo, isDone = false }: { todo: ClientTodo; isDone?: boolean }) => {
     const isOverdue = !isDone && todo.due_date && new Date(todo.due_date + "T23:59:59") < new Date();
     const isMyTask = myClientId && todo.assigned_client_id === myClientId;
+    const isCompleting = completing === todo.id;
 
     return (
       <div
@@ -194,7 +195,16 @@ const ClientTodos = () => {
           {isDone ? (
             <CheckCircle2 className="w-5 h-5 text-green-500" />
           ) : (
-            <div className={cn("w-5 h-5 rounded-full border-2", isOverdue ? "border-destructive" : "border-muted-foreground/30")} />
+            <button
+              onClick={() => handleComplete(todo.id)}
+              disabled={isCompleting}
+              title="Mark complete"
+              className={cn(
+                "w-5 h-5 rounded-full border-2 transition-colors hover:border-green-500 hover:bg-green-500/10",
+                isOverdue ? "border-destructive" : "border-muted-foreground/30",
+                isCompleting && "animate-pulse"
+              )}
+            />
           )}
         </div>
 
