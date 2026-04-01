@@ -175,7 +175,25 @@ const AccountWizard = () => {
       case 16: return <Step16 data={data} updateData={updateData} />;
       case 17: return <Step17 data={data} updateData={updateData} />;
       case 18: return <Step18 data={data} updateData={updateData} />;
-      case 19: return <FinalScreen onEnter={() => navigate("/admin")} />;
+      case 19: return <FinalScreen onEnter={async () => {
+        // Safety net: ensure wizard is marked complete before navigating
+        try {
+          const { data: roleData } = await supabase
+            .from("user_roles")
+            .select("org_id")
+            .eq("user_id", user?.id ?? "")
+            .eq("role", "admin" as any)
+            .maybeSingle();
+          if (roleData?.org_id) {
+            await supabase.from("organizations").update({
+              wizard_completed_at: new Date().toISOString(),
+            }).eq("id", roleData.org_id);
+          }
+        } catch (e) {
+          console.error("Failed to mark wizard complete:", e);
+        }
+        navigate("/admin");
+      }} />;
       default: return null;
     }
   };
