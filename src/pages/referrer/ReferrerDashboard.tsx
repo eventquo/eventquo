@@ -67,17 +67,40 @@ const ReferrerDashboard = () => {
         <p className="text-[hsl(220,10%,50%)] text-sm">Track your referral activity and earnings.</p>
       </div>
 
-      {/* Share link */}
-      <div className="bg-[hsl(220,15%,15%)] border border-[hsl(220,15%,22%)] rounded-xl p-5">
-        <p className="text-xs text-[hsl(220,10%,50%)] mb-2 uppercase tracking-wider">Your Referral Link</p>
-        <div className="flex items-center gap-3">
-          <code className="flex-1 px-4 py-2.5 bg-[hsl(220,15%,12%)] rounded-lg text-emerald-400 text-sm select-all overflow-x-auto">
-            {shareUrl}
-          </code>
+      {/* Share link — hero card */}
+      <div className="bg-gradient-to-br from-emerald-600/20 to-emerald-900/30 border border-emerald-500/30 rounded-2xl p-6 md:p-8 text-center space-y-4">
+        <div className="inline-flex items-center gap-2 px-3 py-1 bg-emerald-500/20 rounded-full text-emerald-400 text-xs font-semibold uppercase tracking-wider mb-1">
+          <Link2 className="w-3.5 h-3.5" />
+          Your Referral Link
+        </div>
+
+        <div className="bg-[hsl(220,15%,10%)]/80 backdrop-blur rounded-xl px-5 py-3.5 mx-auto max-w-2xl">
+          <code className="text-emerald-400 text-sm md:text-base font-mono select-all break-all">{shareUrl}</code>
+        </div>
+
+        <div className="flex items-center justify-center gap-3 flex-wrap">
           <button onClick={handleCopy}
-            className="flex items-center gap-2 px-4 py-2.5 bg-emerald-500 text-white text-sm font-semibold rounded-lg hover:bg-emerald-600 transition-colors shrink-0">
+            className="flex items-center gap-2 px-6 py-2.5 bg-emerald-500 text-white text-sm font-semibold rounded-lg hover:bg-emerald-600 transition-colors">
             {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-            {copied ? "Copied" : "Copy"}
+            {copied ? "Copied!" : "Copy Link"}
+          </button>
+
+          <button
+            onClick={() => window.open(`https://wa.me/?text=${encodeURIComponent("Check this out: " + shareUrl)}`, "_blank")}
+            className="flex items-center gap-2 px-5 py-2.5 bg-[hsl(220,15%,18%)] border border-[hsl(220,15%,25%)] text-white text-sm font-medium rounded-lg hover:bg-[hsl(220,15%,22%)] transition-colors">
+            WhatsApp
+          </button>
+
+          <button
+            onClick={() => window.open(`https://twitter.com/intent/tweet?url=${encodeURIComponent(shareUrl)}`, "_blank")}
+            className="flex items-center gap-2 px-5 py-2.5 bg-[hsl(220,15%,18%)] border border-[hsl(220,15%,25%)] text-white text-sm font-medium rounded-lg hover:bg-[hsl(220,15%,22%)] transition-colors">
+            X / Twitter
+          </button>
+
+          <button
+            onClick={() => window.open(`mailto:?subject=${encodeURIComponent("Check this out")}&body=${encodeURIComponent(shareUrl)}`, "_blank")}
+            className="flex items-center gap-2 px-5 py-2.5 bg-[hsl(220,15%,18%)] border border-[hsl(220,15%,25%)] text-white text-sm font-medium rounded-lg hover:bg-[hsl(220,15%,22%)] transition-colors">
+            Email
           </button>
         </div>
       </div>
