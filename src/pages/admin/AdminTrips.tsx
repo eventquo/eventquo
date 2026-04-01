@@ -565,7 +565,7 @@ const AdminTrips = () => {
     </thead>
   );
 
-  if (loading) return <p className="text-muted-foreground text-sm">Loading…</p>;
+  if (loading) return <div className="flex items-center justify-center py-12"><Loader2 className="w-5 h-5 animate-spin text-muted-foreground" /></div>;
 
   return (
     <div>

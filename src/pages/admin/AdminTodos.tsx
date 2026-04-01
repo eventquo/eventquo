@@ -295,7 +295,7 @@ const AdminTodos = () => {
     { label: "Completed", value: completedTodos.length, icon: CheckCircle2, onClick: () => setFilterStatus("done"), iconBg: "bg-icon-sage", iconColor: "text-icon-mint" },
   ];
 
-  if (loading) return <p className="text-muted-foreground text-sm">Loading…</p>;
+  if (loading) return <div className="flex items-center justify-center py-12"><Loader2 className="w-5 h-5 animate-spin text-muted-foreground" /></div>;
 
   return (
     <div>
