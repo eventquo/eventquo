@@ -320,6 +320,72 @@ const PublicWeddingWebsite = () => {
           </section>
         );
 
+      case "travel": {
+        if (!site.travel_suggestions.length) return null;
+        const categoryIcons: Record<string, React.ReactNode> = {
+          dining: <Utensils className="w-5 h-5" style={{ color: accent }} />,
+          accommodations: <Hotel className="w-5 h-5" style={{ color: accent }} />,
+          activities: <Compass className="w-5 h-5" style={{ color: accent }} />,
+          transportation: <MapPin className="w-5 h-5" style={{ color: accent }} />,
+          attractions: <Camera className="w-5 h-5" style={{ color: accent }} />,
+          other: <Heart className="w-5 h-5" style={{ color: accent }} />,
+        };
+        const categoryLabels: Record<string, string> = {
+          dining: "Dining",
+          accommodations: "Accommodations",
+          activities: "Activities & Events",
+          transportation: "Transportation",
+          attractions: "Attractions",
+          other: "Other",
+        };
+        const grouped = site.travel_suggestions.reduce<Record<string, TravelSuggestion[]>>((acc, s) => {
+          (acc[s.category] = acc[s.category] || []).push(s);
+          return acc;
+        }, {});
+        return (
+          <section key="travel" className={`py-20 px-4 ${style.sectionBg}`}>
+            <div className="max-w-3xl mx-auto">
+              <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.6 }}>
+                <div className="text-center mb-12">
+                  <MapPin className="w-8 h-8 mx-auto mb-6" style={{ color: accent }} />
+                  <h2 className="text-3xl sm:text-4xl font-bold">Local Suggestions</h2>
+                  <p className="mt-3 opacity-60">Our recommendations for making your visit even better</p>
+                </div>
+                <div className="space-y-10">
+                  {Object.entries(grouped).map(([cat, items]) => (
+                    <div key={cat}>
+                      <div className="flex items-center gap-2 mb-4">
+                        {categoryIcons[cat] || categoryIcons.other}
+                        <h3 className="text-xl font-semibold">{categoryLabels[cat] || cat}</h3>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        {items.map((item, i) => (
+                          <div
+                            key={i}
+                            className="rounded-xl border-2 p-4 space-y-1"
+                            style={{ borderColor: `${accent}25`, backgroundColor: `${accent}06` }}
+                          >
+                            <div className="flex items-center justify-between">
+                              <h4 className="font-semibold">{item.name}</h4>
+                              {item.url && (
+                                <a href={item.url} target="_blank" rel="noopener noreferrer" className="opacity-50 hover:opacity-100 transition-opacity">
+                                  <ExternalLink className="w-4 h-4" />
+                                </a>
+                              )}
+                            </div>
+                            {item.description && <p className="text-sm opacity-70 whitespace-pre-line">{item.description}</p>}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </motion.div>
+            </div>
+          </section>
+        );
+      }
+
       default:
         return null;
     }
