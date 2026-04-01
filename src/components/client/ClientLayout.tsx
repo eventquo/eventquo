@@ -496,11 +496,20 @@ const ClientLayoutInner = () => {
         </div>
       </header>
 
-      {/* Main content + Chat sidebar */}
+      {/* Main content + Sidebar + Chat */}
       <div className="flex flex-1 min-h-0">
         <main className={`flex-1 transition-all duration-300 ${chatOpen ? "mr-0" : ""}`}>
           <div className="container mx-auto px-4 sm:px-6 py-6 lg:py-10">
-            <Outlet />
+            <div className="flex gap-8">
+              <div className="flex-1 min-w-0">
+                <Outlet />
+              </div>
+              <aside className="hidden lg:block w-[300px] shrink-0">
+                <div className="sticky top-28">
+                  <ClientPortalSidebar />
+                </div>
+              </aside>
+            </div>
           </div>
         </main>
 
