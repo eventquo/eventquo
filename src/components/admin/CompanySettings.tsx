@@ -239,13 +239,11 @@ const CompanySettings = () => {
             <div className="min-w-0">
               <p className="text-sm font-medium text-foreground mb-1">Company Logo</p>
               <p className="text-xs text-muted-foreground mb-3">PNG only · Max 2MB · Will be cropped to fit</p>
-              <label className="cursor-pointer inline-flex items-center gap-2">
-                <Button type="button" variant="outline" size="sm" className="pointer-events-none">
-                  {uploading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
-                  {uploading ? "Uploading…" : logoUrl ? "Replace" : "Upload"}
-                </Button>
-                <input type="file" accept="image/png" onChange={handleLogoUpload} className="hidden" />
-              </label>
+              <Button type="button" variant="outline" size="sm" className="gap-2" onClick={() => document.getElementById('logo-upload-input')?.click()}>
+                {uploading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
+                {uploading ? "Uploading…" : logoUrl ? "Replace" : "Upload"}
+              </Button>
+              <input id="logo-upload-input" type="file" accept="image/png" onChange={handleLogoUpload} className="hidden" />
             </div>
           </div>
 
