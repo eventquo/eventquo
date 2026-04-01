@@ -296,8 +296,8 @@ const AdminFormDetail = () => {
   const inputFields = schema ? getInputFields(schema) : [];
   const isExternal = form?.form_type === "external";
   const formUrl = form ? `${window.location.origin}/forms/${form.id}` : "";
-  const embedFormUrl = form ? `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/submit-form?form_id=${form.id}&embed=1` : "";
-  const embedCode = form ? `<iframe src="${embedFormUrl}" style="width:100%;min-height:500px;border:none;" title="${form.name}"></iframe>` : "";
+  const embedFormUrl = form ? `${window.location.origin}/forms/${form.id}?embed=1` : "";
+  const embedCode = form ? `<iframe id="eventquo-form-${form.id}" src="${embedFormUrl}" style="width:100%;min-height:500px;border:none;" title="${form.name}"></iframe>\n<script>window.addEventListener('message',function(e){if(e.data&&e.data.type==='eventquo:form-height'&&e.data.formId==='${form.id}'){var iframe=document.getElementById('eventquo-form-${form.id}');if(iframe){iframe.style.height=e.data.height+'px';}}});</script>` : "";
 
   const copyEmbed = () => { navigator.clipboard.writeText(embedCode); setCopied(true); toast.success("Embed code copied"); setTimeout(() => setCopied(false), 2000); };
   const copyLink = () => { navigator.clipboard.writeText(formUrl); setLinkCopied(true); toast.success("Form link copied"); setTimeout(() => setLinkCopied(false), 2000); };

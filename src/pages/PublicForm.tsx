@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useParams, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Helmet } from "react-helmet-async";
-import FormRenderer, { parseSchema, getFieldsFromRaw } from "@/components/FormRenderer";
+import FormRenderer from "@/components/FormRenderer";
 
 const PublicForm = () => {
   const { formId } = useParams<{ formId: string }>();
+  const [searchParams] = useSearchParams();
+  const isEmbed = searchParams.get("embed") === "1";
   const [form, setForm] = useState<any>(null);
   const [org, setOrg] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -17,7 +19,10 @@ const PublicForm = () => {
     if (!formId) return;
     const load = async () => {
       const { data: f } = await supabase.from("forms").select("*").eq("id", formId).eq("is_active", true).maybeSingle();
-      if (!f) { setLoading(false); return; }
+      if (!f) {
+        setLoading(false);
+        return;
+      }
       setForm(f);
       if (f.org_id) {
         const { data: o } = await supabase.from("organizations").select("name, logo_url, header_image_url, brand_color").eq("id", f.org_id).single();
@@ -28,6 +33,35 @@ const PublicForm = () => {
     load();
   }, [formId]);
 
+  useEffect(() => {
+    if (!isEmbed || typeof window === "undefined" || window.parent === window) return;
+
+    const sendHeight = () => {
+      window.parent.postMessage(
+        {
+          type: "eventquo:form-height",
+          formId,
+          height: document.documentElement.scrollHeight,
+        },
+        "*",
+      );
+    };
+
+    const timeout = window.setTimeout(sendHeight, 50);
+    const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(sendHeight) : null;
+
+    if (observer && document.body) {
+      observer.observe(document.body);
+    }
+
+    window.addEventListener("load", sendHeight);
+    return () => {
+      window.clearTimeout(timeout);
+      observer?.disconnect();
+      window.removeEventListener("load", sendHeight);
+    };
+  }, [formId, isEmbed, loading, submitted, form]);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form) return;
@@ -36,14 +70,38 @@ const PublicForm = () => {
       const res = await supabase.functions.invoke("submit-form", { body: { form_id: form.id, ...values } });
       if (res.error) throw res.error;
       setSubmitted(true);
-    } catch { alert("Something went wrong. Please try again."); }
+    } catch {
+      alert("Something went wrong. Please try again.");
+    }
     setSubmitting(false);
   };
 
   const defaultFont = "-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+  const frameShellStyle: React.CSSProperties = {
+    minHeight: isEmbed ? "auto" : "100vh",
+    display: "flex",
+    alignItems: isEmbed ? "stretch" : "flex-start",
+    justifyContent: "center",
+    padding: isEmbed ? "0" : "40px 16px",
+    background: isEmbed ? "transparent" : "#f0ebe4",
+    fontFamily: defaultFont,
+  };
 
-  if (loading) return <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", background: "#f0ebe4", fontFamily: defaultFont }}><p style={{ color: "#999" }}>Loading…</p></div>;
-  if (!form) return <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", background: "#f0ebe4", fontFamily: defaultFont }}><p style={{ color: "#666" }}>Form not found or inactive.</p></div>;
+  if (loading) {
+    return (
+      <div style={frameShellStyle}>
+        <p style={{ color: "#999" }}>Loading…</p>
+      </div>
+    );
+  }
+
+  if (!form) {
+    return (
+      <div style={frameShellStyle}>
+        <p style={{ color: "#666" }}>Form not found or inactive.</p>
+      </div>
+    );
+  }
 
   const brandColor = form.brand_color || org?.brand_color || "#c9a96e";
   const headerImage = org?.header_image_url || "";
@@ -51,7 +109,7 @@ const PublicForm = () => {
   const orgName = org?.name || "";
   const fontFamily = form.font_family || defaultFont;
   const isTransparent = form.transparent_background ?? false;
-  const bgColor = isTransparent ? "transparent" : (form.background_color || "#f0ebe4");
+  const bgColor = isEmbed ? "transparent" : (isTransparent ? "transparent" : (form.background_color || "#f0ebe4"));
   const radius = form.border_radius ?? 12;
   const buttonStyle = form.button_style || "filled";
   const buttonColor = form.button_color || brandColor;
@@ -83,10 +141,18 @@ const PublicForm = () => {
   };
 
   const buttonBaseStyle: React.CSSProperties = {
-    width: "100%", padding: 12, fontSize: 14, fontWeight: 600,
+    width: "100%",
+    padding: 12,
+    fontSize: 14,
+    fontWeight: 600,
     cursor: submitting ? "not-allowed" : "pointer",
-    opacity: submitting ? 0.7 : 1, marginTop: 16,
-    fontFamily, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8,
+    opacity: submitting ? 0.7 : 1,
+    marginTop: 16,
+    fontFamily,
+    display: "inline-flex",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
   };
 
   const buttonStyles: Record<string, React.CSSProperties> = {
@@ -97,7 +163,9 @@ const PublicForm = () => {
 
   return (
     <>
-      <Helmet><title>{form.name}{orgName ? ` — ${orgName}` : ""}</title></Helmet>
+      <Helmet>
+        <title>{form.name}{orgName ? ` — ${orgName}` : ""}</title>
+      </Helmet>
       {fontFamily !== defaultFont && (
         <Helmet>
           <link rel="stylesheet" href={`https://fonts.googleapis.com/css2?family=${encodeURIComponent(fontFamily)}:wght@300;400;500;600;700&display=swap`} />
@@ -113,8 +181,8 @@ const PublicForm = () => {
         .form-btn-lift { transition: transform 0.2s, box-shadow 0.3s; }
         .form-btn-lift:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,0.15); }
       `}</style>
-      <div style={{ minHeight: "100vh", display: "flex", alignItems: "flex-start", justifyContent: "center", padding: "40px 16px", background: bgColor, fontFamily }}>
-        <div style={{ maxWidth: typeof maxWidth === "number" ? maxWidth : undefined, width: "100%", borderRadius: radius, overflow: "hidden", boxShadow: isTransparent ? "none" : "0 4px 24px rgba(0,0,0,0.08)" }}>
+      <div style={{ minHeight: isEmbed ? "auto" : "100vh", display: "flex", alignItems: isEmbed ? "stretch" : "flex-start", justifyContent: "center", padding: isEmbed ? "0" : "40px 16px", background: bgColor, fontFamily }}>
+        <div style={{ maxWidth: typeof maxWidth === "number" ? maxWidth : undefined, width: "100%", borderRadius: radius, overflow: "hidden", boxShadow: isTransparent && !isEmbed ? "none" : "0 4px 24px rgba(0,0,0,0.08)" }}>
           {headerImage ? (
             <div style={{ width: "100%", height: 200, background: `url('${headerImage}') center/cover no-repeat`, borderRadius: `${radius}px ${radius}px 0 0` }} />
           ) : showTopBar ? (
