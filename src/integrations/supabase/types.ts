@@ -3231,7 +3231,9 @@ export type Database = {
           contact_email: string | null
           contact_phone: string | null
           created_at: string
+          currency: string | null
           custom_domain: string | null
+          email_signature: string | null
           footer_image_url: string | null
           header_image_url: string | null
           id: string
@@ -3244,10 +3246,13 @@ export type Database = {
           slug: string
           social_facebook: string | null
           social_instagram: string | null
+          social_linkedin: string | null
           social_tiktok: string | null
+          social_website: string | null
           stripe_customer_id: string | null
           stripe_subscription_id: string | null
           tagline: string | null
+          timezone: string | null
           trial_ends_at: string | null
           updated_at: string
           wizard_completed_at: string | null
@@ -3257,7 +3262,9 @@ export type Database = {
           contact_email?: string | null
           contact_phone?: string | null
           created_at?: string
+          currency?: string | null
           custom_domain?: string | null
+          email_signature?: string | null
           footer_image_url?: string | null
           header_image_url?: string | null
           id?: string
@@ -3270,10 +3277,13 @@ export type Database = {
           slug?: string
           social_facebook?: string | null
           social_instagram?: string | null
+          social_linkedin?: string | null
           social_tiktok?: string | null
+          social_website?: string | null
           stripe_customer_id?: string | null
           stripe_subscription_id?: string | null
           tagline?: string | null
+          timezone?: string | null
           trial_ends_at?: string | null
           updated_at?: string
           wizard_completed_at?: string | null
@@ -3283,7 +3293,9 @@ export type Database = {
           contact_email?: string | null
           contact_phone?: string | null
           created_at?: string
+          currency?: string | null
           custom_domain?: string | null
+          email_signature?: string | null
           footer_image_url?: string | null
           header_image_url?: string | null
           id?: string
@@ -3296,10 +3308,13 @@ export type Database = {
           slug?: string
           social_facebook?: string | null
           social_instagram?: string | null
+          social_linkedin?: string | null
           social_tiktok?: string | null
+          social_website?: string | null
           stripe_customer_id?: string | null
           stripe_subscription_id?: string | null
           tagline?: string | null
+          timezone?: string | null
           trial_ends_at?: string | null
           updated_at?: string
           wizard_completed_at?: string | null
