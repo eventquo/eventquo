@@ -4001,12 +4001,14 @@ export type Database = {
           commission_type: string
           commission_value: number
           created_at: string
+          email: string | null
           id: string
           is_super_referrer: boolean
+          name: string | null
           referral_code: string
           status: string
           updated_at: string
-          user_id: string
+          user_id: string | null
         }
         Insert: {
           agreement_accepted_at?: string | null
@@ -4015,12 +4017,14 @@ export type Database = {
           commission_type?: string
           commission_value?: number
           created_at?: string
+          email?: string | null
           id?: string
           is_super_referrer?: boolean
+          name?: string | null
           referral_code: string
           status?: string
           updated_at?: string
-          user_id: string
+          user_id?: string | null
         }
         Update: {
           agreement_accepted_at?: string | null
@@ -4029,12 +4033,14 @@ export type Database = {
           commission_type?: string
           commission_value?: number
           created_at?: string
+          email?: string | null
           id?: string
           is_super_referrer?: boolean
+          name?: string | null
           referral_code?: string
           status?: string
           updated_at?: string
-          user_id?: string
+          user_id?: string | null
         }
         Relationships: []
       }
