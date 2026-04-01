@@ -62,39 +62,20 @@ const SuperAdminTeam = () => {
 
     setAdding(true);
 
-    // Find the user by email in profiles
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("id")
-      .eq("email", trimmed)
-      .maybeSingle();
+    try {
+      const { data, error } = await supabase.functions.invoke("add-super-admin", {
+        body: { email: trimmed },
+      });
 
-    if (!profile) {
-      toast.error("No user found with that email. They must sign up first.");
-      setAdding(false);
-      return;
-    }
-
-    // Check if already a super_admin
-    const existing = admins.find((a) => a.user_id === profile.id);
-    if (existing) {
-      toast.error("This user is already a Super Admin.");
-      setAdding(false);
-      return;
-    }
-
-    // Insert the role
-    const { error } = await supabase.from("user_roles").insert({
-      user_id: profile.id,
-      role: "super_admin" as any,
-    });
-
-    if (error) {
-      toast.error("Failed to add Super Admin: " + error.message);
-    } else {
-      toast.success("Super Admin added successfully.");
-      setEmail("");
-      await fetchAdmins();
+      if (error || data?.error) {
+        toast.error(data?.error || error?.message || "Failed to add Super Admin");
+      } else {
+        toast.success("Super Admin added successfully.");
+        setEmail("");
+        await fetchAdmins();
+      }
+    } catch (err: any) {
+      toast.error(err.message || "Failed to add Super Admin");
     }
 
     setAdding(false);
