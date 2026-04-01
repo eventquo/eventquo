@@ -122,7 +122,8 @@ const PublicForm = () => {
   const orgName = org?.name || "";
   const fontFamily = form.font_family || defaultFont;
   const isTransparent = form.transparent_background ?? false;
-  const bgColor = isEmbed ? "transparent" : (isTransparent ? "transparent" : (form.background_color || "#f0ebe4"));
+  const formBgColor = isTransparent ? "transparent" : (form.background_color || "#f0ebe4");
+  const bgColor = isEmbed ? formBgColor : formBgColor;
   const radius = form.border_radius ?? 12;
   const buttonStyle = form.button_style || "filled";
   const buttonColor = form.button_color || brandColor;
