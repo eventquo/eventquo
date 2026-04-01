@@ -1,7 +1,7 @@
 import { ReactNode } from "react";
 import { Progress } from "@/components/ui/progress";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, ArrowRight, SkipForward } from "lucide-react";
+import { ArrowLeft, ArrowRight, SkipForward, X } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { TOTAL_STEPS } from "@/hooks/useAccountWizard";
 
@@ -11,6 +11,7 @@ interface WizardShellProps {
   onNext: () => void;
   onBack: () => void;
   onSkip: () => void;
+  onClose?: () => void;
   canSkip?: boolean;
   canProceed?: boolean;
   nextLabel?: string;
