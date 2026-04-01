@@ -48,6 +48,9 @@ interface FormData {
   form_width_type: string;
   form_max_width: number;
   transparent_background: boolean;
+  button_icon: string | null;
+  button_hover_animation: string;
+  show_top_bar: boolean;
 }
 
 const AdminFormDetail = () => {
