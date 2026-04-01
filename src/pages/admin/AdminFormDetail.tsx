@@ -653,10 +653,28 @@ const AdminFormDetail = () => {
                           <Plus className="w-4 h-4 mr-1" /> Add Field
                         </button>
                       </PopoverTrigger>
-                      <PopoverContent className="w-40 p-1" align="start">
+                      <PopoverContent className="w-52 p-1 max-h-72 overflow-y-auto" align="start">
+                        <p className="px-3 py-1.5 text-[10px] font-semibold tracking-widest uppercase text-muted-foreground">Input Fields</p>
                         {FIELD_TYPES.filter((t) => t.group === "input").map((t) => (
                           <button key={t.value} onClick={() => addFieldToRow(row.id, t.value)} className="w-full text-left px-3 py-2 text-sm hover:bg-muted rounded-sm">{t.label}</button>
                         ))}
+                        <div className="border-t border-border my-1" />
+                        <p className="px-3 py-1.5 text-[10px] font-semibold tracking-widest uppercase text-muted-foreground">Contact Fields</p>
+                        {STANDARD_CONTACT_FIELDS.map((cf) => (
+                          <button key={cf.key} onClick={() => addContactFieldToRow(row.id, { type: "standard", key: cf.key }, cf.label, cf.type, cf.placeholder)} className="w-full text-left px-3 py-2 text-sm hover:bg-muted rounded-sm">{cf.label}</button>
+                        ))}
+                        {customFields.length > 0 && (
+                          <>
+                            <div className="border-t border-border my-1" />
+                            <p className="px-3 py-1.5 text-[10px] font-semibold tracking-widest uppercase text-muted-foreground">Custom Fields</p>
+                            {customFields.map((cf) => {
+                              const fieldType: FieldType = cf.field_type === "textarea" ? "textarea" : cf.field_type === "number" || cf.field_type === "currency" ? "number" : cf.field_type === "date" || cf.field_type === "datetime" ? "date" : cf.field_type === "select" || cf.field_type === "multi_select" ? "select" : "text";
+                              return (
+                                <button key={cf.id} onClick={() => addContactFieldToRow(row.id, { type: "custom", key: cf.id }, cf.field_name, fieldType, "", cf.field_options)} className="w-full text-left px-3 py-2 text-sm hover:bg-muted rounded-sm">{cf.field_name}</button>
+                              );
+                            })}
+                          </>
+                        )}
                       </PopoverContent>
                     </Popover>
                   )}
