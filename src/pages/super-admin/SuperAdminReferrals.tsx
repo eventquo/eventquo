@@ -25,6 +25,7 @@ const SuperAdminReferrals = () => {
   const [referrers, setReferrers] = useState<Referrer[]>([]);
   const [loading, setLoading] = useState(true);
   const [showAdd, setShowAdd] = useState(false);
+  const [addName, setAddName] = useState("");
   const [addEmail, setAddEmail] = useState("");
   const [addCode, setAddCode] = useState("");
   const [addSuperRef, setAddSuperRef] = useState(false);
