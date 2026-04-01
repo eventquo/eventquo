@@ -352,56 +352,46 @@ const AdminFormDetail = () => {
 
       {/* Form Settings Panel */}
       {showSettings && (
-        <div className="bg-muted/50 border border-border rounded-xl p-5 mb-6 space-y-4">
-          <h3 className="text-sm font-semibold text-foreground flex items-center gap-2"><Settings className="w-4 h-4 text-accent" /> Form Settings</h3>
+        <div className="bg-muted/50 border border-border rounded-xl mb-6 overflow-hidden divide-y divide-border">
 
-          {/* General */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div>
-              <label className="block text-xs text-muted-foreground mb-1">Submit Button Text</label>
-              <input value={form.submit_button_text} onChange={(e) => setForm({ ...form, submit_button_text: e.target.value })} className={inputClass} />
-            </div>
-            <div>
-              <label className="block text-xs text-muted-foreground mb-1">Active</label>
-              <div className="flex items-center gap-2 mt-1">
-                <Switch checked={form.is_active} onCheckedChange={(v) => setForm({ ...form, is_active: v })} />
-                <span className="text-sm text-muted-foreground">{form.is_active ? "Live" : "Disabled"}</span>
-              </div>
-            </div>
-          </div>
-          <div>
-            <label className="block text-xs text-muted-foreground mb-1">Success Message</label>
-            <input value={form.success_message} onChange={(e) => setForm({ ...form, success_message: e.target.value })} className={inputClass} />
-          </div>
-
-          {/* Progress */}
-          <div className="border-t border-border pt-4">
-            <div className="flex items-center justify-between">
+          {/* ─── General ─── */}
+          <div className="p-5 space-y-4">
+            <h4 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">General</h4>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <p className="text-sm font-medium text-foreground">Progress Bar</p>
-                <p className="text-xs text-muted-foreground">Show a progress indicator as users fill out the form</p>
+                <label className="block text-xs text-muted-foreground mb-1">Submit Button Text</label>
+                <input value={form.submit_button_text} onChange={(e) => setForm({ ...form, submit_button_text: e.target.value })} className={inputClass} />
               </div>
-              <Switch checked={schema.settings.progressBar} onCheckedChange={(v) => updateSettings({ progressBar: v })} />
+              <div>
+                <label className="block text-xs text-muted-foreground mb-1">Success Message</label>
+                <input value={form.success_message} onChange={(e) => setForm({ ...form, success_message: e.target.value })} className={inputClass} />
+              </div>
             </div>
-            {schema.settings.progressBar && (
-              <div className="mt-3">
-                <label className="block text-xs text-muted-foreground mb-1">Progress Type</label>
+            <div className="flex flex-wrap gap-6">
+              <div className="flex items-center gap-2">
+                <Switch checked={form.is_active} onCheckedChange={(v) => setForm({ ...form, is_active: v })} />
+                <span className="text-sm text-foreground">{form.is_active ? "Active" : "Inactive"}</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <Switch checked={schema.settings.progressBar} onCheckedChange={(v) => updateSettings({ progressBar: v })} />
+                <span className="text-sm text-foreground">Progress Bar</span>
+              </div>
+              {schema.settings.progressBar && (
                 <Select value={schema.settings.progressType} onValueChange={(v: "fields" | "pages") => updateSettings({ progressType: v })}>
-                  <SelectTrigger className="w-48 h-9 text-sm"><SelectValue /></SelectTrigger>
+                  <SelectTrigger className="w-44 h-8 text-xs"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="fields">Fields Completed</SelectItem>
                     <SelectItem value="pages">Multi-Page Steps</SelectItem>
                   </SelectContent>
                 </Select>
-              </div>
-            )}
+              )}
+            </div>
           </div>
 
-          {/* ─── Appearance ─── */}
-          <div className="border-t border-border pt-4">
-            <h4 className="text-sm font-semibold text-foreground mb-3">Appearance</h4>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {/* Brand Color */}
+          {/* ─── Colors ─── */}
+          <div className="p-5 space-y-3">
+            <h4 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Colors</h4>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
                 <label className="block text-xs text-muted-foreground mb-1">Brand Color</label>
                 <div className="flex gap-2">
@@ -409,7 +399,6 @@ const AdminFormDetail = () => {
                   <input value={form.brand_color} onChange={(e) => setForm({ ...form, brand_color: e.target.value })} className={`${inputClass} font-mono`} />
                 </div>
               </div>
-              {/* Button Color */}
               <div>
                 <label className="block text-xs text-muted-foreground mb-1">Button Color</label>
                 <div className="flex gap-2">
@@ -417,7 +406,6 @@ const AdminFormDetail = () => {
                   <input value={form.button_color || ""} onChange={(e) => setForm({ ...form, button_color: e.target.value || null })} className={`${inputClass} font-mono`} placeholder="Same as brand" />
                 </div>
               </div>
-              {/* Background Color */}
               <div>
                 <label className="block text-xs text-muted-foreground mb-1">Background Color</label>
                 <div className="flex gap-2">
@@ -425,7 +413,13 @@ const AdminFormDetail = () => {
                   <input value={form.background_color || ""} onChange={(e) => setForm({ ...form, background_color: e.target.value || null })} className={`${inputClass} font-mono`} placeholder="#f0ebe4" />
                 </div>
               </div>
-              {/* Font Family */}
+            </div>
+          </div>
+
+          {/* ─── Typography & Labels ─── */}
+          <div className="p-5 space-y-3">
+            <h4 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Typography & Labels</h4>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs text-muted-foreground mb-1">Font Family</label>
                 <Select value={form.font_family || "default"} onValueChange={(v) => setForm({ ...form, font_family: v === "default" ? null : v })}>
@@ -443,7 +437,6 @@ const AdminFormDetail = () => {
                   </SelectContent>
                 </Select>
               </div>
-              {/* Label Style */}
               <div>
                 <label className="block text-xs text-muted-foreground mb-1">Label Style</label>
                 <Select value={form.label_style || "above"} onValueChange={(v) => setForm({ ...form, label_style: v })}>
@@ -456,9 +449,15 @@ const AdminFormDetail = () => {
                   </SelectContent>
                 </Select>
               </div>
-              {/* Button Style */}
+            </div>
+          </div>
+
+          {/* ─── Button ─── */}
+          <div className="p-5 space-y-3">
+            <h4 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Button</h4>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
-                <label className="block text-xs text-muted-foreground mb-1">Button Style</label>
+                <label className="block text-xs text-muted-foreground mb-1">Style</label>
                 <Select value={form.button_style || "filled"} onValueChange={(v) => setForm({ ...form, button_style: v })}>
                   <SelectTrigger className="h-9 text-sm"><SelectValue /></SelectTrigger>
                   <SelectContent>
@@ -468,9 +467,8 @@ const AdminFormDetail = () => {
                   </SelectContent>
                 </Select>
               </div>
-              {/* Button Icon */}
               <div>
-                <label className="block text-xs text-muted-foreground mb-1">Button Icon</label>
+                <label className="block text-xs text-muted-foreground mb-1">Icon</label>
                 <Select value={form.button_icon || "none"} onValueChange={(v) => setForm({ ...form, button_icon: v === "none" ? null : v })}>
                   <SelectTrigger className="h-9 text-sm"><SelectValue /></SelectTrigger>
                   <SelectContent>
@@ -483,9 +481,8 @@ const AdminFormDetail = () => {
                   </SelectContent>
                 </Select>
               </div>
-              {/* Button Hover Animation */}
               <div>
-                <label className="block text-xs text-muted-foreground mb-1">Button Hover Effect</label>
+                <label className="block text-xs text-muted-foreground mb-1">Hover Effect</label>
                 <Select value={form.button_hover_animation || "none"} onValueChange={(v) => setForm({ ...form, button_hover_animation: v })}>
                   <SelectTrigger className="h-9 text-sm"><SelectValue /></SelectTrigger>
                   <SelectContent>
@@ -497,26 +494,25 @@ const AdminFormDetail = () => {
                   </SelectContent>
                 </Select>
               </div>
-              {/* Show Top Bar */}
-              <div className="flex items-center justify-between">
-                <label className="text-xs text-muted-foreground">Show Top Bar</label>
-                <Switch checked={form.show_top_bar} onCheckedChange={(v) => setForm({ ...form, show_top_bar: v })} />
-              </div>
+            </div>
+          </div>
+
+          {/* ─── Layout & Sizing ─── */}
+          <div className="p-5 space-y-3">
+            <h4 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Layout & Sizing</h4>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
                 <label className="block text-xs text-muted-foreground mb-1">Card Radius (px)</label>
                 <input type="number" min={0} max={32} value={form.border_radius ?? 12} onChange={(e) => setForm({ ...form, border_radius: parseInt(e.target.value) || 0 })} className={inputClass} />
               </div>
-              {/* Input Radius */}
               <div>
                 <label className="block text-xs text-muted-foreground mb-1">Input Radius (px)</label>
                 <input type="number" min={0} max={24} value={form.input_border_radius ?? 6} onChange={(e) => setForm({ ...form, input_border_radius: parseInt(e.target.value) || 0 })} className={inputClass} />
               </div>
-              {/* Padding */}
               <div>
                 <label className="block text-xs text-muted-foreground mb-1">Form Padding (px)</label>
                 <input type="number" min={8} max={64} value={form.form_padding ?? 36} onChange={(e) => setForm({ ...form, form_padding: parseInt(e.target.value) || 36 })} className={inputClass} />
               </div>
-              {/* Form Width */}
               <div>
                 <label className="block text-xs text-muted-foreground mb-1">Form Width</label>
                 <Select value={form.form_width_type} onValueChange={(v) => setForm({ ...form, form_width_type: v })}>
@@ -527,7 +523,6 @@ const AdminFormDetail = () => {
                   </SelectContent>
                 </Select>
               </div>
-              {/* Max Width */}
               {form.form_width_type === "fixed" && (
                 <div>
                   <label className="block text-xs text-muted-foreground mb-1">Max Width (px)</label>
@@ -535,15 +530,21 @@ const AdminFormDetail = () => {
                 </div>
               )}
             </div>
-            {/* Transparent Background */}
-            <div className="flex items-center justify-between pt-2">
-              <div>
-                <p className="text-sm font-medium text-foreground">Transparent Background</p>
-                <p className="text-xs text-muted-foreground">For seamless embedding into external websites</p>
+            <div className="flex flex-wrap gap-6 pt-2">
+              <div className="flex items-center gap-2">
+                <Switch checked={form.show_top_bar} onCheckedChange={(v) => setForm({ ...form, show_top_bar: v })} />
+                <span className="text-sm text-foreground">Show Top Bar</span>
               </div>
-              <Switch checked={form.transparent_background} onCheckedChange={(v) => setForm({ ...form, transparent_background: v })} />
+              <div className="flex items-center gap-2">
+                <Switch checked={form.transparent_background} onCheckedChange={(v) => setForm({ ...form, transparent_background: v })} />
+                <div>
+                  <span className="text-sm text-foreground">Transparent Background</span>
+                  <p className="text-[11px] text-muted-foreground">For seamless embedding</p>
+                </div>
+              </div>
             </div>
           </div>
+
         </div>
       )}
 
