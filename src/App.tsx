@@ -207,6 +207,7 @@ const App = () => (
                 <Route path="approvals" element={<ClientApprovals />} />
                 <Route path="messages" element={<ClientMessages />} />
                 <Route path="profile" element={<ClientProfile />} />
+                <Route path="wedding-website" element={<ClientWeddingWebsite />} />
                 <Route path="events/:tripId" element={<ClientTripDetail />} />
               </Route>
               <Route path="/my-trips" element={<ClientTrips />} />
