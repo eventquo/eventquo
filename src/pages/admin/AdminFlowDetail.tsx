@@ -14,6 +14,7 @@ import {
   AlertCircle, ListTodo, Layers, Lock, GitBranch, Filter, Webhook, UserCog, TagIcon,
   Clock, CalendarIcon, Send, Eye, MousePointerClick, AlertTriangle, MailX, UserX
 } from "lucide-react";
+import { ArrowUp, ArrowDown } from "lucide-react";
 import { useConnectedInbox } from "@/hooks/useConnectedInbox";
 import StepFilterEditor, { StepConditions } from "@/components/admin/StepFilterEditor";
 import { toast } from "sonner";
@@ -398,6 +399,21 @@ const AdminFlowDetail = () => {
     const { error } = await (supabase.from("flow_steps") as any).delete().eq("id", stepId);
     if (error) { toast.error("Failed to delete step"); return; }
     setSteps(steps.filter(s => s.id !== stepId));
+  };
+
+  const handleMoveStep = async (stepIndex: number, direction: "up" | "down") => {
+    const swapIndex = direction === "up" ? stepIndex - 1 : stepIndex + 1;
+    if (swapIndex < 0 || swapIndex >= steps.length) return;
+    const newSteps = [...steps];
+    [newSteps[stepIndex], newSteps[swapIndex]] = [newSteps[swapIndex], newSteps[stepIndex]];
+    // Reassign sort_order based on new positions
+    const updated = newSteps.map((s, i) => ({ ...s, sort_order: i }));
+    setSteps(updated);
+    // Persist both swapped steps
+    await Promise.all([
+      (supabase.from("flow_steps") as any).update({ sort_order: updated[stepIndex].sort_order }).eq("id", updated[stepIndex].id),
+      (supabase.from("flow_steps") as any).update({ sort_order: updated[swapIndex].sort_order }).eq("id", updated[swapIndex].id),
+    ]);
   };
 
   const debounceTimers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
@@ -972,6 +988,24 @@ const AdminFlowDetail = () => {
                               })()}
                             </div>
                             <div className="flex items-center gap-2 shrink-0">
+                              <div className="flex flex-col gap-0.5 mr-1" onClick={(e) => e.stopPropagation()}>
+                                <button
+                                  disabled={index === 0}
+                                  onClick={() => handleMoveStep(index, "up")}
+                                  className="p-0.5 rounded hover:bg-muted disabled:opacity-30 disabled:cursor-not-allowed text-muted-foreground hover:text-foreground transition-colors"
+                                  title="Move step up"
+                                >
+                                  <ArrowUp className="w-3 h-3" />
+                                </button>
+                                <button
+                                  disabled={index === steps.length - 1}
+                                  onClick={() => handleMoveStep(index, "down")}
+                                  className="p-0.5 rounded hover:bg-muted disabled:opacity-30 disabled:cursor-not-allowed text-muted-foreground hover:text-foreground transition-colors"
+                                  title="Move step down"
+                                >
+                                  <ArrowDown className="w-3 h-3" />
+                                </button>
+                              </div>
                               <span className={cn("text-xs font-medium", step.status === "live" ? "text-emerald-600" : "text-muted-foreground")}>
                                 {step.status === "live" ? "Live" : "Draft"}
                               </span>
