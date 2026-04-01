@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import logoFallback from "@/assets/logo-eventquo-white.png";
 import { ClientPortalProvider, useClientPortal } from "@/hooks/useClientPortal";
+import ChatWindow from "@/components/chat/ChatWindow";
 
 
 const navItems = [
@@ -24,7 +25,6 @@ const navItems = [
   { to: "/portal/agreements", icon: FileText, label: "My Agreements" },
   { to: "/portal/guests", icon: Users, label: "Guest List" },
   { to: "/portal/approvals", icon: ThumbsUp, label: "Approvals" },
-  { to: "/portal/messages", icon: MessageCircle, label: "Messages" },
 ];
 
 const ClientLayoutInner = () => {
