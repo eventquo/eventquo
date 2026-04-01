@@ -146,6 +146,9 @@ const AdminFormDetail = () => {
       form_width_type: form.form_width_type,
       form_max_width: form.form_max_width,
       transparent_background: form.transparent_background,
+      button_icon: form.button_icon,
+      button_hover_animation: form.button_hover_animation,
+      show_top_bar: form.show_top_bar,
     }).eq("id", form.id);
     setSaving(false);
     toast.success("Form saved");
