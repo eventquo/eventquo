@@ -31,6 +31,7 @@ const DEFAULT_STATE: ModuleState = {
 
 export function useOrgModules() {
   const { orgId, loading: orgLoading } = useOrgId();
+  const { has: hasOverride } = useOrgOverrides();
   const [modules, setModules] = useState<ModuleState>(DEFAULT_STATE);
   const [loading, setLoading] = useState(true);
 
