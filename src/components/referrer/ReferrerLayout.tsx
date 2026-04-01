@@ -5,6 +5,7 @@ import {
   BarChart3, LogOut, Menu, Link2, DollarSign, FileText, Zap,
 } from "lucide-react";
 import { useState, useEffect } from "react";
+import { supabase } from "@/integrations/supabase/client";
 
 const navItems = [
   { to: "/referrer", icon: BarChart3, label: "Dashboard", end: true },
@@ -14,12 +15,38 @@ const navItems = [
 ];
 
 const ReferrerLayout = () => {
-  const { role, loading, signOut } = useAuth();
+  const { role, loading, user, signOut } = useAuth();
   const location = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [referrerCheck, setReferrerCheck] = useState<"loading" | "allowed" | "denied">("loading");
 
-  if (loading) return <FullPageLoader />;
-  if (role !== "referrer" && role !== "super_admin") return <Navigate to="/dashboard" replace />;
+  useEffect(() => {
+    if (loading) return;
+    if (role === "super_admin") {
+      setReferrerCheck("allowed");
+      return;
+    }
+    if (role === "referrer") {
+      setReferrerCheck("allowed");
+      return;
+    }
+    // Also check if user's email is in the referrers table (manually added)
+    if (user?.email) {
+      supabase
+        .from("referrers")
+        .select("id")
+        .eq("email", user.email)
+        .maybeSingle()
+        .then(({ data }) => {
+          setReferrerCheck(data ? "allowed" : "denied");
+        });
+    } else {
+      setReferrerCheck("denied");
+    }
+  }, [loading, role, user]);
+
+  if (loading || referrerCheck === "loading") return <FullPageLoader />;
+  if (referrerCheck === "denied") return <Navigate to="/dashboard" replace />;
 
   return (
     <div className="h-screen flex overflow-hidden bg-[hsl(220,15%,10%)]">
