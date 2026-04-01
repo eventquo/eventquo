@@ -171,17 +171,25 @@ const SuperAdminReferrals = () => {
       {/* Add form */}
       {showAdd && (
         <form onSubmit={handleAdd} className="bg-[hsl(220,15%,15%)] border border-[hsl(220,15%,22%)] rounded-xl p-5 space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
-              <label className="block text-xs text-[hsl(220,10%,50%)] mb-1.5">Email Address</label>
+              <label className="block text-xs text-[hsl(220,10%,50%)] mb-1.5">Full Name *</label>
               <input
-                type="email" value={addEmail} onChange={(e) => setAddEmail(e.target.value)} required
-                placeholder="referrer@example.com"
+                type="text" value={addName} onChange={(e) => setAddName(e.target.value)} required
+                placeholder="John Doe"
                 className="w-full bg-[hsl(220,15%,12%)] border border-[hsl(220,15%,25%)] text-white text-sm rounded-lg px-4 py-2.5 placeholder:text-[hsl(220,10%,35%)] focus:outline-none focus:border-[hsl(210,100%,55%)]"
               />
             </div>
             <div>
-              <label className="block text-xs text-[hsl(220,10%,50%)] mb-1.5">Referral Code</label>
+              <label className="block text-xs text-[hsl(220,10%,50%)] mb-1.5">Email Address</label>
+              <input
+                type="email" value={addEmail} onChange={(e) => setAddEmail(e.target.value)}
+                placeholder="referrer@example.com (optional)"
+                className="w-full bg-[hsl(220,15%,12%)] border border-[hsl(220,15%,25%)] text-white text-sm rounded-lg px-4 py-2.5 placeholder:text-[hsl(220,10%,35%)] focus:outline-none focus:border-[hsl(210,100%,55%)]"
+              />
+            </div>
+            <div>
+              <label className="block text-xs text-[hsl(220,10%,50%)] mb-1.5">Referral Code *</label>
               <input
                 type="text" value={addCode} onChange={(e) => setAddCode(e.target.value)} required
                 placeholder="john-doe"
