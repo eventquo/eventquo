@@ -129,11 +129,25 @@ const AdminLayout = () => {
       if (roleData?.org_id) {
         const { data: org } = await supabase
           .from("organizations")
-          .select("logo_url, plan")
+          .select("logo_url, monogram_url, plan")
           .eq("id", roleData.org_id)
           .maybeSingle();
-        if (org?.logo_url && ["package_three", "enterprise"].includes(org.plan || "")) {
+
+        // Check if white_label override is enabled
+        const { data: overrideData } = await (supabase.from("org_feature_overrides" as any) as any)
+          .select("enabled")
+          .eq("org_id", roleData.org_id)
+          .eq("override_key", "white_label")
+          .maybeSingle();
+
+        const isWhiteLabel = overrideData?.enabled === true;
+        const isHighTier = ["package_three", "enterprise"].includes(org?.plan || "");
+
+        if (org?.logo_url && (isHighTier || isWhiteLabel)) {
           setOrgLogoUrl(org.logo_url);
+        }
+        if ((org as any)?.monogram_url && (isHighTier || isWhiteLabel)) {
+          setOrgMonogramUrl((org as any).monogram_url);
         }
       }
     };
