@@ -15,6 +15,7 @@ import {
 import logoFallback from "@/assets/logo-eventquo-white.png";
 import { ClientPortalProvider, useClientPortal } from "@/hooks/useClientPortal";
 import ChatWindow from "@/components/chat/ChatWindow";
+import ClientPortalSidebar from "@/components/client/ClientPortalSidebar";
 
 
 const navItems = [
