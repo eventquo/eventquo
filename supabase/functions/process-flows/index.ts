@@ -1177,10 +1177,11 @@ async function executeAutoEmail(
   const unsubToken = crypto.randomUUID();
   const unsubUrl = `${appUrl}/unsubscribe?token=${unsubToken}`;
 
-  const { error: unsubInsertError } = await supabase.from("email_unsubscribe_tokens").insert({
+  const { error: unsubInsertError } = await supabase.from("email_unsubscribe_tokens").upsert({
     email: client.email.trim(),
     token: unsubToken,
-  });
+    used_at: null,
+  }, { onConflict: "email" });
 
   if (unsubInsertError) {
     console.error("Failed to create unsubscribe token for auto email:", unsubInsertError);
