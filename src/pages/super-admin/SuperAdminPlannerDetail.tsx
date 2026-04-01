@@ -653,7 +653,13 @@ const SuperAdminPlannerDetail = () => {
         </div>
 
         {/* Sidebar */}
-        <div className="hidden lg:block w-72 space-y-4 shrink-0">
+        <div className="hidden lg:block w-80 space-y-4 shrink-0">
+          {/* Feature Overrides */}
+          {orgId && <OrgOverridesCard orgId={orgId} />}
+
+          {/* Module Access */}
+          {orgId && <OrgModulesCard orgId={orgId} />}
+
           {/* Monthly Value */}
           {(() => {
             const tier = PLAN_TIERS[org.plan as keyof typeof PLAN_TIERS];
