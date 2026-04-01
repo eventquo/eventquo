@@ -910,12 +910,14 @@ interface FieldEditorProps {
   onRemove?: () => void;
   isActive: boolean;
   onActivate: () => void;
+  isExternalForm?: boolean;
 }
 
-const FieldEditor = ({ field, allFields, onUpdate, onRemove, isActive, onActivate }: FieldEditorProps) => {
+const FieldEditor = ({ field, allFields, onUpdate, onRemove, isActive, onActivate, isExternalForm }: FieldEditorProps) => {
   const isStatic = isStaticField(field.type);
   const inputClass = "w-full px-3 py-2 border border-border rounded-sm text-sm font-sans bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-accent";
   const hasVisibility = field.visibility && field.visibility.conditions.length > 0;
+  const isMapped = !!field.contact_mapping;
 
   if (field.type === "divider") {
     return (
