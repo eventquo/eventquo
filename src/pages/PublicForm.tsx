@@ -197,7 +197,7 @@ const PublicForm = () => {
         .form-btn-lift { transition: transform 0.2s, box-shadow 0.3s; }
         .form-btn-lift:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,0.15); }
       `}</style>
-      {isEmbed && <style>{`html, body { background: transparent !important; }`}</style>}
+      {isEmbed && <style>{`html, body { background: ${formBgColor} !important; }`}</style>}
       <div style={{ minHeight: isEmbed ? "auto" : "100vh", display: "flex", alignItems: isEmbed ? "stretch" : "flex-start", justifyContent: "center", padding: isEmbed ? "0" : "40px 16px", background: bgColor, fontFamily }}>
         <div style={{ maxWidth: typeof maxWidth === "number" ? maxWidth : undefined, width: "100%", borderRadius: radius, overflow: "hidden", boxShadow: isTransparent && !isEmbed ? "none" : "0 4px 24px rgba(0,0,0,0.08)", border: formBorderWidth > 0 ? `${formBorderWidth}px solid ${formBorderColor}` : undefined }}>
           {headerImage ? (
