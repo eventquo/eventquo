@@ -604,6 +604,9 @@ const SuperAdminPlannerDetail = () => {
             </div>
           </div>
 
+          {/* Feature Overrides */}
+          {orgId && <OrgOverridesCard orgId={orgId} />}
+
 
           <div className="rounded-xl border border-[hsl(220,15%,20%)] bg-[hsl(220,15%,13%)] p-6 space-y-4">
             <div className="flex items-center justify-between">
