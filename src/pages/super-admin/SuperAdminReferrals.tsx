@@ -264,7 +264,7 @@ const SuperAdminReferrals = () => {
                   </div>
                   <div>
                     <p className="text-sm font-medium text-white">
-                      {r.profile?.full_name || "Unnamed"}
+                      {(r as any).name || r.profile?.full_name || "Unnamed"}
                       {r.is_super_referrer && (
                         <span className="ml-2 text-[10px] uppercase tracking-widest text-purple-400 font-semibold">
                           Super · {r.assigned_country}
