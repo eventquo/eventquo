@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { useAuth, PLAN_TIERS } from "@/hooks/useAuth";
+import { useOrgOverrides } from "@/hooks/useOrgOverrides";
 import { Lock, ArrowUpRight } from "lucide-react";
 import { ReactNode } from "react";
 
@@ -25,10 +26,14 @@ interface UpgradeGateProps {
 
 const UpgradeGate = ({ minTier, featureName, children, upgradeMessage }: UpgradeGateProps) => {
   const { subscription, role } = useAuth();
+  const { has: hasOverride } = useOrgOverrides();
 
   // Super admins only bypass if NOT impersonating
   const isImpersonating = typeof window !== "undefined" && !!sessionStorage.getItem("impersonating_as");
   if (role === "super_admin" && !isImpersonating) return <>{children}</>;
+
+  // If all_modules or all_addons override is active, bypass tier gate
+  if (hasOverride("all_modules") || hasOverride("all_addons")) return <>{children}</>;
 
   // Trial accounts get full feature access (package_three level)
   const currentLevel = subscription.onTrial

@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth, PLAN_TIERS } from "@/hooks/useAuth";
+import { useOrgOverrides } from "@/hooks/useOrgOverrides";
 import { toast } from "sonner";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -135,11 +136,13 @@ const TeamSettings = () => {
   const adminMembers = members.filter(m => m.role === "admin");
   const staffMembers = members.filter(m => m.role === "staff");
 
+  const { has: hasOverride } = useOrgOverrides();
+  const unlimitedUsers = hasOverride("unlimited_users");
   const tier = subscription.tier ? PLAN_TIERS[subscription.tier] : null;
-  const userLimit = tier?.users ?? 1;
+  const userLimit = unlimitedUsers ? Infinity : (tier?.users ?? 1);
   const totalMembers = members.length;
   const pendingCount = invites.filter(i => i.status === "pending").length;
-  const atLimit = (totalMembers + pendingCount) >= userLimit;
+  const atLimit = !unlimitedUsers && (totalMembers + pendingCount) >= userLimit;
 
   return (
     <div className="max-w-xl">
@@ -150,19 +153,25 @@ const TeamSettings = () => {
 
       <div className="rounded-lg border border-border bg-muted/30 p-4 mb-6">
         <div className="flex items-center justify-between mb-2">
-          <span className="text-sm font-medium text-foreground">{totalMembers} / {userLimit} users</span>
-          {atLimit && (
+          <span className="text-sm font-medium text-foreground">
+            {totalMembers}{unlimitedUsers ? "" : ` / ${userLimit}`} users
+          </span>
+          {!unlimitedUsers && atLimit && (
             <span className="text-xs font-medium text-accent">+ Add more users</span>
           )}
         </div>
-        <div className="w-full h-2 rounded-full bg-muted overflow-hidden">
-          <div
-            className="h-full rounded-full transition-all bg-accent"
-            style={{ width: `${Math.min((totalMembers / userLimit) * 100, 100)}%` }}
-          />
-        </div>
+        {!unlimitedUsers && (
+          <div className="w-full h-2 rounded-full bg-muted overflow-hidden">
+            <div
+              className="h-full rounded-full transition-all bg-accent"
+              style={{ width: `${Math.min((totalMembers / userLimit) * 100, 100)}%` }}
+            />
+          </div>
+        )}
         <p className="text-xs text-muted-foreground mt-2">
-          Your plan includes {userLimit} user{userLimit > 1 ? "s" : ""}. Additional users are $10/month each.
+          {unlimitedUsers
+            ? "Unlimited users enabled for your organization."
+            : `Your plan includes ${userLimit} user${userLimit > 1 ? "s" : ""}. Additional users are $10/month each.`}
         </p>
       </div>
 

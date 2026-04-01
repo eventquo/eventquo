@@ -6,6 +6,7 @@ import {
   Building2, Users, CalendarCheck, CreditCard, LogIn, Loader2, Save, RotateCcw,
   Mail, Phone, MessageSquare, FileText, Plus, Send, Trash2, Pencil, Search, Globe, ListChecks
 } from "lucide-react";
+import OrgOverridesCard from "@/components/super-admin/OrgOverridesCard";
 import { format } from "date-fns";
 import { toast } from "sonner";
 import { PLAN_TIERS } from "@/hooks/useAuth";
@@ -602,6 +603,9 @@ const SuperAdminPlannerDetail = () => {
               })}
             </div>
           </div>
+
+          {/* Feature Overrides */}
+          {orgId && <OrgOverridesCard orgId={orgId} />}
 
 
           <div className="rounded-xl border border-[hsl(220,15%,20%)] bg-[hsl(220,15%,13%)] p-6 space-y-4">

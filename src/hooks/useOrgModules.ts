@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useOrgId } from "@/hooks/useOrgId";
+import { useOrgOverrides } from "@/hooks/useOrgOverrides";
 
 export type ModuleKey = "events" | "vendors" | "task_flows" | "todos" | "staff" | "expenses" | "rentals";
 
@@ -30,6 +31,7 @@ const DEFAULT_STATE: ModuleState = {
 
 export function useOrgModules() {
   const { orgId, loading: orgLoading } = useOrgId();
+  const { has: hasOverride } = useOrgOverrides();
   const [modules, setModules] = useState<ModuleState>(DEFAULT_STATE);
   const [loading, setLoading] = useState(true);
 
@@ -74,5 +76,10 @@ export function useOrgModules() {
     }
   }, [orgId]);
 
-  return { modules, loading: loading || orgLoading, toggleModule };
+  // If "all_modules" override is active, force all modules on
+  const effectiveModules = hasOverride("all_modules")
+    ? Object.fromEntries(ALL_MODULE_KEYS.map((k) => [k, true])) as ModuleState
+    : modules;
+
+  return { modules: effectiveModules, loading: loading || orgLoading, toggleModule };
 }
