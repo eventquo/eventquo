@@ -644,6 +644,7 @@ const AdminFormDetail = () => {
                       onRemove={row.fields.length > 1 && !isStatic ? () => removeFieldFromRow(row.id, fieldIndex) : undefined}
                       isActive={activeFieldId === field.id}
                       onActivate={() => setActiveFieldId(activeFieldId === field.id ? null : field.id)}
+                      isExternalForm={isExternal}
                     />
                   ))}
                   {!isStatic && row.fields.length < row.columns && (
