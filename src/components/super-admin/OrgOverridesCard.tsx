@@ -24,6 +24,7 @@ const OrgOverridesCard = ({ orgId }: Props) => {
   const { overrides, loading, toggle } = useOrgOverridesAdmin(orgId);
   const [uploading, setUploading] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  const monoRef = useRef<HTMLInputElement>(null);
 
   const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -37,7 +38,6 @@ const OrgOverridesCard = ({ orgId }: Props) => {
         .upload(path, file, { upsert: true });
       if (upErr) throw upErr;
       const { data: urlData } = supabase.storage.from("avatars").getPublicUrl(path);
-      // Save logo URL to organization
       await supabase.from("organizations").update({ logo_url: urlData.publicUrl }).eq("id", orgId);
       toast.success("White-label logo uploaded");
     } catch (err: any) {
@@ -45,6 +45,27 @@ const OrgOverridesCard = ({ orgId }: Props) => {
     }
     setUploading(false);
     if (fileRef.current) fileRef.current.value = "";
+  };
+
+  const handleMonogramUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !orgId) return;
+    setUploading(true);
+    try {
+      const ext = file.name.split(".").pop();
+      const path = `${orgId}/whitelabel-monogram.${ext}`;
+      const { error: upErr } = await supabase.storage
+        .from("avatars")
+        .upload(path, file, { upsert: true });
+      if (upErr) throw upErr;
+      const { data: urlData } = supabase.storage.from("avatars").getPublicUrl(path);
+      await supabase.from("organizations").update({ monogram_url: urlData.publicUrl } as any).eq("id", orgId);
+      toast.success("Monogram uploaded");
+    } catch (err: any) {
+      toast.error("Upload failed: " + (err.message || "Unknown error"));
+    }
+    setUploading(false);
+    if (monoRef.current) monoRef.current.value = "";
   };
 
   if (loading) {
@@ -111,19 +132,32 @@ const OrgOverridesCard = ({ orgId }: Props) => {
                 </button>
               </div>
 
-              {/* White label logo upload when enabled */}
               {key === "white_label" && isActive && (
-                <div className="ml-11 mt-2 flex items-center gap-3">
+                <div className="ml-11 mt-2 space-y-2">
                   <input ref={fileRef} type="file" accept="image/*" onChange={handleLogoUpload} className="hidden" />
-                  <button
-                    onClick={() => fileRef.current?.click()}
-                    disabled={uploading}
-                    className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-md bg-amber-500/10 text-amber-400 hover:bg-amber-500/20 transition-colors"
-                  >
-                    {uploading ? <Loader2 className="w-3 h-3 animate-spin" /> : <Upload className="w-3 h-3" />}
-                    Upload White-Label Logo
-                  </button>
-                  <span className="text-[11px] text-[hsl(220,10%,45%)]">Replaces sidebar logo & monogram</span>
+                  <div className="flex items-center gap-3">
+                    <button
+                      onClick={() => fileRef.current?.click()}
+                      disabled={uploading}
+                      className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-md bg-amber-500/10 text-amber-400 hover:bg-amber-500/20 transition-colors"
+                    >
+                      {uploading ? <Loader2 className="w-3 h-3 animate-spin" /> : <Upload className="w-3 h-3" />}
+                      Upload Logo
+                    </button>
+                    <span className="text-[11px] text-[hsl(220,10%,45%)]">Replaces expanded sidebar logo</span>
+                  </div>
+                  <input ref={monoRef} type="file" accept="image/*" onChange={handleMonogramUpload} className="hidden" />
+                  <div className="flex items-center gap-3">
+                    <button
+                      onClick={() => monoRef.current?.click()}
+                      disabled={uploading}
+                      className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-md bg-amber-500/10 text-amber-400 hover:bg-amber-500/20 transition-colors"
+                    >
+                      {uploading ? <Loader2 className="w-3 h-3 animate-spin" /> : <Upload className="w-3 h-3" />}
+                      Upload Monogram
+                    </button>
+                    <span className="text-[11px] text-[hsl(220,10%,45%)]">Replaces collapsed sidebar icon</span>
+                  </div>
                 </div>
               )}
             </div>

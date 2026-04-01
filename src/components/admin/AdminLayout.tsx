@@ -66,6 +66,7 @@ const AdminLayout = () => {
   const [profileInitials, setProfileInitials] = useState("?");
   const [profileEmail, setProfileEmail] = useState<string | null>(null);
   const [orgLogoUrl, setOrgLogoUrl] = useState<string | null>(null);
+  const [orgMonogramUrl, setOrgMonogramUrl] = useState<string | null>(null);
   const bugReportTrigger = useRef<(() => void) | null>(null);
   const [feedbackDismissed, setFeedbackDismissed] = useState(() => localStorage.getItem("feedback-btn-dismissed") === "true");
   const { hasConnectedInbox } = useConnectedInbox();
@@ -128,11 +129,25 @@ const AdminLayout = () => {
       if (roleData?.org_id) {
         const { data: org } = await supabase
           .from("organizations")
-          .select("logo_url, plan")
+          .select("logo_url, monogram_url, plan")
           .eq("id", roleData.org_id)
           .maybeSingle();
-        if (org?.logo_url && ["package_three", "enterprise"].includes(org.plan || "")) {
+
+        // Check if white_label override is enabled
+        const { data: overrideData } = await (supabase.from("org_feature_overrides" as any) as any)
+          .select("enabled")
+          .eq("org_id", roleData.org_id)
+          .eq("override_key", "white_label")
+          .maybeSingle();
+
+        const isWhiteLabel = overrideData?.enabled === true;
+        const isHighTier = ["package_three", "enterprise"].includes(org?.plan || "");
+
+        if (org?.logo_url && (isHighTier || isWhiteLabel)) {
           setOrgLogoUrl(org.logo_url);
+        }
+        if ((org as any)?.monogram_url && (isHighTier || isWhiteLabel)) {
+          setOrgMonogramUrl((org as any).monogram_url);
         }
       }
     };
@@ -303,7 +318,7 @@ const AdminLayout = () => {
             collapsed ? "p-3 justify-center h-16" : "p-5 justify-center h-16"
           )}>
             {collapsed ? (
-              <img src={logoMark} alt="EventQuo" className="h-7 w-7 object-contain" />
+              <img src={orgMonogramUrl || logoMark} alt="EventQuo" className="h-7 w-7 object-contain" />
             ) : (
               <img src={orgLogoUrl || logoWhite} alt="EventQuo" className="h-8" />
             )}

@@ -1,0 +1,1 @@
+ALTER TABLE public.organizations ADD COLUMN monogram_url text;
