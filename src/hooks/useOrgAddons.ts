@@ -31,14 +31,6 @@ export const useOrgAddons = () => {
     };
   }
 
-  // If "all_addons" override is active, unlock everything
-  if (hasOverride("all_addons")) {
-    return {
-      addons: { event_todos: true, event_seating: true, design_review: true, communication_hub: true },
-      loading: overrideLoading || subscription.loading,
-    };
-  }
-
   const currentLevel = subscription.onTrial
     ? TIER_LEVEL.package_three
     : subscription.tier ? (TIER_LEVEL[subscription.tier] ?? 0) : 0;

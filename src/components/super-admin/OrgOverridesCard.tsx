@@ -10,7 +10,6 @@ const OVERRIDE_ICONS: Record<OverrideKey, React.ElementType> = {
   unlimited_users: Users,
   white_label: Paintbrush,
   all_modules: LayoutGrid,
-  all_addons: Puzzle,
   priority_support: Headphones,
   custom_domain: Globe,
   api_access: Plug,
