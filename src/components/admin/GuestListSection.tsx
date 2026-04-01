@@ -182,7 +182,12 @@ const GuestListSection = ({ tripId, orgSlug }: Props) => {
   const addCustomField = async () => {
     if (!newFieldName.trim()) return;
     const payload: any = { event_id: tripId, field_name: newFieldName.trim(), field_type: newFieldType, field_options: newFieldType === "select" ? newFieldOptions.split(",").map(s => s.trim()).filter(Boolean) : [], sort_order: fields.length };
-    await (supabase.from("event_guest_fields" as any).insert(payload) as any);
+    const { error } = await (supabase.from("event_guest_fields" as any).insert(payload) as any);
+    if (error) {
+      console.error("Failed to add custom field:", error);
+      toast.error("Failed to add custom field");
+      return;
+    }
     setNewFieldName("");
     setNewFieldOptions("");
     fetchFields();
