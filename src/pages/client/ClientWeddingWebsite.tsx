@@ -812,7 +812,7 @@ const ClientWeddingWebsite = () => {
                 </div>
               ))}
             </section>
-          )
+          )}
         </div>
 
         {/* Right: Sections Toggle */}
