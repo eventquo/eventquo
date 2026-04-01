@@ -10,6 +10,7 @@ import { motion } from "framer-motion";
 
 interface RegistryItem { name: string; url: string; }
 interface FaqItem { question: string; answer: string; }
+interface TravelSuggestion { category: string; name: string; description: string; url: string; }
 
 interface WeddingSite {
   id: string;
