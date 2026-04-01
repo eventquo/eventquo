@@ -225,6 +225,7 @@ const ClientWeddingWebsite = () => {
       trip_id: site.trip_id,
       registry_items: site.registry_items as any,
       faq_items: site.faq_items as any,
+      travel_suggestions: site.travel_suggestions as any,
     } as any)
       .eq("id", site.id);
     setSaving(false);
