@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import logoFallback from "@/assets/logo-eventquo-white.png";
 import { ClientPortalProvider, useClientPortal } from "@/hooks/useClientPortal";
+import ChatWindow from "@/components/chat/ChatWindow";
 
 
 const navItems = [
@@ -24,7 +25,6 @@ const navItems = [
   { to: "/portal/agreements", icon: FileText, label: "My Agreements" },
   { to: "/portal/guests", icon: Users, label: "Guest List" },
   { to: "/portal/approvals", icon: ThumbsUp, label: "Approvals" },
-  { to: "/portal/messages", icon: MessageCircle, label: "Messages" },
 ];
 
 const ClientLayoutInner = () => {
@@ -38,6 +38,8 @@ const ClientLayoutInner = () => {
   const [profileEmail, setProfileEmail] = useState<string | null>(null);
   const [orgLogoUrl, setOrgLogoUrl] = useState<string | null>(null);
   const [orgBrandColor, setOrgBrandColor] = useState<string | null>(null);
+  const [chatOpen, setChatOpen] = useState(false);
+  const [unreadChat, setUnreadChat] = useState(0);
   interface NotificationItem {
     id: string;
     label: string;
@@ -226,7 +228,7 @@ const ClientLayoutInner = () => {
           id: "unread-messages",
           label: `${unreadCount} new message${unreadCount > 1 ? "s" : ""}`,
           type: "message",
-          link: "/portal/messages",
+          link: "__open_chat__",
         });
       }
 
@@ -270,6 +272,29 @@ const ClientLayoutInner = () => {
     const interval = setInterval(fetchNotifications, 30000);
     return () => clearInterval(interval);
   }, [user, clientIds]);
+
+  // Track unread chat count separately for the floating button
+  useEffect(() => {
+    if (clientIds.length === 0) return;
+    const fetchUnread = async () => {
+      const { count } = await supabase
+        .from("chat_messages")
+        .select("id", { count: "exact", head: true })
+        .in("client_id", clientIds)
+        .eq("sender_role", "admin")
+        .eq("read", false);
+      setUnreadChat(count ?? 0);
+    };
+    fetchUnread();
+    // Subscribe to realtime for instant updates
+    const channels = clientIds.map((cid) =>
+      supabase
+        .channel(`chat-unread-${cid}`)
+        .on("postgres_changes", { event: "*", schema: "public", table: "chat_messages", filter: `client_id=eq.${cid}` }, () => fetchUnread())
+        .subscribe()
+    );
+    return () => { channels.forEach((ch) => supabase.removeChannel(ch)); };
+  }, [clientIds]);
 
   if (loading) return <FullPageLoader />;
   if (!user) return <Navigate to="/auth" replace />;
@@ -335,7 +360,13 @@ const ClientLayoutInner = () => {
                       {visibleNotifications.map((n) => (
                         <div key={n.id} className="flex items-center gap-1 group">
                           <DropdownMenuItem
-                            onClick={() => navigate(n.link + previewQuery)}
+                            onClick={() => {
+                              if (n.link === "__open_chat__") {
+                                setChatOpen(true);
+                              } else {
+                                navigate(n.link + previewQuery);
+                              }
+                            }}
                             className="cursor-pointer flex-1 min-w-0 rounded-lg"
                           >
                             <div className="w-8 h-8 rounded-full bg-muted flex items-center justify-center shrink-0 mr-2.5">
@@ -451,10 +482,64 @@ const ClientLayoutInner = () => {
         </div>
       </header>
 
-      {/* Main content */}
-      <main className="container mx-auto px-4 sm:px-6 py-6 lg:py-10">
-        <Outlet />
-      </main>
+      {/* Main content + Chat sidebar */}
+      <div className="flex flex-1 min-h-0">
+        <main className={`flex-1 transition-all duration-300 ${chatOpen ? "mr-0" : ""}`}>
+          <div className="container mx-auto px-4 sm:px-6 py-6 lg:py-10">
+            <Outlet />
+          </div>
+        </main>
+
+        {/* Chat sidebar */}
+        <aside
+          className={`fixed right-0 top-0 h-full z-40 bg-card border-l border-border shadow-xl flex flex-col transition-transform duration-300 ease-in-out ${
+            chatOpen ? "translate-x-0" : "translate-x-full"
+          }`}
+          style={{ width: "min(380px, 100vw)" }}
+        >
+          <div className="flex items-center justify-between px-4 py-3 border-b border-border bg-muted/30">
+            <div className="flex items-center gap-2">
+              <MessageCircle className="w-4 h-4 text-primary" />
+              <h3 className="text-sm font-semibold text-foreground">Chat with your Planner</h3>
+            </div>
+            <button
+              onClick={() => setChatOpen(false)}
+              className="p-1.5 rounded-lg hover:bg-muted transition-colors"
+            >
+              <X className="w-4 h-4 text-muted-foreground" />
+            </button>
+          </div>
+          <div className="flex-1 min-h-0">
+            {chatOpen && effectiveClientId && (
+              <ChatWindow clientId={effectiveClientId} isGuest={false} clientName={profileName || undefined} />
+            )}
+          </div>
+        </aside>
+      </div>
+
+      {/* Floating chat button */}
+      {!chatOpen && (
+        <button
+          onClick={() => setChatOpen(true)}
+          className="fixed bottom-6 right-6 z-40 w-14 h-14 rounded-full bg-primary text-primary-foreground shadow-lg hover:shadow-xl hover:scale-105 transition-all flex items-center justify-center"
+          title="Chat with your planner"
+        >
+          <MessageCircle className="w-6 h-6" />
+          {unreadChat > 0 && (
+            <span className="absolute -top-1 -right-1 min-w-[20px] h-5 flex items-center justify-center rounded-full bg-destructive text-destructive-foreground text-[11px] font-bold px-1">
+              {unreadChat}
+            </span>
+          )}
+        </button>
+      )}
+
+      {/* Backdrop on mobile */}
+      {chatOpen && (
+        <div
+          className="fixed inset-0 z-30 bg-black/30 lg:hidden"
+          onClick={() => setChatOpen(false)}
+        />
+      )}
     </div>
   );
 };
