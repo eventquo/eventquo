@@ -19,6 +19,33 @@ function isValidCssColor(s: string): boolean {
   return /^#[0-9a-fA-F]{3,8}$/.test(s) || /^(rgb|hsl)a?\([^)]+\)$/.test(s);
 }
 
+interface ContactMapping {
+  type: "standard" | "custom";
+  key: string;
+}
+
+interface FormFieldDef {
+  id: string;
+  label: string;
+  type: string;
+  contact_mapping?: ContactMapping;
+}
+
+/** Extract all input fields from a v2 schema or legacy array */
+function extractFields(fields: any): FormFieldDef[] {
+  if (Array.isArray(fields)) return fields;
+  if (fields?.version === 2 && Array.isArray(fields.rows)) {
+    return fields.rows.flatMap((r: any) => r.fields || []);
+  }
+  return [];
+}
+
+const STANDARD_COLUMNS = new Set([
+  "first_name", "last_name", "email", "phone", "company_name",
+  "source", "location", "notes", "website", "instagram",
+  "facebook", "linkedin", "tiktok", "x_handle",
+]);
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
@@ -69,10 +96,11 @@ Deno.serve(async (req) => {
     const logoUrl = org?.logo_url && /^https?:\/\//.test(org.logo_url) ? escapeHtml(org.logo_url) : "";
     const orgName = escapeHtml(org?.name || "");
 
-    const fields = (form.fields as any[]) || [];
+    const fields = extractFields(form.fields);
     const submitUrl = `${supabaseUrl}/functions/v1/submit-form`;
 
     const fieldInputs = fields
+      .filter((f: any) => !["heading", "paragraph", "divider"].includes(f.type))
       .map((f: any) => {
         const req = f.required ? "required" : "";
         const safeLabel = escapeHtml(f.label);
@@ -82,6 +110,10 @@ Deno.serve(async (req) => {
         const label = `<label style="display:block;font-size:14px;font-weight:500;margin-bottom:4px;color:#333;">${safeLabel}${f.required ? ' <span style="color:#e53e3e;">*</span>' : ""}</label>`;
         if (f.type === "textarea") {
           return `<div style="margin-bottom:16px;">${label}<textarea name="${safeId}" placeholder="${safePlaceholder}" ${req} style="width:100%;padding:10px 12px;border:1px solid #ddd;border-radius:8px;font-size:14px;font-family:inherit;min-height:80px;box-sizing:border-box;resize:vertical;"></textarea></div>`;
+        }
+        if (f.type === "select" && Array.isArray(f.options)) {
+          const opts = f.options.filter(Boolean).map((o: string) => `<option value="${escapeHtml(o)}">${escapeHtml(o)}</option>`).join("");
+          return `<div style="margin-bottom:16px;">${label}<select name="${safeId}" ${req} style="width:100%;padding:10px 12px;border:1px solid #ddd;border-radius:8px;font-size:14px;font-family:inherit;box-sizing:border-box;background:#fff;"><option value="">Select…</option>${opts}</select></div>`;
         }
         return `<div style="margin-bottom:16px;">${label}<input type="${safeType}" name="${safeId}" placeholder="${safePlaceholder}" ${req} style="width:100%;padding:10px 12px;border:1px solid #ddd;border-radius:8px;font-size:14px;font-family:inherit;box-sizing:border-box;" /></div>`;
       })
@@ -197,60 +229,106 @@ document.getElementById('form').addEventListener('submit', async function(e) {
       });
     }
 
-    const fields = (form.fields as any[]) || [];
+    const fields = extractFields(form.fields);
     const { form_id: _, ...submissionData } = body;
     const isExternal = (form as any).form_type !== "internal";
 
-    // Extract known contact fields by label
-    let firstName = "";
-    let lastName = "";
-    let email = "";
-    let phone = "";
-    let message = "";
+    // ─── Build contact data from mappings ───
+    const contactData: Record<string, string> = {};
+    const customFieldValues: { custom_field_id: string; value: string }[] = [];
 
-    for (const field of fields) {
-      const val = submissionData[field.id]?.toString().trim() || "";
-      const lbl = field.label.toLowerCase();
-      if (lbl.includes("first") && lbl.includes("name")) firstName = val;
-      else if (lbl.includes("last") && lbl.includes("name")) lastName = val;
-      else if (lbl.includes("email") || field.type === "email") email = val;
-      else if (lbl.includes("phone") || field.type === "tel") phone = val;
-      else if (lbl.includes("message") || field.type === "textarea") message = val;
+    // Check if any field has contact_mapping
+    const hasMappings = fields.some((f: any) => f.contact_mapping);
+
+    if (hasMappings) {
+      // Use explicit mappings
+      for (const field of fields) {
+        const val = (submissionData[field.id] || "").toString().trim();
+        if (!val || !field.contact_mapping) continue;
+
+        if (field.contact_mapping.type === "standard" && STANDARD_COLUMNS.has(field.contact_mapping.key)) {
+          contactData[field.contact_mapping.key] = val;
+        } else if (field.contact_mapping.type === "custom") {
+          customFieldValues.push({ custom_field_id: field.contact_mapping.key, value: val });
+        }
+      }
+    } else {
+      // Legacy: guess from labels
+      for (const field of fields) {
+        const val = (submissionData[field.id] || "").toString().trim();
+        if (!val) continue;
+        const lbl = field.label.toLowerCase();
+        if (lbl.includes("first") && lbl.includes("name")) contactData.first_name = val;
+        else if (lbl.includes("last") && lbl.includes("name")) contactData.last_name = val;
+        else if (lbl.includes("email") || field.type === "email") contactData.email = val;
+        else if (lbl.includes("phone") || field.type === "tel") contactData.phone = val;
+        else if (lbl.includes("message") || field.type === "textarea") contactData.notes = val;
+      }
     }
 
     // Only create/find contacts for external forms
     let clientId: string | null = null;
-    if (isExternal && (email || (firstName && lastName))) {
+    if (isExternal && (contactData.email || contactData.first_name)) {
       // Check if contact exists by email in this org
-      if (email) {
+      if (contactData.email) {
         const { data: existing } = await supabase
           .from("clients")
           .select("id")
           .eq("org_id", form.org_id)
-          .eq("email", email)
+          .eq("email", contactData.email)
           .maybeSingle();
 
         if (existing) {
           clientId = existing.id;
+          // Update existing contact with any new mapped data
+          const updatePayload: Record<string, any> = {};
+          for (const [key, val] of Object.entries(contactData)) {
+            if (key !== "email" && val && STANDARD_COLUMNS.has(key)) {
+              updatePayload[key] = val;
+            }
+          }
+          if (Object.keys(updatePayload).length > 0) {
+            await supabase.from("clients").update(updatePayload).eq("id", clientId);
+          }
         }
       }
 
       if (!clientId) {
+        const insertPayload: Record<string, any> = {
+          first_name: contactData.first_name || "Unknown",
+          org_id: form.org_id,
+          client_type: "lead",
+        };
+        // Map all standard fields
+        for (const [key, val] of Object.entries(contactData)) {
+          if (STANDARD_COLUMNS.has(key) && val) {
+            insertPayload[key] = val;
+          }
+        }
+        // If no notes from mapping, add default
+        if (!insertPayload.notes) {
+          insertPayload.notes = `Submitted via form: ${form.name}`;
+        }
+
         const { data: newClient } = await supabase
           .from("clients")
-          .insert({
-            first_name: firstName || "Unknown",
-            last_name: lastName || "Lead",
-            email: email || null,
-            phone: phone || null,
-            notes: message ? `Form submission: ${message}` : `Submitted via form: ${form.name}`,
-            org_id: form.org_id,
-            client_type: "lead",
-          })
+          .insert(insertPayload)
           .select("id")
           .single();
 
         clientId = newClient?.id || null;
+      }
+
+      // Save custom field values
+      if (clientId && customFieldValues.length > 0) {
+        for (const cfv of customFieldValues) {
+          await supabase
+            .from("custom_field_values")
+            .upsert(
+              { custom_field_id: cfv.custom_field_id, entity_id: clientId, value: cfv.value },
+              { onConflict: "custom_field_id,entity_id" }
+            );
+        }
       }
     }
 
@@ -283,6 +361,20 @@ document.getElementById('form').addEventListener('submit', async function(e) {
       data: submissionData,
       client_id: clientId,
     });
+
+    // Trigger flow processing
+    if (form.org_id) {
+      try {
+        await fetch(`${supabaseUrl}/functions/v1/process-flows`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${serviceRoleKey}`,
+          },
+          body: JSON.stringify({ org_id: form.org_id }),
+        });
+      } catch (_) { /* ignore */ }
+    }
 
     return new Response(JSON.stringify({ success: true, client_id: clientId }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },

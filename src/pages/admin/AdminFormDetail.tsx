@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { cn } from "@/lib/utils";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import { ResponsiveDialog, ResponsiveDialogContent, ResponsiveDialogHeader, ResponsiveDialogTitle } from "@/components/ui/responsive-dialog";
@@ -19,11 +19,12 @@ import {
 import { format } from "date-fns";
 import { toast } from "sonner";
 import {
-  FormSchema, FormRow, FormField, FormSettings,
+  FormSchema, FormRow, FormField, FormSettings, ContactMapping,
   isLegacySchema, migrateToV2, createRow, createField,
   FIELD_TYPES, isStaticField, getInputFields, getAllFields, isFieldVisible,
-  FieldType, VisibilityRule, VisibilityCondition,
+  FieldType, VisibilityRule, VisibilityCondition, STANDARD_CONTACT_FIELDS,
 } from "@/lib/form-types";
+import { useCustomFields, CustomField } from "@/hooks/useCustomFields";
 import FormRenderer from "@/components/FormRenderer";
 
 interface FormData {
@@ -63,6 +64,8 @@ const AdminFormDetail = () => {
   const [showSettings, setShowSettings] = useState(false);
   const [activeFieldId, setActiveFieldId] = useState<string | null>(null);
   const [dragRowIndex, setDragRowIndex] = useState<number | null>(null);
+
+  const { fields: customFields } = useCustomFields("contact");
 
   const [submissionCount, setSubmissionCount] = useState(0);
   const [submissions, setSubmissions] = useState<any[]>([]);
@@ -229,6 +232,21 @@ const AdminFormDetail = () => {
       columns: 1,
       fields: [createField(type)],
     };
+    setSchema({ ...schema, rows: [...schema.rows, row] });
+  };
+
+  const addContactFieldRow = (mapping: ContactMapping, label: string, type: FieldType, placeholder: string, options?: string[]) => {
+    if (!schema) return;
+    const field: FormField = {
+      id: crypto.randomUUID(),
+      label,
+      type,
+      required: mapping.key === "first_name" || mapping.key === "email",
+      placeholder,
+      contact_mapping: mapping,
+      ...(options ? { options } : {}),
+    };
+    const row: FormRow = { id: crypto.randomUUID(), columns: 1, fields: [field] };
     setSchema({ ...schema, rows: [...schema.rows, row] });
   };
 
@@ -505,6 +523,29 @@ const AdminFormDetail = () => {
       <div className="mb-4 flex items-center justify-between">
         <h2 className="text-sm font-sans font-semibold tracking-widest uppercase text-foreground">Form Builder</h2>
         <div className="flex items-center gap-2">
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button variant="outline" size="sm" className="gap-2"><User className="w-4 h-4" /> Contact Fields</Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-56 p-1 max-h-72 overflow-y-auto" align="end">
+              <p className="px-3 py-1.5 text-[10px] font-semibold tracking-widest uppercase text-muted-foreground">Standard Fields</p>
+              {STANDARD_CONTACT_FIELDS.map((cf) => (
+                <button key={cf.key} onClick={() => addContactFieldRow({ type: "standard", key: cf.key }, cf.label, cf.type, cf.placeholder)} className="w-full text-left px-3 py-2 text-sm hover:bg-muted rounded-sm">{cf.label}</button>
+              ))}
+              {customFields.length > 0 && (
+                <>
+                  <div className="border-t border-border my-1" />
+                  <p className="px-3 py-1.5 text-[10px] font-semibold tracking-widest uppercase text-muted-foreground">Custom Fields</p>
+                  {customFields.map((cf) => {
+                    const fieldType: FieldType = cf.field_type === "textarea" ? "textarea" : cf.field_type === "number" || cf.field_type === "currency" ? "number" : cf.field_type === "date" || cf.field_type === "datetime" ? "date" : cf.field_type === "select" || cf.field_type === "multi_select" ? "select" : "text";
+                    return (
+                      <button key={cf.id} onClick={() => addContactFieldRow({ type: "custom", key: cf.id }, cf.field_name, fieldType, "", cf.field_options)} className="w-full text-left px-3 py-2 text-sm hover:bg-muted rounded-sm">{cf.field_name}</button>
+                    );
+                  })}
+                </>
+              )}
+            </PopoverContent>
+          </Popover>
           <Popover>
             <PopoverTrigger asChild>
               <Button variant="outline" size="sm" className="gap-2"><Plus className="w-4 h-4" /> Add Row</Button>
@@ -866,6 +907,11 @@ const FieldEditor = ({ field, allFields, onUpdate, onRemove, isActive, onActivat
         <div className="flex-1 space-y-2">
           <div className="flex items-center gap-2">
             <input value={field.label} onChange={(e) => onUpdate({ label: e.target.value })} className={`${inputClass} font-medium`} placeholder="Field Label" />
+            {field.contact_mapping && (
+              <span className="shrink-0 text-[9px] font-medium px-1.5 py-0.5 rounded bg-accent/10 text-accent border border-accent/20">
+                → {field.contact_mapping.type === "standard" ? field.contact_mapping.key : "custom field"}
+              </span>
+            )}
           </div>
           <div className="flex items-center gap-2">
             <Select value={field.type} onValueChange={(v: FieldType) => onUpdate({ type: v })}>
