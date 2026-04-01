@@ -12,7 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import {
   Globe, Paintbrush, Eye, Save, Copy, Share2, Check,
   Upload, Trash2, GripVertical, ExternalLink, Lock,
-  Heart, Sparkles, ArrowLeft,
+  Heart, Sparkles, ArrowLeft, Plus, Gift, HelpCircle,
 } from "lucide-react";
 import { motion, AnimatePresence, Reorder } from "framer-motion";
 
@@ -42,6 +42,16 @@ const SECTION_OPTIONS = [
   { id: "faq", label: "FAQ" },
 ];
 
+interface RegistryItem {
+  name: string;
+  url: string;
+}
+
+interface FaqItem {
+  question: string;
+  answer: string;
+}
+
 interface WeddingSite {
   id: string;
   slug: string;
@@ -59,6 +69,8 @@ interface WeddingSite {
   is_published: boolean;
   password: string | null;
   trip_id: string | null;
+  registry_items: RegistryItem[];
+  faq_items: FaqItem[];
 }
 
 type Step = "pick" | "edit" | "preview";
@@ -98,6 +110,8 @@ const ClientWeddingWebsite = () => {
           ...siteData,
           gallery_images: Array.isArray(siteData.gallery_images) ? siteData.gallery_images : [],
           sections: Array.isArray(siteData.sections) ? siteData.sections : ["hero", "about", "details", "gallery", "rsvp"],
+          registry_items: Array.isArray(siteData.registry_items) ? siteData.registry_items : [],
+          faq_items: Array.isArray(siteData.faq_items) ? siteData.faq_items : [],
         });
         setStep("edit");
       }
@@ -189,8 +203,10 @@ const ClientWeddingWebsite = () => {
         password: site.password,
         slug: site.slug,
         template: site.template,
-        trip_id: site.trip_id,
-      } as any)
+      trip_id: site.trip_id,
+      registry_items: site.registry_items as any,
+      faq_items: site.faq_items as any,
+    } as any)
       .eq("id", site.id);
     setSaving(false);
     if (error) {
@@ -584,6 +600,118 @@ const ClientWeddingWebsite = () => {
               <input ref={galleryInputRef} type="file" accept="image/*" multiple onChange={handleGalleryUpload} className="hidden" />
             </div>
           </section>
+
+          {/* Registry */}
+          {site.sections.includes("registry") && (
+            <section className="bg-card border border-border rounded-xl p-5 space-y-4">
+              <div className="flex items-center justify-between">
+                <h2 className="font-semibold text-foreground flex items-center gap-2">
+                  <Gift className="w-4 h-4" /> Registry
+                </h2>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setSite({ ...site, registry_items: [...site.registry_items, { name: "", url: "" }] })}
+                  className="gap-1.5 text-xs"
+                >
+                  <Plus className="w-3 h-3" /> Add Link
+                </Button>
+              </div>
+              {site.registry_items.length === 0 && (
+                <p className="text-xs text-muted-foreground">Add links to your gift registries (Amazon, Zola, etc.)</p>
+              )}
+              {site.registry_items.map((item, i) => (
+                <div key={i} className="flex gap-2 items-start">
+                  <div className="flex-1 space-y-1.5">
+                    <Input
+                      placeholder="Registry name (e.g., Amazon)"
+                      value={item.name}
+                      onChange={(e) => {
+                        const items = [...site.registry_items];
+                        items[i] = { ...items[i], name: e.target.value };
+                        setSite({ ...site, registry_items: items });
+                      }}
+                      className="h-8 text-sm"
+                    />
+                    <Input
+                      placeholder="https://..."
+                      value={item.url}
+                      onChange={(e) => {
+                        const items = [...site.registry_items];
+                        items[i] = { ...items[i], url: e.target.value };
+                        setSite({ ...site, registry_items: items });
+                      }}
+                      className="h-8 text-sm"
+                    />
+                  </div>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8 shrink-0 text-muted-foreground hover:text-destructive"
+                    onClick={() => setSite({ ...site, registry_items: site.registry_items.filter((_, j) => j !== i) })}
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </Button>
+                </div>
+              ))}
+            </section>
+          )}
+
+          {/* FAQ */}
+          {site.sections.includes("faq") && (
+            <section className="bg-card border border-border rounded-xl p-5 space-y-4">
+              <div className="flex items-center justify-between">
+                <h2 className="font-semibold text-foreground flex items-center gap-2">
+                  <HelpCircle className="w-4 h-4" /> FAQ
+                </h2>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setSite({ ...site, faq_items: [...site.faq_items, { question: "", answer: "" }] })}
+                  className="gap-1.5 text-xs"
+                >
+                  <Plus className="w-3 h-3" /> Add Question
+                </Button>
+              </div>
+              {site.faq_items.length === 0 && (
+                <p className="text-xs text-muted-foreground">Add common questions like dress code, parking, accommodation, etc.</p>
+              )}
+              {site.faq_items.map((item, i) => (
+                <div key={i} className="flex gap-2 items-start">
+                  <div className="flex-1 space-y-1.5">
+                    <Input
+                      placeholder="Question"
+                      value={item.question}
+                      onChange={(e) => {
+                        const items = [...site.faq_items];
+                        items[i] = { ...items[i], question: e.target.value };
+                        setSite({ ...site, faq_items: items });
+                      }}
+                      className="h-8 text-sm"
+                    />
+                    <Textarea
+                      placeholder="Answer"
+                      value={item.answer}
+                      onChange={(e) => {
+                        const items = [...site.faq_items];
+                        items[i] = { ...items[i], answer: e.target.value };
+                        setSite({ ...site, faq_items: items });
+                      }}
+                      className="text-sm min-h-[60px]"
+                    />
+                  </div>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8 shrink-0 text-muted-foreground hover:text-destructive"
+                    onClick={() => setSite({ ...site, faq_items: site.faq_items.filter((_, j) => j !== i) })}
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </Button>
+                </div>
+              ))}
+            </section>
+          )}
         </div>
 
         {/* Right: Sections Toggle */}

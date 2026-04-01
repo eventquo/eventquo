@@ -6243,6 +6243,7 @@ export type Database = {
           color_accent: string | null
           couple_names: string
           created_at: string
+          faq_items: Json | null
           font_pair: string | null
           gallery_images: Json | null
           hero_image_url: string | null
@@ -6250,6 +6251,7 @@ export type Database = {
           is_published: boolean | null
           org_id: string | null
           password: string | null
+          registry_items: Json | null
           sections: Json | null
           slug: string
           template: string
@@ -6265,6 +6267,7 @@ export type Database = {
           color_accent?: string | null
           couple_names?: string
           created_at?: string
+          faq_items?: Json | null
           font_pair?: string | null
           gallery_images?: Json | null
           hero_image_url?: string | null
@@ -6272,6 +6275,7 @@ export type Database = {
           is_published?: boolean | null
           org_id?: string | null
           password?: string | null
+          registry_items?: Json | null
           sections?: Json | null
           slug: string
           template?: string
@@ -6287,6 +6291,7 @@ export type Database = {
           color_accent?: string | null
           couple_names?: string
           created_at?: string
+          faq_items?: Json | null
           font_pair?: string | null
           gallery_images?: Json | null
           hero_image_url?: string | null
@@ -6294,6 +6299,7 @@ export type Database = {
           is_published?: boolean | null
           org_id?: string | null
           password?: string | null
+          registry_items?: Json | null
           sections?: Json | null
           slug?: string
           template?: string
