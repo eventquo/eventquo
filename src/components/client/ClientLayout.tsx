@@ -40,6 +40,7 @@ const ClientLayoutInner = () => {
   const [orgBrandColor, setOrgBrandColor] = useState<string | null>(null);
   const [chatOpen, setChatOpen] = useState(false);
   const [unreadChat, setUnreadChat] = useState(0);
+  const [hasWeddingSite, setHasWeddingSite] = useState(false);
   interface NotificationItem {
     id: string;
     label: string;
