@@ -1,7 +1,7 @@
 import { ReactNode } from "react";
 import { Progress } from "@/components/ui/progress";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, ArrowRight, SkipForward } from "lucide-react";
+import { ArrowLeft, ArrowRight, SkipForward, X } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { TOTAL_STEPS } from "@/hooks/useAccountWizard";
 
@@ -11,6 +11,7 @@ interface WizardShellProps {
   onNext: () => void;
   onBack: () => void;
   onSkip: () => void;
+  onClose?: () => void;
   canSkip?: boolean;
   canProceed?: boolean;
   nextLabel?: string;
@@ -23,6 +24,7 @@ const WizardShell = ({
   onNext,
   onBack,
   onSkip,
+  onClose,
   canSkip = true,
   canProceed = true,
   nextLabel = "Continue",
@@ -40,9 +42,16 @@ const WizardShell = ({
               <span className="text-xs font-sans font-medium text-muted-foreground tracking-wide uppercase">
                 Step {currentStep} of {TOTAL_STEPS - 1}
               </span>
-              <span className="text-xs font-sans font-semibold text-accent">
-                {progress}% complete
-              </span>
+              <div className="flex items-center gap-3">
+                <span className="text-xs font-sans font-semibold text-accent">
+                  {progress}% complete
+                </span>
+                {onClose && (
+                  <Button variant="ghost" size="icon" onClick={onClose} className="h-7 w-7 text-muted-foreground hover:text-foreground">
+                    <X className="w-4 h-4" />
+                  </Button>
+                )}
+              </div>
             </div>
             <Progress value={progress} className="h-2" />
           </div>
