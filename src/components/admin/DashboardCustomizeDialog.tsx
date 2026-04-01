@@ -112,19 +112,29 @@ const DashboardCustomizeDialog = ({
     { value: 4, icon: Columns4, label: "4 col" },
   ];
 
+  const { orgId } = useOrgId();
+  const [clientTypes, setClientTypes] = useState<{ value: string; label: string }[]>([]);
+
+  useEffect(() => {
+    if (!orgId) return;
+    supabase
+      .from("client_types")
+      .select("key, label")
+      .eq("org_id", orgId)
+      .order("sort_order")
+      .then(({ data }) => {
+        setClientTypes((data || []).map((t) => ({ value: t.key, label: t.label })));
+      });
+  }, [orgId]);
+
   const statusOptions: Record<string, { value: string; label: string }[]> = {
     clients: [
       { value: "all", label: "All" },
-      { value: "lead", label: "Lead" },
-      { value: "booked", label: "Booked" },
-      { value: "current", label: "Current" },
+      ...clientTypes,
     ],
     trips: [
       { value: "all", label: "All" },
-      { value: "inquiry", label: "Inquiry" },
-      { value: "booking", label: "Booking" },
-      { value: "booked", label: "Booked" },
-      { value: "complete", label: "Complete" },
+      ...EVENT_STATUSES.map((s) => ({ value: s.value, label: s.label })),
     ],
     vendors: [
       { value: "all", label: "All" },
