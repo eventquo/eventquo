@@ -3,7 +3,7 @@ import { registerPWAIfAdmin } from "@/lib/registerPWA";
 import { Link, Outlet, useLocation, Navigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import {
-  Users, BarChart3, CreditCard, LogOut, Menu, Zap, TrendingUp, Headphones, Megaphone, FlaskConical, ShieldCheck, Bug, FileText, GraduationCap, BookOpen, ChevronRight, Settings,
+  Users, BarChart3, CreditCard, LogOut, Menu, Zap, TrendingUp, Headphones, Megaphone, FlaskConical, ShieldCheck, Bug, FileText, GraduationCap, BookOpen, ChevronRight, Settings, Link2,
 } from "lucide-react";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -46,6 +46,13 @@ const navGroups: NavGroup[] = [
       { to: "/super-admin/learning", icon: GraduationCap, label: "Learning", color: "bg-emerald-500" },
       { to: "/super-admin/memos", icon: Megaphone, label: "Memos", color: "bg-orange-500" },
       { to: "/super-admin/help-center", icon: BookOpen, label: "Help Center", color: "bg-sky-500" },
+    ],
+  },
+  {
+    title: "Referral Program",
+    items: [
+      { to: "/super-admin/referrals", icon: Link2, label: "Referrers", color: "bg-emerald-500" },
+      { to: "/super-admin/referral-settings", icon: Settings, label: "Referral Settings", color: "bg-teal-500" },
     ],
   },
   {

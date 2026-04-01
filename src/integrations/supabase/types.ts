@@ -3828,6 +3828,216 @@ export type Database = {
         }
         Relationships: []
       }
+      referral_link_clicks: {
+        Row: {
+          country: string | null
+          created_at: string
+          id: string
+          ip_address: string | null
+          referral_code: string
+          referrer_id: string
+          user_agent: string | null
+        }
+        Insert: {
+          country?: string | null
+          created_at?: string
+          id?: string
+          ip_address?: string | null
+          referral_code: string
+          referrer_id: string
+          user_agent?: string | null
+        }
+        Update: {
+          country?: string | null
+          created_at?: string
+          id?: string
+          ip_address?: string | null
+          referral_code?: string
+          referrer_id?: string
+          user_agent?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "referral_link_clicks_referrer_id_fkey"
+            columns: ["referrer_id"]
+            isOneToOne: false
+            referencedRelation: "referrers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      referral_settings: {
+        Row: {
+          agreement_text: string
+          cookie_duration_days: number
+          default_commission_term: string
+          default_commission_type: string
+          default_commission_value: number
+          id: string
+          updated_at: string
+        }
+        Insert: {
+          agreement_text?: string
+          cookie_duration_days?: number
+          default_commission_term?: string
+          default_commission_type?: string
+          default_commission_value?: number
+          id?: string
+          updated_at?: string
+        }
+        Update: {
+          agreement_text?: string
+          cookie_duration_days?: number
+          default_commission_term?: string
+          default_commission_type?: string
+          default_commission_value?: number
+          id?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      referrals: {
+        Row: {
+          attribution_type: string
+          commission_earned: number
+          created_at: string
+          id: string
+          referred_email: string | null
+          referred_org_id: string | null
+          referred_user_id: string | null
+          referrer_id: string
+          status: string
+          subscription_amount: number
+          subscription_plan: string | null
+          updated_at: string
+        }
+        Insert: {
+          attribution_type?: string
+          commission_earned?: number
+          created_at?: string
+          id?: string
+          referred_email?: string | null
+          referred_org_id?: string | null
+          referred_user_id?: string | null
+          referrer_id: string
+          status?: string
+          subscription_amount?: number
+          subscription_plan?: string | null
+          updated_at?: string
+        }
+        Update: {
+          attribution_type?: string
+          commission_earned?: number
+          created_at?: string
+          id?: string
+          referred_email?: string | null
+          referred_org_id?: string | null
+          referred_user_id?: string | null
+          referrer_id?: string
+          status?: string
+          subscription_amount?: number
+          subscription_plan?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "referrals_referrer_id_fkey"
+            columns: ["referrer_id"]
+            isOneToOne: false
+            referencedRelation: "referrers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      referrer_payouts: {
+        Row: {
+          amount: number
+          created_at: string
+          id: string
+          notes: string | null
+          paid_at: string | null
+          period_end: string
+          period_start: string
+          referrer_id: string
+          status: string
+        }
+        Insert: {
+          amount?: number
+          created_at?: string
+          id?: string
+          notes?: string | null
+          paid_at?: string | null
+          period_end: string
+          period_start: string
+          referrer_id: string
+          status?: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          id?: string
+          notes?: string | null
+          paid_at?: string | null
+          period_end?: string
+          period_start?: string
+          referrer_id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "referrer_payouts_referrer_id_fkey"
+            columns: ["referrer_id"]
+            isOneToOne: false
+            referencedRelation: "referrers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      referrers: {
+        Row: {
+          agreement_accepted_at: string | null
+          assigned_country: string | null
+          commission_term: string
+          commission_type: string
+          commission_value: number
+          created_at: string
+          id: string
+          is_super_referrer: boolean
+          referral_code: string
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          agreement_accepted_at?: string | null
+          assigned_country?: string | null
+          commission_term?: string
+          commission_type?: string
+          commission_value?: number
+          created_at?: string
+          id?: string
+          is_super_referrer?: boolean
+          referral_code: string
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          agreement_accepted_at?: string | null
+          assigned_country?: string | null
+          commission_term?: string
+          commission_type?: string
+          commission_value?: number
+          created_at?: string
+          id?: string
+          is_super_referrer?: boolean
+          referral_code?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       rental_agreements: {
         Row: {
           body: string
@@ -6119,7 +6329,13 @@ export type Database = {
       vendor_has_trip_access: { Args: { p_trip_id: string }; Returns: boolean }
     }
     Enums: {
-      app_role: "admin" | "client" | "super_admin" | "vendor" | "staff"
+      app_role:
+        | "admin"
+        | "client"
+        | "super_admin"
+        | "vendor"
+        | "staff"
+        | "referrer"
       comm_type:
         | "email"
         | "call"
@@ -6306,7 +6522,14 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      app_role: ["admin", "client", "super_admin", "vendor", "staff"],
+      app_role: [
+        "admin",
+        "client",
+        "super_admin",
+        "vendor",
+        "staff",
+        "referrer",
+      ],
       comm_type: [
         "email",
         "call",

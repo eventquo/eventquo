@@ -3,7 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { clearOrgIdCache } from "@/hooks/useOrgId";
 import type { User, Session } from "@supabase/supabase-js";
 
-type UserRole = "super_admin" | "admin" | "client" | "vendor" | "staff" | null;
+type UserRole = "super_admin" | "admin" | "referrer" | "client" | "vendor" | "staff" | null;
 
 /** Detect if the user is likely in Canada based on timezone */
 export function detectUserCountry(): "CA" | "OTHER" {
@@ -178,6 +178,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const roles = data.map((r) => r.role as UserRole);
     if (roles.includes("super_admin")) setRole("super_admin");
     else if (roles.includes("admin")) setRole("admin");
+    else if (roles.includes("referrer")) setRole("referrer");
     else if (roles.includes("vendor")) setRole("vendor" as UserRole);
     else if (roles.includes("staff")) setRole("staff" as UserRole);
     else setRole(roles[0]);
