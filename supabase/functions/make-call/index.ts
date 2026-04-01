@@ -58,8 +58,21 @@ serve(async (req) => {
       throw new Error("Twilio not connected.");
     }
 
-    const { to, client_id, browser_call } = await req.json();
-    if (!to) throw new Error("'to' is required");
+    const { to: rawTo, client_id, browser_call } = await req.json();
+    if (!rawTo) throw new Error("'to' is required");
+
+    // Normalize phone number: ensure E.164 format for North American numbers
+    let to = rawTo.replace(/[\s\-\(\)\.]/g, "");
+    if (!to.startsWith("+")) {
+      const digits = to.replace(/\D/g, "");
+      if (digits.length === 10) {
+        to = "+1" + digits;
+      } else if (digits.length === 11 && digits.startsWith("1")) {
+        to = "+" + digits;
+      } else {
+        to = "+" + digits;
+      }
+    }
 
     // If browser_call flag is set, just log (call is made via Voice SDK in browser)
     if (browser_call) {
