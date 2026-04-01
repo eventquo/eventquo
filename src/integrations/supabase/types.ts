@@ -3250,6 +3250,7 @@ export type Database = {
           tagline: string | null
           trial_ends_at: string | null
           updated_at: string
+          wizard_completed_at: string | null
         }
         Insert: {
           brand_color?: string | null
@@ -3275,6 +3276,7 @@ export type Database = {
           tagline?: string | null
           trial_ends_at?: string | null
           updated_at?: string
+          wizard_completed_at?: string | null
         }
         Update: {
           brand_color?: string | null
@@ -3300,6 +3302,7 @@ export type Database = {
           tagline?: string | null
           trial_ends_at?: string | null
           updated_at?: string
+          wizard_completed_at?: string | null
         }
         Relationships: []
       }

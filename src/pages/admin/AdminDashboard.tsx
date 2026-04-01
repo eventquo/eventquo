@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useOrgId } from "@/hooks/useOrgId";
 import { Users, CalendarCheck, Building2, CreditCard, ArrowRight, Calendar, TrendingUp, Clock, DollarSign, Settings2, Pencil, Check, Plus, RotateCcw } from "lucide-react";
@@ -49,6 +49,7 @@ interface Stats {
 }
 
 const AdminDashboard = () => {
+  const navigate = useNavigate();
   const [stats, setStats] = useState<Stats | null>(null);
   const [loading, setLoading] = useState(true);
   const [emailsSentToday, setEmailsSentToday] = useState(0);
@@ -56,6 +57,22 @@ const AdminDashboard = () => {
   const [isEditing, setIsEditing] = useState(false);
   const [showAddWidget, setShowAddWidget] = useState(false);
   const { orgId, loading: orgLoading } = useOrgId();
+
+  // Redirect to setup wizard if org hasn't completed it
+  useEffect(() => {
+    if (orgLoading || !orgId) return;
+    const checkWizard = async () => {
+      const { data } = await supabase
+        .from("organizations")
+        .select("wizard_completed_at")
+        .eq("id", orgId)
+        .maybeSingle();
+      if (data && !data.wizard_completed_at) {
+        navigate("/setup", { replace: true });
+      }
+    };
+    checkWizard();
+  }, [orgId, orgLoading, navigate]);
 
   const {
     layout, loaded, moveCard, setColSpan, toggleVisibility,
