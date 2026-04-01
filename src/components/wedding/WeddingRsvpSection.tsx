@@ -1,0 +1,197 @@
+import { useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { CheckCircle2, XCircle, Loader2, Heart } from "lucide-react";
+import { motion } from "framer-motion";
+import { toast } from "sonner";
+
+interface WeddingRsvpSectionProps {
+  tripId: string;
+  accent: string;
+  sectionBg: string;
+}
+
+interface Guest {
+  id: string;
+  name: string;
+  email: string | null;
+  status: string;
+  custom_fields: Record<string, string> | null;
+}
+
+const WeddingRsvpSection = ({ tripId, accent, sectionBg }: WeddingRsvpSectionProps) => {
+  const [step, setStep] = useState<"lookup" | "rsvp" | "done">("lookup");
+  const [email, setEmail] = useState("");
+  const [guest, setGuest] = useState<Guest | null>(null);
+  const [name, setName] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  const lookupGuest = async () => {
+    if (!email.trim()) return;
+    setLoading(true);
+    const { data } = await (supabase
+      .from("event_guests" as any)
+      .select("id, name, email, status, custom_fields")
+      .eq("event_id", tripId)
+      .eq("email", email.trim().toLowerCase())
+      .limit(1) as any);
+
+    const found = data?.[0] as Guest | undefined;
+    if (found) {
+      setGuest(found);
+      setName(found.name);
+      setStep("rsvp");
+    } else {
+      toast.error("No invitation found for this email.");
+    }
+    setLoading(false);
+  };
+
+  const saveRsvp = async (newStatus: "confirmed" | "declined") => {
+    if (!guest) return;
+    setSaving(true);
+    await (supabase
+      .from("event_guests" as any)
+      .update({ name: name.trim() || guest.name, status: newStatus })
+      .eq("id", guest.id) as any);
+    setGuest({ ...guest, status: newStatus, name: name.trim() || guest.name });
+    setStep("done");
+    setSaving(false);
+  };
+
+  if (step === "done") {
+    const accepted = guest?.status === "confirmed";
+    return (
+      <section className={`py-20 px-4 ${sectionBg}`}>
+        <div className="max-w-lg mx-auto text-center">
+          <motion.div
+            initial={{ opacity: 0, scale: 0.9 }}
+            animate={{ opacity: 1, scale: 1 }}
+            className="space-y-4"
+          >
+            {accepted ? (
+              <CheckCircle2 className="w-14 h-14 mx-auto" style={{ color: accent }} />
+            ) : (
+              <XCircle className="w-14 h-14 mx-auto text-muted-foreground" />
+            )}
+            <h2 className="text-3xl font-bold">
+              {accepted ? "See you there!" : "We'll miss you!"}
+            </h2>
+            <p className="opacity-70">
+              {accepted
+                ? `Thank you, ${guest?.name}! Your RSVP has been confirmed.`
+                : `Thank you for letting us know, ${guest?.name}.`}
+            </p>
+            <button
+              onClick={() => { setStep("lookup"); setEmail(""); setGuest(null); }}
+              className="text-sm underline opacity-50 hover:opacity-80"
+            >
+              RSVP for another guest
+            </button>
+          </motion.div>
+        </div>
+      </section>
+    );
+  }
+
+  return (
+    <section className={`py-20 px-4 ${sectionBg}`}>
+      <div className="max-w-lg mx-auto text-center">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.6 }}
+          className="space-y-6"
+        >
+          <Heart className="w-8 h-8 mx-auto" style={{ color: accent }} />
+          <h2 className="text-3xl sm:text-4xl font-bold">RSVP</h2>
+          <p className="opacity-70">We can't wait to celebrate with you!</p>
+
+          {step === "lookup" && (
+            <div className="space-y-3">
+              <Input
+                placeholder="Enter your email to find your invitation"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && lookupGuest()}
+                className="text-center"
+              />
+              <Button
+                className="w-full"
+                style={{ backgroundColor: accent, color: "white" }}
+                onClick={lookupGuest}
+                disabled={loading || !email.trim()}
+              >
+                {loading ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
+                Find My Invitation
+              </Button>
+            </div>
+          )}
+
+          {step === "rsvp" && guest && (
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="space-y-5"
+            >
+              <p className="font-semibold text-lg">Hi, {guest.name}!</p>
+              <p className="text-sm opacity-60">Will you be attending?</p>
+
+              <div className="grid grid-cols-2 gap-3">
+                <button
+                  onClick={() => saveRsvp("confirmed")}
+                  disabled={saving}
+                  className="flex flex-col items-center gap-2 p-4 rounded-xl border-2 transition-all hover:shadow-md"
+                  style={{
+                    borderColor: guest.status === "confirmed" ? accent : "transparent",
+                    backgroundColor: `${accent}08`,
+                  }}
+                >
+                  <CheckCircle2 className="w-8 h-8" style={{ color: accent }} />
+                  <span className="text-sm font-medium">Yes, I'll be there!</span>
+                </button>
+                <button
+                  onClick={() => saveRsvp("declined")}
+                  disabled={saving}
+                  className="flex flex-col items-center gap-2 p-4 rounded-xl border-2 border-transparent transition-all hover:shadow-md bg-muted/30"
+                >
+                  <XCircle className="w-8 h-8 text-muted-foreground" />
+                  <span className="text-sm font-medium">Sorry, I can't make it</span>
+                </button>
+              </div>
+
+              <div className="text-left space-y-2">
+                <label className="text-sm font-medium opacity-70">Your Name</label>
+                <Input
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="Confirm your name"
+                />
+              </div>
+
+              {saving && (
+                <div className="flex items-center justify-center gap-2 text-sm opacity-60">
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  Saving...
+                </div>
+              )}
+
+              <button
+                onClick={() => { setStep("lookup"); setEmail(""); setGuest(null); }}
+                className="text-xs underline opacity-40 hover:opacity-70"
+              >
+                Not you? Try a different email
+              </button>
+            </motion.div>
+          )}
+        </motion.div>
+      </div>
+    </section>
+  );
+};
+
+export default WeddingRsvpSection;

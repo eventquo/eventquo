@@ -5,6 +5,7 @@ import { Helmet } from "react-helmet-async";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { MapPin, Calendar, Heart, Lock, Camera, ChevronDown } from "lucide-react";
+import WeddingRsvpSection from "@/components/wedding/WeddingRsvpSection";
 import { motion } from "framer-motion";
 
 interface WeddingSite {
@@ -22,6 +23,7 @@ interface WeddingSite {
   template: string;
   password: string | null;
   is_published: boolean;
+  trip_id: string | null;
 }
 
 // ─── Template Styles ─────────────────────────────
@@ -285,28 +287,8 @@ const PublicWeddingWebsite = () => {
         )}
 
         {/* RSVP */}
-        {sections.includes("rsvp") && (
-          <section className={`py-20 px-4 ${style.sectionBg}`}>
-            <div className="max-w-lg mx-auto text-center">
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.6 }}
-                className="space-y-6"
-              >
-                <h2 className="text-3xl sm:text-4xl font-bold">RSVP</h2>
-                <p className="opacity-70">We can't wait to celebrate with you!</p>
-                <div className="space-y-3">
-                  <Input placeholder="Your Name" className="text-center" />
-                  <Input placeholder="Email Address" className="text-center" />
-                  <Button className="w-full" style={{ backgroundColor: accent, color: "white" }}>
-                    Send RSVP
-                  </Button>
-                </div>
-              </motion.div>
-            </div>
-          </section>
+        {sections.includes("rsvp") && site.trip_id && (
+          <WeddingRsvpSection tripId={site.trip_id} accent={accent} sectionBg={style.sectionBg} />
         )}
 
         {/* Footer */}
