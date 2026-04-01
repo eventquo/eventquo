@@ -644,6 +644,7 @@ const AdminFormDetail = () => {
                       onRemove={row.fields.length > 1 && !isStatic ? () => removeFieldFromRow(row.id, fieldIndex) : undefined}
                       isActive={activeFieldId === field.id}
                       onActivate={() => setActiveFieldId(activeFieldId === field.id ? null : field.id)}
+                      isExternalForm={isExternal}
                     />
                   ))}
                   {!isStatic && row.fields.length < row.columns && (
@@ -910,12 +911,14 @@ interface FieldEditorProps {
   onRemove?: () => void;
   isActive: boolean;
   onActivate: () => void;
+  isExternalForm?: boolean;
 }
 
-const FieldEditor = ({ field, allFields, onUpdate, onRemove, isActive, onActivate }: FieldEditorProps) => {
+const FieldEditor = ({ field, allFields, onUpdate, onRemove, isActive, onActivate, isExternalForm }: FieldEditorProps) => {
   const isStatic = isStaticField(field.type);
   const inputClass = "w-full px-3 py-2 border border-border rounded-sm text-sm font-sans bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-accent";
   const hasVisibility = field.visibility && field.visibility.conditions.length > 0;
+  const isMapped = !!field.contact_mapping;
 
   if (field.type === "divider") {
     return (
@@ -956,14 +959,18 @@ const FieldEditor = ({ field, allFields, onUpdate, onRemove, isActive, onActivat
             )}
           </div>
           <div className="flex items-center gap-2">
-            <Select value={field.type} onValueChange={(v: FieldType) => onUpdate({ type: v })}>
-              <SelectTrigger className="h-8 text-xs w-28"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                {FIELD_TYPES.filter((t) => t.group === "input").map((t) => (
-                  <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            {isMapped ? (
+              <span className="h-8 px-2 flex items-center text-xs text-muted-foreground bg-muted rounded-sm border border-border capitalize">{field.type}</span>
+            ) : (
+              <Select value={field.type} onValueChange={(v: FieldType) => onUpdate({ type: v })}>
+                <SelectTrigger className="h-8 text-xs w-28"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {FIELD_TYPES.filter((t) => t.group === "input").map((t) => (
+                    <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
             <input value={field.placeholder} onChange={(e) => onUpdate({ placeholder: e.target.value })} className="flex-1 px-2 py-1 border border-border rounded-sm text-xs bg-background text-muted-foreground" placeholder="Placeholder text" />
             <div className="flex items-center gap-1">
               <Switch checked={field.required} onCheckedChange={(v) => onUpdate({ required: v })} />
