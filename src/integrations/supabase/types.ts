@@ -2229,6 +2229,8 @@ export type Database = {
           border_radius: number | null
           brand_color: string | null
           button_color: string | null
+          button_hover_animation: string | null
+          button_icon: string | null
           button_style: string | null
           created_at: string
           description: string | null
@@ -2244,6 +2246,7 @@ export type Database = {
           label_style: string | null
           name: string
           org_id: string | null
+          show_top_bar: boolean | null
           submit_button_text: string
           success_message: string
           transparent_background: boolean
@@ -2254,6 +2257,8 @@ export type Database = {
           border_radius?: number | null
           brand_color?: string | null
           button_color?: string | null
+          button_hover_animation?: string | null
+          button_icon?: string | null
           button_style?: string | null
           created_at?: string
           description?: string | null
@@ -2269,6 +2274,7 @@ export type Database = {
           label_style?: string | null
           name: string
           org_id?: string | null
+          show_top_bar?: boolean | null
           submit_button_text?: string
           success_message?: string
           transparent_background?: boolean
@@ -2279,6 +2285,8 @@ export type Database = {
           border_radius?: number | null
           brand_color?: string | null
           button_color?: string | null
+          button_hover_animation?: string | null
+          button_icon?: string | null
           button_style?: string | null
           created_at?: string
           description?: string | null
@@ -2294,6 +2302,7 @@ export type Database = {
           label_style?: string | null
           name?: string
           org_id?: string | null
+          show_top_bar?: boolean | null
           submit_button_text?: string
           success_message?: string
           transparent_background?: boolean

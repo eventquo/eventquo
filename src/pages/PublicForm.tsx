@@ -60,12 +60,33 @@ const PublicForm = () => {
   const labelStyle = form.label_style || "above";
   const widthType = form.form_width_type || "fixed";
   const maxWidth = widthType === "full" ? "100%" : (form.form_max_width ?? 640);
+  const showTopBar = form.show_top_bar ?? true;
+  const buttonIcon = form.button_icon || null;
+  const buttonHoverAnimation = form.button_hover_animation || "none";
+
+  const BUTTON_ICONS: Record<string, string> = {
+    "arrow-right": `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>`,
+    send: `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"/><path d="m21.854 2.147-10.94 10.939"/></svg>`,
+    check: `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>`,
+    sparkles: `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/></svg>`,
+    heart: `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>`,
+  };
+
+  const iconSvg = buttonIcon ? BUTTON_ICONS[buttonIcon] : null;
+
+  const hoverCssMap: Record<string, string> = {
+    none: "",
+    scale: "form-btn-scale",
+    glow: "form-btn-glow",
+    slide: "form-btn-slide",
+    lift: "form-btn-lift",
+  };
 
   const buttonBaseStyle: React.CSSProperties = {
     width: "100%", padding: 12, fontSize: 14, fontWeight: 600,
     cursor: submitting ? "not-allowed" : "pointer",
-    opacity: submitting ? 0.7 : 1, transition: "opacity 0.2s", marginTop: 16,
-    fontFamily,
+    opacity: submitting ? 0.7 : 1, marginTop: 16,
+    fontFamily, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8,
   };
 
   const buttonStyles: Record<string, React.CSSProperties> = {
@@ -82,14 +103,24 @@ const PublicForm = () => {
           <link rel="stylesheet" href={`https://fonts.googleapis.com/css2?family=${encodeURIComponent(fontFamily)}:wght@300;400;500;600;700&display=swap`} />
         </Helmet>
       )}
+      <style>{`
+        .form-btn-scale { transition: transform 0.2s, box-shadow 0.3s; }
+        .form-btn-scale:hover { transform: scale(1.03); }
+        .form-btn-glow { transition: box-shadow 0.3s; }
+        .form-btn-glow:hover { box-shadow: 0 0 20px rgba(0,0,0,0.2); }
+        .form-btn-slide { transition: transform 0.2s; }
+        .form-btn-slide:hover { transform: translateX(4px); }
+        .form-btn-lift { transition: transform 0.2s, box-shadow 0.3s; }
+        .form-btn-lift:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,0.15); }
+      `}</style>
       <div style={{ minHeight: "100vh", display: "flex", alignItems: "flex-start", justifyContent: "center", padding: "40px 16px", background: bgColor, fontFamily }}>
         <div style={{ maxWidth: typeof maxWidth === "number" ? maxWidth : undefined, width: "100%", borderRadius: radius, overflow: "hidden", boxShadow: isTransparent ? "none" : "0 4px 24px rgba(0,0,0,0.08)" }}>
           {headerImage ? (
             <div style={{ width: "100%", height: 200, background: `url('${headerImage}') center/cover no-repeat`, borderRadius: `${radius}px ${radius}px 0 0` }} />
-          ) : (
+          ) : showTopBar ? (
             <div style={{ width: "100%", height: 12, background: brandColor, borderRadius: `${radius}px ${radius}px 0 0` }} />
-          )}
-          <div style={{ background: "#fff", padding: `${padding}px`, fontFamily }}>
+          ) : null}
+          <div style={{ background: "#fff", padding: `${padding}px`, fontFamily, borderRadius: (!headerImage && !showTopBar) ? radius : undefined }}>
             {logoUrl && <div style={{ marginBottom: 16 }}><img src={logoUrl} alt={orgName} style={{ maxHeight: 48, maxWidth: 200, objectFit: "contain" }} /></div>}
             {!submitted ? (
               <>
@@ -105,8 +136,14 @@ const PublicForm = () => {
                     labelStyle={labelStyle}
                     inputBorderRadius={inputRadius}
                   />
-                  <button type="submit" disabled={submitting} style={buttonStyles[buttonStyle] || buttonStyles.filled}>
+                  <button
+                    type="submit"
+                    disabled={submitting}
+                    className={hoverCssMap[buttonHoverAnimation] || ""}
+                    style={buttonStyles[buttonStyle] || buttonStyles.filled}
+                  >
                     {submitting ? "Submitting…" : form.submit_button_text}
+                    {iconSvg && !submitting && <span dangerouslySetInnerHTML={{ __html: iconSvg }} />}
                   </button>
                 </form>
               </>

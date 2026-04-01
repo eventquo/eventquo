@@ -48,6 +48,9 @@ interface FormData {
   form_width_type: string;
   form_max_width: number;
   transparent_background: boolean;
+  button_icon: string | null;
+  button_hover_animation: string;
+  show_top_bar: boolean;
 }
 
 const AdminFormDetail = () => {
@@ -98,6 +101,9 @@ const AdminFormDetail = () => {
         form_width_type: (data as any).form_width_type || "fixed",
         form_max_width: (data as any).form_max_width ?? 640,
         transparent_background: (data as any).transparent_background ?? false,
+        button_icon: (data as any).button_icon || null,
+        button_hover_animation: (data as any).button_hover_animation || "none",
+        show_top_bar: (data as any).show_top_bar ?? true,
       } as FormData;
       setForm(fd);
 
@@ -140,6 +146,9 @@ const AdminFormDetail = () => {
       form_width_type: form.form_width_type,
       form_max_width: form.form_max_width,
       transparent_background: form.transparent_background,
+      button_icon: form.button_icon,
+      button_hover_animation: form.button_hover_animation,
+      show_top_bar: form.show_top_bar,
     }).eq("id", form.id);
     setSaving(false);
     toast.success("Form saved");
@@ -453,7 +462,40 @@ const AdminFormDetail = () => {
                   </SelectContent>
                 </Select>
               </div>
-              {/* Card Radius */}
+              {/* Button Icon */}
+              <div>
+                <label className="block text-xs text-muted-foreground mb-1">Button Icon</label>
+                <Select value={form.button_icon || "none"} onValueChange={(v) => setForm({ ...form, button_icon: v === "none" ? null : v })}>
+                  <SelectTrigger className="h-9 text-sm"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">None</SelectItem>
+                    <SelectItem value="arrow-right">Arrow Right →</SelectItem>
+                    <SelectItem value="send">Send ✈</SelectItem>
+                    <SelectItem value="check">Checkmark ✓</SelectItem>
+                    <SelectItem value="sparkles">Sparkles ✦</SelectItem>
+                    <SelectItem value="heart">Heart ♥</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              {/* Button Hover Animation */}
+              <div>
+                <label className="block text-xs text-muted-foreground mb-1">Button Hover Effect</label>
+                <Select value={form.button_hover_animation || "none"} onValueChange={(v) => setForm({ ...form, button_hover_animation: v })}>
+                  <SelectTrigger className="h-9 text-sm"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">None</SelectItem>
+                    <SelectItem value="scale">Scale Up</SelectItem>
+                    <SelectItem value="glow">Glow</SelectItem>
+                    <SelectItem value="slide">Slide Right</SelectItem>
+                    <SelectItem value="lift">Lift (Shadow)</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              {/* Show Top Bar */}
+              <div className="flex items-center justify-between">
+                <label className="text-xs text-muted-foreground">Show Top Bar</label>
+                <Switch checked={form.show_top_bar} onCheckedChange={(v) => setForm({ ...form, show_top_bar: v })} />
+              </div>
               <div>
                 <label className="block text-xs text-muted-foreground mb-1">Card Radius (px)</label>
                 <input type="number" min={0} max={32} value={form.border_radius ?? 12} onChange={(e) => setForm({ ...form, border_radius: parseInt(e.target.value) || 0 })} className={inputClass} />
@@ -1092,6 +1134,38 @@ const VisibilityEditor = ({ field, allFields, onUpdate }: { field: FormField; al
   );
 };
 
+// ─── Button Icon SVG helper ───
+const BUTTON_ICONS: Record<string, string> = {
+  "arrow-right": `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>`,
+  send: `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"/><path d="m21.854 2.147-10.94 10.939"/></svg>`,
+  check: `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>`,
+  sparkles: `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/></svg>`,
+  heart: `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>`,
+};
+
+const HOVER_CSS: Record<string, string> = {
+  none: "",
+  scale: "transition: transform 0.2s, opacity 0.2s; &:hover { transform: scale(1.03); }",
+  glow: "transition: box-shadow 0.3s, opacity 0.2s;",
+  slide: "transition: transform 0.2s, opacity 0.2s; &:hover { transform: translateX(4px); }",
+  lift: "transition: transform 0.2s, box-shadow 0.3s, opacity 0.2s;",
+};
+
+const getHoverStyle = (animation: string, buttonColor: string): React.CSSProperties => {
+  const base: React.CSSProperties = { transition: "transform 0.2s, box-shadow 0.3s, opacity 0.2s" };
+  return base;
+};
+
+const getHoverClassName = (animation: string): string => {
+  switch (animation) {
+    case "scale": return "hover:scale-[1.03]";
+    case "glow": return "hover:shadow-[0_0_20px_rgba(0,0,0,0.2)]";
+    case "slide": return "hover:translate-x-1";
+    case "lift": return "hover:-translate-y-0.5 hover:shadow-lg";
+    default: return "";
+  }
+};
+
 // ─── Form Preview ───
 const FormPreview = ({ form, schema }: { form: FormData; schema: FormSchema }) => {
   const [values, setValues] = useState<Record<string, string>>({});
@@ -1106,10 +1180,13 @@ const FormPreview = ({ form, schema }: { form: FormData; schema: FormSchema }) =
   const fontFamily = form.font_family || undefined;
   const bgColor = form.transparent_background ? "transparent" : (form.background_color || "#f0ebe4");
   const maxWidth = form.form_width_type === "full" ? "100%" : form.form_max_width;
+  const iconSvg = form.button_icon ? BUTTON_ICONS[form.button_icon] : null;
+  const hoverClass = getHoverClassName(form.button_hover_animation || "none");
 
   const buttonBaseStyle: React.CSSProperties = {
     width: "100%", padding: 12, fontSize: 14, fontWeight: 600,
-    cursor: "pointer", transition: "opacity 0.2s", marginTop: 16, fontFamily,
+    cursor: "pointer", transition: "transform 0.2s, box-shadow 0.3s, opacity 0.2s", marginTop: 16, fontFamily,
+    display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8,
   };
   const buttonStyles: Record<string, React.CSSProperties> = {
     filled: { ...buttonBaseStyle, background: buttonColor, color: "#fff", border: "none", borderRadius: radius / 1.5 },
@@ -1119,8 +1196,8 @@ const FormPreview = ({ form, schema }: { form: FormData; schema: FormSchema }) =
 
   return (
     <div style={{ background: bgColor, borderRadius: radius, overflow: "hidden", fontFamily, maxWidth, margin: "0 auto" }}>
-      <div style={{ width: "100%", height: 12, background: brandColor, borderRadius: `${radius}px ${radius}px 0 0` }} />
-      <div style={{ background: "#fff", padding, fontFamily }}>
+      {form.show_top_bar && <div style={{ width: "100%", height: 12, background: brandColor, borderRadius: `${radius}px ${radius}px 0 0` }} />}
+      <div style={{ background: "#fff", padding, fontFamily, borderRadius: form.show_top_bar ? undefined : radius }}>
         <h2 style={{ fontSize: 20, fontWeight: 700, color: "#1a2238", marginBottom: 6, fontFamily }}>{form.name}</h2>
         {form.description && <p style={{ fontSize: 14, color: "#555", marginBottom: 20, lineHeight: 1.5, fontFamily }}>{form.description}</p>}
         {!form.description && <div style={{ marginBottom: 16 }} />}
@@ -1132,8 +1209,9 @@ const FormPreview = ({ form, schema }: { form: FormData; schema: FormSchema }) =
           labelStyle={labelStyle as any}
           inputBorderRadius={inputRadius}
         />
-        <button type="button" style={buttonStyles[buttonStyle] || buttonStyles.filled}>
+        <button type="button" className={`${hoverClass} transition-transform`} style={buttonStyles[buttonStyle] || buttonStyles.filled}>
           {form.submit_button_text}
+          {iconSvg && <span dangerouslySetInnerHTML={{ __html: iconSvg }} />}
         </button>
       </div>
     </div>
