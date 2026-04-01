@@ -3293,6 +3293,7 @@ export type Database = {
           is_active: boolean
           logo_url: string | null
           mailing_address: string | null
+          monogram_url: string | null
           name: string
           owner_id: string
           plan: string
@@ -3324,6 +3325,7 @@ export type Database = {
           is_active?: boolean
           logo_url?: string | null
           mailing_address?: string | null
+          monogram_url?: string | null
           name: string
           owner_id: string
           plan?: string
@@ -3355,6 +3357,7 @@ export type Database = {
           is_active?: boolean
           logo_url?: string | null
           mailing_address?: string | null
+          monogram_url?: string | null
           name?: string
           owner_id?: string
           plan?: string
