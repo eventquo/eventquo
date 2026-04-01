@@ -76,5 +76,10 @@ export function useOrgModules() {
     }
   }, [orgId]);
 
-  return { modules, loading: loading || orgLoading, toggleModule };
+  // If "all_modules" override is active, force all modules on
+  const effectiveModules = hasOverride("all_modules")
+    ? Object.fromEntries(ALL_MODULE_KEYS.map((k) => [k, true])) as ModuleState
+    : modules;
+
+  return { modules: effectiveModules, loading: loading || orgLoading, toggleModule };
 }
