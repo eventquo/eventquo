@@ -101,6 +101,9 @@ const AdminFormDetail = () => {
         form_width_type: (data as any).form_width_type || "fixed",
         form_max_width: (data as any).form_max_width ?? 640,
         transparent_background: (data as any).transparent_background ?? false,
+        button_icon: (data as any).button_icon || null,
+        button_hover_animation: (data as any).button_hover_animation || "none",
+        show_top_bar: (data as any).show_top_bar ?? true,
       } as FormData;
       setForm(fd);
 
