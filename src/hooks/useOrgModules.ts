@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useOrgId } from "@/hooks/useOrgId";
+import { useOrgOverrides } from "@/hooks/useOrgOverrides";
 
 export type ModuleKey = "events" | "vendors" | "task_flows" | "todos" | "staff" | "expenses" | "rentals";
 
