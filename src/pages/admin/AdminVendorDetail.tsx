@@ -70,6 +70,8 @@ const AdminVendorDetail = () => {
   const [form, setForm] = useState({ name: "", category: "", phone: "", email: "", website: "", notes: "", address: "", latitude: "", longitude: "", hours: "", google_rating: "", vendor_type: "service" });
   const [saving, setSaving] = useState(false);
   const [vendorCategories, setVendorCategories] = useState<{id: string; name: string; icon: string; color: string}[]>([]);
+  const [creatingCategory, setCreatingCategory] = useState(false);
+  const [newCategoryName, setNewCategoryName] = useState("");
   const [avgRating, setAvgRating] = useState<{ avg: number; count: number } | null>(null);
 
   // Communications
@@ -671,10 +673,17 @@ const AdminVendorDetail = () => {
               <Input placeholder="Latitude" type="number" step="any" value={form.latitude} onChange={(e) => setForm({ ...form, latitude: e.target.value })} />
               <Input placeholder="Longitude" type="number" step="any" value={form.longitude} onChange={(e) => setForm({ ...form, longitude: e.target.value })} />
             </div>
-            {vendorCategories.length > 0 ? (
+            {vendorCategories.length > 0 && !creatingCategory ? (
               <div>
                 <label className="text-xs text-muted-foreground mb-1 block">Category</label>
-                <Select value={form.category} onValueChange={(v) => setForm({ ...form, category: v })}>
+                <Select value={form.category} onValueChange={(v) => {
+                  if (v === "__new__") {
+                    setCreatingCategory(true);
+                    setNewCategoryName("");
+                  } else {
+                    setForm({ ...form, category: v });
+                  }
+                }}>
                   <SelectTrigger>
                     <SelectValue placeholder="Select category" />
                   </SelectTrigger>
@@ -682,8 +691,45 @@ const AdminVendorDetail = () => {
                     {vendorCategories.map((cat) => (
                       <SelectItem key={cat.id} value={cat.name}>{cat.name}</SelectItem>
                     ))}
+                    <SelectItem value="__new__">
+                      <span className="flex items-center gap-1.5 text-primary"><Plus className="w-3.5 h-3.5" /> Create New</span>
+                    </SelectItem>
                   </SelectContent>
                 </Select>
+              </div>
+            ) : creatingCategory ? (
+              <div>
+                <label className="text-xs text-muted-foreground mb-1 block">New Category</label>
+                <div className="flex gap-2">
+                  <Input
+                    placeholder="Category name"
+                    value={newCategoryName}
+                    onChange={(e) => setNewCategoryName(e.target.value)}
+                    autoFocus
+                  />
+                  <Button type="button" size="sm" disabled={!newCategoryName.trim()} onClick={async () => {
+                    if (!orgId || !newCategoryName.trim()) return;
+                    const { data, error } = await supabase.from("vendor_categories").insert({
+                      name: newCategoryName.trim(),
+                      org_id: orgId,
+                      icon: "Tag",
+                      color: "#6b7280",
+                      sort_order: vendorCategories.length,
+                    } as any).select("id, name, icon, color").single();
+                    if (error) { toast.error("Failed to create category"); return; }
+                    if (data) {
+                      setVendorCategories([...vendorCategories, data as any]);
+                      setForm({ ...form, category: (data as any).name });
+                    }
+                    setCreatingCategory(false);
+                    setNewCategoryName("");
+                  }}>
+                    <Save className="w-3.5 h-3.5" />
+                  </Button>
+                  <Button type="button" size="sm" variant="ghost" onClick={() => setCreatingCategory(false)}>
+                    <X className="w-3.5 h-3.5" />
+                  </Button>
+                </div>
               </div>
             ) : (
               <Input placeholder="Category" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} />
