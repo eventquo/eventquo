@@ -136,8 +136,10 @@ const PUBLIC_PATHS = [
 
 const PublicChatWidget = () => {
   const location = useLocation();
+  const searchParams = new URLSearchParams(location.search);
+  const isEmbed = searchParams.get("embed") === "1";
   const isPublic = PUBLIC_PATHS.includes(location.pathname) || location.pathname.startsWith("/forms/");
-  if (!isPublic) return null;
+  if (!isPublic || isEmbed) return null;
   return <ChatBubble />;
 };
 
