@@ -6221,6 +6221,97 @@ export type Database = {
           },
         ]
       }
+      wedding_websites: {
+        Row: {
+          about_text: string | null
+          client_id: string
+          color_accent: string | null
+          couple_names: string
+          created_at: string
+          font_pair: string | null
+          gallery_images: Json | null
+          hero_image_url: string | null
+          id: string
+          is_published: boolean | null
+          org_id: string | null
+          password: string | null
+          sections: Json | null
+          slug: string
+          template: string
+          trip_id: string | null
+          updated_at: string
+          venue_address: string | null
+          venue_name: string | null
+          wedding_date: string | null
+        }
+        Insert: {
+          about_text?: string | null
+          client_id: string
+          color_accent?: string | null
+          couple_names?: string
+          created_at?: string
+          font_pair?: string | null
+          gallery_images?: Json | null
+          hero_image_url?: string | null
+          id?: string
+          is_published?: boolean | null
+          org_id?: string | null
+          password?: string | null
+          sections?: Json | null
+          slug: string
+          template?: string
+          trip_id?: string | null
+          updated_at?: string
+          venue_address?: string | null
+          venue_name?: string | null
+          wedding_date?: string | null
+        }
+        Update: {
+          about_text?: string | null
+          client_id?: string
+          color_accent?: string | null
+          couple_names?: string
+          created_at?: string
+          font_pair?: string | null
+          gallery_images?: Json | null
+          hero_image_url?: string | null
+          id?: string
+          is_published?: boolean | null
+          org_id?: string | null
+          password?: string | null
+          sections?: Json | null
+          slug?: string
+          template?: string
+          trip_id?: string | null
+          updated_at?: string
+          venue_address?: string | null
+          venue_name?: string | null
+          wedding_date?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wedding_websites_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wedding_websites_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wedding_websites_trip_id_fkey"
+            columns: ["trip_id"]
+            isOneToOne: false
+            referencedRelation: "trips"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       widget_configs: {
         Row: {
           created_at: string
