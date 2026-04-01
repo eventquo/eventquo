@@ -881,6 +881,11 @@ const AdminFlowDetail = () => {
               </div>
             </div>
 
+            <Button onClick={handleSaveFlow} disabled={saving} size="sm" className="w-full sm:w-auto mt-2">
+              {saving && <Loader2 className="w-3.5 h-3.5 animate-spin mr-1.5" />}
+              Save Settings
+            </Button>
+
             {/* Steps */}
             <div className="space-y-3 mt-6">
               <div className="flex items-center justify-between">
