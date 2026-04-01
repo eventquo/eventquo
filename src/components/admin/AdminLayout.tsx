@@ -106,8 +106,9 @@ const AdminLayout = () => {
 
   useEffect(() => {
     if (!user) return;
-    supabase.from("profiles").select("full_name, first_name, last_name, email").eq("id", user.id).single().then(({ data }) => {
+    supabase.from("profiles").select("full_name, first_name, last_name, email, avatar_url").eq("id", user.id).single().then(({ data }) => {
       if (data) {
+        setProfileAvatarUrl(data.avatar_url || null);
         const fn = data.first_name || "";
         const ln = data.last_name || "";
         setProfileName(data.full_name || [fn, ln].filter(Boolean).join(" ") || null);
