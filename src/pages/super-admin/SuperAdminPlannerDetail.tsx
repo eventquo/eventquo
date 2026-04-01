@@ -7,6 +7,7 @@ import {
   Mail, Phone, MessageSquare, FileText, Plus, Send, Trash2, Pencil, Search, Globe, ListChecks
 } from "lucide-react";
 import OrgOverridesCard from "@/components/super-admin/OrgOverridesCard";
+import OrgModulesCard from "@/components/super-admin/OrgModulesCard";
 import { format } from "date-fns";
 import { toast } from "sonner";
 import { PLAN_TIERS } from "@/hooks/useAuth";
