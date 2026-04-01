@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 import { useTwilioDevice } from "@/hooks/useTwilioDevice";
+import { useIsMobile } from "@/hooks/use-mobile";
 
 interface DialerPanelProps {
   defaultTo?: string;
@@ -47,8 +48,10 @@ const DialerPanel = ({ defaultTo = "", clientId, onClose, onCalled }: DialerPane
   const [selectedContactId, setSelectedContactId] = useState<string | undefined>(clientId);
   const containerRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const isMobile = useIsMobile();
 
   const { deviceReady, initializing, activeCall, callDuration, muted, makeCall, hangup, toggleMute } = useTwilioDevice();
+  const preferBrowserCalling = deviceReady && !isMobile;
 
   // Keyboard input for dialing
   useEffect(() => {
@@ -114,7 +117,7 @@ const DialerPanel = ({ defaultTo = "", clientId, onClose, onCalled }: DialerPane
   const handleCall = async () => {
     if (!to.trim()) return;
 
-    if (deviceReady) {
+    if (preferBrowserCalling) {
       setCalling(true);
       try {
         const call = await makeCall(to.trim());
@@ -187,10 +190,10 @@ const DialerPanel = ({ defaultTo = "", clientId, onClose, onCalled }: DialerPane
           <h3 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Dialer</h3>
           {initializing ? (
             <span className="text-[10px] text-muted-foreground/60">connecting…</span>
-          ) : deviceReady ? (
+          ) : preferBrowserCalling ? (
             <span className="w-1.5 h-1.5 rounded-full bg-green-500" title="Browser calling active" />
           ) : (
-            <span className="w-1.5 h-1.5 rounded-full bg-amber-500" title="Using phone bridge" />
+            <span className="w-1.5 h-1.5 rounded-full bg-amber-500" title={isMobile ? "Using phone bridge on mobile" : "Using phone bridge"} />
           )}
         </div>
         {onClose && (
