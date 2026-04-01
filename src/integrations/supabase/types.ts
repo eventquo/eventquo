@@ -3035,6 +3035,44 @@ export type Database = {
           },
         ]
       }
+      org_feature_overrides: {
+        Row: {
+          created_at: string
+          enabled: boolean
+          id: string
+          org_id: string
+          override_key: string
+          updated_at: string
+          value_text: string | null
+        }
+        Insert: {
+          created_at?: string
+          enabled?: boolean
+          id?: string
+          org_id: string
+          override_key: string
+          updated_at?: string
+          value_text?: string | null
+        }
+        Update: {
+          created_at?: string
+          enabled?: boolean
+          id?: string
+          org_id?: string
+          override_key?: string
+          updated_at?: string
+          value_text?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "org_feature_overrides_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       org_fees: {
         Row: {
           created_at: string
