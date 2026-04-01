@@ -67,6 +67,8 @@ const PublicWeddingWebsite = () => {
           ...data,
           gallery_images: Array.isArray(data.gallery_images) ? data.gallery_images : [],
           sections: Array.isArray(data.sections) ? data.sections : ["hero", "about", "details", "gallery"],
+          registry_items: Array.isArray(data.registry_items) ? data.registry_items : [],
+          faq_items: Array.isArray(data.faq_items) ? data.faq_items : [],
         });
         if (!data.password) setUnlocked(true);
       }
