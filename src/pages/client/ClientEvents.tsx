@@ -76,7 +76,7 @@ const ClientEvents = () => {
   const previewQuery = isPreview ? `?preview=true&clientId=${clientId}` : "";
 
   return (
-    <div className="max-w-4xl">
+    <div>
       {/* Wedding Website CTA */}
       <Link
         to={`/portal/wedding-website${previewQuery ? previewQuery : ""}`}
