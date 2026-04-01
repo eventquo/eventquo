@@ -668,15 +668,9 @@ const SuperAdminPlannerDetail = () => {
                 <h3 className="text-xs uppercase tracking-wider text-[hsl(220,10%,50%)] font-semibold">Monthly Value</h3>
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="text-[hsl(220,10%,55%)] text-xs">Plan ({tier ? tier.name : isTrial ? "Trial" : org.plan})</span>
+                    <span className="text-[hsl(220,10%,55%)] text-xs">Plan ({tier ? tier.name : org.plan})</span>
                     <span className="text-white text-xs font-medium">${basePlanPrice.toFixed(2)}</span>
                   </div>
-                  {activeAddonKeys.length > 0 && activeAddonKeys.map((key) => (
-                    <div key={key} className="flex items-center justify-between">
-                      <span className="text-[hsl(220,10%,55%)] text-xs">+ {key.replace(/_/g, " ")}</span>
-                      <span className="text-white text-xs font-medium">${(ADDON_PRICES[key] || 0).toFixed(2)}</span>
-                    </div>
-                  ))}
                   {isComplimentary && (
                     <div className="flex items-center justify-between">
                       <span className="text-green-400 text-xs">Discount (100%)</span>
