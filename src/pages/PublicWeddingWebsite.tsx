@@ -23,6 +23,7 @@ interface WeddingSite {
   template: string;
   password: string | null;
   is_published: boolean;
+  trip_id: string | null;
 }
 
 // ─── Template Styles ─────────────────────────────
