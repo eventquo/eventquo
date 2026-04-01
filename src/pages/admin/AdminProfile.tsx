@@ -101,8 +101,7 @@ const AdminProfile = () => {
     setSaving(true);
     const { error } = await supabase
       .from("profiles")
-      .upsert({
-        id: user.id,
+      .update({
         full_name: `${firstName.trim()} ${lastName.trim()}`.trim(),
         first_name: firstName.trim() || null,
         last_name: lastName.trim() || null,
@@ -111,9 +110,11 @@ const AdminProfile = () => {
         address: address.trim() || null,
         website: website.trim() || null,
         company_slogan: companySlogan.trim() || null,
-      } as any);
+      } as any)
+      .eq("id", user.id);
 
     if (error) {
+      console.error("Profile update error:", error);
       toast.error("Failed to update profile");
     } else {
       toast.success("Profile updated");
