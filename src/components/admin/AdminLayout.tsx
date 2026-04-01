@@ -66,6 +66,7 @@ const AdminLayout = () => {
   const [profileInitials, setProfileInitials] = useState("?");
   const [profileEmail, setProfileEmail] = useState<string | null>(null);
   const [orgLogoUrl, setOrgLogoUrl] = useState<string | null>(null);
+  const [orgMonogramUrl, setOrgMonogramUrl] = useState<string | null>(null);
   const bugReportTrigger = useRef<(() => void) | null>(null);
   const [feedbackDismissed, setFeedbackDismissed] = useState(() => localStorage.getItem("feedback-btn-dismissed") === "true");
   const { hasConnectedInbox } = useConnectedInbox();
