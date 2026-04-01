@@ -51,11 +51,27 @@ const RentalInventoryTab = ({ showAdd, onCloseAdd }: Props) => {
     },
   });
 
+  const inventoryStats = useMemo(() => {
+    const totalItems = items.length;
+    const totalOwned = items.reduce((s: number, i: any) => s + (i.quantity_owned || 0), 0);
+    const totalOut = Object.values(committedMap).reduce((s: number, v: any) => s + v, 0);
+    const totalInStock = totalOwned - totalOut;
+    const lowStockItems = items.filter((i: any) => {
+      const out = committedMap[i.id] || 0;
+      return (i.quantity_owned || 0) - out <= 0;
+    }).length;
+    const totalDailyValue = items.reduce((s: number, i: any) => s + Number(i.daily_rate || 0) * (i.quantity_owned || 0), 0);
+    return { totalItems, totalOwned, totalOut, totalInStock, lowStockItems, totalDailyValue };
+  }, [items, committedMap]);
+
   if (isLoading) return <div className="space-y-3 mt-4">{[1,2,3].map(i => <div key={i} className="h-14 rounded-lg bg-muted animate-pulse" />)}</div>;
 
   return (
     <>
-      <div className="rounded-lg border border-border bg-card mt-4">
+      <div className="mt-4">
+        <InventoryStatCards stats={inventoryStats} />
+      </div>
+      <div className="rounded-lg border border-border bg-card">
         <Table>
           <TableHeader>
             <TableRow>
