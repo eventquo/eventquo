@@ -51,6 +51,8 @@ interface FormData {
   button_icon: string | null;
   button_hover_animation: string;
   show_top_bar: boolean;
+  form_border_color: string | null;
+  form_border_width: number;
 }
 
 const AdminFormDetail = () => {
