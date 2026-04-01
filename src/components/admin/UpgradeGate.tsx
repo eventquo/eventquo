@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { useAuth, PLAN_TIERS } from "@/hooks/useAuth";
+import { useOrgOverrides } from "@/hooks/useOrgOverrides";
 import { Lock, ArrowUpRight } from "lucide-react";
 import { ReactNode } from "react";
 
