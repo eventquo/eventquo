@@ -101,6 +101,7 @@ const AccountWizard = () => {
           linkedin: data.linkedin,
           notification_preference: data.notification_pref,
           email_signature: data.email_signature,
+          wizard_completed_at: new Date().toISOString(),
         }).eq("id", roleData.org_id);
       }
 
