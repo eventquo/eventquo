@@ -8,6 +8,9 @@ import { MapPin, Calendar, Heart, Lock, Camera, ChevronDown, Gift, HelpCircle, E
 import WeddingRsvpSection from "@/components/wedding/WeddingRsvpSection";
 import { motion } from "framer-motion";
 
+interface RegistryItem { name: string; url: string; }
+interface FaqItem { question: string; answer: string; }
+
 interface WeddingSite {
   id: string;
   couple_names: string;
@@ -24,6 +27,8 @@ interface WeddingSite {
   password: string | null;
   is_published: boolean;
   trip_id: string | null;
+  registry_items: RegistryItem[];
+  faq_items: FaqItem[];
 }
 
 // ─── Template Styles ─────────────────────────────
