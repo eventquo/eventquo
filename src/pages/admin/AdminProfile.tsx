@@ -114,6 +114,7 @@ const AdminProfile = () => {
       .eq("id", user.id);
 
     if (error) {
+      console.error("Profile update error:", error);
       toast.error("Failed to update profile");
     } else {
       toast.success("Profile updated");
