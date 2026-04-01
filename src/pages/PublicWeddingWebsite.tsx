@@ -5,6 +5,7 @@ import { Helmet } from "react-helmet-async";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { MapPin, Calendar, Heart, Lock, Camera, ChevronDown } from "lucide-react";
+import WeddingRsvpSection from "@/components/wedding/WeddingRsvpSection";
 import { motion } from "framer-motion";
 
 interface WeddingSite {
