@@ -42,6 +42,16 @@ const SECTION_OPTIONS = [
   { id: "faq", label: "FAQ" },
 ];
 
+interface RegistryItem {
+  name: string;
+  url: string;
+}
+
+interface FaqItem {
+  question: string;
+  answer: string;
+}
+
 interface WeddingSite {
   id: string;
   slug: string;
@@ -59,6 +69,8 @@ interface WeddingSite {
   is_published: boolean;
   password: string | null;
   trip_id: string | null;
+  registry_items: RegistryItem[];
+  faq_items: FaqItem[];
 }
 
 type Step = "pick" | "edit" | "preview";
