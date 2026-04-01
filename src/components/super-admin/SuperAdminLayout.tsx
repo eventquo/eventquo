@@ -49,6 +49,13 @@ const navGroups: NavGroup[] = [
     ],
   },
   {
+    title: "Referral Program",
+    items: [
+      { to: "/super-admin/referrals", icon: Link2, label: "Referrers", color: "bg-emerald-500" },
+      { to: "/super-admin/referral-settings", icon: Settings, label: "Referral Settings", color: "bg-teal-500" },
+    ],
+  },
+  {
     title: "Configuration",
     items: [
       { to: "/super-admin/settings", icon: Settings, label: "Site Settings", color: "bg-gray-500" },
