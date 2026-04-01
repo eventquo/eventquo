@@ -1,7 +1,7 @@
 import FullPageLoader from "@/components/FullPageLoader";
 import { Link, Outlet, useLocation, Navigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
-import { CalendarCheck, Receipt, LogOut, UserCog, FileText, ChevronDown, Bell, PenLine, CreditCard, MessageCircle, ClipboardList, ListChecks, X, RefreshCw, ArrowLeft, Users, ThumbsUp } from "lucide-react";
+import { CalendarCheck, Receipt, LogOut, UserCog, FileText, ChevronDown, Bell, PenLine, CreditCard, MessageCircle, ClipboardList, ListChecks, X, RefreshCw, ArrowLeft, Users, ThumbsUp, Heart } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -40,6 +40,7 @@ const ClientLayoutInner = () => {
   const [orgBrandColor, setOrgBrandColor] = useState<string | null>(null);
   const [chatOpen, setChatOpen] = useState(false);
   const [unreadChat, setUnreadChat] = useState(0);
+  const [hasWeddingSite, setHasWeddingSite] = useState(false);
   interface NotificationItem {
     id: string;
     label: string;
@@ -153,6 +154,18 @@ const ClientLayoutInner = () => {
       fetchOrgLogo();
     }
   }, [user, isPreview, effectiveClientId]);
+
+  // Check if client has a wedding website
+  useEffect(() => {
+    if (clientIds.length === 0) return;
+    supabase
+      .from("wedding_websites")
+      .select("id")
+      .in("client_id", clientIds)
+      .maybeSingle()
+      .then(({ data }) => setHasWeddingSite(!!data));
+  }, [clientIds]);
+
 
   useEffect(() => {
     if (!user || clientIds.length === 0) return;
@@ -449,7 +462,7 @@ const ClientLayoutInner = () => {
 
           {/* Navigation — horizontal scroll on mobile, pill-style tabs */}
           <nav className="flex gap-1 overflow-x-auto scrollbar-hide -mb-px pb-0" style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}>
-            {navItems.map((item) => {
+            {[...navItems, ...(hasWeddingSite ? [{ to: "/portal/wedding-website", icon: Heart, label: "Our Website" }] : [])].map((item) => {
               const active = item.end
                 ? location.pathname === item.to
                 : location.pathname.startsWith(item.to);
