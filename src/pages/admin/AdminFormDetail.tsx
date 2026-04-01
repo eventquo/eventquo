@@ -213,6 +213,26 @@ const AdminFormDetail = () => {
     });
   };
 
+  const addContactFieldToRow = (rowId: string, mapping: ContactMapping, label: string, type: FieldType, placeholder: string, options?: string[]) => {
+    if (!schema) return;
+    const field: FormField = {
+      id: crypto.randomUUID(),
+      label,
+      type,
+      required: mapping.key === "first_name" || mapping.key === "email",
+      placeholder,
+      contact_mapping: mapping,
+      ...(options ? { options } : {}),
+    };
+    setSchema({
+      ...schema,
+      rows: schema.rows.map((r) => {
+        if (r.id !== rowId || r.fields.length >= r.columns) return r;
+        return { ...r, fields: [...r.fields, field] };
+      }),
+    });
+  };
+
   const removeFieldFromRow = (rowId: string, fieldIndex: number) => {
     if (!schema) return;
     setSchema({
