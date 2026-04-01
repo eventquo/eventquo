@@ -290,6 +290,34 @@ document.getElementById('form').addEventListener('submit', async function(e) {
           if (Object.keys(updatePayload).length > 0) {
             await supabase.from("clients").update(updatePayload).eq("id", clientId);
           }
+
+          // Add form submission details as a note
+          const noteLines: string[] = [];
+          for (const field of fields) {
+            if (["heading", "paragraph", "divider"].includes(field.type)) continue;
+            const val = (submissionData[field.id] || "").toString().trim();
+            if (val) noteLines.push(`${field.label}: ${val}`);
+          }
+          if (noteLines.length > 0) {
+            // Get an admin user_id for this org to attribute the note
+            const { data: adminRole } = await supabase
+              .from("user_roles")
+              .select("user_id")
+              .eq("org_id", form.org_id)
+              .eq("role", "admin")
+              .limit(1)
+              .maybeSingle();
+
+            if (adminRole?.user_id) {
+              await supabase.from("client_comments").insert({
+                client_id: clientId,
+                user_id: adminRole.user_id,
+                comm_type: "note",
+                subject: `Form submission: ${form.name}`,
+                content: noteLines.join("\n"),
+              });
+            }
+          }
         }
       }
 
