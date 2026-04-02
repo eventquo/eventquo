@@ -135,7 +135,7 @@ serve(async (req) => {
         status: t.status,
         priority: t.priority,
         due: t.due_date,
-        contact: t.clients ? `${(t.clients as any).first_name} ${(t.clients as any).last_name || ""}`.trim() : null,
+        contact: t.clients && t.assigned_client_id ? `[${(t.clients as any).first_name} ${(t.clients as any).last_name || ""}](/admin/clients/${t.assigned_client_id})`.trim() : null,
       }));
     }
 
