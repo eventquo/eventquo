@@ -204,9 +204,12 @@ const AdminFlowDetail = () => {
     ]);
     if (flowData) {
       setFlow(flowData as Flow);
-      // Restore persisted edge filters
+      // Restore persisted edge filters and node positions
       if ((flowData as any).conditions?.edge_filters) {
         setEdgeFilters((flowData as any).conditions.edge_filters);
+      }
+      if ((flowData as any).conditions?.node_positions) {
+        savedPositionsRef.current = (flowData as any).conditions.node_positions;
       }
     }
     if (stepsData) setSteps(stepsData as FlowStep[]);
