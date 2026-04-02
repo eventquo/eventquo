@@ -42,6 +42,7 @@ interface Flow {
   status: string;
   trigger_entity: string;
   trigger_event: string;
+  trigger_type?: string;
   conditions: any;
   contact_count: number;
   org_id: string;
