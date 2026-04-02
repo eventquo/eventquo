@@ -150,7 +150,7 @@ serve(async (req) => {
     }
     if (emailClicks?.length) {
       summary.email_clicks = emailClicks.map((c: any) => ({
-        contact: c.emails?.clients ? `${(c.emails.clients as any).first_name} ${(c.emails.clients as any).last_name || ""}`.trim() : c.emails?.recipient,
+        contact: c.emails?.clients && c.emails?.client_id ? `[${(c.emails.clients as any).first_name} ${(c.emails.clients as any).last_name || ""}](/admin/clients/${c.emails.client_id})`.trim() : c.emails?.recipient,
         subject: c.emails?.subject,
         clicked_url: c.clicked_url,
         clicked_at: c.clicked_at,
