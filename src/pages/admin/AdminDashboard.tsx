@@ -212,8 +212,6 @@ const AdminDashboard = () => {
     }
 
     switch (key) {
-      case "ai_recap":
-        return <AiRecapWidget />;
       case "stat_cards":
         return (
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
