@@ -56,7 +56,7 @@ const CustomFilterEdge = memo(({
         <div
           style={{
             position: "absolute",
-            transform: `translate(-50%, -50%) translate(${labelX}px,${labelY}px)`,
+            transform: `translate(-50%, -100%) translate(${labelX}px,${labelY - 8}px)`,
             pointerEvents: "all",
           }}
           className="nodrag nopan"
