@@ -76,18 +76,18 @@ serve(async (req) => {
       // Automated flow step runs (emails/tasks sent by automations)
       adminClient.from("flow_step_runs").select("id, status, completed_at, scheduled_at, step_id, flow_steps!inner(name, action_type, flow_id, flows!inner(name, org_id))")
         .eq("flow_steps.flows.org_id", orgId).gte("completed_at", sinceDate).eq("status", "completed").limit(30),
-      // Recent outbound emails for context
-      adminClient.from("emails").select("id, subject, recipient, direction, sent_at, client_id, opens_count, clicks_count, last_opened_at, last_clicked_at")
-        .eq("direction", "outbound").gte("sent_at", sinceDate).limit(50),
+      // Recent outbound emails for context (org-scoped via user_id)
+      adminClient.from("emails").select("id, subject, recipient, direction, sent_at, client_id, opens_count, clicks_count, last_opened_at, last_clicked_at, user_id")
+        .eq("direction", "outbound").eq("user_id", user.id).gte("sent_at", sinceDate).limit(50),
       // Contact-specific todos (open/overdue, assigned to contacts)
       adminClient.from("event_todos").select("id, title, status, due_date, priority, assigned_client_id, clients!event_todos_assigned_client_id_fkey(first_name, last_name)")
         .eq("org_id", orgId).in("status", ["open", "in_progress"]).limit(30),
-      // Email click events (engagement signals)
-      adminClient.from("email_click_events").select("id, clicked_at, clicked_url, email_id, emails!inner(subject, recipient, client_id, clients(first_name, last_name))")
-        .gte("clicked_at", sinceDate).limit(30),
-      // Emails with opens (engagement signals)
-      adminClient.from("emails").select("id, subject, recipient, client_id, opens_count, last_opened_at, clients(first_name, last_name)")
-        .eq("direction", "outbound").gt("opens_count", 0).gte("last_opened_at", sinceDate).limit(30),
+      // Email click events (engagement signals, org-scoped via client org)
+      adminClient.from("email_click_events").select("id, clicked_at, clicked_url, email_id, emails!inner(subject, recipient, client_id, user_id, clients(first_name, last_name, org_id))")
+        .eq("emails.clients.org_id", orgId).gte("clicked_at", sinceDate).limit(30),
+      // Emails with opens (engagement signals, org-scoped via client org)
+      adminClient.from("emails").select("id, subject, recipient, client_id, opens_count, last_opened_at, clients!inner(first_name, last_name, org_id)")
+        .eq("direction", "outbound").eq("clients.org_id", orgId).gt("opens_count", 0).gte("last_opened_at", sinceDate).limit(30),
     ]);
 
     // Build a concise data summary for the AI
