@@ -512,6 +512,7 @@ const AdminFlowDetail = () => {
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [selectedEdgeId, setSelectedEdgeId] = useState<string | null>(null);
   const [edgeFilters, setEdgeFilters] = useState<Record<string, any>>({});
+  const [copiedFilter, setCopiedFilter] = useState<any>(null);
 
   const nodeTypes = useMemo(() => ({ triggerNode: TriggerNode, actionNode: ActionNode, routerNode: RouterNode }), []);
   const edgeTypes = useMemo(() => ({ customFilter: CustomFilterEdge }), []);
@@ -825,6 +826,9 @@ const AdminFlowDetail = () => {
               selectedEdgeId={selectedEdgeId}
               edgeFilters={edgeFilters}
               onUpdateEdgeFilter={handleUpdateEdgeFilter}
+              copiedFilter={copiedFilter}
+              onCopyFilter={(conditions) => { setCopiedFilter(JSON.parse(JSON.stringify(conditions))); toast.success("Filter copied"); }}
+              onPasteFilter={(edgeId) => { if (copiedFilter) { handleUpdateEdgeFilter(edgeId, JSON.parse(JSON.stringify(copiedFilter))); toast.success("Filter pasted"); } }}
               flow={flow}
               steps={steps}
               tags={tags}
