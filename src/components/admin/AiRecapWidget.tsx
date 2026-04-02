@@ -7,9 +7,11 @@ import { Button } from "@/components/ui/button";
 
 const AiRecapWidget = () => {
   const navigate = useNavigate();
+  const [expanded, setExpanded] = useState(false);
   const [recap, setRecap] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [hasFetched, setHasFetched] = useState(false);
 
   const fetchRecap = async () => {
     setLoading(true);
@@ -23,12 +25,17 @@ const AiRecapWidget = () => {
       setError("Couldn't load your recap right now.");
     } finally {
       setLoading(false);
+      setHasFetched(true);
     }
   };
 
-  useEffect(() => {
-    fetchRecap();
-  }, []);
+  const handleToggle = () => {
+    const next = !expanded;
+    setExpanded(next);
+    if (next && !hasFetched) {
+      fetchRecap();
+    }
+  };
 
   return (
     <div className="relative overflow-hidden rounded-2xl p-6 mb-4 bg-gradient-to-r from-[#6366f1] via-[#a855f7] to-[#3b82f6]">
