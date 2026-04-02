@@ -40,6 +40,7 @@ const ACTION_LABELS: Record<string, string> = {
 };
 
 const ACTION_COLORS: Record<string, { bg: string; text: string; border: string }> = {
+  delay: { bg: "bg-rose-500/10", text: "text-rose-600", border: "border-rose-400/40" },
   auto_email: { bg: "bg-amber-500/10", text: "text-amber-600", border: "border-amber-400/40" },
   email: { bg: "bg-blue-500/10", text: "text-blue-600", border: "border-blue-400/40" },
   sms: { bg: "bg-purple-500/10", text: "text-purple-600", border: "border-purple-400/40" },

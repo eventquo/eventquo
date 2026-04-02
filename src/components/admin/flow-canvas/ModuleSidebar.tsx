@@ -12,6 +12,7 @@ const AutoEmailIcon = ({ className }: { className?: string }) => (
 );
 
 const MODULE_ITEMS = [
+  { type: "delay", label: "Delay / Wait", icon: Timer, color: "text-rose-600 bg-rose-500/10" },
   { type: "auto_email", label: "Automated Email", icon: AutoEmailIcon, color: "text-amber-600 bg-amber-500/10" },
   { type: "email", label: "Email Task", icon: Mail, color: "text-blue-600 bg-blue-500/10" },
   { type: "sms", label: "SMS Task", icon: MessageSquare, color: "text-purple-600 bg-purple-500/10" },
