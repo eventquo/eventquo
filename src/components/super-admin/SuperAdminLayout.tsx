@@ -132,19 +132,19 @@ const SuperAdminLayout = () => {
   const [openGroups, setOpenGroups] = useState<Set<number>>(activeGroupIndices);
 
   useEffect(() => {
-    setOpenGroups((prev) => {
-      const next = new Set(prev);
-      activeGroupIndices.forEach((i) => next.add(i));
-      return next;
-    });
+    // Only keep active group open (accordion behavior)
+    setOpenGroups(new Set([0, ...activeGroupIndices])); // always keep ungrouped (index 0) open
   }, [activeGroupIndices]);
 
   const toggleGroup = (gi: number) => {
     setOpenGroups((prev) => {
-      const next = new Set(prev);
-      if (next.has(gi)) next.delete(gi);
-      else next.add(gi);
-      return next;
+      if (prev.has(gi)) {
+        // Close it (but keep ungrouped open)
+        const next = new Set([0]);
+        return next;
+      }
+      // Open only this one (accordion: close others)
+      return new Set([0, gi]);
     });
   };
 
