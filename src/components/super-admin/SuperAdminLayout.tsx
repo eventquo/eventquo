@@ -27,7 +27,6 @@ const navGroups: NavGroup[] = [
     title: "",
     items: [
       { to: "/super-admin", icon: BarChart3, label: "Overview", end: true },
-      { to: "/super-admin/planners", icon: Building2, label: "Planners" },
       { to: "/super-admin/subscriptions", icon: CreditCard, label: "Subscriptions" },
       { to: "/super-admin/team", icon: ShieldCheck, label: "Super Admins" },
     ],
