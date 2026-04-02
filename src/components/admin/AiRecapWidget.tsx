@@ -1,10 +1,12 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
+import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Sparkles, RefreshCw } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import { Button } from "@/components/ui/button";
 
 const AiRecapWidget = () => {
+  const navigate = useNavigate();
   const [recap, setRecap] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -65,8 +67,31 @@ const AiRecapWidget = () => {
         ) : error ? (
           <p className="text-sm text-white/60">{error}</p>
         ) : (
-          <div className="prose prose-sm prose-invert max-w-none text-sm text-white/95 [&>ul]:space-y-1 [&>ul]:my-0 [&>p]:my-1 [&_li]:text-white/95 [&_strong]:text-white [&_a]:text-yellow-200">
-            <ReactMarkdown>{recap || ""}</ReactMarkdown>
+          <div className="prose prose-sm prose-invert max-w-none text-sm text-white/95 [&>ul]:space-y-1 [&>ul]:my-0 [&>p]:my-1 [&_li]:text-white/95 [&_strong]:text-white [&_a]:text-yellow-200 [&_a]:underline [&_a]:decoration-yellow-200/40 hover:[&_a]:decoration-yellow-200">
+            <ReactMarkdown
+              components={{
+                a: ({ href, children, ...props }) => {
+                  if (href?.startsWith("/")) {
+                    return (
+                      <a
+                        {...props}
+                        href={href}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          navigate(href);
+                        }}
+                        className="text-yellow-200 underline decoration-yellow-200/40 hover:decoration-yellow-200 cursor-pointer"
+                      >
+                        {children}
+                      </a>
+                    );
+                  }
+                  return <a href={href} {...props} target="_blank" rel="noopener noreferrer">{children}</a>;
+                },
+              }}
+            >
+              {recap || ""}
+            </ReactMarkdown>
           </div>
         )}
       </div>

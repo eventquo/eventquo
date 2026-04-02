@@ -92,7 +92,7 @@ serve(async (req) => {
 
     // Build a concise data summary for the AI
     const summary: Record<string, unknown> = {};
-    if (newContacts?.length) summary.new_contacts = newContacts.map(c => `${c.first_name} ${c.last_name || ""} (${c.client_type}, source: ${c.source || "unknown"})`);
+    if (newContacts?.length) summary.new_contacts = newContacts.map(c => `[${c.first_name} ${c.last_name || ""}](/admin/clients/${c.id}) (${c.client_type}, source: ${c.source || "unknown"})`);
     if (newPayments?.length) {
       const paid = newPayments.filter((p: any) => p.status === "paid");
       const pending = newPayments.filter((p: any) => p.status === "pending");
@@ -106,7 +106,7 @@ serve(async (req) => {
     // Pipeline / revenue coaching data with lead source
     if (pipelineContacts?.length) {
       summary.pipeline_contacts = pipelineContacts.map((c: any) => ({
-        name: `${c.first_name} ${c.last_name || ""}`.trim(),
+        name: `[${c.first_name} ${c.last_name || ""}](/admin/clients/${c.id})`.trim(),
         type: c.client_type,
         stage: (c.pipeline_stages as any)?.name || "Unknown",
         source: c.source || "unknown",
@@ -135,14 +135,14 @@ serve(async (req) => {
         status: t.status,
         priority: t.priority,
         due: t.due_date,
-        contact: t.clients ? `${(t.clients as any).first_name} ${(t.clients as any).last_name || ""}`.trim() : null,
+        contact: t.clients && t.assigned_client_id ? `[${(t.clients as any).first_name} ${(t.clients as any).last_name || ""}](/admin/clients/${t.assigned_client_id})`.trim() : null,
       }));
     }
 
     // Email engagement signals — who opened/clicked (hot leads!)
     if (emailOpens?.length) {
       summary.email_opens = emailOpens.map((e: any) => ({
-        contact: e.clients ? `${(e.clients as any).first_name} ${(e.clients as any).last_name || ""}`.trim() : e.recipient,
+        contact: e.clients && e.client_id ? `[${(e.clients as any).first_name} ${(e.clients as any).last_name || ""}](/admin/clients/${e.client_id})`.trim() : e.recipient,
         subject: e.subject,
         opens: e.opens_count,
         last_opened: e.last_opened_at,
@@ -150,7 +150,7 @@ serve(async (req) => {
     }
     if (emailClicks?.length) {
       summary.email_clicks = emailClicks.map((c: any) => ({
-        contact: c.emails?.clients ? `${(c.emails.clients as any).first_name} ${(c.emails.clients as any).last_name || ""}`.trim() : c.emails?.recipient,
+        contact: c.emails?.clients && c.emails?.client_id ? `[${(c.emails.clients as any).first_name} ${(c.emails.clients as any).last_name || ""}](/admin/clients/${c.emails.client_id})`.trim() : c.emails?.recipient,
         subject: c.emails?.subject,
         clicked_url: c.clicked_url,
         clicked_at: c.clicked_at,
@@ -170,6 +170,8 @@ serve(async (req) => {
 3. If contacts opened or clicked emails, highlight them as HOT LEADS — these people are actively engaged and should be prioritized for follow-up. Be specific about who and what they engaged with.
 4. If any automated emails or flow actions went out, mention them so the user knows (e.g. "Your 'New Lead Welcome' flow automatically sent 3 emails while you were away").
 5. If there are open contact tasks, mention the most urgent ones.
+
+IMPORTANT: Contact names in the data already contain markdown links like [Name](/admin/clients/id). When mentioning any contact by name, ALWAYS preserve and use these exact markdown links so the name is clickable. Never strip the link or rewrite the URL. 
 
 Be concise (5-7 bullet points max), warm, and actionable. Use emoji sparingly. Don't use headers. Here is the activity data:\n\n${JSON.stringify(summary)}`
       : `You are a smart revenue coach for an event planning CRM called EventQuo. The user just logged in and nothing new has happened since their last visit. Write a brief, warm 1-2 sentence message encouraging them and suggest one proactive thing they could do to move their business forward (e.g. follow up with a lead, send a proposal, check their pipeline).`;
