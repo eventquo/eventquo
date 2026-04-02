@@ -59,13 +59,23 @@ const ActionNode = memo(({ data, selected }: NodeProps) => {
   const colors = ACTION_COLORS[actionType] ?? { bg: "bg-muted", text: "text-muted-foreground", border: "border-border" };
   const label = ACTION_LABELS[actionType] ?? actionType;
 
-  const delayText = step.schedule_type === "specific_date"
-    ? step.scheduled_date
-      ? `On ${new Date(step.scheduled_date).toLocaleDateString()}`
-      : "Date not set"
-    : step.delay_days === 0
-      ? "Immediately"
-      : `After ${step.delay_days} day${step.delay_days !== 1 ? "s" : ""}`;
+  const delayText = actionType === "delay"
+    ? step.schedule_type === "specific_date"
+      ? step.scheduled_date
+        ? `Until ${new Date(step.scheduled_date).toLocaleDateString()}`
+        : "Date not set"
+      : step.schedule_type === "dynamic_date"
+        ? "Dynamic date"
+        : step.delay_days === 0
+          ? "No wait"
+          : `Wait ${step.delay_days} day${step.delay_days !== 1 ? "s" : ""}`
+    : step.schedule_type === "specific_date"
+      ? step.scheduled_date
+        ? `On ${new Date(step.scheduled_date).toLocaleDateString()}`
+        : "Date not set"
+      : step.delay_days === 0
+        ? "Immediately"
+        : `After ${step.delay_days} day${step.delay_days !== 1 ? "s" : ""}`;
 
   return (
     <div
