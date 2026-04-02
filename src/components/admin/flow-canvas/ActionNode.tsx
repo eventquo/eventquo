@@ -2,7 +2,7 @@ import { memo } from "react";
 import { Handle, Position, type NodeProps } from "@xyflow/react";
 import {
   Mail, Phone, MessageSquare, CheckSquare, Webhook, Send,
-  UserCog, Tag as TagIcon, Users
+  UserCog, Tag as TagIcon, Users, Timer
 } from "lucide-react";
 
 const AutoEmailIcon = ({ className }: { className?: string }) => (
@@ -14,6 +14,7 @@ const AutoEmailIcon = ({ className }: { className?: string }) => (
 );
 
 const ACTION_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
+  delay: Timer,
   auto_email: AutoEmailIcon,
   email: Mail,
   sms: MessageSquare,
@@ -26,6 +27,7 @@ const ACTION_ICONS: Record<string, React.ComponentType<{ className?: string }>> 
 };
 
 const ACTION_LABELS: Record<string, string> = {
+  delay: "Delay / Wait",
   auto_email: "Automated Email",
   email: "Email Task",
   sms: "SMS Task",
@@ -38,6 +40,7 @@ const ACTION_LABELS: Record<string, string> = {
 };
 
 const ACTION_COLORS: Record<string, { bg: string; text: string; border: string }> = {
+  delay: { bg: "bg-rose-500/10", text: "text-rose-600", border: "border-rose-400/40" },
   auto_email: { bg: "bg-amber-500/10", text: "text-amber-600", border: "border-amber-400/40" },
   email: { bg: "bg-blue-500/10", text: "text-blue-600", border: "border-blue-400/40" },
   sms: { bg: "bg-purple-500/10", text: "text-purple-600", border: "border-purple-400/40" },
@@ -56,13 +59,23 @@ const ActionNode = memo(({ data, selected }: NodeProps) => {
   const colors = ACTION_COLORS[actionType] ?? { bg: "bg-muted", text: "text-muted-foreground", border: "border-border" };
   const label = ACTION_LABELS[actionType] ?? actionType;
 
-  const delayText = step.schedule_type === "specific_date"
-    ? step.scheduled_date
-      ? `On ${new Date(step.scheduled_date).toLocaleDateString()}`
-      : "Date not set"
-    : step.delay_days === 0
-      ? "Immediately"
-      : `After ${step.delay_days} day${step.delay_days !== 1 ? "s" : ""}`;
+  const delayText = actionType === "delay"
+    ? step.schedule_type === "specific_date"
+      ? step.scheduled_date
+        ? `Until ${new Date(step.scheduled_date).toLocaleDateString()}`
+        : "Date not set"
+      : step.schedule_type === "dynamic_date"
+        ? "Dynamic date"
+        : step.delay_days === 0
+          ? "No wait"
+          : `Wait ${step.delay_days} day${step.delay_days !== 1 ? "s" : ""}`
+    : step.schedule_type === "specific_date"
+      ? step.scheduled_date
+        ? `On ${new Date(step.scheduled_date).toLocaleDateString()}`
+        : "Date not set"
+      : step.delay_days === 0
+        ? "Immediately"
+        : `After ${step.delay_days} day${step.delay_days !== 1 ? "s" : ""}`;
 
   return (
     <div
