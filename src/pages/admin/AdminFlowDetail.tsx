@@ -566,7 +566,7 @@ const AdminFlowDetail = () => {
     setEdges(eds => eds.map(e => e.id === edgeId ? { ...e, data: { ...e.data, conditions } } : e));
   }, [setEdges, flow]);
 
-  // Sync when flow/steps change from backend
+   // Sync when flow/steps change from backend
   useEffect(() => {
     if (!flow) return;
     const { nodes: n, edges: e } = flowToReactFlow(flow, steps, stepCounts, edgeFilters, handleEdgeFilterClick);
@@ -576,10 +576,10 @@ const AdminFlowDetail = () => {
       ...nd,
       position: posMap.get(nd.id) || savedPositionsRef.current[nd.id] || nd.position,
     })));
-    // Preserve user-created edges (from router branches) — merge with generated edges
+
+    // Collect all custom edges (current user edges + saved from DB)
     const generatedIds = new Set(e.map(ed => ed.id));
     const currentUserEdges = edges.filter(ed => !generatedIds.has(ed.id));
-    // On first load, restore saved custom edges from DB
     const savedCustom = savedCustomEdgesRef.current
       .filter((se: any) => !generatedIds.has(se.id))
       .map((se: any) => ({
@@ -589,10 +589,15 @@ const AdminFlowDetail = () => {
         style: { stroke: "hsl(var(--primary))", strokeWidth: 2 },
         data: { conditions: edgeFilters[se.id] || null, onFilterClick: handleEdgeFilterClick },
       }));
-    // Merge: prefer current user edges, then saved custom edges for any not already present
     const currentUserEdgeIds = new Set(currentUserEdges.map(ed => ed.id));
-    const restoredEdges = [...currentUserEdges, ...savedCustom.filter((se: any) => !currentUserEdgeIds.has(se.id))];
-    setEdges([...e, ...restoredEdges]);
+    const allCustomEdges = [...currentUserEdges, ...savedCustom.filter((se: any) => !currentUserEdgeIds.has(se.id))];
+
+    // Find nodes that are targets of custom edges — these have explicit branching
+    // so we should suppress auto-generated linear edges pointing to them
+    const customTargets = new Set(allCustomEdges.map(ce => ce.target));
+    const filteredGenerated = e.filter(ge => !customTargets.has(ge.target));
+
+    setEdges([...filteredGenerated, ...allCustomEdges]);
   }, [flow, steps, stepCounts]);
 
   // Auto-align nodes evenly spaced horizontally
