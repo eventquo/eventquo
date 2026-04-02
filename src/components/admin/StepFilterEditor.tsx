@@ -12,7 +12,6 @@ export interface StepFilter {
 export interface StepConditions {
   filters: StepFilter[];
   logic: "and" | "or";
-  on_fail: "skip" | "stop";
 }
 
 interface StepFilterEditorProps {
