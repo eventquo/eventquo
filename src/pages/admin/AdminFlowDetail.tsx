@@ -538,9 +538,20 @@ const AdminFlowDetail = () => {
   const [edges, setEdges, onEdgesChange] = useEdgesState(initialEdges);
 
   const handleUpdateEdgeFilter = useCallback((edgeId: string, conditions: any) => {
-    setEdgeFilters(prev => ({ ...prev, [edgeId]: conditions }));
+    setEdgeFilters(prev => {
+      const updated = { ...prev, [edgeId]: conditions };
+      // Persist edge filters to flow conditions in DB
+      if (flow) {
+        const updatedConditions = { ...(flow.conditions || {}), edge_filters: updated };
+        (supabase.from("flows") as any).update({ conditions: updatedConditions }).eq("id", flow.id).then(({ error }: any) => {
+          if (error) toast.error("Failed to save filter");
+        });
+        setFlow({ ...flow, conditions: updatedConditions });
+      }
+      return updated;
+    });
     setEdges(eds => eds.map(e => e.id === edgeId ? { ...e, data: { ...e.data, conditions } } : e));
-  }, [setEdges]);
+  }, [setEdges, flow]);
 
   // Sync when flow/steps change from backend
   useEffect(() => {
