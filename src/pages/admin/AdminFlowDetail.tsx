@@ -12,7 +12,7 @@ import {
   ArrowLeft, Plus, Trash2, Mail, Phone, MessageSquare, CheckSquare, Loader2,
   Tag, X, ChevronDown, ZapOff, LayoutTemplate, PenLine, Users, Zap,
   AlertCircle, ListTodo, Layers, Lock, GitBranch, Filter, Webhook, UserCog, TagIcon,
-  Clock, CalendarIcon, Send, Eye, MousePointerClick, AlertTriangle, MailX, UserX
+  Clock, CalendarIcon, Send, Eye, MousePointerClick, AlertTriangle, MailX, UserX, AlignHorizontalSpaceAround
 } from "lucide-react";
 import FlowTriggerPicker from "@/components/admin/FlowTriggerPicker";
 import { getTriggerDef } from "@/lib/flow-triggers";
