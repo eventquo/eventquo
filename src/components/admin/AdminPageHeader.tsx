@@ -23,14 +23,14 @@ const AdminPageHeader = ({ title, subtitle, children, backTo, backLabel, tabs }:
       {backTo && (
         <Link
           to={backTo}
-          className="text-xs font-medium text-muted-foreground hover:text-foreground inline-flex items-center gap-1 mr-3 transition-colors shrink-0"
+          className="text-sm font-medium text-muted-foreground hover:text-foreground inline-flex items-center gap-1 mr-3 transition-colors shrink-0"
         >
           <ChevronLeft className="w-3.5 h-3.5" />
           {backLabel || "Back"}
         </Link>
       )}
       <div className="min-w-0 shrink-0">
-        <h1 className={isDetail ? "text-lg font-semibold text-foreground truncate" : "text-base font-semibold text-foreground truncate"}>
+        <h1 className={isDetail ? "text-xl font-semibold text-foreground truncate" : "text-base font-semibold text-foreground truncate"}>
           {title}
         </h1>
         {subtitle && <p className="text-[11px] text-muted-foreground truncate leading-tight">{subtitle}</p>}
