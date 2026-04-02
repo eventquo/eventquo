@@ -43,7 +43,7 @@ const AiRecapWidget = () => {
             <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-white/15 backdrop-blur-md border border-white/20">
               <Sparkles className="w-4 h-4 text-white" />
             </span>
-            AI Executive Summary
+            AI Executive Assistant
             <span className="px-1.5 py-0.5 rounded text-[9px] font-bold tracking-widest uppercase bg-white/15 text-white/70 border border-white/20">Beta</span>
           </h3>
           <Button
