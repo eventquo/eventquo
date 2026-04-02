@@ -27,6 +27,7 @@ const ACTION_ICONS: Record<string, React.ComponentType<{ className?: string }>> 
 };
 
 const ACTION_LABELS: Record<string, string> = {
+  delay: "Delay / Wait",
   auto_email: "Automated Email",
   email: "Email Task",
   sms: "SMS Task",
