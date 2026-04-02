@@ -819,9 +819,12 @@ const AdminFlowDetail = () => {
           </div>
 
           {/* Right: Config panel */}
-          {selectedNodeId && (
+          {(selectedNodeId || selectedEdgeId) && (
             <ConfigPanel
               selectedNodeId={selectedNodeId}
+              selectedEdgeId={selectedEdgeId}
+              edgeFilters={edgeFilters}
+              onUpdateEdgeFilter={handleUpdateEdgeFilter}
               flow={flow}
               steps={steps}
               tags={tags}
@@ -844,7 +847,7 @@ const AdminFlowDetail = () => {
               onSaveFlow={handleSaveFlow}
               onToggleStopTag={toggleStopTag}
               onToggleStopClientType={toggleStopClientType}
-              onClose={() => setSelectedNodeId(null)}
+              onClose={() => { setSelectedNodeId(null); setSelectedEdgeId(null); }}
             />
           )}
         </div>
