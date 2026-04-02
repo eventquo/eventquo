@@ -36,6 +36,7 @@ const AiRecapWidget = () => {
             <Sparkles className="w-4 h-4 text-accent" />
           </span>
           While You Were Gone
+          <span className="px-1.5 py-0.5 rounded text-[9px] font-bold tracking-widest uppercase bg-accent/10 text-accent">Beta</span>
         </h3>
         <Button
           variant="ghost"
