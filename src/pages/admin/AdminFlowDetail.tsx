@@ -14,6 +14,8 @@ import {
   AlertCircle, ListTodo, Layers, Lock, GitBranch, Filter, Webhook, UserCog, TagIcon,
   Clock, CalendarIcon, Send, Eye, MousePointerClick, AlertTriangle, MailX, UserX
 } from "lucide-react";
+import FlowTriggerPicker from "@/components/admin/FlowTriggerPicker";
+import { getTriggerDef } from "@/lib/flow-triggers";
 import { ArrowUp, ArrowDown } from "lucide-react";
 import { useConnectedInbox } from "@/hooks/useConnectedInbox";
 import StepFilterEditor, { StepConditions } from "@/components/admin/StepFilterEditor";
