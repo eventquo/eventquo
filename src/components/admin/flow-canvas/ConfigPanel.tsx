@@ -143,7 +143,7 @@ const ConfigPanel = ({
       <div className="flex items-center justify-between px-4 py-3 border-b border-border bg-muted/30">
         <p className="text-sm font-semibold text-foreground">
           {isEdgeSelected
-            ? "Edge Filter"
+            ? "Flow Filter"
             : isTrigger
               ? "Trigger Configuration"
               : isRouter
@@ -159,7 +159,7 @@ const ConfigPanel = ({
 
       {/* Body */}
       <div className={cn("flex-1 overflow-y-auto px-4 py-4 space-y-4", isLive && "opacity-60 pointer-events-none select-none")}>
-        {/* ── Edge Filter Mode ── */}
+        {/* ── Flow Filter Mode ── */}
         {isEdgeSelected && selectedEdgeId && (
           <>
             <div className="space-y-2">
