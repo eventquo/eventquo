@@ -565,14 +565,33 @@ const AdminFlowDetail = () => {
   useEffect(() => {
     if (!flow) return;
     const { nodes: n, edges: e } = flowToReactFlow(flow, steps, stepCounts, edgeFilters, handleEdgeFilterClick);
-    // Preserve user-dragged positions
+    // Preserve user-dragged positions, then saved positions from DB
     const posMap = new Map(nodes.map(nd => [nd.id, nd.position]));
-    setNodes(n.map(nd => ({ ...nd, position: posMap.get(nd.id) || nd.position })));
+    setNodes(n.map(nd => ({
+      ...nd,
+      position: posMap.get(nd.id) || savedPositionsRef.current[nd.id] || nd.position,
+    })));
     // Preserve user-created edges (from router branches) — merge with generated edges
     const generatedIds = new Set(e.map(ed => ed.id));
     const userEdges = edges.filter(ed => !generatedIds.has(ed.id));
     setEdges([...e, ...userEdges]);
   }, [flow, steps, stepCounts]);
+
+  // Auto-align nodes evenly spaced horizontally
+  const handleAutoAlign = useCallback(() => {
+    setNodes(currentNodes => {
+      if (currentNodes.length === 0) return currentNodes;
+      const sorted = [...currentNodes].sort((a, b) => a.position.x - b.position.x);
+      const startX = 100;
+      const spacingX = 300;
+      const centerY = 200;
+      return sorted.map((nd, i) => ({
+        ...nd,
+        position: { x: startX + i * spacingX, y: centerY },
+      }));
+    });
+    toast.success("Nodes aligned");
+  }, [setNodes]);
 
   const onConnect: OnConnect = useCallback((connection) => {
     setEdges((eds) => addEdge({
