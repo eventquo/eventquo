@@ -68,6 +68,9 @@ const TODO_PRIORITIES = [
 
 interface ConfigPanelProps {
   selectedNodeId: string | null;
+  selectedEdgeId?: string | null;
+  edgeFilters?: Record<string, any>;
+  onUpdateEdgeFilter?: (edgeId: string, conditions: any) => void;
   flow: FlowData;
   steps: FlowStep[];
   tags: { id: string; name: string; color: string; group_id?: string | null }[];
@@ -84,7 +87,6 @@ interface ConfigPanelProps {
   stopTagIds: string[];
   stopClientTypes: string[];
   saving: boolean;
-  // Callbacks — preserve the same state logic
   onFlowChange: (flow: FlowData) => void;
   onUpdateStep: (stepId: string, updates: Partial<FlowStep>) => void;
   onDeleteStep: (stepId: string) => void;
@@ -96,6 +98,9 @@ interface ConfigPanelProps {
 
 const ConfigPanel = ({
   selectedNodeId,
+  selectedEdgeId,
+  edgeFilters,
+  onUpdateEdgeFilter,
   flow,
   steps,
   tags,
@@ -120,11 +125,15 @@ const ConfigPanel = ({
   onToggleStopClientType,
   onClose,
 }: ConfigPanelProps) => {
-  if (!selectedNodeId) return null;
+  const isEdgeSelected = !!selectedEdgeId && !selectedNodeId;
+  if (!selectedNodeId && !selectedEdgeId) return null;
 
   const isTrigger = selectedNodeId === "trigger";
-  const stepId = selectedNodeId.startsWith("step-") ? selectedNodeId.slice(5) : null;
+  const stepId = selectedNodeId?.startsWith("step-") ? selectedNodeId.slice(5) : null;
   const step = stepId ? steps.find(s => s.id === stepId) : null;
+  const isRouter = step?.action_type === "router";
+
+  const edgeConditions = isEdgeSelected && selectedEdgeId ? (edgeFilters?.[selectedEdgeId] || null) : null;
 
   const isLive = flow.status === "live";
 
