@@ -809,6 +809,11 @@ const AdminFlowDetail = () => {
             />
           </div>
 
+          <Button size="sm" variant="outline" onClick={handleAutoAlign} className="gap-1.5">
+            <AlignHorizontalSpaceAround className="w-3.5 h-3.5" />
+            Align
+          </Button>
+
           <Button size="sm" onClick={handleSaveFlow} disabled={saving} className="gap-1.5">
             {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : null}
             Save
