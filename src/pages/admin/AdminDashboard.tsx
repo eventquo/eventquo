@@ -436,6 +436,7 @@ const AdminDashboard = () => {
 
       <SystemMemoBanner />
       <OnboardingChecklist />
+      <AiRecapWidget />
 
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
         <SortableContext items={sortableIds} strategy={rectSortingStrategy}>
