@@ -106,7 +106,7 @@ serve(async (req) => {
     // Pipeline / revenue coaching data with lead source
     if (pipelineContacts?.length) {
       summary.pipeline_contacts = pipelineContacts.map((c: any) => ({
-        name: `${c.first_name} ${c.last_name || ""}`.trim(),
+        name: `[${c.first_name} ${c.last_name || ""}](/admin/clients/${c.id})`.trim(),
         type: c.client_type,
         stage: (c.pipeline_stages as any)?.name || "Unknown",
         source: c.source || "unknown",
