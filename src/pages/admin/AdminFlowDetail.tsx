@@ -41,6 +41,8 @@ import {
 import "@xyflow/react/dist/style.css";
 import TriggerNode from "@/components/admin/flow-canvas/TriggerNode";
 import ActionNode from "@/components/admin/flow-canvas/ActionNode";
+import RouterNode from "@/components/admin/flow-canvas/RouterNode";
+import CustomFilterEdge from "@/components/admin/flow-canvas/CustomFilterEdge";
 import ModuleSidebar from "@/components/admin/flow-canvas/ModuleSidebar";
 import ConfigPanel from "@/components/admin/flow-canvas/ConfigPanel";
 import { flowToReactFlow } from "@/components/admin/flow-canvas/flowToReactFlow";
