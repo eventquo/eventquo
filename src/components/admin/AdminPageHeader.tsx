@@ -30,10 +30,10 @@ const AdminPageHeader = ({ title, subtitle, children, backTo, backLabel, tabs }:
         </Link>
       )}
       <div className="min-w-0 shrink-0">
-        <h1 className={isDetail ? "text-xl font-semibold text-foreground truncate" : "text-base font-semibold text-foreground truncate"}>
+        <h1 className={isDetail ? "text-2xl font-bold text-foreground truncate" : "text-xl font-semibold text-foreground truncate"}>
           {title}
         </h1>
-        {subtitle && <p className="text-[11px] text-muted-foreground truncate leading-tight">{subtitle}</p>}
+        {subtitle && <p className="text-xs text-muted-foreground truncate leading-tight">{subtitle}</p>}
       </div>
       {tabs && (
         <div className="hidden lg:flex items-center ml-4 shrink-0">
