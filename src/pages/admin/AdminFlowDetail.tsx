@@ -841,7 +841,6 @@ const AdminFlowDetail = () => {
       />
     </div>
   );
-  );
 };
 
 // Wrap with ReactFlowProvider
