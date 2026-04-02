@@ -173,6 +173,35 @@ const ConfigPanel = ({
                 Configure conditions for this connection. Only contacts matching these filters will pass through.
               </p>
             </div>
+
+            {/* Copy / Paste buttons */}
+            <div className="flex items-center gap-2">
+              {edgeConditions?.filters?.length > 0 && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="h-7 text-xs gap-1.5"
+                  onClick={() => onCopyFilter?.(edgeConditions)}
+                >
+                  <Layers className="w-3 h-3" />
+                  Copy Filter
+                </Button>
+              )}
+              {copiedFilter?.filters?.length > 0 && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="h-7 text-xs gap-1.5 border-primary/40 text-primary hover:bg-primary/10"
+                  onClick={() => onPasteFilter?.(selectedEdgeId)}
+                >
+                  <Layers className="w-3 h-3" />
+                  Paste Filter
+                </Button>
+              )}
+            </div>
+
             <StepFilterEditor
               conditions={edgeConditions as StepConditions | null}
               onChange={(c) => onUpdateEdgeFilter?.(selectedEdgeId, c)}

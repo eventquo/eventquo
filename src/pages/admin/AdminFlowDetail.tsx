@@ -826,6 +826,9 @@ const AdminFlowDetail = () => {
               selectedEdgeId={selectedEdgeId}
               edgeFilters={edgeFilters}
               onUpdateEdgeFilter={handleUpdateEdgeFilter}
+              copiedFilter={copiedFilter}
+              onCopyFilter={(conditions) => { setCopiedFilter(JSON.parse(JSON.stringify(conditions))); toast.success("Filter copied"); }}
+              onPasteFilter={(edgeId) => { if (copiedFilter) { handleUpdateEdgeFilter(edgeId, JSON.parse(JSON.stringify(copiedFilter))); toast.success("Filter pasted"); } }}
               flow={flow}
               steps={steps}
               tags={tags}
