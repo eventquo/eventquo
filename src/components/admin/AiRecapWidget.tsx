@@ -31,20 +31,19 @@ const AiRecapWidget = () => {
   }, []);
 
   return (
-    <div className="relative overflow-hidden rounded-xl border border-white/20 p-5 mb-4 bg-gradient-to-br from-violet-600 via-fuchsia-500 to-orange-400">
-      {/* Glow orbs */}
-      <div className="absolute -top-16 -right-16 w-48 h-48 rounded-full bg-cyan-400/30 blur-3xl pointer-events-none" />
-      <div className="absolute -bottom-10 -left-10 w-36 h-36 rounded-full bg-rose-400/30 blur-3xl pointer-events-none" />
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-64 h-32 rounded-full bg-amber-300/15 blur-3xl pointer-events-none" />
-      <div className="absolute inset-0 bg-white/[0.08] backdrop-blur-sm pointer-events-none rounded-xl" />
+    <div className="relative overflow-hidden rounded-2xl p-6 mb-4 bg-gradient-to-r from-[#6366f1] via-[#a855f7] to-[#3b82f6]">
+      {/* Subtle glow */}
+      <div className="absolute -top-20 -right-20 w-60 h-60 rounded-full bg-white/10 blur-3xl pointer-events-none" />
+      <div className="absolute -bottom-16 -left-16 w-48 h-48 rounded-full bg-white/10 blur-3xl pointer-events-none" />
 
       <div className="relative z-10">
-        <div className="flex items-center justify-between mb-3">
-          <h3 className="text-xs font-semibold tracking-widest uppercase text-white/80 flex items-center gap-2">
-            <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-white/15 backdrop-blur-md border border-white/20 shadow-[0_0_16px_rgba(255,255,255,0.15)]">
-              <Sparkles className="w-4 h-4 text-yellow-200" />
+        {/* Header */}
+        <div className="flex items-center justify-between mb-5">
+          <h3 className="text-base font-semibold text-white flex items-center gap-2.5">
+            <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-white/15 backdrop-blur-md border border-white/20">
+              <Sparkles className="w-4 h-4 text-white" />
             </span>
-            While You Were Gone
+            AI Executive Summary
             <span className="px-1.5 py-0.5 rounded text-[9px] font-bold tracking-widest uppercase bg-white/15 text-white/70 border border-white/20">Beta</span>
           </h3>
           <Button
@@ -59,39 +58,48 @@ const AiRecapWidget = () => {
         </div>
 
         {loading ? (
-          <div className="space-y-2">
-            <div className="h-3 bg-white/15 rounded w-4/5 animate-pulse" />
-            <div className="h-3 bg-white/15 rounded w-3/5 animate-pulse" />
-            <div className="h-3 bg-white/15 rounded w-2/3 animate-pulse" />
+          <div className="space-y-3">
+            <div className="rounded-xl bg-white/10 backdrop-blur-md border border-white/15 p-5">
+              <div className="h-3 bg-white/20 rounded w-1/3 mb-3 animate-pulse" />
+              <div className="space-y-2">
+                <div className="h-3 bg-white/15 rounded w-full animate-pulse" />
+                <div className="h-3 bg-white/15 rounded w-4/5 animate-pulse" />
+                <div className="h-3 bg-white/15 rounded w-3/5 animate-pulse" />
+              </div>
+            </div>
           </div>
         ) : error ? (
-          <p className="text-sm text-white/60">{error}</p>
+          <div className="rounded-xl bg-white/10 backdrop-blur-md border border-white/15 p-5">
+            <p className="text-sm text-white/60">{error}</p>
+          </div>
         ) : (
-          <div className="prose prose-sm prose-invert max-w-none text-sm text-white/95 [&>ul]:space-y-1 [&>ul]:my-0 [&>p]:my-1 [&_li]:text-white/95 [&_strong]:text-white [&_a]:text-yellow-200 [&_a]:underline [&_a]:decoration-yellow-200/40 hover:[&_a]:decoration-yellow-200">
-            <ReactMarkdown
-              components={{
-                a: ({ href, children, ...props }) => {
-                  if (href?.startsWith("/")) {
-                    return (
-                      <a
-                        {...props}
-                        href={href}
-                        onClick={(e) => {
-                          e.preventDefault();
-                          navigate(href);
-                        }}
-                        className="text-yellow-200 underline decoration-yellow-200/40 hover:decoration-yellow-200 cursor-pointer"
-                      >
-                        {children}
-                      </a>
-                    );
-                  }
-                  return <a href={href} {...props} target="_blank" rel="noopener noreferrer">{children}</a>;
-                },
-              }}
-            >
-              {recap || ""}
-            </ReactMarkdown>
+          <div className="rounded-xl bg-white/10 backdrop-blur-md border border-white/15 p-5">
+            <div className="prose prose-sm prose-invert max-w-none text-sm text-white/95 [&>ul]:space-y-1 [&>ul]:my-1 [&>ol]:space-y-1 [&>ol]:my-1 [&>p]:my-1.5 [&_li]:text-white/90 [&_strong]:text-white [&_strong]:font-semibold [&_a]:text-yellow-200 [&_a]:underline [&_a]:decoration-yellow-200/40 hover:[&_a]:decoration-yellow-200 [&_h1]:text-white [&_h1]:text-sm [&_h1]:font-bold [&_h1]:uppercase [&_h1]:tracking-wide [&_h1]:mb-2 [&_h2]:text-white [&_h2]:text-sm [&_h2]:font-bold [&_h2]:uppercase [&_h2]:tracking-wide [&_h2]:mb-2 [&_h3]:text-white [&_h3]:text-sm [&_h3]:font-bold [&_h3]:uppercase [&_h3]:tracking-wide [&_h3]:mb-2">
+              <ReactMarkdown
+                components={{
+                  a: ({ href, children, ...props }) => {
+                    if (href?.startsWith("/")) {
+                      return (
+                        <a
+                          {...props}
+                          href={href}
+                          onClick={(e) => {
+                            e.preventDefault();
+                            navigate(href);
+                          }}
+                          className="text-yellow-200 underline decoration-yellow-200/40 hover:decoration-yellow-200 cursor-pointer"
+                        >
+                          {children}
+                        </a>
+                      );
+                    }
+                    return <a href={href} {...props} target="_blank" rel="noopener noreferrer">{children}</a>;
+                  },
+                }}
+              >
+                {recap || ""}
+              </ReactMarkdown>
+            </div>
           </div>
         )}
       </div>
