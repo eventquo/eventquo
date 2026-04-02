@@ -12,7 +12,6 @@ interface AdminPageHeaderProps {
 }
 
 const AdminPageHeader = ({ title, subtitle, children, backTo, backLabel, tabs }: AdminPageHeaderProps) => {
-  const isDetail = !!backTo;
 
   return (
     <div
@@ -28,7 +27,7 @@ const AdminPageHeader = ({ title, subtitle, children, backTo, backLabel, tabs }:
         </Link>
       )}
       <div className="min-w-0 shrink-0 flex items-center gap-2">
-        <h1 className={isDetail ? "text-xl font-bold text-foreground truncate leading-none" : "text-lg font-semibold text-foreground truncate leading-none"}>
+        <h1 className="text-lg font-semibold text-foreground truncate leading-none">
           {title}
         </h1>
         {subtitle && <span className="text-xs text-muted-foreground truncate leading-none">{subtitle}</span>}
