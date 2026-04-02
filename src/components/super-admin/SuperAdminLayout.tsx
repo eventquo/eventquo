@@ -65,7 +65,7 @@ const navGroups: NavGroup[] = [
   },
 ];
 
-import { Building2 } from "lucide-react";
+
 
 // Bottom tab bar items for mobile
 const bottomTabs: NavItem[] = [
