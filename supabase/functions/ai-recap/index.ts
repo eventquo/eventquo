@@ -139,7 +139,7 @@ Be concise (5-7 bullet points max), warm, and actionable. Use emoji sparingly. D
       body: JSON.stringify({
         model: "google/gemini-3-flash-preview",
         messages: [
-          { role: "system", content: "You are a helpful, concise CRM assistant. Keep responses short and scannable. Use markdown bullet points." },
+          { role: "system", content: "You are a helpful, concise CRM revenue coach. Keep responses short and scannable. Use markdown bullet points. Focus on actionable next steps to close revenue." },
           { role: "user", content: prompt },
         ],
       }),
