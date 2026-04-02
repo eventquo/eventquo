@@ -425,14 +425,7 @@ const ConfigPanel = ({
               )}
             </div>
 
-            {/* Conditions */}
-            <StepFilterEditor
-              conditions={step.conditions as StepConditions | null}
-              onChange={(c) => onUpdateStep(step.id, { conditions: c })}
-              tags={tags}
-              contactTypes={orgClientTypes}
-              forms={orgForms}
-            />
+            {/* Note: Conditions/filters have moved to edges — click the Filter badge on a connection line */}
 
             {/* Delay-specific config */}
             {step.action_type === "delay" && (
