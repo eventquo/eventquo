@@ -45,7 +45,6 @@ const FILTER_TYPES = [
 const getDefaults = (): StepConditions => ({
   filters: [],
   logic: "and",
-  on_fail: "skip",
 });
 
 export default function StepFilterEditor({ conditions, onChange, tags, contactTypes, forms }: StepFilterEditorProps) {
