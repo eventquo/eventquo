@@ -3,7 +3,9 @@ import { registerPWAIfAdmin } from "@/lib/registerPWA";
 import { Link, Outlet, useLocation, Navigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import {
-  Users, BarChart3, CreditCard, LogOut, Menu, Zap, TrendingUp, Headphones, Megaphone, FlaskConical, ShieldCheck, Bug, FileText, GraduationCap, BookOpen, ChevronRight, Settings, Link2,
+  Users, BarChart3, CreditCard, LogOut, Menu, X, Zap, TrendingUp, Headphones, Megaphone,
+  FlaskConical, ShieldCheck, Bug, FileText, GraduationCap, BookOpen, ChevronRight, Settings, Link2,
+  LayoutDashboard, MoreHorizontal, MessageSquare,
 } from "lucide-react";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -13,7 +15,6 @@ interface NavItem {
   icon: React.ElementType;
   label: string;
   end?: boolean;
-  color: string;
 }
 
 interface NavGroup {
@@ -25,42 +26,53 @@ const navGroups: NavGroup[] = [
   {
     title: "",
     items: [
-      { to: "/super-admin", icon: BarChart3, label: "Overview", end: true, color: "bg-blue-500" },
-      { to: "/super-admin/subscriptions", icon: CreditCard, label: "Subscriptions", color: "bg-purple-500" },
-      { to: "/super-admin/team", icon: ShieldCheck, label: "Super Admins", color: "bg-indigo-500" },
+      { to: "/super-admin", icon: BarChart3, label: "Overview", end: true },
+      { to: "/super-admin/planners", icon: Building2, label: "Planners" },
+      { to: "/super-admin/subscriptions", icon: CreditCard, label: "Subscriptions" },
+      { to: "/super-admin/team", icon: ShieldCheck, label: "Super Admins" },
     ],
   },
   {
     title: "Site Health",
     items: [
-      { to: "/super-admin/form-attempts", icon: FileText, label: "Form Pulse", color: "bg-teal-500" },
-      { to: "/super-admin/users", icon: Users, label: "Registered Users", color: "bg-amber-500" },
-      { to: "/super-admin/beta-testers", icon: FlaskConical, label: "Beta Testers", color: "bg-cyan-500" },
-      { to: "/super-admin/bugs", icon: Bug, label: "Bugs & Suggestions", color: "bg-red-500" },
+      { to: "/super-admin/form-attempts", icon: FileText, label: "Form Pulse" },
+      { to: "/super-admin/users", icon: Users, label: "Registered Users" },
+      { to: "/super-admin/beta-testers", icon: FlaskConical, label: "Beta Testers" },
+      { to: "/super-admin/bugs", icon: Bug, label: "Bugs & Suggestions" },
     ],
   },
   {
-    title: "Site Communication",
+    title: "Communications",
     items: [
-      { to: "/super-admin/support", icon: Headphones, label: "Support", color: "bg-rose-500" },
-      { to: "/super-admin/learning", icon: GraduationCap, label: "Learning", color: "bg-emerald-500" },
-      { to: "/super-admin/memos", icon: Megaphone, label: "Memos", color: "bg-orange-500" },
-      { to: "/super-admin/help-center", icon: BookOpen, label: "Help Center", color: "bg-sky-500" },
+      { to: "/super-admin/support", icon: Headphones, label: "Support" },
+      { to: "/super-admin/learning", icon: GraduationCap, label: "Learning" },
+      { to: "/super-admin/memos", icon: Megaphone, label: "Memos" },
+      { to: "/super-admin/help-center", icon: BookOpen, label: "Help Center" },
     ],
   },
   {
-    title: "Referral Program",
+    title: "Referrals",
     items: [
-      { to: "/super-admin/referrals", icon: Link2, label: "Referrers", color: "bg-emerald-500" },
-      { to: "/super-admin/referral-settings", icon: Settings, label: "Referral Settings", color: "bg-teal-500" },
+      { to: "/super-admin/referrals", icon: Link2, label: "Referrers" },
+      { to: "/super-admin/referral-settings", icon: Settings, label: "Settings" },
     ],
   },
   {
     title: "Configuration",
     items: [
-      { to: "/super-admin/settings", icon: Settings, label: "Site Settings", color: "bg-gray-500" },
+      { to: "/super-admin/settings", icon: Settings, label: "Site Settings" },
     ],
   },
+];
+
+import { Building2 } from "lucide-react";
+
+// Bottom tab bar items for mobile
+const bottomTabs: NavItem[] = [
+  { to: "/super-admin", icon: LayoutDashboard, label: "Overview", end: true },
+  { to: "/super-admin/planners", icon: Building2, label: "Planners" },
+  { to: "/super-admin/support", icon: MessageSquare, label: "Support" },
+  { to: "/super-admin/subscriptions", icon: CreditCard, label: "Billing" },
 ];
 
 const useUnreadSupportCount = () => {
@@ -102,13 +114,13 @@ const SuperAdminLayout = () => {
   const { role, loading, signOut } = useAuth();
   const location = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [moreMenuOpen, setMoreMenuOpen] = useState(false);
   const unreadCount = useUnreadSupportCount();
 
-  // Auto-open groups that contain the active route
   const activeGroupIndices = useMemo(() => {
     const set = new Set<number>();
     navGroups.forEach((group, gi) => {
-      if (!group.title) { set.add(gi); return; } // ungrouped always open
+      if (!group.title) { set.add(gi); return; }
       group.items.forEach((item) => {
         const active = item.end ? location.pathname === item.to : location.pathname.startsWith(item.to);
         if (active) set.add(gi);
@@ -119,7 +131,6 @@ const SuperAdminLayout = () => {
 
   const [openGroups, setOpenGroups] = useState<Set<number>>(activeGroupIndices);
 
-  // Ensure the active group is always open on route change
   useEffect(() => {
     setOpenGroups((prev) => {
       const next = new Set(prev);
@@ -138,32 +149,38 @@ const SuperAdminLayout = () => {
   };
 
   useEffect(() => { registerPWAIfAdmin(); }, []);
+  useEffect(() => { setSidebarOpen(false); setMoreMenuOpen(false); }, [location.pathname]);
 
   if (loading) return <FullPageLoader />;
   if (role !== "super_admin") return <Navigate to="/dashboard" replace />;
 
+  const isActive = (item: NavItem) =>
+    item.end ? location.pathname === item.to : location.pathname.startsWith(item.to);
+
   const renderNavItem = (item: NavItem) => {
-    const active = item.end
-      ? location.pathname === item.to
-      : location.pathname.startsWith(item.to);
+    const active = isActive(item);
     const badge = item.to === "/super-admin/support" && unreadCount > 0 ? unreadCount : null;
     return (
       <Link
         key={item.to}
         to={item.to}
-        onClick={() => setSidebarOpen(false)}
-        className={`flex items-center gap-3 px-4 py-2.5 rounded text-sm font-sans transition-colors ${
+        onClick={() => { setSidebarOpen(false); setMoreMenuOpen(false); }}
+        className={`group flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] font-medium transition-all duration-200 ${
           active
-            ? "bg-[hsl(210,100%,55%,0.15)] text-[hsl(210,100%,65%)]"
-            : "text-[hsl(220,10%,60%)] hover:bg-[hsl(220,15%,18%)] hover:text-[hsl(220,10%,85%)]"
+            ? "bg-white/[0.08] text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)]"
+            : "text-white/50 hover:bg-white/[0.04] hover:text-white/80"
         }`}
       >
-        <div className={`w-7 h-7 rounded-full ${item.color} flex items-center justify-center shrink-0`}>
-          <item.icon className="w-3.5 h-3.5 text-white" />
+        <div className={`w-8 h-8 rounded-lg flex items-center justify-center transition-all duration-200 ${
+          active
+            ? "bg-gradient-to-br from-blue-500 to-indigo-600 shadow-lg shadow-blue-500/25"
+            : "bg-white/[0.06] group-hover:bg-white/[0.1]"
+        }`}>
+          <item.icon className={`w-4 h-4 ${active ? "text-white" : "text-white/60 group-hover:text-white/80"}`} />
         </div>
-        <span className="flex-1">{item.label}</span>
+        <span className="flex-1 truncate">{item.label}</span>
         {badge && (
-          <span className="ml-auto min-w-[20px] h-5 px-1.5 rounded-full bg-red-500 text-white text-[11px] font-semibold flex items-center justify-center">
+          <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center shadow-lg shadow-red-500/30">
             {badge > 99 ? "99+" : badge}
           </span>
         )}
@@ -172,45 +189,59 @@ const SuperAdminLayout = () => {
   };
 
   return (
-    <div className="h-screen flex overflow-hidden bg-[hsl(220,15%,10%)]">
-      {/* Sidebar */}
+    <div className="h-screen flex overflow-hidden bg-[#0a0e1a]">
+      {/* ─── Desktop Sidebar ─── */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 w-64 bg-[hsl(220,15%,13%)] text-[hsl(220,10%,85%)] flex flex-col transition-transform lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-50 w-[260px] flex flex-col transition-transform duration-300 ease-out lg:translate-x-0 lg:static lg:h-screen ${
           sidebarOpen ? "translate-x-0" : "-translate-x-full"
-        } lg:static lg:h-screen border-r border-[hsl(220,15%,20%)]`}
+        }`}
+        style={{
+          background: "linear-gradient(180deg, rgba(15,19,35,0.95) 0%, rgba(10,14,26,0.98) 100%)",
+          backdropFilter: "blur(20px)",
+          borderRight: "1px solid rgba(255,255,255,0.06)",
+        }}
       >
-        <div className="p-6 border-b border-[hsl(220,15%,20%)] flex items-center gap-2">
-          <div className="w-8 h-8 rounded bg-[hsl(210,100%,55%)] flex items-center justify-center">
-            <Zap className="w-4 h-4 text-white" />
+        {/* Logo */}
+        <div className="px-5 py-5 flex items-center gap-3">
+          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-blue-500/30">
+            <Zap className="w-4.5 h-4.5 text-white" />
           </div>
           <div>
-            <span className="text-sm font-semibold text-white tracking-wide">EventQuo</span>
-            <span className="block text-[10px] uppercase tracking-[0.2em] text-[hsl(210,100%,55%)] font-semibold">
+            <span className="text-sm font-bold text-white tracking-wide">EventQuo</span>
+            <span className="block text-[9px] uppercase tracking-[0.2em] bg-gradient-to-r from-blue-400 to-indigo-400 bg-clip-text text-transparent font-bold">
               Platform
             </span>
           </div>
+          {/* Mobile close */}
+          <button onClick={() => setSidebarOpen(false)} className="ml-auto lg:hidden p-1.5 rounded-lg hover:bg-white/10 text-white/50">
+            <X className="w-4 h-4" />
+          </button>
         </div>
 
-        <nav className="flex-1 py-4 space-y-1 px-3 overflow-y-auto">
+        {/* Nav */}
+        <nav className="flex-1 py-2 px-3 overflow-y-auto space-y-1 scrollbar-thin scrollbar-thumb-white/10">
           {navGroups.map((group, gi) => {
             const isCollapsible = !!group.title;
             const isOpen = openGroups.has(gi);
 
             return (
-              <div key={gi} className={gi > 0 ? "mt-3" : ""}>
-                {isCollapsible ? (
-                  <button
-                    onClick={() => toggleGroup(gi)}
-                    className="flex items-center gap-2 w-full px-4 py-2 rounded text-[11px] uppercase tracking-[0.12em] font-semibold text-[hsl(220,10%,50%)] hover:text-[hsl(220,10%,70%)] hover:bg-[hsl(220,15%,16%)] transition-colors"
-                  >
-                    <ChevronRight
-                      className={`w-3 h-3 shrink-0 transition-transform duration-200 ${isOpen ? "rotate-90" : ""}`}
-                    />
-                    <span>{group.title}</span>
-                  </button>
-                ) : null}
+              <div key={gi} className={gi > 0 ? "pt-3" : ""}>
+                {isCollapsible && (
+                  <>
+                    <div className="mx-3 mb-2 border-t border-white/[0.04]" />
+                    <button
+                      onClick={() => toggleGroup(gi)}
+                      className="flex items-center gap-2 w-full px-3 py-1.5 rounded-lg text-[10px] uppercase tracking-[0.15em] font-bold text-white/30 hover:text-white/50 transition-colors"
+                    >
+                      <ChevronRight
+                        className={`w-3 h-3 shrink-0 transition-transform duration-200 ${isOpen ? "rotate-90" : ""}`}
+                      />
+                      <span>{group.title}</span>
+                    </button>
+                  </>
+                )}
                 <div
-                  className={`space-y-0.5 overflow-hidden transition-all duration-200 ${
+                  className={`space-y-0.5 overflow-hidden transition-all duration-300 ${
                     isCollapsible && !isOpen ? "max-h-0 opacity-0" : "max-h-[500px] opacity-100"
                   } ${isCollapsible ? "mt-1" : ""}`}
                 >
@@ -221,42 +252,167 @@ const SuperAdminLayout = () => {
           })}
         </nav>
 
-        <div className="p-3 border-t border-[hsl(220,15%,20%)] space-y-1">
+        {/* Footer */}
+        <div className="p-3 space-y-0.5" style={{ borderTop: "1px solid rgba(255,255,255,0.04)" }}>
           <Link
             to="/admin"
             onClick={() => setSidebarOpen(false)}
-            className="flex items-center gap-3 px-4 py-2.5 rounded text-sm font-sans text-[hsl(220,10%,60%)] hover:bg-[hsl(220,15%,18%)] hover:text-[hsl(220,10%,85%)] transition-colors"
+            className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] font-medium text-white/40 hover:bg-white/[0.04] hover:text-white/70 transition-all"
           >
             <TrendingUp className="w-4 h-4" /> Admin Panel
           </Link>
           <button
             onClick={signOut}
-            className="flex items-center gap-3 px-4 py-2.5 rounded text-sm font-sans text-[hsl(220,10%,60%)] hover:bg-[hsl(220,15%,18%)] hover:text-[hsl(220,10%,85%)] transition-colors w-full"
+            className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] font-medium text-white/40 hover:bg-white/[0.04] hover:text-white/70 transition-all w-full"
           >
             <LogOut className="w-4 h-4" /> Sign Out
           </button>
         </div>
       </aside>
 
-      {/* Overlay */}
+      {/* Sidebar overlay (mobile) */}
       {sidebarOpen && (
         <div
-          className="fixed inset-0 bg-black/60 z-40 lg:hidden"
+          className="fixed inset-0 bg-black/70 backdrop-blur-sm z-40 lg:hidden"
           onClick={() => setSidebarOpen(false)}
         />
       )}
 
-      {/* Main */}
+      {/* ─── Mobile "More" overlay ─── */}
+      {moreMenuOpen && (
+        <div className="fixed inset-0 z-50 lg:hidden" onClick={() => setMoreMenuOpen(false)}>
+          <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" />
+          <div
+            className="absolute bottom-0 left-0 right-0 max-h-[80vh] overflow-y-auto rounded-t-2xl p-4 pb-24 animate-in slide-in-from-bottom duration-300"
+            style={{
+              background: "linear-gradient(180deg, rgba(15,19,35,0.98) 0%, rgba(10,14,26,1) 100%)",
+              borderTop: "1px solid rgba(255,255,255,0.08)",
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="w-10 h-1 rounded-full bg-white/20 mx-auto mb-4" />
+            <div className="grid grid-cols-3 gap-2">
+              {navGroups.flatMap((g) => g.items)
+                .filter((item) => !bottomTabs.some((t) => t.to === item.to))
+                .map((item) => {
+                  const active = isActive(item);
+                  const badge = item.to === "/super-admin/support" && unreadCount > 0 ? unreadCount : null;
+                  return (
+                    <Link
+                      key={item.to}
+                      to={item.to}
+                      onClick={() => setMoreMenuOpen(false)}
+                      className={`flex flex-col items-center gap-2 p-4 rounded-xl text-center transition-all ${
+                        active
+                          ? "bg-white/[0.08] text-white"
+                          : "text-white/50 hover:bg-white/[0.04]"
+                      }`}
+                    >
+                      <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${
+                        active
+                          ? "bg-gradient-to-br from-blue-500 to-indigo-600 shadow-lg shadow-blue-500/25"
+                          : "bg-white/[0.06]"
+                      }`}>
+                        <item.icon className="w-5 h-5" />
+                      </div>
+                      <span className="text-[11px] font-medium leading-tight">{item.label}</span>
+                      {badge && (
+                        <span className="absolute top-2 right-2 min-w-[18px] h-[18px] px-1 rounded-full bg-red-500 text-white text-[9px] font-bold flex items-center justify-center">
+                          {badge > 99 ? "99+" : badge}
+                        </span>
+                      )}
+                    </Link>
+                  );
+                })}
+            </div>
+            <div className="mt-4 pt-4 space-y-1" style={{ borderTop: "1px solid rgba(255,255,255,0.06)" }}>
+              <Link
+                to="/admin"
+                onClick={() => setMoreMenuOpen(false)}
+                className="flex items-center gap-3 px-4 py-3 rounded-xl text-sm text-white/50 hover:bg-white/[0.04]"
+              >
+                <TrendingUp className="w-4 h-4" /> Admin Panel
+              </Link>
+              <button
+                onClick={() => { setMoreMenuOpen(false); signOut(); }}
+                className="flex items-center gap-3 px-4 py-3 rounded-xl text-sm text-white/50 hover:bg-white/[0.04] w-full"
+              >
+                <LogOut className="w-4 h-4" /> Sign Out
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ─── Main Content ─── */}
       <div className="flex-1 flex flex-col h-screen overflow-hidden min-w-0">
-        <button
-          onClick={() => setSidebarOpen(true)}
-          className="fixed bottom-6 right-6 z-30 lg:hidden w-12 h-12 rounded-full bg-[hsl(210,100%,55%)] text-white shadow-lg flex items-center justify-center"
-        >
-          <Menu className="w-5 h-5" />
-        </button>
-        <main className="flex-1 overflow-auto p-3 sm:p-6 lg:p-8">
+        {/* Mobile top bar */}
+        <header className="lg:hidden flex items-center justify-between px-4 py-3" style={{ borderBottom: "1px solid rgba(255,255,255,0.06)" }}>
+          <button
+            onClick={() => setSidebarOpen(true)}
+            className="p-2 rounded-xl hover:bg-white/[0.06] text-white/60"
+          >
+            <Menu className="w-5 h-5" />
+          </button>
+          <div className="flex items-center gap-2">
+            <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center">
+              <Zap className="w-3.5 h-3.5 text-white" />
+            </div>
+            <span className="text-sm font-bold text-white">EventQuo</span>
+          </div>
+          <div className="w-9" /> {/* spacer */}
+        </header>
+
+        <main className="flex-1 overflow-auto p-4 sm:p-6 lg:p-8 pb-24 lg:pb-8">
           <Outlet />
         </main>
+
+        {/* ─── Mobile Bottom Tab Bar ─── */}
+        <nav
+          className="lg:hidden fixed bottom-0 left-0 right-0 z-40 flex items-center justify-around px-2 py-1"
+          style={{
+            background: "linear-gradient(180deg, rgba(10,14,26,0.95) 0%, rgba(10,14,26,1) 100%)",
+            backdropFilter: "blur(20px)",
+            borderTop: "1px solid rgba(255,255,255,0.06)",
+            paddingBottom: "env(safe-area-inset-bottom, 8px)",
+          }}
+        >
+          {bottomTabs.map((tab) => {
+            const active = isActive(tab);
+            const badge = tab.to === "/super-admin/support" && unreadCount > 0 ? unreadCount : null;
+            return (
+              <Link
+                key={tab.to}
+                to={tab.to}
+                className={`relative flex flex-col items-center gap-0.5 py-2 px-3 rounded-xl transition-all ${
+                  active ? "text-blue-400" : "text-white/40"
+                }`}
+              >
+                <div className={`p-1.5 rounded-xl transition-all ${active ? "bg-blue-500/15" : ""}`}>
+                  <tab.icon className="w-5 h-5" />
+                </div>
+                <span className="text-[10px] font-medium">{tab.label}</span>
+                {badge && (
+                  <span className="absolute top-1 right-1 min-w-[16px] h-4 px-1 rounded-full bg-red-500 text-white text-[9px] font-bold flex items-center justify-center">
+                    {badge > 99 ? "99+" : badge}
+                  </span>
+                )}
+              </Link>
+            );
+          })}
+          {/* More button */}
+          <button
+            onClick={() => setMoreMenuOpen(true)}
+            className={`relative flex flex-col items-center gap-0.5 py-2 px-3 rounded-xl transition-all ${
+              moreMenuOpen ? "text-blue-400" : "text-white/40"
+            }`}
+          >
+            <div className="p-1.5">
+              <MoreHorizontal className="w-5 h-5" />
+            </div>
+            <span className="text-[10px] font-medium">More</span>
+          </button>
+        </nav>
       </div>
     </div>
   );
