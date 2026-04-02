@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { motion } from "framer-motion";
+import { FLAT_TRIGGER_OPTIONS } from "@/lib/flow-triggers";
 
 interface Automation {
   id: string;
@@ -22,13 +23,7 @@ interface Automation {
   created_at: string;
 }
 
-const TRIGGER_TYPES = [
-  { value: "event_created", label: "Event Created" },
-  { value: "lead_status_changed", label: "Lead Status Changed" },
-  { value: "tag_added", label: "Tag Added" },
-  { value: "payment_received", label: "Payment Received" },
-  { value: "form_submitted", label: "Form Submitted" },
-];
+const TRIGGER_TYPES = FLAT_TRIGGER_OPTIONS;
 
 const MERGE_TAGS = [
   { tag: "{{contact_name}}", desc: "Contact full name" },

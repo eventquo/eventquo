@@ -238,6 +238,7 @@ const AdminFlowDetail = () => {
       status: flow.status,
       trigger_entity: flow.trigger_entity,
       trigger_event: flow.trigger_event,
+      trigger_type: flow.trigger_type || `${flow.trigger_entity}_${flow.trigger_event}`,
       conditions: flow.conditions,
     }).eq("id", flow.id);
     if (error) { toast.error("Failed to save"); setSaving(false); return; }
