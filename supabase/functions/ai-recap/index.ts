@@ -217,6 +217,11 @@ serve(async (req) => {
       }));
     }
 
+    // Add warnings only if any exist
+    if (warnings.length) {
+      summary.warnings = warnings;
+    }
+
     const hasActivity = Object.keys(summary).length > 0;
 
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
