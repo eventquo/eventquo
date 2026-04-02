@@ -171,6 +171,8 @@ serve(async (req) => {
 4. If any automated emails or flow actions went out, mention them so the user knows (e.g. "Your 'New Lead Welcome' flow automatically sent 3 emails while you were away").
 5. If there are open contact tasks, mention the most urgent ones.
 
+IMPORTANT: Contact names in the data already contain markdown links like [Name](/admin/clients/id). When mentioning any contact by name, ALWAYS preserve and use these exact markdown links so the name is clickable. Never strip the link or rewrite the URL. 
+
 Be concise (5-7 bullet points max), warm, and actionable. Use emoji sparingly. Don't use headers. Here is the activity data:\n\n${JSON.stringify(summary)}`
       : `You are a smart revenue coach for an event planning CRM called EventQuo. The user just logged in and nothing new has happened since their last visit. Write a brief, warm 1-2 sentence message encouraging them and suggest one proactive thing they could do to move their business forward (e.g. follow up with a lead, send a proposal, check their pipeline).`;
 
