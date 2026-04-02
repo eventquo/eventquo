@@ -204,13 +204,11 @@ const AdminFlowDetail = () => {
     ]);
     if (flowData) {
       setFlow(flowData as Flow);
-      // Restore persisted edge filters and node positions
-      if ((flowData as any).conditions?.edge_filters) {
-        setEdgeFilters((flowData as any).conditions.edge_filters);
-      }
-      if ((flowData as any).conditions?.node_positions) {
-        savedPositionsRef.current = (flowData as any).conditions.node_positions;
-      }
+      const conds = (flowData as any).conditions || {};
+      // Restore persisted edge filters, node positions, and custom edges
+      if (conds.edge_filters) setEdgeFilters(conds.edge_filters);
+      if (conds.node_positions) savedPositionsRef.current = conds.node_positions;
+      if (conds.custom_edges) savedCustomEdgesRef.current = conds.custom_edges;
     }
     if (stepsData) setSteps(stepsData as FlowStep[]);
     if (tagsData) setTags((tagsData as TagRow[]) || []);
