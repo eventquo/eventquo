@@ -142,7 +142,7 @@ serve(async (req) => {
     // Email engagement signals — who opened/clicked (hot leads!)
     if (emailOpens?.length) {
       summary.email_opens = emailOpens.map((e: any) => ({
-        contact: e.clients ? `${(e.clients as any).first_name} ${(e.clients as any).last_name || ""}`.trim() : e.recipient,
+        contact: e.clients && e.client_id ? `[${(e.clients as any).first_name} ${(e.clients as any).last_name || ""}](/admin/clients/${e.client_id})`.trim() : e.recipient,
         subject: e.subject,
         opens: e.opens_count,
         last_opened: e.last_opened_at,
