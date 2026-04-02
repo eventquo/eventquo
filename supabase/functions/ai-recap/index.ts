@@ -52,6 +52,9 @@ serve(async (req) => {
       { data: newEvents },
       { data: completedTodos },
       { data: overdueTodos },
+      { data: pipelineContacts },
+      { data: flowStepRuns },
+      { data: recentEmails },
     ] = await Promise.all([
       adminClient.from("clients").select("id, first_name, last_name, client_type, created_at")
         .eq("org_id", orgId).gte("created_at", sinceDate).order("created_at", { ascending: false }).limit(20),
@@ -64,6 +67,15 @@ serve(async (req) => {
       adminClient.from("todos").select("id, title, due_date, status")
         .eq("org_id", orgId).in("status", ["open", "in_progress"])
         .lt("due_date", new Date().toISOString().split("T")[0]).limit(20),
+      // Pipeline contacts with stages for revenue coaching
+      adminClient.from("clients").select("id, first_name, last_name, client_type, pipeline_stage_id, pipeline_stages(name), email, created_at")
+        .eq("org_id", orgId).not("pipeline_stage_id", "is", null).order("created_at", { ascending: false }).limit(30),
+      // Automated flow step runs (emails/tasks sent by automations)
+      adminClient.from("flow_step_runs").select("id, status, completed_at, scheduled_at, step_id, flow_steps!inner(name, action_type, flow_id, flows!inner(name, org_id))")
+        .eq("flow_steps.flows.org_id", orgId).gte("completed_at", sinceDate).eq("status", "completed").limit(30),
+      // Recent outbound emails for context
+      adminClient.from("emails").select("id, subject, recipient, direction, sent_at, client_id")
+        .eq("direction", "outbound").gte("sent_at", sinceDate).limit(30),
     ]);
 
     // Build a concise data summary for the AI
@@ -79,14 +91,44 @@ serve(async (req) => {
     if (completedTodos?.length) summary.tasks_completed = completedTodos.length;
     if (overdueTodos?.length) summary.overdue_tasks = overdueTodos.map((t: any) => t.title);
 
+    // Pipeline / revenue coaching data
+    if (pipelineContacts?.length) {
+      summary.pipeline_contacts = pipelineContacts.map((c: any) => ({
+        name: `${c.first_name} ${c.last_name || ""}`.trim(),
+        type: c.client_type,
+        stage: (c.pipeline_stages as any)?.name || "Unknown",
+      }));
+    }
+
+    // Automated flow emails/actions
+    if (flowStepRuns?.length) {
+      summary.automated_actions = flowStepRuns.map((r: any) => ({
+        flow: (r.flow_steps as any)?.flows?.name,
+        step: (r.flow_steps as any)?.name,
+        type: (r.flow_steps as any)?.action_type,
+        completed: r.completed_at,
+      }));
+    }
+
+    // Recent outbound emails
+    if (recentEmails?.length) {
+      summary.outbound_emails_sent = recentEmails.length;
+    }
+
     const hasActivity = Object.keys(summary).length > 0;
 
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY not configured");
 
     const prompt = hasActivity
-      ? `You are an assistant for an event planning CRM called EventQuo. Summarize what happened since the user was last active. Be concise (3-5 bullet points max), warm, and actionable. Use emoji sparingly. Don't use headers. Here is the activity data:\n\n${JSON.stringify(summary)}`
-      : `You are an assistant for an event planning CRM called EventQuo. The user just logged in and nothing new has happened since their last visit. Write a brief, warm 1-2 sentence message encouraging them. Be concise.`;
+      ? `You are a smart revenue coach and assistant for an event planning CRM called EventQuo. Based on the activity data below, do the following:
+
+1. Briefly summarize what happened since the user was last active (new leads, payments, events, tasks).
+2. Give 1-2 specific, actionable revenue coaching tips based on their pipeline contacts — suggest who they should follow up with and why (e.g. "Follow up with Jane Smith — she's been in the 'Proposal Sent' stage, a quick check-in could close the deal").
+3. If any automated emails or flow actions went out, mention them so the user knows (e.g. "Your 'New Lead Welcome' flow automatically sent 3 emails while you were away").
+
+Be concise (5-7 bullet points max), warm, and actionable. Use emoji sparingly. Don't use headers. Here is the activity data:\n\n${JSON.stringify(summary)}`
+      : `You are a smart revenue coach for an event planning CRM called EventQuo. The user just logged in and nothing new has happened since their last visit. Write a brief, warm 1-2 sentence message encouraging them and suggest one proactive thing they could do to move their business forward (e.g. follow up with a lead, send a proposal, check their pipeline).`;
 
     const aiResponse = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
@@ -97,7 +139,7 @@ serve(async (req) => {
       body: JSON.stringify({
         model: "google/gemini-3-flash-preview",
         messages: [
-          { role: "system", content: "You are a helpful, concise CRM assistant. Keep responses short and scannable. Use markdown bullet points." },
+          { role: "system", content: "You are a helpful, concise CRM revenue coach. Keep responses short and scannable. Use markdown bullet points. Focus on actionable next steps to close revenue." },
           { role: "user", content: prompt },
         ],
       }),
