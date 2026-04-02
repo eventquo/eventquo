@@ -164,8 +164,8 @@ const BulkSmsDialog = ({
                   <FileText className="w-3 h-3" /> Use template
                 </button>
               </PopoverTrigger>
-              <PopoverContent className="w-56 p-1.5 max-h-[300px] overflow-y-auto" align="start" side="bottom" avoidCollisions={false}>
-                <div className="space-y-0.5">
+              <PopoverContent className="w-56 p-0" align="start" side="bottom" avoidCollisions={false} onWheel={(e) => e.stopPropagation()}>
+                <div className="max-h-[300px] overflow-y-auto p-1.5 space-y-0.5 overscroll-contain">
                   {templates.map(tpl => (
                     <button
                       key={tpl.id}
