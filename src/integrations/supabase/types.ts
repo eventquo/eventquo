@@ -2121,6 +2121,7 @@ export type Database = {
           status: Database["public"]["Enums"]["flow_status"]
           trigger_entity: Database["public"]["Enums"]["flow_trigger_entity"]
           trigger_event: Database["public"]["Enums"]["flow_trigger_event"]
+          trigger_type: string | null
           updated_at: string | null
         }
         Insert: {
@@ -2134,6 +2135,7 @@ export type Database = {
           status?: Database["public"]["Enums"]["flow_status"]
           trigger_entity: Database["public"]["Enums"]["flow_trigger_entity"]
           trigger_event: Database["public"]["Enums"]["flow_trigger_event"]
+          trigger_type?: string | null
           updated_at?: string | null
         }
         Update: {
@@ -2147,6 +2149,7 @@ export type Database = {
           status?: Database["public"]["Enums"]["flow_status"]
           trigger_entity?: Database["public"]["Enums"]["flow_trigger_entity"]
           trigger_event?: Database["public"]["Enums"]["flow_trigger_event"]
+          trigger_type?: string | null
           updated_at?: string | null
         }
         Relationships: []
@@ -6544,7 +6547,17 @@ export type Database = {
         | "skipped"
         | "failed"
         | "processing"
-      flow_trigger_entity: "contact" | "vendor" | "event" | "staff"
+      flow_trigger_entity:
+        | "contact"
+        | "vendor"
+        | "event"
+        | "staff"
+        | "payment"
+        | "form_submission"
+        | "task"
+        | "client_portal"
+        | "form"
+        | "system"
       flow_trigger_event:
         | "created"
         | "tag_added"
@@ -6555,6 +6568,32 @@ export type Database = {
         | "form_submitted"
         | "date_reached"
         | "call_missed"
+        | "pipeline_changed"
+        | "assigned"
+        | "review_submitted"
+        | "doc_expiring"
+        | "days_before"
+        | "days_after"
+        | "date_changed"
+        | "status_changed"
+        | "contact_added"
+        | "vendor_added"
+        | "todo_due"
+        | "completed"
+        | "message_received"
+        | "guest_list_updated"
+        | "rsvp_received"
+        | "seating_updated"
+        | "file_uploaded"
+        | "agreement_signed"
+        | "proof_approved"
+        | "proof_rejected"
+        | "invoice_created"
+        | "payment_received"
+        | "invoice_overdue"
+        | "installment_due"
+        | "webhook_received"
+        | "scheduled_timer"
       item_note_type: "important" | "update" | "general"
       itinerary_category:
         | "dining"
@@ -6741,7 +6780,18 @@ export const Constants = {
         "failed",
         "processing",
       ],
-      flow_trigger_entity: ["contact", "vendor", "event", "staff"],
+      flow_trigger_entity: [
+        "contact",
+        "vendor",
+        "event",
+        "staff",
+        "payment",
+        "form_submission",
+        "task",
+        "client_portal",
+        "form",
+        "system",
+      ],
       flow_trigger_event: [
         "created",
         "tag_added",
@@ -6752,6 +6802,32 @@ export const Constants = {
         "form_submitted",
         "date_reached",
         "call_missed",
+        "pipeline_changed",
+        "assigned",
+        "review_submitted",
+        "doc_expiring",
+        "days_before",
+        "days_after",
+        "date_changed",
+        "status_changed",
+        "contact_added",
+        "vendor_added",
+        "todo_due",
+        "completed",
+        "message_received",
+        "guest_list_updated",
+        "rsvp_received",
+        "seating_updated",
+        "file_uploaded",
+        "agreement_signed",
+        "proof_approved",
+        "proof_rejected",
+        "invoice_created",
+        "payment_received",
+        "invoice_overdue",
+        "installment_due",
+        "webhook_received",
+        "scheduled_timer",
       ],
       item_note_type: ["important", "update", "general"],
       itinerary_category: [
