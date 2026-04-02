@@ -640,179 +640,27 @@ const AdminFlowDetail = () => {
                 </div>
 
                 {/* Trigger Row */}
-                <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-border">
-                  <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Trigger</span>
-                  <Select value={flow.trigger_entity} onValueChange={(v) => setFlow({ ...flow, trigger_entity: v })}>
-                    <SelectTrigger className="h-8 w-auto text-sm border-dashed gap-1.5">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="contact">Contacts</SelectItem>
-                      <SelectItem value="vendor">Vendors</SelectItem>
-                      <SelectItem value="event">Events</SelectItem>
-                      <SelectItem value="staff">Staff</SelectItem>
-                      <SelectItem value="payment">Payments</SelectItem>
-                      <SelectItem value="form_submission">Forms</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <span className="text-muted-foreground text-xs">when</span>
-                  <Select value={flow.trigger_event} onValueChange={(v) => setFlow({ ...flow, trigger_event: v })}>
-                    <SelectTrigger className="h-8 w-auto text-sm border-dashed gap-1.5">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="created">is created</SelectItem>
-                      <SelectItem value="tag_added">has a tag added</SelectItem>
-                      <SelectItem value="event_date">reaches event date</SelectItem>
-                      <SelectItem value="type_changed">type is changed</SelectItem>
-                      <SelectItem value="date_reached">date is reached</SelectItem>
-                      <SelectItem value="call_missed">call is missed</SelectItem>
-                      {flow.trigger_entity === "payment" && (
-                        <>
-                          <SelectItem value="payment_created">payment is created</SelectItem>
-                          <SelectItem value="payment_paid">payment is marked paid</SelectItem>
-                        </>
-                      )}
-                      {flow.trigger_entity === "form_submission" && (
-                        <SelectItem value="form_submitted">form is submitted</SelectItem>
-                      )}
-                    </SelectContent>
-                  </Select>
-                  {flow.trigger_event === "tag_added" && (
-                    <>
-                      <span className="text-muted-foreground text-xs">—</span>
-                      <Select value={triggerTagType} onValueChange={setTriggerTagType}>
-                        <SelectTrigger className="h-8 w-auto text-sm border-dashed gap-1.5">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="tag">Specific Tag</SelectItem>
-                          <SelectItem value="tag_group">Tag Group</SelectItem>
-                        </SelectContent>
-                      </Select>
-                      <span className="text-muted-foreground text-xs">→</span>
-                      {triggerTagType === "tag_group" ? (
-                        <Select value={triggerTagId} onValueChange={setTriggerTag}>
-                          <SelectTrigger className={cn("h-8 w-auto text-sm gap-1.5", triggerTagId ? "border-solid" : "border-dashed border-destructive/60")}>
-                            <Layers className="w-3 h-3" />
-                            <SelectValue placeholder="Select group…" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {tagGroups.map(group => (
-                              <SelectItem key={group.id} value={group.id}>
-                                <div className="flex items-center gap-2">
-                                  <div className="w-2 h-2 rounded-full" style={{ background: group.color }} />
-                                  {group.name}
-                                  <span className="text-[10px] text-muted-foreground ml-1">
-                                    ({tags.filter(t => t.group_id === group.id).length} tags)
-                                  </span>
-                                </div>
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      ) : (
-                        <Select value={triggerTagId} onValueChange={setTriggerTag}>
-                          <SelectTrigger className={cn("h-8 w-auto text-sm gap-1.5", triggerTagId ? "border-solid" : "border-dashed border-destructive/60")}>
-                            <Tag className="w-3 h-3" />
-                            <SelectValue placeholder="Select tag…" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {tags.map(tag => (
-                              <SelectItem key={tag.id} value={tag.id}>
-                                <div className="flex items-center gap-2">
-                                  <div className="w-2 h-2 rounded-full" style={{ background: tag.color || "#6b7280" }} />
-                                  {tag.name}
-                                </div>
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      )}
-                    </>
-                  )}
-                  {flow.trigger_event === "form_submitted" && (
-                    <>
-                      <span className="text-muted-foreground text-xs">—</span>
-                      <Select
-                        value={flow.conditions?.trigger_form_id || ""}
-                        onValueChange={(v) => setFlow({ ...flow, conditions: { ...flow.conditions, trigger_form_id: v || null } })}
-                      >
-                        <SelectTrigger className={cn("h-8 w-auto text-sm gap-1.5", flow.conditions?.trigger_form_id ? "border-solid" : "border-dashed")}>
-                          <SelectValue placeholder="Any form (or pick one)" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="">Any Form</SelectItem>
-                          {orgForms.map(f => (
-                            <SelectItem key={f.id} value={f.id}>{f.name}</SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </>
-                  )}
-                  {flow.trigger_event === "date_reached" && (() => {
-                    // System date fields per entity
-                    const SYSTEM_DATE_FIELDS: Record<string, { value: string; label: string }[]> = {
-                      contact: [{ value: "created_at", label: "Created Date" }],
-                      vendor: [{ value: "created_at", label: "Created Date" }],
-                      event: [
-                        { value: "event_date", label: "Event Date" },
-                        { value: "end_date", label: "End Date" },
-                        { value: "created_at", label: "Created Date" },
-                      ],
-                      staff: [{ value: "created_at", label: "Created Date" }],
-                      payment: [
-                        { value: "due_date", label: "Due Date" },
-                        { value: "created_at", label: "Created Date" },
-                      ],
-                      form_submission: [{ value: "created_at", label: "Submitted Date" }],
-                    };
-                    // Map trigger entity to custom field entity_type
-                    const entityTypeMap: Record<string, string> = {
-                      contact: "client", vendor: "vendor", event: "trip",
-                      staff: "staff", payment: "payment", form_submission: "form_submission",
-                    };
-                    const systemFields = SYSTEM_DATE_FIELDS[flow.trigger_entity] || [];
-                    const cfEntity = entityTypeMap[flow.trigger_entity] || flow.trigger_entity;
-                    const entityCustomDateFields = customDateFields.filter(cf => cf.entity_type === cfEntity);
-
-                    return (
-                      <>
-                        <span className="text-muted-foreground text-xs">—</span>
-                        <Select
-                          value={flow.conditions?.trigger_date_field || ""}
-                          onValueChange={(v) => setFlow({ ...flow, conditions: { ...flow.conditions, trigger_date_field: v } })}
-                        >
-                          <SelectTrigger className={cn("h-8 w-auto text-sm gap-1.5", flow.conditions?.trigger_date_field ? "border-solid" : "border-dashed border-destructive/60")}>
-                            <CalendarIcon className="w-3 h-3" />
-                            <SelectValue placeholder="Select date field…" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {systemFields.map(sf => (
-                              <SelectItem key={sf.value} value={sf.value}>{sf.label}</SelectItem>
-                            ))}
-                            {entityCustomDateFields.length > 0 && (
-                              <>
-                                <div className="px-2 py-1.5 text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Custom Fields</div>
-                                {entityCustomDateFields.map(cf => (
-                                  <SelectItem key={`custom:${cf.id}`} value={`custom:${cf.id}`}>{cf.field_name}</SelectItem>
-                                ))}
-                              </>
-                            )}
-                          </SelectContent>
-                        </Select>
-                        <span className="text-muted-foreground text-xs">offset</span>
-                        <Input
-                          type="number"
-                          className="h-8 w-20 text-sm"
-                          value={flow.conditions?.trigger_date_offset ?? 0}
-                          onChange={(e) => setFlow({ ...flow, conditions: { ...flow.conditions, trigger_date_offset: parseInt(e.target.value) || 0 } })}
-                        />
-                        <span className="text-muted-foreground text-xs">days {(flow.conditions?.trigger_date_offset ?? 0) < 0 ? "before" : (flow.conditions?.trigger_date_offset ?? 0) > 0 ? "after" : "(on the day)"}</span>
-                      </>
-                    );
-                  })()}
-                </div>
+                <FlowTriggerPicker
+                  triggerValue={flow.trigger_type || `${flow.trigger_entity}_${flow.trigger_event}`}
+                  conditions={flow.conditions || {}}
+                  onTriggerChange={(v) => {
+                    const def = getTriggerDef(v);
+                    setFlow({
+                      ...flow,
+                      trigger_type: v,
+                      trigger_entity: def?.entity || "contact",
+                      trigger_event: v,
+                    });
+                  }}
+                  onConditionChange={(c) => setFlow({ ...flow, conditions: c })}
+                  tags={tags}
+                  tagGroups={tagGroups}
+                  leadTypes={orgClientTypes}
+                  pipelineStages={pipelineStages}
+                  staffMembers={staffMembers}
+                  forms={orgForms}
+                  customDateFields={customDateFields}
+                />
 
               </div>
 
