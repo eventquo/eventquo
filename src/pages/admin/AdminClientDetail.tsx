@@ -1785,7 +1785,7 @@ const AdminClientDetail = () => {
                   </PopoverTrigger>
                   {msgTemplates.length > 0 && (
                     <PopoverContent className="w-56 p-1.5 max-h-[300px] overflow-y-auto" align="start" side="bottom" avoidCollisions={false}>
-                      <div className="max-h-48 overflow-y-auto space-y-0.5">
+                      <div className="space-y-0.5">
                         {msgTemplates.map(tpl => (
                           <button
                             key={tpl.id}
