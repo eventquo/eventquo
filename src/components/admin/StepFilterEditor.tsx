@@ -12,7 +12,6 @@ export interface StepFilter {
 export interface StepConditions {
   filters: StepFilter[];
   logic: "and" | "or";
-  on_fail: "skip" | "stop";
 }
 
 interface StepFilterEditorProps {
@@ -46,7 +45,6 @@ const FILTER_TYPES = [
 const getDefaults = (): StepConditions => ({
   filters: [],
   logic: "and",
-  on_fail: "skip",
 });
 
 export default function StepFilterEditor({ conditions, onChange, tags, contactTypes, forms }: StepFilterEditorProps) {
@@ -209,37 +207,8 @@ export default function StepFilterEditor({ conditions, onChange, tags, contactTy
           </div>
         ))}
 
-        {/* On-fail behavior */}
-        <div className="flex items-center gap-2 pt-2 border-t border-primary/10">
-          <span className="text-xs text-muted-foreground whitespace-nowrap">If not met:</span>
-          <div className="flex items-center gap-0.5 p-0.5 rounded-md bg-background border border-border">
-            <button
-              type="button"
-              onClick={() => update({ on_fail: "skip" })}
-              className={cn(
-                "px-2.5 py-1 rounded text-xs font-medium transition-all",
-                cond.on_fail === "skip" ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
-              )}
-            >
-              Skip Step
-            </button>
-            <button
-              type="button"
-              onClick={() => update({ on_fail: "stop" })}
-              className={cn(
-                "px-2.5 py-1 rounded text-xs font-medium transition-all",
-                cond.on_fail === "stop" ? "bg-destructive text-destructive-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
-              )}
-            >
-              Stop Flow
-            </button>
-          </div>
-        </div>
-
         <p className="text-[10px] text-muted-foreground leading-relaxed">
-          {cond.on_fail === "skip"
-            ? "This step will be skipped but the flow continues to the next step."
-            : "The contact will be exited from the flow entirely."}
+          If conditions are not met, the contact will be exited from the flow.
         </p>
       </div>
     </div>
