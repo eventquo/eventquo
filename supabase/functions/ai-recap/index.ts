@@ -90,6 +90,66 @@ serve(async (req) => {
         .eq("direction", "outbound").eq("clients.org_id", orgId).gt("opens_count", 0).gte("last_opened_at", sinceDate).limit(30),
     ]);
 
+    // --- Warning signals (post-main queries) ---
+    const warnings: Array<{ type: string; contact: string; detail: string }> = [];
+
+    // 1) Contacts who received 5+ emails in the last 7 days (over-emailed)
+    const sevenDaysAgo = new Date(Date.now() - 7 * 86400000).toISOString();
+    const { data: recentOutbound } = await adminClient
+      .from("emails")
+      .select("client_id, clients!inner(id, first_name, last_name, org_id)")
+      .eq("direction", "outbound")
+      .eq("clients.org_id", orgId)
+      .gte("sent_at", sevenDaysAgo);
+
+    if (recentOutbound?.length) {
+      const countByClient: Record<string, { count: number; name: string; id: string }> = {};
+      for (const e of recentOutbound as any[]) {
+        const cid = e.client_id;
+        if (!cid) continue;
+        if (!countByClient[cid]) countByClient[cid] = { count: 0, name: `${e.clients.first_name} ${e.clients.last_name || ""}`.trim(), id: cid };
+        countByClient[cid].count++;
+      }
+      for (const [cid, info] of Object.entries(countByClient)) {
+        if (info.count >= 5) {
+          warnings.push({
+            type: "over_emailed",
+            contact: `[${info.name}](/admin/clients/${cid})`,
+            detail: `Received ${info.count} emails in the last 7 days — risk of fatigue.`,
+          });
+        }
+      }
+    }
+
+    // 2) Contacts who were emailed 3+ times but never opened (disengaged)
+    const thirtyDaysAgo = new Date(Date.now() - 30 * 86400000).toISOString();
+    const { data: noOpeners } = await adminClient
+      .from("emails")
+      .select("client_id, opens_count, clients!inner(id, first_name, last_name, org_id)")
+      .eq("direction", "outbound")
+      .eq("clients.org_id", orgId)
+      .gte("sent_at", thirtyDaysAgo);
+
+    if (noOpeners?.length) {
+      const clientEmails: Record<string, { sent: number; opened: number; name: string; id: string }> = {};
+      for (const e of noOpeners as any[]) {
+        const cid = e.client_id;
+        if (!cid) continue;
+        if (!clientEmails[cid]) clientEmails[cid] = { sent: 0, opened: 0, name: `${e.clients.first_name} ${e.clients.last_name || ""}`.trim(), id: cid };
+        clientEmails[cid].sent++;
+        if (e.opens_count > 0) clientEmails[cid].opened++;
+      }
+      for (const [cid, info] of Object.entries(clientEmails)) {
+        if (info.sent >= 3 && info.opened === 0) {
+          warnings.push({
+            type: "never_opened",
+            contact: `[${info.name}](/admin/clients/${cid})`,
+            detail: `Sent ${info.sent} emails in 30 days with zero opens — may need a different approach or channel.`,
+          });
+        }
+      }
+    }
+
     // Build a concise data summary for the AI
     const summary: Record<string, unknown> = {};
     if (newContacts?.length) summary.new_contacts = newContacts.map(c => `[${c.first_name} ${c.last_name || ""}](/admin/clients/${c.id}) (${c.client_type}, source: ${c.source || "unknown"})`);
