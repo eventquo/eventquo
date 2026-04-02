@@ -236,6 +236,7 @@ const App = () => (
               {/* Full-screen pages outside layout */}
               <Route path="/admin/events/:tripId/floor-plan/:planId" element={<AdminFloorPlan />} />
               <Route path="/admin/staff/preview" element={<AdminStaffPreview />} />
+              <Route path="/admin/flows/:flowId" element={<AdminFlowDetail />} />
 
               {/* Admin CRM */}
               <Route path="/admin" element={<AdminLayout />}>
@@ -261,7 +262,7 @@ const App = () => (
                 <Route path="todos" element={<AdminTodos />} />
                 <Route path="todos/:id" element={<AdminTodoDetail />} />
                 <Route path="flows" element={<AdminFlows />} />
-                <Route path="flows/:flowId" element={<AdminFlowDetail />} />
+                
                 <Route path="learn" element={<AdminLearn />} />
                 <Route path="rentals" element={<AdminRentals />} />
                 <Route path="rentals/:orderId" element={<AdminRentalOrderDetail />} />

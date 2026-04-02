@@ -599,21 +599,17 @@ const AdminFlowDetail = () => {
   };
 
   if (loading) return (
-    <div className="flex items-center justify-center h-64">
+    <div className="h-screen flex items-center justify-center bg-background">
       <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
     </div>
   );
   if (!flow) return null;
 
   const triggerTagName = tags.find(t => t.id === triggerTagId)?.name;
-  const totalEnrolled = flow?.contact_count || 0;
-  const activeSteps = steps.filter(s => s.status === "live").length;
-  const emailSteps = steps.filter(s => s.action_type === "email" || s.action_type === "auto_email").length;
-  const todoSteps = steps.filter(s => s.action_type === "todo").length;
   const isLive = flow.status === "live";
 
   return (
-    <>
+    <div className="h-screen w-screen flex flex-col bg-background overflow-hidden">
       {/* ── Backfill Dialog ── */}
       <Dialog open={showBackfillDialog} onOpenChange={(open) => { if (!open && !backfillLoading) { setShowBackfillDialog(false); setPendingStatus(null); } }}>
         <DialogContent className="max-w-md">
@@ -658,16 +654,37 @@ const AdminFlowDetail = () => {
         </DialogContent>
       </Dialog>
 
-      <AdminPageHeader
-        title={flow.name || "Task Flow"}
-        backTo="/admin/flows"
-        backLabel="Task Flows"
-        tabs={
-          <div className="inline-flex items-center gap-1 rounded-full bg-muted/80 border border-border/50 p-1 shadow-sm backdrop-blur-sm">
+      {/* ── Full-screen header bar ── */}
+      <div className="flex items-center justify-between px-4 py-2.5 border-b border-border bg-card shrink-0">
+        <div className="flex items-center gap-3">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => navigate("/admin/flows")}
+            className="gap-1.5 text-muted-foreground hover:text-foreground"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span className="hidden sm:inline">Flows</span>
+          </Button>
+          <div className="h-5 w-px bg-border" />
+          <h1 className="text-sm font-semibold text-foreground truncate max-w-[200px] sm:max-w-[300px]">
+            {flow.name || "Untitled Flow"}
+          </h1>
+          {isLive && (
+            <Badge variant="default" className="bg-emerald-500/15 text-emerald-600 border-emerald-300 text-[10px] px-2 py-0.5 h-auto">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block mr-1" />
+              Live
+            </Badge>
+          )}
+        </div>
+
+        <div className="flex items-center gap-3">
+          {/* Tab toggle */}
+          <div className="inline-flex items-center gap-1 rounded-full bg-muted/80 border border-border/50 p-0.5">
             <button
               onClick={() => setActiveTab("flow")}
               className={cn(
-                "flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-all",
+                "flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition-all",
                 activeTab === "flow"
                   ? "bg-background text-foreground shadow-sm"
                   : "text-muted-foreground hover:text-foreground"
@@ -679,7 +696,7 @@ const AdminFlowDetail = () => {
             <button
               onClick={() => setActiveTab("analytics")}
               className={cn(
-                "flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-all",
+                "flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition-all",
                 activeTab === "analytics"
                   ? "bg-background text-foreground shadow-sm"
                   : "text-muted-foreground hover:text-foreground"
@@ -689,19 +706,21 @@ const AdminFlowDetail = () => {
               Analytics
             </button>
           </div>
-        }
-      >
-        <div className="hidden sm:flex items-center gap-4">
-          <div className="flex items-center gap-2">
-            <p className="text-xs font-medium text-muted-foreground">Flow Status</p>
+
+          <div className="h-5 w-px bg-border hidden sm:block" />
+
+          <div className="hidden sm:flex items-center gap-2">
+            <p className="text-xs font-medium text-muted-foreground">Status</p>
             <Switch
               checked={flow.status === "live"}
               onCheckedChange={handleStatusToggle}
             />
           </div>
-          <div className="h-4 w-px bg-border" />
-          <div className="flex items-center gap-2">
-            <p className="text-xs font-medium text-muted-foreground">Email Throttle</p>
+
+          <div className="h-5 w-px bg-border hidden sm:block" />
+
+          <div className="hidden sm:flex items-center gap-2">
+            <p className="text-xs font-medium text-muted-foreground">Throttle</p>
             <Switch
               checked={!!flow.conditions?.email_throttle_24h}
               onCheckedChange={async (checked) => {
@@ -712,108 +731,107 @@ const AdminFlowDetail = () => {
               }}
             />
           </div>
+
+          <Button size="sm" onClick={handleSaveFlow} disabled={saving} className="gap-1.5">
+            {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : null}
+            Save
+          </Button>
         </div>
-      </AdminPageHeader>
-
-      <div className="w-full">
-        {/* ══════ FLOW TAB — REACT FLOW CANVAS ══════ */}
-        {activeTab === "flow" && (
-          <div className="relative">
-            {isLive && (
-              <div className="flex items-center gap-3 rounded-xl border border-amber-200 bg-amber-500/10 p-3 mb-3">
-                <Lock className="w-4 h-4 text-amber-600 shrink-0" />
-                <div className="flex-1">
-                  <p className="text-sm font-medium text-amber-800">This flow is live and locked for editing</p>
-                  <p className="text-xs text-amber-700 mt-0.5">Set the flow back to Draft to make changes.</p>
-                </div>
-              </div>
-            )}
-
-            <div className={cn(
-              "flex rounded-xl border border-border overflow-hidden bg-background",
-              isLive && "opacity-70 pointer-events-none select-none"
-            )} style={{ height: "calc(100vh - 200px)", minHeight: 500 }}>
-              {/* Left: Module sidebar */}
-              <ModuleSidebar onAddStep={handleAddStepWithType} />
-
-              {/* Center: Canvas */}
-              <div className="flex-1 relative">
-                <ReactFlow
-                  nodes={nodes}
-                  edges={edges}
-                  onNodesChange={onNodesChange}
-                  onEdgesChange={onEdgesChange}
-                  onConnect={onConnect}
-                  onNodeClick={onNodeClick}
-                  onPaneClick={onPaneClick}
-                  onDrop={onDrop}
-                  onDragOver={onDragOver}
-                  nodeTypes={nodeTypes}
-                  fitView
-                  fitViewOptions={{ padding: 0.3 }}
-                  proOptions={{ hideAttribution: true }}
-                  className="bg-background"
-                >
-                  <Background variant={BackgroundVariant.Dots} gap={20} size={1} className="!bg-muted/20" />
-                  <Controls
-                    showInteractive={false}
-                    className="!bg-card !border-border !shadow-md [&>button]:!bg-card [&>button]:!border-border [&>button]:!text-foreground [&>button:hover]:!bg-muted"
-                  />
-                </ReactFlow>
-              </div>
-
-              {/* Right: Config panel */}
-              {selectedNodeId && (
-                <ConfigPanel
-                  selectedNodeId={selectedNodeId}
-                  flow={flow}
-                  steps={steps}
-                  tags={tags}
-                  tagGroups={tagGroups}
-                  orgClientTypes={orgClientTypes}
-                  pipelineStages={pipelineStages}
-                  staffMembers={staffMembers}
-                  orgForms={orgForms}
-                  customDateFields={customDateFields}
-                  templates={templates}
-                  hasConnectedInbox={hasConnectedInbox}
-                  emailMode={emailMode}
-                  setEmailMode={setEmailMode}
-                  stopTagIds={stopTagIds}
-                  stopClientTypes={stopClientTypes}
-                  saving={saving}
-                  onFlowChange={setFlow}
-                  onUpdateStep={handleUpdateStep}
-                  onDeleteStep={handleDeleteStep}
-                  onSaveFlow={handleSaveFlow}
-                  onToggleStopTag={toggleStopTag}
-                  onToggleStopClientType={toggleStopClientType}
-                  onClose={() => setSelectedNodeId(null)}
-                />
-              )}
-            </div>
-          </div>
-        )}
-
-        {/* ══════ ANALYTICS TAB ══════ */}
-        {activeTab === "analytics" && (
-        <div className="space-y-6">
-            <FlowAnalyticsPanel
-              flowId={flow.id}
-              steps={steps}
-              onStatClick={(filter, contactIds) => {
-                if (contactIds.length > 0) {
-                  setDrilldown({ open: true, title: filter, contactIds });
-                }
-              }}
-              triggerTagName={flow.trigger_event === "tag_added" ? triggerTagName : undefined}
-              stopTags={stopTagIds.length > 0 ? stopTagIds.map(id => tags.find(t => t.id === id)).filter(Boolean) as { id: string; name: string; color: string }[] : undefined}
-              hasExplodedSteps={steps.some(s => s.action_type === "todo" && !s.is_batch)}
-              explodedStepCount={steps.filter(s => s.action_type === "todo" && !s.is_batch).length}
-            />
-        </div>
-        )}
       </div>
+
+      {/* ── Live lock banner ── */}
+      {isLive && activeTab === "flow" && (
+        <div className="flex items-center gap-3 border-b border-amber-200 bg-amber-500/10 px-4 py-2 shrink-0">
+          <Lock className="w-4 h-4 text-amber-600 shrink-0" />
+          <p className="text-xs font-medium text-amber-800">Flow is live — set to Draft to edit</p>
+        </div>
+      )}
+
+      {/* ── Canvas area ── */}
+      {activeTab === "flow" && (
+        <div className={cn(
+          "flex flex-1 overflow-hidden",
+          isLive && "opacity-70 pointer-events-none select-none"
+        )}>
+          {/* Left: Module sidebar */}
+          <ModuleSidebar onAddStep={handleAddStepWithType} />
+
+          {/* Center: Canvas */}
+          <div className="flex-1 relative">
+            <ReactFlow
+              nodes={nodes}
+              edges={edges}
+              onNodesChange={onNodesChange}
+              onEdgesChange={onEdgesChange}
+              onConnect={onConnect}
+              onNodeClick={onNodeClick}
+              onPaneClick={onPaneClick}
+              onDrop={onDrop}
+              onDragOver={onDragOver}
+              nodeTypes={nodeTypes}
+              fitView
+              fitViewOptions={{ padding: 0.3 }}
+              proOptions={{ hideAttribution: true }}
+              className="bg-background"
+            >
+              <Background variant={BackgroundVariant.Dots} gap={20} size={1} className="!bg-muted/20" />
+              <Controls
+                showInteractive={false}
+                className="!bg-card !border-border !shadow-md [&>button]:!bg-card [&>button]:!border-border [&>button]:!text-foreground [&>button:hover]:!bg-muted"
+              />
+            </ReactFlow>
+          </div>
+
+          {/* Right: Config panel */}
+          {selectedNodeId && (
+            <ConfigPanel
+              selectedNodeId={selectedNodeId}
+              flow={flow}
+              steps={steps}
+              tags={tags}
+              tagGroups={tagGroups}
+              orgClientTypes={orgClientTypes}
+              pipelineStages={pipelineStages}
+              staffMembers={staffMembers}
+              orgForms={orgForms}
+              customDateFields={customDateFields}
+              templates={templates}
+              hasConnectedInbox={hasConnectedInbox}
+              emailMode={emailMode}
+              setEmailMode={setEmailMode}
+              stopTagIds={stopTagIds}
+              stopClientTypes={stopClientTypes}
+              saving={saving}
+              onFlowChange={setFlow}
+              onUpdateStep={handleUpdateStep}
+              onDeleteStep={handleDeleteStep}
+              onSaveFlow={handleSaveFlow}
+              onToggleStopTag={toggleStopTag}
+              onToggleStopClientType={toggleStopClientType}
+              onClose={() => setSelectedNodeId(null)}
+            />
+          )}
+        </div>
+      )}
+
+      {/* ── Analytics tab ── */}
+      {activeTab === "analytics" && (
+        <div className="flex-1 overflow-y-auto p-6">
+          <FlowAnalyticsPanel
+            flowId={flow.id}
+            steps={steps}
+            onStatClick={(filter, contactIds) => {
+              if (contactIds.length > 0) {
+                setDrilldown({ open: true, title: filter, contactIds });
+              }
+            }}
+            triggerTagName={flow.trigger_event === "tag_added" ? triggerTagName : undefined}
+            stopTags={stopTagIds.length > 0 ? stopTagIds.map(id => tags.find(t => t.id === id)).filter(Boolean) as { id: string; name: string; color: string }[] : undefined}
+            hasExplodedSteps={steps.some(s => s.action_type === "todo" && !s.is_batch)}
+            explodedStepCount={steps.filter(s => s.action_type === "todo" && !s.is_batch).length}
+          />
+        </div>
+      )}
 
       <FlowContactsDrilldown
         open={drilldown.open}
@@ -821,7 +839,7 @@ const AdminFlowDetail = () => {
         title={drilldown.title}
         contactIds={drilldown.contactIds}
       />
-    </>
+    </div>
   );
 };
 
