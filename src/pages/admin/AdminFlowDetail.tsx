@@ -261,6 +261,9 @@ const AdminFlowDetail = () => {
   const handleSaveFlow = async () => {
     if (!flow) return;
     setSaving(true);
+    // Capture current node positions
+    const nodePositions: Record<string, { x: number; y: number }> = {};
+    nodes.forEach(n => { nodePositions[n.id] = n.position; });
     const { error } = await (supabase.from("flows") as any).update({
       name: flow.name,
       description: flow.description,
@@ -268,9 +271,10 @@ const AdminFlowDetail = () => {
       trigger_entity: flow.trigger_entity,
       trigger_event: flow.trigger_event,
       trigger_type: flow.trigger_type || `${flow.trigger_entity}_${flow.trigger_event}`,
-      conditions: { ...(flow.conditions || {}), edge_filters: edgeFilters },
+      conditions: { ...(flow.conditions || {}), edge_filters: edgeFilters, node_positions: nodePositions },
     }).eq("id", flow.id);
     if (error) { toast.error("Failed to save"); setSaving(false); return; }
+    savedPositionsRef.current = nodePositions;
     toast.success("Flow saved");
     setSaving(false);
   };
