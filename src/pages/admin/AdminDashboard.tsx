@@ -10,6 +10,7 @@ import OnboardingChecklist from "@/components/admin/OnboardingChecklist";
 import SystemMemoBanner from "@/components/admin/SystemMemoBanner";
 import TodosWidget from "@/components/admin/TodosWidget";
 import EmailActivityWidget from "@/components/admin/EmailActivityWidget";
+import AiRecapWidget from "@/components/admin/AiRecapWidget";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import CustomWidgetCard from "@/components/admin/CustomWidgetCard";
 import DashboardEditableWidget from "@/components/admin/DashboardEditableWidget";
