@@ -92,7 +92,7 @@ serve(async (req) => {
 
     // Build a concise data summary for the AI
     const summary: Record<string, unknown> = {};
-    if (newContacts?.length) summary.new_contacts = newContacts.map(c => `${c.first_name} ${c.last_name || ""} (${c.client_type}, source: ${c.source || "unknown"})`);
+    if (newContacts?.length) summary.new_contacts = newContacts.map(c => `[${c.first_name} ${c.last_name || ""}](/admin/clients/${c.id}) (${c.client_type}, source: ${c.source || "unknown"})`);
     if (newPayments?.length) {
       const paid = newPayments.filter((p: any) => p.status === "paid");
       const pending = newPayments.filter((p: any) => p.status === "pending");
