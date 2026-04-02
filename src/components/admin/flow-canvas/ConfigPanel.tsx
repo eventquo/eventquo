@@ -143,7 +143,7 @@ const ConfigPanel = ({
       <div className="flex items-center justify-between px-4 py-3 border-b border-border bg-muted/30">
         <p className="text-sm font-semibold text-foreground">
           {isEdgeSelected
-            ? "Edge Filter"
+            ? "Flow Filter"
             : isTrigger
               ? "Trigger Configuration"
               : isRouter
