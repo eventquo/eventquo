@@ -202,7 +202,13 @@ const AdminFlowDetail = () => {
       (supabase.from("pipeline_stages") as any).select("id, name, color, client_type_key").eq("org_id", orgId).order("sort_order"),
       (supabase.from("user_roles") as any).select("user_id, profiles!inner(full_name)").eq("org_id", orgId).in("role", ["admin", "staff"]),
     ]);
-    if (flowData) setFlow(flowData as Flow);
+    if (flowData) {
+      setFlow(flowData as Flow);
+      // Restore persisted edge filters
+      if ((flowData as any).conditions?.edge_filters) {
+        setEdgeFilters((flowData as any).conditions.edge_filters);
+      }
+    }
     if (stepsData) setSteps(stepsData as FlowStep[]);
     if (tagsData) setTags((tagsData as TagRow[]) || []);
     if (tagGroupsData) setTagGroups((tagGroupsData as TagGroupRow[]) || []);
@@ -259,7 +265,7 @@ const AdminFlowDetail = () => {
       trigger_entity: flow.trigger_entity,
       trigger_event: flow.trigger_event,
       trigger_type: flow.trigger_type || `${flow.trigger_entity}_${flow.trigger_event}`,
-      conditions: flow.conditions,
+      conditions: { ...(flow.conditions || {}), edge_filters: edgeFilters },
     }).eq("id", flow.id);
     if (error) { toast.error("Failed to save"); setSaving(false); return; }
     toast.success("Flow saved");
@@ -532,9 +538,20 @@ const AdminFlowDetail = () => {
   const [edges, setEdges, onEdgesChange] = useEdgesState(initialEdges);
 
   const handleUpdateEdgeFilter = useCallback((edgeId: string, conditions: any) => {
-    setEdgeFilters(prev => ({ ...prev, [edgeId]: conditions }));
+    setEdgeFilters(prev => {
+      const updated = { ...prev, [edgeId]: conditions };
+      // Persist edge filters to flow conditions in DB
+      if (flow) {
+        const updatedConditions = { ...(flow.conditions || {}), edge_filters: updated };
+        (supabase.from("flows") as any).update({ conditions: updatedConditions }).eq("id", flow.id).then(({ error }: any) => {
+          if (error) toast.error("Failed to save filter");
+        });
+        setFlow({ ...flow, conditions: updatedConditions });
+      }
+      return updated;
+    });
     setEdges(eds => eds.map(e => e.id === edgeId ? { ...e, data: { ...e.data, conditions } } : e));
-  }, [setEdges]);
+  }, [setEdges, flow]);
 
   // Sync when flow/steps change from backend
   useEffect(() => {
