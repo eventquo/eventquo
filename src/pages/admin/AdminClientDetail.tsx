@@ -618,9 +618,9 @@ const AdminClientDetail = () => {
       >
         <CardVisibilityToggle cards={CLIENT_CARDS} hiddenCards={hiddenCards} onToggle={toggleCard} />
       </AdminPageHeader>
-      <div className="flex flex-col lg:flex-row gap-6 items-start overflow-hidden">
+      <div className="flex flex-col lg:flex-row gap-6 items-start">
         {/* Main Content */}
-        <div className="flex-1 min-w-0 w-full space-y-6 overflow-hidden">
+        <div className="flex-1 min-w-0 w-full space-y-6">
 
           {/* Email delivery warning banners */}
           {(client as any).email_status === "bounced" && (
