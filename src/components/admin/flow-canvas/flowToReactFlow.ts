@@ -44,6 +44,8 @@ export function flowToReactFlow(
   flow: FlowData,
   steps: FlowStep[],
   stepCounts?: Record<string, { completed: number; scheduled: number; failed: number; skipped: number }>,
+  edgeFilters?: Record<string, any>,
+  onFilterClick?: (edgeId: string) => void,
 ): { nodes: Node[]; edges: Edge[] } {
   const nodes: Node[] = [];
   const edges: Edge[] = [];
@@ -66,9 +68,10 @@ export function flowToReactFlow(
   const sortedSteps = [...steps].sort((a, b) => a.sort_order - b.sort_order);
   sortedSteps.forEach((step, index) => {
     const nodeId = `step-${step.id}`;
+    const nodeType = step.action_type === "router" ? "routerNode" : "actionNode";
     nodes.push({
       id: nodeId,
-      type: "actionNode",
+      type: nodeType,
       position: { x: NODE_START_X + (index + 1) * NODE_SPACING_X, y: NODE_Y },
       data: {
         step,
@@ -81,15 +84,20 @@ export function flowToReactFlow(
 
     // Edge from previous node
     const sourceId = index === 0 ? "trigger" : `step-${sortedSteps[index - 1].id}`;
+    const edgeId = `edge-${sourceId}-${nodeId}`;
     edges.push({
-      id: `edge-${sourceId}-${nodeId}`,
+      id: edgeId,
       source: sourceId,
       target: nodeId,
       sourceHandle: "right",
       targetHandle: "left",
-      type: "smoothstep",
+      type: "customFilter",
       animated: flow.status === "live",
       style: { stroke: "hsl(var(--primary))", strokeWidth: 2 },
+      data: {
+        conditions: edgeFilters?.[edgeId] || null,
+        onFilterClick,
+      },
     });
   });
 

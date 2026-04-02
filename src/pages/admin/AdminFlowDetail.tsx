@@ -41,6 +41,8 @@ import {
 import "@xyflow/react/dist/style.css";
 import TriggerNode from "@/components/admin/flow-canvas/TriggerNode";
 import ActionNode from "@/components/admin/flow-canvas/ActionNode";
+import RouterNode from "@/components/admin/flow-canvas/RouterNode";
+import CustomFilterEdge from "@/components/admin/flow-canvas/CustomFilterEdge";
 import ModuleSidebar from "@/components/admin/flow-canvas/ModuleSidebar";
 import ConfigPanel from "@/components/admin/flow-canvas/ConfigPanel";
 import { flowToReactFlow } from "@/components/admin/flow-canvas/flowToReactFlow";
@@ -508,37 +510,67 @@ const AdminFlowDetail = () => {
 
   // ── Canvas state ──
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
-  const nodeTypes = useMemo(() => ({ triggerNode: TriggerNode, actionNode: ActionNode }), []);
+  const [selectedEdgeId, setSelectedEdgeId] = useState<string | null>(null);
+  const [edgeFilters, setEdgeFilters] = useState<Record<string, any>>({});
+
+  const nodeTypes = useMemo(() => ({ triggerNode: TriggerNode, actionNode: ActionNode, routerNode: RouterNode }), []);
+  const edgeTypes = useMemo(() => ({ customFilter: CustomFilterEdge }), []);
+
+  const handleEdgeFilterClick = useCallback((edgeId: string) => {
+    setSelectedNodeId(null);
+    setSelectedEdgeId(edgeId);
+  }, []);
 
   // Convert flow + steps to React Flow format
   const { nodes: initialNodes, edges: initialEdges } = useMemo(
-    () => flow ? flowToReactFlow(flow, steps, stepCounts) : { nodes: [], edges: [] },
+    () => flow ? flowToReactFlow(flow, steps, stepCounts, edgeFilters, handleEdgeFilterClick) : { nodes: [], edges: [] },
     [flow, steps, stepCounts]
   );
 
   const [nodes, setNodes, onNodesChange] = useNodesState(initialNodes);
   const [edges, setEdges, onEdgesChange] = useEdgesState(initialEdges);
 
+  const handleUpdateEdgeFilter = useCallback((edgeId: string, conditions: any) => {
+    setEdgeFilters(prev => ({ ...prev, [edgeId]: conditions }));
+    setEdges(eds => eds.map(e => e.id === edgeId ? { ...e, data: { ...e.data, conditions } } : e));
+  }, [setEdges]);
+
   // Sync when flow/steps change from backend
   useEffect(() => {
     if (!flow) return;
-    const { nodes: n, edges: e } = flowToReactFlow(flow, steps, stepCounts);
+    const { nodes: n, edges: e } = flowToReactFlow(flow, steps, stepCounts, edgeFilters, handleEdgeFilterClick);
     // Preserve user-dragged positions
     const posMap = new Map(nodes.map(nd => [nd.id, nd.position]));
     setNodes(n.map(nd => ({ ...nd, position: posMap.get(nd.id) || nd.position })));
-    setEdges(e);
+    // Preserve user-created edges (from router branches) — merge with generated edges
+    const generatedIds = new Set(e.map(ed => ed.id));
+    const userEdges = edges.filter(ed => !generatedIds.has(ed.id));
+    setEdges([...e, ...userEdges]);
   }, [flow, steps, stepCounts]);
 
   const onConnect: OnConnect = useCallback((connection) => {
-    setEdges((eds) => addEdge({ ...connection, type: "smoothstep", animated: flow?.status === "live", style: { stroke: "hsl(var(--primary))", strokeWidth: 2 } }, eds));
-  }, [flow?.status, setEdges]);
+    setEdges((eds) => addEdge({
+      ...connection,
+      type: "customFilter",
+      animated: flow?.status === "live",
+      style: { stroke: "hsl(var(--primary))", strokeWidth: 2 },
+      data: { conditions: null, onFilterClick: handleEdgeFilterClick },
+    }, eds));
+  }, [flow?.status, setEdges, handleEdgeFilterClick]);
 
   const onNodeClick = useCallback((_: React.MouseEvent, node: Node) => {
+    setSelectedEdgeId(null);
     setSelectedNodeId(node.id);
+  }, []);
+
+  const onEdgeClick = useCallback((_: React.MouseEvent, edge: any) => {
+    setSelectedNodeId(null);
+    setSelectedEdgeId(edge.id);
   }, []);
 
   const onPaneClick = useCallback(() => {
     setSelectedNodeId(null);
+    setSelectedEdgeId(null);
   }, []);
 
   // Handle drop from module sidebar
@@ -765,10 +797,14 @@ const AdminFlowDetail = () => {
               onEdgesChange={onEdgesChange}
               onConnect={onConnect}
               onNodeClick={onNodeClick}
+              onEdgeClick={onEdgeClick}
               onPaneClick={onPaneClick}
               onDrop={onDrop}
               onDragOver={onDragOver}
               nodeTypes={nodeTypes}
+              edgeTypes={edgeTypes}
+              defaultEdgeOptions={{ type: "customFilter" }}
+              deleteKeyCode={["Backspace", "Delete"]}
               fitView
               fitViewOptions={{ padding: 0.3 }}
               proOptions={{ hideAttribution: true }}
@@ -783,9 +819,12 @@ const AdminFlowDetail = () => {
           </div>
 
           {/* Right: Config panel */}
-          {selectedNodeId && (
+          {(selectedNodeId || selectedEdgeId) && (
             <ConfigPanel
               selectedNodeId={selectedNodeId}
+              selectedEdgeId={selectedEdgeId}
+              edgeFilters={edgeFilters}
+              onUpdateEdgeFilter={handleUpdateEdgeFilter}
               flow={flow}
               steps={steps}
               tags={tags}
@@ -808,7 +847,7 @@ const AdminFlowDetail = () => {
               onSaveFlow={handleSaveFlow}
               onToggleStopTag={toggleStopTag}
               onToggleStopClientType={toggleStopClientType}
-              onClose={() => setSelectedNodeId(null)}
+              onClose={() => { setSelectedNodeId(null); setSelectedEdgeId(null); }}
             />
           )}
         </div>
