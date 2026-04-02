@@ -391,7 +391,7 @@ const BulkEmailDialog = ({
                     </div>
                   )}
                   {/* Template list */}
-                  <div className="max-h-64 overflow-y-auto p-1.5 space-y-0.5">
+                  <div className="max-h-[250px] overflow-y-auto p-1.5 space-y-0.5">
                     {(() => {
                       const filtered = selectedCategoryId
                         ? templates.filter(t => t.category_id === selectedCategoryId)
