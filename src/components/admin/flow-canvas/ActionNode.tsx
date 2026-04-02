@@ -14,6 +14,7 @@ const AutoEmailIcon = ({ className }: { className?: string }) => (
 );
 
 const ACTION_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
+  delay: Timer,
   auto_email: AutoEmailIcon,
   email: Mail,
   sms: MessageSquare,
