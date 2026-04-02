@@ -27,7 +27,6 @@ const navGroups: NavGroup[] = [
     title: "",
     items: [
       { to: "/super-admin", icon: BarChart3, label: "Overview", end: true },
-      { to: "/super-admin/planners", icon: Building2, label: "Planners" },
       { to: "/super-admin/subscriptions", icon: CreditCard, label: "Subscriptions" },
       { to: "/super-admin/team", icon: ShieldCheck, label: "Super Admins" },
     ],
@@ -70,9 +69,9 @@ const navGroups: NavGroup[] = [
 // Bottom tab bar items for mobile
 const bottomTabs: NavItem[] = [
   { to: "/super-admin", icon: LayoutDashboard, label: "Overview", end: true },
-  { to: "/super-admin/planners", icon: Building2, label: "Planners" },
   { to: "/super-admin/support", icon: MessageSquare, label: "Support" },
   { to: "/super-admin/subscriptions", icon: CreditCard, label: "Billing" },
+  { to: "/super-admin/users", icon: Users, label: "Users" },
 ];
 
 const useUnreadSupportCount = () => {
