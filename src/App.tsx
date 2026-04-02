@@ -262,7 +262,7 @@ const App = () => (
                 <Route path="todos" element={<AdminTodos />} />
                 <Route path="todos/:id" element={<AdminTodoDetail />} />
                 <Route path="flows" element={<AdminFlows />} />
-                <Route path="flows/:flowId" element={<AdminFlowDetail />} />
+                
                 <Route path="learn" element={<AdminLearn />} />
                 <Route path="rentals" element={<AdminRentals />} />
                 <Route path="rentals/:orderId" element={<AdminRentalOrderDetail />} />
