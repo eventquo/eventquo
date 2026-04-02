@@ -23,7 +23,7 @@ const AdminPageHeader = ({ title, subtitle, children, backTo, backLabel, tabs }:
       {backTo && (
         <Link
           to={backTo}
-          className="text-xs font-medium text-muted-foreground hover:text-foreground inline-flex items-center gap-1 mr-3 transition-colors shrink-0"
+          className="text-sm font-medium text-muted-foreground hover:text-foreground inline-flex items-center gap-1 mr-3 transition-colors shrink-0"
         >
           <ChevronLeft className="w-3.5 h-3.5" />
           {backLabel || "Back"}
