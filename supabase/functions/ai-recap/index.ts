@@ -55,8 +55,11 @@ serve(async (req) => {
       { data: pipelineContacts },
       { data: flowStepRuns },
       { data: recentEmails },
+      { data: contactTodos },
+      { data: emailClicks },
+      { data: emailOpens },
     ] = await Promise.all([
-      adminClient.from("clients").select("id, first_name, last_name, client_type, created_at")
+      adminClient.from("clients").select("id, first_name, last_name, client_type, source, created_at")
         .eq("org_id", orgId).gte("created_at", sinceDate).order("created_at", { ascending: false }).limit(20),
       adminClient.from("payments").select("id, amount, status, created_at, clients!inner(org_id, first_name, last_name)")
         .eq("clients.org_id", orgId).gte("created_at", sinceDate).limit(20),
@@ -67,20 +70,29 @@ serve(async (req) => {
       adminClient.from("todos").select("id, title, due_date, status")
         .eq("org_id", orgId).in("status", ["open", "in_progress"])
         .lt("due_date", new Date().toISOString().split("T")[0]).limit(20),
-      // Pipeline contacts with stages for revenue coaching
-      adminClient.from("clients").select("id, first_name, last_name, client_type, pipeline_stage_id, pipeline_stages(name), email, created_at")
+      // Pipeline contacts with stages + source for revenue coaching
+      adminClient.from("clients").select("id, first_name, last_name, client_type, source, pipeline_stage_id, pipeline_stages(name), email, created_at")
         .eq("org_id", orgId).not("pipeline_stage_id", "is", null).order("created_at", { ascending: false }).limit(30),
       // Automated flow step runs (emails/tasks sent by automations)
       adminClient.from("flow_step_runs").select("id, status, completed_at, scheduled_at, step_id, flow_steps!inner(name, action_type, flow_id, flows!inner(name, org_id))")
         .eq("flow_steps.flows.org_id", orgId).gte("completed_at", sinceDate).eq("status", "completed").limit(30),
       // Recent outbound emails for context
-      adminClient.from("emails").select("id, subject, recipient, direction, sent_at, client_id")
-        .eq("direction", "outbound").gte("sent_at", sinceDate).limit(30),
+      adminClient.from("emails").select("id, subject, recipient, direction, sent_at, client_id, opens_count, clicks_count, last_opened_at, last_clicked_at")
+        .eq("direction", "outbound").gte("sent_at", sinceDate).limit(50),
+      // Contact-specific todos (open/overdue, assigned to contacts)
+      adminClient.from("event_todos").select("id, title, status, due_date, priority, assigned_client_id, clients!event_todos_assigned_client_id_fkey(first_name, last_name)")
+        .eq("org_id", orgId).in("status", ["open", "in_progress"]).limit(30),
+      // Email click events (engagement signals)
+      adminClient.from("email_click_events").select("id, clicked_at, clicked_url, email_id, emails!inner(subject, recipient, client_id, clients(first_name, last_name))")
+        .gte("clicked_at", sinceDate).limit(30),
+      // Emails with opens (engagement signals)
+      adminClient.from("emails").select("id, subject, recipient, client_id, opens_count, last_opened_at, clients(first_name, last_name)")
+        .eq("direction", "outbound").gt("opens_count", 0).gte("last_opened_at", sinceDate).limit(30),
     ]);
 
     // Build a concise data summary for the AI
     const summary: Record<string, unknown> = {};
-    if (newContacts?.length) summary.new_contacts = newContacts.map(c => `${c.first_name} ${c.last_name || ""} (${c.client_type})`);
+    if (newContacts?.length) summary.new_contacts = newContacts.map(c => `${c.first_name} ${c.last_name || ""} (${c.client_type}, source: ${c.source || "unknown"})`);
     if (newPayments?.length) {
       const paid = newPayments.filter((p: any) => p.status === "paid");
       const pending = newPayments.filter((p: any) => p.status === "pending");
@@ -91,12 +103,13 @@ serve(async (req) => {
     if (completedTodos?.length) summary.tasks_completed = completedTodos.length;
     if (overdueTodos?.length) summary.overdue_tasks = overdueTodos.map((t: any) => t.title);
 
-    // Pipeline / revenue coaching data
+    // Pipeline / revenue coaching data with lead source
     if (pipelineContacts?.length) {
       summary.pipeline_contacts = pipelineContacts.map((c: any) => ({
         name: `${c.first_name} ${c.last_name || ""}`.trim(),
         type: c.client_type,
         stage: (c.pipeline_stages as any)?.name || "Unknown",
+        source: c.source || "unknown",
       }));
     }
 
@@ -115,6 +128,35 @@ serve(async (req) => {
       summary.outbound_emails_sent = recentEmails.length;
     }
 
+    // Contact tasks (open/in-progress assigned to contacts)
+    if (contactTodos?.length) {
+      summary.contact_tasks = contactTodos.map((t: any) => ({
+        title: t.title,
+        status: t.status,
+        priority: t.priority,
+        due: t.due_date,
+        contact: t.clients ? `${(t.clients as any).first_name} ${(t.clients as any).last_name || ""}`.trim() : null,
+      }));
+    }
+
+    // Email engagement signals — who opened/clicked (hot leads!)
+    if (emailOpens?.length) {
+      summary.email_opens = emailOpens.map((e: any) => ({
+        contact: e.clients ? `${(e.clients as any).first_name} ${(e.clients as any).last_name || ""}`.trim() : e.recipient,
+        subject: e.subject,
+        opens: e.opens_count,
+        last_opened: e.last_opened_at,
+      }));
+    }
+    if (emailClicks?.length) {
+      summary.email_clicks = emailClicks.map((c: any) => ({
+        contact: c.emails?.clients ? `${(c.emails.clients as any).first_name} ${(c.emails.clients as any).last_name || ""}`.trim() : c.emails?.recipient,
+        subject: c.emails?.subject,
+        clicked_url: c.clicked_url,
+        clicked_at: c.clicked_at,
+      }));
+    }
+
     const hasActivity = Object.keys(summary).length > 0;
 
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
@@ -124,8 +166,10 @@ serve(async (req) => {
       ? `You are a smart revenue coach and assistant for an event planning CRM called EventQuo. Based on the activity data below, do the following:
 
 1. Briefly summarize what happened since the user was last active (new leads, payments, events, tasks).
-2. Give 1-2 specific, actionable revenue coaching tips based on their pipeline contacts — suggest who they should follow up with and why (e.g. "Follow up with Jane Smith — she's been in the 'Proposal Sent' stage, a quick check-in could close the deal").
-3. If any automated emails or flow actions went out, mention them so the user knows (e.g. "Your 'New Lead Welcome' flow automatically sent 3 emails while you were away").
+2. Give 1-2 specific, actionable revenue coaching tips based on their pipeline contacts and lead sources — suggest who they should follow up with and why. IMPORTANT: The "source" field on contacts represents how the LEAD FOUND the planner (e.g. "Instagram" means the lead came from Instagram, NOT that the planner DM'd them). Use this to personalize advice (e.g. "Jane found you through Instagram — she's clearly engaged, follow up while you're top of mind").
+3. If contacts opened or clicked emails, highlight them as HOT LEADS — these people are actively engaged and should be prioritized for follow-up. Be specific about who and what they engaged with.
+4. If any automated emails or flow actions went out, mention them so the user knows (e.g. "Your 'New Lead Welcome' flow automatically sent 3 emails while you were away").
+5. If there are open contact tasks, mention the most urgent ones.
 
 Be concise (5-7 bullet points max), warm, and actionable. Use emoji sparingly. Don't use headers. Here is the activity data:\n\n${JSON.stringify(summary)}`
       : `You are a smart revenue coach for an event planning CRM called EventQuo. The user just logged in and nothing new has happened since their last visit. Write a brief, warm 1-2 sentence message encouraging them and suggest one proactive thing they could do to move their business forward (e.g. follow up with a lead, send a proposal, check their pipeline).`;
