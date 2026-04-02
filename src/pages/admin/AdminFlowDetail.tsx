@@ -473,6 +473,7 @@ const AdminFlowDetail = () => {
 
   const debounceTimers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
   const savedPositionsRef = useRef<Record<string, { x: number; y: number }>>({});
+  const savedCustomEdgesRef = useRef<any[]>([]);
 
   const handleUpdateStep = useCallback((stepId: string, updates: Partial<FlowStep>) => {
     // Update local state immediately for responsive UI
