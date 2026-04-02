@@ -327,7 +327,7 @@ const ConfigPanel = ({
           </>
         )}
 
-        {step && (
+        {step && !isRouter && (
           <>
             {/* Step basic fields */}
             <div className="space-y-3">
