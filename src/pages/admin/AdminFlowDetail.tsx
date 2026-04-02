@@ -199,6 +199,16 @@ const AdminFlowDetail = () => {
         { value: "past", label: "Past Contact" },
       ]);
     }
+    if (stagesData) setPipelineStages(stagesData as { id: string; name: string; color: string; client_type_key: string }[]);
+    if (staffData) {
+      const members = (staffData as any[]).map((r: any) => ({
+        id: r.user_id,
+        name: r.profiles?.full_name || "Unknown",
+      }));
+      // Deduplicate by user_id
+      const seen = new Set<string>();
+      setStaffMembers(members.filter(m => { if (seen.has(m.id)) return false; seen.add(m.id); return true; }));
+    }
     // Build step counts from run data
     const counts: Record<string, { completed: number; scheduled: number; failed: number; skipped: number }> = {};
     const stepIds = new Set((stepsData || []).map((s: any) => s.id));
