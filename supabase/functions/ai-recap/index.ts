@@ -90,6 +90,66 @@ serve(async (req) => {
         .eq("direction", "outbound").eq("clients.org_id", orgId).gt("opens_count", 0).gte("last_opened_at", sinceDate).limit(30),
     ]);
 
+    // --- Warning signals (post-main queries) ---
+    const warnings: Array<{ type: string; contact: string; detail: string }> = [];
+
+    // 1) Contacts who received 5+ emails in the last 7 days (over-emailed)
+    const sevenDaysAgo = new Date(Date.now() - 7 * 86400000).toISOString();
+    const { data: recentOutbound } = await adminClient
+      .from("emails")
+      .select("client_id, clients!inner(id, first_name, last_name, org_id)")
+      .eq("direction", "outbound")
+      .eq("clients.org_id", orgId)
+      .gte("sent_at", sevenDaysAgo);
+
+    if (recentOutbound?.length) {
+      const countByClient: Record<string, { count: number; name: string; id: string }> = {};
+      for (const e of recentOutbound as any[]) {
+        const cid = e.client_id;
+        if (!cid) continue;
+        if (!countByClient[cid]) countByClient[cid] = { count: 0, name: `${e.clients.first_name} ${e.clients.last_name || ""}`.trim(), id: cid };
+        countByClient[cid].count++;
+      }
+      for (const [cid, info] of Object.entries(countByClient)) {
+        if (info.count >= 5) {
+          warnings.push({
+            type: "over_emailed",
+            contact: `[${info.name}](/admin/clients/${cid})`,
+            detail: `Received ${info.count} emails in the last 7 days — risk of fatigue.`,
+          });
+        }
+      }
+    }
+
+    // 2) Contacts who were emailed 3+ times but never opened (disengaged)
+    const thirtyDaysAgo = new Date(Date.now() - 30 * 86400000).toISOString();
+    const { data: noOpeners } = await adminClient
+      .from("emails")
+      .select("client_id, opens_count, clients!inner(id, first_name, last_name, org_id)")
+      .eq("direction", "outbound")
+      .eq("clients.org_id", orgId)
+      .gte("sent_at", thirtyDaysAgo);
+
+    if (noOpeners?.length) {
+      const clientEmails: Record<string, { sent: number; opened: number; name: string; id: string }> = {};
+      for (const e of noOpeners as any[]) {
+        const cid = e.client_id;
+        if (!cid) continue;
+        if (!clientEmails[cid]) clientEmails[cid] = { sent: 0, opened: 0, name: `${e.clients.first_name} ${e.clients.last_name || ""}`.trim(), id: cid };
+        clientEmails[cid].sent++;
+        if (e.opens_count > 0) clientEmails[cid].opened++;
+      }
+      for (const [cid, info] of Object.entries(clientEmails)) {
+        if (info.sent >= 3 && info.opened === 0) {
+          warnings.push({
+            type: "never_opened",
+            contact: `[${info.name}](/admin/clients/${cid})`,
+            detail: `Sent ${info.sent} emails in 30 days with zero opens — may need a different approach or channel.`,
+          });
+        }
+      }
+    }
+
     // Build a concise data summary for the AI
     const summary: Record<string, unknown> = {};
     if (newContacts?.length) summary.new_contacts = newContacts.map(c => `[${c.first_name} ${c.last_name || ""}](/admin/clients/${c.id}) (${c.client_type}, source: ${c.source || "unknown"})`);
@@ -157,6 +217,11 @@ serve(async (req) => {
       }));
     }
 
+    // Add warnings only if any exist
+    if (warnings.length) {
+      summary.warnings = warnings;
+    }
+
     const hasActivity = Object.keys(summary).length > 0;
 
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
@@ -171,10 +236,11 @@ CRITICAL RULE: Before summarizing, COUNT how many leads are organic vs cold impo
 3. If contacts opened or clicked emails, highlight them as HOT LEADS — these people are actively engaged and should be prioritized for follow-up. Be specific about who and what they engaged with.
 4. If any automated emails or flow actions went out, mention them so the user knows (e.g. "Your 'New Lead Welcome' flow automatically sent 3 emails while you were away").
 5. If there are open contact tasks, mention the most urgent ones.
+6. If the "warnings" array exists in the data, surface each warning as a ⚠️ alert. These are engagement red flags like contacts being over-emailed or never opening emails. Only mention warnings if they exist — do not fabricate warnings.
 
 IMPORTANT: Contact names in the data already contain markdown links like [Name](/admin/clients/id). When mentioning any contact by name, ALWAYS preserve and use these exact markdown links so the name is clickable. Never strip the link or rewrite the URL. 
 
-Be concise (5-7 bullet points max), warm, and actionable. Use emoji sparingly. Don't use headers. Here is the activity data:\n\n${JSON.stringify(summary)}`
+Be concise (5-8 bullet points max), warm, and actionable. Use emoji sparingly. Don't use headers. Here is the activity data:\n\n${JSON.stringify(summary)}`
       : `You are a smart revenue coach for an event planning CRM called EventQuo. The user just logged in and nothing new has happened since their last visit. Write a brief, warm 1-2 sentence message encouraging them and suggest one proactive thing they could do to move their business forward (e.g. follow up with a lead, send a proposal, check their pipeline).`;
 
     const aiResponse = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
