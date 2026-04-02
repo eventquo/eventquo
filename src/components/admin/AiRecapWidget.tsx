@@ -29,25 +29,26 @@ const AiRecapWidget = () => {
   }, []);
 
   return (
-    <div className="relative overflow-hidden rounded-xl border border-white/10 p-5 mb-4 bg-gradient-to-br from-[hsl(var(--primary))] via-[hsl(var(--primary)/0.85)] to-[hsl(var(--accent)/0.7)]">
-      {/* Glow effects */}
-      <div className="absolute -top-12 -right-12 w-40 h-40 rounded-full bg-accent/20 blur-3xl pointer-events-none" />
-      <div className="absolute -bottom-8 -left-8 w-32 h-32 rounded-full bg-primary/30 blur-2xl pointer-events-none" />
-      <div className="absolute inset-0 bg-white/[0.06] backdrop-blur-sm pointer-events-none rounded-xl" />
+    <div className="relative overflow-hidden rounded-xl border border-white/20 p-5 mb-4 bg-gradient-to-br from-violet-600 via-fuchsia-500 to-orange-400">
+      {/* Glow orbs */}
+      <div className="absolute -top-16 -right-16 w-48 h-48 rounded-full bg-cyan-400/30 blur-3xl pointer-events-none" />
+      <div className="absolute -bottom-10 -left-10 w-36 h-36 rounded-full bg-rose-400/30 blur-3xl pointer-events-none" />
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-64 h-32 rounded-full bg-amber-300/15 blur-3xl pointer-events-none" />
+      <div className="absolute inset-0 bg-white/[0.08] backdrop-blur-sm pointer-events-none rounded-xl" />
 
       <div className="relative z-10">
         <div className="flex items-center justify-between mb-3">
-          <h3 className="text-xs font-semibold tracking-widest uppercase text-white/70 flex items-center gap-2">
-            <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-white/10 backdrop-blur-md border border-white/10 shadow-[0_0_12px_rgba(255,255,255,0.1)]">
-              <Sparkles className="w-4 h-4 text-white" />
+          <h3 className="text-xs font-semibold tracking-widest uppercase text-white/80 flex items-center gap-2">
+            <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-white/15 backdrop-blur-md border border-white/20 shadow-[0_0_16px_rgba(255,255,255,0.15)]">
+              <Sparkles className="w-4 h-4 text-yellow-200" />
             </span>
             While You Were Gone
-            <span className="px-1.5 py-0.5 rounded text-[9px] font-bold tracking-widest uppercase bg-white/10 text-white/60 border border-white/10">Beta</span>
+            <span className="px-1.5 py-0.5 rounded text-[9px] font-bold tracking-widest uppercase bg-white/15 text-white/70 border border-white/20">Beta</span>
           </h3>
           <Button
             variant="ghost"
             size="icon"
-            className="h-7 w-7 text-white/50 hover:text-white hover:bg-white/10"
+            className="h-7 w-7 text-white/60 hover:text-white hover:bg-white/15"
             onClick={fetchRecap}
             disabled={loading}
           >
@@ -57,14 +58,14 @@ const AiRecapWidget = () => {
 
         {loading ? (
           <div className="space-y-2">
-            <div className="h-3 bg-white/10 rounded w-4/5 animate-pulse" />
-            <div className="h-3 bg-white/10 rounded w-3/5 animate-pulse" />
-            <div className="h-3 bg-white/10 rounded w-2/3 animate-pulse" />
+            <div className="h-3 bg-white/15 rounded w-4/5 animate-pulse" />
+            <div className="h-3 bg-white/15 rounded w-3/5 animate-pulse" />
+            <div className="h-3 bg-white/15 rounded w-2/3 animate-pulse" />
           </div>
         ) : error ? (
-          <p className="text-sm text-white/50">{error}</p>
+          <p className="text-sm text-white/60">{error}</p>
         ) : (
-          <div className="prose prose-sm prose-invert max-w-none text-sm text-white/90 [&>ul]:space-y-1 [&>ul]:my-0 [&>p]:my-1 [&_li]:text-white/90 [&_strong]:text-white [&_a]:text-accent">
+          <div className="prose prose-sm prose-invert max-w-none text-sm text-white/95 [&>ul]:space-y-1 [&>ul]:my-0 [&>p]:my-1 [&_li]:text-white/95 [&_strong]:text-white [&_a]:text-yellow-200">
             <ReactMarkdown>{recap || ""}</ReactMarkdown>
           </div>
         )}
