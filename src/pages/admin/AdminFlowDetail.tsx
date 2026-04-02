@@ -202,7 +202,13 @@ const AdminFlowDetail = () => {
       (supabase.from("pipeline_stages") as any).select("id, name, color, client_type_key").eq("org_id", orgId).order("sort_order"),
       (supabase.from("user_roles") as any).select("user_id, profiles!inner(full_name)").eq("org_id", orgId).in("role", ["admin", "staff"]),
     ]);
-    if (flowData) setFlow(flowData as Flow);
+    if (flowData) {
+      setFlow(flowData as Flow);
+      // Restore persisted edge filters
+      if ((flowData as any).conditions?.edge_filters) {
+        setEdgeFilters((flowData as any).conditions.edge_filters);
+      }
+    }
     if (stepsData) setSteps(stepsData as FlowStep[]);
     if (tagsData) setTags((tagsData as TagRow[]) || []);
     if (tagGroupsData) setTagGroups((tagGroupsData as TagGroupRow[]) || []);
