@@ -15,37 +15,40 @@ import {
 
 /* ── types ── */
 interface OrgRow {
-  id: string;
-  name: string;
-  plan: string;
-  is_active: boolean;
-  trial_ends_at: string | null;
-  created_at: string;
-  stripe_subscription_id: string | null;
+  id: string; name: string; plan: string; is_active: boolean;
+  trial_ends_at: string | null; created_at: string; stripe_subscription_id: string | null;
 }
 interface PageViewRow { created_at: string; path: string; referrer: string | null; country: string | null; region: string | null; city: string | null; ip_address: string | null }
-
-/** Count all public-facing views (exclude admin/super-admin/staff internal routes) */
-const EXCLUDED_PREFIXES = ["/admin", "/super-admin", "/staff"];
-const isMarketingView = (path: string) => {
-  const lower = path.toLowerCase();
-  return !EXCLUDED_PREFIXES.some((prefix) => lower.startsWith(prefix));
-};
 interface TripRow { id: string; created_at: string; status: string; destination: string | null }
 interface ClientRow { id: string; created_at: string; client_type: string }
 
-/* ── colour palette ── */
-const blue = "hsl(210,100%,55%)";
-const green = "hsl(150,60%,50%)";
-const amber = "hsl(40,80%,55%)";
-const purple = "hsl(280,60%,60%)";
-const rose = "hsl(350,70%,55%)";
-const cyan = "hsl(185,70%,50%)";
+const EXCLUDED_PREFIXES = ["/admin", "/super-admin", "/staff"];
+const isMarketingView = (path: string) => !EXCLUDED_PREFIXES.some((p) => path.toLowerCase().startsWith(p));
 
+/* ── colours ── */
+const blue = "hsl(215,90%,58%)";
+const green = "hsl(150,60%,50%)";
+const amber = "hsl(40,85%,55%)";
+const purple = "hsl(270,65%,60%)";
+const rose = "hsl(350,70%,58%)";
+const cyan = "hsl(185,70%,50%)";
 const PIE_COLORS = [blue, green, amber, purple, rose, cyan];
 
-/* ── helpers ── */
 const pct = (a: number, b: number) => (b === 0 ? 0 : Math.round(((a - b) / b) * 100));
+
+/* ── Glassmorphism card ── */
+const GlassCard = ({ children, className = "" }: { children: React.ReactNode; className?: string }) => (
+  <div
+    className={`rounded-2xl p-5 ${className}`}
+    style={{
+      background: "rgba(255,255,255,0.03)",
+      border: "1px solid rgba(255,255,255,0.06)",
+      backdropFilter: "blur(12px)",
+    }}
+  >
+    {children}
+  </div>
+);
 
 const SuperAdminOverview = () => {
   const [orgs, setOrgs] = useState<OrgRow[]>([]);
@@ -77,52 +80,28 @@ const SuperAdminOverview = () => {
   };
 
   useEffect(() => {
-    // Fetch excluded IPs and detect own IP
     const init = async () => {
       const { data: ips } = await supabase.from("excluded_ips").select("ip_address") as any;
-      const ipList = (ips || []).map((r: any) => r.ip_address);
-      setExcludedIps(ipList);
-
-      // Detect own IP
-      try {
-        const res = await fetch("https://api.ipify.org?format=json");
-        const { ip } = await res.json();
-        setMyIp(ip);
-      } catch { /* ignore */ }
+      setExcludedIps((ips || []).map((r: any) => r.ip_address));
+      try { const res = await fetch("https://api.ipify.org?format=json"); setMyIp((await res.json()).ip); } catch {}
     };
     init();
     fetchData();
-
     const interval = setInterval(fetchData, 30_000);
     const channel = supabase
       .channel('page-views-realtime')
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'page_views' }, () => {
-        fetchData();
-      })
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'page_views' }, () => fetchData())
       .subscribe();
-
-    return () => {
-      clearInterval(interval);
-      supabase.removeChannel(channel);
-    };
+    return () => { clearInterval(interval); supabase.removeChannel(channel); };
   }, []);
 
   const handleExcludeMyIp = async () => {
     if (!myIp) return;
     setExcludingIp(true);
     const { data: { user } } = await supabase.auth.getUser();
-    const { error } = await supabase.from("excluded_ips").insert({
-      ip_address: myIp,
-      label: "My IP (auto-detected)",
-      created_by: user?.id,
-    } as any);
-    if (error) {
-      if (error.code === "23505") toast.info("This IP is already excluded");
-      else toast.error("Failed to exclude IP");
-    } else {
-      toast.success(`IP ${myIp} excluded from stats`);
-      setExcludedIps((prev) => [...prev, myIp]);
-    }
+    const { error } = await supabase.from("excluded_ips").insert({ ip_address: myIp, label: "My IP (auto-detected)", created_by: user?.id } as any);
+    if (error) { error.code === "23505" ? toast.info("IP already excluded") : toast.error("Failed to exclude IP"); }
+    else { toast.success(`IP ${myIp} excluded`); setExcludedIps((prev) => [...prev, myIp]); }
     setExcludingIp(false);
   };
 
@@ -130,209 +109,141 @@ const SuperAdminOverview = () => {
   const now = new Date();
   const rangeStart = startOfDay(subDays(now, range));
   const prevStart = startOfDay(subDays(now, range * 2));
-
   const viewsInRange = pageViews.filter((v) => new Date(v.created_at) >= rangeStart);
-  const viewsPrev = pageViews.filter((v) => {
-    const d = new Date(v.created_at);
-    return d >= prevStart && d < rangeStart;
-  });
-
+  const viewsPrev = pageViews.filter((v) => { const d = new Date(v.created_at); return d >= prevStart && d < rangeStart; });
   const totalOrgs = orgs.length;
   const activeOrgs = orgs.filter((o) => o.is_active && o.plan !== "trial").length;
   const trialOrgs = orgs.filter((o) => o.plan === "trial" && (!o.trial_ends_at || new Date(o.trial_ends_at) >= now)).length;
   const expiredTrials = orgs.filter((o) => o.plan === "trial" && o.trial_ends_at && new Date(o.trial_ends_at) < now).length;
 
-  // Revenue estimation from subscribed orgs
   const mrrEstimate = useMemo(() => {
     let mrr = 0;
     for (const org of orgs) {
       if (org.plan === "trial" || !org.is_active) continue;
-      // Match plan to tier prices
       for (const tier of Object.values(PLAN_TIERS)) {
-        if (org.plan === tier.name || org.stripe_subscription_id) {
-          mrr += tier.price;
-          break;
-        }
+        if (org.plan === tier.name || org.stripe_subscription_id) { mrr += tier.price; break; }
       }
     }
     return mrr;
   }, [orgs]);
 
-  // New orgs in range
   const newOrgsInRange = orgs.filter((o) => new Date(o.created_at) >= rangeStart).length;
   const newOrgsPrev = orgs.filter((o) => { const d = new Date(o.created_at); return d >= prevStart && d < rangeStart; }).length;
 
-  /* ── chart data: daily page views ── */
+  /* ── chart data ── */
   const days = eachDayOfInterval({ start: rangeStart, end: now });
   const viewChartData = days.map((day) => ({
     date: format(day, "MMM d"),
     views: viewsInRange.filter((v) => isSameDay(new Date(v.created_at), day)).length,
   }));
-
-  /* ── chart data: new orgs per day ── */
   const orgChartData = days.map((day) => ({
     date: format(day, "MMM d"),
     signups: orgs.filter((o) => isSameDay(new Date(o.created_at), day)).length,
   }));
 
-  /* ── top pages ── */
   const topPages = useMemo(() => {
-    const counts: Record<string, number> = {};
-    viewsInRange.forEach((v) => {
-      counts[v.path] = (counts[v.path] || 0) + 1;
-    });
-    return Object.entries(counts)
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 8)
-      .map(([path, count]) => ({ path, count }));
+    const c: Record<string, number> = {};
+    viewsInRange.forEach((v) => { c[v.path] = (c[v.path] || 0) + 1; });
+    return Object.entries(c).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([path, count]) => ({ path, count }));
   }, [viewsInRange]);
 
-  /* ── top referrers ── */
   const topReferrers = useMemo(() => {
-    const counts: Record<string, number> = {};
+    const c: Record<string, number> = {};
     viewsInRange.forEach((v) => {
-      let source = "Direct / None";
-      if (v.referrer) {
-        try {
-          const url = new URL(v.referrer);
-          source = url.hostname.replace(/^www\./, "");
-        } catch {
-          source = v.referrer;
-        }
-      }
-      counts[source] = (counts[source] || 0) + 1;
+      let s = "Direct";
+      if (v.referrer) { try { s = new URL(v.referrer).hostname.replace(/^www\./, ""); } catch { s = v.referrer; } }
+      c[s] = (c[s] || 0) + 1;
     });
-    return Object.entries(counts)
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 8)
-      .map(([source, count]) => ({ source, count }));
+    return Object.entries(c).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([source, count]) => ({ source, count }));
   }, [viewsInRange]);
 
-  /* ── top locations ── */
   const topLocations = useMemo(() => {
-    const counts: Record<string, number> = {};
+    const c: Record<string, number> = {};
     viewsInRange.forEach((v) => {
       if (!v.country) return;
-      const parts = [v.country, v.region, v.city].filter(Boolean);
-      const label = parts.join(", ");
-      counts[label] = (counts[label] || 0) + 1;
+      const label = [v.city, v.region, v.country].filter(Boolean).join(", ");
+      c[label] = (c[label] || 0) + 1;
     });
-    return Object.entries(counts)
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 10)
-      .map(([location, count]) => ({ location, count }));
+    return Object.entries(c).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([location, count]) => ({ location, count }));
   }, [viewsInRange]);
 
   const planDistribution = useMemo(() => {
-    const counts: Record<string, number> = {};
+    const c: Record<string, number> = {};
     orgs.forEach((o) => {
-      const label = o.plan === "trial"
-        ? (o.trial_ends_at && new Date(o.trial_ends_at) < now ? "Expired Trial" : "Trial")
-        : o.plan;
-      counts[label] = (counts[label] || 0) + 1;
+      const label = o.plan === "trial" ? (o.trial_ends_at && new Date(o.trial_ends_at) < now ? "Expired Trial" : "Trial") : o.plan;
+      c[label] = (c[label] || 0) + 1;
     });
-    return Object.entries(counts).map(([name, value]) => ({ name, value }));
+    return Object.entries(c).map(([name, value]) => ({ name, value }));
   }, [orgs]);
 
-  /* ── recent signups ── */
   const recentOrgs = useMemo(() =>
     [...orgs].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()).slice(0, 5),
-    [orgs]
-  );
+  [orgs]);
 
-  /* ── client type breakdown ── */
-  const clientTypes = useMemo(() => {
-    const counts: Record<string, number> = {};
-    clients.forEach((c) => {
-      const label = c.client_type.charAt(0).toUpperCase() + c.client_type.slice(1);
-      counts[label] = (counts[label] || 0) + 1;
-    });
-    return Object.entries(counts).map(([name, value]) => ({ name, value }));
-  }, [clients]);
-
-  /* ── stat cards ── */
   const stats = [
-    {
-      label: "Total Page Views",
-      value: viewsInRange.length,
-      change: pct(viewsInRange.length, viewsPrev.length),
-      icon: Eye,
-      color: blue,
-    },
-    {
-      label: "New Signups",
-      value: newOrgsInRange,
-      change: pct(newOrgsInRange, newOrgsPrev),
-      icon: UserPlus,
-      color: green,
-    },
-    {
-      label: "Active Subscriptions",
-      value: activeOrgs,
-      change: null,
-      icon: CreditCard,
-      color: purple,
-    },
-    {
-      label: "Est. MRR",
-      value: `$${mrrEstimate.toFixed(2)}`,
-      change: null,
-      icon: DollarSign,
-      color: amber,
-    },
+    { label: "Page Views", value: viewsInRange.length, change: pct(viewsInRange.length, viewsPrev.length), icon: Eye, gradient: "from-blue-500 to-cyan-500" },
+    { label: "New Signups", value: newOrgsInRange, change: pct(newOrgsInRange, newOrgsPrev), icon: UserPlus, gradient: "from-emerald-500 to-teal-500" },
+    { label: "Active Subs", value: activeOrgs, change: null, icon: CreditCard, gradient: "from-purple-500 to-indigo-500" },
+    { label: "Est. MRR", value: `$${mrrEstimate.toFixed(0)}`, change: null, icon: DollarSign, gradient: "from-amber-500 to-orange-500" },
   ];
 
   const secondaryStats = [
-    { label: "Total Organizations", value: totalOrgs, icon: Building2, color: blue },
-    { label: "Active Trials", value: trialOrgs, icon: Calendar, color: amber },
-    { label: "Expired Trials", value: expiredTrials, icon: Activity, color: rose },
-    { label: "Total Planners", value: adminCount, icon: Users, color: purple },
-    { label: "Total Clients", value: clients.length, icon: UserPlus, color: green },
-    { label: "Total Events", value: trips.length, icon: MapPin, color: cyan },
+    { label: "Organizations", value: totalOrgs, icon: Building2 },
+    { label: "Active Trials", value: trialOrgs, icon: Calendar },
+    { label: "Expired Trials", value: expiredTrials, icon: Activity },
+    { label: "Planners", value: adminCount, icon: Users },
+    { label: "Clients", value: clients.length, icon: UserPlus },
+    { label: "Events", value: trips.length, icon: MapPin },
   ];
-
-  
 
   if (loading) {
     return (
-      <div>
-        <h1 className="text-2xl font-semibold text-white mb-1">Platform Overview</h1>
-        <p className="text-[hsl(220,10%,50%)]">Loading…</p>
+      <div className="flex items-center justify-center h-64">
+        <Loader2 className="w-6 h-6 animate-spin text-blue-400" />
       </div>
     );
   }
 
+  const tooltipStyle = {
+    background: "rgba(15,19,35,0.95)",
+    border: "1px solid rgba(255,255,255,0.1)",
+    borderRadius: 12,
+    fontSize: 12,
+    color: "#fff",
+    backdropFilter: "blur(12px)",
+  };
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 max-w-[1400px] mx-auto">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold text-white mb-1">Platform Overview</h1>
-          <p className="text-[hsl(220,10%,50%)] text-sm">EventQuo platform analytics & management</p>
+          <h1 className="text-2xl sm:text-3xl font-bold text-white">Platform Overview</h1>
+          <p className="text-white/40 text-sm mt-1">Real-time analytics & management</p>
         </div>
         <div className="flex items-center gap-3 flex-wrap">
           {myIp && !excludedIps.includes(myIp) && (
             <button
               onClick={handleExcludeMyIp}
               disabled={excludingIp}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-[hsl(350,70%,55%)]/20 text-[hsl(350,70%,65%)] hover:bg-[hsl(350,70%,55%)]/30 transition-colors"
+              className="flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-xl bg-rose-500/10 text-rose-400 hover:bg-rose-500/20 border border-rose-500/20 transition-all"
             >
               {excludingIp ? <Loader2 className="w-3 h-3 animate-spin" /> : <ShieldOff className="w-3 h-3" />}
               Exclude My IP
             </button>
           )}
           {myIp && excludedIps.includes(myIp) && (
-            <span className="text-[10px] text-[hsl(220,10%,40%)]">Your IP excluded ✓</span>
+            <span className="text-[10px] text-white/30">IP excluded ✓</span>
           )}
-          <div className="flex gap-1 bg-[hsl(220,15%,15%)] p-1 rounded-lg">
+          <div className="flex gap-1 p-1 rounded-xl" style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.06)" }}>
             {([7, 14, 30] as const).map((r) => (
               <button
                 key={r}
                 onClick={() => setRange(r)}
-                className={`px-3 py-1.5 text-xs rounded font-medium transition-colors ${
+                className={`px-3.5 py-1.5 text-xs rounded-lg font-semibold transition-all ${
                   range === r
-                    ? "bg-[hsl(210,100%,55%)] text-white"
-                    : "text-[hsl(220,10%,55%)] hover:text-white"
+                    ? "bg-gradient-to-r from-blue-500 to-indigo-500 text-white shadow-lg shadow-blue-500/25"
+                    : "text-white/40 hover:text-white/70"
                 }`}
               >
                 {r}d
@@ -341,120 +252,115 @@ const SuperAdminOverview = () => {
           </div>
         </div>
       </div>
+
       {/* Primary stat cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         {stats.map((s) => (
-          <div key={s.label} className="bg-[hsl(220,15%,15%)] border border-[hsl(220,15%,20%)] rounded-lg p-5">
+          <GlassCard key={s.label} className="relative overflow-hidden">
+            <div className={`absolute -top-8 -right-8 w-24 h-24 rounded-full bg-gradient-to-br ${s.gradient} opacity-[0.08] blur-2xl`} />
             <div className="flex items-center justify-between mb-3">
-              <span className="text-[10px] uppercase tracking-[0.15em] text-[hsl(220,10%,50%)] font-semibold">
-                {s.label}
-              </span>
-              <s.icon className="w-4 h-4" style={{ color: s.color }} />
-            </div>
-            <p className="text-3xl font-bold text-white">{s.value}</p>
-            {s.change !== null && (
-              <div className="flex items-center gap-1 mt-2">
-                {s.change >= 0 ? (
-                  <ArrowUpRight className="w-3 h-3 text-green-400" />
-                ) : (
-                  <ArrowDownRight className="w-3 h-3 text-red-400" />
-                )}
-                <span className={`text-xs font-semibold ${s.change >= 0 ? "text-green-400" : "text-red-400"}`}>
-                  {Math.abs(s.change)}%
-                </span>
-                <span className="text-[hsl(220,10%,40%)] text-xs">vs prev {range}d</span>
+              <div className={`w-9 h-9 rounded-xl bg-gradient-to-br ${s.gradient} flex items-center justify-center shadow-lg`}>
+                <s.icon className="w-4 h-4 text-white" />
               </div>
-            )}
-          </div>
+              {s.change !== null && (
+                <div className={`flex items-center gap-0.5 px-2 py-1 rounded-lg text-[11px] font-semibold ${
+                  s.change >= 0 ? "bg-emerald-500/10 text-emerald-400" : "bg-red-500/10 text-red-400"
+                }`}>
+                  {s.change >= 0 ? <ArrowUpRight className="w-3 h-3" /> : <ArrowDownRight className="w-3 h-3" />}
+                  {Math.abs(s.change)}%
+                </div>
+              )}
+            </div>
+            <p className="text-2xl sm:text-3xl font-bold text-white">{s.value}</p>
+            <p className="text-[11px] text-white/40 font-medium mt-1 uppercase tracking-wider">{s.label}</p>
+          </GlassCard>
         ))}
       </div>
 
-      {/* Charts row */}
+      {/* Charts */}
       <div className="grid lg:grid-cols-2 gap-4">
-        {/* Page views chart */}
-        <div className="bg-[hsl(220,15%,15%)] border border-[hsl(220,15%,20%)] rounded-lg p-5">
-          <h3 className="text-xs uppercase tracking-[0.15em] text-[hsl(220,10%,50%)] font-semibold mb-4 flex items-center gap-2">
-            <Eye className="w-3.5 h-3.5" style={{ color: blue }} /> Daily Page Views
-          </h3>
-          <div className="h-56">
+        <GlassCard>
+          <div className="flex items-center gap-2 mb-4">
+            <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-blue-500 to-cyan-500 flex items-center justify-center">
+              <Eye className="w-3.5 h-3.5 text-white" />
+            </div>
+            <h3 className="text-sm font-semibold text-white">Daily Page Views</h3>
+          </div>
+          <div className="h-52">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={viewChartData}>
                 <defs>
-                  <linearGradient id="viewGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor={blue} stopOpacity={0.3} />
+                  <linearGradient id="viewGrad2" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor={blue} stopOpacity={0.25} />
                     <stop offset="100%" stopColor={blue} stopOpacity={0} />
                   </linearGradient>
                 </defs>
-                <XAxis dataKey="date" tick={{ fill: "hsl(220,10%,45%)", fontSize: 10 }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fill: "hsl(220,10%,45%)", fontSize: 10 }} axisLine={false} tickLine={false} allowDecimals={false} />
-                <Tooltip
-                  contentStyle={{ background: "hsl(220,15%,18%)", border: "1px solid hsl(220,15%,25%)", borderRadius: 8, fontSize: 12, color: "#fff" }}
-                  labelStyle={{ color: "hsl(220,10%,60%)" }}
-                />
-                <Area type="monotone" dataKey="views" stroke={blue} fill="url(#viewGrad)" strokeWidth={2} />
+                <XAxis dataKey="date" tick={{ fill: "rgba(255,255,255,0.3)", fontSize: 10 }} axisLine={false} tickLine={false} />
+                <YAxis tick={{ fill: "rgba(255,255,255,0.3)", fontSize: 10 }} axisLine={false} tickLine={false} allowDecimals={false} />
+                <Tooltip contentStyle={tooltipStyle} labelStyle={{ color: "rgba(255,255,255,0.5)" }} />
+                <Area type="monotone" dataKey="views" stroke={blue} fill="url(#viewGrad2)" strokeWidth={2} />
               </AreaChart>
             </ResponsiveContainer>
           </div>
-        </div>
+        </GlassCard>
 
-        {/* Signups chart */}
-        <div className="bg-[hsl(220,15%,15%)] border border-[hsl(220,15%,20%)] rounded-lg p-5">
-          <h3 className="text-xs uppercase tracking-[0.15em] text-[hsl(220,10%,50%)] font-semibold mb-4 flex items-center gap-2">
-            <UserPlus className="w-3.5 h-3.5" style={{ color: green }} /> New Signups
-          </h3>
-          <div className="h-56">
+        <GlassCard>
+          <div className="flex items-center gap-2 mb-4">
+            <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-emerald-500 to-teal-500 flex items-center justify-center">
+              <UserPlus className="w-3.5 h-3.5 text-white" />
+            </div>
+            <h3 className="text-sm font-semibold text-white">New Signups</h3>
+          </div>
+          <div className="h-52">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={orgChartData}>
-                <XAxis dataKey="date" tick={{ fill: "hsl(220,10%,45%)", fontSize: 10 }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fill: "hsl(220,10%,45%)", fontSize: 10 }} axisLine={false} tickLine={false} allowDecimals={false} />
-                <Tooltip
-                  contentStyle={{ background: "hsl(220,15%,18%)", border: "1px solid hsl(220,15%,25%)", borderRadius: 8, fontSize: 12, color: "#fff" }}
-                  labelStyle={{ color: "hsl(220,10%,60%)" }}
-                />
-                <Bar dataKey="signups" fill={green} radius={[4, 4, 0, 0]} />
+                <XAxis dataKey="date" tick={{ fill: "rgba(255,255,255,0.3)", fontSize: 10 }} axisLine={false} tickLine={false} />
+                <YAxis tick={{ fill: "rgba(255,255,255,0.3)", fontSize: 10 }} axisLine={false} tickLine={false} allowDecimals={false} />
+                <Tooltip contentStyle={tooltipStyle} labelStyle={{ color: "rgba(255,255,255,0.5)" }} />
+                <Bar dataKey="signups" fill={green} radius={[6, 6, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
-        </div>
+        </GlassCard>
       </div>
 
       {/* Secondary stats */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+      <div className="grid grid-cols-3 lg:grid-cols-6 gap-3">
         {secondaryStats.map((s) => (
-          <div key={s.label} className="bg-[hsl(220,15%,15%)] border border-[hsl(220,15%,20%)] rounded-lg p-4 text-center">
-            <s.icon className="w-4 h-4 mx-auto mb-2" style={{ color: s.color }} />
-            <p className="text-2xl font-bold text-white">{s.value}</p>
-            <p className="text-[10px] uppercase tracking-[0.12em] text-[hsl(220,10%,45%)] font-semibold mt-1">{s.label}</p>
-          </div>
+          <GlassCard key={s.label} className="text-center !p-4">
+            <s.icon className="w-4 h-4 mx-auto mb-2 text-white/40" />
+            <p className="text-xl sm:text-2xl font-bold text-white">{s.value}</p>
+            <p className="text-[10px] text-white/35 font-semibold mt-1 uppercase tracking-wider">{s.label}</p>
+          </GlassCard>
         ))}
       </div>
 
-      {/* Bottom row */}
+      {/* Bottom insights grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Top Pages */}
-        <div className="bg-[hsl(220,15%,15%)] border border-[hsl(220,15%,20%)] rounded-lg p-5 overflow-hidden">
-          <h3 className="text-xs uppercase tracking-[0.15em] text-[hsl(220,10%,50%)] font-semibold mb-4 flex items-center gap-2">
-            <Globe className="w-3.5 h-3.5" style={{ color: cyan }} /> Top Pages
-          </h3>
+        <GlassCard>
+          <div className="flex items-center gap-2 mb-4">
+            <div className="w-6 h-6 rounded-lg bg-gradient-to-br from-cyan-500 to-blue-500 flex items-center justify-center">
+              <Globe className="w-3 h-3 text-white" />
+            </div>
+            <h3 className="text-xs font-semibold text-white uppercase tracking-wider">Top Pages</h3>
+          </div>
           {topPages.length === 0 ? (
-            <p className="text-[hsl(220,10%,45%)] text-sm">No page views yet.</p>
+            <p className="text-white/30 text-sm">No data yet</p>
           ) : (
-            <div className="space-y-2">
+            <div className="space-y-2.5">
               {topPages.map((p, i) => {
-                const maxCount = topPages[0]?.count || 1;
+                const max = topPages[0]?.count || 1;
                 return (
-                  <div key={p.path} className="flex items-center gap-3">
-                    <span className="text-[hsl(220,10%,40%)] text-xs w-4 text-right">{i + 1}</span>
+                  <div key={p.path} className="flex items-center gap-2.5">
+                    <span className="text-white/20 text-[10px] font-bold w-4 text-right">{i + 1}</span>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between mb-1">
-                        <span className="text-sm text-white truncate">{p.path}</span>
-                        <span className="text-xs text-[hsl(220,10%,50%)] ml-2 shrink-0">{p.count}</span>
+                        <span className="text-[12px] text-white/80 truncate">{p.path}</span>
+                        <span className="text-[10px] text-white/40 ml-2 shrink-0">{p.count}</span>
                       </div>
-                      <div className="w-full h-1 rounded-full bg-[hsl(220,15%,20%)]">
-                        <div
-                          className="h-1 rounded-full transition-all"
-                          style={{ width: `${(p.count / maxCount) * 100}%`, background: cyan }}
-                        />
+                      <div className="w-full h-1 rounded-full bg-white/[0.06]">
+                        <div className="h-1 rounded-full bg-gradient-to-r from-cyan-500 to-blue-500 transition-all" style={{ width: `${(p.count / max) * 100}%` }} />
                       </div>
                     </div>
                   </div>
@@ -462,24 +368,25 @@ const SuperAdminOverview = () => {
               })}
             </div>
           )}
-        </div>
+        </GlassCard>
 
         {/* Plan Distribution */}
-        <div className="bg-[hsl(220,15%,15%)] border border-[hsl(220,15%,20%)] rounded-lg p-5 overflow-hidden">
-          <h3 className="text-xs uppercase tracking-[0.15em] text-[hsl(220,10%,50%)] font-semibold mb-4 flex items-center gap-2">
-            <FileText className="w-3.5 h-3.5" style={{ color: purple }} /> Plan Distribution
-          </h3>
+        <GlassCard>
+          <div className="flex items-center gap-2 mb-4">
+            <div className="w-6 h-6 rounded-lg bg-gradient-to-br from-purple-500 to-indigo-500 flex items-center justify-center">
+              <FileText className="w-3 h-3 text-white" />
+            </div>
+            <h3 className="text-xs font-semibold text-white uppercase tracking-wider">Plans</h3>
+          </div>
           {planDistribution.length === 0 ? (
-            <p className="text-[hsl(220,10%,45%)] text-sm">No organizations yet.</p>
+            <p className="text-white/30 text-sm">No data</p>
           ) : (
             <div className="flex flex-col items-center gap-4">
-              <div className="w-24 h-24 shrink-0">
+              <div className="w-28 h-28 shrink-0">
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
-                    <Pie data={planDistribution} dataKey="value" cx="50%" cy="50%" innerRadius={24} outerRadius={45} paddingAngle={2}>
-                      {planDistribution.map((_, i) => (
-                        <Cell key={i} fill={PIE_COLORS[i % PIE_COLORS.length]} />
-                      ))}
+                    <Pie data={planDistribution} dataKey="value" cx="50%" cy="50%" innerRadius={28} outerRadius={50} paddingAngle={2}>
+                      {planDistribution.map((_, i) => <Cell key={i} fill={PIE_COLORS[i % PIE_COLORS.length]} />)}
                     </Pie>
                   </PieChart>
                 </ResponsiveContainer>
@@ -488,22 +395,25 @@ const SuperAdminOverview = () => {
                 {planDistribution.map((p, i) => (
                   <div key={p.name} className="flex items-center gap-2">
                     <div className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: PIE_COLORS[i % PIE_COLORS.length] }} />
-                    <span className="text-sm text-[hsl(220,10%,70%)] flex-1">{p.name}</span>
-                    <span className="text-sm text-white font-semibold">{p.value}</span>
+                    <span className="text-[12px] text-white/60 flex-1">{p.name}</span>
+                    <span className="text-[12px] text-white font-bold">{p.value}</span>
                   </div>
                 ))}
               </div>
             </div>
           )}
-        </div>
+        </GlassCard>
 
         {/* Recent Signups */}
-        <div className="bg-[hsl(220,15%,15%)] border border-[hsl(220,15%,20%)] rounded-lg p-5 overflow-hidden">
-          <h3 className="text-xs uppercase tracking-[0.15em] text-[hsl(220,10%,50%)] font-semibold mb-4 flex items-center gap-2">
-            <TrendingUp className="w-3.5 h-3.5" style={{ color: green }} /> Recent Signups
-          </h3>
+        <GlassCard>
+          <div className="flex items-center gap-2 mb-4">
+            <div className="w-6 h-6 rounded-lg bg-gradient-to-br from-emerald-500 to-green-500 flex items-center justify-center">
+              <TrendingUp className="w-3 h-3 text-white" />
+            </div>
+            <h3 className="text-xs font-semibold text-white uppercase tracking-wider">Recent Signups</h3>
+          </div>
           {recentOrgs.length === 0 ? (
-            <p className="text-[hsl(220,10%,45%)] text-sm">No organizations yet.</p>
+            <p className="text-white/30 text-sm">No data</p>
           ) : (
             <div className="space-y-3">
               {recentOrgs.map((org) => {
@@ -511,15 +421,11 @@ const SuperAdminOverview = () => {
                 return (
                   <div key={org.id} className="flex items-center justify-between">
                     <div className="min-w-0">
-                      <p className="text-sm text-white font-medium truncate">{org.name}</p>
-                      <p className="text-[10px] text-[hsl(220,10%,45%)]">{format(new Date(org.created_at), "MMM d, yyyy")}</p>
+                      <p className="text-[13px] text-white font-medium truncate">{org.name}</p>
+                      <p className="text-[10px] text-white/30">{format(new Date(org.created_at), "MMM d, yyyy")}</p>
                     </div>
-                    <span className={`text-[10px] px-2 py-0.5 rounded font-semibold shrink-0 ${
-                      trialExpired
-                        ? "bg-red-500/20 text-red-400"
-                        : org.plan === "trial"
-                        ? "bg-yellow-500/20 text-yellow-400"
-                        : "bg-green-500/20 text-green-400"
+                    <span className={`text-[10px] px-2 py-0.5 rounded-lg font-bold shrink-0 ${
+                      trialExpired ? "bg-red-500/15 text-red-400" : org.plan === "trial" ? "bg-amber-500/15 text-amber-400" : "bg-emerald-500/15 text-emerald-400"
                     }`}>
                       {trialExpired ? "Expired" : org.plan}
                     </span>
@@ -528,32 +434,32 @@ const SuperAdminOverview = () => {
               })}
             </div>
           )}
-        </div>
+        </GlassCard>
 
         {/* Top Referrers */}
-        <div className="bg-[hsl(220,15%,15%)] border border-[hsl(220,15%,20%)] rounded-lg p-5 overflow-hidden">
-          <h3 className="text-xs uppercase tracking-[0.15em] text-[hsl(220,10%,50%)] font-semibold mb-4 flex items-center gap-2">
-            <ArrowUpRight className="w-3.5 h-3.5" style={{ color: amber }} /> Top Referrers
-          </h3>
+        <GlassCard>
+          <div className="flex items-center gap-2 mb-4">
+            <div className="w-6 h-6 rounded-lg bg-gradient-to-br from-amber-500 to-orange-500 flex items-center justify-center">
+              <ArrowUpRight className="w-3 h-3 text-white" />
+            </div>
+            <h3 className="text-xs font-semibold text-white uppercase tracking-wider">Referrers</h3>
+          </div>
           {topReferrers.length === 0 ? (
-            <p className="text-[hsl(220,10%,45%)] text-sm">No referrer data yet.</p>
+            <p className="text-white/30 text-sm">No data</p>
           ) : (
-            <div className="space-y-2">
+            <div className="space-y-2.5">
               {topReferrers.map((r, i) => {
-                const maxCount = topReferrers[0]?.count || 1;
+                const max = topReferrers[0]?.count || 1;
                 return (
-                  <div key={r.source} className="flex items-center gap-3">
-                    <span className="text-[hsl(220,10%,40%)] text-xs w-4 text-right">{i + 1}</span>
+                  <div key={r.source} className="flex items-center gap-2.5">
+                    <span className="text-white/20 text-[10px] font-bold w-4 text-right">{i + 1}</span>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between mb-1">
-                        <span className="text-sm text-white truncate">{r.source}</span>
-                        <span className="text-xs text-[hsl(220,10%,50%)] ml-2 shrink-0">{r.count}</span>
+                        <span className="text-[12px] text-white/80 truncate">{r.source}</span>
+                        <span className="text-[10px] text-white/40 ml-2 shrink-0">{r.count}</span>
                       </div>
-                      <div className="w-full h-1 rounded-full bg-[hsl(220,15%,20%)]">
-                        <div
-                          className="h-1 rounded-full transition-all"
-                          style={{ width: `${(r.count / maxCount) * 100}%`, background: amber }}
-                        />
+                      <div className="w-full h-1 rounded-full bg-white/[0.06]">
+                        <div className="h-1 rounded-full bg-gradient-to-r from-amber-500 to-orange-500 transition-all" style={{ width: `${(r.count / max) * 100}%` }} />
                       </div>
                     </div>
                   </div>
@@ -561,30 +467,37 @@ const SuperAdminOverview = () => {
               })}
             </div>
           )}
-        </div>
+        </GlassCard>
       </div>
 
       {/* Visitor Locations */}
-      <div className="bg-[hsl(220,15%,15%)] border border-[hsl(220,15%,20%)] rounded-lg p-5">
-        <h3 className="text-xs uppercase tracking-[0.15em] text-[hsl(220,10%,50%)] font-semibold mb-4 flex items-center gap-2">
-          <MapPin className="w-3.5 h-3.5" style={{ color: rose }} /> Visitor Locations
-        </h3>
+      <GlassCard>
+        <div className="flex items-center gap-2 mb-4">
+          <div className="w-6 h-6 rounded-lg bg-gradient-to-br from-rose-500 to-pink-500 flex items-center justify-center">
+            <MapPin className="w-3 h-3 text-white" />
+          </div>
+          <h3 className="text-xs font-semibold text-white uppercase tracking-wider">Visitor Locations</h3>
+        </div>
         {topLocations.length === 0 ? (
-          <p className="text-[hsl(220,10%,45%)] text-sm">No location data yet. New visits will include geo data.</p>
+          <p className="text-white/30 text-sm">No location data yet.</p>
         ) : (
-          <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
             {topLocations.map((loc, i) => (
-              <div key={loc.location} className="flex items-center gap-3 bg-[hsl(220,15%,12%)] rounded-lg px-4 py-3">
-                <span className="text-lg font-bold text-[hsl(220,10%,30%)]">{i + 1}</span>
+              <div
+                key={loc.location}
+                className="flex items-center gap-3 rounded-xl px-3 py-2.5"
+                style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.04)" }}
+              >
+                <span className="text-lg font-bold text-white/15">{i + 1}</span>
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm text-white truncate">{loc.location}</p>
-                  <p className="text-xs text-[hsl(220,10%,45%)]">{loc.count} view{loc.count !== 1 ? "s" : ""}</p>
+                  <p className="text-[12px] text-white/80 truncate">{loc.location}</p>
+                  <p className="text-[10px] text-white/30">{loc.count} view{loc.count !== 1 ? "s" : ""}</p>
                 </div>
               </div>
             ))}
           </div>
         )}
-      </div>
+      </GlassCard>
     </div>
   );
 };
