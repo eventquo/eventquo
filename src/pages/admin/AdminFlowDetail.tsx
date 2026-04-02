@@ -578,8 +578,21 @@ const AdminFlowDetail = () => {
     })));
     // Preserve user-created edges (from router branches) — merge with generated edges
     const generatedIds = new Set(e.map(ed => ed.id));
-    const userEdges = edges.filter(ed => !generatedIds.has(ed.id));
-    setEdges([...e, ...userEdges]);
+    const currentUserEdges = edges.filter(ed => !generatedIds.has(ed.id));
+    // On first load, restore saved custom edges from DB
+    const savedCustom = savedCustomEdgesRef.current
+      .filter((se: any) => !generatedIds.has(se.id))
+      .map((se: any) => ({
+        ...se,
+        type: "customFilter",
+        animated: flow?.status === "live",
+        style: { stroke: "hsl(var(--primary))", strokeWidth: 2 },
+        data: { conditions: edgeFilters[se.id] || null, onFilterClick: handleEdgeFilterClick },
+      }));
+    // Merge: prefer current user edges, then saved custom edges for any not already present
+    const currentUserEdgeIds = new Set(currentUserEdges.map(ed => ed.id));
+    const restoredEdges = [...currentUserEdges, ...savedCustom.filter((se: any) => !currentUserEdgeIds.has(se.id))];
+    setEdges([...e, ...restoredEdges]);
   }, [flow, steps, stepCounts]);
 
   // Auto-align nodes evenly spaced horizontally
