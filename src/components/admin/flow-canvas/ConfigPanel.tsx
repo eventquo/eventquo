@@ -144,7 +144,7 @@ const ConfigPanel = ({
   const isLive = flow.status === "live";
 
   return (
-    <div className="w-[400px] border-l border-border bg-card flex flex-col shrink-0 overflow-hidden">
+    <div className="w-[520px] border-l border-border bg-card flex flex-col shrink-0 overflow-hidden">
       {/* Header */}
       <div className="flex items-center justify-between px-4 py-3 border-b border-border bg-muted/30">
         <p className="text-sm font-semibold text-foreground">
