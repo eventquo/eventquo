@@ -368,7 +368,152 @@ const ConfigPanel = ({
               forms={orgForms}
             />
 
-            {/* Action-specific config */}
+            {/* Delay-specific config */}
+            {step.action_type === "delay" && (
+              <div className="space-y-3">
+                <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Delay Type</label>
+                <div className="flex items-center gap-1 p-0.5 rounded-lg bg-muted border border-border w-fit">
+                  <button
+                    type="button"
+                    onClick={() => onUpdateStep(step.id, { schedule_type: "delay" })}
+                    className={cn(
+                      "flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-all",
+                      (step.schedule_type || "delay") === "delay"
+                        ? "bg-background shadow-sm text-foreground"
+                        : "text-muted-foreground hover:text-foreground"
+                    )}
+                  >
+                    <Clock className="w-3 h-3" /> Wait Days
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onUpdateStep(step.id, { schedule_type: "specific_date" })}
+                    className={cn(
+                      "flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-all",
+                      step.schedule_type === "specific_date"
+                        ? "bg-background shadow-sm text-foreground"
+                        : "text-muted-foreground hover:text-foreground"
+                    )}
+                  >
+                    <CalendarIcon className="w-3 h-3" /> Specific Date
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onUpdateStep(step.id, { schedule_type: "dynamic_date" })}
+                    className={cn(
+                      "flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-all",
+                      step.schedule_type === "dynamic_date"
+                        ? "bg-background shadow-sm text-foreground"
+                        : "text-muted-foreground hover:text-foreground"
+                    )}
+                  >
+                    <Zap className="w-3 h-3" /> Dynamic
+                  </button>
+                </div>
+
+                {(step.schedule_type || "delay") === "delay" && (
+                  <div className="flex items-end gap-3">
+                    <div className="space-y-1.5">
+                      <label className="text-xs text-muted-foreground">Wait (days)</label>
+                      <Input
+                        type="number"
+                        min={0}
+                        value={step.delay_days}
+                        onChange={(e) => onUpdateStep(step.id, { delay_days: parseInt(e.target.value) || 0 })}
+                        className="h-9 w-20 text-sm"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="text-xs text-muted-foreground">Resume at</label>
+                      <Input
+                        type="time"
+                        value={step.delay_time?.slice(0, 5) || "09:00"}
+                        onChange={(e) => onUpdateStep(step.id, { delay_time: e.target.value + ":00" })}
+                        className="h-9 w-28 text-sm"
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {step.schedule_type === "specific_date" && (
+                  <div className="space-y-1.5">
+                    <label className="text-xs text-muted-foreground">Wait until date & time</label>
+                    <Input
+                      type="datetime-local"
+                      value={step.scheduled_date ? new Date(step.scheduled_date).toISOString().slice(0, 16) : ""}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        onUpdateStep(step.id, { scheduled_date: val ? new Date(val).toISOString() : null });
+                      }}
+                      className="h-9 text-sm"
+                    />
+                  </div>
+                )}
+
+                {step.schedule_type === "dynamic_date" && (
+                  <div className="space-y-3">
+                    <div className="space-y-1.5">
+                      <label className="text-xs text-muted-foreground">Date field</label>
+                      <Select
+                        value={(step.conditions as any)?.dynamic_date_field || ""}
+                        onValueChange={(v) => onUpdateStep(step.id, { conditions: { ...(step.conditions as any || {}), dynamic_date_field: v } })}
+                      >
+                        <SelectTrigger className="h-9 text-sm">
+                          <SelectValue placeholder="Select a date field…" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="event_date">Event Date</SelectItem>
+                          <SelectItem value="created_at">Created Date</SelectItem>
+                          {customDateFields.map(f => (
+                            <SelectItem key={f.id} value={f.id}>{f.field_name}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="flex items-end gap-3">
+                      <div className="space-y-1.5">
+                        <label className="text-xs text-muted-foreground">Offset (days)</label>
+                        <Input
+                          type="number"
+                          value={(step.conditions as any)?.dynamic_offset_days ?? 0}
+                          onChange={(e) => onUpdateStep(step.id, { conditions: { ...(step.conditions as any || {}), dynamic_offset_days: parseInt(e.target.value) || 0 } })}
+                          className="h-9 w-20 text-sm"
+                          placeholder="0"
+                        />
+                      </div>
+                      <div className="space-y-1.5">
+                        <label className="text-xs text-muted-foreground">Direction</label>
+                        <Select
+                          value={(step.conditions as any)?.dynamic_offset_direction || "before"}
+                          onValueChange={(v) => onUpdateStep(step.id, { conditions: { ...(step.conditions as any || {}), dynamic_offset_direction: v } })}
+                        >
+                          <SelectTrigger className="h-9 w-24 text-sm">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="before">Before</SelectItem>
+                            <SelectItem value="after">After</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div className="space-y-1.5">
+                        <label className="text-xs text-muted-foreground">At time</label>
+                        <Input
+                          type="time"
+                          value={step.delay_time?.slice(0, 5) || "09:00"}
+                          onChange={(e) => onUpdateStep(step.id, { delay_time: e.target.value + ":00" })}
+                          className="h-9 w-28 text-sm"
+                        />
+                      </div>
+                    </div>
+                    <p className="text-[10px] text-muted-foreground italic">
+                      e.g. "3 days before Event Date at 9:00 AM"
+                    </p>
+                  </div>
+                )}
+              </div>
+            )}
+
             {(step.action_type === "email" || step.action_type === "auto_email") && (
               <div className="space-y-3">
                 <div className="space-y-1.5">
