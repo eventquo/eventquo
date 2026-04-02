@@ -21,8 +21,7 @@ export interface DashboardCardLayout {
 }
 
 const DEFAULT_LAYOUT: DashboardCardLayout[] = [
-  { key: "ai_recap", colSpan: 4, order: 0, visible: true },
-  { key: "stat_cards", colSpan: 4, order: 1, visible: true },
+  { key: "stat_cards", colSpan: 4, order: 0, visible: true },
   { key: "usage_limits", colSpan: 4, order: 1, visible: true },
   { key: "monthly_earnings", colSpan: 4, order: 2, visible: true },
   { key: "tasks", colSpan: 4, order: 3, visible: true },
