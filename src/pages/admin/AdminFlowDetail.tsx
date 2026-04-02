@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef, useCallback } from "react";
+import { useEffect, useState, useRef, useCallback, useMemo } from "react";
 import { useOrgId } from "@/hooks/useOrgId";
 import { useParams, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -26,6 +26,24 @@ import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import { EMAIL_TOKENS } from "@/components/admin/EmailTemplatesSettings";
 import FlowAnalyticsPanel from "@/components/admin/FlowAnalyticsPanel";
 import FlowContactsDrilldown from "@/components/admin/FlowContactsDrilldown";
+import {
+  ReactFlow,
+  ReactFlowProvider,
+  Background,
+  Controls,
+  useNodesState,
+  useEdgesState,
+  type OnConnect,
+  type Node,
+  addEdge,
+  BackgroundVariant,
+} from "@xyflow/react";
+import "@xyflow/react/dist/style.css";
+import TriggerNode from "@/components/admin/flow-canvas/TriggerNode";
+import ActionNode from "@/components/admin/flow-canvas/ActionNode";
+import ModuleSidebar from "@/components/admin/flow-canvas/ModuleSidebar";
+import ConfigPanel from "@/components/admin/flow-canvas/ConfigPanel";
+import { flowToReactFlow } from "@/components/admin/flow-canvas/flowToReactFlow";
 import {
   Dialog,
   DialogContent,
