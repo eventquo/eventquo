@@ -512,6 +512,7 @@ const AdminFlowDetail = () => {
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [selectedEdgeId, setSelectedEdgeId] = useState<string | null>(null);
   const [edgeFilters, setEdgeFilters] = useState<Record<string, any>>({});
+  const [copiedFilter, setCopiedFilter] = useState<any>(null);
 
   const nodeTypes = useMemo(() => ({ triggerNode: TriggerNode, actionNode: ActionNode, routerNode: RouterNode }), []);
   const edgeTypes = useMemo(() => ({ customFilter: CustomFilterEdge }), []);
