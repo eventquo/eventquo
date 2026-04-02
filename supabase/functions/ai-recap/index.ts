@@ -121,8 +121,14 @@ serve(async (req) => {
     if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY not configured");
 
     const prompt = hasActivity
-      ? `You are an assistant for an event planning CRM called EventQuo. Summarize what happened since the user was last active. Be concise (3-5 bullet points max), warm, and actionable. Use emoji sparingly. Don't use headers. Here is the activity data:\n\n${JSON.stringify(summary)}`
-      : `You are an assistant for an event planning CRM called EventQuo. The user just logged in and nothing new has happened since their last visit. Write a brief, warm 1-2 sentence message encouraging them. Be concise.`;
+      ? `You are a smart revenue coach and assistant for an event planning CRM called EventQuo. Based on the activity data below, do the following:
+
+1. Briefly summarize what happened since the user was last active (new leads, payments, events, tasks).
+2. Give 1-2 specific, actionable revenue coaching tips based on their pipeline contacts — suggest who they should follow up with and why (e.g. "Follow up with Jane Smith — she's been in the 'Proposal Sent' stage, a quick check-in could close the deal").
+3. If any automated emails or flow actions went out, mention them so the user knows (e.g. "Your 'New Lead Welcome' flow automatically sent 3 emails while you were away").
+
+Be concise (5-7 bullet points max), warm, and actionable. Use emoji sparingly. Don't use headers. Here is the activity data:\n\n${JSON.stringify(summary)}`
+      : `You are a smart revenue coach for an event planning CRM called EventQuo. The user just logged in and nothing new has happened since their last visit. Write a brief, warm 1-2 sentence message encouraging them and suggest one proactive thing they could do to move their business forward (e.g. follow up with a lead, send a proposal, check their pipeline).`;
 
     const aiResponse = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
