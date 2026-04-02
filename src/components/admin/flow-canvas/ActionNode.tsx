@@ -2,7 +2,7 @@ import { memo } from "react";
 import { Handle, Position, type NodeProps } from "@xyflow/react";
 import {
   Mail, Phone, MessageSquare, CheckSquare, Webhook, Send,
-  UserCog, Tag as TagIcon, Users
+  UserCog, Tag as TagIcon, Users, Timer
 } from "lucide-react";
 
 const AutoEmailIcon = ({ className }: { className?: string }) => (
