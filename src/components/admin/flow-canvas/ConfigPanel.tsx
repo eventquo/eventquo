@@ -142,7 +142,15 @@ const ConfigPanel = ({
       {/* Header */}
       <div className="flex items-center justify-between px-4 py-3 border-b border-border bg-muted/30">
         <p className="text-sm font-semibold text-foreground">
-          {isTrigger ? "Trigger Configuration" : step ? `Step: ${step.name || "Untitled"}` : "Configuration"}
+          {isEdgeSelected
+            ? "Edge Filter"
+            : isTrigger
+              ? "Trigger Configuration"
+              : isRouter
+                ? "Router"
+                : step
+                  ? `Step: ${step.name || "Untitled"}`
+                  : "Configuration"}
         </p>
         <button onClick={onClose} className="p-1 rounded-md hover:bg-muted transition-colors">
           <X className="w-4 h-4 text-muted-foreground" />
@@ -151,6 +159,55 @@ const ConfigPanel = ({
 
       {/* Body */}
       <div className={cn("flex-1 overflow-y-auto px-4 py-4 space-y-4", isLive && "opacity-60 pointer-events-none select-none")}>
+        {/* ── Edge Filter Mode ── */}
+        {isEdgeSelected && selectedEdgeId && (
+          <>
+            <div className="space-y-2">
+              <p className="text-xs text-muted-foreground">
+                Configure conditions for this connection. Only contacts matching these filters will pass through.
+              </p>
+            </div>
+            <StepFilterEditor
+              conditions={edgeConditions as StepConditions | null}
+              onChange={(c) => onUpdateEdgeFilter?.(selectedEdgeId, c)}
+              tags={tags}
+              contactTypes={orgClientTypes}
+              forms={orgForms}
+            />
+          </>
+        )}
+
+        {/* ── Router Node Config ── */}
+        {isRouter && step && (
+          <div className="space-y-3">
+            <div className="space-y-1.5">
+              <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Router Name</label>
+              <Input
+                value={step.name}
+                onChange={(e) => onUpdateStep(step.id, { name: e.target.value })}
+                placeholder="Router name…"
+                className="h-9 text-sm"
+              />
+            </div>
+            <div className="p-3 rounded-lg bg-muted/50 border border-dashed border-border">
+              <p className="text-xs text-muted-foreground leading-relaxed">
+                Connect this Router to multiple action nodes to create branches. Click the <strong>Filter</strong> badge on each connecting line to set branch conditions.
+              </p>
+            </div>
+            <div className="pt-2 border-t border-border">
+              <Button
+                variant="destructive"
+                size="sm"
+                onClick={() => onDeleteStep(step.id)}
+                className="w-full gap-1.5"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                Delete Router
+              </Button>
+            </div>
+          </div>
+        )}
+
         {isTrigger && (
           <>
             {/* Flow name + description */}
