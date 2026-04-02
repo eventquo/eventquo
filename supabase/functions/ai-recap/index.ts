@@ -52,6 +52,9 @@ serve(async (req) => {
       { data: newEvents },
       { data: completedTodos },
       { data: overdueTodos },
+      { data: pipelineContacts },
+      { data: flowStepRuns },
+      { data: recentEmails },
     ] = await Promise.all([
       adminClient.from("clients").select("id, first_name, last_name, client_type, created_at")
         .eq("org_id", orgId).gte("created_at", sinceDate).order("created_at", { ascending: false }).limit(20),
@@ -64,6 +67,15 @@ serve(async (req) => {
       adminClient.from("todos").select("id, title, due_date, status")
         .eq("org_id", orgId).in("status", ["open", "in_progress"])
         .lt("due_date", new Date().toISOString().split("T")[0]).limit(20),
+      // Pipeline contacts with stages for revenue coaching
+      adminClient.from("clients").select("id, first_name, last_name, client_type, pipeline_stage_id, pipeline_stages(name), email, created_at")
+        .eq("org_id", orgId).not("pipeline_stage_id", "is", null).order("created_at", { ascending: false }).limit(30),
+      // Automated flow step runs (emails/tasks sent by automations)
+      adminClient.from("flow_step_runs").select("id, status, completed_at, scheduled_at, step_id, flow_steps!inner(name, action_type, flow_id, flows!inner(name, org_id))")
+        .eq("flow_steps.flows.org_id", orgId).gte("completed_at", sinceDate).eq("status", "completed").limit(30),
+      // Recent outbound emails for context
+      adminClient.from("emails").select("id, subject, recipient, direction, sent_at, client_id")
+        .eq("direction", "outbound").gte("sent_at", sinceDate).limit(30),
     ]);
 
     // Build a concise data summary for the AI
@@ -78,6 +90,30 @@ serve(async (req) => {
     if (newEvents?.length) summary.new_events = newEvents.map(e => `${e.name} (${e.status})`);
     if (completedTodos?.length) summary.tasks_completed = completedTodos.length;
     if (overdueTodos?.length) summary.overdue_tasks = overdueTodos.map((t: any) => t.title);
+
+    // Pipeline / revenue coaching data
+    if (pipelineContacts?.length) {
+      summary.pipeline_contacts = pipelineContacts.map((c: any) => ({
+        name: `${c.first_name} ${c.last_name || ""}`.trim(),
+        type: c.client_type,
+        stage: (c.pipeline_stages as any)?.name || "Unknown",
+      }));
+    }
+
+    // Automated flow emails/actions
+    if (flowStepRuns?.length) {
+      summary.automated_actions = flowStepRuns.map((r: any) => ({
+        flow: (r.flow_steps as any)?.flows?.name,
+        step: (r.flow_steps as any)?.name,
+        type: (r.flow_steps as any)?.action_type,
+        completed: r.completed_at,
+      }));
+    }
+
+    // Recent outbound emails
+    if (recentEmails?.length) {
+      summary.outbound_emails_sent = recentEmails.length;
+    }
 
     const hasActivity = Object.keys(summary).length > 0;
 
