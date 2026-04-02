@@ -148,6 +148,8 @@ const AdminFlowDetail = () => {
   const [orgForms, setOrgForms] = useState<{ id: string; name: string }[]>([]);
   const [orgClientTypes, setOrgClientTypes] = useState<{ value: string; label: string }[]>([]);
   const [customDateFields, setCustomDateFields] = useState<{ id: string; field_name: string; entity_type: string }[]>([]);
+  const [pipelineStages, setPipelineStages] = useState<{ id: string; name: string; color: string; client_type_key: string }[]>([]);
+  const [staffMembers, setStaffMembers] = useState<{ id: string; name: string }[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [expandedStep, setExpandedStep] = useState<string | null>(null);
