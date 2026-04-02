@@ -521,12 +521,6 @@ const AdminFlowDetail = () => {
     setSelectedEdgeId(edgeId);
   }, []);
 
-  const handleUpdateEdgeFilter = useCallback((edgeId: string, conditions: any) => {
-    setEdgeFilters(prev => ({ ...prev, [edgeId]: conditions }));
-    // Also update the edge data in the edges state
-    setEdges(eds => eds.map(e => e.id === edgeId ? { ...e, data: { ...e.data, conditions } } : e));
-  }, [setEdges]);
-
   // Convert flow + steps to React Flow format
   const { nodes: initialNodes, edges: initialEdges } = useMemo(
     () => flow ? flowToReactFlow(flow, steps, stepCounts, edgeFilters, handleEdgeFilterClick) : { nodes: [], edges: [] },
@@ -535,6 +529,11 @@ const AdminFlowDetail = () => {
 
   const [nodes, setNodes, onNodesChange] = useNodesState(initialNodes);
   const [edges, setEdges, onEdgesChange] = useEdgesState(initialEdges);
+
+  const handleUpdateEdgeFilter = useCallback((edgeId: string, conditions: any) => {
+    setEdgeFilters(prev => ({ ...prev, [edgeId]: conditions }));
+    setEdges(eds => eds.map(e => e.id === edgeId ? { ...e, data: { ...e.data, conditions } } : e));
+  }, [setEdges]);
 
   // Sync when flow/steps change from backend
   useEffect(() => {
