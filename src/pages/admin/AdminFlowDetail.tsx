@@ -12,7 +12,7 @@ import {
   ArrowLeft, Plus, Trash2, Mail, Phone, MessageSquare, CheckSquare, Loader2,
   Tag, X, ChevronDown, ZapOff, LayoutTemplate, PenLine, Users, Zap,
   AlertCircle, ListTodo, Layers, Lock, GitBranch, Filter, Webhook, UserCog, TagIcon,
-  Clock, CalendarIcon, Send, Eye, MousePointerClick, AlertTriangle, MailX, UserX
+  Clock, CalendarIcon, Send, Eye, MousePointerClick, AlertTriangle, MailX, UserX, AlignHorizontalSpaceAround
 } from "lucide-react";
 import FlowTriggerPicker from "@/components/admin/FlowTriggerPicker";
 import { getTriggerDef } from "@/lib/flow-triggers";
@@ -204,9 +204,12 @@ const AdminFlowDetail = () => {
     ]);
     if (flowData) {
       setFlow(flowData as Flow);
-      // Restore persisted edge filters
+      // Restore persisted edge filters and node positions
       if ((flowData as any).conditions?.edge_filters) {
         setEdgeFilters((flowData as any).conditions.edge_filters);
+      }
+      if ((flowData as any).conditions?.node_positions) {
+        savedPositionsRef.current = (flowData as any).conditions.node_positions;
       }
     }
     if (stepsData) setSteps(stepsData as FlowStep[]);
@@ -258,6 +261,9 @@ const AdminFlowDetail = () => {
   const handleSaveFlow = async () => {
     if (!flow) return;
     setSaving(true);
+    // Capture current node positions
+    const nodePositions: Record<string, { x: number; y: number }> = {};
+    nodes.forEach(n => { nodePositions[n.id] = n.position; });
     const { error } = await (supabase.from("flows") as any).update({
       name: flow.name,
       description: flow.description,
@@ -265,9 +271,10 @@ const AdminFlowDetail = () => {
       trigger_entity: flow.trigger_entity,
       trigger_event: flow.trigger_event,
       trigger_type: flow.trigger_type || `${flow.trigger_entity}_${flow.trigger_event}`,
-      conditions: { ...(flow.conditions || {}), edge_filters: edgeFilters },
+      conditions: { ...(flow.conditions || {}), edge_filters: edgeFilters, node_positions: nodePositions },
     }).eq("id", flow.id);
     if (error) { toast.error("Failed to save"); setSaving(false); return; }
+    savedPositionsRef.current = nodePositions;
     toast.success("Flow saved");
     setSaving(false);
   };
@@ -461,6 +468,7 @@ const AdminFlowDetail = () => {
   };
 
   const debounceTimers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
+  const savedPositionsRef = useRef<Record<string, { x: number; y: number }>>({});
 
   const handleUpdateStep = useCallback((stepId: string, updates: Partial<FlowStep>) => {
     // Update local state immediately for responsive UI
@@ -557,14 +565,33 @@ const AdminFlowDetail = () => {
   useEffect(() => {
     if (!flow) return;
     const { nodes: n, edges: e } = flowToReactFlow(flow, steps, stepCounts, edgeFilters, handleEdgeFilterClick);
-    // Preserve user-dragged positions
+    // Preserve user-dragged positions, then saved positions from DB
     const posMap = new Map(nodes.map(nd => [nd.id, nd.position]));
-    setNodes(n.map(nd => ({ ...nd, position: posMap.get(nd.id) || nd.position })));
+    setNodes(n.map(nd => ({
+      ...nd,
+      position: posMap.get(nd.id) || savedPositionsRef.current[nd.id] || nd.position,
+    })));
     // Preserve user-created edges (from router branches) — merge with generated edges
     const generatedIds = new Set(e.map(ed => ed.id));
     const userEdges = edges.filter(ed => !generatedIds.has(ed.id));
     setEdges([...e, ...userEdges]);
   }, [flow, steps, stepCounts]);
+
+  // Auto-align nodes evenly spaced horizontally
+  const handleAutoAlign = useCallback(() => {
+    setNodes(currentNodes => {
+      if (currentNodes.length === 0) return currentNodes;
+      const sorted = [...currentNodes].sort((a, b) => a.position.x - b.position.x);
+      const startX = 100;
+      const spacingX = 300;
+      const centerY = 200;
+      return sorted.map((nd, i) => ({
+        ...nd,
+        position: { x: startX + i * spacingX, y: centerY },
+      }));
+    });
+    toast.success("Nodes aligned");
+  }, [setNodes]);
 
   const onConnect: OnConnect = useCallback((connection) => {
     setEdges((eds) => addEdge({
@@ -781,6 +808,11 @@ const AdminFlowDetail = () => {
               }}
             />
           </div>
+
+          <Button size="sm" variant="outline" onClick={handleAutoAlign} className="gap-1.5">
+            <AlignHorizontalSpaceAround className="w-3.5 h-3.5" />
+            Align
+          </Button>
 
           <Button size="sm" onClick={handleSaveFlow} disabled={saving} className="gap-1.5">
             {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : null}
