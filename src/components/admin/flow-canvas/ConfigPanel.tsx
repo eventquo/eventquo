@@ -71,6 +71,9 @@ interface ConfigPanelProps {
   selectedEdgeId?: string | null;
   edgeFilters?: Record<string, any>;
   onUpdateEdgeFilter?: (edgeId: string, conditions: any) => void;
+  copiedFilter?: any;
+  onCopyFilter?: (conditions: any) => void;
+  onPasteFilter?: (edgeId: string) => void;
   flow: FlowData;
   steps: FlowStep[];
   tags: { id: string; name: string; color: string; group_id?: string | null }[];
