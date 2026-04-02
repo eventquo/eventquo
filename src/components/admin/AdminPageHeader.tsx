@@ -12,7 +12,6 @@ interface AdminPageHeaderProps {
 }
 
 const AdminPageHeader = ({ title, subtitle, children, backTo, backLabel, tabs }: AdminPageHeaderProps) => {
-  const isDetail = !!backTo;
 
   return (
     <div
