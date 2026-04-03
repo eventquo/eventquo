@@ -111,37 +111,6 @@ const ConfigPanel = (props: ConfigPanelProps) => {
   } = props;
 
   const [stopTagSearch, setStopTagSearch] = useState("");
-  selectedNodeId,
-  selectedEdgeId,
-  edgeFilters,
-  onUpdateEdgeFilter,
-  copiedFilter,
-  onCopyFilter,
-  onPasteFilter,
-  flow,
-  steps,
-  tags,
-  tagGroups,
-  orgClientTypes,
-  pipelineStages,
-  staffMembers,
-  orgForms,
-  customDateFields,
-  templates,
-  hasConnectedInbox,
-  emailMode,
-  setEmailMode,
-  stopTagIds,
-  stopClientTypes,
-  saving,
-  onFlowChange,
-  onUpdateStep,
-  onDeleteStep,
-  onSaveFlow,
-  onToggleStopTag,
-  onToggleStopClientType,
-  onClose,
-}: ConfigPanelProps) => {
   const isEdgeSelected = !!selectedEdgeId && !selectedNodeId;
   if (!selectedNodeId && !selectedEdgeId) return null;
 
