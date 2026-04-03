@@ -614,6 +614,9 @@ const ClientFloorPlanView = ({ planId, tripId }: ClientFloorPlanViewProps) => {
     if (table.shape === "polygon") {
       const pts = table.points || [];
       if (pts.length < 3) return null;
+      return <polygon points={pts.map(p => `${p.x},${p.y}`).join(" ")} fill={table.fillColor || table.color + "18"} stroke="none" strokeLinejoin="round" />;
+    }
+      if (pts.length < 3) return null;
       return <polygon points={pts.map(p => `${p.x},${p.y}`).join(" ")} fill={table.fillColor || table.color + "18"} stroke={table.strokeColor || table.color} strokeWidth={1.5} strokeLinejoin="round" />;
     }
     if (table.category === "chair") {
