@@ -709,44 +709,54 @@ const AdminFormDetail = () => {
             </Button>
           </div>
           <div className="flex flex-wrap gap-2">
-            {schema.steps.map((step, i) => (
-              <div
-                key={step.id}
-                className={cn(
-                  "group flex items-center gap-1.5 px-3 py-2 rounded-lg border cursor-pointer transition-all text-sm",
-                  activeStepIndex === i
-                    ? "border-accent bg-accent/10 text-accent font-medium"
-                    : "border-border bg-card text-muted-foreground hover:bg-muted/50"
-                )}
-                onClick={() => setActiveStepIndex(i)}
-              >
-                <span className="text-[10px] font-mono text-muted-foreground mr-0.5">{i + 1}</span>
-                <input
-                  value={step.title}
-                  onChange={(e) => updateStepTitle(i, e.target.value)}
-                  onClick={(e) => e.stopPropagation()}
-                  className="bg-transparent border-none outline-none text-sm w-24 min-w-0"
-                  placeholder={`Step ${i + 1}`}
-                />
-                <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
-                  {i > 0 && (
-                    <button onClick={(e) => { e.stopPropagation(); moveStep(i, -1); }} className="p-0.5 hover:text-foreground">
-                      <ChevronUp className="w-3 h-3" />
-                    </button>
+            {schema.steps.map((step, i) => {
+              const fieldCount = step.rows.reduce((sum, r) => sum + r.fields.filter(f => !isStaticField(f.type)).length, 0);
+              return (
+                <button
+                  key={step.id}
+                  type="button"
+                  className={cn(
+                    "group flex items-center gap-1.5 px-3 py-2 rounded-lg border cursor-pointer transition-all text-sm",
+                    activeStepIndex === i
+                      ? "border-accent bg-accent/10 text-accent font-medium"
+                      : "border-border bg-card text-muted-foreground hover:bg-muted/50"
                   )}
-                  {i < schema.steps!.length - 1 && (
-                    <button onClick={(e) => { e.stopPropagation(); moveStep(i, 1); }} className="p-0.5 hover:text-foreground">
-                      <ChevronDown className="w-3 h-3" />
-                    </button>
-                  )}
-                  {schema.steps!.length > 1 && (
-                    <button onClick={(e) => { e.stopPropagation(); removeStep(i); }} className="p-0.5 hover:text-destructive">
-                      <Trash2 className="w-3 h-3" />
-                    </button>
-                  )}
-                </div>
-              </div>
-            ))}
+                  onClick={() => setActiveStepIndex(i)}
+                >
+                  <span className="text-[10px] font-mono text-muted-foreground mr-0.5">{i + 1}</span>
+                  <input
+                    value={step.title}
+                    onChange={(e) => updateStepTitle(i, e.target.value)}
+                    onClick={(e) => { e.stopPropagation(); setActiveStepIndex(i); }}
+                    className="bg-transparent border-none outline-none text-sm w-24 min-w-0"
+                    placeholder={`Step ${i + 1}`}
+                  />
+                  <span className={cn(
+                    "text-[9px] font-medium px-1.5 py-0.5 rounded-full",
+                    activeStepIndex === i ? "bg-accent/20 text-accent" : "bg-muted text-muted-foreground"
+                  )}>
+                    {fieldCount} field{fieldCount !== 1 ? "s" : ""}
+                  </span>
+                  <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
+                    {i > 0 && (
+                      <span onClick={(e) => { e.stopPropagation(); moveStep(i, -1); }} className="p-0.5 hover:text-foreground">
+                        <ChevronUp className="w-3 h-3" />
+                      </span>
+                    )}
+                    {i < schema.steps!.length - 1 && (
+                      <span onClick={(e) => { e.stopPropagation(); moveStep(i, 1); }} className="p-0.5 hover:text-foreground">
+                        <ChevronDown className="w-3 h-3" />
+                      </span>
+                    )}
+                    {schema.steps!.length > 1 && (
+                      <span onClick={(e) => { e.stopPropagation(); removeStep(i); }} className="p-0.5 hover:text-destructive">
+                        <Trash2 className="w-3 h-3" />
+                      </span>
+                    )}
+                  </div>
+                </button>
+              );
+            })}
           </div>
         </div>
       )}
