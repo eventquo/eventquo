@@ -1664,48 +1664,6 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
         </div>
 
         <div className="flex items-center gap-2">
-          {/* Drawing mode toggle */}
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                size="icon"
-                variant={drawingMode ? "default" : "ghost"}
-                className="h-8 w-8"
-                onClick={() => {
-                  if (drawingMode) {
-                    finishDrawing();
-                  } else {
-                    setDrawingMode(true);
-                    setDrawingPoints([]);
-                    setSelectedId(null);
-                  }
-                }}
-              >
-                {drawingMode ? <MousePointer className="w-3.5 h-3.5" /> : <Pen className="w-3.5 h-3.5" />}
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent>{drawingMode ? "Finish Drawing (Esc)" : "Draw Custom Shape"}</TooltipContent>
-          </Tooltip>
-
-          {/* Text label tool */}
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                size="icon"
-                variant={textMode ? "default" : "ghost"}
-                className="h-8 w-8"
-                onClick={() => {
-                  setTextMode(!textMode);
-                  setDrawingMode(false);
-                  setSelectedId(null);
-                }}
-              >
-                <Type className="w-3.5 h-3.5" />
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent>{textMode ? "Cancel Text Tool" : "Add Text Label"}</TooltipContent>
-          </Tooltip>
-
           {/* Auto-seat */}
           {eventGuests.length > 0 && (
             <Tooltip>
