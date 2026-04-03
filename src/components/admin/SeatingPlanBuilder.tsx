@@ -2130,6 +2130,35 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
                           {isSelected && <rect x={-half - 2} y={-tickH - 2} width={tw + 4} height={tickH * 2 + 4} rx={2} fill="none" stroke="hsl(var(--primary))" strokeWidth={1.5} strokeDasharray="4 2" />}
                         </>
                       );
+                    })() : table.category === "door-single" || table.category === "door-double" ? (() => {
+                      const tw = table.w || 36;
+                      const half = tw / 2;
+                      const arcR = half;
+                      return (
+                        <>
+                          {/* Door frame */}
+                          <rect x={-half} y={-3} width={tw} height={6} rx={1} fill="hsl(var(--foreground) / 0.12)" stroke={isSelected ? "hsl(var(--primary))" : "hsl(var(--foreground) / 0.4)"} strokeWidth={isSelected ? 2 : 1.5} />
+                          {/* Swing arc */}
+                          <path d={`M ${-half} -3 A ${arcR} ${arcR} 0 0 1 ${-half + arcR} ${-3 - arcR}`} fill="none" stroke="hsl(var(--foreground) / 0.2)" strokeWidth={1} strokeDasharray="3 2" />
+                          {table.category === "door-double" && (
+                            <path d={`M ${half} -3 A ${arcR} ${arcR} 0 0 0 ${half - arcR} ${-3 - arcR}`} fill="none" stroke="hsl(var(--foreground) / 0.2)" strokeWidth={1} strokeDasharray="3 2" />
+                          )}
+                        </>
+                      );
+                    })() : table.category === "window" ? (() => {
+                      const tw = table.w || 48;
+                      const half = tw / 2;
+                      return (
+                        <>
+                          {/* Window frame */}
+                          <rect x={-half} y={-3} width={tw} height={6} rx={1} fill="hsl(210 80% 65% / 0.2)" stroke={isSelected ? "hsl(var(--primary))" : "hsl(210 80% 55% / 0.6)"} strokeWidth={isSelected ? 2 : 1.5} />
+                          {/* Center divider */}
+                          <line x1={0} y1={-3} x2={0} y2={3} stroke="hsl(210 80% 55% / 0.4)" strokeWidth={1} />
+                          {/* Glass lines */}
+                          <line x1={-half + 4} y1={0} x2={-4} y2={0} stroke="hsl(210 80% 65% / 0.3)" strokeWidth={0.5} />
+                          <line x1={4} y1={0} x2={half - 4} y2={0} stroke="hsl(210 80% 65% / 0.3)" strokeWidth={0.5} />
+                        </>
+                      );
                     })() : table.category === "chair" ? (
                       renderStandaloneChair(table, isSelected)
                     ) : table.shape === "triangle" ? (
