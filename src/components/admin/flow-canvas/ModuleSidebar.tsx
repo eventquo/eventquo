@@ -1,7 +1,7 @@
 import {
   Mail, Phone, MessageSquare, CheckSquare, Webhook, Send,
   UserCog, Tag as TagIcon, GripVertical, Timer, Bell,
-  Users, StickyNote, CalendarPlus, Link2, TagX, ArrowRightLeft, GitBranch
+  Users, StickyNote, CalendarPlus, Link2, XCircle, ArrowRightLeft, GitBranch
 } from "lucide-react";
 
 const AutoEmailIcon = ({ className }: { className?: string }) => (

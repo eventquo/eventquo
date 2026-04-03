@@ -3,7 +3,7 @@ import { Handle, Position, type NodeProps } from "@xyflow/react";
 import {
   Mail, Phone, MessageSquare, CheckSquare, Webhook, Send,
   UserCog, Tag as TagIcon, Users, Timer, Bell,
-  StickyNote, CalendarPlus, Link2, TagX, ArrowRightLeft, GitBranch
+  StickyNote, CalendarPlus, Link2, XCircle, ArrowRightLeft, GitBranch
 } from "lucide-react";
 
 const AutoEmailIcon = ({ className }: { className?: string }) => (
