@@ -179,6 +179,7 @@ const ClientFloorPlanView = ({ planId, tripId }: ClientFloorPlanViewProps) => {
   const [pendingUnseat, setPendingUnseat] = useState<{ tableId: string; seatIdx: number; guestName: string } | null>(null);
   const [eventGuests, setEventGuests] = useState<EventGuest[]>([]);
   const [activeDragGuest, setActiveDragGuest] = useState<EventGuest | null>(null);
+  const [seatColorMode, setSeatColorMode] = useState<SeatColorMode>("category");
 
   const canvasRef = useRef<SVGSVGElement>(null);
 
