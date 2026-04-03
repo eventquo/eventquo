@@ -69,41 +69,73 @@ interface FormData {
 }
 
 /* ---------- helpers ---------- */
-const replaceTokens = (body: string, trip: TripInfo | null, org: OrgInfo | null) => {
+
+/** Build an HTML invoice table */
+const buildInvoiceTableHtml = (items: any[], taxRate: number): string => {
+  if (!items || items.length === 0) return "";
+  const subtotal = items.reduce((s: number, i: any) => s + (i.quantity || 1) * Number(i.price), 0);
+  const tax = taxRate > 0 ? subtotal * (taxRate / 100) : 0;
+  const total = subtotal + tax;
+  let html = `<table style="width:100%;border-collapse:collapse;font-size:14px;margin:1em 0">`;
+  html += `<thead><tr style="border-bottom:2px solid #e5e7eb;text-align:left"><th style="padding:8px 4px">Item</th><th style="padding:8px 4px;text-align:center">Qty</th><th style="padding:8px 4px;text-align:right">Price</th><th style="padding:8px 4px;text-align:right">Total</th></tr></thead><tbody>`;
+  for (const item of items) {
+    const qty = item.quantity || 1;
+    html += `<tr style="border-bottom:1px solid #f3f4f6"><td style="padding:6px 4px">${item.label}</td><td style="padding:6px 4px;text-align:center">${qty}</td><td style="padding:6px 4px;text-align:right">$${Number(item.price).toFixed(2)}</td><td style="padding:6px 4px;text-align:right">$${(qty * Number(item.price)).toFixed(2)}</td></tr>`;
+  }
+  html += `</tbody><tfoot>`;
+  html += `<tr><td colspan="3" style="padding:6px 4px;text-align:right;font-weight:600">Subtotal</td><td style="padding:6px 4px;text-align:right">$${subtotal.toFixed(2)}</td></tr>`;
+  if (taxRate > 0) html += `<tr><td colspan="3" style="padding:6px 4px;text-align:right">Tax (${taxRate}%)</td><td style="padding:6px 4px;text-align:right">$${tax.toFixed(2)}</td></tr>`;
+  html += `<tr style="border-top:2px solid #e5e7eb"><td colspan="3" style="padding:8px 4px;text-align:right;font-weight:700">Total</td><td style="padding:8px 4px;text-align:right;font-weight:700">$${total.toFixed(2)}</td></tr>`;
+  html += `</tfoot></table>`;
+  return html;
+};
+
+const replaceAllTokens = (
+  body: string,
+  trip: TripInfo | null,
+  org: OrgInfo | null,
+  paymentTerm: PaymentTerm | null,
+  invoiceItems: any[],
+  taxRate: number,
+  manualValues: Record<string, string>,
+) => {
   if (!body) return body;
   let result = body;
+  // Standard tokens
   if (trip) {
     result = result.replace(/\{\{event_name\}\}/g, trip.name || "");
     result = result.replace(/\{\{event_date\}\}/g, trip.start_date ? format(new Date(trip.start_date), "MMMM d, yyyy") : "");
+    result = result.replace(/\{\{event_destination\}\}/g, trip.destination || "");
     result = result.replace(/\{\{destination\}\}/g, trip.destination || "");
+    result = result.replace(/\{\{event_start_date\}\}/g, trip.start_date ? format(new Date(trip.start_date), "MMMM d, yyyy") : "");
+    result = result.replace(/\{\{event_end_date\}\}/g, trip.end_date ? format(new Date(trip.end_date), "MMMM d, yyyy") : "");
   }
   if (org) {
     result = result.replace(/\{\{company_name\}\}/g, org.name || "");
   }
-  return result;
-};
+  result = result.replace(/\{\{today_date\}\}/g, format(new Date(), "MMMM d, yyyy"));
 
-/** Extract unique [[manual_input]] tag names from agreement body */
-const extractManualTags = (body: string): string[] => {
-  if (!body) return [];
-  const regex = /\[\[([^\]]+)\]\]/g;
-  const tags = new Set<string>();
-  let match: RegExpExecArray | null;
-  while ((match = regex.exec(body)) !== null) {
-    tags.add(match[1]);
-  }
-  return Array.from(tags);
-};
+  // Dynamic wizard tokens
+  const invSubtotal = invoiceItems.reduce((s: number, i: any) => s + (i.quantity || 1) * Number(i.price), 0);
+  const invTax = taxRate > 0 ? invSubtotal * (taxRate / 100) : 0;
+  const invTotal = invSubtotal + invTax;
+  const depositAmt = paymentTerm ? invTotal * (paymentTerm.deposit_percent / 100) : 0;
+  const balanceAmt = invTotal - depositAmt;
 
-/** Replace [[tags]] with their values, highlighting unfilled ones */
-const replaceManualTags = (body: string, values: Record<string, string>): string => {
-  return body.replace(/\[\[([^\]]+)\]\]/g, (_, name) => {
-    const val = values[name]?.trim();
-    if (val) {
-      return `<span style="background:#d1fae5;padding:2px 4px;border-radius:3px;">${val}</span>`;
-    }
-    return `<span style="background:#fef9c3;padding:2px 6px;border-radius:3px;border:1px dashed #ca8a04;color:#92400e;font-style:italic;">[[${name}]]</span>`;
+  result = result.replace(/\{\{payment_terms\}\}/g, paymentTerm?.label || "N/A");
+  result = result.replace(/\{\{deposit_percent\}\}/g, paymentTerm ? `${paymentTerm.deposit_percent}%` : "N/A");
+  result = result.replace(/\{\{deposit_amount\}\}/g, `$${depositAmt.toFixed(2)}`);
+  result = result.replace(/\{\{balance_amount\}\}/g, `$${balanceAmt.toFixed(2)}`);
+  result = result.replace(/\{\{balance_due_days\}\}/g, paymentTerm ? `${paymentTerm.balance_due_days}` : "N/A");
+  result = result.replace(/\{\{invoice_total\}\}/g, `$${invTotal.toFixed(2)}`);
+  result = result.replace(/\{\{invoice_table\}\}/g, buildInvoiceTableHtml(invoiceItems, taxRate));
+
+  // Replace manual [[tags]] with pre-filled values (no highlighting for client view — just plain text)
+  result = result.replace(/\[\[([^\]]+)\]\]/g, (_, name) => {
+    return manualValues[name]?.trim() || "";
   });
+
+  return result;
 };
 
 /* ---------- component ---------- */
