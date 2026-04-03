@@ -2,7 +2,8 @@ import { memo } from "react";
 import { Handle, Position, type NodeProps } from "@xyflow/react";
 import {
   Mail, Phone, MessageSquare, CheckSquare, Webhook, Send,
-  UserCog, Tag as TagIcon, Users, Timer
+  UserCog, Tag as TagIcon, Users, Timer, Bell,
+  StickyNote, CalendarPlus, Link2, TagX, ArrowRightLeft, GitBranch
 } from "lucide-react";
 
 const AutoEmailIcon = ({ className }: { className?: string }) => (
@@ -24,6 +25,14 @@ const ACTION_ICONS: Record<string, React.ComponentType<{ className?: string }>> 
   webhook: Webhook,
   update_contact: UserCog,
   add_tag: TagIcon,
+  remove_tag: TagX,
+  change_lead_type: ArrowRightLeft,
+  change_pipeline_stage: GitBranch,
+  send_push: Bell,
+  assign_member: Users,
+  add_note: StickyNote,
+  create_event: CalendarPlus,
+  send_booking_link: Link2,
 };
 
 const ACTION_LABELS: Record<string, string> = {
@@ -37,6 +46,14 @@ const ACTION_LABELS: Record<string, string> = {
   webhook: "Webhook",
   update_contact: "Update Contact",
   add_tag: "Add Tag",
+  remove_tag: "Remove Tag",
+  change_lead_type: "Change Lead Type",
+  change_pipeline_stage: "Change Pipeline Stage",
+  send_push: "Push Notification",
+  assign_member: "Assign Team Member",
+  add_note: "Add Note",
+  create_event: "Create Event",
+  send_booking_link: "Send Booking Link",
 };
 
 const ACTION_COLORS: Record<string, { bg: string; text: string; border: string }> = {
@@ -50,6 +67,14 @@ const ACTION_COLORS: Record<string, { bg: string; text: string; border: string }
   webhook: { bg: "bg-cyan-500/10", text: "text-cyan-600", border: "border-cyan-400/40" },
   update_contact: { bg: "bg-indigo-500/10", text: "text-indigo-600", border: "border-indigo-400/40" },
   add_tag: { bg: "bg-teal-500/10", text: "text-teal-600", border: "border-teal-400/40" },
+  remove_tag: { bg: "bg-red-500/10", text: "text-red-600", border: "border-red-400/40" },
+  change_lead_type: { bg: "bg-sky-500/10", text: "text-sky-600", border: "border-sky-400/40" },
+  change_pipeline_stage: { bg: "bg-violet-500/10", text: "text-violet-600", border: "border-violet-400/40" },
+  send_push: { bg: "bg-yellow-500/10", text: "text-yellow-600", border: "border-yellow-400/40" },
+  assign_member: { bg: "bg-emerald-500/10", text: "text-emerald-600", border: "border-emerald-400/40" },
+  add_note: { bg: "bg-lime-500/10", text: "text-lime-600", border: "border-lime-400/40" },
+  create_event: { bg: "bg-pink-500/10", text: "text-pink-600", border: "border-pink-400/40" },
+  send_booking_link: { bg: "bg-amber-600/10", text: "text-amber-700", border: "border-amber-500/40" },
 };
 
 const ActionNode = memo(({ data, selected }: NodeProps) => {

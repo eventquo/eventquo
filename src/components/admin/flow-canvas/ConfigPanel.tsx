@@ -58,6 +58,14 @@ const ACTION_LABELS: Record<string, string> = {
   webhook: "Webhook",
   update_contact: "Update Contact",
   add_tag: "Add Tag",
+  remove_tag: "Remove Tag",
+  change_lead_type: "Change Lead Type",
+  change_pipeline_stage: "Change Pipeline Stage",
+  send_push: "Push Notification",
+  assign_member: "Assign Team Member",
+  add_note: "Add Note",
+  create_event: "Create Event",
+  send_booking_link: "Send Booking Link",
 };
 
 const TODO_PRIORITIES = [
