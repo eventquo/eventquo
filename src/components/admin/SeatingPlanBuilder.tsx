@@ -1976,8 +1976,8 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
                           return `0,${-r} ${r},${r} ${-r},${r}`;
                         })()}
                         fill={table.color + "18"}
-                        stroke={isSelected ? "hsl(var(--primary))" : table.color}
-                        strokeWidth={isSelected ? 2.5 : 1.5}
+                        stroke={isSelected ? "hsl(var(--primary))" : "none"}
+                        strokeWidth={isSelected ? 2.5 : 0}
                         strokeLinejoin="round"
                       />
                     ) : table.shape === "round" || table.shape === "highboy" ? (
