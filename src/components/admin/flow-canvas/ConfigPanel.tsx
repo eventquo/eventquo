@@ -1,4 +1,5 @@
-import { X, Trash2, Loader2, Layers, AlertCircle, Zap, Clock, CalendarIcon, GitBranch, LayoutTemplate, PenLine } from "lucide-react";
+import { useState } from "react";
+import { X, Trash2, Loader2, Layers, AlertCircle, Zap, Clock, CalendarIcon, GitBranch, LayoutTemplate, PenLine, Search } from "lucide-react";
 import {
   Mail, Phone, MessageSquare, CheckSquare, Webhook, Send, UserCog, Tag as TagIcon
 } from "lucide-react";
@@ -99,38 +100,17 @@ interface ConfigPanelProps {
   onClose: () => void;
 }
 
-const ConfigPanel = ({
-  selectedNodeId,
-  selectedEdgeId,
-  edgeFilters,
-  onUpdateEdgeFilter,
-  copiedFilter,
-  onCopyFilter,
-  onPasteFilter,
-  flow,
-  steps,
-  tags,
-  tagGroups,
-  orgClientTypes,
-  pipelineStages,
-  staffMembers,
-  orgForms,
-  customDateFields,
-  templates,
-  hasConnectedInbox,
-  emailMode,
-  setEmailMode,
-  stopTagIds,
-  stopClientTypes,
-  saving,
-  onFlowChange,
-  onUpdateStep,
-  onDeleteStep,
-  onSaveFlow,
-  onToggleStopTag,
-  onToggleStopClientType,
-  onClose,
-}: ConfigPanelProps) => {
+const ConfigPanel = (props: ConfigPanelProps) => {
+  const {
+    selectedNodeId, selectedEdgeId, edgeFilters, onUpdateEdgeFilter,
+    copiedFilter, onCopyFilter, onPasteFilter, flow, steps, tags, tagGroups,
+    orgClientTypes, pipelineStages, staffMembers, orgForms, customDateFields,
+    templates, hasConnectedInbox, emailMode, setEmailMode, stopTagIds,
+    stopClientTypes, saving, onFlowChange, onUpdateStep, onDeleteStep,
+    onSaveFlow, onToggleStopTag, onToggleStopClientType, onClose,
+  } = props;
+
+  const [stopTagSearch, setStopTagSearch] = useState("");
   const isEdgeSelected = !!selectedEdgeId && !selectedNodeId;
   if (!selectedNodeId && !selectedEdgeId) return null;
 
@@ -320,19 +300,35 @@ const ConfigPanel = ({
                     );
                   })}
                 </div>
-                <div className="flex flex-wrap gap-1 max-h-24 overflow-y-auto">
-                  {tags.filter(t => !stopTagIds.includes(t.id)).map(tag => (
-                    <button
-                      key={tag.id}
-                      onClick={() => onToggleStopTag(tag.id)}
-                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] border border-border bg-background hover:border-destructive/60 hover:bg-destructive/5 transition-all"
-                    >
-                      <div className="w-1.5 h-1.5 rounded-full" style={{ background: tag.color }} />
-                      {tag.name}
-                      <Plus className="w-2.5 h-2.5 text-muted-foreground" />
-                    </button>
-                  ))}
+                <div className="relative">
+                  <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
+                  <Input
+                    placeholder="Search tags…"
+                    value={stopTagSearch}
+                    onChange={(e) => setStopTagSearch(e.target.value)}
+                    className="h-8 pl-8 text-xs"
+                  />
                 </div>
+                {stopTagSearch.trim() && (
+                  <div className="flex flex-wrap gap-1 max-h-32 overflow-y-auto p-1.5 rounded-lg border border-border bg-background">
+                    {tags
+                      .filter(t => !stopTagIds.includes(t.id) && t.name.toLowerCase().includes(stopTagSearch.toLowerCase()))
+                      .map(tag => (
+                        <button
+                          key={tag.id}
+                          onClick={() => { onToggleStopTag(tag.id); setStopTagSearch(""); }}
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] border border-border bg-background hover:border-primary/60 hover:bg-primary/5 transition-all"
+                        >
+                          <div className="w-1.5 h-1.5 rounded-full" style={{ background: tag.color }} />
+                          {tag.name}
+                          <Plus className="w-2.5 h-2.5 text-muted-foreground" />
+                        </button>
+                      ))}
+                    {tags.filter(t => !stopTagIds.includes(t.id) && t.name.toLowerCase().includes(stopTagSearch.toLowerCase())).length === 0 && (
+                      <span className="text-xs text-muted-foreground px-1 py-0.5">No matching tags</span>
+                    )}
+                  </div>
+                )}
               </div>
 
               {/* Stop by Lead Status */}
