@@ -639,6 +639,64 @@ const AdminClients = () => {
     return null;
   };
 
+  const renderMobileCard = (c: Client) => {
+    const isSelected = selectedIds.has(c.id);
+    const typeConfig = clientTypes.find(t => t.key === c.client_type);
+    const typeColor = typeConfig?.color || "#6b7280";
+    const typeLabel = typeConfig?.label || typeLabels[c.client_type] || c.client_type;
+    return (
+      <div
+        key={c.id}
+        className={cn(
+          "flex items-center gap-3 px-4 py-3.5 border-b border-border last:border-0 active:bg-muted/60 transition-colors",
+          !c.is_read && "bg-accent/5",
+          isSelected && "bg-primary/5"
+        )}
+      >
+        {isSelected ? (
+          <button
+            onClick={() => toggleSelect(c.id)}
+            className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 bg-primary text-primary-foreground"
+          >
+            <Check className="w-4 h-4" />
+          </button>
+        ) : (
+          <button onClick={() => toggleSelect(c.id)} className="shrink-0">
+            <GravatarAvatar
+              email={c.email}
+              name={`${c.first_name} ${c.last_name || ""}`}
+              size={40}
+              className="rounded-full"
+              fallbackColor={typeColor}
+            />
+          </button>
+        )}
+        <Link to={`/admin/clients/${c.id}`} className="flex-1 min-w-0">
+          <div className="flex items-center gap-2">
+            {!c.is_read && <span className="w-2 h-2 rounded-full bg-accent shrink-0" />}
+            <span className="font-medium text-foreground truncate text-[15px]">
+              {c.first_name} {c.last_name || ''}
+            </span>
+          </div>
+          <div className="flex items-center gap-2 mt-0.5">
+            <span
+              className="text-[10px] font-semibold tracking-widest uppercase px-1.5 py-px rounded-full"
+              style={{ backgroundColor: `${typeColor}20`, color: typeColor }}
+            >
+              {typeLabel}
+            </span>
+            {c.email && (
+              <span className="text-xs text-muted-foreground truncate">{c.email}</span>
+            )}
+          </div>
+        </Link>
+        <button onClick={() => deleteClient(c.id)} className="text-muted-foreground hover:text-destructive transition-colors shrink-0 p-2">
+          <Trash2 className="w-4 h-4" />
+        </button>
+      </div>
+    );
+  };
+
   const renderRow = (c: Client) => {
     const isSelected = selectedIds.has(c.id);
     const initials = `${c.first_name.charAt(0)}${(c.last_name || '').charAt(0)}`.toUpperCase();
