@@ -2516,9 +2516,9 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
                       <div className="grid grid-cols-2 gap-2">
                         <div>
                           <label className="text-[11px] text-muted-foreground mb-1 block">Rows</label>
-                          <Input className="h-8 text-sm" type="number" min={1} max={50}
+                          <NumericInput min={1} max={50}
                             value={selected.chairRows || 5}
-                            onChange={(e) => updateTable(selected.id, { chairRows: parseInt(e.target.value) || 1 })}
+                            onChange={(v) => updateTable(selected.id, { chairRows: v })}
                           />
                         </div>
                         <div>
