@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useOrgId } from "@/hooks/useOrgId";
@@ -6,12 +6,15 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ResponsiveDialog as Dialog, ResponsiveDialogContent as DialogContent, ResponsiveDialogHeader as DialogHeader, ResponsiveDialogTitle as DialogTitle } from "@/components/ui/responsive-dialog";
-import { Plus, Clock, MapPin, Trash2, Pencil, ChevronDown, ChevronUp, User, UserPlus, X, StickyNote, PlusCircle, Save, FolderOpen, Timer, CheckSquare, Paperclip, FileText, Download } from "lucide-react";
+import { Plus, Clock, MapPin, Trash2, Pencil, ChevronDown, ChevronUp, User, UserPlus, X, StickyNote, PlusCircle, Save, FolderOpen, Timer, CheckSquare, Paperclip, FileText, Download, GripVertical } from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Checkbox } from "@/components/ui/checkbox";
+import { DndContext, closestCenter, PointerSensor, TouchSensor, useSensor, useSensors, DragEndEvent } from "@dnd-kit/core";
+import { SortableContext, verticalListSortingStrategy, useSortable } from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
 
 interface Vendor {
   id: string;
@@ -39,6 +42,7 @@ interface BlockEvent {
   title: string;
   description: string | null;
   start_time: string | null;
+  end_time: string | null;
   sort_order: number;
   cost: number | null;
   notes: string | null;
@@ -97,6 +101,25 @@ const StaffNoteEditor = ({ assignmentId, staffName, initialNote, open, onOpenCha
   );
 };
 
+const SortableEventRow = ({ id, children }: { id: string; children: React.ReactNode }) => {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id });
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.5 : 1,
+    position: "relative" as const,
+    zIndex: isDragging ? 50 : undefined,
+  };
+  return (
+    <div ref={setNodeRef} style={style} className="flex items-start gap-0">
+      <button {...attributes} {...listeners} className="shrink-0 mt-2.5 p-1 cursor-grab active:cursor-grabbing text-muted-foreground/40 hover:text-muted-foreground touch-none">
+        <GripVertical className="w-3.5 h-3.5" />
+      </button>
+      <div className="flex-1 min-w-0">{children}</div>
+    </div>
+  );
+};
+
 const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendors = [] }: Props) => {
   const { user } = useAuth();
   const { orgId } = useOrgId();
@@ -120,7 +143,7 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
   // Event form
   const [showEventForm, setShowEventForm] = useState<string | null>(null); // block_id
   const [editingEvent, setEditingEvent] = useState<BlockEvent | null>(null);
-  const [eventForm, setEventForm] = useState({ title: "", start_time: "", vendor_ids: [] as string[], description: "" });
+  const [eventForm, setEventForm] = useState({ title: "", start_time: "", end_time: "", vendor_ids: [] as string[], description: "" });
   const [creatingServiceVendor, setCreatingServiceVendor] = useState(false);
   const [newServiceVendor, setNewServiceVendor] = useState({ name: "", category: "" });
 
@@ -149,6 +172,33 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
   // File attachments
   const [uploadingFile, setUploadingFile] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // DnD sensors
+  const pointerSensor = useSensor(PointerSensor, { activationConstraint: { distance: 5 } });
+  const touchSensorInst = useSensor(TouchSensor, { activationConstraint: { delay: 200, tolerance: 5 } });
+  const sensors = useSensors(pointerSensor, touchSensorInst);
+
+  const handleEventDragEnd = useCallback(async (blockId: string, event: DragEndEvent) => {
+    const { active, over } = event;
+    if (!over || active.id === over.id) return;
+    const blockEvts = events[blockId] || [];
+    const oldIndex = blockEvts.findIndex(e => e.id === active.id);
+    const newIndex = blockEvts.findIndex(e => e.id === over.id);
+    if (oldIndex === -1 || newIndex === -1) return;
+
+    // Reorder locally
+    const reordered = [...blockEvts];
+    const [moved] = reordered.splice(oldIndex, 1);
+    reordered.splice(newIndex, 0, moved);
+
+    // Update sort_order in DB
+    const updates = reordered.map((ev, i) => (supabase.from("block_events" as any) as any).update({ sort_order: i }).eq("id", ev.id));
+    await Promise.all(updates);
+
+    // Update local state immediately
+    setEvents(prev => ({ ...prev, [blockId]: reordered.map((ev, i) => ({ ...ev, sort_order: i })) }));
+    toast.success("Reordered");
+  }, [events]);
 
   const isSingleDay = tripStartDate && (!tripEndDate || tripStartDate === tripEndDate);
   const isMultiDay = tripStartDate && tripEndDate && tripStartDate !== tripEndDate;
@@ -332,7 +382,7 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
 
   // Event CRUD
   const resetEventForm = () => {
-    setEventForm({ title: "", start_time: "", vendor_ids: [], description: "" });
+    setEventForm({ title: "", start_time: "", end_time: "", vendor_ids: [], description: "" });
     setCreatingServiceVendor(false);
     setNewServiceVendor({ name: "", category: "" });
   };
@@ -348,6 +398,7 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
     setEventForm({
       title: ev.title,
       start_time: ev.start_time?.slice(0, 5) || "",
+      end_time: ev.end_time?.slice(0, 5) || "",
       vendor_ids: eventVendors[ev.id] || [],
       description: ev.description || "",
     });
@@ -361,6 +412,7 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
     const payload = {
       title: eventForm.title.trim(),
       start_time: eventForm.start_time || null,
+      end_time: eventForm.end_time || null,
       vendor_id: eventForm.vendor_ids[0] || null, // keep legacy column in sync
       description: eventForm.description.trim() || null,
     };
@@ -576,6 +628,7 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
       if (ev) {
         await (supabase.from("block_events" as any) as any).update({
           start_time: shiftTime(ev.start_time),
+          end_time: shiftTime(ev.end_time),
         }).eq("id", eventId);
       }
     }
@@ -798,70 +851,76 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
                           <p className="text-[11px] text-muted-foreground italic">No events yet</p>
                         </div>
                       ) : (
-                        <div className="ml-[52px] space-y-1">
-                          {blockEvents.map((ev) => {
-                            const evVendorIds = eventVendors[ev.id] || [];
-                            const evVendorNames = evVendorIds.map(vid => getVendorName(vid)).filter(Boolean);
-                            return (
-                              <div key={ev.id} className="group/event flex items-start gap-3 py-2 px-3 rounded-lg hover:bg-muted/40 transition-colors -mx-1">
-                                {/* Bulk-shift checkbox */}
-                                {showBulkShift && (
-                                  <div className="shrink-0 pt-1">
-                                    <Checkbox checked={selectedEvents.has(ev.id)} onCheckedChange={() => toggleEventSelection(ev.id)} />
-                                  </div>
-                                )}
-                                {/* Time */}
-                                <div className="shrink-0 w-11 pt-0.5">
-                                  {ev.start_time ? (
-                                    <span className="text-[11px] font-mono text-muted-foreground">
-                                      {ev.start_time.slice(0, 5)}
-                                    </span>
-                                  ) : (
-                                    <span className="text-[11px] text-muted-foreground/40">—</span>
-                                  )}
-                                </div>
-                                {/* Content */}
-                                <div className="flex-1 min-w-0">
-                                  <div className="flex items-center gap-2 flex-wrap">
-                                    <span className="text-sm font-medium text-foreground">{ev.title}</span>
-                                    {evVendorNames.map((vn, i) => (
-                                      <span key={i} className="inline-flex items-center gap-1 text-[10px] font-medium text-accent bg-accent/10 px-1.5 py-0.5 rounded-full">
-                                        <User className="w-2.5 h-2.5" />
-                                        {vn}
-                                      </span>
-                                    ))}
-                                  </div>
-                                  {ev.description && <p className="text-[11px] text-muted-foreground mt-0.5">{ev.description}</p>}
-                                  {/* File attachment display */}
-                                  {ev.file_url && (
-                                    <div className="flex items-center gap-2 mt-1">
-                                      <a href={ev.file_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[10px] text-primary hover:underline bg-primary/5 px-1.5 py-0.5 rounded">
-                                        <Paperclip className="w-2.5 h-2.5" />
-                                        {ev.file_name || "Attached file"}
-                                      </a>
-                                      <button onClick={() => removeFileAttachment(ev.id)} className="text-muted-foreground hover:text-destructive">
-                                        <X className="w-3 h-3" />
-                                      </button>
+                        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={(e) => handleEventDragEnd(block.id, e)}>
+                          <SortableContext items={blockEvents.map(e => e.id)} strategy={verticalListSortingStrategy}>
+                            <div className="ml-[32px] space-y-1">
+                              {blockEvents.map((ev) => {
+                                const evVendorIds = eventVendors[ev.id] || [];
+                                const evVendorNames = evVendorIds.map(vid => getVendorName(vid)).filter(Boolean);
+                                return (
+                                  <SortableEventRow key={ev.id} id={ev.id}>
+                                    <div className="group/event flex items-start gap-3 py-2 px-3 rounded-lg hover:bg-muted/40 transition-colors -mx-1">
+                                      {/* Bulk-shift checkbox */}
+                                      {showBulkShift && (
+                                        <div className="shrink-0 pt-1">
+                                          <Checkbox checked={selectedEvents.has(ev.id)} onCheckedChange={() => toggleEventSelection(ev.id)} />
+                                        </div>
+                                      )}
+                                      {/* Time */}
+                                      <div className="shrink-0 w-[70px] pt-0.5">
+                                        {ev.start_time ? (
+                                          <span className="text-[11px] font-mono text-muted-foreground">
+                                            {ev.start_time.slice(0, 5)}
+                                            {ev.end_time ? <span className="text-muted-foreground/60">–{ev.end_time.slice(0, 5)}</span> : ""}
+                                          </span>
+                                        ) : (
+                                          <span className="text-[11px] text-muted-foreground/40">—</span>
+                                        )}
+                                      </div>
+                                      {/* Content */}
+                                      <div className="flex-1 min-w-0">
+                                        <div className="flex items-center gap-2 flex-wrap">
+                                          <span className="text-sm font-medium text-foreground">{ev.title}</span>
+                                          {evVendorNames.map((vn, i) => (
+                                            <span key={i} className="inline-flex items-center gap-1 text-[10px] font-medium text-accent bg-accent/10 px-1.5 py-0.5 rounded-full">
+                                              <User className="w-2.5 h-2.5" />
+                                              {vn}
+                                            </span>
+                                          ))}
+                                        </div>
+                                        {ev.description && <p className="text-[11px] text-muted-foreground mt-0.5">{ev.description}</p>}
+                                        {ev.file_url && (
+                                          <div className="flex items-center gap-2 mt-1">
+                                            <a href={ev.file_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[10px] text-primary hover:underline bg-primary/5 px-1.5 py-0.5 rounded">
+                                              <Paperclip className="w-2.5 h-2.5" />
+                                              {ev.file_name || "Attached file"}
+                                            </a>
+                                            <button onClick={() => removeFileAttachment(ev.id)} className="text-muted-foreground hover:text-destructive">
+                                              <X className="w-3 h-3" />
+                                            </button>
+                                          </div>
+                                        )}
+                                      </div>
+                                      {/* Actions */}
+                                      <div className="flex items-center gap-0.5 shrink-0 opacity-0 group-hover/event:opacity-100 transition-opacity">
+                                        <label className="text-muted-foreground hover:text-accent transition-colors p-1 rounded-md hover:bg-accent/10 cursor-pointer" title="Attach file">
+                                          <Paperclip className="w-3 h-3" />
+                                          <input type="file" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) handleFileUpload(ev.id, f); e.target.value = ""; }} />
+                                        </label>
+                                        <button onClick={() => openEditEvent(ev)} className="text-muted-foreground hover:text-accent transition-colors p-1 rounded-md hover:bg-accent/10">
+                                          <Pencil className="w-3 h-3" />
+                                        </button>
+                                        <button onClick={() => deleteEvent(ev.id)} className="text-muted-foreground hover:text-destructive transition-colors p-1 rounded-md hover:bg-destructive/10">
+                                          <Trash2 className="w-3 h-3" />
+                                        </button>
+                                      </div>
                                     </div>
-                                  )}
-                                </div>
-                                {/* Actions */}
-                                <div className="flex items-center gap-0.5 shrink-0 opacity-0 group-hover/event:opacity-100 transition-opacity">
-                                  <label className="text-muted-foreground hover:text-accent transition-colors p-1 rounded-md hover:bg-accent/10 cursor-pointer" title="Attach file">
-                                    <Paperclip className="w-3 h-3" />
-                                    <input type="file" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) handleFileUpload(ev.id, f); e.target.value = ""; }} />
-                                  </label>
-                                  <button onClick={() => openEditEvent(ev)} className="text-muted-foreground hover:text-accent transition-colors p-1 rounded-md hover:bg-accent/10">
-                                    <Pencil className="w-3 h-3" />
-                                  </button>
-                                  <button onClick={() => deleteEvent(ev.id)} className="text-muted-foreground hover:text-destructive transition-colors p-1 rounded-md hover:bg-destructive/10">
-                                    <Trash2 className="w-3 h-3" />
-                                  </button>
-                                </div>
-                              </div>
-                            );
-                          })}
-                        </div>
+                                  </SortableEventRow>
+                                );
+                              })}
+                            </div>
+                          </SortableContext>
+                        </DndContext>
                       )}
 
                       {/* Add Event */}
@@ -1000,29 +1059,45 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
               };
 
               return (
-                <div>
-                  <label className="text-xs text-muted-foreground mb-1 block">
-                    Time {blockStart && blockEnd ? `(${formatTime12(blockStart)} – ${formatTime12(blockEnd)})` : ""}
-                  </label>
-                  {timeOptions.length > 0 ? (
-                    <Select value={eventForm.start_time} onValueChange={(v) => setEventForm({ ...eventForm, start_time: v === "none" ? "" : v })}>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select time" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="none">No time</SelectItem>
-                        {timeOptions.map(t => (
-                          <SelectItem key={t} value={t}>{formatTime12(t)}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  ) : (
-                    <Input
-                      type="time"
-                      value={eventForm.start_time}
-                      onChange={(e) => setEventForm({ ...eventForm, start_time: e.target.value })}
-                    />
-                  )}
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="text-xs text-muted-foreground mb-1 block">
+                      Start Time {blockStart && blockEnd ? `(${formatTime12(blockStart)} – ${formatTime12(blockEnd)})` : ""}
+                    </label>
+                    {timeOptions.length > 0 ? (
+                      <Select value={eventForm.start_time} onValueChange={(v) => setEventForm({ ...eventForm, start_time: v === "none" ? "" : v })}>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Start" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="none">No time</SelectItem>
+                          {timeOptions.map(t => (
+                            <SelectItem key={t} value={t}>{formatTime12(t)}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    ) : (
+                      <Input type="time" value={eventForm.start_time} onChange={(e) => setEventForm({ ...eventForm, start_time: e.target.value })} />
+                    )}
+                  </div>
+                  <div>
+                    <label className="text-xs text-muted-foreground mb-1 block">End Time</label>
+                    {timeOptions.length > 0 ? (
+                      <Select value={eventForm.end_time} onValueChange={(v) => setEventForm({ ...eventForm, end_time: v === "none" ? "" : v })}>
+                        <SelectTrigger>
+                          <SelectValue placeholder="End" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="none">No time</SelectItem>
+                          {timeOptions.filter(t => !eventForm.start_time || t >= eventForm.start_time).map(t => (
+                            <SelectItem key={t} value={t}>{formatTime12(t)}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    ) : (
+                      <Input type="time" value={eventForm.end_time} onChange={(e) => setEventForm({ ...eventForm, end_time: e.target.value })} />
+                    )}
+                  </div>
                 </div>
               );
             })()}
