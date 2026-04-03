@@ -4,7 +4,8 @@ import { useAuth } from "@/hooks/useAuth";
 
 export interface DashboardCardLayout {
   key: string;
-  colSpan: number; // 1-4
+  colSpan: number; // 1-4 (desktop)
+  mobileColSpan?: number; // 1-2 (mobile, defaults to 2 = full width)
   order: number;
   visible: boolean;
   // For custom widgets
@@ -82,6 +83,11 @@ export function useDashboardLayout() {
     saveLayout(updated);
   }, [layout, saveLayout]);
 
+  const setMobileColSpan = useCallback((key: string, mobileColSpan: number) => {
+    const updated = layout.map(c => c.key === key ? { ...c, mobileColSpan } : c);
+    saveLayout(updated);
+  }, [layout, saveLayout]);
+
   const toggleVisibility = useCallback((key: string) => {
     const updated = layout.map(c => c.key === key ? { ...c, visible: !c.visible } : c);
     saveLayout(updated);
@@ -121,6 +127,7 @@ export function useDashboardLayout() {
     saving,
     moveCard,
     setColSpan,
+    setMobileColSpan,
     toggleVisibility,
     addCustomWidget,
     updateCustomWidget,
