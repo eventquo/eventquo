@@ -1060,23 +1060,25 @@ const AdminClients = () => {
 
       {visibleSections.includes("search_bar") && (
       <div className="flex flex-col sm:flex-row gap-3 mb-4">
-        <div className="relative max-w-sm flex-1">
+        <div className="relative flex-1 sm:max-w-sm">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-          <Input placeholder="Quick search…" value={search} onChange={(e) => setSearch(e.target.value)} className="pl-10" />
+          <Input placeholder="Quick search…" value={search} onChange={(e) => setSearch(e.target.value)} className="pl-10 text-[16px] sm:text-sm" />
         </div>
-        <TableViewSettings
-          columns={ALL_COLUMNS}
-          visibleColumns={visibleColumns}
-          onVisibleColumnsChange={setVisibleColumns}
-          groupByOptions={GROUP_BY_OPTIONS}
-          groupBy={groupBy}
-          onGroupByChange={setGroupBy}
-          sort={sort}
-          onSortChange={setSort}
-          columnWidths={columnWidths}
-          onColumnWidthsChange={setColumnWidths}
-          section="contacts"
-        />
+        <div className="hidden sm:flex">
+          <TableViewSettings
+            columns={ALL_COLUMNS}
+            visibleColumns={visibleColumns}
+            onVisibleColumnsChange={setVisibleColumns}
+            groupByOptions={GROUP_BY_OPTIONS}
+            groupBy={groupBy}
+            onGroupByChange={setGroupBy}
+            sort={sort}
+            onSortChange={setSort}
+            columnWidths={columnWidths}
+            onColumnWidthsChange={setColumnWidths}
+            section="contacts"
+          />
+        </div>
       </div>
       )}
 
