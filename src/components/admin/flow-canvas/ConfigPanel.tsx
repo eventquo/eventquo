@@ -275,11 +275,14 @@ const ConfigPanel = ({
                 conditions={flow.conditions || {}}
                 onTriggerChange={(v) => {
                   const def = getTriggerDef(v);
+                  const entity = def?.entity || "contact";
+                  // Extract the event portion by stripping the entity prefix (e.g. "contact_type_changed" → "type_changed")
+                  const event = v.startsWith(entity + "_") ? v.slice(entity.length + 1) : v;
                   onFlowChange({
                     ...flow,
                     trigger_type: v,
-                    trigger_entity: def?.entity || "contact",
-                    trigger_event: v,
+                    trigger_entity: entity,
+                    trigger_event: event,
                   });
                 }}
                 onConditionChange={(c) => onFlowChange({ ...flow, conditions: c })}
