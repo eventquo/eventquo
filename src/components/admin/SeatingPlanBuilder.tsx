@@ -8,7 +8,8 @@ import {
   Wine, Theater, Sofa, ZoomIn, ZoomOut, Eye, EyeOff, Camera, Lightbulb, Rows3,
   Triangle, Minus, TreePine, Flower2, Shrub, TreeDeciduous, Bath, Copy, Cake,
   Upload, Settings2, Download, Users, ChevronDown, ChevronRight, Plus,
-  Pen, MousePointer, BookmarkPlus, Type, Wand2,
+  Pen, MousePointer, BookmarkPlus, Type, Wand2, Search, AlertTriangle, Star,
+  ChevronLeft,
 } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -22,9 +23,80 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { Slider } from "@/components/ui/slider";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  DndContext, DragOverlay, useDraggable, useDroppable,
+  PointerSensor, useSensor, useSensors,
+  type DragStartEvent, type DragEndEvent,
+} from "@dnd-kit/core";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import eqLogo from "@/assets/logo-dark-long.png";
+
+/* ─── Draggable Guest Card (admin builder) ─── */
+const AdminDraggableGuest = ({ guest, catColor }: { guest: { id: string; name: string; category: string; custom_fields: Record<string, string>; notes: string | null }; catColor: string }) => {
+  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
+    id: `guest-${guest.id}`,
+    data: { type: "guest", guest },
+  });
+  return (
+    <div
+      ref={setNodeRef}
+      {...listeners}
+      {...attributes}
+      className={`flex items-center gap-2 px-2.5 py-1.5 rounded-md border border-border/60 bg-background cursor-grab active:cursor-grabbing transition-all ${isDragging ? "opacity-30 scale-95" : "hover:border-accent/50 hover:bg-accent/5"}`}
+    >
+      <div className="w-5 h-5 rounded-full flex items-center justify-center text-white text-[8px] font-bold shrink-0" style={{ backgroundColor: catColor }}>
+        {guest.name.split(" ").map(w => w[0]).join("").toUpperCase().slice(0, 2)}
+      </div>
+      <div className="flex-1 min-w-0">
+        <p className="text-xs font-medium text-foreground truncate">{guest.name}</p>
+        <p className="text-[9px] text-muted-foreground">{guest.category}</p>
+      </div>
+      {guest.custom_fields?.["Meal Choice"] && <UtensilsCrossed className="w-3 h-3 text-emerald-500 shrink-0" />}
+      {guest.notes && <AlertTriangle className="w-3 h-3 text-amber-500 shrink-0" />}
+      {guest.category === "VIP" && <Star className="w-3 h-3 text-purple-500 shrink-0" />}
+    </div>
+  );
+};
+
+/* ─── Droppable Seat Overlay (HTML over SVG) ─── */
+const AdminDroppableSeatOverlay = ({
+  seatId, style, occupied, tableId, seatIdx, guestName,
+}: {
+  seatId: string; style: React.CSSProperties; occupied?: boolean; tableId?: string; seatIdx?: number; guestName?: string;
+}) => {
+  const { setNodeRef: setDropRef, isOver } = useDroppable({ id: seatId });
+  const { attributes, listeners, setNodeRef: setDragRef, isDragging } = useDraggable({
+    id: `seated-${seatId}`,
+    disabled: !occupied,
+    data: { type: "seated-guest", tableId, seatIdx, guestName },
+  });
+  const ref = useCallback(
+    (node: HTMLDivElement | null) => { setDropRef(node); setDragRef(node); },
+    [setDropRef, setDragRef],
+  );
+  return (
+    <div
+      ref={ref}
+      style={{ ...style, opacity: isDragging ? 0.4 : 1 }}
+      className={`absolute rounded-full transition-all ${occupied ? "cursor-grab pointer-events-auto" : "pointer-events-auto"} ${isOver ? "ring-2 ring-primary bg-primary/20" : ""}`}
+      {...(occupied ? { ...attributes, ...listeners } : {})}
+    />
+  );
+};
+
+/* ─── Unseat Drop Zone ─── */
+const AdminUnseatZone = () => {
+  const { setNodeRef, isOver } = useDroppable({ id: "unseat-zone" });
+  return (
+    <div
+      ref={setNodeRef}
+      className={`mx-2 mb-2 p-3 rounded-lg border-2 border-dashed text-center transition-colors ${isOver ? "border-destructive bg-destructive/10" : "border-border/50 bg-muted/20"}`}
+    >
+      <p className="text-[10px] text-muted-foreground">Drop here to unseat</p>
+    </div>
+  );
+};
 
 /* ─── Guest Seat Flags ─── */
 type SeatFlag = "child" | "wheelchair" | "dietary" | "vip" | "plusone";
