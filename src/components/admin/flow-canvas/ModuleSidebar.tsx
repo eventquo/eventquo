@@ -1,6 +1,7 @@
 import {
   Mail, Phone, MessageSquare, CheckSquare, Webhook, Send,
-  UserCog, Tag as TagIcon, GripVertical, Timer, GitFork
+  UserCog, Tag as TagIcon, GripVertical, Timer, Bell,
+  Users, StickyNote, CalendarPlus, Link2, XCircle, ArrowRightLeft, GitBranch
 } from "lucide-react";
 
 const AutoEmailIcon = ({ className }: { className?: string }) => (
@@ -12,7 +13,6 @@ const AutoEmailIcon = ({ className }: { className?: string }) => (
 );
 
 const MODULE_ITEMS = [
-  { type: "router", label: "Router", icon: GitFork, color: "text-orange-600 bg-orange-500/10" },
   { type: "delay", label: "Delay / Wait", icon: Timer, color: "text-rose-600 bg-rose-500/10" },
   { type: "auto_email", label: "Automated Email", icon: AutoEmailIcon, color: "text-amber-600 bg-amber-500/10" },
   { type: "email", label: "Email Task", icon: Mail, color: "text-blue-600 bg-blue-500/10" },
@@ -23,6 +23,14 @@ const MODULE_ITEMS = [
   { type: "webhook", label: "Webhook", icon: Webhook, color: "text-cyan-600 bg-cyan-500/10" },
   { type: "update_contact", label: "Update Contact", icon: UserCog, color: "text-indigo-600 bg-indigo-500/10" },
   { type: "add_tag", label: "Add Tag", icon: TagIcon, color: "text-teal-600 bg-teal-500/10" },
+  { type: "remove_tag", label: "Remove Tag", icon: XCircle, color: "text-red-600 bg-red-500/10" },
+  { type: "change_lead_type", label: "Change Lead Type", icon: ArrowRightLeft, color: "text-sky-600 bg-sky-500/10" },
+  { type: "change_pipeline_stage", label: "Change Pipeline Stage", icon: GitBranch, color: "text-violet-600 bg-violet-500/10" },
+  { type: "send_push", label: "Push Notification", icon: Bell, color: "text-yellow-600 bg-yellow-500/10" },
+  { type: "assign_member", label: "Assign Team Member", icon: Users, color: "text-emerald-600 bg-emerald-500/10" },
+  { type: "add_note", label: "Add Note", icon: StickyNote, color: "text-lime-600 bg-lime-500/10" },
+  { type: "create_event", label: "Create Event", icon: CalendarPlus, color: "text-pink-600 bg-pink-500/10" },
+  { type: "send_booking_link", label: "Send Booking Link", icon: Link2, color: "text-amber-700 bg-amber-600/10" },
 ];
 
 interface ModuleSidebarProps {
