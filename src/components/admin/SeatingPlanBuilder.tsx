@@ -504,7 +504,13 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
 
   /* ─── Accordion toggle ─── */
   const toggleCategory = (label: string) => {
-    setOpenCategories((prev) => ({ ...prev, [label]: !prev[label] }));
+    setOpenCategories((prev) => {
+      const wasOpen = prev[label];
+      // Close all others, only open the clicked one
+      const next: Record<string, boolean> = {};
+      if (!wasOpen) next[label] = true;
+      return next;
+    });
   };
 
   /* ─── Actions ─── */
