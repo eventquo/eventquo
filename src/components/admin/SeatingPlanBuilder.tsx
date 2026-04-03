@@ -66,6 +66,15 @@ interface TableItem {
   strokeColor?: string;
 }
 
+interface TextLabel {
+  id: string;
+  x: number;
+  y: number;
+  text: string;
+  fontSize: number;
+  rotation: number;
+}
+
 interface SeatingPlanBuilderProps {
   plan: { id: string; name: string; canvas_data: any; width: number; height: number; trip_id?: string };
   onClose: () => void;
