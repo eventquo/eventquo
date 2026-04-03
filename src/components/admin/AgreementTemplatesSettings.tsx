@@ -26,6 +26,13 @@ const AVAILABLE_TOKENS = [
   { token: "{{event_end_date}}", label: "Event End Date" },
   { token: "{{company_name}}", label: "Company Name" },
   { token: "{{today_date}}", label: "Today's Date" },
+  { token: "{{payment_terms}}", label: "Payment Terms" },
+  { token: "{{deposit_percent}}", label: "Deposit %" },
+  { token: "{{deposit_amount}}", label: "Deposit Amount" },
+  { token: "{{balance_amount}}", label: "Balance Amount" },
+  { token: "{{balance_due_days}}", label: "Balance Due Days" },
+  { token: "{{invoice_total}}", label: "Invoice Total" },
+  { token: "{{invoice_table}}", label: "Invoice Table" },
 ];
 
 const AgreementTemplatesSettings = () => {

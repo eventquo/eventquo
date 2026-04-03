@@ -416,7 +416,7 @@ const RichTextEditor = ({ content, onChange, placeholder, tokens, onInsertToken,
               </DropdownMenuTrigger>
               <DropdownMenuContent
                 align="end"
-                className="max-h-64 overflow-y-auto w-56 p-1 bg-popover border border-border shadow-md rounded-md"
+                className="max-h-72 overflow-y-auto w-72 p-1 bg-popover border border-border shadow-md rounded-md"
                 onCloseAutoFocus={(e) => e.preventDefault()}
               >
                 <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground border-b border-border mb-1">
