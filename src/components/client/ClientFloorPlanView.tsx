@@ -260,10 +260,12 @@ const ClientFloorPlanView = ({ planId, tripId }: ClientFloorPlanViewProps) => {
     const activeData = active.data.current;
     const overId = String(over.id);
 
-    // Dropping guest onto a seat
+    // Dropping guest onto a seat (id format: "seat-{uuid}-{seatIdx}")
     if (activeData?.type === "guest" && overId.startsWith("seat-")) {
-      const [, tableId, seatIdxStr] = overId.split("-");
-      const seatIdx = parseInt(seatIdxStr);
+      const withoutPrefix = overId.slice(5); // remove "seat-"
+      const lastDash = withoutPrefix.lastIndexOf("-");
+      const tableId = withoutPrefix.slice(0, lastDash);
+      const seatIdx = parseInt(withoutPrefix.slice(lastDash + 1));
       const guest = activeData.guest as EventGuest;
 
       const updated = tables.map(t => {
