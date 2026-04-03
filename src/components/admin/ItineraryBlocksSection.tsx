@@ -349,6 +349,7 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
     setEventForm({
       title: ev.title,
       start_time: ev.start_time?.slice(0, 5) || "",
+      end_time: ev.end_time?.slice(0, 5) || "",
       vendor_ids: eventVendors[ev.id] || [],
       description: ev.description || "",
     });
