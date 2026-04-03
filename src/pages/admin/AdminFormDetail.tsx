@@ -166,135 +166,173 @@ const AdminFormDetail = () => {
     toast.success("Form saved");
   };
 
+  // ─── Step-aware helpers ───
+  const useSteps = hasSteps(schema!);
+  const [activeStepIndex, setActiveStepIndex] = useState(0);
+
+  /** Get the rows array to operate on (active step's rows or flat rows) */
+  const getActiveRows = (): FormRow[] => {
+    if (!schema) return [];
+    if (useSteps && schema.steps) return schema.steps[activeStepIndex]?.rows || [];
+    return schema.rows;
+  };
+
+  /** Update rows in the active context (step or flat) */
+  const setActiveRows = (newRows: FormRow[]) => {
+    if (!schema) return;
+    if (useSteps && schema.steps) {
+      const steps = [...schema.steps];
+      steps[activeStepIndex] = { ...steps[activeStepIndex], rows: newRows };
+      setSchema({ ...schema, steps });
+    } else {
+      setSchema({ ...schema, rows: newRows });
+    }
+  };
+
+  /** Map over rows in active context */
+  const mapActiveRows = (fn: (r: FormRow) => FormRow) => {
+    setActiveRows(getActiveRows().map(fn));
+  };
+
+  // ─── Step operations ───
+  const enableSteps = () => {
+    if (!schema) return;
+    const step: FormStep = { id: crypto.randomUUID(), title: "Step 1", rows: schema.rows };
+    setSchema({ ...schema, steps: [step], rows: [] });
+    setActiveStepIndex(0);
+  };
+
+  const disableSteps = () => {
+    if (!schema) return;
+    const allRows = schema.steps ? schema.steps.flatMap((s) => s.rows) : schema.rows;
+    setSchema({ ...schema, steps: undefined, rows: allRows });
+    setActiveStepIndex(0);
+  };
+
+  const addStep = () => {
+    if (!schema) return;
+    const steps = [...(schema.steps || [])];
+    steps.push(createStep(`Step ${steps.length + 1}`));
+    setSchema({ ...schema, steps });
+    setActiveStepIndex(steps.length - 1);
+  };
+
+  const removeStep = (index: number) => {
+    if (!schema || !schema.steps || schema.steps.length <= 1) return;
+    const steps = schema.steps.filter((_, i) => i !== index);
+    setSchema({ ...schema, steps });
+    setActiveStepIndex(Math.min(activeStepIndex, steps.length - 1));
+  };
+
+  const updateStepTitle = (index: number, title: string) => {
+    if (!schema || !schema.steps) return;
+    const steps = [...schema.steps];
+    steps[index] = { ...steps[index], title };
+    setSchema({ ...schema, steps });
+  };
+
+  const moveStep = (index: number, dir: -1 | 1) => {
+    if (!schema || !schema.steps) return;
+    const target = index + dir;
+    if (target < 0 || target >= schema.steps.length) return;
+    const steps = [...schema.steps];
+    [steps[index], steps[target]] = [steps[target], steps[index]];
+    setSchema({ ...schema, steps });
+    setActiveStepIndex(target);
+  };
+
   // ─── Row operations ───
   const addRow = (columns: number) => {
     if (!schema) return;
-
     const nextRow = isExternal
       ? { id: crypto.randomUUID(), columns, fields: [] as FormField[] }
       : createRow(columns);
-
-    setSchema({ ...schema, rows: [...schema.rows, nextRow] });
+    setActiveRows([...getActiveRows(), nextRow]);
   };
 
   const removeRow = (rowId: string) => {
-    if (!schema) return;
-    setSchema({ ...schema, rows: schema.rows.filter((r) => r.id !== rowId) });
+    setActiveRows(getActiveRows().filter((r) => r.id !== rowId));
   };
 
   const moveRow = (index: number, dir: -1 | 1) => {
-    if (!schema) return;
-    const rows = [...schema.rows];
+    const rows = [...getActiveRows()];
     const target = index + dir;
     if (target < 0 || target >= rows.length) return;
     [rows[index], rows[target]] = [rows[target], rows[index]];
-    setSchema({ ...schema, rows });
+    setActiveRows(rows);
   };
 
   const reorderRow = (from: number, to: number) => {
-    if (!schema) return;
-    const rows = [...schema.rows];
+    const rows = [...getActiveRows()];
     const [moved] = rows.splice(from, 1);
     rows.splice(to, 0, moved);
-    setSchema({ ...schema, rows });
+    setActiveRows(rows);
   };
 
   const setRowColumns = (rowId: string, columns: number) => {
-    if (!schema) return;
-    setSchema({
-      ...schema,
-      rows: schema.rows.map((r) => {
-        if (r.id !== rowId) return r;
-        const fields = [...r.fields];
-        while (fields.length > columns) fields.pop();
-        if (!isExternal) {
-          while (fields.length < columns) fields.push(createField("text"));
-        }
-        return { ...r, columns, fields };
-      }),
+    mapActiveRows((r) => {
+      if (r.id !== rowId) return r;
+      const fields = [...r.fields];
+      while (fields.length > columns) fields.pop();
+      if (!isExternal) {
+        while (fields.length < columns) fields.push(createField("text"));
+      }
+      return { ...r, columns, fields };
     });
   };
 
   // ─── Field operations ───
   const updateField = (rowId: string, fieldIndex: number, updates: Partial<FormField>) => {
-    if (!schema) return;
-    setSchema({
-      ...schema,
-      rows: schema.rows.map((r) => {
-        if (r.id !== rowId) return r;
-        const fields = [...r.fields];
-        fields[fieldIndex] = { ...fields[fieldIndex], ...updates };
-        return { ...r, fields };
-      }),
+    mapActiveRows((r) => {
+      if (r.id !== rowId) return r;
+      const fields = [...r.fields];
+      fields[fieldIndex] = { ...fields[fieldIndex], ...updates };
+      return { ...r, fields };
     });
   };
 
   const addFieldToRow = (rowId: string, type: FieldType = "text") => {
-    if (!schema) return;
-    setSchema({
-      ...schema,
-      rows: schema.rows.map((r) => {
-        if (r.id !== rowId || r.fields.length >= r.columns) return r;
-        return { ...r, fields: [...r.fields, createField(type)] };
-      }),
+    mapActiveRows((r) => {
+      if (r.id !== rowId || r.fields.length >= r.columns) return r;
+      return { ...r, fields: [...r.fields, createField(type)] };
     });
   };
 
   const addContactFieldToRow = (rowId: string, mapping: ContactMapping, label: string, type: FieldType, placeholder: string, options?: string[]) => {
-    if (!schema) return;
     const field: FormField = {
       id: crypto.randomUUID(),
-      label,
-      type,
+      label, type,
       required: mapping.key === "first_name" || mapping.key === "email",
-      placeholder,
-      contact_mapping: mapping,
+      placeholder, contact_mapping: mapping,
       ...(options ? { options } : {}),
     };
-    setSchema({
-      ...schema,
-      rows: schema.rows.map((r) => {
-        if (r.id !== rowId || r.fields.length >= r.columns) return r;
-        return { ...r, fields: [...r.fields, field] };
-      }),
+    mapActiveRows((r) => {
+      if (r.id !== rowId || r.fields.length >= r.columns) return r;
+      return { ...r, fields: [...r.fields, field] };
     });
   };
 
   const removeFieldFromRow = (rowId: string, fieldIndex: number) => {
-    if (!schema) return;
-    setSchema({
-      ...schema,
-      rows: schema.rows.map((r) => {
-        if (r.id !== rowId) return r;
-        const fields = r.fields.filter((_, i) => i !== fieldIndex);
-        return { ...r, fields };
-      }),
+    mapActiveRows((r) => {
+      if (r.id !== rowId) return r;
+      return { ...r, fields: r.fields.filter((_, i) => i !== fieldIndex) };
     });
   };
 
   const addStaticRow = (type: FieldType) => {
-    if (!schema) return;
-    const row: FormRow = {
-      id: crypto.randomUUID(),
-      columns: 1,
-      fields: [createField(type)],
-    };
-    setSchema({ ...schema, rows: [...schema.rows, row] });
+    const row: FormRow = { id: crypto.randomUUID(), columns: 1, fields: [createField(type)] };
+    setActiveRows([...getActiveRows(), row]);
   };
 
   const addContactFieldRow = (mapping: ContactMapping, label: string, type: FieldType, placeholder: string, options?: string[]) => {
-    if (!schema) return;
     const field: FormField = {
-      id: crypto.randomUUID(),
-      label,
-      type,
+      id: crypto.randomUUID(), label, type,
       required: mapping.key === "first_name" || mapping.key === "email",
-      placeholder,
-      contact_mapping: mapping,
+      placeholder, contact_mapping: mapping,
       ...(options ? { options } : {}),
     };
     const row: FormRow = { id: crypto.randomUUID(), columns: 1, fields: [field] };
-    setSchema({ ...schema, rows: [...schema.rows, row] });
+    setActiveRows([...getActiveRows(), row]);
   };
 
   // ─── Settings ───
