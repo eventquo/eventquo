@@ -2042,8 +2042,13 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
                 </g>
               )}
 
-              {/* Objects */}
-              {tables.map((table) => {
+              {/* Objects — structural items (doors/windows) render last for top z-index */}
+              {[...tables].sort((a, b) => {
+                const STRUCTURAL = ["door-single", "door-double", "window"];
+                const aZ = STRUCTURAL.includes(a.category) ? 1 : 0;
+                const bZ = STRUCTURAL.includes(b.category) ? 1 : 0;
+                return aZ - bZ;
+              }).map((table) => {
                 const isSelected = table.id === selectedId;
                 return (
                   <g
