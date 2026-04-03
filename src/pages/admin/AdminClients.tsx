@@ -1102,6 +1102,40 @@ const AdminClients = () => {
         <p className="text-muted-foreground text-sm">Loading…</p>
       ) : filtered.length === 0 ? (
         <p className="text-muted-foreground text-sm">No contacts found.</p>
+      ) : isMobile ? (
+        /* ── Mobile card list ── */
+        groupedData ? (
+          <div className="space-y-4">
+            {groupedData.map(([groupLabel, groupClients]) => {
+              const isCollapsed = collapsedGroups.has(groupLabel);
+              return (
+                <div key={groupLabel}>
+                  <button
+                    onClick={() => setCollapsedGroups(prev => {
+                      const next = new Set(prev);
+                      next.has(groupLabel) ? next.delete(groupLabel) : next.add(groupLabel);
+                      return next;
+                    })}
+                    className="flex items-center gap-2 mb-2 group cursor-pointer"
+                  >
+                    {isCollapsed ? <ChevronRight className="w-3.5 h-3.5 text-muted-foreground" /> : <ChevronDown className="w-3.5 h-3.5 text-muted-foreground" />}
+                    <span className="text-xs font-sans font-semibold tracking-widest uppercase text-foreground/60">{groupLabel}</span>
+                    <span className="text-xs text-muted-foreground">({groupClients.length})</span>
+                  </button>
+                  {!isCollapsed && (
+                    <div className="bg-background border border-border rounded-xl overflow-hidden">
+                      {groupClients.map(renderMobileCard)}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="bg-background border border-border rounded-xl overflow-hidden">
+            {filtered.map(renderMobileCard)}
+          </div>
+        )
       ) : groupedData ? (
         <div className="space-y-4">
           {groupedData.map(([groupLabel, groupClients]) => {
