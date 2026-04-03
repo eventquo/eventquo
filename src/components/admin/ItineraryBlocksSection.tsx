@@ -1438,7 +1438,7 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
       <Dialog open={showTemplateDialog} onOpenChange={setShowTemplateDialog}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle className="font-serif">Day Planner Templates</DialogTitle>
+            <DialogTitle className="font-serif">Itinerary Planner Templates</DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
             {templates.length === 0 ? (
