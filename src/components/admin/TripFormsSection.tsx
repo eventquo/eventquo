@@ -241,7 +241,7 @@ ${questionsHtml}
                   </div>
                   <div className="flex items-center gap-1.5 shrink-0">
                     {(form.required_respondents || "one") === "all" && (
-                      <Users className="w-3.5 h-3.5 text-muted-foreground" title="All clients required" />
+                      <Users className="w-3.5 h-3.5 text-muted-foreground" />
                     )}
                     {getStatusBadge(form, formSubs)}
                     <Button
