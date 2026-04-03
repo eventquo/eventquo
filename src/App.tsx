@@ -61,6 +61,7 @@ import AdminTodoDetail from "./pages/admin/AdminTodoDetail";
 import AdminFlows from "./pages/admin/AdminFlows";
 import AdminFlowDetail from "./pages/admin/AdminFlowDetail";
 import AdminFloorPlan from "./pages/admin/AdminFloorPlan";
+import ClientFloorPlan from "./pages/client/ClientFloorPlan";
 import AdminRentals from "./pages/admin/AdminRentals";
 import AdminRentalOrderDetail from "./pages/admin/AdminRentalOrderDetail";
 import AdminLearn from "./pages/admin/AdminLearn";
