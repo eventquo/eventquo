@@ -128,6 +128,19 @@ const ClientPortalSidebar = () => {
         pendingGuests,
         pendingApprovals: 0,
       });
+
+      // Check for seating plan
+      if (tripIds.length > 0) {
+        const { data: sp } = await (supabase
+          .from("seating_plans" as any)
+          .select("id, trip_id")
+          .in("trip_id", tripIds)
+          .limit(1) as any);
+        if (sp?.[0]) {
+          setSeatingInfo({ planId: sp[0].id, eventId: sp[0].trip_id });
+        }
+      }
+
       setLoading(false);
     };
     fetchAll();
