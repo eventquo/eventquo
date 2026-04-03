@@ -20,9 +20,6 @@ import { useOrgId } from "@/hooks/useOrgId";
 import FormComparisonView from "@/components/admin/FormComparisonView";
 import { getInputFields } from "@/lib/form-types";
 import { parseSchema } from "@/components/FormRenderer";
-import FormComparisonView from "@/components/admin/FormComparisonView";
-import { getInputFields } from "@/lib/form-types";
-import { parseSchema } from "@/components/FormRenderer";
 
 interface FormField {
   id: string;
