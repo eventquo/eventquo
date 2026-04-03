@@ -260,10 +260,12 @@ const ClientFloorPlanView = ({ planId, tripId }: ClientFloorPlanViewProps) => {
     const activeData = active.data.current;
     const overId = String(over.id);
 
-    // Dropping guest onto a seat
+    // Dropping guest onto a seat (id format: "seat-{uuid}-{seatIdx}")
     if (activeData?.type === "guest" && overId.startsWith("seat-")) {
-      const [, tableId, seatIdxStr] = overId.split("-");
-      const seatIdx = parseInt(seatIdxStr);
+      const withoutPrefix = overId.slice(5); // remove "seat-"
+      const lastDash = withoutPrefix.lastIndexOf("-");
+      const tableId = withoutPrefix.slice(0, lastDash);
+      const seatIdx = parseInt(withoutPrefix.slice(lastDash + 1));
       const guest = activeData.guest as EventGuest;
 
       const updated = tables.map(t => {
@@ -631,15 +633,40 @@ const ClientFloorPlanView = ({ planId, tripId }: ClientFloorPlanViewProps) => {
             </div>
           </div>
           <ScrollArea className="flex-1">
-            <div className="p-2 space-y-1">
-              {filteredUnseated.map(g => (
-                <DraggableGuest key={g.id} guest={g} />
-              ))}
-              {filteredUnseated.length === 0 && (
-                <p className="text-[11px] text-muted-foreground text-center py-4">
-                  {unseatedGuests.length === 0 ? "All guests seated! 🎉" : "No matching guests"}
-                </p>
-              )}
+            <div className="p-2 space-y-0.5">
+              {(() => {
+                // Group by category
+                const groups: Record<string, EventGuest[]> = {};
+                filteredUnseated.forEach(g => {
+                  const cat = g.category || "General";
+                  if (!groups[cat]) groups[cat] = [];
+                  groups[cat].push(g);
+                });
+                const sortedKeys = Object.keys(groups).sort();
+                if (sortedKeys.length === 0) {
+                  return (
+                    <p className="text-[11px] text-muted-foreground text-center py-4">
+                      {unseatedGuests.length === 0 ? "All guests seated! 🎉" : "No matching guests"}
+                    </p>
+                  );
+                }
+                return sortedKeys.map(cat => (
+                  <div key={cat} className="mb-2">
+                    <div className="flex items-center gap-1.5 px-1 py-1">
+                      <span
+                        className="w-2 h-2 rounded-full shrink-0"
+                        style={{ backgroundColor: CATEGORY_COLORS[cat] || "#6b7280" }}
+                      />
+                      <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                        {cat} ({groups[cat].length})
+                      </span>
+                    </div>
+                    {groups[cat].map(g => (
+                      <DraggableGuest key={g.id} guest={g} />
+                    ))}
+                  </div>
+                ));
+              })()}
             </div>
           </ScrollArea>
 
