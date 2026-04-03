@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ResponsiveDialog as Dialog, ResponsiveDialogContent as DialogContent, ResponsiveDialogHeader as DialogHeader, ResponsiveDialogTitle as DialogTitle } from "@/components/ui/responsive-dialog";
-import { ArrowLeft, Plus, MapPin, Trash2, Pencil, Loader2, Bell, AlertTriangle, Paperclip, FileText, X, CreditCard, Percent, DollarSign, Download, Calendar, User, Mail, Phone, ShoppingBag, Check, ImagePlus, Eye, Link as LinkIcon, Copy, CheckSquare, LayoutGrid, Users, ThumbsUp, TrendingUp } from "lucide-react";
+import { ArrowLeft, Plus, MapPin, Trash2, Pencil, Loader2, Bell, AlertTriangle, Paperclip, FileText, X, CreditCard, Percent, DollarSign, Download, Calendar, User, Mail, Phone, ShoppingBag, Check, ImagePlus, Eye, Link as LinkIcon, Copy, CheckSquare, LayoutGrid, Users, ThumbsUp, TrendingUp, Clock } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
 import ItineraryBlocksSection from "@/components/admin/ItineraryBlocksSection";
@@ -648,7 +648,7 @@ const AdminTripDetail = () => {
   };
 
 
-  const [activeTab, setActiveTab] = useState<"details" | "todos" | "floorplans" | "guests" | "approvals">("details");
+  const [activeTab, setActiveTab] = useState<"details" | "todos" | "floorplans" | "guests" | "itinerary" | "approvals">("details");
 
   if (!trip) return <div className="flex items-center justify-center py-12"><Loader2 className="w-5 h-5 animate-spin text-muted-foreground" /></div>;
 
@@ -674,8 +674,9 @@ const AdminTripDetail = () => {
           {([
             { key: "details" as const, label: "Event Details", icon: Calendar },
             ...(((trip.status === "booked" || trip.status === "complete") && orgAddons.event_todos) ? [{ key: "todos" as const, label: "To-Dos", icon: CheckSquare }] : []),
-            ...(((trip.status === "booked" || trip.status === "complete") && orgAddons.event_seating) ? [{ key: "floorplans" as const, label: "Floor Plans", icon: LayoutGrid }] : []),
             { key: "guests" as const, label: "Guest List", icon: Users },
+            ...(((trip.status === "booked" || trip.status === "complete") && orgAddons.event_seating) ? [{ key: "floorplans" as const, label: "Floor Plans", icon: LayoutGrid }] : []),
+            ...((trip.status === "booked" || trip.status === "complete") ? [{ key: "itinerary" as const, label: "Itinerary Planner", icon: Clock }] : []),
             ...(((trip.status === "booked" || trip.status === "complete") && orgAddons.design_review) ? [{ key: "approvals" as const, label: "Client Approvals", icon: ThumbsUp }] : []),
           ]).map(({ key, label, icon: Icon }) => (
             <button
@@ -711,6 +712,14 @@ const AdminTripDetail = () => {
       ) : activeTab === "floorplans" && (trip.status === "booked" || trip.status === "complete") && orgAddons.event_seating ? (
         <div className="rounded-xl border bg-card p-6">
           <SeatingPlanSection tripId={tripId!} />
+        </div>
+      ) : activeTab === "itinerary" && (trip.status === "booked" || trip.status === "complete") ? (
+        <div className="rounded-xl border bg-card p-6">
+          <ItineraryBlocksSection
+            tripId={tripId!}
+            tripStartDate={trip.start_date}
+            tripEndDate={trip.end_date}
+          />
         </div>
       ) : activeTab === "approvals" && (trip.status === "booked" || trip.status === "complete") && orgAddons.design_review ? (
         <div className="rounded-xl border bg-card p-6">
@@ -1016,16 +1025,7 @@ const AdminTripDetail = () => {
         </DialogContent>
       </Dialog>
 
-      {/* Day Planner - only show when booked or complete */}
-      {(trip.status === "booked" || trip.status === "complete") && isVisible("day_planner") && (
-      <div className="rounded-xl border bg-card p-6">
-        <ItineraryBlocksSection
-          tripId={tripId!}
-          tripStartDate={trip.start_date}
-          tripEndDate={trip.end_date}
-        />
-      </div>
-      )}
+
 
       {/* Bottom grid: 2-column layout */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
