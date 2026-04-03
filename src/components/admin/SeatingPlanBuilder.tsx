@@ -6,7 +6,7 @@ import {
   ArrowLeft, Save, Trash2, RotateCw, Loader2, Grid3X3,
   Circle, Square, RectangleHorizontal, Armchair, Music, UtensilsCrossed,
   Wine, Theater, Sofa, ZoomIn, ZoomOut, Eye, EyeOff, Camera, Lightbulb, Rows3,
-  Triangle, Minus, TreePine, Flower2, Shrub, TreeDeciduous, Bath, Copy, Cake, Ruler,
+  Triangle, Minus, TreePine, Flower2, Shrub, TreeDeciduous, Bath, Copy, Cake, Ruler, DoorOpen, PanelTop,
   Upload, Settings2, Download, Users, ChevronDown, ChevronRight, Plus,
   Pen, MousePointer, BookmarkPlus, Type, Wand2, Search, AlertTriangle, Star,
   ChevronLeft,
@@ -215,6 +215,14 @@ const ASSET_CATEGORIES = [
       { key: "bush-large", label: "Large Hedge", shape: "rect" as const, w: 72, h: 18, seats: 0, icon: Shrub },
       { key: "bush-small", label: "Small Shrub", shape: "round" as const, radius: 10, seats: 0, icon: Flower2 },
       { key: "tree", label: "Tree", shape: "round" as const, radius: 24, seats: 0, icon: TreePine },
+    ],
+  },
+  {
+    label: "Structural",
+    items: [
+      { key: "door-single", label: "Door", shape: "rect" as const, w: 36, h: 6, seats: 0, icon: DoorOpen },
+      { key: "door-double", label: "Double Door", shape: "rect" as const, w: 60, h: 6, seats: 0, icon: DoorOpen },
+      { key: "window", label: "Window", shape: "rect" as const, w: 48, h: 4, seats: 0, icon: PanelTop },
     ],
   },
   {
@@ -2034,8 +2042,13 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
                 </g>
               )}
 
-              {/* Objects */}
-              {tables.map((table) => {
+              {/* Objects — structural items (doors/windows) render last for top z-index */}
+              {[...tables].sort((a, b) => {
+                const STRUCTURAL = ["door-single", "door-double", "window"];
+                const aZ = STRUCTURAL.includes(a.category) ? 1 : 0;
+                const bZ = STRUCTURAL.includes(b.category) ? 1 : 0;
+                return aZ - bZ;
+              }).map((table) => {
                 const isSelected = table.id === selectedId;
                 return (
                   <g
@@ -2122,6 +2135,35 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
                           {isSelected && <rect x={-half - 2} y={-tickH - 2} width={tw + 4} height={tickH * 2 + 4} rx={2} fill="none" stroke="hsl(var(--primary))" strokeWidth={1.5} strokeDasharray="4 2" />}
                         </>
                       );
+                    })() : table.category === "door-single" || table.category === "door-double" ? (() => {
+                      const tw = table.w || 36;
+                      const half = tw / 2;
+                      const arcR = half;
+                      return (
+                        <>
+                          {/* Door frame */}
+                          <rect x={-half} y={-3} width={tw} height={6} rx={1} fill="hsl(var(--foreground) / 0.12)" stroke={isSelected ? "hsl(var(--primary))" : "hsl(var(--foreground) / 0.4)"} strokeWidth={isSelected ? 2 : 1.5} />
+                          {/* Swing arc */}
+                          <path d={`M ${-half} -3 A ${arcR} ${arcR} 0 0 1 ${-half + arcR} ${-3 - arcR}`} fill="none" stroke="hsl(var(--foreground) / 0.2)" strokeWidth={1} strokeDasharray="3 2" />
+                          {table.category === "door-double" && (
+                            <path d={`M ${half} -3 A ${arcR} ${arcR} 0 0 0 ${half - arcR} ${-3 - arcR}`} fill="none" stroke="hsl(var(--foreground) / 0.2)" strokeWidth={1} strokeDasharray="3 2" />
+                          )}
+                        </>
+                      );
+                    })() : table.category === "window" ? (() => {
+                      const tw = table.w || 48;
+                      const half = tw / 2;
+                      return (
+                        <>
+                          {/* Window frame */}
+                          <rect x={-half} y={-3} width={tw} height={6} rx={1} fill="hsl(210 80% 65% / 0.2)" stroke={isSelected ? "hsl(var(--primary))" : "hsl(210 80% 55% / 0.6)"} strokeWidth={isSelected ? 2 : 1.5} />
+                          {/* Center divider */}
+                          <line x1={0} y1={-3} x2={0} y2={3} stroke="hsl(210 80% 55% / 0.4)" strokeWidth={1} />
+                          {/* Glass lines */}
+                          <line x1={-half + 4} y1={0} x2={-4} y2={0} stroke="hsl(210 80% 65% / 0.3)" strokeWidth={0.5} />
+                          <line x1={4} y1={0} x2={half - 4} y2={0} stroke="hsl(210 80% 65% / 0.3)" strokeWidth={0.5} />
+                        </>
+                      );
                     })() : table.category === "chair" ? (
                       renderStandaloneChair(table, isSelected)
                     ) : table.shape === "triangle" ? (
@@ -2154,7 +2196,7 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
                         strokeWidth={isSelected ? 2.5 : 0}
                       />
                     )}
-                    {table.category !== "measure-tape" && (
+                    {!["measure-tape", "door-single", "door-double", "window"].includes(table.category) && (
                       <text
                         textAnchor="middle"
                         dominantBaseline="central"
