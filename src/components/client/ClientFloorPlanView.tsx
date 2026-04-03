@@ -246,6 +246,9 @@ const ClientFloorPlanView = ({ planId, tripId }: ClientFloorPlanViewProps) => {
     const data = event.active.data.current;
     if (data?.type === "guest") {
       setActiveDragGuest(data.guest);
+    } else if (data?.type === "seated-guest") {
+      // Create a synthetic guest for the overlay
+      setActiveDragGuest({ id: "", name: data.guestName, email: null, category: "", status: "", notes: null, custom_fields: {} });
     }
   };
 
