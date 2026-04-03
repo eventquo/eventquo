@@ -28,6 +28,7 @@ export interface FormField {
   options?: string[]; // for select
   visibility?: VisibilityRule;
   contact_mapping?: ContactMapping;
+  required_respondents?: RequiredRespondents; // per-field: "one" (default) or "all"
 }
 
 export const STANDARD_CONTACT_FIELDS: { key: string; label: string; type: FieldType; placeholder: string }[] = [
