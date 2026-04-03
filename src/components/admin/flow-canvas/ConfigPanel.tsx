@@ -276,8 +276,7 @@ const ConfigPanel = ({
                 onTriggerChange={(v) => {
                   const def = getTriggerDef(v);
                   const entity = def?.entity || "contact";
-                  // Extract the event portion by stripping the entity prefix (e.g. "contact_type_changed" → "type_changed")
-                  const event = v.startsWith(entity + "_") ? v.slice(entity.length + 1) : v;
+                  const event = def?.dbEvent || v;
                   onFlowChange({
                     ...flow,
                     trigger_type: v,
