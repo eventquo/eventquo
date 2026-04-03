@@ -783,7 +783,22 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
     const [moved] = reordered.splice(oldIndex, 1);
     reordered.splice(newIndex, 0, moved);
 
-    // Update sort_order + time for the moved event, sort_order only for others
+    // Optimistic local state update — no loading flash
+    setEvents(prev => {
+      const next = { ...prev };
+      for (const blockId of Object.keys(next)) {
+        next[blockId] = next[blockId].map(ev => {
+          const newIdx = reordered.findIndex(r => r.id === ev.id);
+          if (ev.id === movedEvent.id) {
+            return { ...ev, sort_order: newIdx >= 0 ? newIdx : ev.sort_order, start_time: newTimes.start_time, end_time: newTimes.end_time };
+          }
+          return newIdx >= 0 ? { ...ev, sort_order: newIdx } : ev;
+        });
+      }
+      return next;
+    });
+
+    // Persist to DB in the background
     const updates = reordered.map((ev, i) => {
       if (ev.id === movedEvent.id) {
         return (supabase.from("block_events" as any) as any).update({
@@ -795,8 +810,7 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
       return (supabase.from("block_events" as any) as any).update({ sort_order: i }).eq("id", ev.id);
     });
     await Promise.all(updates);
-    fetchAll();
-    toast.success("Reordered & time updated");
+    toast.success("Time updated");
   }, [events]);
 
   if (loading) return <p className="text-muted-foreground text-sm">Loading…</p>;
