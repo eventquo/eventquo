@@ -56,6 +56,7 @@ interface Trip {
   client_id: string;
   budget: number | null;
   cover_photo_url?: string | null;
+  profile_photo_url?: string | null;
   event_type_id?: string | null;
 }
 
@@ -647,6 +648,35 @@ const AdminTripDetail = () => {
     fetchData();
   };
 
+  const handleProfilePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !tripId) return;
+    setUploadingCover(true);
+    try {
+      const ext = file.name.split(".").pop();
+      const path = `profile-photos/${tripId}.${ext}`;
+      const { error: uploadErr } = await supabase.storage.from("itinerary-files").upload(path, file, { upsert: true });
+      if (uploadErr) throw uploadErr;
+      const { data: urlData } = supabase.storage.from("itinerary-files").getPublicUrl(path);
+      const publicUrl = urlData.publicUrl + "?t=" + Date.now();
+      await supabase.from("trips").update({ profile_photo_url: publicUrl } as any).eq("id", tripId);
+      toast.success("Profile photo updated");
+      fetchData();
+    } catch (err: any) {
+      console.error(err);
+      toast.error("Failed to upload profile photo");
+    }
+    setUploadingCover(false);
+    e.target.value = "";
+  };
+
+  const removeProfilePhoto = async () => {
+    if (!tripId) return;
+    await supabase.from("trips").update({ profile_photo_url: null } as any).eq("id", tripId);
+    toast.success("Profile photo removed");
+    fetchData();
+  };
+
 
   const [activeTab, setActiveTab] = useState<"details" | "todos" | "floorplans" | "guests" | "itinerary" | "approvals">("details");
 
@@ -728,16 +758,17 @@ const AdminTripDetail = () => {
       ) : (
       <>
 
-      {/* Cover Photo - only show when booked or complete */}
+      {/* Cover Photo + Profile Photo — Facebook-style header */}
       {(trip.status === "booked" || trip.status === "complete") && isVisible("cover_photo") && (
-      <div className="relative mb-6 rounded-xl overflow-hidden border bg-card group">
+      <div className="relative mb-6 rounded-xl overflow-visible border bg-card group">
+        {/* Cover photo area */}
         {trip.cover_photo_url ? (
-          <div className="relative h-48 bg-cover bg-center" style={{ backgroundImage: `url(${trip.cover_photo_url})` }}>
-            <div className="absolute inset-0 bg-black/20 group-hover:bg-black/40 transition-colors" />
+          <div className="relative h-52 bg-cover bg-center rounded-t-xl" style={{ backgroundImage: `url(${trip.cover_photo_url})` }}>
+            <div className="absolute inset-0 bg-black/10 group-hover:bg-black/30 transition-colors rounded-t-xl" />
             <div className="absolute top-3 right-3 flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
               <label className="cursor-pointer">
-                <span className="inline-flex items-center gap-1.5 h-8 px-3 text-xs font-medium rounded-md bg-background text-foreground hover:bg-muted transition-colors shadow-sm">
-                  {uploadingCover ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <ImagePlus className="w-3.5 h-3.5" />} Change
+                <span className="inline-flex items-center gap-1.5 h-8 px-3 text-xs font-medium rounded-md bg-background/90 text-foreground hover:bg-background transition-colors shadow-sm backdrop-blur-sm">
+                  {uploadingCover ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <ImagePlus className="w-3.5 h-3.5" />} Change Cover
                 </span>
                 <input type="file" accept="image/*" className="hidden" onChange={handleCoverPhotoUpload} disabled={uploadingCover} />
               </label>
@@ -747,12 +778,53 @@ const AdminTripDetail = () => {
             </div>
           </div>
         ) : (
-          <label className="cursor-pointer flex items-center justify-center gap-2 h-32 bg-muted/50 hover:bg-muted transition-colors text-muted-foreground">
+          <label className="cursor-pointer flex items-center justify-center gap-2 h-40 bg-muted/40 hover:bg-muted/60 transition-colors text-muted-foreground rounded-t-xl border-b border-border/50">
             {uploadingCover ? <Loader2 className="w-4 h-4 animate-spin" /> : <ImagePlus className="w-5 h-5" />}
             <span className="text-sm font-sans">Upload Cover Photo</span>
             <input type="file" accept="image/*" className="hidden" onChange={handleCoverPhotoUpload} disabled={uploadingCover} />
           </label>
         )}
+
+        {/* Profile photo — overlapping bottom-left */}
+        <div className="relative h-12">
+          <div className="absolute -top-12 left-6 z-10">
+            <div className="relative group/profile">
+              {trip.profile_photo_url ? (
+                <div className="w-24 h-24 rounded-full border-4 border-background shadow-lg overflow-hidden bg-muted">
+                  <img src={trip.profile_photo_url} alt="Profile" className="w-full h-full object-cover" />
+                </div>
+              ) : (
+                <div className="w-24 h-24 rounded-full border-4 border-background shadow-lg bg-muted/80 flex items-center justify-center">
+                  <User className="w-8 h-8 text-muted-foreground/60" />
+                </div>
+              )}
+              {/* Hover overlay for profile photo */}
+              <label className="absolute inset-0 flex items-center justify-center rounded-full cursor-pointer opacity-0 group-hover/profile:opacity-100 transition-opacity bg-black/40">
+                {uploadingCover ? (
+                  <Loader2 className="w-5 h-5 text-white animate-spin" />
+                ) : (
+                  <ImagePlus className="w-5 h-5 text-white" />
+                )}
+                <input type="file" accept="image/*" className="hidden" onChange={handleProfilePhotoUpload} disabled={uploadingCover} />
+              </label>
+              {/* Remove button for profile photo */}
+              {trip.profile_photo_url && (
+                <button
+                  onClick={removeProfilePhoto}
+                  className="absolute -top-1 -right-1 w-6 h-6 rounded-full bg-destructive text-destructive-foreground flex items-center justify-center opacity-0 group-hover/profile:opacity-100 transition-opacity shadow-sm"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              )}
+            </div>
+          </div>
+          {/* Client name next to profile photo */}
+          {clientInfo && (
+            <div className="absolute -top-6 left-[7.5rem] z-10">
+              <p className="text-sm font-semibold text-foreground">{clientInfo.first_name} {clientInfo.last_name}</p>
+            </div>
+          )}
+        </div>
       </div>
       )}
 
