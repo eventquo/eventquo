@@ -363,6 +363,7 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
     const payload = {
       title: eventForm.title.trim(),
       start_time: eventForm.start_time || null,
+      end_time: eventForm.end_time || null,
       vendor_id: eventForm.vendor_ids[0] || null, // keep legacy column in sync
       description: eventForm.description.trim() || null,
     };
