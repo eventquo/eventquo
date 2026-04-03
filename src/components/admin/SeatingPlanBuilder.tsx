@@ -1976,9 +1976,10 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
                   </h3>
                   <div className="flex items-center gap-1">
                     {eventGuests.length > 0 && (
-                      <Button size="sm" variant="outline" className="h-6 text-[10px] px-2" onClick={autoSeatGuests} disabled={unseatedGuests.length === 0}>
-                        <Wand2 className="w-3 h-3 mr-1" /> Auto-Seat
-                      </Button>
+                      <button onClick={autoSeatGuests} disabled={unseatedGuests.length === 0}
+                        className="h-7 px-3 rounded-full text-[10px] font-semibold text-white flex items-center gap-1.5 transition-opacity disabled:opacity-40 bg-gradient-to-r from-[#6366f1] via-[#a855f7] to-[#3b82f6] hover:shadow-md hover:shadow-purple-500/25">
+                        <Wand2 className="w-3 h-3" /> Auto-Seat
+                      </button>
                     )}
                     {assignedGuestNames.size > 0 && (
                       <Button size="sm" variant="ghost" className="h-6 text-[10px] px-2 text-destructive hover:text-destructive" onClick={clearAllSeats}>
