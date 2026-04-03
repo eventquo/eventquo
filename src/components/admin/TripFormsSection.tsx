@@ -33,6 +33,7 @@ interface FormField {
 interface TripForm {
   id: string;
   form_id: string;
+  due_date: string | null;
   forms: {
     id: string;
     name: string;
