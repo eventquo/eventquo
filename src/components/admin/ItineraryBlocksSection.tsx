@@ -173,6 +173,33 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
   const [uploadingFile, setUploadingFile] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  // DnD sensors
+  const pointerSensor = useSensor(PointerSensor, { activationConstraint: { distance: 5 } });
+  const touchSensorInst = useSensor(TouchSensor, { activationConstraint: { delay: 200, tolerance: 5 } });
+  const sensors = useSensors(pointerSensor, touchSensorInst);
+
+  const handleEventDragEnd = useCallback(async (blockId: string, event: DragEndEvent) => {
+    const { active, over } = event;
+    if (!over || active.id === over.id) return;
+    const blockEvts = events[blockId] || [];
+    const oldIndex = blockEvts.findIndex(e => e.id === active.id);
+    const newIndex = blockEvts.findIndex(e => e.id === over.id);
+    if (oldIndex === -1 || newIndex === -1) return;
+
+    // Reorder locally
+    const reordered = [...blockEvts];
+    const [moved] = reordered.splice(oldIndex, 1);
+    reordered.splice(newIndex, 0, moved);
+
+    // Update sort_order in DB
+    const updates = reordered.map((ev, i) => (supabase.from("block_events" as any) as any).update({ sort_order: i }).eq("id", ev.id));
+    await Promise.all(updates);
+
+    // Update local state immediately
+    setEvents(prev => ({ ...prev, [blockId]: reordered.map((ev, i) => ({ ...ev, sort_order: i })) }));
+    toast.success("Reordered");
+  }, [events]);
+
   const isSingleDay = tripStartDate && (!tripEndDate || tripStartDate === tripEndDate);
   const isMultiDay = tripStartDate && tripEndDate && tripStartDate !== tripEndDate;
 
