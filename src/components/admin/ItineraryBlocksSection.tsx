@@ -149,6 +149,7 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
 
   const [saving, setSaving] = useState(false);
   const [collapsedBlocks, setCollapsedBlocks] = useState<Set<string>>(new Set());
+  const [viewMode, setViewMode] = useState<"blocks" | "flat">("blocks");
 
   // Templates
   const [showTemplateDialog, setShowTemplateDialog] = useState(false);
