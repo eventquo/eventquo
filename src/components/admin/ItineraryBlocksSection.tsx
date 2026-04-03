@@ -833,13 +833,13 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
           {/* View mode toggle */}
           <div className="inline-flex items-center rounded-full bg-muted/60 border border-border/50 p-0.5 mr-1">
             <button
-              onClick={() => setViewMode("flat")}
+              onClick={() => { setViewMode("flat"); try { localStorage.setItem(`itinerary-view-${tripId}`, "flat"); } catch {} }}
               className={`flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium transition-all ${viewMode === "flat" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
             >
               <List className="w-3 h-3" /> Timeline
             </button>
             <button
-              onClick={() => setViewMode("blocks")}
+              onClick={() => { setViewMode("blocks"); try { localStorage.setItem(`itinerary-view-${tripId}`, "blocks"); } catch {} }}
               className={`flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium transition-all ${viewMode === "blocks" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
             >
               <Layers className="w-3 h-3" /> Blocks
