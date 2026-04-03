@@ -468,6 +468,62 @@ const AdminTrips = () => {
     );
   };
 
+  const renderMobileCard = (event: EventRow) => {
+    const contacts = getContactNames(event);
+    const eventType = eventTypes.find(t => t.id === event.event_type_id);
+    return (
+      <Link
+        key={event.id}
+        to={`/admin/events/${event.id}`}
+        className="flex items-center gap-3 p-3 bg-background border border-border rounded-xl active:bg-muted/50 transition-colors"
+      >
+        {eventType ? (
+          <span className="w-10 h-10 rounded-full flex items-center justify-center text-sm font-semibold shrink-0" style={{ backgroundColor: eventType.color + "20", color: eventType.color }}>
+            {eventType.name.charAt(0)}
+          </span>
+        ) : (
+          <span className="w-10 h-10 rounded-full flex items-center justify-center text-sm font-semibold shrink-0 bg-muted text-muted-foreground">
+            {event.name.charAt(0)}
+          </span>
+        )}
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-2">
+            <span className="font-medium text-foreground truncate text-[15px]">{event.name}</span>
+            <EventStatusBadge status={event.status} />
+          </div>
+          {contacts.length > 0 && (
+            <p className="text-xs text-muted-foreground truncate mt-0.5">{contacts.join(", ")}</p>
+          )}
+          <div className="flex items-center gap-3 mt-1">
+            {event.start_date && (
+              <span className="text-[11px] text-muted-foreground flex items-center gap-1">
+                <Calendar className="w-3 h-3" />
+                {new Date(event.start_date + "T00:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" })}
+              </span>
+            )}
+            {event.destination && (
+              <span className="text-[11px] text-muted-foreground flex items-center gap-1 truncate">
+                <MapPin className="w-3 h-3" />
+                {event.destination}
+              </span>
+            )}
+            {eventType && (
+              <span className="text-[10px] font-semibold px-1.5 py-px rounded-full whitespace-nowrap" style={{ backgroundColor: eventType.color + "15", color: eventType.color }}>
+                {eventType.name}
+              </span>
+            )}
+          </div>
+        </div>
+        <button
+          onClick={(e) => deleteEvent(event.id, e)}
+          className="text-muted-foreground hover:text-destructive transition-colors shrink-0 p-1"
+        >
+          <Trash2 className="w-4 h-4" />
+        </button>
+      </Link>
+    );
+  };
+
   const renderTableHeader = () => (
     <thead>
       <tr className="border-b border-border bg-muted">
