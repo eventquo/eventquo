@@ -1920,6 +1920,16 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
                           {cat.label === "Tools" && (
                             <>
                               <button
+                                className={`flex flex-col items-center gap-1 p-2 rounded-md border transition-all text-center ${measureMode ? "border-primary bg-primary/10" : "border-border/50 bg-background hover:border-accent hover:bg-accent/5"}`}
+                                onClick={() => {
+                                  setMeasureMode(!measureMode);
+                                  if (!measureMode) { setMeasurePoints([]); setDrawingMode(false); setTextMode(false); setSelectedId(null); }
+                                }}
+                              >
+                                <Ruler className={`w-4 h-4 ${measureMode ? "text-primary" : "text-muted-foreground"}`} />
+                                <span className="text-[10px] text-muted-foreground leading-tight">{measureMode ? "Done" : "Measure"}</span>
+                              </button>
+                              <button
                                 className={`flex flex-col items-center gap-1 p-2 rounded-md border transition-all text-center ${drawingMode ? "border-primary bg-primary/10" : "border-border/50 bg-background hover:border-accent hover:bg-accent/5"}`}
                                 onClick={() => {
                                   if (drawingMode) {
@@ -1928,6 +1938,7 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
                                     setDrawingMode(true);
                                     setDrawingPoints([]);
                                     setTextMode(false);
+                                    setMeasureMode(false);
                                     setSelectedId(null);
                                   }
                                 }}
@@ -1940,6 +1951,7 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
                                 onClick={() => {
                                   setTextMode(!textMode);
                                   setDrawingMode(false);
+                                  setMeasureMode(false);
                                   setSelectedId(null);
                                 }}
                               >
