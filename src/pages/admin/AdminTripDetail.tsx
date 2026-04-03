@@ -648,6 +648,35 @@ const AdminTripDetail = () => {
     fetchData();
   };
 
+  const handleProfilePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !tripId) return;
+    setUploadingCover(true);
+    try {
+      const ext = file.name.split(".").pop();
+      const path = `profile-photos/${tripId}.${ext}`;
+      const { error: uploadErr } = await supabase.storage.from("itinerary-files").upload(path, file, { upsert: true });
+      if (uploadErr) throw uploadErr;
+      const { data: urlData } = supabase.storage.from("itinerary-files").getPublicUrl(path);
+      const publicUrl = urlData.publicUrl + "?t=" + Date.now();
+      await supabase.from("trips").update({ profile_photo_url: publicUrl } as any).eq("id", tripId);
+      toast.success("Profile photo updated");
+      fetchData();
+    } catch (err: any) {
+      console.error(err);
+      toast.error("Failed to upload profile photo");
+    }
+    setUploadingCover(false);
+    e.target.value = "";
+  };
+
+  const removeProfilePhoto = async () => {
+    if (!tripId) return;
+    await supabase.from("trips").update({ profile_photo_url: null } as any).eq("id", tripId);
+    toast.success("Profile photo removed");
+    fetchData();
+  };
+
 
   const [activeTab, setActiveTab] = useState<"details" | "todos" | "floorplans" | "guests" | "itinerary" | "approvals">("details");
 
