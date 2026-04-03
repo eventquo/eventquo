@@ -357,7 +357,7 @@ ${questionsHtml}
 
       {/* Comparison View Dialog */}
       <Dialog open={!!comparisonForm} onOpenChange={(open) => { if (!open) setComparisonForm(null); }}>
-        <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className="sm:max-w-3xl w-[95vw] h-[95vh] flex flex-col overflow-hidden">
           {comparisonForm && comparisonForm.forms && (
             <FormComparisonView
               formName={comparisonForm.forms.name}
