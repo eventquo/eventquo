@@ -1505,6 +1505,20 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
         </div>
       )}
 
+      {/* Text mode banner */}
+      {textMode && (
+        <div className="bg-accent/10 border-b border-accent/20 px-4 py-2 flex items-center justify-between shrink-0">
+          <div className="flex items-center gap-2">
+            <Type className="w-4 h-4 text-accent" />
+            <span className="text-sm text-accent font-medium">Text Tool</span>
+            <span className="text-xs text-muted-foreground">Click anywhere on the canvas to place a label</span>
+          </div>
+          <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => setTextMode(false)}>
+            Cancel
+          </Button>
+        </div>
+      )}
+
       {/* Venue Settings Panel */}
       {showVenueSettings && (
         <div className="border-b border-border bg-muted/30 px-4 py-3 flex items-center gap-6 shrink-0">
