@@ -257,9 +257,7 @@ const ASSET_CATEGORIES = [
   },
   {
     label: "Tools",
-    items: [
-      { key: "measure-tape", label: "Measuring Tape", shape: "rect" as const, w: 120, h: 4, seats: 0, icon: Ruler },
-    ],
+    items: [],
   },
 ];
 
