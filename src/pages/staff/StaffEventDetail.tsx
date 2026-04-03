@@ -228,7 +228,10 @@ const StaffEventDetail = ({ previewMode = false }: StaffEventDetailProps) => {
                             <div key={ev.id} className="flex items-start gap-3 py-2 px-3 rounded-lg -mx-1">
                               <div className="shrink-0 w-11 pt-0.5">
                                 {ev.start_time ? (
-                                  <span className="text-[11px] font-mono text-muted-foreground">{ev.start_time.slice(0, 5)}</span>
+                                  <span className="text-[11px] font-mono text-muted-foreground">
+                                    {ev.start_time.slice(0, 5)}
+                                    {ev.end_time ? <span className="text-muted-foreground/60">–{ev.end_time.slice(0, 5)}</span> : ""}
+                                  </span>
                                 ) : (
                                   <span className="text-[11px] text-muted-foreground/40">—</span>
                                 )}
