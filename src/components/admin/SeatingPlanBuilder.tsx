@@ -1125,13 +1125,43 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
     }
   };
 
-  /* ─── Lookup category color for a seated guest ─── */
+  /* ─── Meal Choice Colors (auto-detected from guest data) ─── */
+  const MEAL_PALETTE = ["#8b5cf6", "#ef4444", "#eab308", "#f97316", "#10b981", "#3b82f6", "#ec4899", "#06b6d4"];
+  const RSVP_COLORS: Record<string, string> = { confirmed: "#10b981", pending: "#6b7280", declined: "#ef4444" };
+  const VIP_COLORS: Record<string, string> = { VIP: "#8b5cf6", General: "#6b7280" };
+
+  const mealColorMap = (() => {
+    const meals = new Set<string>();
+    eventGuests.forEach(g => {
+      const m = g.custom_fields?.["Meal Choice"];
+      if (m) meals.add(m);
+    });
+    const map: Record<string, string> = {};
+    let i = 0;
+    meals.forEach(m => { map[m] = MEAL_PALETTE[i % MEAL_PALETTE.length]; i++; });
+    if (!map["No Meal Selected"]) map["No Meal Selected"] = "#f97316";
+    return map;
+  })();
+
+  /* ─── Lookup seat color based on active color mode ─── */
   const getCategoryColorForSeat = (table: TableItem, seatIdx: number): string | undefined => {
     const guestName = table.seatNames?.[seatIdx];
     if (!guestName) return undefined;
     const guest = eventGuests.find(eg => eg.name === guestName);
     if (!guest) return undefined;
-    return CATEGORY_COLORS[guest.category] || undefined;
+    switch (seatColorMode) {
+      case "vip":
+        return guest.category === "VIP" ? VIP_COLORS.VIP : VIP_COLORS.General;
+      case "rsvp":
+        return RSVP_COLORS[guest.status] || RSVP_COLORS.pending;
+      case "meal": {
+        const meal = guest.custom_fields?.["Meal Choice"];
+        return meal ? mealColorMap[meal] : mealColorMap["No Meal Selected"];
+      }
+      case "category":
+      default:
+        return CATEGORY_COLORS[guest.category] || undefined;
+    }
   };
 
   const getCategoryLabelForSeat = (table: TableItem, seatIdx: number): string | undefined => {
