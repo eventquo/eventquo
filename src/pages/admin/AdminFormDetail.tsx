@@ -20,10 +20,12 @@ import {
 import { format } from "date-fns";
 import { toast } from "sonner";
 import {
-  FormSchema, FormRow, FormField, FormSettings, ContactMapping,
-  isLegacySchema, migrateToV2, createRow, createField,
-  FIELD_TYPES, isStaticField, getInputFields, getAllFields, isFieldVisible,
+  FormSchema, FormRow, FormField, FormSettings, FormStep, ContactMapping,
+  isLegacySchema, migrateToV2, createRow, createField, createStep,
+  FIELD_TYPES, isStaticField, getInputFields, getAllFields, getAllRows, isFieldVisible,
+  hasSteps, getSteps,
   FieldType, VisibilityRule, VisibilityCondition, STANDARD_CONTACT_FIELDS,
+  RequiredRespondents,
 } from "@/lib/form-types";
 import { useCustomFields, CustomField } from "@/hooks/useCustomFields";
 import FormRenderer from "@/components/FormRenderer";
