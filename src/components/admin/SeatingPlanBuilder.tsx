@@ -108,6 +108,34 @@ const SEAT_FLAGS: { key: SeatFlag; label: string; emoji: string; color: string }
   { key: "plusone", label: "+1", emoji: "👥", color: "#ec4899" },
 ];
 
+/* ─── Numeric Input that allows clearing ─── */
+const NumericInput = ({ value, onChange, min, max, step, className }: {
+  value: number; onChange: (v: number) => void; min?: number; max?: number; step?: number; className?: string;
+}) => {
+  const [local, setLocal] = useState(String(value));
+  useEffect(() => { setLocal(String(value)); }, [value]);
+  const commit = () => {
+    const n = parseFloat(local);
+    if (isNaN(n)) { setLocal(String(value)); return; }
+    const clamped = Math.max(min ?? -Infinity, Math.min(max ?? Infinity, n));
+    onChange(clamped);
+    setLocal(String(clamped));
+  };
+  return (
+    <Input
+      className={className || "h-8 text-sm"}
+      type="number"
+      min={min}
+      max={max}
+      step={step}
+      value={local}
+      onChange={(e) => setLocal(e.target.value)}
+      onBlur={commit}
+      onKeyDown={(e) => { if (e.key === "Enter") commit(); }}
+    />
+  );
+};
+
 /* ─── Types ─── */
 interface TableItem {
   id: string;
@@ -1835,7 +1863,7 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
       <DndContext sensors={dndSensors} onDragStart={handleGuestDragStart} onDragEnd={handleGuestDragEnd}>
       <div className="flex flex-1 min-h-0">
         {/* ── Left Sidebar ── */}
-        <div className="w-56 border-r border-border bg-muted/20 shrink-0 flex flex-col">
+        <div className="w-72 border-r border-border bg-muted/20 shrink-0 flex flex-col">
           <Tabs value={sidebarTab} onValueChange={(v) => setSidebarTab(v as any)} className="flex flex-col flex-1 min-h-0">
             <TabsList className="grid w-full grid-cols-2 h-9 rounded-none border-b border-border bg-transparent">
               <TabsTrigger value="assets" className="text-[10px] uppercase tracking-wider data-[state=active]:bg-background">Assets</TabsTrigger>
@@ -2319,7 +2347,7 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
         </div>
 
         {/* ── Right Sidebar: Inspector ── */}
-        <div className="w-60 border-l border-border bg-muted/20 shrink-0 flex flex-col">
+        <div className="w-72 border-l border-border bg-muted/20 shrink-0 flex flex-col">
           {/* Seat Stats Banner */}
           {plan.trip_id && (() => {
             const totalSeats = tables.reduce((a, t) => a + getTableSeatCount(t), 0);
@@ -2431,21 +2459,18 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
                     </div>
                     <div>
                       <label className="text-[11px] text-muted-foreground mb-1 block">Font Size</label>
-                      <Input
-                        className="h-8 text-sm"
-                        type="number"
-                        min={8}
-                        max={72}
+                      <NumericInput
                         value={lbl.fontSize}
-                        onChange={(e) => setTextLabels(prev => prev.map(l => l.id === lbl.id ? { ...l, fontSize: parseInt(e.target.value) || 14 } : l))}
+                        min={8} max={72}
+                        onChange={(v) => setTextLabels(prev => prev.map(l => l.id === lbl.id ? { ...l, fontSize: v } : l))}
                       />
                     </div>
                     <div>
                       <label className="text-[11px] text-muted-foreground mb-1 block">Rotation</label>
                       <div className="flex gap-2">
-                        <Input className="h-8 text-sm flex-1" type="number" step={15}
+                        <NumericInput className="h-8 text-sm flex-1" step={15}
                           value={lbl.rotation}
-                          onChange={(e) => setTextLabels(prev => prev.map(l => l.id === lbl.id ? { ...l, rotation: parseInt(e.target.value) || 0 } : l))}
+                          onChange={(v) => setTextLabels(prev => prev.map(l => l.id === lbl.id ? { ...l, rotation: v } : l))}
                         />
                         <Button size="icon" variant="outline" className="h-8 w-8"
                           onClick={() => setTextLabels(prev => prev.map(l => l.id === lbl.id ? { ...l, rotation: (l.rotation + 45) % 360 } : l))}>
@@ -2456,13 +2481,13 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
                     <div className="grid grid-cols-2 gap-2">
                       <div>
                         <label className="text-[9px] text-muted-foreground/60 mb-0.5 block">X</label>
-                        <Input className="h-8 text-sm" type="number" value={Math.round(lbl.x)}
-                          onChange={(e) => setTextLabels(prev => prev.map(l => l.id === lbl.id ? { ...l, x: parseInt(e.target.value) || 0 } : l))} />
+                        <NumericInput value={Math.round(lbl.x)}
+                          onChange={(v) => setTextLabels(prev => prev.map(l => l.id === lbl.id ? { ...l, x: v } : l))} />
                       </div>
                       <div>
                         <label className="text-[9px] text-muted-foreground/60 mb-0.5 block">Y</label>
-                        <Input className="h-8 text-sm" type="number" value={Math.round(lbl.y)}
-                          onChange={(e) => setTextLabels(prev => prev.map(l => l.id === lbl.id ? { ...l, y: parseInt(e.target.value) || 0 } : l))} />
+                        <NumericInput value={Math.round(lbl.y)}
+                          onChange={(v) => setTextLabels(prev => prev.map(l => l.id === lbl.id ? { ...l, y: v } : l))} />
                       </div>
                     </div>
                     <Separator />
@@ -2491,16 +2516,16 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
                       <div className="grid grid-cols-2 gap-2">
                         <div>
                           <label className="text-[11px] text-muted-foreground mb-1 block">Rows</label>
-                          <Input className="h-8 text-sm" type="number" min={1} max={50}
+                          <NumericInput min={1} max={50}
                             value={selected.chairRows || 5}
-                            onChange={(e) => updateTable(selected.id, { chairRows: parseInt(e.target.value) || 1 })}
+                            onChange={(v) => updateTable(selected.id, { chairRows: v })}
                           />
                         </div>
                         <div>
                           <label className="text-[11px] text-muted-foreground mb-1 block">Chairs / Row</label>
-                          <Input className="h-8 text-sm" type="number" min={1} max={50}
+                          <NumericInput min={1} max={50}
                             value={selected.chairCols || 8}
-                            onChange={(e) => updateTable(selected.id, { chairCols: parseInt(e.target.value) || 1 })}
+                            onChange={(v) => updateTable(selected.id, { chairCols: v })}
                           />
                         </div>
                       </div>
@@ -2525,9 +2550,9 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
                   {selected.seats > 0 && (
                     <div>
                       <label className="text-[11px] text-muted-foreground mb-1 block">Seats</label>
-                      <Input className="h-8 text-sm" type="number" min={1} max={20}
+                      <NumericInput min={1} max={20}
                         value={selected.seats}
-                        onChange={(e) => updateTable(selected.id, { seats: parseInt(e.target.value) || 1 })}
+                        onChange={(v) => updateTable(selected.id, { seats: v })}
                       />
                     </div>
                   )}
@@ -2570,9 +2595,9 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
                   {(selected.shape === "round" || selected.shape === "highboy" || selected.shape === "triangle") && (
                     <div>
                       <label className="text-[11px] text-muted-foreground mb-1 block">Radius</label>
-                      <Input className="h-8 text-sm" type="number" min={10} max={200}
+                      <NumericInput min={10} max={200}
                         value={selected.radius || 30}
-                        onChange={(e) => updateTable(selected.id, { radius: parseInt(e.target.value) || 30 })}
+                        onChange={(v) => updateTable(selected.id, { radius: v })}
                       />
                     </div>
                   )}
@@ -2581,16 +2606,16 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
                     <div className="grid grid-cols-2 gap-2">
                       <div>
                         <label className="text-[11px] text-muted-foreground mb-1 block">Width</label>
-                        <Input className="h-8 text-sm" type="number" min={10}
+                        <NumericInput min={10}
                           value={selected.w || 80}
-                          onChange={(e) => updateTable(selected.id, { w: parseInt(e.target.value) || 80 })}
+                          onChange={(v) => updateTable(selected.id, { w: v })}
                         />
                       </div>
                       <div>
                         <label className="text-[11px] text-muted-foreground mb-1 block">Height</label>
-                        <Input className="h-8 text-sm" type="number" min={10}
+                        <NumericInput min={10}
                           value={selected.h || 50}
-                          onChange={(e) => updateTable(selected.id, { h: parseInt(e.target.value) || 50 })}
+                          onChange={(v) => updateTable(selected.id, { h: v })}
                         />
                       </div>
                     </div>
@@ -2676,9 +2701,9 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
                   <div>
                     <label className="text-[11px] text-muted-foreground mb-1 block">Rotation</label>
                     <div className="flex gap-2">
-                      <Input className="h-8 text-sm flex-1" type="number" step={15}
+                      <NumericInput className="h-8 text-sm flex-1" step={15}
                         value={selected.rotation}
-                        onChange={(e) => updateTable(selected.id, { rotation: parseInt(e.target.value) || 0 })}
+                        onChange={(v) => updateTable(selected.id, { rotation: v })}
                       />
                       <Button size="icon" variant="outline" className="h-8 w-8"
                         onClick={() => updateTable(selected.id, { rotation: (selected.rotation + 45) % 360 })}>
@@ -2692,16 +2717,16 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
                     <div className="grid grid-cols-2 gap-2">
                       <div>
                         <label className="text-[9px] text-muted-foreground/60 mb-0.5 block">X</label>
-                        <Input className="h-8 text-sm" type="number"
+                        <NumericInput
                           value={Math.round(selected.x)}
-                          onChange={(e) => updateTable(selected.id, { x: parseInt(e.target.value) || 0 })}
+                          onChange={(v) => updateTable(selected.id, { x: v })}
                         />
                       </div>
                       <div>
                         <label className="text-[9px] text-muted-foreground/60 mb-0.5 block">Y</label>
-                        <Input className="h-8 text-sm" type="number"
+                        <NumericInput
                           value={Math.round(selected.y)}
-                          onChange={(e) => updateTable(selected.id, { y: parseInt(e.target.value) || 0 })}
+                          onChange={(v) => updateTable(selected.id, { y: v })}
                         />
                       </div>
                     </div>
