@@ -8,7 +8,8 @@ import {
   Wine, Theater, Sofa, ZoomIn, ZoomOut, Eye, EyeOff, Camera, Lightbulb, Rows3,
   Triangle, Minus, TreePine, Flower2, Shrub, TreeDeciduous, Bath, Copy, Cake,
   Upload, Settings2, Download, Users, ChevronDown, ChevronRight, Plus,
-  Pen, MousePointer, BookmarkPlus, Type, Wand2,
+  Pen, MousePointer, BookmarkPlus, Type, Wand2, Search, AlertTriangle, Star,
+  ChevronLeft,
 } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -22,9 +23,80 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { Slider } from "@/components/ui/slider";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  DndContext, DragOverlay, useDraggable, useDroppable,
+  PointerSensor, useSensor, useSensors,
+  type DragStartEvent, type DragEndEvent,
+} from "@dnd-kit/core";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import eqLogo from "@/assets/logo-dark-long.png";
+
+/* ─── Draggable Guest Card (admin builder) ─── */
+const AdminDraggableGuest = ({ guest, catColor }: { guest: { id: string; name: string; category: string; custom_fields: Record<string, string>; notes: string | null }; catColor: string }) => {
+  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
+    id: `guest-${guest.id}`,
+    data: { type: "guest", guest },
+  });
+  return (
+    <div
+      ref={setNodeRef}
+      {...listeners}
+      {...attributes}
+      className={`flex items-center gap-2 px-2.5 py-1.5 rounded-md border border-border/60 bg-background cursor-grab active:cursor-grabbing transition-all ${isDragging ? "opacity-30 scale-95" : "hover:border-accent/50 hover:bg-accent/5"}`}
+    >
+      <div className="w-5 h-5 rounded-full flex items-center justify-center text-white text-[8px] font-bold shrink-0" style={{ backgroundColor: catColor }}>
+        {guest.name.split(" ").map(w => w[0]).join("").toUpperCase().slice(0, 2)}
+      </div>
+      <div className="flex-1 min-w-0">
+        <p className="text-xs font-medium text-foreground truncate">{guest.name}</p>
+        <p className="text-[9px] text-muted-foreground">{guest.category}</p>
+      </div>
+      {guest.custom_fields?.["Meal Choice"] && <UtensilsCrossed className="w-3 h-3 text-emerald-500 shrink-0" />}
+      {guest.notes && <AlertTriangle className="w-3 h-3 text-amber-500 shrink-0" />}
+      {guest.category === "VIP" && <Star className="w-3 h-3 text-purple-500 shrink-0" />}
+    </div>
+  );
+};
+
+/* ─── Droppable Seat Overlay (HTML over SVG) ─── */
+const AdminDroppableSeatOverlay = ({
+  seatId, style, occupied, tableId, seatIdx, guestName,
+}: {
+  seatId: string; style: React.CSSProperties; occupied?: boolean; tableId?: string; seatIdx?: number; guestName?: string;
+}) => {
+  const { setNodeRef: setDropRef, isOver } = useDroppable({ id: seatId });
+  const { attributes, listeners, setNodeRef: setDragRef, isDragging } = useDraggable({
+    id: `seated-${seatId}`,
+    disabled: !occupied,
+    data: { type: "seated-guest", tableId, seatIdx, guestName },
+  });
+  const ref = useCallback(
+    (node: HTMLDivElement | null) => { setDropRef(node); setDragRef(node); },
+    [setDropRef, setDragRef],
+  );
+  return (
+    <div
+      ref={ref}
+      style={{ ...style, opacity: isDragging ? 0.4 : 1 }}
+      className={`absolute rounded-full transition-all ${occupied ? "cursor-grab pointer-events-auto" : "pointer-events-auto"} ${isOver ? "ring-2 ring-primary bg-primary/20" : ""}`}
+      {...(occupied ? { ...attributes, ...listeners } : {})}
+    />
+  );
+};
+
+/* ─── Unseat Drop Zone ─── */
+const AdminUnseatZone = () => {
+  const { setNodeRef, isOver } = useDroppable({ id: "unseat-zone" });
+  return (
+    <div
+      ref={setNodeRef}
+      className={`mx-2 mb-2 p-3 rounded-lg border-2 border-dashed text-center transition-colors ${isOver ? "border-destructive bg-destructive/10" : "border-border/50 bg-muted/20"}`}
+    >
+      <p className="text-[10px] text-muted-foreground">Drop here to unseat</p>
+    </div>
+  );
+};
 
 /* ─── Guest Seat Flags ─── */
 type SeatFlag = "child" | "wheelchair" | "dietary" | "vip" | "plusone";
@@ -265,6 +337,13 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
 
   const CATEGORY_COLORS: Record<string, string> = { VIP: "#eab308", Family: "#3b82f6", Child: "#f59e0b", Vendor: "#8b5cf6", Friend: "#10b981", General: "#6b7280", Colleague: "#06b6d4", "Plus One": "#ec4899" };
 
+  // DnD guest assignment state
+  const [guestSearchTerm, setGuestSearchTerm] = useState("");
+  const [activeDragGuest, setActiveDragGuest] = useState<EventGuest | null>(null);
+  const [showUnseatConfirm, setShowUnseatConfirm] = useState(false);
+  const [pendingUnseat, setPendingUnseat] = useState<{ tableId: string; seatIdx: number; guestName: string } | null>(null);
+  const dndSensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }));
+
   const canvasRef = useRef<SVGSVGElement>(null);
   const dragRef = useRef<{ id: string; offsetX: number; offsetY: number } | null>(null);
   const justSelectedRef = useRef(false);
@@ -272,6 +351,112 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
 
   const selected = tables.find((t) => t.id === selectedId);
   const seatedTables = tables.filter((t) => t.seats > 0 || t.shape === "ceremony-chairs");
+
+  // Derive unseated guests for DnD sidebar
+  const assignedGuestNames = getAssignedGuestNames();
+  const unseatedGuests = eventGuests.filter(g => !assignedGuestNames.has(g.name));
+  const filteredUnseated = unseatedGuests.filter(g =>
+    g.name.toLowerCase().includes(guestSearchTerm.toLowerCase()) ||
+    g.category.toLowerCase().includes(guestSearchTerm.toLowerCase())
+  );
+
+  // Compute absolute seat positions for HTML droppable overlays
+  const getSeatPositions = useCallback(() => {
+    const positions: { id: string; x: number; y: number; tableId: string; seatIdx: number; guestName?: string }[] = [];
+    for (const table of tables) {
+      if (table.seats <= 0) continue;
+      const rot = (table.rotation * Math.PI) / 180;
+      const rotatePoint = (lx: number, ly: number) => ({
+        x: table.x + lx * Math.cos(rot) - ly * Math.sin(rot),
+        y: table.y + lx * Math.sin(rot) + ly * Math.cos(rot),
+      });
+      if (table.shape === "round" || table.shape === "highboy" || table.shape === "triangle") {
+        const dist = (table.radius || 35) + 12;
+        for (let i = 0; i < table.seats; i++) {
+          const angle = (2 * Math.PI * i) / table.seats - Math.PI / 2;
+          const p = rotatePoint(Math.cos(angle) * dist, Math.sin(angle) * dist);
+          positions.push({ id: `seat-${table.id}-${i}`, tableId: table.id, seatIdx: i, guestName: table.seatNames?.[i], ...p });
+        }
+      } else {
+        const tw = table.w || 80;
+        const th = table.h || 50;
+        const showTop = table.sideTop !== false;
+        const showBottom = table.sideBottom !== false;
+        const activeSides = (showTop ? 1 : 0) + (showBottom ? 1 : 0);
+        const perSide = activeSides > 0 ? Math.ceil(table.seats / activeSides) : 0;
+        const usableW = tw - 12;
+        const gap = Math.min(14, usableW / Math.max(perSide, 1));
+        const startX = -((perSide - 1) * gap) / 2;
+        let seatIdx = 0;
+        if (showTop) {
+          for (let i = 0; i < perSide && seatIdx < table.seats; i++, seatIdx++) {
+            const p = rotatePoint(startX + i * gap, -(th / 2 + 10));
+            positions.push({ id: `seat-${table.id}-${seatIdx}`, tableId: table.id, seatIdx, guestName: table.seatNames?.[seatIdx], ...p });
+          }
+        }
+        if (showBottom) {
+          for (let i = 0; i < perSide && seatIdx < table.seats; i++, seatIdx++) {
+            const p = rotatePoint(startX + i * gap, th / 2 + 10);
+            positions.push({ id: `seat-${table.id}-${seatIdx}`, tableId: table.id, seatIdx, guestName: table.seatNames?.[seatIdx], ...p });
+          }
+        }
+      }
+    }
+    return positions;
+  }, [tables]);
+
+  // DnD handlers for guest assignment
+  const handleGuestDragStart = (event: DragStartEvent) => {
+    const data = event.active.data.current;
+    if (data?.type === "guest") {
+      setActiveDragGuest(data.guest);
+    } else if (data?.type === "seated-guest") {
+      setActiveDragGuest({ id: "", name: data.guestName, email: null, category: "", status: "", notes: null, custom_fields: {} });
+    }
+  };
+
+  const handleGuestDragEnd = (event: DragEndEvent) => {
+    setActiveDragGuest(null);
+    const { active, over } = event;
+    if (!over) return;
+    const activeData = active.data.current;
+    const overId = String(over.id);
+
+    if (activeData?.type === "guest" && overId.startsWith("seat-")) {
+      const withoutPrefix = overId.slice(5);
+      const lastDash = withoutPrefix.lastIndexOf("-");
+      const tableId = withoutPrefix.slice(0, lastDash);
+      const seatIdx = parseInt(withoutPrefix.slice(lastDash + 1));
+      const guest = activeData.guest as EventGuest;
+      setTables(prev => prev.map(t => {
+        if (t.id === tableId) return { ...t, seatNames: { ...(t.seatNames || {}), [seatIdx]: guest.name } };
+        return t;
+      }));
+      toast.success(`Seated ${guest.name}`);
+    }
+
+    if (overId === "unseat-zone" && activeData?.type === "seated-guest") {
+      const { tableId, seatIdx, guestName } = activeData;
+      setPendingUnseat({ tableId, seatIdx, guestName });
+      setShowUnseatConfirm(true);
+    }
+  };
+
+  const confirmUnseat = () => {
+    if (!pendingUnseat) return;
+    const { tableId, seatIdx } = pendingUnseat;
+    setTables(prev => prev.map(t => {
+      if (t.id === tableId) {
+        const newNames = { ...(t.seatNames || {}) };
+        delete newNames[seatIdx];
+        return { ...t, seatNames: newNames };
+      }
+      return t;
+    }));
+    toast.success(`Unseated ${pendingUnseat.guestName}`);
+    setShowUnseatConfirm(false);
+    setPendingUnseat(null);
+  };
 
   /* ─── Accordion toggle ─── */
   const toggleCategory = (label: string) => {
@@ -1632,6 +1817,7 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
       )}
 
       {/* ── Main Area ── */}
+      <DndContext sensors={dndSensors} onDragStart={handleGuestDragStart} onDragEnd={handleGuestDragEnd}>
       <div className="flex flex-1 min-h-0">
         {/* ── Left Sidebar ── */}
         <div className="w-56 border-r border-border bg-muted/20 shrink-0 flex flex-col">
@@ -1678,126 +1864,64 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
               </ScrollArea>
             </TabsContent>
 
-            <TabsContent value="guests" className="flex-1 min-h-0 m-0">
-              <ScrollArea className="h-full">
-                <div className="px-3 pb-4 pt-2 space-y-3">
-                  {seatedTables.length === 0 ? (
-                    <div className="text-center py-6">
-                      <Users className="w-6 h-6 mx-auto text-muted-foreground/30 mb-2" />
-                      <p className="text-[11px] text-muted-foreground">Add tables with seats to assign guests.</p>
-                    </div>
-                  ) : (
-                    seatedTables.map((table) => {
-                      const totalSeats = getTableSeatCount(table);
-                      return (
-                        <div
-                          id={`guest-table-${table.id}`}
-                          key={table.id}
-                          className={`border rounded-lg p-3 transition-all cursor-pointer ${selectedId === table.id ? "border-primary bg-primary/5" : "border-border hover:border-accent/40"}`}
-                          onClick={() => setSelectedId(table.id)}
-                        >
-                          <div className="flex items-center justify-between mb-2">
-                            <div className="flex items-center gap-2">
-                              <div className="w-3 h-3 rounded-full" style={{ backgroundColor: table.color }} />
-                              <span className="text-xs font-medium text-foreground">{table.label}</span>
-                            </div>
-                            <span className="text-[10px] text-muted-foreground">{totalSeats} seats</span>
-                          </div>
-                          <div className="space-y-2">
-                            {Array.from({ length: totalSeats }).map((_, i) => {
-                              const flags = table.seatFlags?.[i] || [];
-                              return (
-                                <div key={i} className="space-y-1">
-                                  <div className="flex items-center gap-2">
-                                    <span className="text-[9px] text-muted-foreground/60 w-10 shrink-0">Seat {i + 1}</span>
-                                    {eventGuests.length > 0 ? (
-                                      <div className="flex items-center gap-1 flex-1">
-                                        {table.seatNames?.[i] && (() => {
-                                          const g = eventGuests.find(eg => eg.name === table.seatNames?.[i]);
-                                          const cat = g?.category || "General";
-                                          const catColor = CATEGORY_COLORS[cat] || "#6b7280";
-                                          return (
-                                            <Tooltip>
-                                              <TooltipTrigger asChild>
-                                                <div className="w-5 h-5 rounded-full flex items-center justify-center text-white text-[8px] font-bold shrink-0 bg-emerald-500">
-                                                  {table.seatNames[i]?.split(" ").map(w => w[0]).join("").toUpperCase().slice(0, 2)}
-                                                </div>
-                                              </TooltipTrigger>
-                                              <TooltipContent side="left" className="text-xs max-w-[200px]">
-                                                <p className="font-medium">{table.seatNames[i]}</p>
-                                                <p className="text-muted-foreground">{cat}</p>
-                                                {g?.custom_fields?.["Meal Choice"] && <p>🍽️ {g.custom_fields["Meal Choice"]}</p>}
-                                                {g?.notes && <p>📝 {g.notes}</p>}
-                                              </TooltipContent>
-                                            </Tooltip>
-                                          );
-                                        })()}
-                                        <Select
-                                          value={table.seatNames?.[i] || "__empty__"}
-                                          onValueChange={(v) => {
-                                            const newNames = { ...(table.seatNames || {}), [i]: v === "__empty__" ? "" : v };
-                                            updateTable(table.id, { seatNames: newNames });
-                                          }}
-                                        >
-                                          <SelectTrigger className="h-6 text-[11px] px-2 border-border/40 flex-1" onClick={(e) => e.stopPropagation()}>
-                                            <SelectValue placeholder="Assign guest..." />
-                                          </SelectTrigger>
-                                          <SelectContent>
-                                            <SelectItem value="__empty__">— Unassigned —</SelectItem>
-                                            {eventGuests.filter(eg => {
-                                              const assigned = getAssignedGuestNames();
-                                              return eg.name === table.seatNames?.[i] || !assigned.has(eg.name);
-                                            }).map(eg => (
-                                              <SelectItem key={eg.id} value={eg.name}>
-                                                <span className="flex items-center gap-1.5">
-                                                  <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: CATEGORY_COLORS[eg.category] || "#6b7280" }} />
-                                                  {eg.name}
-                                                </span>
-                                              </SelectItem>
-                                            ))}
-                                          </SelectContent>
-                                        </Select>
-                                      </div>
-                                    ) : (
-                                      <Input
-                                        className="h-6 text-[11px] px-2 border-border/40"
-                                        placeholder="Guest name..."
-                                        value={table.seatNames?.[i] || ""}
-                                        onClick={(e) => e.stopPropagation()}
-                                        onChange={(e) => {
-                                          const newNames = { ...(table.seatNames || {}), [i]: e.target.value };
-                                          updateTable(table.id, { seatNames: newNames });
-                                        }}
-                                      />
-                                    )}
-                                  </div>
-                                  {/* Auto-derived category badge from guest list */}
-                                  {(() => {
-                                    const catLabel = getCategoryLabelForSeat(table, i);
-                                    const catColor = getCategoryColorForSeat(table, i);
-                                    if (!catLabel) return null;
-                                    return (
-                                      <div className="ml-12">
-                                        <span
-                                          className="text-[9px] px-1.5 py-0.5 rounded-full border border-current font-semibold inline-flex items-center gap-1"
-                                          style={{ color: catColor, backgroundColor: (catColor || "#6b7280") + "18" }}
-                                        >
-                                          <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: catColor }} />
-                                          {catLabel}
-                                        </span>
-                                      </div>
-                                    );
-                                  })()}
-                                </div>
-                              );
-                            })}
-                          </div>
-                        </div>
-                      );
-                    })
+            <TabsContent value="guests" className="flex-1 min-h-0 m-0 flex flex-col">
+              <div className="px-3 pt-2 pb-2 border-b border-border space-y-2 shrink-0">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+                    <Users className="w-3.5 h-3.5" /> Unseated ({unseatedGuests.length})
+                  </h3>
+                  {eventGuests.length > 0 && (
+                    <Button size="sm" variant="outline" className="h-6 text-[10px] px-2" onClick={autoSeatGuests} disabled={unseatedGuests.length === 0}>
+                      <Wand2 className="w-3 h-3 mr-1" /> Auto-Seat
+                    </Button>
                   )}
                 </div>
+                <div className="relative">
+                  <Search className="absolute left-2 top-1/2 -translate-y-1/2 w-3 h-3 text-muted-foreground" />
+                  <Input
+                    className="h-7 text-xs pl-7"
+                    placeholder="Search guests..."
+                    value={guestSearchTerm}
+                    onChange={(e) => setGuestSearchTerm(e.target.value)}
+                  />
+                </div>
+              </div>
+              <ScrollArea className="flex-1 min-h-0">
+                <div className="p-2 space-y-0.5">
+                  {(() => {
+                    const groups: Record<string, EventGuest[]> = {};
+                    filteredUnseated.forEach(g => {
+                      const cat = g.category || "General";
+                      if (!groups[cat]) groups[cat] = [];
+                      groups[cat].push(g);
+                    });
+                    const sortedKeys = Object.keys(groups).sort();
+                    if (sortedKeys.length === 0) {
+                      return (
+                        <p className="text-[11px] text-muted-foreground text-center py-4">
+                          {eventGuests.length === 0 ? "No event guests found." : unseatedGuests.length === 0 ? "All guests seated! 🎉" : "No matching guests"}
+                        </p>
+                      );
+                    }
+                    return sortedKeys.map(cat => (
+                      <div key={cat} className="mb-2">
+                        <div className="flex items-center gap-1.5 px-1 py-1">
+                          <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: CATEGORY_COLORS[cat] || "#6b7280" }} />
+                          <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                            {cat} ({groups[cat].length})
+                          </span>
+                        </div>
+                        {groups[cat].map(g => (
+                          <AdminDraggableGuest key={g.id} guest={g} catColor={CATEGORY_COLORS[g.category] || "#6b7280"} />
+                        ))}
+                      </div>
+                    ));
+                  })()}
+                </div>
               </ScrollArea>
+
+              {/* Unseat drop zone */}
+              <AdminUnseatZone />
             </TabsContent>
           </Tabs>
         </div>
@@ -2095,6 +2219,26 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
                 );
               })()}
             </svg>
+            {/* HTML droppable overlays for each seat */}
+            {sidebarTab === "guests" && getSeatPositions().map(seat => {
+              const size = 20 * zoom;
+              return (
+                <AdminDroppableSeatOverlay
+                  key={seat.id}
+                  seatId={seat.id}
+                  occupied={!!seat.guestName}
+                  tableId={seat.tableId}
+                  seatIdx={seat.seatIdx}
+                  guestName={seat.guestName}
+                  style={{
+                    left: seat.x * zoom - size / 2,
+                    top: seat.y * zoom - size / 2,
+                    width: size,
+                    height: size,
+                  }}
+                />
+              );
+            })}
           </div>
         </div>
 
@@ -2653,6 +2797,32 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* DnD Drag Overlay */}
+      <DragOverlay>
+        {activeDragGuest && (
+          <div className="px-3 py-2 rounded-md border border-primary bg-primary/10 shadow-lg text-xs font-medium">
+            {activeDragGuest.name}
+          </div>
+        )}
+      </DragOverlay>
+
+      {/* Unseat Confirmation */}
+      <Dialog open={showUnseatConfirm} onOpenChange={setShowUnseatConfirm}>
+        <DialogContent className="sm:max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Unseat Guest?</DialogTitle>
+            <DialogDescription>
+              Are you sure you want to unseat <strong>{pendingUnseat?.guestName}</strong>? They will be returned to the unseated list.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => { setShowUnseatConfirm(false); setPendingUnseat(null); }}>Cancel</Button>
+            <Button variant="destructive" onClick={confirmUnseat}>Unseat</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      </DndContext>
     </div>
   );
 };
