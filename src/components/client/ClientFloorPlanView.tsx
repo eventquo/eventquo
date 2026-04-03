@@ -105,16 +105,50 @@ const DraggableGuest = ({ guest }: { guest: EventGuest }) => {
   );
 };
 
-/* ─── Droppable Seat (HTML overlay) ─── */
-const DroppableSeatOverlay = ({ seatId, style }: { seatId: string; style: React.CSSProperties }) => {
-  const { setNodeRef, isOver } = useDroppable({ id: seatId });
+/* ─── Droppable Seat (HTML overlay) — also draggable when occupied ─── */
+const DroppableSeatOverlay = ({
+  seatId,
+  style,
+  occupied,
+  tableId,
+  seatIdx,
+  guestName,
+}: {
+  seatId: string;
+  style: React.CSSProperties;
+  occupied?: boolean;
+  tableId?: string;
+  seatIdx?: number;
+  guestName?: string;
+}) => {
+  const { setNodeRef: setDropRef, isOver } = useDroppable({ id: seatId });
+  const { attributes, listeners, setNodeRef: setDragRef, isDragging } = useDraggable({
+    id: `seated-${seatId}`,
+    disabled: !occupied,
+    data: {
+      type: "seated-guest",
+      tableId,
+      seatIdx,
+      guestName,
+    },
+  });
+
+  const ref = useCallback(
+    (node: HTMLDivElement | null) => {
+      setDropRef(node);
+      setDragRef(node);
+    },
+    [setDropRef, setDragRef],
+  );
+
   return (
     <div
-      ref={setNodeRef}
-      style={style}
-      className={`absolute rounded-full pointer-events-auto transition-all ${
-        isOver ? "ring-2 ring-primary bg-primary/20" : ""
-      }`}
+      ref={ref}
+      style={{ ...style, opacity: isDragging ? 0.4 : 1 }}
+      className={`absolute rounded-full transition-all ${
+        occupied ? "cursor-grab pointer-events-auto" : "pointer-events-auto"
+      } ${isOver ? "ring-2 ring-primary bg-primary/20" : ""}`}
+      {...(occupied ? { ...attributes, ...listeners } : {})}
     />
   );
 };
