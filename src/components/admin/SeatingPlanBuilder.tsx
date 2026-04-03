@@ -2701,9 +2701,9 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
                   <div>
                     <label className="text-[11px] text-muted-foreground mb-1 block">Rotation</label>
                     <div className="flex gap-2">
-                      <Input className="h-8 text-sm flex-1" type="number" step={15}
+                      <NumericInput className="h-8 text-sm flex-1" step={15}
                         value={selected.rotation}
-                        onChange={(e) => updateTable(selected.id, { rotation: parseInt(e.target.value) || 0 })}
+                        onChange={(v) => updateTable(selected.id, { rotation: v })}
                       />
                       <Button size="icon" variant="outline" className="h-8 w-8"
                         onClick={() => updateTable(selected.id, { rotation: (selected.rotation + 45) % 360 })}>
