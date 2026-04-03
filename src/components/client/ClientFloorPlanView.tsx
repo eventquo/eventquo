@@ -633,18 +633,18 @@ const ClientFloorPlanView = ({ planId, tripId }: ClientFloorPlanViewProps) => {
           </div>
 
           <div
+            className="relative"
             style={{
               width: canvasWidth * zoom,
               height: canvasHeight * zoom,
               minWidth: canvasWidth * zoom,
               minHeight: canvasHeight * zoom,
             }}
-            className="border border-border rounded-lg bg-background shadow-sm"
           >
             <svg
               ref={canvasRef}
               viewBox={`0 0 ${canvasWidth} ${canvasHeight}`}
-              className="w-full h-full"
+              className="w-full h-full border border-border rounded-lg bg-background shadow-sm"
             >
               {bgImageUrl && (
                 <image href={bgImageUrl} x={0} y={0} width={canvasWidth} height={canvasHeight} preserveAspectRatio="xMidYMid slice" opacity={bgOpacity} />
@@ -659,6 +659,22 @@ const ClientFloorPlanView = ({ planId, tripId }: ClientFloorPlanViewProps) => {
                 </g>
               ))}
             </svg>
+            {/* HTML droppable overlays for each seat */}
+            {getSeatPositions().map(seat => {
+              const size = 20 * zoom;
+              return (
+                <DroppableSeatOverlay
+                  key={seat.id}
+                  seatId={seat.id}
+                  style={{
+                    left: seat.x * zoom - size / 2,
+                    top: seat.y * zoom - size / 2,
+                    width: size,
+                    height: size,
+                  }}
+                />
+              );
+            })}
           </div>
         </div>
       </div>
