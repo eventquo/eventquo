@@ -217,6 +217,12 @@ const ASSET_CATEGORIES = [
       { key: "tree", label: "Tree", shape: "round" as const, radius: 24, seats: 0, icon: TreePine },
     ],
   },
+  {
+    label: "Tools",
+    items: [
+      { key: "measure-tape", label: "Measuring Tape", shape: "rect" as const, w: 120, h: 4, seats: 0, icon: Ruler },
+    ],
+  },
 ];
 
 const GRID_SCALES = [
