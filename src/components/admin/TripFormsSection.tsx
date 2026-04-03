@@ -220,14 +220,37 @@ ${questionsHtml}
 
       {showAttach && (
         availableForms.length > 0 ? (
-          <div className="flex items-center gap-2 mb-4">
+          <div className="flex flex-wrap items-center gap-2 mb-4">
             <Select value={selectedFormId} onValueChange={setSelectedFormId}>
-              <SelectTrigger className="flex-1 h-9 text-sm"><SelectValue placeholder="Select a form to attach…" /></SelectTrigger>
+              <SelectTrigger className="flex-1 min-w-[160px] h-9 text-sm"><SelectValue placeholder="Select a form to attach…" /></SelectTrigger>
               <SelectContent>
                 {availableForms.map((f) => (<SelectItem key={f.id} value={f.id}>{f.name}</SelectItem>))}
               </SelectContent>
             </Select>
-            <Button size="sm" onClick={addForm} disabled={!selectedFormId || adding} className="gap-1.5">
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button variant="outline" size="sm" className={cn("gap-1.5 h-9 text-xs", !dueDate && "text-muted-foreground")}>
+                  <CalendarIcon className="w-3.5 h-3.5" />
+                  {dueDate ? format(dueDate, "MMM d, yyyy") : "Due date (optional)"}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-auto p-0" align="start">
+                <Calendar
+                  mode="single"
+                  selected={dueDate}
+                  onSelect={setDueDate}
+                  disabled={(date) => isPast(date) && !isToday(date)}
+                  initialFocus
+                  className={cn("p-3 pointer-events-auto")}
+                />
+                {dueDate && (
+                  <div className="px-3 pb-3">
+                    <Button variant="ghost" size="sm" className="w-full text-xs" onClick={() => setDueDate(undefined)}>Clear date</Button>
+                  </div>
+                )}
+              </PopoverContent>
+            </Popover>
+            <Button size="sm" onClick={addForm} disabled={!selectedFormId || adding} className="gap-1.5 h-9">
               {adding ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Plus className="w-3.5 h-3.5" />} Attach
             </Button>
           </div>
