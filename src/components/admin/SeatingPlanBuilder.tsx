@@ -2717,9 +2717,9 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
                     <div className="grid grid-cols-2 gap-2">
                       <div>
                         <label className="text-[9px] text-muted-foreground/60 mb-0.5 block">X</label>
-                        <Input className="h-8 text-sm" type="number"
+                        <NumericInput
                           value={Math.round(selected.x)}
-                          onChange={(e) => updateTable(selected.id, { x: parseInt(e.target.value) || 0 })}
+                          onChange={(v) => updateTable(selected.id, { x: v })}
                         />
                       </div>
                       <div>
