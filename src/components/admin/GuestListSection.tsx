@@ -35,6 +35,8 @@ interface Guest {
   custom_fields: Record<string, string>;
   table_assignment_id: string | null;
   seat_index: number | null;
+  plus_one_allowed?: boolean;
+  plus_one_name?: string | null;
 }
 
 interface GuestField {
