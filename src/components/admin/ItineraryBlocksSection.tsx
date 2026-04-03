@@ -101,6 +101,25 @@ const StaffNoteEditor = ({ assignmentId, staffName, initialNote, open, onOpenCha
   );
 };
 
+const SortableEventRow = ({ id, children }: { id: string; children: React.ReactNode }) => {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id });
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.5 : 1,
+    position: "relative" as const,
+    zIndex: isDragging ? 50 : undefined,
+  };
+  return (
+    <div ref={setNodeRef} style={style} className="flex items-start gap-0">
+      <button {...attributes} {...listeners} className="shrink-0 mt-2.5 p-1 cursor-grab active:cursor-grabbing text-muted-foreground/40 hover:text-muted-foreground touch-none">
+        <GripVertical className="w-3.5 h-3.5" />
+      </button>
+      <div className="flex-1 min-w-0">{children}</div>
+    </div>
+  );
+};
+
 const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendors = [] }: Props) => {
   const { user } = useAuth();
   const { orgId } = useOrgId();
