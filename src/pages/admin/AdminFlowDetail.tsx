@@ -277,7 +277,7 @@ const AdminFlowDetail = () => {
       trigger_type: flow.trigger_type || `${flow.trigger_entity}_${flow.trigger_event}`,
       conditions: { ...(flow.conditions || {}), edge_filters: edgeFilters, node_positions: nodePositions, custom_edges: customEdges },
     }).eq("id", flow.id);
-    if (error) { toast.error("Failed to save"); setSaving(false); return; }
+    if (error) { console.error("Flow save error:", error); toast.error("Failed to save: " + (error.message || error.code)); setSaving(false); return; }
     savedPositionsRef.current = nodePositions;
     toast.success("Flow saved");
     setSaving(false);
