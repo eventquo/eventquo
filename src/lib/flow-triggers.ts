@@ -10,6 +10,8 @@ export interface TriggerDef {
   category: TriggerCategory;
   /** What entity type the trigger relates to (for back-fill logic) */
   entity: "contact" | "vendor" | "event" | "task" | "client_portal" | "form" | "payment" | "system";
+  /** Exact DB enum value for flow_trigger_event */
+  dbEvent: string;
   /** If set, the UI should show a dynamic picker of this type */
   dynamicParam?: DynamicParamType;
   /** Short helper text shown next to picker */
