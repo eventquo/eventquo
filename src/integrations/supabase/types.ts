@@ -1495,9 +1495,13 @@ export type Database = {
           email: string | null
           event_id: string
           id: string
+          invited_by_id: string | null
           name: string
           notes: string | null
           org_id: string | null
+          plus_one_allowed: boolean
+          plus_one_id: string | null
+          plus_one_name: string | null
           seat_index: number | null
           status: string
           table_assignment_id: string | null
@@ -1510,9 +1514,13 @@ export type Database = {
           email?: string | null
           event_id: string
           id?: string
+          invited_by_id?: string | null
           name: string
           notes?: string | null
           org_id?: string | null
+          plus_one_allowed?: boolean
+          plus_one_id?: string | null
+          plus_one_name?: string | null
           seat_index?: number | null
           status?: string
           table_assignment_id?: string | null
@@ -1525,9 +1533,13 @@ export type Database = {
           email?: string | null
           event_id?: string
           id?: string
+          invited_by_id?: string | null
           name?: string
           notes?: string | null
           org_id?: string | null
+          plus_one_allowed?: boolean
+          plus_one_id?: string | null
+          plus_one_name?: string | null
           seat_index?: number | null
           status?: string
           table_assignment_id?: string | null
@@ -1542,10 +1554,24 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "event_guests_invited_by_id_fkey"
+            columns: ["invited_by_id"]
+            isOneToOne: false
+            referencedRelation: "event_guests"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "event_guests_org_id_fkey"
             columns: ["org_id"]
             isOneToOne: false
             referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "event_guests_plus_one_id_fkey"
+            columns: ["plus_one_id"]
+            isOneToOne: false
+            referencedRelation: "event_guests"
             referencedColumns: ["id"]
           },
         ]
