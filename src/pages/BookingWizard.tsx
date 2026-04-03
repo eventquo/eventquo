@@ -270,6 +270,10 @@ const BookingWizard = () => {
     setCompleted(true);
   };
 
+  // Extract manual tags from agreement
+  const manualTags = agreementTemplate ? extractManualTags(agreementTemplate.body) : [];
+  const allManualFilled = manualTags.length === 0 || manualTags.every(t => manualInputValues[t]?.trim());
+
   const canProceed = () => {
     if (currentStepKey === "agreement") return agreementSigned;
     if (currentStepKey === "form") return true;
