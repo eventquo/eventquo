@@ -196,7 +196,7 @@ const ASSET_CATEGORIES = [
       { key: "buffet", label: "Buffet Line", shape: "rect" as const, w: 120, h: 30, seats: 0, icon: UtensilsCrossed },
       { key: "photo-booth", label: "Photo Booth", shape: "rect" as const, w: 60, h: 48, seats: 0, icon: Camera },
       { key: "lighting", label: "Lighting", shape: "round" as const, radius: 8, seats: 0, icon: Lightbulb },
-      { key: "washroom", label: "Washrooms", shape: "rect" as const, w: 60, h: 48, seats: 0, icon: Bath },
+      { key: "washroom", label: "Washrooms", shape: "rect" as const, w: 60, h: 48, seats: 0, icon: PersonStanding },
       { key: "welcome-table", label: "Welcome Table", shape: "rect" as const, w: 72, h: 30, seats: 0, icon: BookmarkPlus },
     ],
   },
