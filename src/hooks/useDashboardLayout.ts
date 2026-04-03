@@ -4,7 +4,8 @@ import { useAuth } from "@/hooks/useAuth";
 
 export interface DashboardCardLayout {
   key: string;
-  colSpan: number; // 1-4
+  colSpan: number; // 1-4 (desktop)
+  mobileColSpan?: number; // 1-2 (mobile, defaults to 2 = full width)
   order: number;
   visible: boolean;
   // For custom widgets
