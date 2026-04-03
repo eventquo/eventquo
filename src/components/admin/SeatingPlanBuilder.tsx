@@ -2595,9 +2595,9 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
                   {(selected.shape === "round" || selected.shape === "highboy" || selected.shape === "triangle") && (
                     <div>
                       <label className="text-[11px] text-muted-foreground mb-1 block">Radius</label>
-                      <Input className="h-8 text-sm" type="number" min={10} max={200}
+                      <NumericInput min={10} max={200}
                         value={selected.radius || 30}
-                        onChange={(e) => updateTable(selected.id, { radius: parseInt(e.target.value) || 30 })}
+                        onChange={(v) => updateTable(selected.id, { radius: v })}
                       />
                     </div>
                   )}
