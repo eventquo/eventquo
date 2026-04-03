@@ -274,9 +274,6 @@ const AdminFormDetail = () => {
       if (r.id !== rowId) return r;
       const fields = [...r.fields];
       while (fields.length > columns) fields.pop();
-      if (!isExternal) {
-        while (fields.length < columns) fields.push(createField("text"));
-      }
       return { ...r, columns, fields };
     });
   };
