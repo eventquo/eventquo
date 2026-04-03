@@ -1283,6 +1283,17 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
   }, [drawingPoints, tables.length]);
 
   const handleCanvasClick = (e: React.MouseEvent) => {
+    if (measureMode) {
+      const pt = getSVGPoint(e);
+      const sx = snapToGrid(pt.x);
+      const sy = snapToGrid(pt.y);
+      if (measurePoints.length === 0) {
+        setMeasurePoints([{ x: sx, y: sy }]);
+      } else {
+        setMeasurePoints(prev => [...prev.slice(0, 1), { x: sx, y: sy }]);
+      }
+      return;
+    }
     if (textMode) {
       const pt = getSVGPoint(e);
       const sx = snapToGrid(pt.x);
