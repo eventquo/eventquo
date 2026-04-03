@@ -1045,13 +1045,13 @@ const AdminClients = () => {
                 isActive && "border-primary/40 bg-primary/5"
               )}
             >
-              <div className="flex items-center justify-between mb-3">
-                <div className={`w-10 h-10 rounded-xl ${stat.iconBg} flex items-center justify-center`}>
-                  <stat.icon className={`w-5 h-5 ${stat.iconColor}`} />
+              <div className="flex items-center justify-between mb-2 sm:mb-3">
+                <div className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl ${stat.iconBg} flex items-center justify-center`}>
+                  <stat.icon className={`w-4 h-4 sm:w-5 sm:h-5 ${stat.iconColor}`} />
                 </div>
               </div>
-              <p className="text-2xl font-semibold text-foreground">{stat.value}</p>
-              <p className="text-xs tracking-widest uppercase text-muted-foreground mt-1">{stat.label}</p>
+              <p className="text-xl sm:text-2xl font-semibold text-foreground">{stat.value}</p>
+              <p className="text-[10px] sm:text-xs tracking-widest uppercase text-muted-foreground mt-0.5 sm:mt-1">{stat.label}</p>
             </button>
           );
         })}
