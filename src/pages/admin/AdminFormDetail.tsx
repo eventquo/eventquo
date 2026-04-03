@@ -167,7 +167,7 @@ const AdminFormDetail = () => {
   };
 
   // ─── Step-aware helpers ───
-  const useSteps = hasSteps(schema!);
+  const useSteps = schema ? hasSteps(schema) : false;
   const [activeStepIndex, setActiveStepIndex] = useState(0);
 
   /** Get the rows array to operate on (active step's rows or flat rows) */
