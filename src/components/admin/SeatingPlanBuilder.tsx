@@ -6,7 +6,7 @@ import {
   ArrowLeft, Save, Trash2, RotateCw, Loader2, Grid3X3,
   Circle, Square, RectangleHorizontal, Armchair, Music, UtensilsCrossed,
   Wine, Theater, Sofa, ZoomIn, ZoomOut, Eye, EyeOff, Camera, Lightbulb, Rows3,
-  Triangle, Minus, TreePine, Flower2, Shrub, TreeDeciduous, Bath, Copy, Cake,
+  Triangle, Minus, TreePine, Flower2, Shrub, TreeDeciduous, Bath, Copy, Cake, Ruler,
   Upload, Settings2, Download, Users, ChevronDown, ChevronRight, Plus,
   Pen, MousePointer, BookmarkPlus, Type, Wand2, Search, AlertTriangle, Star,
   ChevronLeft,
@@ -215,6 +215,12 @@ const ASSET_CATEGORIES = [
       { key: "bush-large", label: "Large Hedge", shape: "rect" as const, w: 72, h: 18, seats: 0, icon: Shrub },
       { key: "bush-small", label: "Small Shrub", shape: "round" as const, radius: 10, seats: 0, icon: Flower2 },
       { key: "tree", label: "Tree", shape: "round" as const, radius: 24, seats: 0, icon: TreePine },
+    ],
+  },
+  {
+    label: "Tools",
+    items: [
+      { key: "measure-tape", label: "Measuring Tape", shape: "rect" as const, w: 120, h: 4, seats: 0, icon: Ruler },
     ],
   },
 ];
@@ -2091,6 +2097,31 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
                           strokeLinejoin="round"
                         />
                       );
+                    })() : table.category === "measure-tape" ? (() => {
+                      const tw = table.w || 120;
+                      const half = tw / 2;
+                      const tickH = 6;
+                      const ft = (tw / 12).toFixed(1).replace(/\.0$/, "");
+                      return (
+                        <>
+                          {/* Main line */}
+                          <line x1={-half} y1={0} x2={half} y2={0} stroke="hsl(var(--foreground) / 0.55)" strokeWidth={1.5} />
+                          {/* End ticks */}
+                          <line x1={-half} y1={-tickH} x2={-half} y2={tickH} stroke="hsl(var(--foreground) / 0.55)" strokeWidth={1.5} />
+                          <line x1={half} y1={-tickH} x2={half} y2={tickH} stroke="hsl(var(--foreground) / 0.55)" strokeWidth={1.5} />
+                          {/* Intermediate foot markers */}
+                          {Array.from({ length: Math.floor(tw / 12) - 1 }, (_, i) => {
+                            const xPos = -half + (i + 1) * 12;
+                            return <line key={i} x1={xPos} y1={-3} x2={xPos} y2={3} stroke="hsl(var(--foreground) / 0.3)" strokeWidth={1} />;
+                          })}
+                          {/* Distance label */}
+                          <rect x={-16} y={-16} width={32} height={12} rx={2} fill="hsl(var(--background))" stroke="hsl(var(--foreground) / 0.15)" strokeWidth={0.5} />
+                          <text textAnchor="middle" y={-8} fontSize={8} fontWeight={600} fill="hsl(var(--foreground) / 0.7)" style={{ pointerEvents: "none", userSelect: "none" }}>
+                            {ft} ft
+                          </text>
+                          {isSelected && <rect x={-half - 2} y={-tickH - 2} width={tw + 4} height={tickH * 2 + 4} rx={2} fill="none" stroke="hsl(var(--primary))" strokeWidth={1.5} strokeDasharray="4 2" />}
+                        </>
+                      );
                     })() : table.category === "chair" ? (
                       renderStandaloneChair(table, isSelected)
                     ) : table.shape === "triangle" ? (
@@ -2123,16 +2154,18 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
                         strokeWidth={isSelected ? 2.5 : 0}
                       />
                     )}
-                    <text
-                      textAnchor="middle"
-                      dominantBaseline="central"
-                      fontSize={10}
-                      fontWeight={500}
-                      fill="hsl(var(--foreground))"
-                      style={{ pointerEvents: "none", userSelect: "none" }}
-                    >
-                      {table.label}
-                    </text>
+                    {table.category !== "measure-tape" && (
+                      <text
+                        textAnchor="middle"
+                        dominantBaseline="central"
+                        fontSize={10}
+                        fontWeight={500}
+                        fill="hsl(var(--foreground))"
+                        style={{ pointerEvents: "none", userSelect: "none" }}
+                      >
+                        {table.label}
+                      </text>
+                    )}
                   </g>
                 );
               })}
