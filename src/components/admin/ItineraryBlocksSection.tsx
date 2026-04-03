@@ -672,7 +672,29 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
     setShowVendorPdf(false);
   };
 
-  // === FILE ATTACHMENTS ===
+  // === FULL ITINERARY PDF (no vendor filter) ===
+  const handleDownloadFullPdf = async () => {
+    setGeneratingPdf(true);
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) throw new Error("Not authenticated");
+      const res = await supabase.functions.invoke("generate-itinerary-pdf", {
+        body: { tripId },
+      });
+      if (res.error) throw new Error(res.error.message);
+      const { html } = res.data;
+      const win = window.open("", "_blank");
+      if (win) {
+        win.document.write(html);
+        win.document.close();
+        setTimeout(() => win.print(), 500);
+      }
+    } catch (err: any) {
+      toast.error(err.message || "Failed to generate PDF");
+    }
+    setGeneratingPdf(false);
+  };
+
   const handleFileUpload = async (eventId: string, file: File) => {
     setUploadingFile(true);
     const ext = file.name.split(".").pop();
@@ -852,7 +874,7 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
           <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-accent/10">
             <Clock className="w-4 h-4 text-accent" />
           </span>
-          Day Planner
+          Itinerary Planner
         </h2>
         <div className="flex items-center gap-1 flex-wrap">
           {/* View mode toggle */}
@@ -877,6 +899,9 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
             <>
               <Button size="sm" variant="ghost" onClick={() => setShowBulkShift(true)} className="gap-1.5 text-xs">
                 <Timer className="w-3.5 h-3.5" /> Shift Times
+              </Button>
+              <Button size="sm" variant="ghost" onClick={handleDownloadFullPdf} disabled={generatingPdf} className="gap-1.5 text-xs">
+                <Download className="w-3.5 h-3.5" /> {generatingPdf ? "Generating…" : "Download PDF"}
               </Button>
               {usedVendors.length > 0 && (
                 <Button size="sm" variant="ghost" onClick={() => setShowVendorPdf(true)} className="gap-1.5 text-xs">
@@ -1435,7 +1460,7 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
       <Dialog open={showTemplateDialog} onOpenChange={setShowTemplateDialog}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle className="font-serif">Day Planner Templates</DialogTitle>
+            <DialogTitle className="font-serif">Itinerary Planner Templates</DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
             {templates.length === 0 ? (
