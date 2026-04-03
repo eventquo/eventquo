@@ -444,11 +444,12 @@ const AdminDashboard = () => {
               const content = renderCard(card.key, card.colSpan, card.widget);
               if (!content) return null;
               return (
-                <div key={card.key} className={`${colSpanClass(card.colSpan)} ${card.key !== "stat_cards" && card.key !== "quick_links" ? "[&>*]:h-full [&>div]:flex [&>div]:flex-col" : ""}`}>
+                <div key={card.key} className={`${colSpanClass(card.colSpan, card.mobileColSpan)} ${card.key !== "stat_cards" && card.key !== "quick_links" ? "[&>*]:h-full [&>div]:flex [&>div]:flex-col" : ""}`}>
                   <DashboardEditableWidget
                     card={card}
                     isEditing={isEditing}
                     onSetColSpan={setColSpan}
+                    onSetMobileColSpan={setMobileColSpan}
                     onToggleVisibility={toggleVisibility}
                     onRemoveCard={removeCard}
                     onEditCard={(c) => { setEditingWidgetCard(c); setShowAddWidget(true); }}
