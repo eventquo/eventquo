@@ -309,6 +309,7 @@ ${questionsHtml}
                           </Popover>
                         );
                       })()}
+                    </div>
                   </div>
                   <div className="flex items-center gap-1.5 shrink-0">
                     {(form.required_respondents || "one") === "all" && (
