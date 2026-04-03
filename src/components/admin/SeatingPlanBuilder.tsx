@@ -164,6 +164,7 @@ interface TableItem {
   points?: { x: number; y: number }[]; // polygon vertices (relative to x,y)
   fillColor?: string;
   strokeColor?: string;
+  tableTags?: string[]; // guest categories assigned to this table (e.g. ["VIP","Family"])
 }
 
 interface TextLabel {
