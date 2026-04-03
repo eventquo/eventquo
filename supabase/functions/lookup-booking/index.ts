@@ -203,7 +203,7 @@ Deno.serve(async (req) => {
 
     const { data: bl, error: blErr } = await supabase
       .from("booking_links")
-      .select("*")
+      .select("*, manual_input_values")
       .eq("token", token)
       .eq("status", "active")
       .single();
