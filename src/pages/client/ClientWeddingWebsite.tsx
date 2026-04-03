@@ -1,4 +1,5 @@
 import { useEffect, useState, useRef } from "react";
+import { useParams } from "react-router-dom";
 import { useClientPortal } from "@/hooks/useClientPortal";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -94,6 +95,7 @@ interface WeddingSite {
 type Step = "pick" | "edit" | "preview";
 
 const ClientWeddingWebsite = () => {
+  const { tripId } = useParams<{ tripId: string }>();
   const { clientId, clientIds, loading: ctxLoading } = useClientPortal();
   const [site, setSite] = useState<WeddingSite | null>(null);
   const [fetching, setFetching] = useState(true);
@@ -106,23 +108,25 @@ const ClientWeddingWebsite = () => {
 
   // Fetch existing site + events
   useEffect(() => {
-    if (ctxLoading || clientIds.length === 0) {
+    if (ctxLoading || !clientId || !tripId) {
       if (!ctxLoading) setFetching(false);
       return;
     }
     const load = async () => {
-      const [{ data: siteData }, { data: tripsData }] = await Promise.all([
-        supabase
-          .from("wedding_websites")
-          .select("*")
-          .in("client_id", clientIds)
-          .maybeSingle() as any,
-        supabase
-          .from("trips")
-          .select("id, name, start_date, destination")
-          .in("client_id", clientIds)
-          .order("start_date", { ascending: false }),
-      ]);
+      // Fetch existing site for this specific event
+      const { data: siteData } = await supabase
+        .from("wedding_websites")
+        .select("*")
+        .eq("trip_id", tripId)
+        .maybeSingle() as any;
+
+      // Also fetch event info for defaults
+      const { data: tripData } = await supabase
+        .from("trips")
+        .select("id, name, start_date, destination")
+        .eq("id", tripId)
+        .maybeSingle();
+
       if (siteData) {
         setSite({
           ...siteData,
@@ -134,11 +138,11 @@ const ClientWeddingWebsite = () => {
         });
         setStep("edit");
       }
-      setEvents((tripsData as any[]) || []);
+      if (tripData) setEvents([tripData as any]);
       setFetching(false);
     };
     load();
-  }, [ctxLoading, clientIds]);
+  }, [ctxLoading, clientId, tripId]);
 
   const generateSlug = (names: string) => {
     return names
@@ -148,11 +152,10 @@ const ClientWeddingWebsite = () => {
   };
 
   const createSite = async (templateId: string) => {
-    if (!clientId) return;
+    if (!clientId || !tripId) return;
     const template = TEMPLATES.find((t) => t.id === templateId)!;
     const slug = generateSlug(`wedding-${Date.now().toString(36)}`);
 
-    // Pull event details if available
     const event = events[0];
 
     const newSite: any = {
@@ -170,7 +173,7 @@ const ClientWeddingWebsite = () => {
       color_accent: template.accent,
       font_pair: template.font,
       is_published: false,
-      trip_id: event?.id || null,
+      trip_id: tripId,
     };
 
     // Get org_id
@@ -525,14 +528,7 @@ const ClientWeddingWebsite = () => {
             {events.length > 0 && (
               <div>
                 <Label className="text-xs">Linked Event</Label>
-                <Select value={site.trip_id || ""} onValueChange={(v) => setSite({ ...site, trip_id: v || null })}>
-                  <SelectTrigger className="mt-1"><SelectValue placeholder="Select an event" /></SelectTrigger>
-                  <SelectContent>
-                    {events.map((ev) => (
-                      <SelectItem key={ev.id} value={ev.id}>{ev.name}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <p className="text-sm text-foreground mt-1 font-medium">{events[0]?.name || "—"}</p>
               </div>
             )}
             <div className="grid grid-cols-2 gap-3">
