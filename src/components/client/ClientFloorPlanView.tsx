@@ -105,16 +105,17 @@ const DraggableGuest = ({ guest }: { guest: EventGuest }) => {
   );
 };
 
-/* ─── Droppable Seat ─── */
-const DroppableSeat = ({ seatId, children }: { seatId: string; children: React.ReactNode }) => {
+/* ─── Droppable Seat (HTML overlay) ─── */
+const DroppableSeatOverlay = ({ seatId, style }: { seatId: string; style: React.CSSProperties }) => {
   const { setNodeRef, isOver } = useDroppable({ id: seatId });
   return (
-    <g ref={setNodeRef as any}>
-      {isOver && (
-        <circle r={8} fill="hsl(var(--primary) / 0.3)" stroke="hsl(var(--primary))" strokeWidth={1.5} strokeDasharray="3 2" />
-      )}
-      {children}
-    </g>
+    <div
+      ref={setNodeRef}
+      style={style}
+      className={`absolute rounded-full pointer-events-auto transition-all ${
+        isOver ? "ring-2 ring-primary bg-primary/20" : ""
+      }`}
+    />
   );
 };
 
