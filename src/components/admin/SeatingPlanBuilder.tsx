@@ -1966,11 +1966,18 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
                   <h3 className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
                     <Users className="w-3.5 h-3.5" /> Unseated ({unseatedGuests.length})
                   </h3>
-                  {eventGuests.length > 0 && (
-                    <Button size="sm" variant="outline" className="h-6 text-[10px] px-2" onClick={autoSeatGuests} disabled={unseatedGuests.length === 0}>
-                      <Wand2 className="w-3 h-3 mr-1" /> Auto-Seat
-                    </Button>
-                  )}
+                  <div className="flex items-center gap-1">
+                    {eventGuests.length > 0 && (
+                      <Button size="sm" variant="outline" className="h-6 text-[10px] px-2" onClick={autoSeatGuests} disabled={unseatedGuests.length === 0}>
+                        <Wand2 className="w-3 h-3 mr-1" /> Auto-Seat
+                      </Button>
+                    )}
+                    {assignedGuestNames.size > 0 && (
+                      <Button size="sm" variant="ghost" className="h-6 text-[10px] px-2 text-destructive hover:text-destructive" onClick={clearAllSeats}>
+                        <Trash2 className="w-3 h-3 mr-1" /> Unseat All
+                      </Button>
+                    )}
+                  </div>
                 </div>
                 <div className="relative">
                   <Search className="absolute left-2 top-1/2 -translate-y-1/2 w-3 h-3 text-muted-foreground" />

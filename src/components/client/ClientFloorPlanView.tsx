@@ -660,7 +660,7 @@ const ClientFloorPlanView = ({ planId, tripId }: ClientFloorPlanViewProps) => {
                 </Button>
                 {tables.some(t => Object.keys(t.seatNames || {}).length > 0) && (
                   <Button size="sm" variant="ghost" className="h-7 text-[10px] text-destructive hover:text-destructive" onClick={clearAllSeats}>
-                    Clear All
+                    Unseat All
                   </Button>
                 )}
               </div>
