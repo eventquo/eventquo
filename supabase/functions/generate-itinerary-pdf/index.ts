@@ -443,11 +443,11 @@ Deno.serve(async (req) => {
     .block-row + .block-row .divider { display: none; }
 
     /* Footer */
-    .footer { text-align: center; margin-top: 36px; padding-top: 16px; border-top: 1px solid #e8e8ee; }
+    .footer { text-align: center; padding: 16px 40px; border-top: 1px solid #e8e8ee; margin-top: auto; }
     .footer p { font-size: 11px; color: #999; font-weight: 400; }
     .footer-tagline { font-style: italic; margin-top: 2px; font-size: 10px !important; color: #bbb !important; }
-    .footer-img { text-align: center; margin-top: 32px; padding-top: 16px; border-top: 1px solid #e8e8ee; }
-    .footer-img img { max-width: 100%; max-height: 80px; object-fit: contain; }
+    .footer-img { width: 100%; margin-top: auto; }
+    .footer-img img { width: 100%; height: auto; display: block; object-fit: cover; }
 
     .empty-msg { color: #999; text-align: center; padding: 60px 0; font-size: 13px; }
 
@@ -460,6 +460,7 @@ Deno.serve(async (req) => {
 </head>
 <body>
   ${headerHtml}
+  <div class="page-content">
   <div class="title-block">
     <div class="trip-name">${escapeHtml(trip.name)}${vendorFilterName ? ` — ${escapeHtml(vendorFilterName)}` : ""}</div>
     <div class="trip-subtitle">${vendorFilterName ? `Itinerary for ${escapeHtml(vendorFilterName)}` : `Prepared for ${escapeHtml(clientName)}`}</div>
@@ -467,6 +468,7 @@ Deno.serve(async (req) => {
     <div class="trip-meta">${escapeHtml(tripDates)}</div>
   </div>
   ${itineraryHtml}
+  </div>
   ${footerHtml}
 </body>
 </html>`;
