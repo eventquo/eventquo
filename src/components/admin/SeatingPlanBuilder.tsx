@@ -8,7 +8,7 @@ import {
   Wine, Theater, Sofa, ZoomIn, ZoomOut, Eye, EyeOff, Camera, Lightbulb, Rows3,
   Triangle, Minus, TreePine, Flower2, Shrub, TreeDeciduous, Bath, Copy, Cake,
   Upload, Settings2, Download, Users, ChevronDown, ChevronRight, Plus,
-  Pen, MousePointer, BookmarkPlus,
+  Pen, MousePointer, BookmarkPlus, Type, Wand2,
 } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
