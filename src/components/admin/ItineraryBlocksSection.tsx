@@ -878,6 +878,9 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
               <Button size="sm" variant="ghost" onClick={() => setShowBulkShift(true)} className="gap-1.5 text-xs">
                 <Timer className="w-3.5 h-3.5" /> Shift Times
               </Button>
+              <Button size="sm" variant="ghost" onClick={handleDownloadFullPdf} disabled={generatingPdf} className="gap-1.5 text-xs">
+                <Download className="w-3.5 h-3.5" /> {generatingPdf ? "Generating…" : "Download PDF"}
+              </Button>
               {usedVendors.length > 0 && (
                 <Button size="sm" variant="ghost" onClick={() => setShowVendorPdf(true)} className="gap-1.5 text-xs">
                   <Download className="w-3.5 h-3.5" /> Vendor PDF
