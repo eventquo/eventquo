@@ -116,11 +116,24 @@ const TripFormsSection = ({ tripId }: { tripId: string }) => {
   const addForm = async () => {
     if (!selectedFormId) return;
     setAdding(true);
-    await (supabase.from("trip_forms" as any) as any).insert({ trip_id: tripId, form_id: selectedFormId });
+    await (supabase.from("trip_forms" as any) as any).insert({
+      trip_id: tripId,
+      form_id: selectedFormId,
+      due_date: dueDate ? format(dueDate, "yyyy-MM-dd") : null,
+    });
     setSelectedFormId("");
+    setDueDate(undefined);
     setAdding(false);
     fetchData();
     toast.success("Form linked to event");
+  };
+
+  const updateDueDate = async (tfId: string, newDate: Date | undefined) => {
+    await (supabase.from("trip_forms" as any) as any)
+      .update({ due_date: newDate ? format(newDate, "yyyy-MM-dd") : null })
+      .eq("id", tfId);
+    fetchData();
+    toast.success(newDate ? "Due date updated" : "Due date removed");
   };
 
   const removeForm = async (id: string) => {
