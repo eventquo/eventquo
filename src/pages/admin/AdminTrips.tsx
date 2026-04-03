@@ -6,6 +6,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useOrgId } from "@/hooks/useOrgId";
 import { MapPin, Calendar, Search, Trash2, Plus, Filter, Ban, ChevronUp, ChevronDown, ChevronRight, Check, ArrowUp, ArrowDown, Loader2 } from "lucide-react";
+import { useIsMobile } from "@/hooks/use-mobile";
 import SectionTabBar, { type SectionTab } from "@/components/admin/SectionTabBar";
 import EventsAnalytics from "@/components/admin/analytics/EventsAnalytics";
 import EventsActivity from "@/components/admin/activity/EventsActivity";
@@ -97,6 +98,7 @@ const GROUP_BY_OPTIONS: GroupByOption[] = [
 const DEFAULT_VISIBLE = ALL_COLUMNS.filter(c => c.defaultVisible).map(c => c.key);
 
 const AdminTrips = () => {
+  const isMobile = useIsMobile();
   const { orgId, loading: orgLoading } = useOrgId();
   const [searchParams] = useSearchParams();
   
@@ -466,6 +468,62 @@ const AdminTrips = () => {
     );
   };
 
+  const renderMobileCard = (event: EventRow) => {
+    const contacts = getContactNames(event);
+    const eventType = eventTypes.find(t => t.id === event.event_type_id);
+    return (
+      <Link
+        key={event.id}
+        to={`/admin/events/${event.id}`}
+        className="flex items-center gap-3 p-3 bg-background border border-border rounded-xl active:bg-muted/50 transition-colors"
+      >
+        {eventType ? (
+          <span className="w-10 h-10 rounded-full flex items-center justify-center text-sm font-semibold shrink-0" style={{ backgroundColor: eventType.color + "20", color: eventType.color }}>
+            {eventType.name.charAt(0)}
+          </span>
+        ) : (
+          <span className="w-10 h-10 rounded-full flex items-center justify-center text-sm font-semibold shrink-0 bg-muted text-muted-foreground">
+            {event.name.charAt(0)}
+          </span>
+        )}
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-2">
+            <span className="font-medium text-foreground truncate text-[15px]">{event.name}</span>
+            <EventStatusBadge status={event.status} />
+          </div>
+          {contacts.length > 0 && (
+            <p className="text-xs text-muted-foreground truncate mt-0.5">{contacts.join(", ")}</p>
+          )}
+          <div className="flex items-center gap-3 mt-1">
+            {event.start_date && (
+              <span className="text-[11px] text-muted-foreground flex items-center gap-1">
+                <Calendar className="w-3 h-3" />
+                {new Date(event.start_date + "T00:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" })}
+              </span>
+            )}
+            {event.destination && (
+              <span className="text-[11px] text-muted-foreground flex items-center gap-1 truncate">
+                <MapPin className="w-3 h-3" />
+                {event.destination}
+              </span>
+            )}
+            {eventType && (
+              <span className="text-[10px] font-semibold px-1.5 py-px rounded-full whitespace-nowrap" style={{ backgroundColor: eventType.color + "15", color: eventType.color }}>
+                {eventType.name}
+              </span>
+            )}
+          </div>
+        </div>
+        <button
+          onClick={(e) => deleteEvent(event.id, e)}
+          className="text-muted-foreground hover:text-destructive transition-colors shrink-0 p-1"
+        >
+          <Trash2 className="w-4 h-4" />
+        </button>
+      </Link>
+    );
+  };
+
   const renderTableHeader = () => (
     <thead>
       <tr className="border-b border-border bg-muted">
@@ -740,6 +798,36 @@ const AdminTrips = () => {
             {/* Events Table */}
             {filtered.length === 0 ? (
               <p className="text-muted-foreground text-sm">No events found.</p>
+            ) : isMobile ? (
+              /* Mobile card layout */
+              groupedData ? (
+                <div className="space-y-4">
+                  {groupedData.map(([groupLabel, groupEvents]) => {
+                    const isCollapsed = collapsedGroups.has(groupLabel);
+                    return (
+                      <div key={groupLabel}>
+                        <button
+                          onClick={() => setCollapsedGroups(prev => {
+                            const next = new Set(prev);
+                            next.has(groupLabel) ? next.delete(groupLabel) : next.add(groupLabel);
+                            return next;
+                          })}
+                          className="flex items-center gap-2 mb-2 group cursor-pointer"
+                        >
+                          {isCollapsed ? <ChevronRight className="w-3.5 h-3.5 text-muted-foreground" /> : <ChevronDown className="w-3.5 h-3.5 text-muted-foreground" />}
+                          <span className="text-xs font-sans font-semibold tracking-widest uppercase text-accent">{groupLabel}</span>
+                          <span className="text-xs text-muted-foreground">({groupEvents.length})</span>
+                        </button>
+                        {!isCollapsed && (
+                          <div className="space-y-2">{groupEvents.map(renderMobileCard)}</div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="space-y-2">{filtered.map(renderMobileCard)}</div>
+              )
             ) : groupedData ? (
               <div className="space-y-4">
                 {groupedData.map(([groupLabel, groupEvents]) => {
