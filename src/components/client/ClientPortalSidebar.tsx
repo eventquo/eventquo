@@ -5,7 +5,7 @@ import { useClientPortal } from "@/hooks/useClientPortal";
 import {
   CalendarDays, ListChecks, ClipboardList, Receipt, FileText,
   Users, ThumbsUp, Clock, CheckCircle2, AlertTriangle, TrendingUp,
-  Lightbulb, Star,
+  Lightbulb, Star, LayoutGrid,
 } from "lucide-react";
 import { differenceInDays, format } from "date-fns";
 import { cn } from "@/lib/utils";
