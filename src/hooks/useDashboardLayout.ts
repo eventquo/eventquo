@@ -127,6 +127,7 @@ export function useDashboardLayout() {
     saving,
     moveCard,
     setColSpan,
+    setMobileColSpan,
     toggleVisibility,
     addCustomWidget,
     updateCustomWidget,
