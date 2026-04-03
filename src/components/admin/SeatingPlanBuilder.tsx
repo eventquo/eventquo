@@ -1786,7 +1786,7 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
             <svg
               ref={canvasRef}
               viewBox={`0 0 ${canvasWidth} ${canvasHeight}`}
-              className={`w-full h-full ${drawingMode ? "cursor-crosshair" : "cursor-default"}`}
+              className={`w-full h-full ${drawingMode || textMode ? "cursor-crosshair" : "cursor-default"}`}
               onPointerMove={onPointerMove}
               onPointerUp={onPointerUp}
               onClick={handleCanvasClick}
