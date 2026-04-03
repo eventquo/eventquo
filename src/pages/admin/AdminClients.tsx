@@ -114,6 +114,7 @@ const AdminClients = () => {
   const { orgId: myOrgId, loading: orgLoading } = useOrgId();
   const { addons } = useOrgAddons();
   const { user, role } = useAuth();
+  const isMobile = useIsMobile();
   const [searchParams] = useSearchParams();
   const isSuperAdmin = role === "super_admin";
   const overrideOrgId = isSuperAdmin ? searchParams.get("org") : null;
