@@ -131,6 +131,9 @@ const BookingWizard = () => {
   const [formValues, setFormValues] = useState<Record<string, string>>({});
   const [formSubmitted, setFormSubmitted] = useState(false);
 
+  // Manual input state (for [[tags]] in agreement)
+  const [manualInputValues, setManualInputValues] = useState<Record<string, string>>({});
+
   // Payment state
   const [paymentMethod, setPaymentMethod] = useState<"credit_card" | "etransfer" | null>(null);
   const [etransferDate, setEtransferDate] = useState("");
