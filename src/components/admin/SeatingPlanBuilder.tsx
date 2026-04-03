@@ -2486,8 +2486,8 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
                       </div>
                       <div>
                         <label className="text-[9px] text-muted-foreground/60 mb-0.5 block">Y</label>
-                        <Input className="h-8 text-sm" type="number" value={Math.round(lbl.y)}
-                          onChange={(e) => setTextLabels(prev => prev.map(l => l.id === lbl.id ? { ...l, y: parseInt(e.target.value) || 0 } : l))} />
+                        <NumericInput value={Math.round(lbl.y)}
+                          onChange={(v) => setTextLabels(prev => prev.map(l => l.id === lbl.id ? { ...l, y: v } : l))} />
                       </div>
                     </div>
                     <Separator />
