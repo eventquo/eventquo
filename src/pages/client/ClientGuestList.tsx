@@ -96,15 +96,6 @@ const ClientGuestList = () => {
         {events.length === 1 && (
           <span className="text-sm text-muted-foreground">{events[0].name}</span>
         )}
-        <div className="sm:ml-auto">
-          {seatingPlanId && selectedEventId && (
-            <Button variant="outline" size="sm" asChild className="gap-1.5">
-              <Link to={`/portal/events/${selectedEventId}/floor-plan/${seatingPlanId}${previewQuery}`}>
-                <LayoutGrid className="w-3.5 h-3.5" /> View Seating Chart
-              </Link>
-            </Button>
-          )}
-        </div>
       </div>
       {selectedEventId && <GuestListSection tripId={selectedEventId} />}
     </div>
