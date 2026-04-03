@@ -35,10 +35,11 @@ const EMPTY: SidebarStats = {
 };
 
 const ClientPortalSidebar = () => {
-  const { clientIds, loading: ctxLoading } = useClientPortal();
+  const { clientId, clientIds, isPreview, loading: ctxLoading } = useClientPortal();
   const location = useLocation();
   const [stats, setStats] = useState<SidebarStats>(EMPTY);
   const [loading, setLoading] = useState(true);
+  const [seatingInfo, setSeatingInfo] = useState<{ planId: string; eventId: string } | null>(null);
 
   useEffect(() => {
     if (ctxLoading || clientIds.length === 0) {
