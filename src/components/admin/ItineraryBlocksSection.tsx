@@ -851,71 +851,76 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
                           <p className="text-[11px] text-muted-foreground italic">No events yet</p>
                         </div>
                       ) : (
-                        <div className="ml-[52px] space-y-1">
-                          {blockEvents.map((ev) => {
-                            const evVendorIds = eventVendors[ev.id] || [];
-                            const evVendorNames = evVendorIds.map(vid => getVendorName(vid)).filter(Boolean);
-                            return (
-                              <div key={ev.id} className="group/event flex items-start gap-3 py-2 px-3 rounded-lg hover:bg-muted/40 transition-colors -mx-1">
-                                {/* Bulk-shift checkbox */}
-                                {showBulkShift && (
-                                  <div className="shrink-0 pt-1">
-                                    <Checkbox checked={selectedEvents.has(ev.id)} onCheckedChange={() => toggleEventSelection(ev.id)} />
-                                  </div>
-                                )}
-                                {/* Time */}
-                                <div className="shrink-0 w-[70px] pt-0.5">
-                                  {ev.start_time ? (
-                                    <span className="text-[11px] font-mono text-muted-foreground">
-                                      {ev.start_time.slice(0, 5)}
-                                      {ev.end_time ? <span className="text-muted-foreground/60">–{ev.end_time.slice(0, 5)}</span> : ""}
-                                    </span>
-                                  ) : (
-                                    <span className="text-[11px] text-muted-foreground/40">—</span>
-                                  )}
-                                </div>
-                                {/* Content */}
-                                <div className="flex-1 min-w-0">
-                                  <div className="flex items-center gap-2 flex-wrap">
-                                    <span className="text-sm font-medium text-foreground">{ev.title}</span>
-                                    {evVendorNames.map((vn, i) => (
-                                      <span key={i} className="inline-flex items-center gap-1 text-[10px] font-medium text-accent bg-accent/10 px-1.5 py-0.5 rounded-full">
-                                        <User className="w-2.5 h-2.5" />
-                                        {vn}
-                                      </span>
-                                    ))}
-                                  </div>
-                                  {ev.description && <p className="text-[11px] text-muted-foreground mt-0.5">{ev.description}</p>}
-                                  {/* File attachment display */}
-                                  {ev.file_url && (
-                                    <div className="flex items-center gap-2 mt-1">
-                                      <a href={ev.file_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[10px] text-primary hover:underline bg-primary/5 px-1.5 py-0.5 rounded">
-                                        <Paperclip className="w-2.5 h-2.5" />
-                                        {ev.file_name || "Attached file"}
-                                      </a>
-                                      <button onClick={() => removeFileAttachment(ev.id)} className="text-muted-foreground hover:text-destructive">
-                                        <X className="w-3 h-3" />
-                                      </button>
+                        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={(e) => handleEventDragEnd(block.id, e)}>
+                          <SortableContext items={blockEvents.map(e => e.id)} strategy={verticalListSortingStrategy}>
+                            <div className="ml-[32px] space-y-1">
+                              {blockEvents.map((ev) => {
+                                const evVendorIds = eventVendors[ev.id] || [];
+                                const evVendorNames = evVendorIds.map(vid => getVendorName(vid)).filter(Boolean);
+                                return (
+                                  <SortableEventRow key={ev.id} id={ev.id}>
+                                    <div className="group/event flex items-start gap-3 py-2 px-3 rounded-lg hover:bg-muted/40 transition-colors -mx-1">
+                                      {/* Bulk-shift checkbox */}
+                                      {showBulkShift && (
+                                        <div className="shrink-0 pt-1">
+                                          <Checkbox checked={selectedEvents.has(ev.id)} onCheckedChange={() => toggleEventSelection(ev.id)} />
+                                        </div>
+                                      )}
+                                      {/* Time */}
+                                      <div className="shrink-0 w-[70px] pt-0.5">
+                                        {ev.start_time ? (
+                                          <span className="text-[11px] font-mono text-muted-foreground">
+                                            {ev.start_time.slice(0, 5)}
+                                            {ev.end_time ? <span className="text-muted-foreground/60">–{ev.end_time.slice(0, 5)}</span> : ""}
+                                          </span>
+                                        ) : (
+                                          <span className="text-[11px] text-muted-foreground/40">—</span>
+                                        )}
+                                      </div>
+                                      {/* Content */}
+                                      <div className="flex-1 min-w-0">
+                                        <div className="flex items-center gap-2 flex-wrap">
+                                          <span className="text-sm font-medium text-foreground">{ev.title}</span>
+                                          {evVendorNames.map((vn, i) => (
+                                            <span key={i} className="inline-flex items-center gap-1 text-[10px] font-medium text-accent bg-accent/10 px-1.5 py-0.5 rounded-full">
+                                              <User className="w-2.5 h-2.5" />
+                                              {vn}
+                                            </span>
+                                          ))}
+                                        </div>
+                                        {ev.description && <p className="text-[11px] text-muted-foreground mt-0.5">{ev.description}</p>}
+                                        {ev.file_url && (
+                                          <div className="flex items-center gap-2 mt-1">
+                                            <a href={ev.file_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[10px] text-primary hover:underline bg-primary/5 px-1.5 py-0.5 rounded">
+                                              <Paperclip className="w-2.5 h-2.5" />
+                                              {ev.file_name || "Attached file"}
+                                            </a>
+                                            <button onClick={() => removeFileAttachment(ev.id)} className="text-muted-foreground hover:text-destructive">
+                                              <X className="w-3 h-3" />
+                                            </button>
+                                          </div>
+                                        )}
+                                      </div>
+                                      {/* Actions */}
+                                      <div className="flex items-center gap-0.5 shrink-0 opacity-0 group-hover/event:opacity-100 transition-opacity">
+                                        <label className="text-muted-foreground hover:text-accent transition-colors p-1 rounded-md hover:bg-accent/10 cursor-pointer" title="Attach file">
+                                          <Paperclip className="w-3 h-3" />
+                                          <input type="file" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) handleFileUpload(ev.id, f); e.target.value = ""; }} />
+                                        </label>
+                                        <button onClick={() => openEditEvent(ev)} className="text-muted-foreground hover:text-accent transition-colors p-1 rounded-md hover:bg-accent/10">
+                                          <Pencil className="w-3 h-3" />
+                                        </button>
+                                        <button onClick={() => deleteEvent(ev.id)} className="text-muted-foreground hover:text-destructive transition-colors p-1 rounded-md hover:bg-destructive/10">
+                                          <Trash2 className="w-3 h-3" />
+                                        </button>
+                                      </div>
                                     </div>
-                                  )}
-                                </div>
-                                {/* Actions */}
-                                <div className="flex items-center gap-0.5 shrink-0 opacity-0 group-hover/event:opacity-100 transition-opacity">
-                                  <label className="text-muted-foreground hover:text-accent transition-colors p-1 rounded-md hover:bg-accent/10 cursor-pointer" title="Attach file">
-                                    <Paperclip className="w-3 h-3" />
-                                    <input type="file" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) handleFileUpload(ev.id, f); e.target.value = ""; }} />
-                                  </label>
-                                  <button onClick={() => openEditEvent(ev)} className="text-muted-foreground hover:text-accent transition-colors p-1 rounded-md hover:bg-accent/10">
-                                    <Pencil className="w-3 h-3" />
-                                  </button>
-                                  <button onClick={() => deleteEvent(ev.id)} className="text-muted-foreground hover:text-destructive transition-colors p-1 rounded-md hover:bg-destructive/10">
-                                    <Trash2 className="w-3 h-3" />
-                                  </button>
-                                </div>
-                              </div>
-                            );
-                          })}
-                        </div>
+                                  </SortableEventRow>
+                                );
+                              })}
+                            </div>
+                          </SortableContext>
+                        </DndContext>
                       )}
 
                       {/* Add Event */}
