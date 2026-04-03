@@ -186,23 +186,29 @@ const SeatingPlanSection = ({ tripId }: SeatingPlanSectionProps) => {
       ) : (
         <div className="grid gap-3 sm:grid-cols-2">
           {plans.map((plan) => {
-            const tableCount = (plan.canvas_data?.tables || []).filter((t: any) => t.seats > 0).length;
-            const totalSeats = (plan.canvas_data?.tables || []).reduce((a: number, t: any) => a + (t.seats || 0), 0);
+            const tables = (plan.canvas_data?.tables || []);
+            const tableCount = tables.filter((t: any) => t.seats > 0).length;
+            const totalSeats = tables.reduce((a: number, t: any) => a + (t.seats || 0), 0);
+            const seatedGuests = tables.reduce((a: number, t: any) => {
+              const assignments = t.guestAssignments || t.assignments || {};
+              return a + Object.keys(assignments).length;
+            }, 0);
+            const updatedAt = plan.updated_at || plan.created_at;
+            const updatedDate = new Date(updatedAt);
+            const timeAgo = formatTimeAgo(updatedDate);
+
             return (
               <div
                 key={plan.id}
                 className="group border rounded-lg p-4 hover:border-accent/40 cursor-pointer transition-all"
                 onClick={() => navigate(`/admin/events/${tripId}/floor-plan/${plan.id}`)}
               >
-                <div className="bg-muted/30 rounded-md h-28 mb-3 flex items-center justify-center overflow-hidden relative">
-                  <SeatingMiniPreview canvasData={plan.canvas_data} width={plan.width} height={plan.height} />
-                </div>
-                <div className="flex items-center justify-between">
-                  <div>
+                <div className="flex items-center justify-between mb-3">
+                  <div className="flex items-center gap-2">
+                    <div className="w-8 h-8 rounded-md bg-accent/10 flex items-center justify-center">
+                      <LayoutGrid className="w-4 h-4 text-accent" />
+                    </div>
                     <p className="text-sm font-medium text-foreground">{plan.name}</p>
-                    <p className="text-[11px] text-muted-foreground">
-                      {tableCount} table{tableCount !== 1 ? "s" : ""} · {totalSeats} seats
-                    </p>
                   </div>
                   <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                     <Button size="icon" variant="ghost" className="h-7 w-7" onClick={(e) => { e.stopPropagation(); navigate(`/admin/events/${tripId}/floor-plan/${plan.id}`); }}>
@@ -213,6 +219,25 @@ const SeatingPlanSection = ({ tripId }: SeatingPlanSectionProps) => {
                     </Button>
                   </div>
                 </div>
+
+                <div className="grid grid-cols-3 gap-2 text-center">
+                  <div className="bg-muted/30 rounded-md py-2 px-1">
+                    <p className="text-base font-semibold text-foreground">{tableCount}</p>
+                    <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Tables</p>
+                  </div>
+                  <div className="bg-muted/30 rounded-md py-2 px-1">
+                    <p className="text-base font-semibold text-foreground">{totalSeats}</p>
+                    <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Seats</p>
+                  </div>
+                  <div className="bg-muted/30 rounded-md py-2 px-1">
+                    <p className="text-base font-semibold text-foreground">{seatedGuests}</p>
+                    <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Seated</p>
+                  </div>
+                </div>
+
+                <p className="text-[11px] text-muted-foreground mt-2.5">
+                  Updated {timeAgo}
+                </p>
               </div>
             );
           })}
