@@ -999,7 +999,7 @@ const AdminClients = () => {
 
       {visibleSections.includes("stat_cards") && (
 
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 mb-6">
         {(() => {
           const dynamicCards = clientTypes.slice(0, 2).map((t, i) => ({
             label: t.label,
