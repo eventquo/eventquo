@@ -257,9 +257,7 @@ const ASSET_CATEGORIES = [
   },
   {
     label: "Tools",
-    items: [
-      { key: "measure-tape", label: "Measuring Tape", shape: "rect" as const, w: 120, h: 4, seats: 0, icon: Ruler },
-    ],
+    items: [],
   },
 ];
 
@@ -322,6 +320,10 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
   // Drawing mode
   const [drawingMode, setDrawingMode] = useState(false);
   const [drawingPoints, setDrawingPoints] = useState<{ x: number; y: number }[]>([]);
+
+  // Measure mode
+  const [measureMode, setMeasureMode] = useState(false);
+  const [measurePoints, setMeasurePoints] = useState<{ x: number; y: number }[]>([]);
 
   // Text label mode
   const [textMode, setTextMode] = useState(false);
@@ -1281,6 +1283,17 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
   }, [drawingPoints, tables.length]);
 
   const handleCanvasClick = (e: React.MouseEvent) => {
+    if (measureMode) {
+      const pt = getSVGPoint(e);
+      const sx = snapToGrid(pt.x);
+      const sy = snapToGrid(pt.y);
+      if (measurePoints.length === 0) {
+        setMeasurePoints([{ x: sx, y: sy }]);
+      } else {
+        setMeasurePoints(prev => [...prev.slice(0, 1), { x: sx, y: sy }]);
+      }
+      return;
+    }
     if (textMode) {
       const pt = getSVGPoint(e);
       const sx = snapToGrid(pt.x);
@@ -1907,6 +1920,16 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
                           {cat.label === "Tools" && (
                             <>
                               <button
+                                className={`flex flex-col items-center gap-1 p-2 rounded-md border transition-all text-center ${measureMode ? "border-primary bg-primary/10" : "border-border/50 bg-background hover:border-accent hover:bg-accent/5"}`}
+                                onClick={() => {
+                                  setMeasureMode(!measureMode);
+                                  if (!measureMode) { setMeasurePoints([]); setDrawingMode(false); setTextMode(false); setSelectedId(null); }
+                                }}
+                              >
+                                <Ruler className={`w-4 h-4 ${measureMode ? "text-primary" : "text-muted-foreground"}`} />
+                                <span className="text-[10px] text-muted-foreground leading-tight">{measureMode ? "Done" : "Measure"}</span>
+                              </button>
+                              <button
                                 className={`flex flex-col items-center gap-1 p-2 rounded-md border transition-all text-center ${drawingMode ? "border-primary bg-primary/10" : "border-border/50 bg-background hover:border-accent hover:bg-accent/5"}`}
                                 onClick={() => {
                                   if (drawingMode) {
@@ -1915,6 +1938,7 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
                                     setDrawingMode(true);
                                     setDrawingPoints([]);
                                     setTextMode(false);
+                                    setMeasureMode(false);
                                     setSelectedId(null);
                                   }
                                 }}
@@ -1927,6 +1951,7 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
                                 onClick={() => {
                                   setTextMode(!textMode);
                                   setDrawingMode(false);
+                                  setMeasureMode(false);
                                   setSelectedId(null);
                                 }}
                               >
@@ -2030,7 +2055,7 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
             <svg
               ref={canvasRef}
               viewBox={`0 0 ${canvasWidth} ${canvasHeight}`}
-              className={`w-full h-full ${drawingMode || textMode ? "cursor-crosshair" : "cursor-default"}`}
+              className={`w-full h-full ${drawingMode || textMode || measureMode ? "cursor-crosshair" : "cursor-default"}`}
               onPointerMove={onPointerMove}
               onPointerUp={onPointerUp}
               onClick={handleCanvasClick}
@@ -2182,31 +2207,6 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
                           strokeLinejoin="round"
                         />
                       );
-                    })() : table.category === "measure-tape" ? (() => {
-                      const tw = table.w || 120;
-                      const half = tw / 2;
-                      const tickH = 6;
-                      const ft = (tw / 12).toFixed(1).replace(/\.0$/, "");
-                      return (
-                        <>
-                          {/* Main line */}
-                          <line x1={-half} y1={0} x2={half} y2={0} stroke="hsl(var(--foreground) / 0.55)" strokeWidth={1.5} />
-                          {/* End ticks */}
-                          <line x1={-half} y1={-tickH} x2={-half} y2={tickH} stroke="hsl(var(--foreground) / 0.55)" strokeWidth={1.5} />
-                          <line x1={half} y1={-tickH} x2={half} y2={tickH} stroke="hsl(var(--foreground) / 0.55)" strokeWidth={1.5} />
-                          {/* Intermediate foot markers */}
-                          {Array.from({ length: Math.floor(tw / 12) - 1 }, (_, i) => {
-                            const xPos = -half + (i + 1) * 12;
-                            return <line key={i} x1={xPos} y1={-3} x2={xPos} y2={3} stroke="hsl(var(--foreground) / 0.3)" strokeWidth={1} />;
-                          })}
-                          {/* Distance label */}
-                          <rect x={-16} y={-16} width={32} height={12} rx={2} fill="hsl(var(--background))" stroke="hsl(var(--foreground) / 0.15)" strokeWidth={0.5} />
-                          <text textAnchor="middle" y={-8} fontSize={8} fontWeight={600} fill="hsl(var(--foreground) / 0.7)" style={{ pointerEvents: "none", userSelect: "none" }}>
-                            {ft} ft
-                          </text>
-                          {isSelected && <rect x={-half - 2} y={-tickH - 2} width={tw + 4} height={tickH * 2 + 4} rx={2} fill="none" stroke="hsl(var(--primary))" strokeWidth={1.5} strokeDasharray="4 2" />}
-                        </>
-                      );
                     })() : table.category === "door-single" || table.category === "door-double" ? (() => {
                       const tw = table.w || 36;
                       const half = tw / 2;
@@ -2268,7 +2268,7 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
                         strokeWidth={isSelected ? 2.5 : 0}
                       />
                     )}
-                    {!["measure-tape", "door-single", "door-double", "window"].includes(table.category) && (
+                    {!["door-single", "door-double", "window"].includes(table.category) && (
                       <text
                         textAnchor="middle"
                         dominantBaseline="central"
@@ -2328,6 +2328,46 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
                   </g>
                 );
               })}
+
+              {/* ── Measure Line ── */}
+              {measurePoints.length >= 1 && (() => {
+                const p1 = measurePoints[0];
+                const p2 = measurePoints[1];
+                if (!p2) {
+                  return (
+                    <circle cx={p1.x} cy={p1.y} r={4} fill="hsl(var(--primary))" fillOpacity={0.7} stroke="hsl(var(--primary))" strokeWidth={1.5} />
+                  );
+                }
+                const dx = p2.x - p1.x;
+                const dy = p2.y - p1.y;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+                const ft = (dist / 12).toFixed(1).replace(/\.0$/, "");
+                const mx = (p1.x + p2.x) / 2;
+                const my = (p1.y + p2.y) / 2;
+                const angle = Math.atan2(dy, dx) * (180 / Math.PI);
+                const tickH = 6;
+                const cos = dx / dist;
+                const sin = dy / dist;
+                return (
+                  <g>
+                    {/* Main line */}
+                    <line x1={p1.x} y1={p1.y} x2={p2.x} y2={p2.y} stroke="hsl(var(--primary))" strokeWidth={1.5} strokeDasharray="6 3" />
+                    {/* End ticks perpendicular to line */}
+                    <line x1={p1.x - sin * tickH} y1={p1.y + cos * tickH} x2={p1.x + sin * tickH} y2={p1.y - cos * tickH} stroke="hsl(var(--primary))" strokeWidth={1.5} />
+                    <line x1={p2.x - sin * tickH} y1={p2.y + cos * tickH} x2={p2.x + sin * tickH} y2={p2.y - cos * tickH} stroke="hsl(var(--primary))" strokeWidth={1.5} />
+                    {/* Distance label */}
+                    <g transform={`translate(${mx}, ${my})`}>
+                      <rect x={-20} y={-18} width={40} height={14} rx={3} fill="hsl(var(--background))" stroke="hsl(var(--primary) / 0.4)" strokeWidth={0.8} />
+                      <text textAnchor="middle" y={-8} fontSize={9} fontWeight={600} fill="hsl(var(--primary))" style={{ pointerEvents: "none", userSelect: "none" }}>
+                        {ft} ft
+                      </text>
+                    </g>
+                    {/* Click points */}
+                    <circle cx={p1.x} cy={p1.y} r={3} fill="hsl(var(--primary))" />
+                    <circle cx={p2.x} cy={p2.y} r={3} fill="hsl(var(--primary))" />
+                  </g>
+                );
+              })()}
 
               {/* ── Canvas Legend ── */}
               {(() => {
