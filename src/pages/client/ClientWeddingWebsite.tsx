@@ -95,6 +95,7 @@ interface WeddingSite {
 type Step = "pick" | "edit" | "preview";
 
 const ClientWeddingWebsite = () => {
+  const { tripId } = useParams<{ tripId: string }>();
   const { clientId, clientIds, loading: ctxLoading } = useClientPortal();
   const [site, setSite] = useState<WeddingSite | null>(null);
   const [fetching, setFetching] = useState(true);
