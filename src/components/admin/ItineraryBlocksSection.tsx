@@ -149,7 +149,11 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
 
   const [saving, setSaving] = useState(false);
   const [collapsedBlocks, setCollapsedBlocks] = useState<Set<string>>(new Set());
-  const [viewMode, setViewMode] = useState<"blocks" | "flat">("blocks");
+  const [viewMode, setViewMode] = useState<"blocks" | "flat">(() => {
+    try { return (localStorage.getItem(`itinerary-view-${tripId}`) as "blocks" | "flat") || "blocks"; } catch { return "blocks"; }
+  });
+  const [inlineEditId, setInlineEditId] = useState<string | null>(null);
+  const [inlineForm, setInlineForm] = useState({ title: "", start_time: "", end_time: "", description: "" });
 
   // Templates
   const [showTemplateDialog, setShowTemplateDialog] = useState(false);
