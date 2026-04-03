@@ -133,7 +133,8 @@ const FormComparisonView = ({
               className="space-y-4"
             >
               {activeFields.map((field) => {
-                const hasConflict = requiredRespondents === "all" && detectConflict(field.id);
+                const fieldRespondents = field.required_respondents || requiredRespondents || "one";
+                const hasConflict = fieldRespondents === "all" && detectConflict(field.id);
 
                 return (
                   <div
