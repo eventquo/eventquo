@@ -1,12 +1,13 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { ResponsiveDialog as Dialog, ResponsiveDialogContent as DialogContent, ResponsiveDialogHeader as DialogHeader, ResponsiveDialogTitle as DialogTitle } from "@/components/ui/responsive-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Loader2, Link as LinkIcon, FileText, ScrollText, ClipboardList, CreditCard, ChevronRight, ChevronLeft, Check, Copy, Send, DollarSign, Plus, Trash2, Users } from "lucide-react";
+import { Loader2, Link as LinkIcon, FileText, ScrollText, ClipboardList, CreditCard, ChevronRight, ChevronLeft, Check, Copy, Send, DollarSign, Plus, Trash2, Users, Eye } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
 import { useOrgId } from "@/hooks/useOrgId";
@@ -25,6 +26,7 @@ interface BookingLinkData {
   signers: any[] | null;
   tax_rate: number | null;
   payment_method: string | null;
+  manual_input_values: Record<string, string> | null;
 }
 
 interface Props {
@@ -38,7 +40,7 @@ interface Props {
 }
 
 interface PaymentTerm { id: string; label: string; deposit_percent: number; balance_due_days: number; is_default: boolean; }
-interface AgreementTemplate { id: string; name: string; }
+interface AgreementTemplate { id: string; name: string; body: string; }
 interface FormTemplate { id: string; name: string; }
 interface InvoiceLineItem { id: string; label: string; price: number; has_quantity: boolean; unit_label: string | null; }
 interface SelectedLineItem { line_item_id: string; label: string; price: number; quantity: number; is_custom?: boolean; }
@@ -46,12 +48,50 @@ interface ContactOption { id: string; first_name: string; last_name: string; ema
 
 const STEPS = [
   { key: "payment", label: "Payment Terms", icon: CreditCard },
-  { key: "agreement", label: "Agreement", icon: ScrollText },
-  { key: "signers", label: "Signers", icon: Users },
   { key: "form", label: "Intake Form", icon: ClipboardList },
   { key: "invoice", label: "Invoice", icon: DollarSign },
+  { key: "signers", label: "Signers", icon: Users },
+  { key: "agreement", label: "Agreement", icon: ScrollText },
   { key: "review", label: "Review & Send", icon: Send },
 ];
+
+/** Extract [[manual_input]] tag names */
+const extractManualTags = (body: string): string[] => {
+  if (!body) return [];
+  const regex = /\[\[([^\]]+)\]\]/g;
+  const tags = new Set<string>();
+  let match: RegExpExecArray | null;
+  while ((match = regex.exec(body)) !== null) tags.add(match[1]);
+  return Array.from(tags);
+};
+
+/** Replace [[tags]] with values, highlighting unfilled */
+const replaceManualTags = (body: string, values: Record<string, string>): string => {
+  return body.replace(/\[\[([^\]]+)\]\]/g, (_, name) => {
+    const val = values[name]?.trim();
+    if (val) return `<span style="background:#d1fae5;padding:2px 4px;border-radius:3px;">${val}</span>`;
+    return `<span style="background:#fef9c3;padding:2px 6px;border-radius:3px;border:1px dashed #ca8a04;color:#92400e;font-style:italic;">[[${name}]]</span>`;
+  });
+};
+
+/** Build an HTML invoice table */
+const buildInvoiceTableHtml = (items: SelectedLineItem[], taxRate: number): string => {
+  if (items.length === 0) return "";
+  const subtotal = items.reduce((s, i) => s + i.quantity * Number(i.price), 0);
+  const tax = taxRate > 0 ? subtotal * (taxRate / 100) : 0;
+  const total = subtotal + tax;
+  let html = `<table style="width:100%;border-collapse:collapse;font-size:14px;margin:1em 0">`;
+  html += `<thead><tr style="border-bottom:2px solid #e5e7eb;text-align:left"><th style="padding:8px 4px">Item</th><th style="padding:8px 4px;text-align:center">Qty</th><th style="padding:8px 4px;text-align:right">Price</th><th style="padding:8px 4px;text-align:right">Total</th></tr></thead><tbody>`;
+  for (const item of items) {
+    html += `<tr style="border-bottom:1px solid #f3f4f6"><td style="padding:6px 4px">${item.label}</td><td style="padding:6px 4px;text-align:center">${item.quantity}</td><td style="padding:6px 4px;text-align:right">$${Number(item.price).toFixed(2)}</td><td style="padding:6px 4px;text-align:right">$${(item.quantity * Number(item.price)).toFixed(2)}</td></tr>`;
+  }
+  html += `</tbody><tfoot>`;
+  html += `<tr><td colspan="3" style="padding:6px 4px;text-align:right;font-weight:600">Subtotal</td><td style="padding:6px 4px;text-align:right">$${subtotal.toFixed(2)}</td></tr>`;
+  if (taxRate > 0) html += `<tr><td colspan="3" style="padding:6px 4px;text-align:right">Tax (${taxRate}%)</td><td style="padding:6px 4px;text-align:right">$${tax.toFixed(2)}</td></tr>`;
+  html += `<tr style="border-top:2px solid #e5e7eb"><td colspan="3" style="padding:8px 4px;text-align:right;font-weight:700">Total</td><td style="padding:8px 4px;text-align:right;font-weight:700">$${total.toFixed(2)}</td></tr>`;
+  html += `</tfoot></table>`;
+  return html;
+};
 
 const CreateBookingLinkDialog = ({ open, onOpenChange, tripId, tripName, clientEmail, onCreated, editingLink }: Props) => {
   const { user } = useAuth();
@@ -68,6 +108,11 @@ const CreateBookingLinkDialog = ({ open, onOpenChange, tripId, tripName, clientE
   const [contacts, setContacts] = useState<ContactOption[]>([]);
   const [taxRate, setTaxRate] = useState(0);
 
+  // Context for token replacement
+  const [tripInfo, setTripInfo] = useState<any>(null);
+  const [orgName, setOrgName] = useState("");
+  const [clientInfo, setClientInfo] = useState<any>(null);
+
   // Selections
   const [selectedTermId, setSelectedTermId] = useState<string>("");
   const [selectedAgreementId, setSelectedAgreementId] = useState<string>("");
@@ -77,6 +122,7 @@ const CreateBookingLinkDialog = ({ open, onOpenChange, tripId, tripName, clientE
   const [appendixBody, setAppendixBody] = useState("");
   const [selectedInvoiceItems, setSelectedInvoiceItems] = useState<SelectedLineItem[]>([]);
   const [selectedSigners, setSelectedSigners] = useState<string[]>([]);
+  const [manualInputValues, setManualInputValues] = useState<Record<string, string>>({});
 
   // Custom line item
   const [customLabel, setCustomLabel] = useState("");
@@ -90,7 +136,7 @@ const CreateBookingLinkDialog = ({ open, onOpenChange, tripId, tripName, clientE
     const fetchAll = async () => {
       const [{ data: pt }, { data: at }, { data: f }, { data: li }] = await Promise.all([
         supabase.from("payment_terms" as any).select("id, label, deposit_percent, balance_due_days, is_default").eq("org_id", orgId).order("sort_order") as any,
-        supabase.from("agreement_templates").select("id, name").eq("org_id", orgId).order("name"),
+        supabase.from("agreement_templates" as any).select("id, name, body").eq("org_id", orgId).order("name") as any,
         supabase.from("forms").select("id, name").eq("org_id", orgId).eq("form_type", "internal").eq("is_active", true).order("name"),
         supabase.from("invoice_line_items").select("id, label, price, has_quantity, unit_label").eq("org_id", orgId).eq("is_active", true).order("sort_order"),
       ]);
@@ -100,8 +146,19 @@ const CreateBookingLinkDialog = ({ open, onOpenChange, tripId, tripName, clientE
       setForms((f as FormTemplate[]) || []);
       setLineItems((li as InvoiceLineItem[]) || []);
 
-      // Fetch event contacts (primary + associated)
-      const { data: trip } = await supabase.from("trips").select("client_id").eq("id", tripId).maybeSingle();
+      // Fetch event + client info for standard tokens
+      const { data: trip } = await supabase.from("trips").select("name, destination, start_date, end_date, client_id, org_id").eq("id", tripId).maybeSingle();
+      setTripInfo(trip);
+      if (trip?.client_id) {
+        const { data: client } = await supabase.from("clients").select("first_name, last_name, email, phone").eq("id", trip.client_id).maybeSingle();
+        setClientInfo(client);
+      }
+      if (trip?.org_id) {
+        const { data: org } = await supabase.from("organizations").select("name").eq("id", trip.org_id).maybeSingle();
+        setOrgName((org as any)?.name || "");
+      }
+
+      // Fetch event contacts
       let allContacts: ContactOption[] = [];
       if (trip) {
         const { data: primary } = await supabase.from("clients").select("id, first_name, last_name, email").eq("id", trip.client_id).maybeSingle();
@@ -135,12 +192,13 @@ const CreateBookingLinkDialog = ({ open, onOpenChange, tripId, tripName, clientE
         if (editingLink.signers && Array.isArray(editingLink.signers)) {
           setSelectedSigners((editingLink.signers as any[]).map((s: any) => s.id));
         }
+        if (editingLink.manual_input_values) {
+          setManualInputValues(editingLink.manual_input_values);
+        }
       } else {
-        // Pre-select defaults for new link
         const defaultTerm = terms.find(t => t.is_default);
         if (defaultTerm) setSelectedTermId(defaultTerm.id);
         else if (terms.length > 0) setSelectedTermId(terms[0].id);
-        // Default: all contacts are signers
         setSelectedSigners(allContacts.map(c => c.id));
       }
     };
@@ -157,6 +215,7 @@ const CreateBookingLinkDialog = ({ open, onOpenChange, tripId, tripName, clientE
     setAppendixBody("");
     setSelectedInvoiceItems([]);
     setSelectedSigners([]);
+    setManualInputValues({});
     setCustomLabel("");
     setCustomPrice("");
     setGeneratedLink(null);
@@ -179,6 +238,48 @@ const CreateBookingLinkDialog = ({ open, onOpenChange, tripId, tripName, clientE
   const taxAmount = taxRate > 0 ? subtotal * (taxRate / 100) : 0;
   const invoiceTotal = subtotal + taxAmount;
 
+  const selectedTerm = paymentTerms.find(t => t.id === selectedTermId);
+  const selectedAgreement = agreementTemplates.find(a => a.id === selectedAgreementId);
+  const selectedForm = forms.find(f => f.id === selectedFormId);
+
+  // Dynamic tokens computed from wizard state
+  const depositAmount = selectedTerm ? invoiceTotal * (selectedTerm.deposit_percent / 100) : 0;
+  const balanceAmount = invoiceTotal - depositAmount;
+
+  /** Replace all tokens (standard + dynamic wizard tokens) in agreement body */
+  const resolveAgreementBody = (body: string): string => {
+    if (!body) return body;
+    let result = body;
+    // Standard tokens
+    result = result.replace(/\{\{client_first_name\}\}/g, clientInfo?.first_name || "");
+    result = result.replace(/\{\{client_last_name\}\}/g, clientInfo?.last_name || "");
+    result = result.replace(/\{\{client_email\}\}/g, clientInfo?.email || "");
+    result = result.replace(/\{\{client_phone\}\}/g, clientInfo?.phone || "");
+    result = result.replace(/\{\{event_name\}\}/g, tripInfo?.name || "");
+    result = result.replace(/\{\{event_destination\}\}/g, tripInfo?.destination || "");
+    result = result.replace(/\{\{event_start_date\}\}/g, tripInfo?.start_date ? new Date(tripInfo.start_date + "T00:00:00").toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }) : "");
+    result = result.replace(/\{\{event_end_date\}\}/g, tripInfo?.end_date ? new Date(tripInfo.end_date + "T00:00:00").toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }) : "");
+    result = result.replace(/\{\{company_name\}\}/g, orgName);
+    result = result.replace(/\{\{today_date\}\}/g, new Date().toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }));
+    // Dynamic wizard tokens
+    result = result.replace(/\{\{payment_terms\}\}/g, selectedTerm?.label || "N/A");
+    result = result.replace(/\{\{deposit_percent\}\}/g, selectedTerm ? `${selectedTerm.deposit_percent}%` : "N/A");
+    result = result.replace(/\{\{deposit_amount\}\}/g, `$${depositAmount.toFixed(2)}`);
+    result = result.replace(/\{\{balance_amount\}\}/g, `$${balanceAmount.toFixed(2)}`);
+    result = result.replace(/\{\{balance_due_days\}\}/g, selectedTerm ? `${selectedTerm.balance_due_days}` : "N/A");
+    result = result.replace(/\{\{invoice_total\}\}/g, `$${invoiceTotal.toFixed(2)}`);
+    result = result.replace(/\{\{invoice_table\}\}/g, buildInvoiceTableHtml(selectedInvoiceItems, taxRate));
+    return result;
+  };
+
+  // Manual tags from selected agreement template
+  const manualTags = useMemo(() => {
+    if (!selectedAgreement) return [];
+    return extractManualTags(selectedAgreement.body);
+  }, [selectedAgreement]);
+
+  const allManualFilled = manualTags.length === 0 || manualTags.every(t => manualInputValues[t]?.trim());
+
   const handleGenerate = async () => {
     if (!user) return;
     setSaving(true);
@@ -189,7 +290,7 @@ const CreateBookingLinkDialog = ({ open, onOpenChange, tripId, tripName, clientE
       email: c.email,
     }));
 
-    const payload = {
+    const payload: Record<string, any> = {
       trip_id: tripId,
       payment_term_id: selectedTermId || null,
       agreement_template_id: selectedAgreementId || null,
@@ -200,12 +301,12 @@ const CreateBookingLinkDialog = ({ open, onOpenChange, tripId, tripName, clientE
       invoice_items: selectedInvoiceItems.length > 0 ? selectedInvoiceItems : null,
       signers: signerData,
       tax_rate: taxRate,
+      manual_input_values: manualTags.length > 0 ? manualInputValues : {},
     };
 
     let link: string;
 
     if (editingLink) {
-      // Update existing
       const { error } = await (supabase.from("booking_links" as any) as any).update(payload).eq("id", editingLink.id);
       setSaving(false);
       if (error) {
@@ -215,7 +316,6 @@ const CreateBookingLinkDialog = ({ open, onOpenChange, tripId, tripName, clientE
       link = `${window.location.origin}/book/${editingLink.token}`;
       toast.success("Booking link updated!");
     } else {
-      // Create new
       const { data, error } = await (supabase.from("booking_links" as any) as any).insert({
         ...payload,
         created_by: user.id,
@@ -226,7 +326,6 @@ const CreateBookingLinkDialog = ({ open, onOpenChange, tripId, tripName, clientE
         return;
       }
       link = `${window.location.origin}/book/${(data as any).token}`;
-      // Auto-update event status to "booking"
       await supabase.from("trips").update({ status: "booking" }).eq("id", tripId);
       toast.success("Booking link created!");
     }
@@ -241,11 +340,7 @@ const CreateBookingLinkDialog = ({ open, onOpenChange, tripId, tripName, clientE
     toast.success("Link copied to clipboard");
   };
 
-  const selectedTerm = paymentTerms.find(t => t.id === selectedTermId);
-  const selectedAgreement = agreementTemplates.find(a => a.id === selectedAgreementId);
-  const selectedForm = forms.find(f => f.id === selectedFormId);
-
-  // Determine visible steps (skip signers if no agreement, skip form step label but keep it)
+  // Visible steps: skip signers if no agreement
   const visibleSteps = STEPS.filter(s => {
     if (s.key === "signers" && !selectedAgreementId) return false;
     return true;
@@ -255,8 +350,27 @@ const CreateBookingLinkDialog = ({ open, onOpenChange, tripId, tripName, clientE
 
   const canProceed = () => {
     if (currentStepKey === "payment") return !!selectedTermId;
+    if (currentStepKey === "agreement") return allManualFilled;
     return true;
   };
+
+  // Agreement preview HTML
+  const agreementPreviewHtml = useMemo(() => {
+    if (!selectedAgreement) return "";
+    const tokenReplaced = resolveAgreementBody(selectedAgreement.body);
+    return replaceManualTags(tokenReplaced, manualInputValues);
+  }, [selectedAgreement, manualInputValues, selectedTerm, selectedInvoiceItems, taxRate, tripInfo, clientInfo, orgName]);
+
+  // Available dynamic tokens for the token dropdown reference
+  const WIZARD_TOKENS = [
+    { token: "{{payment_terms}}", label: "Payment Terms Name" },
+    { token: "{{deposit_percent}}", label: "Deposit %" },
+    { token: "{{deposit_amount}}", label: "Deposit Amount" },
+    { token: "{{balance_amount}}", label: "Balance Amount" },
+    { token: "{{balance_due_days}}", label: "Balance Due Days" },
+    { token: "{{invoice_total}}", label: "Invoice Total" },
+    { token: "{{invoice_table}}", label: "Full Invoice Table" },
+  ];
 
   return (
     <Dialog open={open} onOpenChange={(v) => { if (!v) resetForm(); onOpenChange(v); }}>
@@ -293,7 +407,6 @@ const CreateBookingLinkDialog = ({ open, onOpenChange, tripId, tripName, clientE
         )}
 
         {generatedLink ? (
-          /* Success state */
           <div className="text-center py-4 space-y-4">
             <div className="w-12 h-12 rounded-full bg-green-100 text-green-600 flex items-center justify-center mx-auto">
               <Check className="w-6 h-6" />
@@ -344,37 +457,96 @@ const CreateBookingLinkDialog = ({ open, onOpenChange, tripId, tripName, clientE
               </div>
             )}
 
-            {/* Step: Agreement */}
-            {currentStepKey === "agreement" && (
+            {/* Step: Form */}
+            {currentStepKey === "form" && (
               <div className="space-y-3">
-                <label className="text-xs font-sans text-muted-foreground block">Agreement Template</label>
-                <Select value={selectedAgreementId} onValueChange={setSelectedAgreementId}>
-                  <SelectTrigger><SelectValue placeholder="Select an agreement (optional)…" /></SelectTrigger>
+                <label className="text-xs font-sans text-muted-foreground block">Intake Form</label>
+                <Select value={selectedFormId} onValueChange={setSelectedFormId}>
+                  <SelectTrigger><SelectValue placeholder="Select an intake form (optional)…" /></SelectTrigger>
                   <SelectContent>
-                    {agreementTemplates.map((a) => (
-                      <SelectItem key={a.id} value={a.id}>{a.name}</SelectItem>
+                    {forms.map((f) => (
+                      <SelectItem key={f.id} value={f.id}>{f.name}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
+                <p className="text-xs text-muted-foreground">Leave empty to skip the intake form step in the booking wizard.</p>
+                {forms.length === 0 && (
+                  <p className="text-xs text-muted-foreground">No internal forms available. Create one in the Forms section first.</p>
+                )}
+              </div>
+            )}
 
-                <div className="flex items-center gap-3 pt-2">
-                  <Switch checked={appendixEnabled} onCheckedChange={setAppendixEnabled} />
-                  <label className="text-sm font-sans text-foreground">Add Appendix / Schedule</label>
+            {/* Step: Invoice */}
+            {currentStepKey === "invoice" && (
+              <div className="space-y-3">
+                <label className="text-xs font-sans text-muted-foreground block">Invoice Line Items</label>
+                <div className="space-y-2">
+                  {selectedInvoiceItems.map((si, idx) => (
+                    <div key={idx} className="flex items-center gap-2 p-2 bg-muted/50 rounded-sm text-xs">
+                      <span className="flex-1 font-medium text-foreground">
+                        {si.label}
+                        {si.is_custom && <span className="text-muted-foreground ml-1">(custom)</span>}
+                      </span>
+                      <Input
+                        type="number"
+                        min={1}
+                        value={si.quantity}
+                        onChange={(e) => {
+                          const updated = [...selectedInvoiceItems];
+                          updated[idx] = { ...updated[idx], quantity: Math.max(1, parseInt(e.target.value) || 1) };
+                          setSelectedInvoiceItems(updated);
+                        }}
+                        className="w-16 h-7 text-xs"
+                      />
+                      <span className="text-muted-foreground whitespace-nowrap">× ${Number(si.price).toFixed(2)}</span>
+                      <span className="font-medium text-foreground whitespace-nowrap">${(si.quantity * Number(si.price)).toFixed(2)}</span>
+                      <Button variant="ghost" size="icon" className="h-6 w-6 shrink-0" onClick={() => {
+                        setSelectedInvoiceItems(prev => prev.filter((_, i) => i !== idx));
+                      }}>
+                        <Trash2 className="w-3 h-3" />
+                      </Button>
+                    </div>
+                  ))}
                 </div>
-
-                {appendixEnabled && (
-                  <div className="space-y-2 pl-1 border-l-2 border-accent/20 ml-1">
-                    <Input
-                      placeholder="Appendix title (e.g. Schedule A)"
-                      value={appendixTitle}
-                      onChange={(e) => setAppendixTitle(e.target.value)}
-                    />
-                    <RichTextEditor
-                      content={appendixBody}
-                      onChange={setAppendixBody}
-                      placeholder="Custom terms, conditions, or specifications…"
-                      compact
-                    />
+                {lineItems.length > 0 && (
+                  <Select onValueChange={(id) => {
+                    const item = lineItems.find(l => l.id === id);
+                    if (item) setSelectedInvoiceItems(prev => [...prev, { line_item_id: item.id, label: item.label, price: item.price, quantity: 1 }]);
+                  }}>
+                    <SelectTrigger className="text-xs"><SelectValue placeholder="Add a line item…" /></SelectTrigger>
+                    <SelectContent>
+                      {lineItems.map((li) => (
+                        <SelectItem key={li.id} value={li.id}>{li.label} — ${Number(li.price).toFixed(2)}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+                <div className="border border-dashed border-border rounded-sm p-3 space-y-2">
+                  <p className="text-xs font-medium text-muted-foreground">Add Custom Line Item</p>
+                  <div className="flex gap-2">
+                    <Input placeholder="Description" value={customLabel} onChange={(e) => setCustomLabel(e.target.value)} className="text-xs flex-1" />
+                    <Input type="number" step="0.01" placeholder="Price" value={customPrice} onChange={(e) => setCustomPrice(e.target.value)} className="text-xs w-24" />
+                    <Button type="button" size="sm" variant="outline" onClick={addCustomLine} disabled={!customLabel.trim() || !customPrice.trim()} className="gap-1 text-xs h-9">
+                      <Plus className="w-3 h-3" /> Add
+                    </Button>
+                  </div>
+                </div>
+                {selectedInvoiceItems.length > 0 && (
+                  <div className="border-t border-border pt-2 space-y-1 text-sm text-right">
+                    <div className="flex justify-end gap-4">
+                      <span className="text-muted-foreground">Subtotal</span>
+                      <span className="font-medium text-foreground">${subtotal.toFixed(2)}</span>
+                    </div>
+                    {taxRate > 0 && (
+                      <div className="flex justify-end gap-4">
+                        <span className="text-muted-foreground">Sales Tax ({taxRate}%)</span>
+                        <span className="font-medium text-foreground">${taxAmount.toFixed(2)}</span>
+                      </div>
+                    )}
+                    <div className="flex justify-end gap-4 pt-1 border-t border-border">
+                      <span className="font-bold text-foreground">Total</span>
+                      <span className="font-bold text-foreground">${invoiceTotal.toFixed(2)}</span>
+                    </div>
                   </div>
                 )}
               </div>
@@ -410,118 +582,100 @@ const CreateBookingLinkDialog = ({ open, onOpenChange, tripId, tripName, clientE
               </div>
             )}
 
-            {/* Step: Form */}
-            {currentStepKey === "form" && (
+            {/* Step: Agreement (now after invoice so dynamic tokens work) */}
+            {currentStepKey === "agreement" && (
               <div className="space-y-3">
-                <label className="text-xs font-sans text-muted-foreground block">Intake Form</label>
-                <Select value={selectedFormId} onValueChange={setSelectedFormId}>
-                  <SelectTrigger><SelectValue placeholder="Select an intake form (optional)…" /></SelectTrigger>
+                <label className="text-xs font-sans text-muted-foreground block">Agreement Template</label>
+                <Select value={selectedAgreementId} onValueChange={(v) => { setSelectedAgreementId(v); setManualInputValues({}); }}>
+                  <SelectTrigger><SelectValue placeholder="Select an agreement (optional)…" /></SelectTrigger>
                   <SelectContent>
-                    {forms.map((f) => (
-                      <SelectItem key={f.id} value={f.id}>{f.name}</SelectItem>
+                    {agreementTemplates.map((a) => (
+                      <SelectItem key={a.id} value={a.id}>{a.name}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
-                <p className="text-xs text-muted-foreground">Leave empty to skip the intake form step in the booking wizard.</p>
-                {forms.length === 0 && (
-                  <p className="text-xs text-muted-foreground">No internal forms available. Create one in the Forms section first.</p>
-                )}
-              </div>
-            )}
 
-            {/* Step: Invoice */}
-            {currentStepKey === "invoice" && (
-              <div className="space-y-3">
-                <label className="text-xs font-sans text-muted-foreground block">Invoice Line Items</label>
-                
-                {/* Existing line items */}
-                <div className="space-y-2">
-                  {selectedInvoiceItems.map((si, idx) => (
-                    <div key={idx} className="flex items-center gap-2 p-2 bg-muted/50 rounded-sm text-xs">
-                      <span className="flex-1 font-medium text-foreground">
-                        {si.label}
-                        {si.is_custom && <span className="text-muted-foreground ml-1">(custom)</span>}
-                      </span>
-                      <Input
-                        type="number"
-                        min={1}
-                        value={si.quantity}
-                        onChange={(e) => {
-                          const updated = [...selectedInvoiceItems];
-                          updated[idx] = { ...updated[idx], quantity: Math.max(1, parseInt(e.target.value) || 1) };
-                          setSelectedInvoiceItems(updated);
-                        }}
-                        className="w-16 h-7 text-xs"
-                      />
-                      <span className="text-muted-foreground whitespace-nowrap">× ${Number(si.price).toFixed(2)}</span>
-                      <span className="font-medium text-foreground whitespace-nowrap">${(si.quantity * Number(si.price)).toFixed(2)}</span>
-                      <Button variant="ghost" size="icon" className="h-6 w-6 shrink-0" onClick={() => {
-                        setSelectedInvoiceItems(prev => prev.filter((_, i) => i !== idx));
-                      }}>
-                        <Trash2 className="w-3 h-3" />
-                      </Button>
+                {/* Manual Input Fields for admin */}
+                {manualTags.length > 0 && (
+                  <div className="rounded-lg border-2 border-yellow-300 dark:border-yellow-700 bg-yellow-50/50 dark:bg-yellow-950/20 p-4 space-y-3">
+                    <div>
+                      <p className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+                        <FileText className="w-3.5 h-3.5 text-yellow-600" />
+                        Manual Input Fields
+                      </p>
+                      <p className="text-[10px] text-muted-foreground mt-0.5">Fill these in — the client will see the pre-filled values in the agreement.</p>
                     </div>
-                  ))}
-                </div>
-
-                {/* Add from existing line items */}
-                {lineItems.length > 0 && (
-                  <Select onValueChange={(id) => {
-                    const item = lineItems.find(l => l.id === id);
-                    if (item) {
-                      setSelectedInvoiceItems(prev => [...prev, { line_item_id: item.id, label: item.label, price: item.price, quantity: 1 }]);
-                    }
-                  }}>
-                    <SelectTrigger className="text-xs"><SelectValue placeholder="Add a line item…" /></SelectTrigger>
-                    <SelectContent>
-                      {lineItems.map((li) => (
-                        <SelectItem key={li.id} value={li.id}>{li.label} — ${Number(li.price).toFixed(2)}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                )}
-
-                {/* Custom line item */}
-                <div className="border border-dashed border-border rounded-sm p-3 space-y-2">
-                  <p className="text-xs font-medium text-muted-foreground">Add Custom Line Item</p>
-                  <div className="flex gap-2">
-                    <Input
-                      placeholder="Description"
-                      value={customLabel}
-                      onChange={(e) => setCustomLabel(e.target.value)}
-                      className="text-xs flex-1"
-                    />
-                    <Input
-                      type="number"
-                      step="0.01"
-                      placeholder="Price"
-                      value={customPrice}
-                      onChange={(e) => setCustomPrice(e.target.value)}
-                      className="text-xs w-24"
-                    />
-                    <Button type="button" size="sm" variant="outline" onClick={addCustomLine} disabled={!customLabel.trim() || !customPrice.trim()} className="gap-1 text-xs h-9">
-                      <Plus className="w-3 h-3" /> Add
-                    </Button>
-                  </div>
-                </div>
-
-                {/* Totals */}
-                {selectedInvoiceItems.length > 0 && (
-                  <div className="border-t border-border pt-2 space-y-1 text-sm text-right">
-                    <div className="flex justify-end gap-4">
-                      <span className="text-muted-foreground">Subtotal</span>
-                      <span className="font-medium text-foreground">${subtotal.toFixed(2)}</span>
-                    </div>
-                    {taxRate > 0 && (
-                      <div className="flex justify-end gap-4">
-                        <span className="text-muted-foreground">Sales Tax ({taxRate}%)</span>
-                        <span className="font-medium text-foreground">${taxAmount.toFixed(2)}</span>
+                    {manualTags.map((tag) => (
+                      <div key={tag} className="space-y-1">
+                        <label className="text-xs font-semibold text-foreground block">{tag}</label>
+                        <Textarea
+                          placeholder={`Enter ${tag}…`}
+                          value={manualInputValues[tag] || ""}
+                          onChange={(e) => setManualInputValues(prev => ({ ...prev, [tag]: e.target.value }))}
+                          className="text-sm min-h-[60px] bg-background"
+                        />
                       </div>
-                    )}
-                    <div className="flex justify-end gap-4 pt-1 border-t border-border">
-                      <span className="font-bold text-foreground">Total</span>
-                      <span className="font-bold text-foreground">${invoiceTotal.toFixed(2)}</span>
+                    ))}
+                  </div>
+                )}
+
+                {/* Dynamic token reference */}
+                {selectedAgreement && (
+                  <div className="rounded-lg border border-border bg-muted/30 p-3">
+                    <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2">Available Wizard Tokens</p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {WIZARD_TOKENS.map((t) => (
+                        <button
+                          key={t.token}
+                          type="button"
+                          onClick={() => {
+                            navigator.clipboard.writeText(t.token);
+                            toast.success(`${t.token} copied`);
+                          }}
+                          className="px-2 py-1 text-[10px] font-mono rounded bg-accent/10 text-accent hover:bg-accent/20 transition-colors"
+                          title={`${t.label} — click to copy`}
+                        >
+                          {t.token}
+                        </button>
+                      ))}
                     </div>
+                    <p className="text-[10px] text-muted-foreground mt-1.5">Add these in your template editor. They auto-populate from this wizard.</p>
+                  </div>
+                )}
+
+                {/* Agreement Preview */}
+                {selectedAgreement && (
+                  <div className="space-y-2">
+                    <p className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5">
+                      <Eye className="w-3.5 h-3.5" /> Live Preview
+                    </p>
+                    <div
+                      className="prose prose-sm max-w-none text-foreground rounded-lg border border-border p-4 max-h-[35vh] overflow-y-auto bg-muted/10 text-xs"
+                      style={{ overscrollBehavior: "contain" }}
+                      onWheel={(e) => e.stopPropagation()}
+                      dangerouslySetInnerHTML={{ __html: agreementPreviewHtml }}
+                    />
+                  </div>
+                )}
+
+                {/* Appendix */}
+                <div className="flex items-center gap-3 pt-2">
+                  <Switch checked={appendixEnabled} onCheckedChange={setAppendixEnabled} />
+                  <label className="text-sm font-sans text-foreground">Add Appendix / Schedule</label>
+                </div>
+                {appendixEnabled && (
+                  <div className="space-y-2 pl-1 border-l-2 border-accent/20 ml-1">
+                    <Input
+                      placeholder="Appendix title (e.g. Schedule A)"
+                      value={appendixTitle}
+                      onChange={(e) => setAppendixTitle(e.target.value)}
+                    />
+                    <RichTextEditor
+                      content={appendixBody}
+                      onChange={setAppendixBody}
+                      placeholder="Custom terms, conditions, or specifications…"
+                      compact
+                    />
                   </div>
                 )}
               </div>
@@ -540,19 +694,6 @@ const CreateBookingLinkDialog = ({ open, onOpenChange, tripId, tripName, clientE
                     </div>
                   </div>
                   <div className="flex items-start gap-3 p-3 bg-muted/50 rounded-sm">
-                    <ScrollText className="w-4 h-4 text-accent mt-0.5 shrink-0" />
-                    <div>
-                      <p className="text-xs font-medium text-foreground">Agreement</p>
-                      <p className="text-xs text-muted-foreground">{selectedAgreement?.name || "None"}</p>
-                      {appendixEnabled && <p className="text-xs text-muted-foreground mt-0.5">+ {appendixTitle}</p>}
-                      {selectedSigners.length > 0 && (
-                        <p className="text-xs text-muted-foreground mt-0.5">
-                          Signers: {contacts.filter(c => selectedSigners.includes(c.id)).map(c => `${c.first_name} ${c.last_name || ""}`).join(", ")}
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                  <div className="flex items-start gap-3 p-3 bg-muted/50 rounded-sm">
                     <ClipboardList className="w-4 h-4 text-accent mt-0.5 shrink-0" />
                     <div>
                       <p className="text-xs font-medium text-foreground">Intake Form</p>
@@ -568,6 +709,24 @@ const CreateBookingLinkDialog = ({ open, onOpenChange, tripId, tripName, clientE
                           ? `${selectedInvoiceItems.length} item${selectedInvoiceItems.length > 1 ? "s" : ""} — $${invoiceTotal.toFixed(2)}`
                           : "None"}
                       </p>
+                    </div>
+                  </div>
+                  <div className="flex items-start gap-3 p-3 bg-muted/50 rounded-sm">
+                    <ScrollText className="w-4 h-4 text-accent mt-0.5 shrink-0" />
+                    <div>
+                      <p className="text-xs font-medium text-foreground">Agreement</p>
+                      <p className="text-xs text-muted-foreground">{selectedAgreement?.name || "None"}</p>
+                      {appendixEnabled && <p className="text-xs text-muted-foreground mt-0.5">+ {appendixTitle}</p>}
+                      {selectedSigners.length > 0 && (
+                        <p className="text-xs text-muted-foreground mt-0.5">
+                          Signers: {contacts.filter(c => selectedSigners.includes(c.id)).map(c => `${c.first_name} ${c.last_name || ""}`).join(", ")}
+                        </p>
+                      )}
+                      {manualTags.length > 0 && (
+                        <p className="text-xs text-muted-foreground mt-0.5">
+                          {allManualFilled ? "✓ All manual fields filled" : `⚠ ${manualTags.filter(t => !manualInputValues[t]?.trim()).length} unfilled field(s)`}
+                        </p>
+                      )}
                     </div>
                   </div>
                 </div>
