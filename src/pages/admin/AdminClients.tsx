@@ -13,6 +13,7 @@ import ContactsActivity from "@/components/admin/activity/ContactsActivity";
 import CrmSectionSettings, { type SectionDef } from "@/components/admin/CrmSectionSettings";
 import { useCrmSectionLayout } from "@/hooks/useCrmSectionLayout";
 import { useAuth } from "@/hooks/useAuth";
+import { useIsMobile } from "@/hooks/use-mobile";
 
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
