@@ -422,7 +422,7 @@ const RichTextEditor = ({ content, onChange, placeholder, tokens, onInsertToken,
                 <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground border-b border-border mb-1">
                   Auto-Populate Tokens
                 </div>
-                {tokens.map((t) => (
+                {tokens.filter(t => !t.token.match(/\{\{(payment_terms|deposit_percent|deposit_amount|balance_amount|balance_due_days|invoice_total|invoice_table)\}\}/)).map((t) => (
                   <DropdownMenuItem
                     key={t.token}
                     onMouseDown={(e) => e.preventDefault()}
@@ -436,6 +436,27 @@ const RichTextEditor = ({ content, onChange, placeholder, tokens, onInsertToken,
                     <span className="text-xs text-muted-foreground ml-2">{t.label}</span>
                   </DropdownMenuItem>
                 ))}
+                {tokens.some(t => t.token.match(/\{\{(payment_terms|deposit_percent|deposit_amount|balance_amount|balance_due_days|invoice_total|invoice_table)\}\}/)) && (
+                  <>
+                    <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground border-b border-border mt-1 mb-1">
+                      Booking Wizard Tokens
+                    </div>
+                    {tokens.filter(t => t.token.match(/\{\{(payment_terms|deposit_percent|deposit_amount|balance_amount|balance_due_days|invoice_total|invoice_table)\}\}/)).map((t) => (
+                      <DropdownMenuItem
+                        key={t.token}
+                        onMouseDown={(e) => e.preventDefault()}
+                        onSelect={() => {
+                          navigator.clipboard.writeText(t.token);
+                          toast.success(`${t.token} copied to clipboard`);
+                        }}
+                        className="flex items-center justify-between px-2 py-1.5 text-sm rounded-sm cursor-pointer hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground"
+                      >
+                        <code className="text-xs font-mono text-primary bg-primary/10 px-1.5 py-0.5 rounded">{t.token}</code>
+                        <span className="text-xs text-muted-foreground ml-2">{t.label}</span>
+                      </DropdownMenuItem>
+                    ))}
+                  </>
+                )}
               </DropdownMenuContent>
             </DropdownMenu>
 
