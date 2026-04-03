@@ -31,7 +31,7 @@ interface FormComparisonViewProps {
   formName: string;
   rawFields: any;
   submissions: Submission[];
-  requiredRespondents: "one" | "all";
+  requiredRespondents: "one" | "all"; // kept for backward compat / header display
   totalClients: number;
   onDownloadPdf?: () => void;
 }
