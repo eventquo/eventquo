@@ -23,7 +23,7 @@ const MODULE_ITEMS = [
   { type: "webhook", label: "Webhook", icon: Webhook, color: "text-cyan-600 bg-cyan-500/10" },
   { type: "update_contact", label: "Update Contact", icon: UserCog, color: "text-indigo-600 bg-indigo-500/10" },
   { type: "add_tag", label: "Add Tag", icon: TagIcon, color: "text-teal-600 bg-teal-500/10" },
-  { type: "remove_tag", label: "Remove Tag", icon: TagX, color: "text-red-600 bg-red-500/10" },
+  { type: "remove_tag", label: "Remove Tag", icon: XCircle, color: "text-red-600 bg-red-500/10" },
   { type: "change_lead_type", label: "Change Lead Type", icon: ArrowRightLeft, color: "text-sky-600 bg-sky-500/10" },
   { type: "change_pipeline_stage", label: "Change Pipeline Stage", icon: GitBranch, color: "text-violet-600 bg-violet-500/10" },
   { type: "send_push", label: "Push Notification", icon: Bell, color: "text-yellow-600 bg-yellow-500/10" },

@@ -25,7 +25,7 @@ const ACTION_ICONS: Record<string, React.ComponentType<{ className?: string }>> 
   webhook: Webhook,
   update_contact: UserCog,
   add_tag: TagIcon,
-  remove_tag: TagX,
+  remove_tag: XCircle,
   change_lead_type: ArrowRightLeft,
   change_pipeline_stage: GitBranch,
   send_push: Bell,
