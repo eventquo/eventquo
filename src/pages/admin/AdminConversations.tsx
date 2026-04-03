@@ -1123,7 +1123,7 @@ const AdminConversations = () => {
   const activeColor = channelTabs.find(t => t.key === activeChannel)?.activeColor;
 
   const renderTabBar = () => (
-    <div className="flex items-center gap-1 sm:gap-1 rounded-full border border-border bg-muted p-0.5 sm:p-0.5 overflow-x-auto scrollbar-hide" style={{ scrollbarWidth: "none", msOverflowStyle: "none", WebkitOverflowScrolling: "touch" }}>
+    <div className="flex items-center sm:gap-1 rounded-full border border-border bg-muted p-0.5 sm:p-0.5 overflow-x-auto scrollbar-hide w-full sm:w-auto justify-around sm:justify-start" style={{ scrollbarWidth: "none", msOverflowStyle: "none", WebkitOverflowScrolling: "touch" }}>
       {channelTabs.map(tab => {
         const Icon = tab.icon;
         const count = counts[tab.key];
