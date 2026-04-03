@@ -108,6 +108,34 @@ const SEAT_FLAGS: { key: SeatFlag; label: string; emoji: string; color: string }
   { key: "plusone", label: "+1", emoji: "👥", color: "#ec4899" },
 ];
 
+/* ─── Numeric Input that allows clearing ─── */
+const NumericInput = ({ value, onChange, min, max, step, className }: {
+  value: number; onChange: (v: number) => void; min?: number; max?: number; step?: number; className?: string;
+}) => {
+  const [local, setLocal] = useState(String(value));
+  useEffect(() => { setLocal(String(value)); }, [value]);
+  const commit = () => {
+    const n = parseFloat(local);
+    if (isNaN(n)) { setLocal(String(value)); return; }
+    const clamped = Math.max(min ?? -Infinity, Math.min(max ?? Infinity, n));
+    onChange(clamped);
+    setLocal(String(clamped));
+  };
+  return (
+    <Input
+      className={className || "h-8 text-sm"}
+      type="number"
+      min={min}
+      max={max}
+      step={step}
+      value={local}
+      onChange={(e) => setLocal(e.target.value)}
+      onBlur={commit}
+      onKeyDown={(e) => { if (e.key === "Enter") commit(); }}
+    />
+  );
+};
+
 /* ─── Types ─── */
 interface TableItem {
   id: string;
