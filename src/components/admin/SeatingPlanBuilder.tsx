@@ -337,6 +337,13 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
 
   const CATEGORY_COLORS: Record<string, string> = { VIP: "#eab308", Family: "#3b82f6", Child: "#f59e0b", Vendor: "#8b5cf6", Friend: "#10b981", General: "#6b7280", Colleague: "#06b6d4", "Plus One": "#ec4899" };
 
+  // DnD guest assignment state
+  const [guestSearchTerm, setGuestSearchTerm] = useState("");
+  const [activeDragGuest, setActiveDragGuest] = useState<EventGuest | null>(null);
+  const [showUnseatConfirm, setShowUnseatConfirm] = useState(false);
+  const [pendingUnseat, setPendingUnseat] = useState<{ tableId: string; seatIdx: number; guestName: string } | null>(null);
+  const dndSensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }));
+
   const canvasRef = useRef<SVGSVGElement>(null);
   const dragRef = useRef<{ id: string; offsetX: number; offsetY: number } | null>(null);
   const justSelectedRef = useRef(false);
@@ -344,6 +351,112 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
 
   const selected = tables.find((t) => t.id === selectedId);
   const seatedTables = tables.filter((t) => t.seats > 0 || t.shape === "ceremony-chairs");
+
+  // Derive unseated guests for DnD sidebar
+  const assignedGuestNames = getAssignedGuestNames();
+  const unseatedGuests = eventGuests.filter(g => !assignedGuestNames.has(g.name));
+  const filteredUnseated = unseatedGuests.filter(g =>
+    g.name.toLowerCase().includes(guestSearchTerm.toLowerCase()) ||
+    g.category.toLowerCase().includes(guestSearchTerm.toLowerCase())
+  );
+
+  // Compute absolute seat positions for HTML droppable overlays
+  const getSeatPositions = useCallback(() => {
+    const positions: { id: string; x: number; y: number; tableId: string; seatIdx: number; guestName?: string }[] = [];
+    for (const table of tables) {
+      if (table.seats <= 0) continue;
+      const rot = (table.rotation * Math.PI) / 180;
+      const rotatePoint = (lx: number, ly: number) => ({
+        x: table.x + lx * Math.cos(rot) - ly * Math.sin(rot),
+        y: table.y + lx * Math.sin(rot) + ly * Math.cos(rot),
+      });
+      if (table.shape === "round" || table.shape === "highboy" || table.shape === "triangle") {
+        const dist = (table.radius || 35) + 12;
+        for (let i = 0; i < table.seats; i++) {
+          const angle = (2 * Math.PI * i) / table.seats - Math.PI / 2;
+          const p = rotatePoint(Math.cos(angle) * dist, Math.sin(angle) * dist);
+          positions.push({ id: `seat-${table.id}-${i}`, tableId: table.id, seatIdx: i, guestName: table.seatNames?.[i], ...p });
+        }
+      } else {
+        const tw = table.w || 80;
+        const th = table.h || 50;
+        const showTop = table.sideTop !== false;
+        const showBottom = table.sideBottom !== false;
+        const activeSides = (showTop ? 1 : 0) + (showBottom ? 1 : 0);
+        const perSide = activeSides > 0 ? Math.ceil(table.seats / activeSides) : 0;
+        const usableW = tw - 12;
+        const gap = Math.min(14, usableW / Math.max(perSide, 1));
+        const startX = -((perSide - 1) * gap) / 2;
+        let seatIdx = 0;
+        if (showTop) {
+          for (let i = 0; i < perSide && seatIdx < table.seats; i++, seatIdx++) {
+            const p = rotatePoint(startX + i * gap, -(th / 2 + 10));
+            positions.push({ id: `seat-${table.id}-${seatIdx}`, tableId: table.id, seatIdx, guestName: table.seatNames?.[seatIdx], ...p });
+          }
+        }
+        if (showBottom) {
+          for (let i = 0; i < perSide && seatIdx < table.seats; i++, seatIdx++) {
+            const p = rotatePoint(startX + i * gap, th / 2 + 10);
+            positions.push({ id: `seat-${table.id}-${seatIdx}`, tableId: table.id, seatIdx, guestName: table.seatNames?.[seatIdx], ...p });
+          }
+        }
+      }
+    }
+    return positions;
+  }, [tables]);
+
+  // DnD handlers for guest assignment
+  const handleGuestDragStart = (event: DragStartEvent) => {
+    const data = event.active.data.current;
+    if (data?.type === "guest") {
+      setActiveDragGuest(data.guest);
+    } else if (data?.type === "seated-guest") {
+      setActiveDragGuest({ id: "", name: data.guestName, email: null, category: "", status: "", notes: null, custom_fields: {} });
+    }
+  };
+
+  const handleGuestDragEnd = (event: DragEndEvent) => {
+    setActiveDragGuest(null);
+    const { active, over } = event;
+    if (!over) return;
+    const activeData = active.data.current;
+    const overId = String(over.id);
+
+    if (activeData?.type === "guest" && overId.startsWith("seat-")) {
+      const withoutPrefix = overId.slice(5);
+      const lastDash = withoutPrefix.lastIndexOf("-");
+      const tableId = withoutPrefix.slice(0, lastDash);
+      const seatIdx = parseInt(withoutPrefix.slice(lastDash + 1));
+      const guest = activeData.guest as EventGuest;
+      setTables(prev => prev.map(t => {
+        if (t.id === tableId) return { ...t, seatNames: { ...(t.seatNames || {}), [seatIdx]: guest.name } };
+        return t;
+      }));
+      toast.success(`Seated ${guest.name}`);
+    }
+
+    if (overId === "unseat-zone" && activeData?.type === "seated-guest") {
+      const { tableId, seatIdx, guestName } = activeData;
+      setPendingUnseat({ tableId, seatIdx, guestName });
+      setShowUnseatConfirm(true);
+    }
+  };
+
+  const confirmUnseat = () => {
+    if (!pendingUnseat) return;
+    const { tableId, seatIdx } = pendingUnseat;
+    setTables(prev => prev.map(t => {
+      if (t.id === tableId) {
+        const newNames = { ...(t.seatNames || {}) };
+        delete newNames[seatIdx];
+        return { ...t, seatNames: newNames };
+      }
+      return t;
+    }));
+    toast.success(`Unseated ${pendingUnseat.guestName}`);
+    setShowUnseatConfirm(false);
+    setPendingUnseat(null);
+  };
 
   /* ─── Accordion toggle ─── */
   const toggleCategory = (label: string) => {
