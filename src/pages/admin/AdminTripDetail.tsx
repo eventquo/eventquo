@@ -111,6 +111,7 @@ const AdminTripDetail = () => {
   const [associatedContacts, setAssociatedContacts] = useState<ClientInfo[]>([]);
   const [showAddContact, setShowAddContact] = useState(false);
   const [contactSearchResults, setContactSearchResults] = useState<ClientInfo[]>([]);
+  const [contactSearchFilter, setContactSearchFilter] = useState("");
   const [plannerName, setPlannerName] = useState<string>("");
   const [tripVendorOptions, setTripVendorOptions] = useState<{ id: string; name: string }[]>([]);
   
