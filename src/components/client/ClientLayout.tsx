@@ -472,7 +472,7 @@ const ClientLayoutInner = () => {
 
           {/* Navigation — horizontal scroll on mobile, pill-style tabs */}
           <nav className="flex gap-1 overflow-x-auto scrollbar-hide -mb-px pb-0" style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}>
-            {[...navItems, ...(hasWeddingSite ? [{ to: "/portal/wedding-website", icon: Heart, label: "Our Website" }] : [])].map((item) => {
+            {[...navItems, ...(weddingSiteTripId ? [{ to: `/portal/events/${weddingSiteTripId}/wedding-website`, icon: Heart, label: "Our Website" }] : [])].map((item) => {
               const active = item.end
                 ? location.pathname === item.to
                 : location.pathname.startsWith(item.to);
