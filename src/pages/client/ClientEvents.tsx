@@ -122,6 +122,13 @@ const ClientEvents = () => {
                         : ""}
                     </p>
                   )}
+                  <Link
+                    to={`/portal/events/${event.id}/wedding-website${previewQuery}`}
+                    onClick={(e) => e.stopPropagation()}
+                    className="mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-primary hover:underline"
+                  >
+                    <Heart className="w-3 h-3" /> Wedding Website <ArrowRight className="w-3 h-3" />
+                  </Link>
                 </Link>
               ))}
             </div>
