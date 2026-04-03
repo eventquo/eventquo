@@ -817,7 +817,32 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
     toast.success("Time updated");
   }, [events]);
 
-  if (loading) return <p className="text-muted-foreground text-sm">Loading…</p>;
+  const startInlineEdit = (ev: BlockEvent) => {
+    setInlineEditId(ev.id);
+    setInlineForm({ title: ev.title, start_time: ev.start_time?.slice(0, 5) || "", end_time: ev.end_time?.slice(0, 5) || "", description: ev.description || "" });
+  };
+
+  const saveInlineEdit = async (evId: string) => {
+    const payload = {
+      title: inlineForm.title.trim() || "Untitled",
+      start_time: inlineForm.start_time || null,
+      end_time: inlineForm.end_time || null,
+      description: inlineForm.description.trim() || null,
+    };
+    // Optimistic
+    setEvents(prev => {
+      const next = { ...prev };
+      for (const blockId of Object.keys(next)) {
+        next[blockId] = next[blockId].map(ev => ev.id === evId ? { ...ev, ...payload } : ev);
+      }
+      return next;
+    });
+    setInlineEditId(null);
+    await (supabase.from("block_events" as any) as any).update(payload).eq("id", evId);
+    toast.success("Saved");
+  };
+
+
 
   return (
     <div>
