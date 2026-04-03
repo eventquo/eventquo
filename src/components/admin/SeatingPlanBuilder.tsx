@@ -321,6 +321,10 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
   const [drawingMode, setDrawingMode] = useState(false);
   const [drawingPoints, setDrawingPoints] = useState<{ x: number; y: number }[]>([]);
 
+  // Measure mode
+  const [measureMode, setMeasureMode] = useState(false);
+  const [measurePoints, setMeasurePoints] = useState<{ x: number; y: number }[]>([]);
+
   // Text label mode
   const [textMode, setTextMode] = useState(false);
   const [textLabels, setTextLabels] = useState<TextLabel[]>(plan.canvas_data?.textLabels || []);
