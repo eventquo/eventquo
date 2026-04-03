@@ -105,16 +105,50 @@ const DraggableGuest = ({ guest }: { guest: EventGuest }) => {
   );
 };
 
-/* ─── Droppable Seat (HTML overlay) ─── */
-const DroppableSeatOverlay = ({ seatId, style }: { seatId: string; style: React.CSSProperties }) => {
-  const { setNodeRef, isOver } = useDroppable({ id: seatId });
+/* ─── Droppable Seat (HTML overlay) — also draggable when occupied ─── */
+const DroppableSeatOverlay = ({
+  seatId,
+  style,
+  occupied,
+  tableId,
+  seatIdx,
+  guestName,
+}: {
+  seatId: string;
+  style: React.CSSProperties;
+  occupied?: boolean;
+  tableId?: string;
+  seatIdx?: number;
+  guestName?: string;
+}) => {
+  const { setNodeRef: setDropRef, isOver } = useDroppable({ id: seatId });
+  const { attributes, listeners, setNodeRef: setDragRef, isDragging } = useDraggable({
+    id: `seated-${seatId}`,
+    disabled: !occupied,
+    data: {
+      type: "seated-guest",
+      tableId,
+      seatIdx,
+      guestName,
+    },
+  });
+
+  const ref = useCallback(
+    (node: HTMLDivElement | null) => {
+      setDropRef(node);
+      setDragRef(node);
+    },
+    [setDropRef, setDragRef],
+  );
+
   return (
     <div
-      ref={setNodeRef}
-      style={style}
-      className={`absolute rounded-full pointer-events-auto transition-all ${
-        isOver ? "ring-2 ring-primary bg-primary/20" : ""
-      }`}
+      ref={ref}
+      style={{ ...style, opacity: isDragging ? 0.4 : 1 }}
+      className={`absolute rounded-full transition-all ${
+        occupied ? "cursor-grab pointer-events-auto" : "pointer-events-auto"
+      } ${isOver ? "ring-2 ring-primary bg-primary/20" : ""}`}
+      {...(occupied ? { ...attributes, ...listeners } : {})}
     />
   );
 };
@@ -212,6 +246,9 @@ const ClientFloorPlanView = ({ planId, tripId }: ClientFloorPlanViewProps) => {
     const data = event.active.data.current;
     if (data?.type === "guest") {
       setActiveDragGuest(data.guest);
+    } else if (data?.type === "seated-guest") {
+      // Create a synthetic guest for the overlay
+      setActiveDragGuest({ id: "", name: data.guestName, email: null, category: "", status: "", notes: null, custom_fields: {} });
     }
   };
 
@@ -342,7 +379,7 @@ const ClientFloorPlanView = ({ planId, tripId }: ClientFloorPlanViewProps) => {
 
   // Compute absolute seat positions for droppable overlays
   const getSeatPositions = useCallback(() => {
-    const positions: { id: string; x: number; y: number }[] = [];
+    const positions: { id: string; x: number; y: number; tableId: string; seatIdx: number; guestName?: string }[] = [];
     for (const table of tables) {
       if (table.seats <= 0) continue;
       const rot = (table.rotation * Math.PI) / 180;
@@ -356,7 +393,7 @@ const ClientFloorPlanView = ({ planId, tripId }: ClientFloorPlanViewProps) => {
         for (let i = 0; i < table.seats; i++) {
           const angle = (2 * Math.PI * i) / table.seats - Math.PI / 2;
           const p = rotatePoint(Math.cos(angle) * dist, Math.sin(angle) * dist);
-          positions.push({ id: `seat-${table.id}-${i}`, ...p });
+          positions.push({ id: `seat-${table.id}-${i}`, tableId: table.id, seatIdx: i, guestName: table.seatNames?.[i], ...p });
         }
       } else {
         const tw = table.w || 80;
@@ -372,13 +409,13 @@ const ClientFloorPlanView = ({ planId, tripId }: ClientFloorPlanViewProps) => {
         if (showTop) {
           for (let i = 0; i < perSide && seatIdx < table.seats; i++, seatIdx++) {
             const p = rotatePoint(startX + i * gap, -(th / 2 + 10));
-            positions.push({ id: `seat-${table.id}-${seatIdx}`, ...p });
+            positions.push({ id: `seat-${table.id}-${seatIdx}`, tableId: table.id, seatIdx, guestName: table.seatNames?.[seatIdx], ...p });
           }
         }
         if (showBottom) {
           for (let i = 0; i < perSide && seatIdx < table.seats; i++, seatIdx++) {
             const p = rotatePoint(startX + i * gap, th / 2 + 10);
-            positions.push({ id: `seat-${table.id}-${seatIdx}`, ...p });
+            positions.push({ id: `seat-${table.id}-${seatIdx}`, tableId: table.id, seatIdx, guestName: table.seatNames?.[seatIdx], ...p });
           }
         }
       }
@@ -666,6 +703,10 @@ const ClientFloorPlanView = ({ planId, tripId }: ClientFloorPlanViewProps) => {
                 <DroppableSeatOverlay
                   key={seat.id}
                   seatId={seat.id}
+                  occupied={!!seat.guestName}
+                  tableId={seat.tableId}
+                  seatIdx={seat.seatIdx}
+                  guestName={seat.guestName}
                   style={{
                     left: seat.x * zoom - size / 2,
                     top: seat.y * zoom - size / 2,
