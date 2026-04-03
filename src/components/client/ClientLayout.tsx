@@ -41,7 +41,7 @@ const ClientLayoutInner = () => {
   const [orgBrandColor, setOrgBrandColor] = useState<string | null>(null);
   const [chatOpen, setChatOpen] = useState(false);
   const [unreadChat, setUnreadChat] = useState(0);
-  const [hasWeddingSite, setHasWeddingSite] = useState(false);
+  const [weddingSiteTripId, setWeddingSiteTripId] = useState<string | null>(null);
   interface NotificationItem {
     id: string;
     label: string;
@@ -156,15 +156,24 @@ const ClientLayoutInner = () => {
     }
   }, [user, isPreview, effectiveClientId]);
 
-  // Check if client has a wedding website
+  // Check if client has a wedding website (event-specific)
   useEffect(() => {
     if (clientIds.length === 0) return;
-    supabase
-      .from("wedding_websites")
-      .select("id")
-      .in("client_id", clientIds)
-      .maybeSingle()
-      .then(({ data }) => setHasWeddingSite(!!data));
+    (async () => {
+      const { data: clientTrips } = await supabase
+        .from("trips")
+        .select("id")
+        .in("client_id", clientIds);
+      const tripIds = (clientTrips || []).map(t => t.id);
+      if (tripIds.length === 0) return;
+      const { data } = await supabase
+        .from("wedding_websites")
+        .select("id, trip_id")
+        .in("trip_id", tripIds)
+        .limit(1)
+        .maybeSingle();
+      setWeddingSiteTripId(data?.trip_id ?? null);
+    })();
   }, [clientIds]);
 
 
@@ -463,7 +472,7 @@ const ClientLayoutInner = () => {
 
           {/* Navigation — horizontal scroll on mobile, pill-style tabs */}
           <nav className="flex gap-1 overflow-x-auto scrollbar-hide -mb-px pb-0" style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}>
-            {[...navItems, ...(hasWeddingSite ? [{ to: "/portal/wedding-website", icon: Heart, label: "Our Website" }] : [])].map((item) => {
+            {[...navItems, ...(weddingSiteTripId ? [{ to: `/portal/events/${weddingSiteTripId}/wedding-website`, icon: Heart, label: "Our Website" }] : [])].map((item) => {
               const active = item.end
                 ? location.pathname === item.to
                 : location.pathname.startsWith(item.to);
