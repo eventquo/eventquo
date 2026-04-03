@@ -819,10 +819,10 @@ const AdminTripDetail = () => {
               )}
             </div>
           </div>
-          {/* Client name next to profile photo */}
-          {clientInfo && (
+          {/* Event name next to profile photo */}
+          {trip?.name && (
             <div className="absolute -top-6 left-[7.5rem] z-10">
-              <p className="text-sm font-semibold text-foreground">{clientInfo.first_name} {clientInfo.last_name}</p>
+              <p className="text-sm font-semibold text-foreground">{trip.name}</p>
             </div>
           )}
         </div>
