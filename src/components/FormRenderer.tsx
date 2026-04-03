@@ -1,15 +1,17 @@
 import { useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
+import { Button } from "@/components/ui/button";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import {
-  FormSchema, FormRow, FormField,
+  FormSchema, FormRow, FormField, FormStep,
   isLegacySchema, migrateToV2, getInputFields, getAllFields,
-  isStaticField, isFieldVisible,
+  isStaticField, isFieldVisible, getSteps, hasSteps,
 } from "@/lib/form-types";
 
 interface FormRendererProps {
-  /** Raw fields from DB (legacy array or v2 schema) */
   rawFields: any;
   values: Record<string, string>;
   onChange: (values: Record<string, string>) => void;
@@ -27,7 +29,7 @@ export function parseSchema(rawFields: any): FormSchema {
   return migrateToV2([]);
 }
 
-/** Get flat list of input fields from raw fields (for data keys / submission display) */
+/** Get flat list of input fields from raw fields */
 export function getFieldsFromRaw(rawFields: any): FormField[] {
   return getInputFields(parseSchema(rawFields));
 }
@@ -36,6 +38,10 @@ const FormRenderer = ({ rawFields, values, onChange, brandColor, readOnly = fals
   const schema = parseSchema(rawFields);
   const allFields = getAllFields(schema);
   const inputFields = getInputFields(schema);
+  const steps = getSteps(schema);
+  const isMultiStep = hasSteps(schema) && steps.length > 1;
+  const [currentStep, setCurrentStep] = useState(0);
+
   const filledCount = inputFields.filter((f) => (values[f.id] || "").trim() !== "").length;
   const progress = inputFields.length > 0 ? (filledCount / inputFields.length) * 100 : 0;
 
@@ -43,28 +49,22 @@ const FormRenderer = ({ rawFields, values, onChange, brandColor, readOnly = fals
     onChange({ ...values, [fieldId]: val });
   };
 
-  return (
-    <div className="space-y-4">
-      {/* Progress bar */}
-      {schema.settings.progressBar && schema.settings.progressType === "fields" && !readOnly && (
-        <div className="space-y-1">
-          <div className="flex justify-between text-[10px] text-muted-foreground">
-            <span>{filledCount} of {inputFields.length} fields</span>
-            <span>{Math.round(progress)}%</span>
-          </div>
-          <div className="h-2 bg-muted rounded-full overflow-hidden">
-            <div
-              className="h-full rounded-full transition-all duration-300"
-              style={{ width: `${progress}%`, backgroundColor: brandColor || "hsl(var(--accent))" }}
-            />
-          </div>
-        </div>
-      )}
+  // For step-based progress
+  const stepProgress = isMultiStep
+    ? ((currentStep + 1) / steps.length) * 100
+    : progress;
 
-      {schema.rows.map((row) => {
+  const showProgressBar = schema.settings.progressBar && !readOnly;
+  const isStepProgress = schema.settings.progressType === "pages" && isMultiStep;
+
+  const canGoNext = currentStep < steps.length - 1;
+  const canGoPrev = currentStep > 0;
+
+  const renderRows = (rows: FormRow[]) => (
+    <div className="space-y-4">
+      {rows.map((row) => {
         const visibleFields = row.fields.filter((f) => isFieldVisible(f, values, allFields));
         if (visibleFields.length === 0) return null;
-
         return (
           <div
             key={row.id}
@@ -86,7 +86,105 @@ const FormRenderer = ({ rawFields, values, onChange, brandColor, readOnly = fals
       })}
     </div>
   );
+
+  return (
+    <div className="space-y-4">
+      {/* Progress bar */}
+      {showProgressBar && (
+        <div className="space-y-1">
+          <div className="flex justify-between text-[10px] text-muted-foreground">
+            {isStepProgress ? (
+              <>
+                <span>Step {currentStep + 1} of {steps.length}</span>
+                <span>{Math.round(stepProgress)}%</span>
+              </>
+            ) : (
+              <>
+                <span>{filledCount} of {inputFields.length} fields</span>
+                <span>{Math.round(progress)}%</span>
+              </>
+            )}
+          </div>
+          <div className="h-2 bg-muted rounded-full overflow-hidden">
+            <div
+              className="h-full rounded-full transition-all duration-300"
+              style={{ width: `${isStepProgress ? stepProgress : progress}%`, backgroundColor: brandColor || "hsl(var(--accent))" }}
+            />
+          </div>
+        </div>
+      )}
+
+      {/* Multi-step rendering */}
+      {isMultiStep ? (
+        <div>
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={currentStep}
+              initial={{ opacity: 0, x: 30 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -30 }}
+              transition={{ duration: 0.25, ease: "easeInOut" }}
+            >
+              {steps[currentStep]?.title && (
+                <h3 className="text-lg font-serif font-semibold text-foreground mb-4">{steps[currentStep].title}</h3>
+              )}
+              {renderRows(steps[currentStep]?.rows || [])}
+            </motion.div>
+          </AnimatePresence>
+
+          {/* Step navigation */}
+          {!readOnly && (
+            <div className="flex items-center justify-between mt-6 pt-4 border-t border-border">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setCurrentStep((s) => s - 1)}
+                disabled={!canGoPrev}
+                className="gap-1.5"
+              >
+                <ChevronLeft className="w-4 h-4" /> Back
+              </Button>
+
+              {/* Step dots */}
+              <div className="flex items-center gap-1.5">
+                {steps.map((_, i) => (
+                  <button
+                    key={i}
+                    onClick={() => setCurrentStep(i)}
+                    className="transition-all duration-200"
+                    style={{
+                      width: i === currentStep ? 20 : 8,
+                      height: 8,
+                      borderRadius: 4,
+                      backgroundColor: i <= currentStep ? (brandColor || "hsl(var(--accent))") : "hsl(var(--muted))",
+                    }}
+                  />
+                ))}
+              </div>
+
+              {canGoNext ? (
+                <Button
+                  size="sm"
+                  onClick={() => setCurrentStep((s) => s + 1)}
+                  className="gap-1.5"
+                  style={{ backgroundColor: brandColor || undefined }}
+                >
+                  Next <ChevronRight className="w-4 h-4" />
+                </Button>
+              ) : (
+                <div style={{ width: 80 }} /> /* spacer for submit button alignment */
+              )}
+            </div>
+          )}
+        </div>
+      ) : (
+        renderRows(steps[0]?.rows || [])
+      )}
+    </div>
+  );
 };
+
+// ─── Field Renderer ───
 
 const RenderField = ({
   field, value, onChange, readOnly, labelStyle = "above", inputBorderRadius,
@@ -112,67 +210,28 @@ const RenderField = ({
   const radiusStyle = inputBorderRadius !== undefined ? { borderRadius: inputBorderRadius } : undefined;
   const labelText = <>{field.label}{field.required && <span className="text-destructive"> *</span>}</>;
 
-  // Floating label (Google Material style)
   if (labelStyle === "floating") {
     const hasValue = value.length > 0;
     const isActive = focused || hasValue;
     return (
       <div className="relative" style={{ marginTop: 8 }}>
         {field.type === "textarea" ? (
-          <Textarea
-            id={field.id}
-            required={field.required}
-            value={value}
-            onChange={(e) => onChange(e.target.value)}
-            onFocus={() => setFocused(true)}
-            onBlur={() => setFocused(false)}
-            style={radiusStyle}
-            className="peer pt-5"
-          />
+          <Textarea id={field.id} required={field.required} value={value} onChange={(e) => onChange(e.target.value)} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} style={radiusStyle} className="peer pt-5" />
         ) : field.type === "select" ? (
-          <select
-            id={field.id}
-            className="w-full border border-input rounded-md px-3 py-2 pt-5 text-sm bg-background text-foreground peer"
-            style={radiusStyle}
-            required={field.required}
-            value={value}
-            onChange={(e) => onChange(e.target.value)}
-            onFocus={() => setFocused(true)}
-            onBlur={() => setFocused(false)}
-          >
+          <select id={field.id} className="w-full border border-input rounded-md px-3 py-2 pt-5 text-sm bg-background text-foreground peer" style={radiusStyle} required={field.required} value={value} onChange={(e) => onChange(e.target.value)} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}>
             <option value=""></option>
             {(field.options || []).filter(Boolean).map((opt) => <option key={opt} value={opt}>{opt}</option>)}
           </select>
         ) : (
-          <Input
-            id={field.id}
-            type={field.type || "text"}
-            required={field.required}
-            value={value}
-            onChange={(e) => onChange(e.target.value)}
-            onFocus={() => setFocused(true)}
-            onBlur={() => setFocused(false)}
-            style={radiusStyle}
-            className="peer pt-5"
-            placeholder=" "
-          />
+          <Input id={field.id} type={field.type || "text"} required={field.required} value={value} onChange={(e) => onChange(e.target.value)} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} style={radiusStyle} className="peer pt-5" placeholder=" " />
         )}
-        <label
-          htmlFor={field.id}
-          className="absolute left-3 transition-all duration-200 pointer-events-none text-muted-foreground"
-          style={{
-            top: isActive ? 4 : "50%",
-            fontSize: isActive ? 10 : 14,
-            transform: isActive ? "none" : "translateY(-50%)",
-          }}
-        >
+        <label htmlFor={field.id} className="absolute left-3 transition-all duration-200 pointer-events-none text-muted-foreground" style={{ top: isActive ? 4 : "50%", fontSize: isActive ? 10 : 14, transform: isActive ? "none" : "translateY(-50%)" }}>
           {labelText}
         </label>
       </div>
     );
   }
 
-  // Placeholder only
   if (labelStyle === "placeholder") {
     const placeholder = `${field.label}${field.required ? " *" : ""}`;
     return (
@@ -191,7 +250,6 @@ const RenderField = ({
     );
   }
 
-  // Inline (label left)
   if (labelStyle === "inline") {
     return (
       <div className="flex items-center gap-3">
@@ -215,9 +273,7 @@ const RenderField = ({
   // Default: above
   return (
     <div className="space-y-1.5">
-      <Label htmlFor={field.id}>
-        {labelText}
-      </Label>
+      <Label htmlFor={field.id}>{labelText}</Label>
       {field.type === "textarea" ? (
         <Textarea id={field.id} placeholder={field.placeholder || ""} required={field.required} value={value} onChange={(e) => onChange(e.target.value)} style={radiusStyle} />
       ) : field.type === "select" ? (
