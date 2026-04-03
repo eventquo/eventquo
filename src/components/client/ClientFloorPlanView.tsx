@@ -617,11 +617,11 @@ const ClientFloorPlanView = ({ planId, tripId }: ClientFloorPlanViewProps) => {
       return <polygon points={pts.map(p => `${p.x},${p.y}`).join(" ")} fill={table.fillColor || table.color + "18"} stroke={table.strokeColor || table.color} strokeWidth={1.5} strokeLinejoin="round" />;
     }
     if (table.category === "chair") {
-      return <path d={CHAIR_PATH((table.w || 18) * 0.75)} fill={table.color + "25"} stroke={table.color} strokeWidth={1.5} />;
+      return <path d={CHAIR_PATH((table.w || 18) * 0.75)} fill={table.color + "25"} stroke="none" />;
     }
     if (table.shape === "triangle") {
       const r = table.radius || 24;
-      return <polygon points={`0,${-r} ${r},${r} ${-r},${r}`} fill={table.color + "18"} stroke={table.color} strokeWidth={1.5} strokeLinejoin="round" />;
+      return <polygon points={`0,${-r} ${r},${r} ${-r},${r}`} fill={table.color + "18"} stroke="none" strokeLinejoin="round" />;
     }
     if (table.shape === "round" || table.shape === "highboy") {
       return <circle r={table.radius || 30} fill={table.color + "18"} stroke="none" />;
