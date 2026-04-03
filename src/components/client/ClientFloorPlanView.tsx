@@ -700,6 +700,10 @@ const ClientFloorPlanView = ({ planId, tripId }: ClientFloorPlanViewProps) => {
                 <DroppableSeatOverlay
                   key={seat.id}
                   seatId={seat.id}
+                  occupied={!!seat.guestName}
+                  tableId={seat.tableId}
+                  seatIdx={seat.seatIdx}
+                  guestName={seat.guestName}
                   style={{
                     left: seat.x * zoom - size / 2,
                     top: seat.y * zoom - size / 2,
