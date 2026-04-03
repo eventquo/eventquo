@@ -563,7 +563,7 @@ const BookingWizard = () => {
                       )}
                       <Button
                         onClick={handleSignAgreement}
-                        disabled={!allSignersSigned || saving}
+                        disabled={!allSignersSigned || !allManualFilled || saving}
                         size="lg"
                         className="gap-2 w-full sm:w-auto"
                       >
