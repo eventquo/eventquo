@@ -987,6 +987,16 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
 
   const onPointerMove = useCallback(
     (e: React.PointerEvent) => {
+      // Text label dragging
+      if (textDragRef.current) {
+        const pt = getSVGPoint(e as any);
+        const rawX = pt.x - textDragRef.current.offsetX;
+        const rawY = pt.y - textDragRef.current.offsetY;
+        const x = Math.max(0, Math.min(canvasWidth, snapToGrid(rawX)));
+        const y = Math.max(0, Math.min(canvasHeight, snapToGrid(rawY)));
+        setTextLabels(prev => prev.map(l => l.id === textDragRef.current!.id ? { ...l, x, y } : l));
+        return;
+      }
       if (!dragRef.current) return;
       const pt = getSVGPoint(e as any);
       const rawX = pt.x - dragRef.current.offsetX;
@@ -1000,6 +1010,7 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
 
   const onPointerUp = useCallback(() => {
     dragRef.current = null;
+    textDragRef.current = null;
   }, []);
 
   /* ─── Custom Shape Drawing ─── */
