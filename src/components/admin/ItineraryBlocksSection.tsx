@@ -39,6 +39,7 @@ interface BlockEvent {
   title: string;
   description: string | null;
   start_time: string | null;
+  end_time: string | null;
   sort_order: number;
   cost: number | null;
   notes: string | null;
