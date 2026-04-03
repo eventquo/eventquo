@@ -2613,9 +2613,9 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
                       </div>
                       <div>
                         <label className="text-[11px] text-muted-foreground mb-1 block">Height</label>
-                        <Input className="h-8 text-sm" type="number" min={10}
+                        <NumericInput min={10}
                           value={selected.h || 50}
-                          onChange={(e) => updateTable(selected.id, { h: parseInt(e.target.value) || 50 })}
+                          onChange={(v) => updateTable(selected.id, { h: v })}
                         />
                       </div>
                     </div>
