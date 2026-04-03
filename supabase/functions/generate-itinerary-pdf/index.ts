@@ -277,23 +277,33 @@ Deno.serve(async (req) => {
   ${org?.logo_url && /^https:\/\//.test(org.logo_url) ? `<link rel="icon" href="${escapeHtml(org.logo_url)}" type="image/png">` : ""}
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
-    @page { size: letter; margin: 0.6in 0.75in; }
+    @page { size: letter; margin: 0; }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
       color: #1a1a2e;
-      max-width: 780px;
-      margin: 0 auto;
-      padding: 36px 40px;
+      max-width: 100%;
+      margin: 0;
+      padding: 0;
       background: #fff;
       -webkit-print-color-adjust: exact;
       print-color-adjust: exact;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    .page-content {
+      flex: 1;
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 0 40px 36px;
+      width: 100%;
     }
 
     /* Header */
-    .header-img { text-align: center; margin-bottom: 28px; }
-    .header-img img { max-width: 100%; max-height: 100px; object-fit: contain; }
-    .header-text { text-align: center; margin-bottom: 28px; padding: 16px 0; }
+    .header-img { width: 100%; margin-bottom: 0; }
+    .header-img img { width: 100%; height: auto; display: block; object-fit: cover; }
+    .header-text { text-align: center; margin-bottom: 28px; padding: 24px 40px 16px; }
     .logo { max-height: 48px; object-fit: contain; margin-bottom: 8px; }
     .company-name { font-size: 24px; font-weight: 700; color: #1a1a2e; letter-spacing: -0.5px; }
     .tagline { color: #888; font-size: 12px; margin-top: 4px; font-weight: 300; letter-spacing: 0.5px; text-transform: uppercase; }
@@ -433,11 +443,11 @@ Deno.serve(async (req) => {
     .block-row + .block-row .divider { display: none; }
 
     /* Footer */
-    .footer { text-align: center; margin-top: 36px; padding-top: 16px; border-top: 1px solid #e8e8ee; }
+    .footer { text-align: center; padding: 16px 40px; border-top: 1px solid #e8e8ee; margin-top: auto; }
     .footer p { font-size: 11px; color: #999; font-weight: 400; }
     .footer-tagline { font-style: italic; margin-top: 2px; font-size: 10px !important; color: #bbb !important; }
-    .footer-img { text-align: center; margin-top: 32px; padding-top: 16px; border-top: 1px solid #e8e8ee; }
-    .footer-img img { max-width: 100%; max-height: 80px; object-fit: contain; }
+    .footer-img { width: 100%; margin-top: auto; }
+    .footer-img img { width: 100%; height: auto; display: block; object-fit: cover; }
 
     .empty-msg { color: #999; text-align: center; padding: 60px 0; font-size: 13px; }
 
@@ -450,6 +460,7 @@ Deno.serve(async (req) => {
 </head>
 <body>
   ${headerHtml}
+  <div class="page-content">
   <div class="title-block">
     <div class="trip-name">${escapeHtml(trip.name)}${vendorFilterName ? ` — ${escapeHtml(vendorFilterName)}` : ""}</div>
     <div class="trip-subtitle">${vendorFilterName ? `Itinerary for ${escapeHtml(vendorFilterName)}` : `Prepared for ${escapeHtml(clientName)}`}</div>
@@ -457,6 +468,7 @@ Deno.serve(async (req) => {
     <div class="trip-meta">${escapeHtml(tripDates)}</div>
   </div>
   ${itineraryHtml}
+  </div>
   ${footerHtml}
 </body>
 </html>`;
