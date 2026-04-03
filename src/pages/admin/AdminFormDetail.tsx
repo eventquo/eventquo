@@ -1150,6 +1150,12 @@ const FieldEditor = ({ field, allFields, onUpdate, onRemove, isActive, onActivat
               <Switch checked={field.required} onCheckedChange={(v) => onUpdate({ required: v })} />
               <span className="text-[10px] text-muted-foreground">Req</span>
             </div>
+            {!isExternalForm && (
+              <div className="flex items-center gap-1">
+                <Switch checked={(field.required_respondents || "one") === "all"} onCheckedChange={(v) => onUpdate({ required_respondents: v ? "all" : "one" })} />
+                <span className="text-[10px] text-muted-foreground flex items-center gap-0.5"><Users className="w-3 h-3" /> All</span>
+              </div>
+            )}
           </div>
           {field.type === "select" && (
             <div>
