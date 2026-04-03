@@ -1,0 +1,1 @@
+ALTER TABLE public.booking_links ADD COLUMN IF NOT EXISTS manual_input_values jsonb DEFAULT '{}'::jsonb;

@@ -440,6 +440,7 @@ export type Database = {
           form_id: string | null
           id: string
           invoice_items: Json | null
+          manual_input_values: Json | null
           org_id: string | null
           payment_method: string | null
           payment_term_id: string | null
@@ -464,6 +465,7 @@ export type Database = {
           form_id?: string | null
           id?: string
           invoice_items?: Json | null
+          manual_input_values?: Json | null
           org_id?: string | null
           payment_method?: string | null
           payment_term_id?: string | null
@@ -488,6 +490,7 @@ export type Database = {
           form_id?: string | null
           id?: string
           invoice_items?: Json | null
+          manual_input_values?: Json | null
           org_id?: string | null
           payment_method?: string | null
           payment_term_id?: string | null
