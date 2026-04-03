@@ -798,6 +798,36 @@ const AdminTrips = () => {
             {/* Events Table */}
             {filtered.length === 0 ? (
               <p className="text-muted-foreground text-sm">No events found.</p>
+            ) : isMobile ? (
+              /* Mobile card layout */
+              groupedData ? (
+                <div className="space-y-4">
+                  {groupedData.map(([groupLabel, groupEvents]) => {
+                    const isCollapsed = collapsedGroups.has(groupLabel);
+                    return (
+                      <div key={groupLabel}>
+                        <button
+                          onClick={() => setCollapsedGroups(prev => {
+                            const next = new Set(prev);
+                            next.has(groupLabel) ? next.delete(groupLabel) : next.add(groupLabel);
+                            return next;
+                          })}
+                          className="flex items-center gap-2 mb-2 group cursor-pointer"
+                        >
+                          {isCollapsed ? <ChevronRight className="w-3.5 h-3.5 text-muted-foreground" /> : <ChevronDown className="w-3.5 h-3.5 text-muted-foreground" />}
+                          <span className="text-xs font-sans font-semibold tracking-widest uppercase text-accent">{groupLabel}</span>
+                          <span className="text-xs text-muted-foreground">({groupEvents.length})</span>
+                        </button>
+                        {!isCollapsed && (
+                          <div className="space-y-2">{groupEvents.map(renderMobileCard)}</div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="space-y-2">{filtered.map(renderMobileCard)}</div>
+              )
             ) : groupedData ? (
               <div className="space-y-4">
                 {groupedData.map(([groupLabel, groupEvents]) => {
