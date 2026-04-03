@@ -218,6 +218,14 @@ const ASSET_CATEGORIES = [
     ],
   },
   {
+    label: "Structural",
+    items: [
+      { key: "door-single", label: "Door", shape: "rect" as const, w: 36, h: 6, seats: 0, icon: DoorOpen },
+      { key: "door-double", label: "Double Door", shape: "rect" as const, w: 60, h: 6, seats: 0, icon: DoorOpen },
+      { key: "window", label: "Window", shape: "rect" as const, w: 48, h: 4, seats: 0, icon: PanelTop },
+    ],
+  },
+  {
     label: "Tools",
     items: [
       { key: "measure-tape", label: "Measuring Tape", shape: "rect" as const, w: 120, h: 4, seats: 0, icon: Ruler },
