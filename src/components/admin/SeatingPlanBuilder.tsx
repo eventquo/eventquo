@@ -2468,9 +2468,9 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
                     <div>
                       <label className="text-[11px] text-muted-foreground mb-1 block">Rotation</label>
                       <div className="flex gap-2">
-                        <Input className="h-8 text-sm flex-1" type="number" step={15}
+                        <NumericInput className="h-8 text-sm flex-1" step={15}
                           value={lbl.rotation}
-                          onChange={(e) => setTextLabels(prev => prev.map(l => l.id === lbl.id ? { ...l, rotation: parseInt(e.target.value) || 0 } : l))}
+                          onChange={(v) => setTextLabels(prev => prev.map(l => l.id === lbl.id ? { ...l, rotation: v } : l))}
                         />
                         <Button size="icon" variant="outline" className="h-8 w-8"
                           onClick={() => setTextLabels(prev => prev.map(l => l.id === lbl.id ? { ...l, rotation: (l.rotation + 45) % 360 } : l))}>
