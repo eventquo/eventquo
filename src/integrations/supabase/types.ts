@@ -2280,6 +2280,7 @@ export type Database = {
           label_style: string | null
           name: string
           org_id: string | null
+          required_respondents: string
           show_top_bar: boolean | null
           submit_button_text: string
           success_message: string
@@ -2310,6 +2311,7 @@ export type Database = {
           label_style?: string | null
           name: string
           org_id?: string | null
+          required_respondents?: string
           show_top_bar?: boolean | null
           submit_button_text?: string
           success_message?: string
@@ -2340,6 +2342,7 @@ export type Database = {
           label_style?: string | null
           name?: string
           org_id?: string | null
+          required_respondents?: string
           show_top_bar?: boolean | null
           submit_button_text?: string
           success_message?: string

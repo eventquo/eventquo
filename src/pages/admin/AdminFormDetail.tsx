@@ -14,15 +14,18 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import {
   ArrowLeft, Plus, Trash2, Save, Loader2, Code, Copy, Check, Eye, Link2,
   Globe, FolderOpen, ChevronDown, ChevronUp, Printer, User, Settings,
-  GripVertical, Columns2, Columns3, Type, AlignLeft, Minus, EyeOff, Download, CheckCircle2
+  GripVertical, Columns2, Columns3, Type, AlignLeft, Minus, EyeOff, Download, CheckCircle2,
+  Layers, Users
 } from "lucide-react";
 import { format } from "date-fns";
 import { toast } from "sonner";
 import {
-  FormSchema, FormRow, FormField, FormSettings, ContactMapping,
-  isLegacySchema, migrateToV2, createRow, createField,
-  FIELD_TYPES, isStaticField, getInputFields, getAllFields, isFieldVisible,
+  FormSchema, FormRow, FormField, FormSettings, FormStep, ContactMapping,
+  isLegacySchema, migrateToV2, createRow, createField, createStep,
+  FIELD_TYPES, isStaticField, getInputFields, getAllFields, getAllRows, isFieldVisible,
+  hasSteps, getSteps,
   FieldType, VisibilityRule, VisibilityCondition, STANDARD_CONTACT_FIELDS,
+  RequiredRespondents,
 } from "@/lib/form-types";
 import { useCustomFields, CustomField } from "@/hooks/useCustomFields";
 import FormRenderer from "@/components/FormRenderer";
@@ -53,6 +56,7 @@ interface FormData {
   show_top_bar: boolean;
   form_border_color: string | null;
   form_border_width: number;
+  required_respondents: RequiredRespondents;
 }
 
 const AdminFormDetail = () => {
@@ -108,6 +112,7 @@ const AdminFormDetail = () => {
         show_top_bar: (data as any).show_top_bar ?? true,
         form_border_color: (data as any).form_border_color || null,
         form_border_width: (data as any).form_border_width ?? 0,
+        required_respondents: (data as any).required_respondents || "one",
       } as FormData;
       setForm(fd);
 
@@ -155,140 +160,179 @@ const AdminFormDetail = () => {
       show_top_bar: form.show_top_bar,
       form_border_color: form.form_border_color,
       form_border_width: form.form_border_width,
+      required_respondents: form.required_respondents,
     }).eq("id", form.id);
     setSaving(false);
     toast.success("Form saved");
   };
 
+  // ─── Step-aware helpers ───
+  const useSteps = hasSteps(schema!);
+  const [activeStepIndex, setActiveStepIndex] = useState(0);
+
+  /** Get the rows array to operate on (active step's rows or flat rows) */
+  const getActiveRows = (): FormRow[] => {
+    if (!schema) return [];
+    if (useSteps && schema.steps) return schema.steps[activeStepIndex]?.rows || [];
+    return schema.rows;
+  };
+
+  /** Update rows in the active context (step or flat) */
+  const setActiveRows = (newRows: FormRow[]) => {
+    if (!schema) return;
+    if (useSteps && schema.steps) {
+      const steps = [...schema.steps];
+      steps[activeStepIndex] = { ...steps[activeStepIndex], rows: newRows };
+      setSchema({ ...schema, steps });
+    } else {
+      setSchema({ ...schema, rows: newRows });
+    }
+  };
+
+  /** Map over rows in active context */
+  const mapActiveRows = (fn: (r: FormRow) => FormRow) => {
+    setActiveRows(getActiveRows().map(fn));
+  };
+
+  // ─── Step operations ───
+  const enableSteps = () => {
+    if (!schema) return;
+    const step: FormStep = { id: crypto.randomUUID(), title: "Step 1", rows: schema.rows };
+    setSchema({ ...schema, steps: [step], rows: [] });
+    setActiveStepIndex(0);
+  };
+
+  const disableSteps = () => {
+    if (!schema) return;
+    const allRows = schema.steps ? schema.steps.flatMap((s) => s.rows) : schema.rows;
+    setSchema({ ...schema, steps: undefined, rows: allRows });
+    setActiveStepIndex(0);
+  };
+
+  const addStep = () => {
+    if (!schema) return;
+    const steps = [...(schema.steps || [])];
+    steps.push(createStep(`Step ${steps.length + 1}`));
+    setSchema({ ...schema, steps });
+    setActiveStepIndex(steps.length - 1);
+  };
+
+  const removeStep = (index: number) => {
+    if (!schema || !schema.steps || schema.steps.length <= 1) return;
+    const steps = schema.steps.filter((_, i) => i !== index);
+    setSchema({ ...schema, steps });
+    setActiveStepIndex(Math.min(activeStepIndex, steps.length - 1));
+  };
+
+  const updateStepTitle = (index: number, title: string) => {
+    if (!schema || !schema.steps) return;
+    const steps = [...schema.steps];
+    steps[index] = { ...steps[index], title };
+    setSchema({ ...schema, steps });
+  };
+
+  const moveStep = (index: number, dir: -1 | 1) => {
+    if (!schema || !schema.steps) return;
+    const target = index + dir;
+    if (target < 0 || target >= schema.steps.length) return;
+    const steps = [...schema.steps];
+    [steps[index], steps[target]] = [steps[target], steps[index]];
+    setSchema({ ...schema, steps });
+    setActiveStepIndex(target);
+  };
+
   // ─── Row operations ───
   const addRow = (columns: number) => {
     if (!schema) return;
-
     const nextRow = isExternal
       ? { id: crypto.randomUUID(), columns, fields: [] as FormField[] }
       : createRow(columns);
-
-    setSchema({ ...schema, rows: [...schema.rows, nextRow] });
+    setActiveRows([...getActiveRows(), nextRow]);
   };
 
   const removeRow = (rowId: string) => {
-    if (!schema) return;
-    setSchema({ ...schema, rows: schema.rows.filter((r) => r.id !== rowId) });
+    setActiveRows(getActiveRows().filter((r) => r.id !== rowId));
   };
 
   const moveRow = (index: number, dir: -1 | 1) => {
-    if (!schema) return;
-    const rows = [...schema.rows];
+    const rows = [...getActiveRows()];
     const target = index + dir;
     if (target < 0 || target >= rows.length) return;
     [rows[index], rows[target]] = [rows[target], rows[index]];
-    setSchema({ ...schema, rows });
+    setActiveRows(rows);
   };
 
   const reorderRow = (from: number, to: number) => {
-    if (!schema) return;
-    const rows = [...schema.rows];
+    const rows = [...getActiveRows()];
     const [moved] = rows.splice(from, 1);
     rows.splice(to, 0, moved);
-    setSchema({ ...schema, rows });
+    setActiveRows(rows);
   };
 
   const setRowColumns = (rowId: string, columns: number) => {
-    if (!schema) return;
-    setSchema({
-      ...schema,
-      rows: schema.rows.map((r) => {
-        if (r.id !== rowId) return r;
-        const fields = [...r.fields];
-        while (fields.length > columns) fields.pop();
-        if (!isExternal) {
-          while (fields.length < columns) fields.push(createField("text"));
-        }
-        return { ...r, columns, fields };
-      }),
+    mapActiveRows((r) => {
+      if (r.id !== rowId) return r;
+      const fields = [...r.fields];
+      while (fields.length > columns) fields.pop();
+      if (!isExternal) {
+        while (fields.length < columns) fields.push(createField("text"));
+      }
+      return { ...r, columns, fields };
     });
   };
 
   // ─── Field operations ───
   const updateField = (rowId: string, fieldIndex: number, updates: Partial<FormField>) => {
-    if (!schema) return;
-    setSchema({
-      ...schema,
-      rows: schema.rows.map((r) => {
-        if (r.id !== rowId) return r;
-        const fields = [...r.fields];
-        fields[fieldIndex] = { ...fields[fieldIndex], ...updates };
-        return { ...r, fields };
-      }),
+    mapActiveRows((r) => {
+      if (r.id !== rowId) return r;
+      const fields = [...r.fields];
+      fields[fieldIndex] = { ...fields[fieldIndex], ...updates };
+      return { ...r, fields };
     });
   };
 
   const addFieldToRow = (rowId: string, type: FieldType = "text") => {
-    if (!schema) return;
-    setSchema({
-      ...schema,
-      rows: schema.rows.map((r) => {
-        if (r.id !== rowId || r.fields.length >= r.columns) return r;
-        return { ...r, fields: [...r.fields, createField(type)] };
-      }),
+    mapActiveRows((r) => {
+      if (r.id !== rowId || r.fields.length >= r.columns) return r;
+      return { ...r, fields: [...r.fields, createField(type)] };
     });
   };
 
   const addContactFieldToRow = (rowId: string, mapping: ContactMapping, label: string, type: FieldType, placeholder: string, options?: string[]) => {
-    if (!schema) return;
     const field: FormField = {
       id: crypto.randomUUID(),
-      label,
-      type,
+      label, type,
       required: mapping.key === "first_name" || mapping.key === "email",
-      placeholder,
-      contact_mapping: mapping,
+      placeholder, contact_mapping: mapping,
       ...(options ? { options } : {}),
     };
-    setSchema({
-      ...schema,
-      rows: schema.rows.map((r) => {
-        if (r.id !== rowId || r.fields.length >= r.columns) return r;
-        return { ...r, fields: [...r.fields, field] };
-      }),
+    mapActiveRows((r) => {
+      if (r.id !== rowId || r.fields.length >= r.columns) return r;
+      return { ...r, fields: [...r.fields, field] };
     });
   };
 
   const removeFieldFromRow = (rowId: string, fieldIndex: number) => {
-    if (!schema) return;
-    setSchema({
-      ...schema,
-      rows: schema.rows.map((r) => {
-        if (r.id !== rowId) return r;
-        const fields = r.fields.filter((_, i) => i !== fieldIndex);
-        return { ...r, fields };
-      }),
+    mapActiveRows((r) => {
+      if (r.id !== rowId) return r;
+      return { ...r, fields: r.fields.filter((_, i) => i !== fieldIndex) };
     });
   };
 
   const addStaticRow = (type: FieldType) => {
-    if (!schema) return;
-    const row: FormRow = {
-      id: crypto.randomUUID(),
-      columns: 1,
-      fields: [createField(type)],
-    };
-    setSchema({ ...schema, rows: [...schema.rows, row] });
+    const row: FormRow = { id: crypto.randomUUID(), columns: 1, fields: [createField(type)] };
+    setActiveRows([...getActiveRows(), row]);
   };
 
   const addContactFieldRow = (mapping: ContactMapping, label: string, type: FieldType, placeholder: string, options?: string[]) => {
-    if (!schema) return;
     const field: FormField = {
-      id: crypto.randomUUID(),
-      label,
-      type,
+      id: crypto.randomUUID(), label, type,
       required: mapping.key === "first_name" || mapping.key === "email",
-      placeholder,
-      contact_mapping: mapping,
+      placeholder, contact_mapping: mapping,
       ...(options ? { options } : {}),
     };
     const row: FormRow = { id: crypto.randomUUID(), columns: 1, fields: [field] };
-    setSchema({ ...schema, rows: [...schema.rows, row] });
+    setActiveRows([...getActiveRows(), row]);
   };
 
   // ─── Settings ───
@@ -391,7 +435,28 @@ const AdminFormDetail = () => {
                   </SelectContent>
                 </Select>
               )}
+              <div className="flex items-center gap-2">
+                <Switch checked={useSteps} onCheckedChange={(v) => v ? enableSteps() : disableSteps()} />
+                <span className="text-sm text-foreground">Multi-Step Form</span>
+              </div>
             </div>
+            {!isExternal && (
+              <div className="pt-2">
+                <label className="block text-xs text-muted-foreground mb-1">Required Respondents</label>
+                <Select value={form.required_respondents} onValueChange={(v: RequiredRespondents) => setForm({ ...form, required_respondents: v })}>
+                  <SelectTrigger className="w-56 h-8 text-xs"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="one">One Client (Default)</SelectItem>
+                    <SelectItem value="all">All Clients on Event</SelectItem>
+                  </SelectContent>
+                </Select>
+                <p className="text-[10px] text-muted-foreground mt-1">
+                  {form.required_respondents === "all" 
+                    ? "Every client linked to the event must submit individually." 
+                    : "Only one client needs to fill out this form."}
+                </p>
+              </div>
+            )}
           </div>
 
           {/* ─── Colors ─── */}
@@ -659,106 +724,161 @@ const AdminFormDetail = () => {
         </div>
       </div>
 
-      {schema.rows.length === 0 ? (
-        <div className="border-2 border-dashed border-border rounded-xl p-12 text-center">
-          <p className="text-muted-foreground text-sm mb-2">No fields yet.</p>
-          <p className="text-muted-foreground text-xs">Click "Add Row" to start building your form.</p>
-        </div>
-      ) : (
-        <div className="space-y-3">
-          {schema.rows.map((row, rowIndex) => {
-            const isStatic = row.fields.length === 1 && isStaticField(row.fields[0].type);
-
-            return (
+      {/* Step Tabs (when multi-step is enabled) */}
+      {useSteps && schema.steps && (
+        <div className="mb-4 bg-muted/30 border border-border rounded-xl p-3">
+          <div className="flex items-center gap-2 mb-3">
+            <Layers className="w-4 h-4 text-accent" />
+            <span className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Steps</span>
+            <Button variant="outline" size="sm" onClick={addStep} className="ml-auto gap-1 h-7 text-xs">
+              <Plus className="w-3 h-3" /> Add Step
+            </Button>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {schema.steps.map((step, i) => (
               <div
-                key={row.id}
-                draggable
-                onDragStart={(e) => { e.dataTransfer.effectAllowed = "move"; setDragRowIndex(rowIndex); (e.currentTarget as HTMLElement).style.opacity = "0.5"; }}
-                onDragEnd={(e) => { setDragRowIndex(null); (e.currentTarget as HTMLElement).style.opacity = "1"; }}
-                onDragOver={(e) => { e.preventDefault(); e.dataTransfer.dropEffect = "move"; }}
-                onDrop={(e) => { e.preventDefault(); if (dragRowIndex !== null && dragRowIndex !== rowIndex) { reorderRow(dragRowIndex, rowIndex); } setDragRowIndex(null); }}
-                className="group/row bg-card border border-border rounded-xl hover:border-accent/30 transition-all"
+                key={step.id}
+                className={cn(
+                  "group flex items-center gap-1.5 px-3 py-2 rounded-lg border cursor-pointer transition-all text-sm",
+                  activeStepIndex === i
+                    ? "border-accent bg-accent/10 text-accent font-medium"
+                    : "border-border bg-card text-muted-foreground hover:bg-muted/50"
+                )}
+                onClick={() => setActiveStepIndex(i)}
               >
-                {/* Row Header */}
-                <div className="flex items-center justify-between px-4 py-2 border-b border-border/50">
-                  <div className="flex items-center gap-2">
-                    <div className="cursor-grab active:cursor-grabbing text-muted-foreground hover:text-foreground p-0.5">
-                      <GripVertical className="w-4 h-4" />
-                    </div>
-                    {isStatic ? (
-                      <span className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider">{row.fields[0].type}</span>
-                    ) : (
-                      <div className="flex items-center gap-1">
-                        <span className="text-[10px] text-muted-foreground">{row.columns} col{row.columns > 1 ? "s" : ""}</span>
-                        <div className="flex gap-0.5 ml-1">
-                          {[1, 2, 3].map((c) => (
-                            <button key={c} onClick={() => setRowColumns(row.id, c)} className={`w-5 h-5 rounded text-[9px] font-mono ${row.columns === c ? "bg-accent text-accent-foreground" : "bg-muted text-muted-foreground hover:bg-muted/80"}`}>{c}</button>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                  <button onClick={() => removeRow(row.id)} className="text-muted-foreground hover:text-destructive transition-colors p-1 rounded-lg hover:bg-destructive/10 opacity-0 group-hover/row:opacity-100">
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-
-                {/* Row Content */}
-                <div className={`p-4 ${!isStatic ? `grid gap-4 grid-cols-${row.columns}` : ""}`} style={!isStatic ? { gridTemplateColumns: `repeat(${row.columns}, 1fr)` } : undefined}>
-                  {row.fields.map((field, fieldIndex) => (
-                    <FieldEditor
-                      key={field.id}
-                      field={field}
-                      allFields={allFields}
-                      onUpdate={(updates) => updateField(row.id, fieldIndex, updates)}
-                      onRemove={row.fields.length > 1 && !isStatic ? () => removeFieldFromRow(row.id, fieldIndex) : undefined}
-                      isActive={activeFieldId === field.id}
-                      onActivate={() => setActiveFieldId(activeFieldId === field.id ? null : field.id)}
-                      isExternalForm={isExternal}
-                    />
-                  ))}
-                  {!isStatic && row.fields.length < row.columns && (
-                    <Popover>
-                      <PopoverTrigger asChild>
-                        <button className="border-2 border-dashed border-border rounded-lg flex items-center justify-center py-6 hover:border-accent/50 hover:bg-accent/5 transition-colors text-muted-foreground hover:text-accent">
-                          <Plus className="w-4 h-4 mr-1" /> Add Field
-                        </button>
-                      </PopoverTrigger>
-                      <PopoverContent className="w-52 p-1 max-h-72 overflow-y-auto" align="start">
-                        {!isExternal && (
-                          <>
-                            <p className="px-3 py-1.5 text-[10px] font-semibold tracking-widest uppercase text-muted-foreground">Input Fields</p>
-                            {FIELD_TYPES.filter((t) => t.group === "input").map((t) => (
-                              <button key={t.value} onClick={() => addFieldToRow(row.id, t.value)} className="w-full text-left px-3 py-2 text-sm hover:bg-muted rounded-sm">{t.label}</button>
-                            ))}
-                            <div className="border-t border-border my-1" />
-                          </>
-                        )}
-                        <p className="px-3 py-1.5 text-[10px] font-semibold tracking-widest uppercase text-muted-foreground">Contact Fields</p>
-                        {STANDARD_CONTACT_FIELDS.map((cf) => (
-                          <button key={cf.key} onClick={() => addContactFieldToRow(row.id, { type: "standard", key: cf.key }, cf.label, cf.type, cf.placeholder)} className="w-full text-left px-3 py-2 text-sm hover:bg-muted rounded-sm">{cf.label}</button>
-                        ))}
-                        {customFields.length > 0 && (
-                          <>
-                            <div className="border-t border-border my-1" />
-                            <p className="px-3 py-1.5 text-[10px] font-semibold tracking-widest uppercase text-muted-foreground">Custom Fields</p>
-                            {customFields.map((cf) => {
-                              const fieldType: FieldType = cf.field_type === "textarea" ? "textarea" : cf.field_type === "number" || cf.field_type === "currency" ? "number" : cf.field_type === "date" || cf.field_type === "datetime" ? "date" : cf.field_type === "select" || cf.field_type === "multi_select" ? "select" : "text";
-                              return (
-                                <button key={cf.id} onClick={() => addContactFieldToRow(row.id, { type: "custom", key: cf.id }, cf.field_name, fieldType, "", cf.field_options)} className="w-full text-left px-3 py-2 text-sm hover:bg-muted rounded-sm">{cf.field_name}</button>
-                              );
-                            })}
-                          </>
-                        )}
-                      </PopoverContent>
-                    </Popover>
+                <span className="text-[10px] font-mono text-muted-foreground mr-0.5">{i + 1}</span>
+                <input
+                  value={step.title}
+                  onChange={(e) => updateStepTitle(i, e.target.value)}
+                  onClick={(e) => e.stopPropagation()}
+                  className="bg-transparent border-none outline-none text-sm w-24 min-w-0"
+                  placeholder={`Step ${i + 1}`}
+                />
+                <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
+                  {i > 0 && (
+                    <button onClick={(e) => { e.stopPropagation(); moveStep(i, -1); }} className="p-0.5 hover:text-foreground">
+                      <ChevronUp className="w-3 h-3" />
+                    </button>
+                  )}
+                  {i < schema.steps!.length - 1 && (
+                    <button onClick={(e) => { e.stopPropagation(); moveStep(i, 1); }} className="p-0.5 hover:text-foreground">
+                      <ChevronDown className="w-3 h-3" />
+                    </button>
+                  )}
+                  {schema.steps!.length > 1 && (
+                    <button onClick={(e) => { e.stopPropagation(); removeStep(i); }} className="p-0.5 hover:text-destructive">
+                      <Trash2 className="w-3 h-3" />
+                    </button>
                   )}
                 </div>
               </div>
-            );
-          })}
+            ))}
+          </div>
         </div>
       )}
+
+      {(() => {
+        const activeRows = getActiveRows();
+        return activeRows.length === 0 ? (
+          <div className="border-2 border-dashed border-border rounded-xl p-12 text-center">
+            <p className="text-muted-foreground text-sm mb-2">No fields yet{useSteps ? " in this step" : ""}.</p>
+            <p className="text-muted-foreground text-xs">Click "Add Row" to start building your form.</p>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {activeRows.map((row, rowIndex) => {
+              const isStatic = row.fields.length === 1 && isStaticField(row.fields[0].type);
+              return (
+                <div
+                  key={row.id}
+                  draggable
+                  onDragStart={(e) => { e.dataTransfer.effectAllowed = "move"; setDragRowIndex(rowIndex); (e.currentTarget as HTMLElement).style.opacity = "0.5"; }}
+                  onDragEnd={(e) => { setDragRowIndex(null); (e.currentTarget as HTMLElement).style.opacity = "1"; }}
+                  onDragOver={(e) => { e.preventDefault(); e.dataTransfer.dropEffect = "move"; }}
+                  onDrop={(e) => { e.preventDefault(); if (dragRowIndex !== null && dragRowIndex !== rowIndex) { reorderRow(dragRowIndex, rowIndex); } setDragRowIndex(null); }}
+                  className="group/row bg-card border border-border rounded-xl hover:border-accent/30 transition-all"
+                >
+                  {/* Row Header */}
+                  <div className="flex items-center justify-between px-4 py-2 border-b border-border/50">
+                    <div className="flex items-center gap-2">
+                      <div className="cursor-grab active:cursor-grabbing text-muted-foreground hover:text-foreground p-0.5">
+                        <GripVertical className="w-4 h-4" />
+                      </div>
+                      {isStatic ? (
+                        <span className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider">{row.fields[0].type}</span>
+                      ) : (
+                        <div className="flex items-center gap-1">
+                          <span className="text-[10px] text-muted-foreground">{row.columns} col{row.columns > 1 ? "s" : ""}</span>
+                          <div className="flex gap-0.5 ml-1">
+                            {[1, 2, 3].map((c) => (
+                              <button key={c} onClick={() => setRowColumns(row.id, c)} className={`w-5 h-5 rounded text-[9px] font-mono ${row.columns === c ? "bg-accent text-accent-foreground" : "bg-muted text-muted-foreground hover:bg-muted/80"}`}>{c}</button>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                    <button onClick={() => removeRow(row.id)} className="text-muted-foreground hover:text-destructive transition-colors p-1 rounded-lg hover:bg-destructive/10 opacity-0 group-hover/row:opacity-100">
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+
+                  {/* Row Content */}
+                  <div className={`p-4 ${!isStatic ? `grid gap-4 grid-cols-${row.columns}` : ""}`} style={!isStatic ? { gridTemplateColumns: `repeat(${row.columns}, 1fr)` } : undefined}>
+                    {row.fields.map((field, fieldIndex) => (
+                      <FieldEditor
+                        key={field.id}
+                        field={field}
+                        allFields={allFields}
+                        onUpdate={(updates) => updateField(row.id, fieldIndex, updates)}
+                        onRemove={row.fields.length > 1 && !isStatic ? () => removeFieldFromRow(row.id, fieldIndex) : undefined}
+                        isActive={activeFieldId === field.id}
+                        onActivate={() => setActiveFieldId(activeFieldId === field.id ? null : field.id)}
+                        isExternalForm={isExternal}
+                      />
+                    ))}
+                    {!isStatic && row.fields.length < row.columns && (
+                      <Popover>
+                        <PopoverTrigger asChild>
+                          <button className="border-2 border-dashed border-border rounded-lg flex items-center justify-center py-6 hover:border-accent/50 hover:bg-accent/5 transition-colors text-muted-foreground hover:text-accent">
+                            <Plus className="w-4 h-4 mr-1" /> Add Field
+                          </button>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-52 p-1 max-h-72 overflow-y-auto" align="start">
+                          {!isExternal && (
+                            <>
+                              <p className="px-3 py-1.5 text-[10px] font-semibold tracking-widest uppercase text-muted-foreground">Input Fields</p>
+                              {FIELD_TYPES.filter((t) => t.group === "input").map((t) => (
+                                <button key={t.value} onClick={() => addFieldToRow(row.id, t.value)} className="w-full text-left px-3 py-2 text-sm hover:bg-muted rounded-sm">{t.label}</button>
+                              ))}
+                              <div className="border-t border-border my-1" />
+                            </>
+                          )}
+                          <p className="px-3 py-1.5 text-[10px] font-semibold tracking-widest uppercase text-muted-foreground">Contact Fields</p>
+                          {STANDARD_CONTACT_FIELDS.map((cf) => (
+                            <button key={cf.key} onClick={() => addContactFieldToRow(row.id, { type: "standard", key: cf.key }, cf.label, cf.type, cf.placeholder)} className="w-full text-left px-3 py-2 text-sm hover:bg-muted rounded-sm">{cf.label}</button>
+                          ))}
+                          {customFields.length > 0 && (
+                            <>
+                              <div className="border-t border-border my-1" />
+                              <p className="px-3 py-1.5 text-[10px] font-semibold tracking-widest uppercase text-muted-foreground">Custom Fields</p>
+                              {customFields.map((cf) => {
+                                const fieldType: FieldType = cf.field_type === "textarea" ? "textarea" : cf.field_type === "number" || cf.field_type === "currency" ? "number" : cf.field_type === "date" || cf.field_type === "datetime" ? "date" : cf.field_type === "select" || cf.field_type === "multi_select" ? "select" : "text";
+                                return (
+                                  <button key={cf.id} onClick={() => addContactFieldToRow(row.id, { type: "custom", key: cf.id }, cf.field_name, fieldType, "", cf.field_options)} className="w-full text-left px-3 py-2 text-sm hover:bg-muted rounded-sm">{cf.field_name}</button>
+                                );
+                              })}
+                            </>
+                          )}
+                        </PopoverContent>
+                      </Popover>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        );
+      })()}
 
       {/* ─── Live Preview Dialog ─── */}
       <ResponsiveDialog open={showPreview} onOpenChange={setShowPreview}>

@@ -1,0 +1,1 @@
+ALTER TABLE public.forms ADD COLUMN required_respondents text NOT NULL DEFAULT 'one';

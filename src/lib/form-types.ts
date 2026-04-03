@@ -53,15 +53,44 @@ export interface FormRow {
   fields: FormField[];
 }
 
+export interface FormStep {
+  id: string;
+  title: string;
+  rows: FormRow[];
+}
+
+export type RequiredRespondents = "one" | "all";
+
 export interface FormSettings {
   progressBar: boolean;
   progressType: "fields" | "pages"; // completion-based or step-based
+  requiredRespondents: RequiredRespondents;
 }
 
 export interface FormSchema {
   version: 2;
   settings: FormSettings;
   rows: FormRow[];
+  steps?: FormStep[];
+}
+
+/** Check if schema uses steps */
+export function hasSteps(schema: FormSchema): boolean {
+  return !!schema.steps && schema.steps.length > 0;
+}
+
+/** Get steps - returns single-step wrapper around rows if no steps defined */
+export function getSteps(schema: FormSchema): FormStep[] {
+  if (schema.steps && schema.steps.length > 0) return schema.steps;
+  return [{ id: "default", title: "", rows: schema.rows }];
+}
+
+/** Get all rows from all steps */
+export function getAllRows(schema: FormSchema): FormRow[] {
+  if (schema.steps && schema.steps.length > 0) {
+    return schema.steps.flatMap((s) => s.rows);
+  }
+  return schema.rows;
 }
 
 // ─── Legacy support ───
@@ -84,7 +113,7 @@ export function isLegacySchema(fields: any): fields is LegacyField[] {
 export function migrateToV2(fields: LegacyField[]): FormSchema {
   return {
     version: 2,
-    settings: { progressBar: false, progressType: "fields" },
+    settings: { progressBar: false, progressType: "fields", requiredRespondents: "one" },
     rows: fields.map((f) => ({
       id: crypto.randomUUID(),
       columns: 1,
@@ -98,12 +127,12 @@ export function migrateToV2(fields: LegacyField[]): FormSchema {
 
 /** Get all input fields (excluding static) from schema for data collection */
 export function getInputFields(schema: FormSchema): FormField[] {
-  return schema.rows.flatMap((r) => r.fields.filter((f) => !isStaticField(f.type)));
+  return getAllRows(schema).flatMap((r) => r.fields.filter((f) => !isStaticField(f.type)));
 }
 
 /** Get a flat list of ALL fields across all rows */
 export function getAllFields(schema: FormSchema): FormField[] {
-  return schema.rows.flatMap((r) => r.fields);
+  return getAllRows(schema).flatMap((r) => r.fields);
 }
 
 export function isStaticField(type: FieldType): boolean {
@@ -152,6 +181,14 @@ export function createRow(columns: number = 1): FormRow {
     id: crypto.randomUUID(),
     columns,
     fields: [createField("text")],
+  };
+}
+
+export function createStep(title: string = "New Step"): FormStep {
+  return {
+    id: crypto.randomUUID(),
+    title,
+    rows: [createRow(1)],
   };
 }
 
