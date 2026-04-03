@@ -1031,6 +1031,23 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
   }, [drawingPoints, tables.length]);
 
   const handleCanvasClick = (e: React.MouseEvent) => {
+    if (textMode) {
+      const pt = getSVGPoint(e);
+      const sx = snapToGrid(pt.x);
+      const sy = snapToGrid(pt.y);
+      const newLabel: TextLabel = {
+        id: crypto.randomUUID(),
+        x: sx, y: sy,
+        text: "Label",
+        fontSize: 14,
+        rotation: 0,
+      };
+      setTextLabels(prev => [...prev, newLabel]);
+      setSelectedLabelId(newLabel.id);
+      setSelectedId(null);
+      setTextMode(false);
+      return;
+    }
     if (drawingMode) {
       const pt = getSVGPoint(e);
       const sx = snapToGrid(pt.x);
@@ -1043,6 +1060,48 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
       return;
     }
     setSelectedId(null);
+    setSelectedLabelId(null);
+  };
+
+  /* ─── Auto-seat algorithm ─── */
+  const autoSeatGuests = () => {
+    let seated = 0;
+    const updated = tables.map(t => ({ ...t, seatNames: { ...(t.seatNames || {}) } }));
+    const assigned = getAssignedGuestNames();
+    const available = eventGuests.filter(g => !assigned.has(g.name));
+    const remaining = [...available];
+
+    // Phase 1: Match by category to table label
+    for (const table of updated) {
+      const sc = getTableSeatCount(table);
+      const tl = table.label.toLowerCase();
+      for (let i = 0; i < sc; i++) {
+        if (table.seatNames?.[i]) continue;
+        const idx = remaining.findIndex(g =>
+          tl.includes(g.category.toLowerCase()) ||
+          g.category.toLowerCase().includes(tl.replace(/table\s*/i, "").trim())
+        );
+        if (idx >= 0) {
+          table.seatNames![i] = remaining[idx].name;
+          remaining.splice(idx, 1);
+          seated++;
+        }
+      }
+    }
+
+    // Phase 2: Fill remaining empty seats
+    for (const table of updated) {
+      const sc = getTableSeatCount(table);
+      for (let i = 0; i < sc; i++) {
+        if (table.seatNames?.[i]) continue;
+        if (remaining.length === 0) break;
+        table.seatNames![i] = remaining.shift()!.name;
+        seated++;
+      }
+    }
+
+    setTables(updated);
+    toast.success(`Seated ${seated} guests. ${remaining.length > 0 ? `${remaining.length} require manual placement.` : "All guests seated!"}`);
   };
 
   const handleCanvasDoubleClick = () => {
