@@ -1950,6 +1950,7 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
                       </div>
                     </CollapsibleContent>
                   </Collapsible>
+                  ))}
                 </div>
               </ScrollArea>
             </TabsContent>
