@@ -83,6 +83,11 @@ export function useDashboardLayout() {
     saveLayout(updated);
   }, [layout, saveLayout]);
 
+  const setMobileColSpan = useCallback((key: string, mobileColSpan: number) => {
+    const updated = layout.map(c => c.key === key ? { ...c, mobileColSpan } : c);
+    saveLayout(updated);
+  }, [layout, saveLayout]);
+
   const toggleVisibility = useCallback((key: string) => {
     const updated = layout.map(c => c.key === key ? { ...c, visible: !c.visible } : c);
     saveLayout(updated);
