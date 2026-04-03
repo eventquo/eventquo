@@ -105,16 +105,17 @@ const DraggableGuest = ({ guest }: { guest: EventGuest }) => {
   );
 };
 
-/* ─── Droppable Seat ─── */
-const DroppableSeat = ({ seatId, children }: { seatId: string; children: React.ReactNode }) => {
+/* ─── Droppable Seat (HTML overlay) ─── */
+const DroppableSeatOverlay = ({ seatId, style }: { seatId: string; style: React.CSSProperties }) => {
   const { setNodeRef, isOver } = useDroppable({ id: seatId });
   return (
-    <g ref={setNodeRef as any}>
-      {isOver && (
-        <circle r={8} fill="hsl(var(--primary) / 0.3)" stroke="hsl(var(--primary))" strokeWidth={1.5} strokeDasharray="3 2" />
-      )}
-      {children}
-    </g>
+    <div
+      ref={setNodeRef}
+      style={style}
+      className={`absolute rounded-full pointer-events-auto transition-all ${
+        isOver ? "ring-2 ring-primary bg-primary/20" : ""
+      }`}
+    />
   );
 };
 
@@ -338,6 +339,52 @@ const ClientFloorPlanView = ({ planId, tripId }: ClientFloorPlanViewProps) => {
     const guest = eventGuests.find(eg => eg.name === guestName);
     return guest ? CATEGORY_COLORS[guest.category] || undefined : undefined;
   };
+
+  // Compute absolute seat positions for droppable overlays
+  const getSeatPositions = useCallback(() => {
+    const positions: { id: string; x: number; y: number }[] = [];
+    for (const table of tables) {
+      if (table.seats <= 0) continue;
+      const rot = (table.rotation * Math.PI) / 180;
+      const rotatePoint = (lx: number, ly: number) => ({
+        x: table.x + lx * Math.cos(rot) - ly * Math.sin(rot),
+        y: table.y + lx * Math.sin(rot) + ly * Math.cos(rot),
+      });
+
+      if (table.shape === "round" || table.shape === "highboy" || table.shape === "triangle") {
+        const dist = (table.radius || 35) + 12;
+        for (let i = 0; i < table.seats; i++) {
+          const angle = (2 * Math.PI * i) / table.seats - Math.PI / 2;
+          const p = rotatePoint(Math.cos(angle) * dist, Math.sin(angle) * dist);
+          positions.push({ id: `seat-${table.id}-${i}`, ...p });
+        }
+      } else {
+        const tw = table.w || 80;
+        const th = table.h || 50;
+        const showTop = table.sideTop !== false;
+        const showBottom = table.sideBottom !== false;
+        const activeSides = (showTop ? 1 : 0) + (showBottom ? 1 : 0);
+        const perSide = activeSides > 0 ? Math.ceil(table.seats / activeSides) : 0;
+        const usableW = tw - 12;
+        const gap = Math.min(14, usableW / Math.max(perSide, 1));
+        const startX = -((perSide - 1) * gap) / 2;
+        let seatIdx = 0;
+        if (showTop) {
+          for (let i = 0; i < perSide && seatIdx < table.seats; i++, seatIdx++) {
+            const p = rotatePoint(startX + i * gap, -(th / 2 + 10));
+            positions.push({ id: `seat-${table.id}-${seatIdx}`, ...p });
+          }
+        }
+        if (showBottom) {
+          for (let i = 0; i < perSide && seatIdx < table.seats; i++, seatIdx++) {
+            const p = rotatePoint(startX + i * gap, th / 2 + 10);
+            positions.push({ id: `seat-${table.id}-${seatIdx}`, ...p });
+          }
+        }
+      }
+    }
+    return positions;
+  }, [tables]);
 
   const renderSeats = (table: TableItem) => {
     if (table.seats <= 0) return null;
@@ -586,18 +633,18 @@ const ClientFloorPlanView = ({ planId, tripId }: ClientFloorPlanViewProps) => {
           </div>
 
           <div
+            className="relative"
             style={{
               width: canvasWidth * zoom,
               height: canvasHeight * zoom,
               minWidth: canvasWidth * zoom,
               minHeight: canvasHeight * zoom,
             }}
-            className="border border-border rounded-lg bg-background shadow-sm"
           >
             <svg
               ref={canvasRef}
               viewBox={`0 0 ${canvasWidth} ${canvasHeight}`}
-              className="w-full h-full"
+              className="w-full h-full border border-border rounded-lg bg-background shadow-sm"
             >
               {bgImageUrl && (
                 <image href={bgImageUrl} x={0} y={0} width={canvasWidth} height={canvasHeight} preserveAspectRatio="xMidYMid slice" opacity={bgOpacity} />
@@ -612,6 +659,22 @@ const ClientFloorPlanView = ({ planId, tripId }: ClientFloorPlanViewProps) => {
                 </g>
               ))}
             </svg>
+            {/* HTML droppable overlays for each seat */}
+            {getSeatPositions().map(seat => {
+              const size = 20 * zoom;
+              return (
+                <DroppableSeatOverlay
+                  key={seat.id}
+                  seatId={seat.id}
+                  style={{
+                    left: seat.x * zoom - size / 2,
+                    top: seat.y * zoom - size / 2,
+                    width: size,
+                    height: size,
+                  }}
+                />
+              );
+            })}
           </div>
         </div>
       </div>
