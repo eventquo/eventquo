@@ -1711,6 +1711,16 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
               <TooltipContent>Automatically assign guests to matching seats</TooltipContent>
             </Tooltip>
           )}
+          {assignedGuestNames.size > 0 && (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button size="sm" variant="ghost" className="h-8 text-xs text-destructive hover:text-destructive" onClick={clearAllSeats}>
+                  <Trash2 className="w-3.5 h-3.5 mr-1" /> Clear All
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>Remove all seat assignments</TooltipContent>
+            </Tooltip>
+          )}
 
           <Separator orientation="vertical" className="h-6" />
 
