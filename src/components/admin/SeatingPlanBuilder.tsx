@@ -1863,7 +1863,7 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
       <DndContext sensors={dndSensors} onDragStart={handleGuestDragStart} onDragEnd={handleGuestDragEnd}>
       <div className="flex flex-1 min-h-0">
         {/* ── Left Sidebar ── */}
-        <div className="w-56 border-r border-border bg-muted/20 shrink-0 flex flex-col">
+        <div className="w-72 border-r border-border bg-muted/20 shrink-0 flex flex-col">
           <Tabs value={sidebarTab} onValueChange={(v) => setSidebarTab(v as any)} className="flex flex-col flex-1 min-h-0">
             <TabsList className="grid w-full grid-cols-2 h-9 rounded-none border-b border-border bg-transparent">
               <TabsTrigger value="assets" className="text-[10px] uppercase tracking-wider data-[state=active]:bg-background">Assets</TabsTrigger>
