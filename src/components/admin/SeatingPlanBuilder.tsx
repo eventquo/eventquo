@@ -427,6 +427,7 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
     setSaving(true);
     await onSave({
       tables,
+      textLabels,
       _name: planName,
       bgImageUrl,
       bgOpacity,
