@@ -674,8 +674,9 @@ const AdminTripDetail = () => {
           {([
             { key: "details" as const, label: "Event Details", icon: Calendar },
             ...(((trip.status === "booked" || trip.status === "complete") && orgAddons.event_todos) ? [{ key: "todos" as const, label: "To-Dos", icon: CheckSquare }] : []),
-            ...(((trip.status === "booked" || trip.status === "complete") && orgAddons.event_seating) ? [{ key: "floorplans" as const, label: "Floor Plans", icon: LayoutGrid }] : []),
             { key: "guests" as const, label: "Guest List", icon: Users },
+            ...(((trip.status === "booked" || trip.status === "complete") && orgAddons.event_seating) ? [{ key: "floorplans" as const, label: "Floor Plans", icon: LayoutGrid }] : []),
+            ...((trip.status === "booked" || trip.status === "complete") ? [{ key: "itinerary" as const, label: "Itinerary Planner", icon: Clock }] : []),
             ...(((trip.status === "booked" || trip.status === "complete") && orgAddons.design_review) ? [{ key: "approvals" as const, label: "Client Approvals", icon: ThumbsUp }] : []),
           ]).map(({ key, label, icon: Icon }) => (
             <button
