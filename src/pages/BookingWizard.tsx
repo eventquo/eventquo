@@ -531,33 +531,9 @@ const BookingWizard = () => {
                     </div>
                   )}
 
-                  {/* Manual Input Fields */}
-                  {manualTags.length > 0 && !agreementSigned && (
-                    <div className="rounded-xl border-2 border-yellow-300 dark:border-yellow-700 bg-yellow-50/50 dark:bg-yellow-950/20 p-5 space-y-4">
-                      <div>
-                        <p className="text-sm font-semibold text-foreground flex items-center gap-2">
-                          <FileText className="w-4 h-4 text-yellow-600" />
-                          Manual Input Required
-                        </p>
-                        <p className="text-xs text-muted-foreground mt-1">Fill in the fields below. Your text will appear in the agreement preview in real time.</p>
-                      </div>
-                      {manualTags.map((tag) => (
-                        <div key={tag} className="space-y-1.5">
-                          <label className="text-sm font-semibold text-foreground block">{tag}</label>
-                          <Textarea
-                            placeholder={`Enter ${tag}…`}
-                            value={manualInputValues[tag] || ""}
-                            onChange={(e) => setManualInputValues(prev => ({ ...prev, [tag]: e.target.value }))}
-                            className="text-base min-h-[80px] bg-background"
-                          />
-                        </div>
-                      ))}
-                    </div>
-                  )}
-
                   <div
                     className="prose prose-sm max-w-none text-foreground rounded-xl border border-border p-5 sm:p-6 max-h-[50vh] overflow-y-auto bg-muted/20"
-                    dangerouslySetInnerHTML={{ __html: replaceManualTags(replaceTokens(agreementTemplate.body, trip, org), manualInputValues) }}
+                    dangerouslySetInnerHTML={{ __html: replaceAllTokens(agreementTemplate.body, trip, org, paymentTerm, bookingLink?.invoice_items || [], bookingLink?.tax_rate || 0, manualValues) }}
                   />
                   {bookingLink?.appendix_enabled && bookingLink.appendix_title && (
                     <div className="rounded-xl border border-border p-5 bg-muted/20">
