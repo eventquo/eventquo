@@ -420,7 +420,7 @@ const RichTextEditor = ({ content, onChange, placeholder, tokens, onInsertToken,
                 onCloseAutoFocus={(e) => e.preventDefault()}
               >
                 <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground border-b border-border mb-1">
-                  Available Tokens
+                  Auto-Populate Tokens
                 </div>
                 {tokens.map((t) => (
                   <DropdownMenuItem
@@ -438,6 +438,41 @@ const RichTextEditor = ({ content, onChange, placeholder, tokens, onInsertToken,
                 ))}
               </DropdownMenuContent>
             </DropdownMenu>
+
+            {/* Manual Input Placeholder insertion */}
+            <Popover>
+              <PopoverTrigger asChild>
+                <button
+                  type="button"
+                  onMouseDown={(e) => e.preventDefault()}
+                  className="flex items-center gap-1 px-2 py-1 text-[11px] font-medium rounded border border-yellow-400/60 bg-yellow-50 dark:bg-yellow-900/20 text-yellow-700 dark:text-yellow-400 hover:bg-yellow-100 dark:hover:bg-yellow-900/30 transition-colors"
+                >
+                  Manual Input <ChevronDown className="w-3 h-3" />
+                </button>
+              </PopoverTrigger>
+              <PopoverContent className="w-64 p-3" align="end">
+                <p className="text-xs text-muted-foreground mb-2">Type a name for the manual input field the planner fills during booking:</p>
+                <form onSubmit={(e) => {
+                  e.preventDefault();
+                  const input = (e.target as HTMLFormElement).elements.namedItem("manualName") as HTMLInputElement;
+                  const val = input.value.trim();
+                  if (!val) return;
+                  const tag = `[[${val}]]`;
+                  editor.chain().focus().insertContent(tag).run();
+                  input.value = "";
+                  toast.success(`Inserted ${tag}`);
+                }} className="flex gap-1.5">
+                  <input
+                    name="manualName"
+                    placeholder="e.g. Custom Scope"
+                    className="flex-1 px-2 py-1.5 text-xs border border-border rounded bg-background text-foreground placeholder:text-muted-foreground"
+                  />
+                  <button type="submit" className="px-2.5 py-1.5 text-xs font-medium rounded bg-yellow-500 text-white hover:bg-yellow-600 transition-colors">
+                    Insert
+                  </button>
+                </form>
+              </PopoverContent>
+            </Popover>
           </>
         )}
       </div>
@@ -530,6 +565,13 @@ const RichTextEditor = ({ content, onChange, placeholder, tokens, onInsertToken,
         .tiptap.ProseMirror img.ProseMirror-selectednode {
           outline: 2px solid hsl(var(--primary));
           outline-offset: 2px;
+        }
+      `}</style>
+      {/* Highlight [[manual_input]] tags with yellow */}
+      <style>{`
+        .tiptap.ProseMirror {
+          /* We handle this via a JS decoration or simple CSS won't work for inline text.
+             Instead we rely on the rendered HTML preview styling below. */
         }
       `}</style>
     </div>

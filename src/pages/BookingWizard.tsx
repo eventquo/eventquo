@@ -82,6 +82,29 @@ const replaceTokens = (body: string, trip: TripInfo | null, org: OrgInfo | null)
   return result;
 };
 
+/** Extract unique [[manual_input]] tag names from agreement body */
+const extractManualTags = (body: string): string[] => {
+  if (!body) return [];
+  const regex = /\[\[([^\]]+)\]\]/g;
+  const tags = new Set<string>();
+  let match: RegExpExecArray | null;
+  while ((match = regex.exec(body)) !== null) {
+    tags.add(match[1]);
+  }
+  return Array.from(tags);
+};
+
+/** Replace [[tags]] with their values, highlighting unfilled ones */
+const replaceManualTags = (body: string, values: Record<string, string>): string => {
+  return body.replace(/\[\[([^\]]+)\]\]/g, (_, name) => {
+    const val = values[name]?.trim();
+    if (val) {
+      return `<span style="background:#d1fae5;padding:2px 4px;border-radius:3px;">${val}</span>`;
+    }
+    return `<span style="background:#fef9c3;padding:2px 6px;border-radius:3px;border:1px dashed #ca8a04;color:#92400e;font-style:italic;">[[${name}]]</span>`;
+  });
+};
+
 /* ---------- component ---------- */
 const BookingWizard = () => {
   const { token } = useParams<{ token: string }>();
@@ -107,6 +130,9 @@ const BookingWizard = () => {
   // Form state
   const [formValues, setFormValues] = useState<Record<string, string>>({});
   const [formSubmitted, setFormSubmitted] = useState(false);
+
+  // Manual input state (for [[tags]] in agreement)
+  const [manualInputValues, setManualInputValues] = useState<Record<string, string>>({});
 
   // Payment state
   const [paymentMethod, setPaymentMethod] = useState<"credit_card" | "etransfer" | null>(null);
@@ -162,7 +188,9 @@ const BookingWizard = () => {
     if (!allSignersSigned || !bookingLink || !trip) return;
     setSaving(true);
 
-    const body = agreementTemplate ? replaceTokens(agreementTemplate.body, trip, org) : "";
+    const tokenReplaced = agreementTemplate ? replaceTokens(agreementTemplate.body, trip, org) : "";
+    // Replace manual [[tags]] with filled values (plain text for saved copy)
+    const body = tokenReplaced.replace(/\[\[([^\]]+)\]\]/g, (_, name) => manualInputValues[name]?.trim() || "");
     let fullBody = body;
 
     if (signers.length > 0) {
@@ -241,6 +269,10 @@ const BookingWizard = () => {
     setSaving(false);
     setCompleted(true);
   };
+
+  // Extract manual tags from agreement
+  const manualTags = agreementTemplate ? extractManualTags(agreementTemplate.body) : [];
+  const allManualFilled = manualTags.length === 0 || manualTags.every(t => manualInputValues[t]?.trim());
 
   const canProceed = () => {
     if (currentStepKey === "agreement") return agreementSigned;
@@ -467,9 +499,33 @@ const BookingWizard = () => {
                     </div>
                   )}
 
+                  {/* Manual Input Fields */}
+                  {manualTags.length > 0 && !agreementSigned && (
+                    <div className="rounded-xl border-2 border-yellow-300 dark:border-yellow-700 bg-yellow-50/50 dark:bg-yellow-950/20 p-5 space-y-4">
+                      <div>
+                        <p className="text-sm font-semibold text-foreground flex items-center gap-2">
+                          <FileText className="w-4 h-4 text-yellow-600" />
+                          Manual Input Required
+                        </p>
+                        <p className="text-xs text-muted-foreground mt-1">Fill in the fields below. Your text will appear in the agreement preview in real time.</p>
+                      </div>
+                      {manualTags.map((tag) => (
+                        <div key={tag} className="space-y-1.5">
+                          <label className="text-sm font-semibold text-foreground block">{tag}</label>
+                          <Textarea
+                            placeholder={`Enter ${tag}…`}
+                            value={manualInputValues[tag] || ""}
+                            onChange={(e) => setManualInputValues(prev => ({ ...prev, [tag]: e.target.value }))}
+                            className="text-base min-h-[80px] bg-background"
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
                   <div
                     className="prose prose-sm max-w-none text-foreground rounded-xl border border-border p-5 sm:p-6 max-h-[50vh] overflow-y-auto bg-muted/20"
-                    dangerouslySetInnerHTML={{ __html: replaceTokens(agreementTemplate.body, trip, org) }}
+                    dangerouslySetInnerHTML={{ __html: replaceManualTags(replaceTokens(agreementTemplate.body, trip, org), manualInputValues) }}
                   />
                   {bookingLink?.appendix_enabled && bookingLink.appendix_title && (
                     <div className="rounded-xl border border-border p-5 bg-muted/20">
@@ -507,7 +563,7 @@ const BookingWizard = () => {
                       )}
                       <Button
                         onClick={handleSignAgreement}
-                        disabled={!allSignersSigned || saving}
+                        disabled={!allSignersSigned || !allManualFilled || saving}
                         size="lg"
                         className="gap-2 w-full sm:w-auto"
                       >
