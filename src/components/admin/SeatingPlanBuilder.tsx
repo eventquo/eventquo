@@ -1916,49 +1916,37 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
                               <span className="text-[10px] text-muted-foreground leading-tight">{item.label}</span>
                             </button>
                           ))}
-                        </div>
-                      </CollapsibleContent>
-                    </Collapsible>
-                  ))}
-
-                  {/* Annotations section */}
-                  <Collapsible
-                    open={openCategories["Annotations"] ?? false}
-                    onOpenChange={() => toggleCategory("Annotations")}
-                  >
-                    <CollapsibleTrigger className="flex items-center justify-between w-full px-1 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/60 hover:text-muted-foreground transition-colors">
-                      <span>Annotations</span>
-                      {openCategories["Annotations"] ? <ChevronDown className="w-3 h-3" /> : <ChevronRight className="w-3 h-3" />}
-                    </CollapsibleTrigger>
-                    <CollapsibleContent>
-                      <div className="grid grid-cols-2 gap-1.5 pb-2">
-                        <button
-                          className={`flex flex-col items-center gap-1 p-2 rounded-md border transition-all text-center ${drawingMode ? "border-primary bg-primary/10" : "border-border/50 bg-background hover:border-accent hover:bg-accent/5"}`}
-                          onClick={() => {
-                            if (drawingMode) {
-                              finishDrawing();
-                            } else {
-                              setDrawingMode(true);
-                              setDrawingPoints([]);
-                              setTextMode(false);
-                              setSelectedId(null);
-                            }
-                          }}
-                        >
-                          {drawingMode ? <MousePointer className="w-4 h-4 text-primary" /> : <Pen className="w-4 h-4 text-muted-foreground" />}
-                          <span className="text-[10px] text-muted-foreground leading-tight">{drawingMode ? "Finish" : "Custom Shape"}</span>
-                        </button>
-                        <button
-                          className={`flex flex-col items-center gap-1 p-2 rounded-md border transition-all text-center ${textMode ? "border-primary bg-primary/10" : "border-border/50 bg-background hover:border-accent hover:bg-accent/5"}`}
-                          onClick={() => {
-                            setTextMode(!textMode);
-                            setDrawingMode(false);
-                            setSelectedId(null);
-                          }}
-                        >
-                          <Type className={`w-4 h-4 ${textMode ? "text-primary" : "text-muted-foreground"}`} />
-                          <span className="text-[10px] text-muted-foreground leading-tight">{textMode ? "Cancel" : "Text Note"}</span>
-                        </button>
+                          {cat.label === "Tools" && (
+                            <>
+                              <button
+                                className={`flex flex-col items-center gap-1 p-2 rounded-md border transition-all text-center ${drawingMode ? "border-primary bg-primary/10" : "border-border/50 bg-background hover:border-accent hover:bg-accent/5"}`}
+                                onClick={() => {
+                                  if (drawingMode) {
+                                    finishDrawing();
+                                  } else {
+                                    setDrawingMode(true);
+                                    setDrawingPoints([]);
+                                    setTextMode(false);
+                                    setSelectedId(null);
+                                  }
+                                }}
+                              >
+                                {drawingMode ? <MousePointer className="w-4 h-4 text-primary" /> : <Pen className="w-4 h-4 text-muted-foreground" />}
+                                <span className="text-[10px] text-muted-foreground leading-tight">{drawingMode ? "Finish" : "Custom Shape"}</span>
+                              </button>
+                              <button
+                                className={`flex flex-col items-center gap-1 p-2 rounded-md border transition-all text-center ${textMode ? "border-primary bg-primary/10" : "border-border/50 bg-background hover:border-accent hover:bg-accent/5"}`}
+                                onClick={() => {
+                                  setTextMode(!textMode);
+                                  setDrawingMode(false);
+                                  setSelectedId(null);
+                                }}
+                              >
+                                <Type className={`w-4 h-4 ${textMode ? "text-primary" : "text-muted-foreground"}`} />
+                                <span className="text-[10px] text-muted-foreground leading-tight">{textMode ? "Cancel" : "Text Note"}</span>
+                              </button>
+                            </>
+                          )}
                       </div>
                     </CollapsibleContent>
                   </Collapsible>
