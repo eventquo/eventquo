@@ -2207,31 +2207,6 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
                           strokeLinejoin="round"
                         />
                       );
-                    })() : table.category === "measure-tape" ? (() => {
-                      const tw = table.w || 120;
-                      const half = tw / 2;
-                      const tickH = 6;
-                      const ft = (tw / 12).toFixed(1).replace(/\.0$/, "");
-                      return (
-                        <>
-                          {/* Main line */}
-                          <line x1={-half} y1={0} x2={half} y2={0} stroke="hsl(var(--foreground) / 0.55)" strokeWidth={1.5} />
-                          {/* End ticks */}
-                          <line x1={-half} y1={-tickH} x2={-half} y2={tickH} stroke="hsl(var(--foreground) / 0.55)" strokeWidth={1.5} />
-                          <line x1={half} y1={-tickH} x2={half} y2={tickH} stroke="hsl(var(--foreground) / 0.55)" strokeWidth={1.5} />
-                          {/* Intermediate foot markers */}
-                          {Array.from({ length: Math.floor(tw / 12) - 1 }, (_, i) => {
-                            const xPos = -half + (i + 1) * 12;
-                            return <line key={i} x1={xPos} y1={-3} x2={xPos} y2={3} stroke="hsl(var(--foreground) / 0.3)" strokeWidth={1} />;
-                          })}
-                          {/* Distance label */}
-                          <rect x={-16} y={-16} width={32} height={12} rx={2} fill="hsl(var(--background))" stroke="hsl(var(--foreground) / 0.15)" strokeWidth={0.5} />
-                          <text textAnchor="middle" y={-8} fontSize={8} fontWeight={600} fill="hsl(var(--foreground) / 0.7)" style={{ pointerEvents: "none", userSelect: "none" }}>
-                            {ft} ft
-                          </text>
-                          {isSelected && <rect x={-half - 2} y={-tickH - 2} width={tw + 4} height={tickH * 2 + 4} rx={2} fill="none" stroke="hsl(var(--primary))" strokeWidth={1.5} strokeDasharray="4 2" />}
-                        </>
-                      );
                     })() : table.category === "door-single" || table.category === "door-double" ? (() => {
                       const tw = table.w || 36;
                       const half = tw / 2;
