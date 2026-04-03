@@ -4,15 +4,18 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Calendar } from "@/components/ui/calendar";
 import {
   ResponsiveDialog as Dialog,
   ResponsiveDialogContent as DialogContent,
   ResponsiveDialogHeader as DialogHeader,
   ResponsiveDialogTitle as DialogTitle,
 } from "@/components/ui/responsive-dialog";
-import { ClipboardList, Plus, Trash2, Loader2, Eye, Check, Printer, Users, Download } from "lucide-react";
+import { ClipboardList, Plus, Trash2, Loader2, Eye, Check, Printer, Users, Download, CalendarIcon, Clock } from "lucide-react";
 import { toast } from "sonner";
-import { format } from "date-fns";
+import { format, isPast, isToday, addDays } from "date-fns";
+import { cn } from "@/lib/utils";
 import { useOrgId } from "@/hooks/useOrgId";
 import FormComparisonView from "@/components/admin/FormComparisonView";
 import { getInputFields } from "@/lib/form-types";
@@ -27,6 +30,7 @@ interface FormField {
 interface TripForm {
   id: string;
   form_id: string;
+  due_date: string | null;
   forms: {
     id: string;
     name: string;
@@ -58,6 +62,7 @@ const TripFormsSection = ({ tripId }: { tripId: string }) => {
   const [selectedFormId, setSelectedFormId] = useState("");
   const [adding, setAdding] = useState(false);
   const [showAttach, setShowAttach] = useState(false);
+  const [dueDate, setDueDate] = useState<Date | undefined>(undefined);
   const [submissions, setSubmissions] = useState<Submission[]>([]);
   const [comparisonForm, setComparisonForm] = useState<TripForm | null>(null);
   const [totalClients, setTotalClients] = useState(1);
@@ -66,7 +71,7 @@ const TripFormsSection = ({ tripId }: { tripId: string }) => {
     if (!orgId) return;
     const [{ data: tf }, { data: allForms }] = await Promise.all([
       (supabase.from("trip_forms" as any) as any)
-        .select("id, form_id, forms:form_id(id, name, description, is_active, fields, required_respondents)")
+        .select("id, form_id, due_date, forms:form_id(id, name, description, is_active, fields, required_respondents)")
         .eq("trip_id", tripId),
       (supabase.from("forms" as any) as any)
         .select("id, name")
@@ -108,11 +113,24 @@ const TripFormsSection = ({ tripId }: { tripId: string }) => {
   const addForm = async () => {
     if (!selectedFormId) return;
     setAdding(true);
-    await (supabase.from("trip_forms" as any) as any).insert({ trip_id: tripId, form_id: selectedFormId });
+    await (supabase.from("trip_forms" as any) as any).insert({
+      trip_id: tripId,
+      form_id: selectedFormId,
+      due_date: dueDate ? format(dueDate, "yyyy-MM-dd") : null,
+    });
     setSelectedFormId("");
+    setDueDate(undefined);
     setAdding(false);
     fetchData();
     toast.success("Form linked to event");
+  };
+
+  const updateDueDate = async (tfId: string, newDate: Date | undefined) => {
+    await (supabase.from("trip_forms" as any) as any)
+      .update({ due_date: newDate ? format(newDate, "yyyy-MM-dd") : null })
+      .eq("id", tfId);
+    fetchData();
+    toast.success(newDate ? "Due date updated" : "Due date removed");
   };
 
   const removeForm = async (id: string) => {
@@ -202,14 +220,37 @@ ${questionsHtml}
 
       {showAttach && (
         availableForms.length > 0 ? (
-          <div className="flex items-center gap-2 mb-4">
+          <div className="flex flex-wrap items-center gap-2 mb-4">
             <Select value={selectedFormId} onValueChange={setSelectedFormId}>
-              <SelectTrigger className="flex-1 h-9 text-sm"><SelectValue placeholder="Select a form to attach…" /></SelectTrigger>
+              <SelectTrigger className="flex-1 min-w-[160px] h-9 text-sm"><SelectValue placeholder="Select a form to attach…" /></SelectTrigger>
               <SelectContent>
                 {availableForms.map((f) => (<SelectItem key={f.id} value={f.id}>{f.name}</SelectItem>))}
               </SelectContent>
             </Select>
-            <Button size="sm" onClick={addForm} disabled={!selectedFormId || adding} className="gap-1.5">
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button variant="outline" size="sm" className={cn("gap-1.5 h-9 text-xs", !dueDate && "text-muted-foreground")}>
+                  <CalendarIcon className="w-3.5 h-3.5" />
+                  {dueDate ? format(dueDate, "MMM d, yyyy") : "Due date (optional)"}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-auto p-0" align="start">
+                <Calendar
+                  mode="single"
+                  selected={dueDate}
+                  onSelect={setDueDate}
+                  disabled={(date) => isPast(date) && !isToday(date)}
+                  initialFocus
+                  className={cn("p-3 pointer-events-auto")}
+                />
+                {dueDate && (
+                  <div className="px-3 pb-3">
+                    <Button variant="ghost" size="sm" className="w-full text-xs" onClick={() => setDueDate(undefined)}>Clear date</Button>
+                  </div>
+                )}
+              </PopoverContent>
+            </Popover>
+            <Button size="sm" onClick={addForm} disabled={!selectedFormId || adding} className="gap-1.5 h-9">
               {adding ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Plus className="w-3.5 h-3.5" />} Attach
             </Button>
           </div>
@@ -237,7 +278,37 @@ ${questionsHtml}
                         {form.name}
                       </Link>
                       {form.description && <p className="text-[10px] text-muted-foreground truncate">{form.description}</p>}
-                    </div>
+                      {tf.due_date && (() => {
+                        const due = new Date(tf.due_date + "T00:00:00");
+                        const overdue = isPast(due) && !isToday(due) && formSubs.length === 0;
+                        const soon = !overdue && due <= addDays(new Date(), 3) && formSubs.length === 0;
+                        return (
+                          <Popover>
+                            <PopoverTrigger asChild>
+                              <button className={cn(
+                                "flex items-center gap-1 text-[10px] mt-0.5",
+                                overdue ? "text-destructive" : soon ? "text-amber-600" : "text-muted-foreground"
+                              )}>
+                                <Clock className="w-3 h-3" />
+                                Due {format(due, "MMM d, yyyy")}
+                                {overdue && " · Overdue"}
+                              </button>
+                            </PopoverTrigger>
+                            <PopoverContent className="w-auto p-0" align="start">
+                              <Calendar
+                                mode="single"
+                                selected={due}
+                                onSelect={(d) => updateDueDate(tf.id, d)}
+                                initialFocus
+                                className={cn("p-3 pointer-events-auto")}
+                              />
+                              <div className="px-3 pb-3">
+                                <Button variant="ghost" size="sm" className="w-full text-xs" onClick={() => updateDueDate(tf.id, undefined)}>Remove due date</Button>
+                              </div>
+                            </PopoverContent>
+                          </Popover>
+                        );
+                      })()}
                   </div>
                   <div className="flex items-center gap-1.5 shrink-0">
                     {(form.required_respondents || "one") === "all" && (

@@ -1,0 +1,1 @@
+ALTER TABLE public.trip_forms ADD COLUMN due_date date DEFAULT NULL;

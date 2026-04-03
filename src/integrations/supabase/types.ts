@@ -5618,18 +5618,21 @@ export type Database = {
       trip_forms: {
         Row: {
           created_at: string
+          due_date: string | null
           form_id: string
           id: string
           trip_id: string
         }
         Insert: {
           created_at?: string
+          due_date?: string | null
           form_id: string
           id?: string
           trip_id: string
         }
         Update: {
           created_at?: string
+          due_date?: string | null
           form_id?: string
           id?: string
           trip_id?: string
