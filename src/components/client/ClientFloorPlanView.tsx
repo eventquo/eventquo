@@ -377,11 +377,35 @@ const ClientFloorPlanView = ({ planId, tripId }: ClientFloorPlanViewProps) => {
     );
   };
 
+  // Meal color map
+  const mealColorMap = (() => {
+    const meals = new Set<string>();
+    eventGuests.forEach(g => { const m = g.custom_fields?.["Meal Choice"]; if (m) meals.add(m); });
+    const map: Record<string, string> = {};
+    let i = 0;
+    meals.forEach(m => { map[m] = MEAL_PALETTE[i % MEAL_PALETTE.length]; i++; });
+    if (!map["No Meal Selected"]) map["No Meal Selected"] = "#f97316";
+    return map;
+  })();
+
   const getCategoryColorForSeat = (table: TableItem, seatIdx: number) => {
     const guestName = table.seatNames?.[seatIdx];
     if (!guestName) return undefined;
     const guest = eventGuests.find(eg => eg.name === guestName);
-    return guest ? CATEGORY_COLORS[guest.category] || undefined : undefined;
+    if (!guest) return undefined;
+    switch (seatColorMode) {
+      case "vip":
+        return guest.category === "VIP" ? VIP_COLORS.VIP : VIP_COLORS.General;
+      case "rsvp":
+        return RSVP_COLORS[guest.status] || RSVP_COLORS.pending;
+      case "meal": {
+        const meal = guest.custom_fields?.["Meal Choice"];
+        return meal ? mealColorMap[meal] : mealColorMap["No Meal Selected"];
+      }
+      case "category":
+      default:
+        return CATEGORY_COLORS[guest.category] || undefined;
+    }
   };
 
   // Compute absolute seat positions for droppable overlays
