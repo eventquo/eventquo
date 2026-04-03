@@ -738,13 +738,65 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
     const oldIndex = flatEvts.findIndex(e => e.id === active.id);
     const newIndex = flatEvts.findIndex(e => e.id === over.id);
     if (oldIndex === -1 || newIndex === -1) return;
+
+    const movedEvent = flatEvts[oldIndex];
+    const targetEvent = flatEvts[newIndex];
+
+    // Calculate the new time for the dragged event based on its new position
+    const calcNewTime = (): { start_time: string | null; end_time: string | null } => {
+      const movedDuration = (() => {
+        if (movedEvent.start_time && movedEvent.end_time) {
+          const [sh, sm] = movedEvent.start_time.slice(0, 5).split(":").map(Number);
+          const [eh, em] = movedEvent.end_time.slice(0, 5).split(":").map(Number);
+          return (eh * 60 + em) - (sh * 60 + sm);
+        }
+        return 0;
+      })();
+
+      if (newIndex < oldIndex) {
+        // Dragged upward — take the target event's start time
+        const newStart = targetEvent.start_time?.slice(0, 5) || null;
+        if (newStart && movedDuration > 0) {
+          const [h, m] = newStart.split(":").map(Number);
+          const endMin = h * 60 + m + movedDuration;
+          const newEnd = `${String(Math.floor(endMin / 60)).padStart(2, "0")}:${String(endMin % 60).padStart(2, "0")}`;
+          return { start_time: newStart, end_time: newEnd };
+        }
+        return { start_time: newStart, end_time: newStart };
+      } else {
+        // Dragged downward — place right after the target event ends
+        const afterTime = targetEvent.end_time?.slice(0, 5) || targetEvent.start_time?.slice(0, 5) || null;
+        if (afterTime && movedDuration > 0) {
+          const [h, m] = afterTime.split(":").map(Number);
+          const endMin = h * 60 + m + movedDuration;
+          const newEnd = `${String(Math.floor(endMin / 60)).padStart(2, "0")}:${String(endMin % 60).padStart(2, "0")}`;
+          return { start_time: afterTime, end_time: newEnd };
+        }
+        return { start_time: afterTime, end_time: afterTime };
+      }
+    };
+
+    const newTimes = calcNewTime();
+
+    // Reorder the array
     const reordered = [...flatEvts];
     const [moved] = reordered.splice(oldIndex, 1);
     reordered.splice(newIndex, 0, moved);
-    const updates = reordered.map((ev, i) => (supabase.from("block_events" as any) as any).update({ sort_order: i }).eq("id", ev.id));
+
+    // Update sort_order + time for the moved event, sort_order only for others
+    const updates = reordered.map((ev, i) => {
+      if (ev.id === movedEvent.id) {
+        return (supabase.from("block_events" as any) as any).update({
+          sort_order: i,
+          start_time: newTimes.start_time,
+          end_time: newTimes.end_time,
+        }).eq("id", ev.id);
+      }
+      return (supabase.from("block_events" as any) as any).update({ sort_order: i }).eq("id", ev.id);
+    });
     await Promise.all(updates);
     fetchAll();
-    toast.success("Reordered");
+    toast.success("Reordered & time updated");
   }, [events]);
 
   if (loading) return <p className="text-muted-foreground text-sm">Loading…</p>;
