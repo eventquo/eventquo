@@ -268,6 +268,7 @@ const GuestListSection = ({ tripId, orgSlug }: Props) => {
                 <TableHead>Email</TableHead>
                 <TableHead>Category</TableHead>
                 <TableHead>RSVP</TableHead>
+                <TableHead>+1</TableHead>
                 {fields.map(f => <TableHead key={f.id}>{f.field_name}</TableHead>)}
                 <TableHead>Notes</TableHead>
                 <TableHead className="w-[80px]"></TableHead>
