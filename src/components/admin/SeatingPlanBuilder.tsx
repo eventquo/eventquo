@@ -1923,6 +1923,51 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
                 );
               })}
 
+              {/* ── Text Labels ── */}
+              {textLabels.map((lbl) => {
+                const isLabelSelected = lbl.id === selectedLabelId;
+                return (
+                  <g
+                    key={lbl.id}
+                    transform={`translate(${lbl.x}, ${lbl.y}) rotate(${lbl.rotation})`}
+                    style={{ cursor: "grab" }}
+                    onPointerDown={(e) => {
+                      if (drawingMode || textMode) return;
+                      e.stopPropagation();
+                      e.preventDefault();
+                      const pt = getSVGPoint(e as any);
+                      textDragRef.current = { id: lbl.id, offsetX: pt.x - lbl.x, offsetY: pt.y - lbl.y };
+                      setSelectedLabelId(lbl.id);
+                      setSelectedId(null);
+                      justSelectedRef.current = true;
+                    }}
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    {isLabelSelected && (
+                      <rect
+                        x={-4}
+                        y={-lbl.fontSize}
+                        width={lbl.text.length * lbl.fontSize * 0.6 + 8}
+                        height={lbl.fontSize + 8}
+                        fill="none"
+                        stroke="hsl(var(--primary))"
+                        strokeWidth={1}
+                        strokeDasharray="4 2"
+                        rx={2}
+                      />
+                    )}
+                    <text
+                      fontSize={lbl.fontSize}
+                      fontWeight={500}
+                      fill="hsl(var(--foreground))"
+                      style={{ userSelect: "none" }}
+                    >
+                      {lbl.text}
+                    </text>
+                  </g>
+                );
+              })}
+
               {/* ── Canvas Legend ── */}
               {(() => {
                 // Collect all active flags across all tables
