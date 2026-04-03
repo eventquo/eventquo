@@ -111,6 +111,7 @@ serve(async (req) => {
       customer_email: customerId ? undefined : user.email,
       line_items: [{ price: priceId, quantity: 1 }],
       mode: "subscription",
+      allow_promotion_codes: true,
       success_url: `${origin}/admin?subscription_success=true`,
       cancel_url: `${origin}/admin?subscription_cancelled=true`,
       ...(Object.keys(subscriptionData).length > 0
