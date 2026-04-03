@@ -936,6 +936,7 @@ const AdminTripDetail = () => {
                   const { data } = await supabase.from("clients").select("id, first_name, last_name, email, phone").order("first_name");
                   const existingIds = new Set([trip.client_id, ...associatedContacts.map(c => c.id)]);
                   setContactSearchResults(((data as ClientInfo[]) || []).filter(c => !existingIds.has(c.id)));
+                  setContactSearchFilter("");
                   setShowAddContact(true);
                 }} className="gap-1 text-xs h-7 px-2"><Plus className="w-3 h-3" /> Add</Button>
               </div>
