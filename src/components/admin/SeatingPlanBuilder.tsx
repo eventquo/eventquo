@@ -2797,6 +2797,32 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* DnD Drag Overlay */}
+      <DragOverlay>
+        {activeDragGuest && (
+          <div className="px-3 py-2 rounded-md border border-primary bg-primary/10 shadow-lg text-xs font-medium">
+            {activeDragGuest.name}
+          </div>
+        )}
+      </DragOverlay>
+
+      {/* Unseat Confirmation */}
+      <Dialog open={showUnseatConfirm} onOpenChange={setShowUnseatConfirm}>
+        <DialogContent className="sm:max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Unseat Guest?</DialogTitle>
+            <DialogDescription>
+              Are you sure you want to unseat <strong>{pendingUnseat?.guestName}</strong>? They will be returned to the unseated list.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => { setShowUnseatConfirm(false); setPendingUnseat(null); }}>Cancel</Button>
+            <Button variant="destructive" onClick={confirmUnseat}>Unseat</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      </DndContext>
     </div>
   );
 };
