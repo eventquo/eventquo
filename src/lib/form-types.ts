@@ -180,7 +180,7 @@ export function createRow(columns: number = 1): FormRow {
   return {
     id: crypto.randomUUID(),
     columns,
-    fields: [createField("text")],
+    fields: [],
   };
 }
 
