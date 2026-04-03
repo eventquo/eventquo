@@ -31,7 +31,7 @@ interface FormComparisonViewProps {
   formName: string;
   rawFields: any;
   submissions: Submission[];
-  requiredRespondents: "one" | "all";
+  requiredRespondents: "one" | "all"; // kept for backward compat / header display
   totalClients: number;
   onDownloadPdf?: () => void;
 }
@@ -133,7 +133,8 @@ const FormComparisonView = ({
               className="space-y-4"
             >
               {activeFields.map((field) => {
-                const hasConflict = requiredRespondents === "all" && detectConflict(field.id);
+                const fieldRespondents = field.required_respondents || requiredRespondents || "one";
+                const hasConflict = fieldRespondents === "all" && detectConflict(field.id);
 
                 return (
                   <div

@@ -149,7 +149,13 @@ const TripFormsSection = ({ tripId }: { tripId: string }) => {
 
   const getStatusBadge = (form: TripForm["forms"], formSubs: Submission[]) => {
     if (!form) return null;
-    const required = (form.required_respondents || "one") as string;
+    // Check if any field requires all respondents
+    const schema = form.fields;
+    const allRows = schema?.steps
+      ? (schema.steps as any[]).flatMap((s: any) => s.rows || [])
+      : (schema?.rows || []);
+    const hasAllField = allRows.some((r: any) => (r.fields || []).some((f: any) => f.required_respondents === "all"));
+    const required = hasAllField ? "all" : ((form.required_respondents || "one") as string);
     const subCount = formSubs.length;
 
     if (required === "all") {
