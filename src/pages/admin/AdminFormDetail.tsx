@@ -435,7 +435,28 @@ const AdminFormDetail = () => {
                   </SelectContent>
                 </Select>
               )}
+              <div className="flex items-center gap-2">
+                <Switch checked={useSteps} onCheckedChange={(v) => v ? enableSteps() : disableSteps()} />
+                <span className="text-sm text-foreground">Multi-Step Form</span>
+              </div>
             </div>
+            {!isExternal && (
+              <div className="pt-2">
+                <label className="block text-xs text-muted-foreground mb-1">Required Respondents</label>
+                <Select value={form.required_respondents} onValueChange={(v: RequiredRespondents) => setForm({ ...form, required_respondents: v })}>
+                  <SelectTrigger className="w-56 h-8 text-xs"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="one">One Client (Default)</SelectItem>
+                    <SelectItem value="all">All Clients on Event</SelectItem>
+                  </SelectContent>
+                </Select>
+                <p className="text-[10px] text-muted-foreground mt-1">
+                  {form.required_respondents === "all" 
+                    ? "Every client linked to the event must submit individually." 
+                    : "Only one client needs to fill out this form."}
+                </p>
+              </div>
+            )}
           </div>
 
           {/* ─── Colors ─── */}
