@@ -679,7 +679,7 @@ const AdminLayout = () => {
           />
 
           {/* Mobile bottom navigation bar */}
-          <div className="fixed bottom-0 left-0 right-0 z-30 lg:hidden bg-primary border-t border-primary-foreground/10 flex items-center justify-around px-2 py-1.5 safe-bottom">
+          <div className="fixed bottom-0 left-0 right-0 z-30 lg:hidden bg-primary border-t border-primary-foreground/10 flex items-center justify-around px-1 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
             {[
               { to: "/admin", icon: LayoutDashboard, label: "Dashboard", end: true },
               { to: "/admin/clients", icon: Users, label: "Contacts" },
@@ -695,16 +695,16 @@ const AdminLayout = () => {
                   key={item.to}
                   to={item.to}
                   className={cn(
-                    "flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-lg transition-colors relative",
+                    "flex flex-col items-center justify-center gap-1 flex-1 py-1 rounded-xl transition-colors relative min-h-[48px]",
                     active
                       ? "text-primary-foreground"
-                      : "text-primary-foreground/50"
+                      : "text-primary-foreground/45"
                   )}
                 >
-                  <item.icon className="w-5 h-5" />
-                  <span className="text-[9px] font-sans font-medium tracking-wide">{item.label}</span>
+                  <item.icon className={cn("w-6 h-6 transition-transform", active && "scale-110")} strokeWidth={active ? 2.2 : 1.8} />
+                  <span className={cn("text-[10px] font-medium leading-none", active && "font-semibold")}>{item.label}</span>
                   {notifyCount > 0 && (
-                    <span className="absolute -top-0.5 right-1 min-w-[14px] h-[14px] px-0.5 rounded-full bg-destructive text-destructive-foreground text-[8px] font-semibold flex items-center justify-center">
+                    <span className="absolute top-0.5 right-[calc(50%-18px)] min-w-[16px] h-[16px] px-1 rounded-full bg-destructive text-destructive-foreground text-[9px] font-bold flex items-center justify-center">
                       {notifyCount > 99 ? "99+" : notifyCount}
                     </span>
                   )}
@@ -714,12 +714,12 @@ const AdminLayout = () => {
             <button
               onClick={() => setSidebarOpen(true)}
               className={cn(
-                "flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-lg transition-colors",
-                "text-primary-foreground/50"
+                "flex flex-col items-center justify-center gap-1 flex-1 py-1 rounded-xl transition-colors min-h-[48px]",
+                "text-primary-foreground/45"
               )}
             >
-              <Menu className="w-5 h-5" />
-              <span className="text-[9px] font-sans font-medium tracking-wide">More</span>
+              <Menu className="w-6 h-6" strokeWidth={1.8} />
+              <span className="text-[10px] font-medium leading-none">More</span>
             </button>
           </div>
         </div>
