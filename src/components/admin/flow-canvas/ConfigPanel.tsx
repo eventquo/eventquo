@@ -100,7 +100,17 @@ interface ConfigPanelProps {
   onClose: () => void;
 }
 
-const ConfigPanel = ({
+const ConfigPanel = (props: ConfigPanelProps) => {
+  const {
+    selectedNodeId, selectedEdgeId, edgeFilters, onUpdateEdgeFilter,
+    copiedFilter, onCopyFilter, onPasteFilter, flow, steps, tags, tagGroups,
+    orgClientTypes, pipelineStages, staffMembers, orgForms, customDateFields,
+    templates, hasConnectedInbox, emailMode, setEmailMode, stopTagIds,
+    stopClientTypes, saving, onFlowChange, onUpdateStep, onDeleteStep,
+    onSaveFlow, onToggleStopTag, onToggleStopClientType, onClose,
+  } = props;
+
+  const [stopTagSearch, setStopTagSearch] = useState("");
   selectedNodeId,
   selectedEdgeId,
   edgeFilters,
