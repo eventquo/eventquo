@@ -164,9 +164,9 @@ const RichTextEditor = ({ content, onChange, placeholder, tokens, onInsertToken,
   if (!editor) return null;
 
   return (
-    <div className="border border-border rounded-lg bg-background flex flex-col overflow-hidden">
-      {/* Toolbar — sticky so it stays visible when scrolling */}
-      <div className="flex items-center gap-0.5 px-3 py-2 border-b border-border bg-muted/50 backdrop-blur-sm shrink-0 overflow-x-auto">
+    <div className="border border-border rounded-lg bg-background flex flex-col overflow-hidden h-full">
+      {/* Toolbar — sticky, does not scroll with content */}
+      <div className="flex items-center gap-0.5 px-3 py-2 border-b border-border bg-muted/50 backdrop-blur-sm shrink-0 overflow-x-auto sticky top-0 z-10">
         <ToolbarButton
           onClick={() => editor.chain().focus().undo().run()}
           title="Undo"
