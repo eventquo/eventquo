@@ -65,6 +65,7 @@ const TripFormsSection = ({ tripId }: { tripId: string }) => {
   const [selectedFormId, setSelectedFormId] = useState("");
   const [adding, setAdding] = useState(false);
   const [showAttach, setShowAttach] = useState(false);
+  const [dueDate, setDueDate] = useState<Date | undefined>(undefined);
   const [submissions, setSubmissions] = useState<Submission[]>([]);
   const [comparisonForm, setComparisonForm] = useState<TripForm | null>(null);
   const [totalClients, setTotalClients] = useState(1);
