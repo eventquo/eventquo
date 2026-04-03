@@ -111,6 +111,7 @@ const AdminTripDetail = () => {
   const [associatedContacts, setAssociatedContacts] = useState<ClientInfo[]>([]);
   const [showAddContact, setShowAddContact] = useState(false);
   const [contactSearchResults, setContactSearchResults] = useState<ClientInfo[]>([]);
+  const [contactSearchFilter, setContactSearchFilter] = useState("");
   const [plannerName, setPlannerName] = useState<string>("");
   const [tripVendorOptions, setTripVendorOptions] = useState<{ id: string; name: string }[]>([]);
   
@@ -935,6 +936,7 @@ const AdminTripDetail = () => {
                   const { data } = await supabase.from("clients").select("id, first_name, last_name, email, phone").order("first_name");
                   const existingIds = new Set([trip.client_id, ...associatedContacts.map(c => c.id)]);
                   setContactSearchResults(((data as ClientInfo[]) || []).filter(c => !existingIds.has(c.id)));
+                  setContactSearchFilter("");
                   setShowAddContact(true);
                 }} className="gap-1 text-xs h-7 px-2"><Plus className="w-3 h-3" /> Add</Button>
               </div>
@@ -974,22 +976,42 @@ const AdminTripDetail = () => {
       <Dialog open={showAddContact} onOpenChange={setShowAddContact}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader><DialogTitle className="text-xl font-semibold">Add Contact to Event</DialogTitle></DialogHeader>
+          <input
+            type="text"
+            placeholder="Search by name or email…"
+            className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/40 mt-2"
+            onChange={(e) => {
+              const q = e.target.value.toLowerCase();
+              setContactSearchFilter(q);
+            }}
+            autoFocus
+          />
           <div className="space-y-2 mt-2 max-h-[50vh] overflow-y-auto">
-            {contactSearchResults.length === 0 ? (
-              <p className="text-sm text-muted-foreground py-4 text-center">No other contacts available to add.</p>
-            ) : contactSearchResults.map((c) => (
-              <button key={c.id} onClick={async () => {
-                await supabase.from("trip_clients").insert({ trip_id: tripId!, client_id: c.id });
-                supabase.functions.invoke("invite-contact", { body: { client_id: c.id, trip_id: tripId, trip_name: trip?.name || "" } })
-                  .then(({ data, error }) => { if (error) console.error("Invite failed:", error); else if (data?.invited) toast.success(`Registration invite sent to ${c.email}`); else if (data?.already_registered) toast.success(`${c.first_name} notified by email`); })
-                  .catch(e => console.error("Invite failed:", e));
-                toast.success(`${c.first_name} ${c.last_name} added`);
-                setShowAddContact(false); fetchData();
-              }} className="w-full text-left p-3 rounded-lg border hover:border-primary/40 transition-all">
-                <span className="text-sm font-semibold text-foreground">{c.first_name} {c.last_name}</span>
-                {c.email && <span className="text-xs text-muted-foreground ml-2">{c.email}</span>}
-              </button>
-            ))}
+            {(() => {
+              const filtered = contactSearchResults.filter(c => {
+                if (!contactSearchFilter) return true;
+                const full = `${c.first_name} ${c.last_name || ""} ${c.email || ""}`.toLowerCase();
+                return full.includes(contactSearchFilter);
+              });
+              if (filtered.length === 0) return (
+                <p className="text-sm text-muted-foreground py-4 text-center">
+                  {contactSearchResults.length === 0 ? "No other contacts available to add." : "No contacts match your search."}
+                </p>
+              );
+              return filtered.map((c) => (
+                <button key={c.id} onClick={async () => {
+                  await supabase.from("trip_clients").insert({ trip_id: tripId!, client_id: c.id });
+                  supabase.functions.invoke("invite-contact", { body: { client_id: c.id, trip_id: tripId, trip_name: trip?.name || "" } })
+                    .then(({ data, error }) => { if (error) console.error("Invite failed:", error); else if (data?.invited) toast.success(`Registration invite sent to ${c.email}`); else if (data?.already_registered) toast.success(`${c.first_name} notified by email`); })
+                    .catch(e => console.error("Invite failed:", e));
+                  toast.success(`${c.first_name} ${c.last_name || ""} added`);
+                  setShowAddContact(false); fetchData();
+                }} className="w-full text-left p-3 rounded-lg border hover:border-primary/40 transition-all">
+                  <span className="text-sm font-semibold text-foreground">{c.first_name} {c.last_name}</span>
+                  {c.email && <span className="text-xs text-muted-foreground ml-2">{c.email}</span>}
+                </button>
+              ));
+            })()}
           </div>
         </DialogContent>
       </Dialog>
