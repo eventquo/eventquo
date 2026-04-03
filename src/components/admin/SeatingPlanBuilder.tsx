@@ -2268,7 +2268,7 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
                         strokeWidth={isSelected ? 2.5 : 0}
                       />
                     )}
-                    {!["measure-tape", "door-single", "door-double", "window"].includes(table.category) && (
+                    {!["door-single", "door-double", "window"].includes(table.category) && (
                       <text
                         textAnchor="middle"
                         dominantBaseline="central"
