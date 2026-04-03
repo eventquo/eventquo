@@ -197,27 +197,40 @@ Deno.serve(async (req) => {
     const sortedDates = Object.keys(grouped).sort();
 
     for (const dateKey of sortedDates) {
-      const dateLabel = dateKey === "Unscheduled" ? "Unscheduled" : formatShortDate(dateKey);
       const dayBlocks = grouped[dateKey];
 
-      itineraryHtml += `<div class="date-header"><span>${escapeHtml(dateLabel)}</span></div>`;
+      // Skip date groups that only contain empty default blocks
+      const hasContent = dayBlocks.some((b: any) =>
+        (b.title !== "__default__" && b.title) || (b.block_events && b.block_events.length > 0)
+      );
+      if (!hasContent) continue;
+
+      // Only show date header if there's a real date (skip "Unscheduled" if all events have times)
+      const dateLabel = dateKey === "Unscheduled" ? null : formatShortDate(dateKey);
+      if (dateLabel) {
+        itineraryHtml += `<div class="date-header"><span>${escapeHtml(dateLabel)}</span></div>`;
+      }
 
       for (const block of dayBlocks) {
-        // Render the block itself as a row
-        const blockStartTime = block.start_time ? formatTime(block.start_time) : "";
-        const blockEndTime = block.end_time ? formatTime(block.end_time) : "";
-        const locationName = block.location_name || "";
+        const isDefault = block.title === "__default__";
 
-        itineraryHtml += `<div class="timeline-row block-row">
-          <div class="time-col">
-            <span class="time-start">${escapeHtml(blockStartTime)}</span>
-            ${blockEndTime ? `<span class="time-end">${escapeHtml(blockEndTime)}</span>` : ""}
-          </div>
-          <div class="content-col">
-            <div class="block-title">${escapeHtml(block.title)}</div>
-            ${locationName ? `<span class="location-pill">📍 ${escapeHtml(locationName)}</span>` : ""}
-          </div>
-        </div>`;
+        // Only render the block header row if it's NOT the __default__ internal block
+        if (!isDefault) {
+          const blockStartTime = block.start_time ? formatTime(block.start_time) : "";
+          const blockEndTime = block.end_time ? formatTime(block.end_time) : "";
+          const locationName = block.location_name || "";
+
+          itineraryHtml += `<div class="timeline-row block-row">
+            <div class="time-col">
+              <span class="time-start">${escapeHtml(blockStartTime)}</span>
+              ${blockEndTime ? `<span class="time-end">${escapeHtml(blockEndTime)}</span>` : ""}
+            </div>
+            <div class="content-col">
+              <div class="block-title">${escapeHtml(block.title)}</div>
+              ${locationName ? `<span class="location-pill">📍 ${escapeHtml(locationName)}</span>` : ""}
+            </div>
+          </div>`;
+        }
 
         // Render each event within the block
         for (const evt of block.block_events) {
