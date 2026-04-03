@@ -59,20 +59,6 @@ const ClientGuestList = () => {
     fetch();
   }, [clientIds, ctxLoading]);
 
-  // Fetch seating plan for selected event
-  useEffect(() => {
-    if (!selectedEventId) { setSeatingPlanId(null); return; }
-    (async () => {
-      const { data } = await (supabase
-        .from("seating_plans" as any)
-        .select("id")
-        .eq("trip_id", selectedEventId)
-        .limit(1) as any);
-      setSeatingPlanId(data?.[0]?.id || null);
-    })();
-  }, [selectedEventId]);
-
-  const previewQuery = isPreview ? `?preview=true&clientId=${clientId}` : "";
 
   if (fetching) {
     return <p className="text-muted-foreground text-sm py-8 text-center">Loading…</p>;
