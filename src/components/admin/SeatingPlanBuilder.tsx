@@ -2219,6 +2219,26 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
                 );
               })()}
             </svg>
+            {/* HTML droppable overlays for each seat */}
+            {sidebarTab === "guests" && getSeatPositions().map(seat => {
+              const size = 20 * zoom;
+              return (
+                <AdminDroppableSeatOverlay
+                  key={seat.id}
+                  seatId={seat.id}
+                  occupied={!!seat.guestName}
+                  tableId={seat.tableId}
+                  seatIdx={seat.seatIdx}
+                  guestName={seat.guestName}
+                  style={{
+                    left: seat.x * zoom - size / 2,
+                    top: seat.y * zoom - size / 2,
+                    width: size,
+                    height: size,
+                  }}
+                />
+              );
+            })}
           </div>
         </div>
 
