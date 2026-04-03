@@ -1005,29 +1005,45 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
               };
 
               return (
-                <div>
-                  <label className="text-xs text-muted-foreground mb-1 block">
-                    Time {blockStart && blockEnd ? `(${formatTime12(blockStart)} – ${formatTime12(blockEnd)})` : ""}
-                  </label>
-                  {timeOptions.length > 0 ? (
-                    <Select value={eventForm.start_time} onValueChange={(v) => setEventForm({ ...eventForm, start_time: v === "none" ? "" : v })}>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select time" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="none">No time</SelectItem>
-                        {timeOptions.map(t => (
-                          <SelectItem key={t} value={t}>{formatTime12(t)}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  ) : (
-                    <Input
-                      type="time"
-                      value={eventForm.start_time}
-                      onChange={(e) => setEventForm({ ...eventForm, start_time: e.target.value })}
-                    />
-                  )}
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="text-xs text-muted-foreground mb-1 block">
+                      Start Time {blockStart && blockEnd ? `(${formatTime12(blockStart)} – ${formatTime12(blockEnd)})` : ""}
+                    </label>
+                    {timeOptions.length > 0 ? (
+                      <Select value={eventForm.start_time} onValueChange={(v) => setEventForm({ ...eventForm, start_time: v === "none" ? "" : v })}>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Start" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="none">No time</SelectItem>
+                          {timeOptions.map(t => (
+                            <SelectItem key={t} value={t}>{formatTime12(t)}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    ) : (
+                      <Input type="time" value={eventForm.start_time} onChange={(e) => setEventForm({ ...eventForm, start_time: e.target.value })} />
+                    )}
+                  </div>
+                  <div>
+                    <label className="text-xs text-muted-foreground mb-1 block">End Time</label>
+                    {timeOptions.length > 0 ? (
+                      <Select value={eventForm.end_time} onValueChange={(v) => setEventForm({ ...eventForm, end_time: v === "none" ? "" : v })}>
+                        <SelectTrigger>
+                          <SelectValue placeholder="End" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="none">No time</SelectItem>
+                          {timeOptions.filter(t => !eventForm.start_time || t >= eventForm.start_time).map(t => (
+                            <SelectItem key={t} value={t}>{formatTime12(t)}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    ) : (
+                      <Input type="time" value={eventForm.end_time} onChange={(e) => setEventForm({ ...eventForm, end_time: e.target.value })} />
+                    )}
+                  </div>
                 </div>
               );
             })()}
