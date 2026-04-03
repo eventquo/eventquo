@@ -579,6 +579,7 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
       if (ev) {
         await (supabase.from("block_events" as any) as any).update({
           start_time: shiftTime(ev.start_time),
+          end_time: shiftTime(ev.end_time),
         }).eq("id", eventId);
       }
     }
