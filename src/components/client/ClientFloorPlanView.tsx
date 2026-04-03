@@ -376,7 +376,7 @@ const ClientFloorPlanView = ({ planId, tripId }: ClientFloorPlanViewProps) => {
 
   // Compute absolute seat positions for droppable overlays
   const getSeatPositions = useCallback(() => {
-    const positions: { id: string; x: number; y: number }[] = [];
+    const positions: { id: string; x: number; y: number; tableId: string; seatIdx: number; guestName?: string }[] = [];
     for (const table of tables) {
       if (table.seats <= 0) continue;
       const rot = (table.rotation * Math.PI) / 180;
@@ -390,7 +390,7 @@ const ClientFloorPlanView = ({ planId, tripId }: ClientFloorPlanViewProps) => {
         for (let i = 0; i < table.seats; i++) {
           const angle = (2 * Math.PI * i) / table.seats - Math.PI / 2;
           const p = rotatePoint(Math.cos(angle) * dist, Math.sin(angle) * dist);
-          positions.push({ id: `seat-${table.id}-${i}`, ...p });
+          positions.push({ id: `seat-${table.id}-${i}`, tableId: table.id, seatIdx: i, guestName: table.seatNames?.[i], ...p });
         }
       } else {
         const tw = table.w || 80;
@@ -406,13 +406,13 @@ const ClientFloorPlanView = ({ planId, tripId }: ClientFloorPlanViewProps) => {
         if (showTop) {
           for (let i = 0; i < perSide && seatIdx < table.seats; i++, seatIdx++) {
             const p = rotatePoint(startX + i * gap, -(th / 2 + 10));
-            positions.push({ id: `seat-${table.id}-${seatIdx}`, ...p });
+            positions.push({ id: `seat-${table.id}-${seatIdx}`, tableId: table.id, seatIdx, guestName: table.seatNames?.[seatIdx], ...p });
           }
         }
         if (showBottom) {
           for (let i = 0; i < perSide && seatIdx < table.seats; i++, seatIdx++) {
             const p = rotatePoint(startX + i * gap, th / 2 + 10);
-            positions.push({ id: `seat-${table.id}-${seatIdx}`, ...p });
+            positions.push({ id: `seat-${table.id}-${seatIdx}`, tableId: table.id, seatIdx, guestName: table.seatNames?.[seatIdx], ...p });
           }
         }
       }
