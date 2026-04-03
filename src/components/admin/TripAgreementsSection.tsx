@@ -78,23 +78,27 @@ const TripAgreementsSection = ({ tripId }: { tripId: string }) => {
   const [companyName, setCompanyName] = useState("");
 
   const fetchAll = async () => {
-    const [{ data: agr }, { data: tmpl }] = await Promise.all([
-      supabase.from("agreements" as any).select("*").eq("trip_id", tripId).order("created_at", { ascending: false }) as any,
-      supabase.from("agreement_templates" as any).select("id, name, body").order("name") as any,
-    ]);
+    // Fetch agreements for this trip
+    const { data: agr } = await (supabase.from("agreements" as any).select("*").eq("trip_id", tripId).order("created_at", { ascending: false }) as any);
     setAgreements((agr as Agreement[]) || []);
-    setTemplates((tmpl as Template[]) || []);
 
     // Fetch trip + client + org for token replacement
     const { data: trip } = await supabase.from("trips").select("name, destination, start_date, end_date, client_id, org_id").eq("id", tripId).maybeSingle();
     if (trip) {
       setTripInfo(trip as TripInfo);
-      const { data: client } = await supabase.from("clients").select("first_name, last_name, email, phone").eq("id", (trip as any).client_id).maybeSingle();
-      setClientInfo(client as ClientInfo | null);
-      if ((trip as any).org_id) {
-        const { data: org } = await supabase.from("organizations").select("name").eq("id", (trip as any).org_id).maybeSingle();
+      const tripOrgId = (trip as any).org_id;
+
+      // Fetch templates scoped to this org
+      if (tripOrgId) {
+        const { data: tmpl } = await (supabase.from("agreement_templates" as any).select("id, name, body").eq("org_id", tripOrgId).order("name") as any);
+        setTemplates((tmpl as Template[]) || []);
+
+        const { data: org } = await supabase.from("organizations").select("name").eq("id", tripOrgId).maybeSingle();
         setCompanyName((org as any)?.name || "");
       }
+
+      const { data: client } = await supabase.from("clients").select("first_name, last_name, email, phone").eq("id", (trip as any).client_id).maybeSingle();
+      setClientInfo(client as ClientInfo | null);
     }
     setLoading(false);
   };
