@@ -5773,6 +5773,7 @@ export type Database = {
           notes: string | null
           org_id: string | null
           package_type: string | null
+          profile_photo_url: string | null
           start_date: string | null
           status: Database["public"]["Enums"]["trip_status"]
           updated_at: string
@@ -5791,6 +5792,7 @@ export type Database = {
           notes?: string | null
           org_id?: string | null
           package_type?: string | null
+          profile_photo_url?: string | null
           start_date?: string | null
           status?: Database["public"]["Enums"]["trip_status"]
           updated_at?: string
@@ -5809,6 +5811,7 @@ export type Database = {
           notes?: string | null
           org_id?: string | null
           package_type?: string | null
+          profile_photo_url?: string | null
           start_date?: string | null
           status?: Database["public"]["Enums"]["trip_status"]
           updated_at?: string
