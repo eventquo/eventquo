@@ -11,11 +11,10 @@ interface EventOption {
 }
 
 const ClientGuestList = () => {
-  const { clientId, clientIds, isPreview, loading: ctxLoading } = useClientPortal();
+  const { clientIds, loading: ctxLoading } = useClientPortal();
   const [events, setEvents] = useState<EventOption[]>([]);
   const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
   const [fetching, setFetching] = useState(true);
-  const [seatingPlanId, setSeatingPlanId] = useState<string | null>(null);
 
   useEffect(() => {
     if (ctxLoading || clientIds.length === 0) {
