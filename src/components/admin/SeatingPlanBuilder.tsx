@@ -192,6 +192,10 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
   // Sidebar tab
   const [sidebarTab, setSidebarTab] = useState<"assets" | "guests">("assets");
 
+  // Seat color mode
+  type SeatColorMode = "category" | "vip" | "rsvp" | "meal";
+  const [seatColorMode, setSeatColorMode] = useState<SeatColorMode>("category");
+
   // Accordion state
   const [openCategories, setOpenCategories] = useState<Record<string, boolean>>({ Tables: true });
 
