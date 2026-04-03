@@ -30,6 +30,7 @@ interface BlockEvent {
   title: string;
   description: string | null;
   start_time: string | null;
+  end_time: string | null;
   vendor_id: string | null;
 }
 
