@@ -2347,7 +2347,7 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
         </div>
 
         {/* ── Right Sidebar: Inspector ── */}
-        <div className="w-60 border-l border-border bg-muted/20 shrink-0 flex flex-col">
+        <div className="w-72 border-l border-border bg-muted/20 shrink-0 flex flex-col">
           {/* Seat Stats Banner */}
           {plan.trip_id && (() => {
             const totalSeats = tables.reduce((a, t) => a + getTableSeatCount(t), 0);
