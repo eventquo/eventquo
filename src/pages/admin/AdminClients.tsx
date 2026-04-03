@@ -1041,7 +1041,7 @@ const AdminClients = () => {
                 }
               }}
               className={cn(
-                "rounded-xl border bg-card p-5 text-left transition-all hover:shadow-md group",
+                "rounded-xl border bg-card p-3.5 sm:p-5 text-left transition-all hover:shadow-md group",
                 isActive && "border-primary/40 bg-primary/5"
               )}
             >
