@@ -274,7 +274,7 @@ Deno.serve(async (req) => {
 <head>
   <meta charset="utf-8">
   <title>${escapeHtml(trip.name)} - Itinerary</title>
-  ${org?.logo_url && /^https:\/\//.test(org.logo_url) ? `<link rel="icon" href="${escapeHtml(org.logo_url)}" type="image/png">` : ""}
+  ${org?.logo_url && /^https:\/\//.test(org.logo_url) ? `<link rel="icon" href="${escapeHtml(org.logo_url)}" type="image/x-icon">` : `<link rel="icon" href="data:," />`}
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
     @page { size: letter; margin: 0; }
