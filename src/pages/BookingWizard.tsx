@@ -164,8 +164,8 @@ const BookingWizard = () => {
   const [formValues, setFormValues] = useState<Record<string, string>>({});
   const [formSubmitted, setFormSubmitted] = useState(false);
 
-  // Manual input state (for [[tags]] in agreement)
-  const [manualInputValues, setManualInputValues] = useState<Record<string, string>>({});
+  // Manual input values come pre-filled from admin, not editable by client
+  const manualValues = bookingLink?.manual_input_values || {};
 
   // Payment state
   const [paymentMethod, setPaymentMethod] = useState<"credit_card" | "etransfer" | null>(null);
