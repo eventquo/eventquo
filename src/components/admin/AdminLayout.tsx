@@ -683,7 +683,7 @@ const AdminLayout = () => {
             {[
               { to: "/admin", icon: LayoutDashboard, label: "Dashboard", end: true },
               { to: "/admin/clients", icon: Users, label: "Contacts" },
-              { to: "/admin/vendors", icon: Building2, label: "Vendors" },
+              { to: "/admin/conversations", icon: MessageCircle, label: "Chat" },
               { to: "/admin/events", icon: CalendarCheck, label: "Events" },
             ].map((item) => {
               const active = item.end
