@@ -144,24 +144,41 @@ const FlowTriggerPicker = ({
           </Select>
         );
 
-      case "pipeline_stage":
+      case "pipeline_stage": {
+        // Group stages by client_type_key (lead type)
+        const grouped: Record<string, typeof pipelineStages> = {};
+        pipelineStages.forEach((s) => {
+          const key = s.client_type_key || "other";
+          if (!grouped[key]) grouped[key] = [];
+          grouped[key].push(s);
+        });
+        const groupLabels: Record<string, string> = {};
+        leadTypes.forEach((lt) => { groupLabels[lt.value] = lt.label; });
         return (
           <Select value={conditions.trigger_pipeline_stage_id || ""} onValueChange={(v) => setCondition("trigger_pipeline_stage_id", v)}>
             <SelectTrigger className={cn("h-8 w-auto text-sm gap-1.5", conditions.trigger_pipeline_stage_id ? "border-solid" : "border-dashed border-destructive/60")}>
               <SelectValue placeholder="Select stage…" />
             </SelectTrigger>
             <SelectContent>
-              {pipelineStages.map((s) => (
-                <SelectItem key={s.id} value={s.id}>
-                  <div className="flex items-center gap-2">
-                    <div className="w-2 h-2 rounded-full" style={{ background: s.color }} />
-                    {s.name}
+              {Object.entries(grouped).map(([key, stages]) => (
+                <div key={key}>
+                  <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                    {groupLabels[key] || key}
                   </div>
-                </SelectItem>
+                  {stages.map((s) => (
+                    <SelectItem key={s.id} value={s.id}>
+                      <div className="flex items-center gap-2">
+                        <div className="w-2 h-2 rounded-full" style={{ background: s.color }} />
+                        {s.name}
+                      </div>
+                    </SelectItem>
+                  ))}
+                </div>
               ))}
             </SelectContent>
           </Select>
         );
+      }
 
       case "staff_member":
         return (
