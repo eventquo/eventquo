@@ -203,11 +203,21 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
   const [drawingMode, setDrawingMode] = useState(false);
   const [drawingPoints, setDrawingPoints] = useState<{ x: number; y: number }[]>([]);
 
+  // Text label mode
+  const [textMode, setTextMode] = useState(false);
+  const [textLabels, setTextLabels] = useState<TextLabel[]>(plan.canvas_data?.textLabels || []);
+  const [selectedLabelId, setSelectedLabelId] = useState<string | null>(null);
+  const textDragRef = useRef<{ id: string; offsetX: number; offsetY: number } | null>(null);
+
   // Export dialog
   const [showExportDialog, setShowExportDialog] = useState(false);
   const [exportShowGrid, setExportShowGrid] = useState(false);
   const [exportShowSafety, setExportShowSafety] = useState(false);
   const [exportShowGuests, setExportShowGuests] = useState(true);
+  const [exportShowGuestNames, setExportShowGuestNames] = useState(true);
+  const [exportShowMealIcons, setExportShowMealIcons] = useState(true);
+  const [exportShowTableNumbers, setExportShowTableNumbers] = useState(true);
+  const [exportShowLabels, setExportShowLabels] = useState(true);
 
   // Expanded seat flag toggles (per seat key like "tableId-seatIndex")
   const [expandedSeatFlags, setExpandedSeatFlags] = useState<Set<string>>(new Set());
