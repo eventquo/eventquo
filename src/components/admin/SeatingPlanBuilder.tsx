@@ -2459,13 +2459,10 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
                     </div>
                     <div>
                       <label className="text-[11px] text-muted-foreground mb-1 block">Font Size</label>
-                      <Input
-                        className="h-8 text-sm"
-                        type="number"
-                        min={8}
-                        max={72}
+                      <NumericInput
                         value={lbl.fontSize}
-                        onChange={(e) => setTextLabels(prev => prev.map(l => l.id === lbl.id ? { ...l, fontSize: parseInt(e.target.value) || 14 } : l))}
+                        min={8} max={72}
+                        onChange={(v) => setTextLabels(prev => prev.map(l => l.id === lbl.id ? { ...l, fontSize: v } : l))}
                       />
                     </div>
                     <div>
