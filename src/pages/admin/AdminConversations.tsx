@@ -1123,7 +1123,7 @@ const AdminConversations = () => {
   const activeColor = channelTabs.find(t => t.key === activeChannel)?.activeColor;
 
   const renderTabBar = () => (
-    <div className="flex items-center gap-1 rounded-full border border-border bg-muted p-0.5 overflow-x-auto scrollbar-hide" style={{ scrollbarWidth: "none", msOverflowStyle: "none", WebkitOverflowScrolling: "touch" }}>
+    <div className="flex items-center gap-1 sm:gap-1 rounded-full border border-border bg-muted p-0.5 sm:p-0.5 overflow-x-auto scrollbar-hide" style={{ scrollbarWidth: "none", msOverflowStyle: "none", WebkitOverflowScrolling: "touch" }}>
       {channelTabs.map(tab => {
         const Icon = tab.icon;
         const count = counts[tab.key];
@@ -1134,13 +1134,17 @@ const AdminConversations = () => {
         return (
           <button key={tab.key} onClick={() => { setActiveChannel(tab.key); setSelectedConvo(null); setShowSmsCompose(false); }}
             style={activeStyle}
-            className={cn("flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded-full text-xs font-medium whitespace-nowrap transition-colors shrink-0",
+            title={tab.label}
+            className={cn("relative flex items-center justify-center gap-1.5 rounded-full font-medium whitespace-nowrap transition-colors shrink-0",
+              "w-10 h-10 sm:w-auto sm:h-auto sm:px-2.5 sm:py-1 text-xs",
               isActive && !tab.activeColor ? "bg-background text-foreground shadow-sm" : "",
               isActive && tab.activeColor ? "shadow-sm" : "",
               !isActive ? "text-muted-foreground hover:text-foreground" : ""
             )}>
-            <Icon className="w-3.5 h-3.5" />{tab.label}
+            <Icon className="w-[18px] h-[18px] sm:w-3.5 sm:h-3.5" />
+            <span className="hidden sm:inline">{tab.label}</span>
             {count > 0 && <span className={cn("min-w-[16px] h-[16px] px-1 rounded-full text-[9px] font-bold flex items-center justify-center",
+              isMobile ? "absolute -top-0.5 -right-0.5" : "",
               isActive ? "bg-white/30 text-white" : "bg-destructive text-destructive-foreground"
             )}>{count > 99 ? "99+" : count}</span>}
           </button>
