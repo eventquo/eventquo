@@ -567,6 +567,13 @@ const RichTextEditor = ({ content, onChange, placeholder, tokens, onInsertToken,
           outline-offset: 2px;
         }
       `}</style>
+      {/* Highlight [[manual_input]] tags with yellow */}
+      <style>{`
+        .tiptap.ProseMirror {
+          /* We handle this via a JS decoration or simple CSS won't work for inline text.
+             Instead we rely on the rendered HTML preview styling below. */
+        }
+      `}</style>
     </div>
   );
 };
