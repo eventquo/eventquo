@@ -8,7 +8,7 @@ import {
   Wine, Theater, Sofa, ZoomIn, ZoomOut, Eye, EyeOff, Camera, Lightbulb, Rows3,
   Triangle, Minus, TreePine, Flower2, Shrub, TreeDeciduous, Bath, Copy, Cake,
   Upload, Settings2, Download, Users, ChevronDown, ChevronRight, Plus,
-  Pen, MousePointer, BookmarkPlus,
+  Pen, MousePointer, BookmarkPlus, Type, Wand2,
 } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -64,6 +64,15 @@ interface TableItem {
   points?: { x: number; y: number }[]; // polygon vertices (relative to x,y)
   fillColor?: string;
   strokeColor?: string;
+}
+
+interface TextLabel {
+  id: string;
+  x: number;
+  y: number;
+  text: string;
+  fontSize: number;
+  rotation: number;
 }
 
 interface SeatingPlanBuilderProps {
@@ -194,11 +203,21 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
   const [drawingMode, setDrawingMode] = useState(false);
   const [drawingPoints, setDrawingPoints] = useState<{ x: number; y: number }[]>([]);
 
+  // Text label mode
+  const [textMode, setTextMode] = useState(false);
+  const [textLabels, setTextLabels] = useState<TextLabel[]>(plan.canvas_data?.textLabels || []);
+  const [selectedLabelId, setSelectedLabelId] = useState<string | null>(null);
+  const textDragRef = useRef<{ id: string; offsetX: number; offsetY: number } | null>(null);
+
   // Export dialog
   const [showExportDialog, setShowExportDialog] = useState(false);
   const [exportShowGrid, setExportShowGrid] = useState(false);
   const [exportShowSafety, setExportShowSafety] = useState(false);
   const [exportShowGuests, setExportShowGuests] = useState(true);
+  const [exportShowGuestNames, setExportShowGuestNames] = useState(true);
+  const [exportShowMealIcons, setExportShowMealIcons] = useState(true);
+  const [exportShowTableNumbers, setExportShowTableNumbers] = useState(true);
+  const [exportShowLabels, setExportShowLabels] = useState(true);
 
   // Expanded seat flag toggles (per seat key like "tableId-seatIndex")
   const [expandedSeatFlags, setExpandedSeatFlags] = useState<Set<string>>(new Set());
@@ -408,6 +427,7 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
     setSaving(true);
     await onSave({
       tables,
+      textLabels,
       _name: planName,
       bgImageUrl,
       bgOpacity,
@@ -967,6 +987,16 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
 
   const onPointerMove = useCallback(
     (e: React.PointerEvent) => {
+      // Text label dragging
+      if (textDragRef.current) {
+        const pt = getSVGPoint(e as any);
+        const rawX = pt.x - textDragRef.current.offsetX;
+        const rawY = pt.y - textDragRef.current.offsetY;
+        const x = Math.max(0, Math.min(canvasWidth, snapToGrid(rawX)));
+        const y = Math.max(0, Math.min(canvasHeight, snapToGrid(rawY)));
+        setTextLabels(prev => prev.map(l => l.id === textDragRef.current!.id ? { ...l, x, y } : l));
+        return;
+      }
       if (!dragRef.current) return;
       const pt = getSVGPoint(e as any);
       const rawX = pt.x - dragRef.current.offsetX;
@@ -980,6 +1010,7 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
 
   const onPointerUp = useCallback(() => {
     dragRef.current = null;
+    textDragRef.current = null;
   }, []);
 
   /* ─── Custom Shape Drawing ─── */
@@ -1011,6 +1042,23 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
   }, [drawingPoints, tables.length]);
 
   const handleCanvasClick = (e: React.MouseEvent) => {
+    if (textMode) {
+      const pt = getSVGPoint(e);
+      const sx = snapToGrid(pt.x);
+      const sy = snapToGrid(pt.y);
+      const newLabel: TextLabel = {
+        id: crypto.randomUUID(),
+        x: sx, y: sy,
+        text: "Label",
+        fontSize: 14,
+        rotation: 0,
+      };
+      setTextLabels(prev => [...prev, newLabel]);
+      setSelectedLabelId(newLabel.id);
+      setSelectedId(null);
+      setTextMode(false);
+      return;
+    }
     if (drawingMode) {
       const pt = getSVGPoint(e);
       const sx = snapToGrid(pt.x);
@@ -1023,6 +1071,48 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
       return;
     }
     setSelectedId(null);
+    setSelectedLabelId(null);
+  };
+
+  /* ─── Auto-seat algorithm ─── */
+  const autoSeatGuests = () => {
+    let seated = 0;
+    const updated = tables.map(t => ({ ...t, seatNames: { ...(t.seatNames || {}) } }));
+    const assigned = getAssignedGuestNames();
+    const available = eventGuests.filter(g => !assigned.has(g.name));
+    const remaining = [...available];
+
+    // Phase 1: Match by category to table label
+    for (const table of updated) {
+      const sc = getTableSeatCount(table);
+      const tl = table.label.toLowerCase();
+      for (let i = 0; i < sc; i++) {
+        if (table.seatNames?.[i]) continue;
+        const idx = remaining.findIndex(g =>
+          tl.includes(g.category.toLowerCase()) ||
+          g.category.toLowerCase().includes(tl.replace(/table\s*/i, "").trim())
+        );
+        if (idx >= 0) {
+          table.seatNames![i] = remaining[idx].name;
+          remaining.splice(idx, 1);
+          seated++;
+        }
+      }
+    }
+
+    // Phase 2: Fill remaining empty seats
+    for (const table of updated) {
+      const sc = getTableSeatCount(table);
+      for (let i = 0; i < sc; i++) {
+        if (table.seatNames?.[i]) continue;
+        if (remaining.length === 0) break;
+        table.seatNames![i] = remaining.shift()!.name;
+        seated++;
+      }
+    }
+
+    setTables(updated);
+    toast.success(`Seated ${seated} guests. ${remaining.length > 0 ? `${remaining.length} require manual placement.` : "All guests seated!"}`);
   };
 
   const handleCanvasDoubleClick = () => {
@@ -1276,6 +1366,37 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
             <TooltipContent>{drawingMode ? "Finish Drawing (Esc)" : "Draw Custom Shape"}</TooltipContent>
           </Tooltip>
 
+          {/* Text label tool */}
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                size="icon"
+                variant={textMode ? "default" : "ghost"}
+                className="h-8 w-8"
+                onClick={() => {
+                  setTextMode(!textMode);
+                  setDrawingMode(false);
+                  setSelectedId(null);
+                }}
+              >
+                <Type className="w-3.5 h-3.5" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>{textMode ? "Cancel Text Tool" : "Add Text Label"}</TooltipContent>
+          </Tooltip>
+
+          {/* Auto-seat */}
+          {eventGuests.length > 0 && (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button size="sm" variant="ghost" className="h-8 text-xs" onClick={autoSeatGuests}>
+                  <Wand2 className="w-3.5 h-3.5 mr-1" /> Auto-Seat
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>Automatically assign guests to matching seats</TooltipContent>
+            </Tooltip>
+          )}
+
           <Separator orientation="vertical" className="h-6" />
 
           {/* Grid controls */}
@@ -1381,6 +1502,20 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
               Finish Shape
             </Button>
           </div>
+        </div>
+      )}
+
+      {/* Text mode banner */}
+      {textMode && (
+        <div className="bg-accent/10 border-b border-accent/20 px-4 py-2 flex items-center justify-between shrink-0">
+          <div className="flex items-center gap-2">
+            <Type className="w-4 h-4 text-accent" />
+            <span className="text-sm text-accent font-medium">Text Tool</span>
+            <span className="text-xs text-muted-foreground">Click anywhere on the canvas to place a label</span>
+          </div>
+          <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => setTextMode(false)}>
+            Cancel
+          </Button>
         </div>
       )}
 
@@ -1651,7 +1786,7 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
             <svg
               ref={canvasRef}
               viewBox={`0 0 ${canvasWidth} ${canvasHeight}`}
-              className={`w-full h-full ${drawingMode ? "cursor-crosshair" : "cursor-default"}`}
+              className={`w-full h-full ${drawingMode || textMode ? "cursor-crosshair" : "cursor-default"}`}
               onPointerMove={onPointerMove}
               onPointerUp={onPointerUp}
               onClick={handleCanvasClick}
@@ -1844,6 +1979,51 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
                 );
               })}
 
+              {/* ── Text Labels ── */}
+              {textLabels.map((lbl) => {
+                const isLabelSelected = lbl.id === selectedLabelId;
+                return (
+                  <g
+                    key={lbl.id}
+                    transform={`translate(${lbl.x}, ${lbl.y}) rotate(${lbl.rotation})`}
+                    style={{ cursor: "grab" }}
+                    onPointerDown={(e) => {
+                      if (drawingMode || textMode) return;
+                      e.stopPropagation();
+                      e.preventDefault();
+                      const pt = getSVGPoint(e as any);
+                      textDragRef.current = { id: lbl.id, offsetX: pt.x - lbl.x, offsetY: pt.y - lbl.y };
+                      setSelectedLabelId(lbl.id);
+                      setSelectedId(null);
+                      justSelectedRef.current = true;
+                    }}
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    {isLabelSelected && (
+                      <rect
+                        x={-4}
+                        y={-lbl.fontSize}
+                        width={lbl.text.length * lbl.fontSize * 0.6 + 8}
+                        height={lbl.fontSize + 8}
+                        fill="none"
+                        stroke="hsl(var(--primary))"
+                        strokeWidth={1}
+                        strokeDasharray="4 2"
+                        rx={2}
+                      />
+                    )}
+                    <text
+                      fontSize={lbl.fontSize}
+                      fontWeight={500}
+                      fill="hsl(var(--foreground))"
+                      style={{ userSelect: "none" }}
+                    >
+                      {lbl.text}
+                    </text>
+                  </g>
+                );
+              })}
+
               {/* ── Canvas Legend ── */}
               {(() => {
                 // Collect all active flags across all tables
@@ -1927,7 +2107,67 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
           </div>
           <ScrollArea className="flex-1">
             <div className="px-4 pb-4">
-              {selected ? (
+              {/* Text Label Properties */}
+              {selectedLabelId && (() => {
+                const lbl = textLabels.find(l => l.id === selectedLabelId);
+                if (!lbl) return null;
+                return (
+                  <div className="space-y-4">
+                    <div>
+                      <label className="text-[11px] text-muted-foreground mb-1 block">Text</label>
+                      <Input
+                        className="h-8 text-sm"
+                        value={lbl.text}
+                        onChange={(e) => setTextLabels(prev => prev.map(l => l.id === lbl.id ? { ...l, text: e.target.value } : l))}
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[11px] text-muted-foreground mb-1 block">Font Size</label>
+                      <Input
+                        className="h-8 text-sm"
+                        type="number"
+                        min={8}
+                        max={72}
+                        value={lbl.fontSize}
+                        onChange={(e) => setTextLabels(prev => prev.map(l => l.id === lbl.id ? { ...l, fontSize: parseInt(e.target.value) || 14 } : l))}
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[11px] text-muted-foreground mb-1 block">Rotation</label>
+                      <div className="flex gap-2">
+                        <Input className="h-8 text-sm flex-1" type="number" step={15}
+                          value={lbl.rotation}
+                          onChange={(e) => setTextLabels(prev => prev.map(l => l.id === lbl.id ? { ...l, rotation: parseInt(e.target.value) || 0 } : l))}
+                        />
+                        <Button size="icon" variant="outline" className="h-8 w-8"
+                          onClick={() => setTextLabels(prev => prev.map(l => l.id === lbl.id ? { ...l, rotation: (l.rotation + 45) % 360 } : l))}>
+                          <RotateCw className="w-3.5 h-3.5" />
+                        </Button>
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <label className="text-[9px] text-muted-foreground/60 mb-0.5 block">X</label>
+                        <Input className="h-8 text-sm" type="number" value={Math.round(lbl.x)}
+                          onChange={(e) => setTextLabels(prev => prev.map(l => l.id === lbl.id ? { ...l, x: parseInt(e.target.value) || 0 } : l))} />
+                      </div>
+                      <div>
+                        <label className="text-[9px] text-muted-foreground/60 mb-0.5 block">Y</label>
+                        <Input className="h-8 text-sm" type="number" value={Math.round(lbl.y)}
+                          onChange={(e) => setTextLabels(prev => prev.map(l => l.id === lbl.id ? { ...l, y: parseInt(e.target.value) || 0 } : l))} />
+                      </div>
+                    </div>
+                    <Separator />
+                    <Button size="sm" variant="destructive" className="w-full" onClick={() => {
+                      setTextLabels(prev => prev.filter(l => l.id !== lbl.id));
+                      setSelectedLabelId(null);
+                    }}>
+                      <Trash2 className="w-3.5 h-3.5 mr-1" /> Delete Label
+                    </Button>
+                  </div>
+                );
+              })()}
+              {!selectedLabelId && selected ? (
                 <div className="space-y-4">
                   <div>
                     <label className="text-[11px] text-muted-foreground mb-1 block">Label</label>
@@ -2184,13 +2424,13 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
                     </Button>
                   </div>
                 </div>
-              ) : (
+              ) : !selectedLabelId ? (
                 <div className="text-center py-8">
                   <p className="text-xs text-muted-foreground">
                     Select an element on the canvas to edit its properties.
                   </p>
                 </div>
-              )}
+              ) : null}
             </div>
           </ScrollArea>
 
@@ -2212,35 +2452,54 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
             <DialogTitle>Export Floor Plan</DialogTitle>
             <DialogDescription>Choose what to include in the exported image.</DialogDescription>
           </DialogHeader>
-          <div className="space-y-4 py-2">
+          <div className="space-y-3 py-2">
             <label className="flex items-center gap-3 cursor-pointer">
-              <Checkbox
-                checked={exportShowGrid}
-                onCheckedChange={(v) => setExportShowGrid(!!v)}
-              />
+              <Checkbox checked={exportShowGrid} onCheckedChange={(v) => setExportShowGrid(!!v)} />
               <div>
                 <p className="text-sm font-medium">Show Grid</p>
-                <p className="text-xs text-muted-foreground">Include the grid overlay on the floor plan</p>
+                <p className="text-xs text-muted-foreground">Include the grid overlay</p>
               </div>
             </label>
             <label className="flex items-center gap-3 cursor-pointer">
-              <Checkbox
-                checked={exportShowSafety}
-                onCheckedChange={(v) => setExportShowSafety(!!v)}
-              />
+              <Checkbox checked={exportShowSafety} onCheckedChange={(v) => setExportShowSafety(!!v)} />
               <div>
                 <p className="text-sm font-medium">Show Safety Clearance</p>
-                <p className="text-xs text-muted-foreground">Include the 3ft safety clearance rings</p>
+                <p className="text-xs text-muted-foreground">Include 3ft clearance rings</p>
               </div>
             </label>
             <label className="flex items-center gap-3 cursor-pointer">
-              <Checkbox
-                checked={exportShowGuests}
-                onCheckedChange={(v) => setExportShowGuests(!!v)}
-              />
+              <Checkbox checked={exportShowGuestNames} onCheckedChange={(v) => setExportShowGuestNames(!!v)} />
               <div>
-                <p className="text-sm font-medium">Show Guest List</p>
-                <p className="text-xs text-muted-foreground">Include the guest seating list below the floor plan</p>
+                <p className="text-sm font-medium">Show Guest Names</p>
+                <p className="text-xs text-muted-foreground">Display guest names on seats</p>
+              </div>
+            </label>
+            <label className="flex items-center gap-3 cursor-pointer">
+              <Checkbox checked={exportShowMealIcons} onCheckedChange={(v) => setExportShowMealIcons(!!v)} />
+              <div>
+                <p className="text-sm font-medium">Show Meal Icons</p>
+                <p className="text-xs text-muted-foreground">Display dietary/meal indicators on seats</p>
+              </div>
+            </label>
+            <label className="flex items-center gap-3 cursor-pointer">
+              <Checkbox checked={exportShowTableNumbers} onCheckedChange={(v) => setExportShowTableNumbers(!!v)} />
+              <div>
+                <p className="text-sm font-medium">Show Table Numbers</p>
+                <p className="text-xs text-muted-foreground">Display table labels on the plan</p>
+              </div>
+            </label>
+            <label className="flex items-center gap-3 cursor-pointer">
+              <Checkbox checked={exportShowLabels} onCheckedChange={(v) => setExportShowLabels(!!v)} />
+              <div>
+                <p className="text-sm font-medium">Show Custom Labels</p>
+                <p className="text-xs text-muted-foreground">Include text annotations</p>
+              </div>
+            </label>
+            <label className="flex items-center gap-3 cursor-pointer">
+              <Checkbox checked={exportShowGuests} onCheckedChange={(v) => setExportShowGuests(!!v)} />
+              <div>
+                <p className="text-sm font-medium">Show Guest Seating List</p>
+                <p className="text-xs text-muted-foreground">Include full guest list below the plan</p>
               </div>
             </label>
           </div>
