@@ -911,66 +911,70 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
         ) : (
           <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleFlatDragEnd}>
             <SortableContext items={allFlatEvents.map(e => e.id)} strategy={verticalListSortingStrategy}>
-              <div className="space-y-1">
+              <div className="divide-y divide-border/60">
                 {allFlatEvents.map((ev) => {
                   const evVendorIds = eventVendors[ev.id] || [];
                   const evVendorNames = evVendorIds.map(vid => getVendorName(vid)).filter(Boolean);
-                  const parentBlock = blocks.find(b => b.id === ev.block_id);
+                  const isEditing = inlineEditId === ev.id;
                   return (
                     <SortableEventRow key={ev.id} id={ev.id}>
-                      <div className="group/event flex items-start gap-3 py-2.5 px-3 rounded-lg hover:bg-muted/40 transition-colors border border-transparent hover:border-border/50">
-                        {showBulkShift && (
-                          <div className="shrink-0 pt-1">
-                            <Checkbox checked={selectedEvents.has(ev.id)} onCheckedChange={() => toggleEventSelection(ev.id)} />
-                          </div>
-                        )}
-                        <div className="shrink-0 w-[70px] pt-0.5">
-                          {ev.start_time ? (
-                            <span className="text-xs font-mono font-medium text-foreground">
-                              {ev.start_time.slice(0, 5)}
-                              {ev.end_time ? <span className="text-muted-foreground">–{ev.end_time.slice(0, 5)}</span> : ""}
-                            </span>
-                          ) : (
-                            <span className="text-[11px] text-muted-foreground/40">—</span>
+                      {isEditing ? (
+                        <div className="flex items-center gap-2 py-1.5 px-2">
+                          {showBulkShift && (
+                            <div className="shrink-0"><Checkbox checked={selectedEvents.has(ev.id)} onCheckedChange={() => toggleEventSelection(ev.id)} /></div>
                           )}
+                          <Input value={inlineForm.start_time} onChange={e => setInlineForm(p => ({ ...p, start_time: e.target.value }))} type="time" className="w-[90px] h-7 text-xs" />
+                          <span className="text-muted-foreground text-xs">–</span>
+                          <Input value={inlineForm.end_time} onChange={e => setInlineForm(p => ({ ...p, end_time: e.target.value }))} type="time" className="w-[90px] h-7 text-xs" />
+                          <Input value={inlineForm.title} onChange={e => setInlineForm(p => ({ ...p, title: e.target.value }))} className="flex-1 h-7 text-xs" placeholder="Title" onKeyDown={e => { if (e.key === "Enter") saveInlineEdit(ev.id); if (e.key === "Escape") setInlineEditId(null); }} autoFocus />
+                          <Input value={inlineForm.description} onChange={e => setInlineForm(p => ({ ...p, description: e.target.value }))} className="flex-1 h-7 text-xs" placeholder="Description" onKeyDown={e => { if (e.key === "Enter") saveInlineEdit(ev.id); if (e.key === "Escape") setInlineEditId(null); }} />
+                          <Button size="sm" variant="ghost" className="h-7 px-2" onClick={() => saveInlineEdit(ev.id)}><Save className="w-3 h-3" /></Button>
+                          <Button size="sm" variant="ghost" className="h-7 px-2" onClick={() => setInlineEditId(null)}><X className="w-3 h-3" /></Button>
                         </div>
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <span className="text-sm font-medium text-foreground">{ev.title}</span>
-                            {evVendorNames.map((vn, i) => (
-                              <span key={i} className="inline-flex items-center gap-1 text-[10px] font-medium text-accent bg-accent/10 px-1.5 py-0.5 rounded-full">
-                                <User className="w-2.5 h-2.5" /> {vn}
+                      ) : (
+                        <div className="group/event flex items-center gap-2 py-1.5 px-2 hover:bg-muted/30 transition-colors cursor-pointer" onDoubleClick={() => startInlineEdit(ev)}>
+                          {showBulkShift && (
+                            <div className="shrink-0"><Checkbox checked={selectedEvents.has(ev.id)} onCheckedChange={() => toggleEventSelection(ev.id)} /></div>
+                          )}
+                          <div className="shrink-0 w-[80px]">
+                            {ev.start_time ? (
+                              <span className="text-[11px] font-mono text-foreground leading-tight">
+                                {ev.start_time.slice(0, 5)}{ev.end_time ? <span className="text-muted-foreground">–<br/>{ev.end_time.slice(0, 5)}</span> : ""}
                               </span>
-                            ))}
-                            {parentBlock && parentBlock.title !== "__default__" && (
-                              <span className="text-[10px] text-muted-foreground bg-muted px-1.5 py-0.5 rounded-full">{parentBlock.title}</span>
+                            ) : (
+                              <span className="text-[10px] text-muted-foreground/40">No time</span>
                             )}
                           </div>
-                          {ev.description && <p className="text-[11px] text-muted-foreground mt-0.5">{ev.description}</p>}
-                          {ev.file_url && (
-                            <div className="flex items-center gap-2 mt-1">
-                              <a href={ev.file_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[10px] text-primary hover:underline bg-primary/5 px-1.5 py-0.5 rounded">
-                                <Paperclip className="w-2.5 h-2.5" /> {ev.file_name || "Attached file"}
-                              </a>
-                              <button onClick={() => removeFileAttachment(ev.id)} className="text-muted-foreground hover:text-destructive">
-                                <X className="w-3 h-3" />
-                              </button>
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <span className="text-[13px] font-medium text-foreground leading-tight">{ev.title}</span>
+                              {evVendorNames.map((vn, i) => (
+                                <span key={i} className="inline-flex items-center gap-0.5 text-[9px] font-medium text-accent bg-accent/10 px-1.5 py-px rounded-full">
+                                  <User className="w-2 h-2" /> {vn}
+                                </span>
+                              ))}
                             </div>
-                          )}
+                            {ev.description && <p className="text-[11px] text-muted-foreground leading-tight">{ev.description}</p>}
+                            {ev.file_url && (
+                              <a href={ev.file_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[9px] text-primary hover:underline mt-0.5">
+                                <Paperclip className="w-2 h-2" /> {ev.file_name || "File"}
+                              </a>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-0 shrink-0 opacity-0 group-hover/event:opacity-100 transition-opacity">
+                            <button onClick={(e) => { e.stopPropagation(); startInlineEdit(ev); }} className="text-muted-foreground hover:text-accent p-1 rounded hover:bg-accent/10" title="Edit inline">
+                              <Pencil className="w-3 h-3" />
+                            </button>
+                            <label className="text-muted-foreground hover:text-accent p-1 rounded hover:bg-accent/10 cursor-pointer" title="Attach file">
+                              <Paperclip className="w-3 h-3" />
+                              <input type="file" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) handleFileUpload(ev.id, f); e.target.value = ""; }} />
+                            </label>
+                            <button onClick={() => deleteEvent(ev.id)} className="text-muted-foreground hover:text-destructive p-1 rounded hover:bg-destructive/10">
+                              <Trash2 className="w-3 h-3" />
+                            </button>
+                          </div>
                         </div>
-                        <div className="flex items-center gap-0.5 shrink-0 opacity-0 group-hover/event:opacity-100 transition-opacity">
-                          <label className="text-muted-foreground hover:text-accent transition-colors p-1 rounded-md hover:bg-accent/10 cursor-pointer" title="Attach file">
-                            <Paperclip className="w-3 h-3" />
-                            <input type="file" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) handleFileUpload(ev.id, f); e.target.value = ""; }} />
-                          </label>
-                          <button onClick={() => openEditEvent(ev)} className="text-muted-foreground hover:text-accent transition-colors p-1 rounded-md hover:bg-accent/10">
-                            <Pencil className="w-3 h-3" />
-                          </button>
-                          <button onClick={() => deleteEvent(ev.id)} className="text-muted-foreground hover:text-destructive transition-colors p-1 rounded-md hover:bg-destructive/10">
-                            <Trash2 className="w-3 h-3" />
-                          </button>
-                        </div>
-                      </div>
+                      )}
                     </SortableEventRow>
                   );
                 })}
