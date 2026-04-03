@@ -152,11 +152,10 @@ const ClientWeddingWebsite = () => {
   };
 
   const createSite = async (templateId: string) => {
-    if (!clientId) return;
+    if (!clientId || !tripId) return;
     const template = TEMPLATES.find((t) => t.id === templateId)!;
     const slug = generateSlug(`wedding-${Date.now().toString(36)}`);
 
-    // Pull event details if available
     const event = events[0];
 
     const newSite: any = {
@@ -174,7 +173,7 @@ const ClientWeddingWebsite = () => {
       color_accent: template.accent,
       font_pair: template.font,
       is_published: false,
-      trip_id: event?.id || null,
+      trip_id: tripId,
     };
 
     // Get org_id
