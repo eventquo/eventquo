@@ -854,12 +854,14 @@ const AdminFormDetail = () => {
 
       {/* ─── Live Preview Dialog ─── */}
       <ResponsiveDialog open={showPreview} onOpenChange={setShowPreview}>
-        <ResponsiveDialogContent className="sm:max-w-xl">
+        <ResponsiveDialogContent className="sm:max-w-full sm:h-screen sm:max-h-screen sm:rounded-none sm:m-0 flex flex-col">
           <ResponsiveDialogHeader>
             <ResponsiveDialogTitle>Form Preview</ResponsiveDialogTitle>
           </ResponsiveDialogHeader>
-          <div className="max-h-[70vh] overflow-y-auto px-1">
-            <FormPreview form={form} schema={schema} />
+          <div className="flex-1 overflow-y-auto px-1 py-4">
+            <div className="max-w-xl mx-auto">
+              <FormPreview form={form} schema={schema} />
+            </div>
           </div>
         </ResponsiveDialogContent>
       </ResponsiveDialog>
