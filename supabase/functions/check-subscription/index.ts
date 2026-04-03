@@ -208,7 +208,9 @@ serve(async (req) => {
       "prod_UDJLvOguIORtIY": "package_three",
       "prod_UDJLyVYkQ6czG7": "package_three",
     };
-    const resolvedPlan = onTrial ? "trial" : (productToPlan[productId] || "active");
+    // Always resolve to the actual tier when a Stripe subscription exists,
+    // even if status is "trialing" (user committed to paying after trial)
+    const resolvedPlan = productToPlan[productId] || (onTrial ? "trial" : "active");
     if (roleData?.org_id) {
       await supabaseAdmin
         .from("organizations")
