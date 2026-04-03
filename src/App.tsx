@@ -236,6 +236,7 @@ const App = () => (
 
               {/* Full-screen pages outside layout */}
               <Route path="/admin/events/:tripId/floor-plan/:planId" element={<AdminFloorPlan />} />
+              <Route path="/portal/events/:tripId/floor-plan/:planId" element={<ClientFloorPlan />} />
               <Route path="/admin/staff/preview" element={<AdminStaffPreview />} />
               <Route path="/admin/flows/:flowId" element={<AdminFlowDetail />} />
 
