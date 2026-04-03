@@ -2556,9 +2556,34 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
                         onChange={(v) => updateTable(selected.id, { seats: v })}
                       />
                     </div>
-                  )}
+                    )}
 
-                  {/* Asymmetric seating toggles */}
+                  {/* Table Category Tags */}
+                  {selected.seats > 0 && (
+                    <div>
+                      <label className="text-[11px] text-muted-foreground mb-1.5 block">Guest Categories</label>
+                      <p className="text-[9px] text-muted-foreground/60 mb-2">Auto-seat will prioritize placing guests from these categories at this table.</p>
+                      <div className="flex flex-wrap gap-1.5">
+                        {Object.entries(CATEGORY_COLORS).map(([cat, color]) => {
+                          const active = selected.tableTags?.includes(cat);
+                          return (
+                            <button
+                              key={cat}
+                              onClick={() => {
+                                const current = selected.tableTags || [];
+                                const next = active ? current.filter(c => c !== cat) : [...current, cat];
+                                updateTable(selected.id, { tableTags: next });
+                              }}
+                              className={`px-2 py-0.5 rounded-full text-[10px] font-medium border transition-all ${active ? "text-white border-transparent" : "text-muted-foreground border-border hover:border-muted-foreground/40"}`}
+                              style={active ? { backgroundColor: color } : {}}
+                            >
+                              {cat}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )
                   {selected.shape === "rect" && selected.seats > 0 && (
                     <div>
                       <label className="text-[11px] text-muted-foreground mb-1.5 block">Seat Sides</label>
