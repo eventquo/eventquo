@@ -528,14 +528,7 @@ const ClientWeddingWebsite = () => {
             {events.length > 0 && (
               <div>
                 <Label className="text-xs">Linked Event</Label>
-                <Select value={site.trip_id || ""} onValueChange={(v) => setSite({ ...site, trip_id: v || null })}>
-                  <SelectTrigger className="mt-1"><SelectValue placeholder="Select an event" /></SelectTrigger>
-                  <SelectContent>
-                    {events.map((ev) => (
-                      <SelectItem key={ev.id} value={ev.id}>{ev.name}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <p className="text-sm text-foreground mt-1 font-medium">{events[0]?.name || "—"}</p>
               </div>
             )}
             <div className="grid grid-cols-2 gap-3">
