@@ -677,18 +677,16 @@ const AdminClients = () => {
             <span className="font-medium text-foreground truncate text-[15px]">
               {c.first_name} {c.last_name || ''}
             </span>
-          </div>
-          <div className="flex items-center gap-2 mt-0.5">
             <span
-              className="text-[10px] font-semibold tracking-widest uppercase px-1.5 py-px rounded-full"
+              className="text-[10px] font-semibold tracking-widest uppercase px-1.5 py-px rounded-full whitespace-nowrap shrink-0"
               style={{ backgroundColor: `${typeColor}20`, color: typeColor }}
             >
               {typeLabel}
             </span>
-            {c.email && (
-              <span className="text-xs text-muted-foreground truncate">{c.email}</span>
-            )}
           </div>
+          {c.email && (
+            <p className="text-xs text-muted-foreground truncate mt-0.5">{c.email}</p>
+          )}
         </Link>
         <button onClick={() => deleteClient(c.id)} className="text-muted-foreground hover:text-destructive transition-colors shrink-0 p-2">
           <Trash2 className="w-4 h-4" />
