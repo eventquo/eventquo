@@ -74,7 +74,7 @@ const TripFormsSection = ({ tripId }: { tripId: string }) => {
     if (!orgId) return;
     const [{ data: tf }, { data: allForms }] = await Promise.all([
       (supabase.from("trip_forms" as any) as any)
-        .select("id, form_id, forms:form_id(id, name, description, is_active, fields, required_respondents)")
+        .select("id, form_id, due_date, forms:form_id(id, name, description, is_active, fields, required_respondents)")
         .eq("trip_id", tripId),
       (supabase.from("forms" as any) as any)
         .select("id, name")
