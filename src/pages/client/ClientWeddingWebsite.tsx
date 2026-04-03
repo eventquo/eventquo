@@ -108,23 +108,25 @@ const ClientWeddingWebsite = () => {
 
   // Fetch existing site + events
   useEffect(() => {
-    if (ctxLoading || clientIds.length === 0) {
+    if (ctxLoading || !clientId || !tripId) {
       if (!ctxLoading) setFetching(false);
       return;
     }
     const load = async () => {
-      const [{ data: siteData }, { data: tripsData }] = await Promise.all([
-        supabase
-          .from("wedding_websites")
-          .select("*")
-          .in("client_id", clientIds)
-          .maybeSingle() as any,
-        supabase
-          .from("trips")
-          .select("id, name, start_date, destination")
-          .in("client_id", clientIds)
-          .order("start_date", { ascending: false }),
-      ]);
+      // Fetch existing site for this specific event
+      const { data: siteData } = await supabase
+        .from("wedding_websites")
+        .select("*")
+        .eq("trip_id", tripId)
+        .maybeSingle() as any;
+
+      // Also fetch event info for defaults
+      const { data: tripData } = await supabase
+        .from("trips")
+        .select("id, name, start_date, destination")
+        .eq("id", tripId)
+        .maybeSingle();
+
       if (siteData) {
         setSite({
           ...siteData,
@@ -136,11 +138,11 @@ const ClientWeddingWebsite = () => {
         });
         setStep("edit");
       }
-      setEvents((tripsData as any[]) || []);
+      if (tripData) setEvents([tripData as any]);
       setFetching(false);
     };
     load();
-  }, [ctxLoading, clientIds]);
+  }, [ctxLoading, clientId, tripId]);
 
   const generateSlug = (names: string) => {
     return names
