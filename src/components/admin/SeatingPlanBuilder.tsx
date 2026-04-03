@@ -1366,6 +1366,37 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
             <TooltipContent>{drawingMode ? "Finish Drawing (Esc)" : "Draw Custom Shape"}</TooltipContent>
           </Tooltip>
 
+          {/* Text label tool */}
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                size="icon"
+                variant={textMode ? "default" : "ghost"}
+                className="h-8 w-8"
+                onClick={() => {
+                  setTextMode(!textMode);
+                  setDrawingMode(false);
+                  setSelectedId(null);
+                }}
+              >
+                <Type className="w-3.5 h-3.5" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>{textMode ? "Cancel Text Tool" : "Add Text Label"}</TooltipContent>
+          </Tooltip>
+
+          {/* Auto-seat */}
+          {eventGuests.length > 0 && (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button size="sm" variant="ghost" className="h-8 text-xs" onClick={autoSeatGuests}>
+                  <Wand2 className="w-3.5 h-3.5 mr-1" /> Auto-Seat
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>Automatically assign guests to matching seats</TooltipContent>
+            </Tooltip>
+          )}
+
           <Separator orientation="vertical" className="h-6" />
 
           {/* Grid controls */}
