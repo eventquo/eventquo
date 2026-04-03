@@ -2354,6 +2354,46 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
                 );
               })}
 
+              {/* ── Measure Line ── */}
+              {measurePoints.length >= 1 && (() => {
+                const p1 = measurePoints[0];
+                const p2 = measurePoints[1];
+                if (!p2) {
+                  return (
+                    <circle cx={p1.x} cy={p1.y} r={4} fill="hsl(var(--primary))" fillOpacity={0.7} stroke="hsl(var(--primary))" strokeWidth={1.5} />
+                  );
+                }
+                const dx = p2.x - p1.x;
+                const dy = p2.y - p1.y;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+                const ft = (dist / 12).toFixed(1).replace(/\.0$/, "");
+                const mx = (p1.x + p2.x) / 2;
+                const my = (p1.y + p2.y) / 2;
+                const angle = Math.atan2(dy, dx) * (180 / Math.PI);
+                const tickH = 6;
+                const cos = dx / dist;
+                const sin = dy / dist;
+                return (
+                  <g>
+                    {/* Main line */}
+                    <line x1={p1.x} y1={p1.y} x2={p2.x} y2={p2.y} stroke="hsl(var(--primary))" strokeWidth={1.5} strokeDasharray="6 3" />
+                    {/* End ticks perpendicular to line */}
+                    <line x1={p1.x - sin * tickH} y1={p1.y + cos * tickH} x2={p1.x + sin * tickH} y2={p1.y - cos * tickH} stroke="hsl(var(--primary))" strokeWidth={1.5} />
+                    <line x1={p2.x - sin * tickH} y1={p2.y + cos * tickH} x2={p2.x + sin * tickH} y2={p2.y - cos * tickH} stroke="hsl(var(--primary))" strokeWidth={1.5} />
+                    {/* Distance label */}
+                    <g transform={`translate(${mx}, ${my})`}>
+                      <rect x={-20} y={-18} width={40} height={14} rx={3} fill="hsl(var(--background))" stroke="hsl(var(--primary) / 0.4)" strokeWidth={0.8} />
+                      <text textAnchor="middle" y={-8} fontSize={9} fontWeight={600} fill="hsl(var(--primary))" style={{ pointerEvents: "none", userSelect: "none" }}>
+                        {ft} ft
+                      </text>
+                    </g>
+                    {/* Click points */}
+                    <circle cx={p1.x} cy={p1.y} r={3} fill="hsl(var(--primary))" />
+                    <circle cx={p2.x} cy={p2.y} r={3} fill="hsl(var(--primary))" />
+                  </g>
+                );
+              })()}
+
               {/* ── Canvas Legend ── */}
               {(() => {
                 // Collect all active flags across all tables
