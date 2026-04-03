@@ -355,6 +355,13 @@ const ClientFloorPlanView = ({ planId, tripId }: ClientFloorPlanViewProps) => {
     toast.success(`Seated ${seated} guests. ${remaining > 0 ? `${remaining} require manual placement.` : "All guests seated!"}`);
   };
 
+  const clearAllSeats = () => {
+    const updated = tables.map(t => ({ ...t, seatNames: {} }));
+    setTables(updated);
+    savePlan(updated);
+    toast.success("All seat assignments cleared");
+  };
+
   // Chair rendering helpers (read-only, simplified from builder)
   const renderChairSeat = (cx: number, cy: number, rotation: number, key: string, flags?: SeatFlag[], categoryColor?: string) => {
     const size = 10;
