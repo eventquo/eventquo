@@ -322,22 +322,5 @@ const SeatingPlanSection = ({ tripId }: SeatingPlanSectionProps) => {
   );
 };
 
-const SeatingMiniPreview = ({ canvasData, width, height }: { canvasData: any; width: number; height: number }) => {
-  const tables = canvasData?.tables || [];
-  if (tables.length === 0) {
-    return <LayoutGrid className="w-6 h-6 text-muted-foreground/30" />;
-  }
-  return (
-    <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-full" preserveAspectRatio="xMidYMid meet">
-      {tables.map((t: any, i: number) => (
-        t.shape === "round" || t.shape === "highboy" ? (
-          <circle key={i} cx={t.x} cy={t.y} r={t.radius || 30} fill="hsl(var(--accent) / 0.15)" stroke="hsl(var(--accent) / 0.4)" strokeWidth={2} />
-        ) : (
-          <rect key={i} x={t.x - (t.w || 60) / 2} y={t.y - (t.h || 40) / 2} width={t.w || 60} height={t.h || 40} rx={3} fill="hsl(var(--accent) / 0.15)" stroke="hsl(var(--accent) / 0.4)" strokeWidth={2} />
-        )
-      ))}
-    </svg>
-  );
-};
 
 export default SeatingPlanSection;
