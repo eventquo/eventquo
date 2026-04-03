@@ -1,12 +1,14 @@
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { GripVertical, Eye, EyeOff, Trash2, Minus, Plus, Pencil } from "lucide-react";
+import { GripVertical, Eye, EyeOff, Trash2, Minus, Plus, Pencil, Monitor, Smartphone } from "lucide-react";
+import { useIsMobile } from "@/hooks/use-mobile";
 import type { DashboardCardLayout } from "@/hooks/useDashboardLayout";
 
 interface Props {
   card: DashboardCardLayout;
   isEditing: boolean;
   onSetColSpan: (key: string, colSpan: number) => void;
+  onSetMobileColSpan: (key: string, mobileColSpan: number) => void;
   onToggleVisibility: (key: string) => void;
   onRemoveCard: (key: string) => void;
   onEditCard?: (card: DashboardCardLayout) => void;
@@ -25,7 +27,8 @@ const BUILTIN_LABELS: Record<string, string> = {
   email_activity: "Email Activity",
 };
 
-const DashboardEditableWidget = ({ card, isEditing, onSetColSpan, onToggleVisibility, onRemoveCard, onEditCard, children }: Props) => {
+const DashboardEditableWidget = ({ card, isEditing, onSetColSpan, onSetMobileColSpan, onToggleVisibility, onRemoveCard, onEditCard, children }: Props) => {
+  const isMobile = useIsMobile();
   const {
     attributes,
     listeners,
@@ -47,6 +50,28 @@ const DashboardEditableWidget = ({ card, isEditing, onSetColSpan, onToggleVisibi
   if (!isEditing) {
     return <>{children}</>;
   }
+
+  // On mobile: control mobileColSpan (1 or 2 out of 2)
+  // On desktop: control colSpan (1-4 out of 4)
+  const currentSpan = isMobile ? (card.mobileColSpan ?? 2) : card.colSpan;
+  const maxSpan = isMobile ? 2 : 4;
+  const spanLabel = isMobile ? `${currentSpan}/2` : `${currentSpan}/4`;
+
+  const handleShrink = () => {
+    if (isMobile) {
+      onSetMobileColSpan(card.key, Math.max(1, currentSpan - 1));
+    } else {
+      onSetColSpan(card.key, Math.max(1, currentSpan - 1));
+    }
+  };
+
+  const handleExpand = () => {
+    if (isMobile) {
+      onSetMobileColSpan(card.key, Math.min(2, currentSpan + 1));
+    } else {
+      onSetColSpan(card.key, Math.min(4, currentSpan + 1));
+    }
+  };
 
   return (
     <div
@@ -70,21 +95,28 @@ const DashboardEditableWidget = ({ card, isEditing, onSetColSpan, onToggleVisibi
 
         <div className="w-px h-4 bg-border mx-0.5" />
 
+        {/* Device indicator */}
+        {isMobile ? (
+          <Smartphone className="w-3 h-3 text-muted-foreground/50" />
+        ) : (
+          <Monitor className="w-3 h-3 text-muted-foreground/50" />
+        )}
+
         {/* Resize controls */}
         <button
-          onClick={() => onSetColSpan(card.key, Math.max(1, card.colSpan - 1))}
-          disabled={card.colSpan <= 1}
+          onClick={handleShrink}
+          disabled={currentSpan <= 1}
           className="p-1 text-muted-foreground hover:text-foreground disabled:opacity-30 transition-colors"
           title="Shrink"
         >
           <Minus className="w-3.5 h-3.5" />
         </button>
-        <span className="text-[10px] font-bold text-muted-foreground min-w-[2.5rem] text-center">
-          {card.colSpan}/4 col
+        <span className="text-[10px] font-bold text-muted-foreground min-w-[2rem] text-center">
+          {spanLabel}
         </span>
         <button
-          onClick={() => onSetColSpan(card.key, Math.min(4, card.colSpan + 1))}
-          disabled={card.colSpan >= 4}
+          onClick={handleExpand}
+          disabled={currentSpan >= maxSpan}
           className="p-1 text-muted-foreground hover:text-foreground disabled:opacity-30 transition-colors"
           title="Expand"
         >
