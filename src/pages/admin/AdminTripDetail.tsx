@@ -986,7 +986,7 @@ const AdminTripDetail = () => {
             }}
             autoFocus
           />
-          <div className="space-y-2 mt-2 max-h-[50vh] overflow-y-auto">
+          <div className="space-y-2 mt-2 max-h-[60vh] overflow-y-auto">
             {(() => {
               const filtered = contactSearchResults.filter(c => {
                 if (!contactSearchFilter) return true;
