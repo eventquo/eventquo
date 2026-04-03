@@ -705,10 +705,25 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
           Day Planner
         </h2>
         <div className="flex items-center gap-1 flex-wrap">
+          {/* View mode toggle */}
+          <div className="inline-flex items-center rounded-full bg-muted/60 border border-border/50 p-0.5 mr-1">
+            <button
+              onClick={() => setViewMode("flat")}
+              className={`flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium transition-all ${viewMode === "flat" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
+            >
+              <List className="w-3 h-3" /> Timeline
+            </button>
+            <button
+              onClick={() => setViewMode("blocks")}
+              className={`flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium transition-all ${viewMode === "blocks" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
+            >
+              <Layers className="w-3 h-3" /> Blocks
+            </button>
+          </div>
           <Button size="sm" variant="ghost" onClick={() => { setShowTemplateDialog(true); fetchTemplates(); }} className="gap-1.5 text-xs">
             <FolderOpen className="w-3.5 h-3.5" /> Templates
           </Button>
-          {blocks.length > 0 && (
+          {allFlatEvents.length > 0 && (
             <>
               <Button size="sm" variant="ghost" onClick={() => setShowBulkShift(true)} className="gap-1.5 text-xs">
                 <Timer className="w-3.5 h-3.5" /> Shift Times
@@ -720,13 +735,100 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
               )}
             </>
           )}
-          <Button size="sm" variant="ghost" onClick={openAddBlock} className="gap-1.5 text-xs">
-            <Plus className="w-3.5 h-3.5" /> Add Time Block
-          </Button>
+          {viewMode === "blocks" && (
+            <Button size="sm" variant="ghost" onClick={openAddBlock} className="gap-1.5 text-xs">
+              <Plus className="w-3.5 h-3.5" /> Add Time Block
+            </Button>
+          )}
+          {viewMode === "flat" && (
+            <Button size="sm" variant="ghost" onClick={() => openAddEventFlat()} className="gap-1.5 text-xs">
+              <Plus className="w-3.5 h-3.5" /> Add Event
+            </Button>
+          )}
         </div>
       </div>
 
-      {blocks.length === 0 ? (
+      {/* FLAT VIEW */}
+      {viewMode === "flat" ? (
+        allFlatEvents.length === 0 ? (
+          <div className="border-2 border-dashed border-border rounded-sm p-8 text-center">
+            <p className="text-muted-foreground text-sm mb-2">No events yet.</p>
+            <p className="text-muted-foreground text-xs">Add events to build your chronological timeline.</p>
+            <Button size="sm" variant="outline" className="mt-4 gap-2" onClick={() => openAddEventFlat()}>
+              <Plus className="w-4 h-4" /> Add First Event
+            </Button>
+          </div>
+        ) : (
+          <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleFlatDragEnd}>
+            <SortableContext items={allFlatEvents.map(e => e.id)} strategy={verticalListSortingStrategy}>
+              <div className="space-y-1">
+                {allFlatEvents.map((ev) => {
+                  const evVendorIds = eventVendors[ev.id] || [];
+                  const evVendorNames = evVendorIds.map(vid => getVendorName(vid)).filter(Boolean);
+                  const parentBlock = blocks.find(b => b.id === ev.block_id);
+                  return (
+                    <SortableEventRow key={ev.id} id={ev.id}>
+                      <div className="group/event flex items-start gap-3 py-2.5 px-3 rounded-lg hover:bg-muted/40 transition-colors border border-transparent hover:border-border/50">
+                        {showBulkShift && (
+                          <div className="shrink-0 pt-1">
+                            <Checkbox checked={selectedEvents.has(ev.id)} onCheckedChange={() => toggleEventSelection(ev.id)} />
+                          </div>
+                        )}
+                        <div className="shrink-0 w-[70px] pt-0.5">
+                          {ev.start_time ? (
+                            <span className="text-xs font-mono font-medium text-foreground">
+                              {ev.start_time.slice(0, 5)}
+                              {ev.end_time ? <span className="text-muted-foreground">–{ev.end_time.slice(0, 5)}</span> : ""}
+                            </span>
+                          ) : (
+                            <span className="text-[11px] text-muted-foreground/40">—</span>
+                          )}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="text-sm font-medium text-foreground">{ev.title}</span>
+                            {evVendorNames.map((vn, i) => (
+                              <span key={i} className="inline-flex items-center gap-1 text-[10px] font-medium text-accent bg-accent/10 px-1.5 py-0.5 rounded-full">
+                                <User className="w-2.5 h-2.5" /> {vn}
+                              </span>
+                            ))}
+                            {parentBlock && parentBlock.title !== "__default__" && (
+                              <span className="text-[10px] text-muted-foreground bg-muted px-1.5 py-0.5 rounded-full">{parentBlock.title}</span>
+                            )}
+                          </div>
+                          {ev.description && <p className="text-[11px] text-muted-foreground mt-0.5">{ev.description}</p>}
+                          {ev.file_url && (
+                            <div className="flex items-center gap-2 mt-1">
+                              <a href={ev.file_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[10px] text-primary hover:underline bg-primary/5 px-1.5 py-0.5 rounded">
+                                <Paperclip className="w-2.5 h-2.5" /> {ev.file_name || "Attached file"}
+                              </a>
+                              <button onClick={() => removeFileAttachment(ev.id)} className="text-muted-foreground hover:text-destructive">
+                                <X className="w-3 h-3" />
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-0.5 shrink-0 opacity-0 group-hover/event:opacity-100 transition-opacity">
+                          <label className="text-muted-foreground hover:text-accent transition-colors p-1 rounded-md hover:bg-accent/10 cursor-pointer" title="Attach file">
+                            <Paperclip className="w-3 h-3" />
+                            <input type="file" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) handleFileUpload(ev.id, f); e.target.value = ""; }} />
+                          </label>
+                          <button onClick={() => openEditEvent(ev)} className="text-muted-foreground hover:text-accent transition-colors p-1 rounded-md hover:bg-accent/10">
+                            <Pencil className="w-3 h-3" />
+                          </button>
+                          <button onClick={() => deleteEvent(ev.id)} className="text-muted-foreground hover:text-destructive transition-colors p-1 rounded-md hover:bg-destructive/10">
+                            <Trash2 className="w-3 h-3" />
+                          </button>
+                        </div>
+                      </div>
+                    </SortableEventRow>
+                  );
+                })}
+              </div>
+            </SortableContext>
+          </DndContext>
+        )
+      ) : blocks.length === 0 ? (
         <div className="border-2 border-dashed border-border rounded-sm p-8 text-center">
           <p className="text-muted-foreground text-sm mb-2">No time blocks yet.</p>
           <p className="text-muted-foreground text-xs">Create time blocks like "Pre Ceremony", "Reception" to organize your day.</p>
