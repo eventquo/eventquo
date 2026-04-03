@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
-import { CheckCircle2, XCircle, Clock, Loader2, PartyPopper } from "lucide-react";
+import { CheckCircle2, XCircle, Clock, Loader2, PartyPopper, UserPlus } from "lucide-react";
 import { toast } from "sonner";
 
 interface Guest {
@@ -18,6 +18,9 @@ interface Guest {
   status: "confirmed" | "pending" | "declined";
   notes: string | null;
   custom_fields: Record<string, string>;
+  plus_one_allowed?: boolean;
+  plus_one_name?: string | null;
+  plus_one_id?: string | null;
 }
 
 interface GuestField {
@@ -47,6 +50,11 @@ const RsvpPortal = () => {
   const [status, setStatus] = useState<string>("pending");
   const [customValues, setCustomValues] = useState<Record<string, string>>({});
 
+  // +1 state
+  const [bringingPlusOne, setBringingPlusOne] = useState(false);
+  const [plusOneName, setPlusOneName] = useState("");
+  const [plusOneCustomValues, setPlusOneCustomValues] = useState<Record<string, string>>({});
+
   // Fetch event info
   useEffect(() => {
     if (!eventId) return;
@@ -68,6 +76,11 @@ const RsvpPortal = () => {
       setName(found.name);
       setStatus(found.status);
       setCustomValues(found.custom_fields || {});
+      // Restore +1 state
+      if (found.plus_one_name) {
+        setBringingPlusOne(true);
+        setPlusOneName(found.plus_one_name);
+      }
       setStep("rsvp");
     } else {
       toast.error("No invitation found for this email. Please contact your event planner.");
@@ -78,8 +91,51 @@ const RsvpPortal = () => {
   const saveRsvp = async () => {
     if (!guest) return;
     setSaving(true);
-    await (supabase.from("event_guests" as any).update({ name: name.trim() || guest.name, status, custom_fields: customValues }).eq("id", guest.id) as any);
-    setGuest({ ...guest, name: name.trim() || guest.name, status: status as any, custom_fields: customValues });
+
+    const guestUpdates: any = {
+      name: name.trim() || guest.name,
+      status,
+      custom_fields: customValues,
+    };
+
+    // Handle +1
+    if (guest.plus_one_allowed && status === "confirmed") {
+      if (bringingPlusOne && plusOneName.trim()) {
+        guestUpdates.plus_one_name = plusOneName.trim();
+
+        // Create or update the +1 guest record
+        if (guest.plus_one_id) {
+          await (supabase.from("event_guests" as any).update({
+            name: plusOneName.trim(),
+            status: "confirmed",
+            custom_fields: plusOneCustomValues,
+          }).eq("id", guest.plus_one_id) as any);
+        } else {
+          const { data: newPlusOne } = await (supabase.from("event_guests" as any).insert({
+            event_id: guest.event_id,
+            name: plusOneName.trim(),
+            category: "Plus One",
+            status: "confirmed",
+            custom_fields: plusOneCustomValues,
+            invited_by_id: guest.id,
+            org_id: (guest as any).org_id,
+          }).select("id").single() as any);
+          if (newPlusOne) {
+            guestUpdates.plus_one_id = newPlusOne.id;
+          }
+        }
+      } else {
+        // Not bringing +1 — remove if previously created
+        if (guest.plus_one_id) {
+          await (supabase.from("event_guests" as any).delete().eq("id", guest.plus_one_id) as any);
+          guestUpdates.plus_one_id = null;
+          guestUpdates.plus_one_name = null;
+        }
+      }
+    }
+
+    await (supabase.from("event_guests" as any).update(guestUpdates).eq("id", guest.id) as any);
+    setGuest({ ...guest, ...guestUpdates });
     toast.success("RSVP updated!");
     setSaving(false);
   };
@@ -170,7 +226,53 @@ const RsvpPortal = () => {
                 </div>
               ))}
 
-              <Button className="w-full" onClick={saveRsvp} disabled={saving}>
+              {/* Plus One Section */}
+              {guest.plus_one_allowed && status === "confirmed" && (
+                <div className="rounded-lg border border-border p-4 space-y-3 bg-muted/20">
+                  <div className="flex items-center gap-2">
+                    <UserPlus className="w-4 h-4 text-accent" />
+                    <span className="text-sm font-medium text-foreground">Plus One</span>
+                  </div>
+                  <div className="flex gap-3">
+                    <button
+                      onClick={() => setBringingPlusOne(true)}
+                      className={`flex-1 p-3 rounded-lg border-2 text-sm font-medium transition-all ${bringingPlusOne ? "border-primary bg-primary/5" : "border-border hover:border-muted-foreground/30"}`}
+                    >
+                      Yes, bringing a guest
+                    </button>
+                    <button
+                      onClick={() => { setBringingPlusOne(false); setPlusOneName(""); }}
+                      className={`flex-1 p-3 rounded-lg border-2 text-sm font-medium transition-all ${!bringingPlusOne ? "border-primary bg-primary/5" : "border-border hover:border-muted-foreground/30"}`}
+                    >
+                      No +1
+                    </button>
+                  </div>
+                  {bringingPlusOne && (
+                    <div className="space-y-3 pt-1">
+                      <div>
+                        <label className="text-sm font-medium text-foreground">Guest Name</label>
+                        <Input value={plusOneName} onChange={e => setPlusOneName(e.target.value)} placeholder="Full name" />
+                      </div>
+                      {/* Custom fields for +1 */}
+                      {fields.map(f => (
+                        <div key={`p1-${f.id}`}>
+                          <label className="text-sm font-medium text-foreground">{f.field_name}</label>
+                          {f.field_type === "select" ? (
+                            <Select value={plusOneCustomValues[f.field_name] || ""} onValueChange={v => setPlusOneCustomValues({ ...plusOneCustomValues, [f.field_name]: v })}>
+                              <SelectTrigger><SelectValue placeholder="Select…" /></SelectTrigger>
+                              <SelectContent>{f.field_options.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent>
+                            </Select>
+                          ) : (
+                            <Input value={plusOneCustomValues[f.field_name] || ""} onChange={e => setPlusOneCustomValues({ ...plusOneCustomValues, [f.field_name]: e.target.value })} placeholder={f.field_name} />
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              <Button className="w-full" onClick={saveRsvp} disabled={saving || (bringingPlusOne && !plusOneName.trim() && guest.plus_one_allowed && status === "confirmed")}>
                 {saving ? "Saving…" : "Save RSVP"}
               </Button>
 
