@@ -82,6 +82,29 @@ const replaceTokens = (body: string, trip: TripInfo | null, org: OrgInfo | null)
   return result;
 };
 
+/** Extract unique [[manual_input]] tag names from agreement body */
+const extractManualTags = (body: string): string[] => {
+  if (!body) return [];
+  const regex = /\[\[([^\]]+)\]\]/g;
+  const tags = new Set<string>();
+  let match: RegExpExecArray | null;
+  while ((match = regex.exec(body)) !== null) {
+    tags.add(match[1]);
+  }
+  return Array.from(tags);
+};
+
+/** Replace [[tags]] with their values, highlighting unfilled ones */
+const replaceManualTags = (body: string, values: Record<string, string>): string => {
+  return body.replace(/\[\[([^\]]+)\]\]/g, (_, name) => {
+    const val = values[name]?.trim();
+    if (val) {
+      return `<span style="background:#d1fae5;padding:2px 4px;border-radius:3px;">${val}</span>`;
+    }
+    return `<span style="background:#fef9c3;padding:2px 6px;border-radius:3px;border:1px dashed #ca8a04;color:#92400e;font-style:italic;">[[${name}]]</span>`;
+  });
+};
+
 /* ---------- component ---------- */
 const BookingWizard = () => {
   const { token } = useParams<{ token: string }>();
