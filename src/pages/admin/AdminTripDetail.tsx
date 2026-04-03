@@ -713,6 +713,14 @@ const AdminTripDetail = () => {
         <div className="rounded-xl border bg-card p-6">
           <SeatingPlanSection tripId={tripId!} />
         </div>
+      ) : activeTab === "itinerary" && (trip.status === "booked" || trip.status === "complete") ? (
+        <div className="rounded-xl border bg-card p-6">
+          <ItineraryBlocksSection
+            tripId={tripId!}
+            tripStartDate={trip.start_date}
+            tripEndDate={trip.end_date}
+          />
+        </div>
       ) : activeTab === "approvals" && (trip.status === "booked" || trip.status === "complete") && orgAddons.design_review ? (
         <div className="rounded-xl border bg-card p-6">
           <DesignReviewSection tripId={tripId!} />
