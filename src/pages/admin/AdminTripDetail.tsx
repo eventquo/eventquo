@@ -1025,16 +1025,7 @@ const AdminTripDetail = () => {
         </DialogContent>
       </Dialog>
 
-      {/* Day Planner - only show when booked or complete */}
-      {(trip.status === "booked" || trip.status === "complete") && isVisible("day_planner") && (
-      <div className="rounded-xl border bg-card p-6">
-        <ItineraryBlocksSection
-          tripId={tripId!}
-          tripStartDate={trip.start_date}
-          tripEndDate={trip.end_date}
-        />
-      </div>
-      )}
+
 
       {/* Bottom grid: 2-column layout */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
