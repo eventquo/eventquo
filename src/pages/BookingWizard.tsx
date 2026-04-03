@@ -304,9 +304,7 @@ const BookingWizard = () => {
     setCompleted(true);
   };
 
-  // Extract manual tags from agreement
-  const manualTags = agreementTemplate ? extractManualTags(agreementTemplate.body) : [];
-  const allManualFilled = manualTags.length === 0 || manualTags.every(t => manualInputValues[t]?.trim());
+  // No manual tag editing needed — values come pre-filled from admin
 
   const canProceed = () => {
     if (currentStepKey === "agreement") return agreementSigned;
