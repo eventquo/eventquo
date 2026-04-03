@@ -692,6 +692,61 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
   const usedVendorIds = new Set(Object.values(eventVendors).flat());
   const usedVendors = allVendors.filter(v => usedVendorIds.has(v.id));
 
+  // Flat view: all events across all blocks, sorted chronologically
+  const allFlatEvents = Object.values(events).flat().sort((a, b) => {
+    if (a.start_time && b.start_time) return a.start_time.localeCompare(b.start_time);
+    if (a.start_time) return -1;
+    if (b.start_time) return 1;
+    return a.sort_order - b.sort_order;
+  });
+
+  // Get or create a default block for flat mode
+  const getOrCreateDefaultBlock = async (): Promise<string> => {
+    const defaultBlock = blocks.find(b => b.title === "__default__");
+    if (defaultBlock) return defaultBlock.id;
+    const { data } = await (supabase.from("itinerary_blocks" as any) as any)
+      .insert({ trip_id: tripId, title: "__default__", sort_order: 0 })
+      .select("id")
+      .single();
+    if (data?.id) {
+      await fetchAll();
+      return data.id;
+    }
+    throw new Error("Failed to create default block");
+  };
+
+  const openAddEventFlat = async () => {
+    try {
+      const blockId = await getOrCreateDefaultBlock();
+      resetEventForm();
+      setEditingEvent(null);
+      setShowEventForm(blockId);
+    } catch {
+      toast.error("Failed to prepare event form");
+    }
+  };
+
+  const handleFlatDragEnd = useCallback(async (event: DragEndEvent) => {
+    const { active, over } = event;
+    if (!over || active.id === over.id) return;
+    const flatEvts = Object.values(events).flat().sort((a, b) => {
+      if (a.start_time && b.start_time) return a.start_time.localeCompare(b.start_time);
+      if (a.start_time) return -1;
+      if (b.start_time) return 1;
+      return a.sort_order - b.sort_order;
+    });
+    const oldIndex = flatEvts.findIndex(e => e.id === active.id);
+    const newIndex = flatEvts.findIndex(e => e.id === over.id);
+    if (oldIndex === -1 || newIndex === -1) return;
+    const reordered = [...flatEvts];
+    const [moved] = reordered.splice(oldIndex, 1);
+    reordered.splice(newIndex, 0, moved);
+    const updates = reordered.map((ev, i) => (supabase.from("block_events" as any) as any).update({ sort_order: i }).eq("id", ev.id));
+    await Promise.all(updates);
+    fetchAll();
+    toast.success("Reordered");
+  }, [events]);
+
   if (loading) return <p className="text-muted-foreground text-sm">Loading…</p>;
 
   return (
