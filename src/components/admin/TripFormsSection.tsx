@@ -278,7 +278,37 @@ ${questionsHtml}
                         {form.name}
                       </Link>
                       {form.description && <p className="text-[10px] text-muted-foreground truncate">{form.description}</p>}
-                    </div>
+                      {tf.due_date && (() => {
+                        const due = new Date(tf.due_date + "T00:00:00");
+                        const overdue = isPast(due) && !isToday(due) && formSubs.length === 0;
+                        const soon = !overdue && due <= addDays(new Date(), 3) && formSubs.length === 0;
+                        return (
+                          <Popover>
+                            <PopoverTrigger asChild>
+                              <button className={cn(
+                                "flex items-center gap-1 text-[10px] mt-0.5",
+                                overdue ? "text-destructive" : soon ? "text-amber-600" : "text-muted-foreground"
+                              )}>
+                                <Clock className="w-3 h-3" />
+                                Due {format(due, "MMM d, yyyy")}
+                                {overdue && " · Overdue"}
+                              </button>
+                            </PopoverTrigger>
+                            <PopoverContent className="w-auto p-0" align="start">
+                              <Calendar
+                                mode="single"
+                                selected={due}
+                                onSelect={(d) => updateDueDate(tf.id, d)}
+                                initialFocus
+                                className={cn("p-3 pointer-events-auto")}
+                              />
+                              <div className="px-3 pb-3">
+                                <Button variant="ghost" size="sm" className="w-full text-xs" onClick={() => updateDueDate(tf.id, undefined)}>Remove due date</Button>
+                              </div>
+                            </PopoverContent>
+                          </Popover>
+                        );
+                      })()}
                   </div>
                   <div className="flex items-center gap-1.5 shrink-0">
                     {(form.required_respondents || "one") === "all" && (
