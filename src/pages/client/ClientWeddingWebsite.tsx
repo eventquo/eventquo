@@ -1,4 +1,5 @@
 import { useEffect, useState, useRef } from "react";
+import { useParams } from "react-router-dom";
 import { useClientPortal } from "@/hooks/useClientPortal";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
