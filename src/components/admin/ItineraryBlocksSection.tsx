@@ -852,7 +852,7 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
           <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-accent/10">
             <Clock className="w-4 h-4 text-accent" />
           </span>
-          Day Planner
+          Itinerary Planner
         </h2>
         <div className="flex items-center gap-1 flex-wrap">
           {/* View mode toggle */}
