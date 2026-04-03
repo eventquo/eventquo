@@ -1,11 +1,11 @@
 import { useEffect, useState, useMemo } from "react";
-import { useLocation } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useClientPortal } from "@/hooks/useClientPortal";
 import {
   CalendarDays, ListChecks, ClipboardList, Receipt, FileText,
   Users, ThumbsUp, Clock, CheckCircle2, AlertTriangle, TrendingUp,
-  Lightbulb, Star,
+  Lightbulb, Star, LayoutGrid,
 } from "lucide-react";
 import { differenceInDays, format } from "date-fns";
 import { cn } from "@/lib/utils";
@@ -35,10 +35,11 @@ const EMPTY: SidebarStats = {
 };
 
 const ClientPortalSidebar = () => {
-  const { clientIds, loading: ctxLoading } = useClientPortal();
+  const { clientId, clientIds, isPreview, loading: ctxLoading } = useClientPortal();
   const location = useLocation();
   const [stats, setStats] = useState<SidebarStats>(EMPTY);
   const [loading, setLoading] = useState(true);
+  const [seatingInfo, setSeatingInfo] = useState<{ planId: string; eventId: string } | null>(null);
 
   useEffect(() => {
     if (ctxLoading || clientIds.length === 0) {
@@ -127,6 +128,19 @@ const ClientPortalSidebar = () => {
         pendingGuests,
         pendingApprovals: 0,
       });
+
+      // Check for seating plan
+      if (tripIds.length > 0) {
+        const { data: sp } = await (supabase
+          .from("seating_plans" as any)
+          .select("id, trip_id")
+          .in("trip_id", tripIds)
+          .limit(1) as any);
+        if (sp?.[0]) {
+          setSeatingInfo({ planId: sp[0].id, eventId: sp[0].trip_id });
+        }
+      }
+
       setLoading(false);
     };
     fetchAll();
@@ -335,6 +349,27 @@ const ClientPortalSidebar = () => {
             <span>Total guests</span>
             <span className="font-semibold text-foreground">{stats.totalGuests}</span>
           </div>
+        </div>
+      )}
+
+      {currentTab === "guests" && seatingInfo && (
+        <div className="rounded-2xl border-2 border-primary/30 bg-primary/5 p-5">
+          <div className="flex items-center gap-2 mb-3">
+            <div className="w-9 h-9 rounded-xl bg-primary/15 flex items-center justify-center">
+              <LayoutGrid className="w-5 h-5 text-primary" />
+            </div>
+            <div>
+              <h3 className="text-sm font-semibold text-foreground">Seating Chart</h3>
+              <p className="text-[11px] text-muted-foreground">Drag & drop guests to seats</p>
+            </div>
+          </div>
+          <Link
+            to={`/portal/events/${seatingInfo.eventId}/floor-plan/${seatingInfo.planId}${isPreview ? `?preview=true&clientId=${clientId}` : ""}`}
+            className="flex items-center justify-center gap-2 w-full rounded-xl bg-primary text-primary-foreground py-2.5 text-sm font-semibold hover:bg-primary/90 transition-colors"
+          >
+            <LayoutGrid className="w-4 h-4" />
+            View Seating Chart
+          </Link>
         </div>
       )}
 
