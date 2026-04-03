@@ -2093,7 +2093,67 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
           </div>
           <ScrollArea className="flex-1">
             <div className="px-4 pb-4">
-              {selected ? (
+              {/* Text Label Properties */}
+              {selectedLabelId && (() => {
+                const lbl = textLabels.find(l => l.id === selectedLabelId);
+                if (!lbl) return null;
+                return (
+                  <div className="space-y-4">
+                    <div>
+                      <label className="text-[11px] text-muted-foreground mb-1 block">Text</label>
+                      <Input
+                        className="h-8 text-sm"
+                        value={lbl.text}
+                        onChange={(e) => setTextLabels(prev => prev.map(l => l.id === lbl.id ? { ...l, text: e.target.value } : l))}
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[11px] text-muted-foreground mb-1 block">Font Size</label>
+                      <Input
+                        className="h-8 text-sm"
+                        type="number"
+                        min={8}
+                        max={72}
+                        value={lbl.fontSize}
+                        onChange={(e) => setTextLabels(prev => prev.map(l => l.id === lbl.id ? { ...l, fontSize: parseInt(e.target.value) || 14 } : l))}
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[11px] text-muted-foreground mb-1 block">Rotation</label>
+                      <div className="flex gap-2">
+                        <Input className="h-8 text-sm flex-1" type="number" step={15}
+                          value={lbl.rotation}
+                          onChange={(e) => setTextLabels(prev => prev.map(l => l.id === lbl.id ? { ...l, rotation: parseInt(e.target.value) || 0 } : l))}
+                        />
+                        <Button size="icon" variant="outline" className="h-8 w-8"
+                          onClick={() => setTextLabels(prev => prev.map(l => l.id === lbl.id ? { ...l, rotation: (l.rotation + 45) % 360 } : l))}>
+                          <RotateCw className="w-3.5 h-3.5" />
+                        </Button>
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <label className="text-[9px] text-muted-foreground/60 mb-0.5 block">X</label>
+                        <Input className="h-8 text-sm" type="number" value={Math.round(lbl.x)}
+                          onChange={(e) => setTextLabels(prev => prev.map(l => l.id === lbl.id ? { ...l, x: parseInt(e.target.value) || 0 } : l))} />
+                      </div>
+                      <div>
+                        <label className="text-[9px] text-muted-foreground/60 mb-0.5 block">Y</label>
+                        <Input className="h-8 text-sm" type="number" value={Math.round(lbl.y)}
+                          onChange={(e) => setTextLabels(prev => prev.map(l => l.id === lbl.id ? { ...l, y: parseInt(e.target.value) || 0 } : l))} />
+                      </div>
+                    </div>
+                    <Separator />
+                    <Button size="sm" variant="destructive" className="w-full" onClick={() => {
+                      setTextLabels(prev => prev.filter(l => l.id !== lbl.id));
+                      setSelectedLabelId(null);
+                    }}>
+                      <Trash2 className="w-3.5 h-3.5 mr-1" /> Delete Label
+                    </Button>
+                  </div>
+                );
+              })()}
+              {!selectedLabelId && selected ? (
                 <div className="space-y-4">
                   <div>
                     <label className="text-[11px] text-muted-foreground mb-1 block">Label</label>
