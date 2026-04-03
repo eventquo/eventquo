@@ -221,9 +221,10 @@ const BookingWizard = () => {
     if (!allSignersSigned || !bookingLink || !trip) return;
     setSaving(true);
 
-    const tokenReplaced = agreementTemplate ? replaceTokens(agreementTemplate.body, trip, org) : "";
-    // Replace manual [[tags]] with filled values (plain text for saved copy)
-    const body = tokenReplaced.replace(/\[\[([^\]]+)\]\]/g, (_, name) => manualInputValues[name]?.trim() || "");
+    const resolvedBody = agreementTemplate
+      ? replaceAllTokens(agreementTemplate.body, trip, org, paymentTerm, bookingLink?.invoice_items || [], bookingLink?.tax_rate || 0, manualValues)
+      : "";
+    const body = resolvedBody;
     let fullBody = body;
 
     if (signers.length > 0) {
