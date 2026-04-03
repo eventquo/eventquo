@@ -624,9 +624,9 @@ const ClientFloorPlanView = ({ planId, tripId }: ClientFloorPlanViewProps) => {
       return <polygon points={`0,${-r} ${r},${r} ${-r},${r}`} fill={table.color + "18"} stroke={table.color} strokeWidth={1.5} strokeLinejoin="round" />;
     }
     if (table.shape === "round" || table.shape === "highboy") {
-      return <circle r={table.radius || 30} fill={table.color + "18"} stroke={table.color} strokeWidth={1.5} />;
+      return <circle r={table.radius || 30} fill={table.color + "18"} stroke="none" />;
     }
-    return <rect x={-((table.w || 80) / 2)} y={-((table.h || 50) / 2)} width={table.w || 80} height={table.h || 50} rx={3} fill={table.color + "18"} stroke={table.color} strokeWidth={1.5} />;
+    return <rect x={-((table.w || 80) / 2)} y={-((table.h || 50) / 2)} width={table.w || 80} height={table.h || 50} rx={3} fill={table.color + "18"} stroke="none" />;
   };
 
   if (loading) {
