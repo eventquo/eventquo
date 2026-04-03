@@ -1313,9 +1313,55 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
     const updated = tables.map(t => ({ ...t, seatNames: { ...(t.seatNames || {}) } }));
     const assigned = getAssignedGuestNames();
     const available = eventGuests.filter(g => !assigned.has(g.name));
-    const remaining = [...available];
 
-    // Phase 1: Match by category to table label
+    // Group by last name for family clustering
+    const byLastName: Record<string, typeof available> = {};
+    available.forEach(g => {
+      const parts = g.name.trim().split(/\s+/);
+      const last = parts.length > 1 ? parts[parts.length - 1].toLowerCase() : "__single__" + g.id;
+      if (!byLastName[last]) byLastName[last] = [];
+      byLastName[last].push(g);
+    });
+
+    // Sort families largest first so they get placed first
+    const familyGroups = Object.values(byLastName).sort((a, b) => b.length - a.length);
+
+    // Build a flat ordered list: families together, +1 pairs together
+    const ordered: typeof available = [];
+    const added = new Set<string>();
+    for (const group of familyGroups) {
+      for (const g of group) {
+        if (added.has(g.id)) continue;
+        ordered.push(g);
+        added.add(g.id);
+        // If guest has an invited_by or plus_one relationship, pull them adjacent
+        const linkedName = (g as any).plus_one_name;
+        if (linkedName) {
+          const linked = available.find(a => a.name === linkedName && !added.has(a.id));
+          if (linked) { ordered.push(linked); added.add(linked.id); }
+        }
+      }
+    }
+
+    const remaining = [...ordered];
+
+    // Phase 1: Match by tableTags (explicit category assignment)
+    for (const table of updated) {
+      const sc = getTableSeatCount(table);
+      const tags = table.tableTags || [];
+      if (tags.length === 0) continue;
+      for (let i = 0; i < sc; i++) {
+        if (table.seatNames?.[i]) continue;
+        const idx = remaining.findIndex(g => tags.some(tag => g.category.toLowerCase() === tag.toLowerCase()));
+        if (idx >= 0) {
+          table.seatNames![i] = remaining[idx].name;
+          remaining.splice(idx, 1);
+          seated++;
+        }
+      }
+    }
+
+    // Phase 2: Match by table label (legacy category matching)
     for (const table of updated) {
       const sc = getTableSeatCount(table);
       const tl = table.label.toLowerCase();
@@ -1333,7 +1379,7 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
       }
     }
 
-    // Phase 2: Fill remaining empty seats
+    // Phase 3: Fill remaining — keep family groups together
     for (const table of updated) {
       const sc = getTableSeatCount(table);
       for (let i = 0; i < sc; i++) {
@@ -1346,6 +1392,12 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
 
     setTables(updated);
     toast.success(`Seated ${seated} guests. ${remaining.length > 0 ? `${remaining.length} require manual placement.` : "All guests seated!"}`);
+  };
+
+  /* ─── Clear all seat assignments ─── */
+  const clearAllSeats = () => {
+    setTables(prev => prev.map(t => ({ ...t, seatNames: {} })));
+    toast.success("All seat assignments cleared");
   };
 
   const handleCanvasDoubleClick = () => {
