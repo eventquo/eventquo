@@ -893,7 +893,7 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
         </div>
       ) : (
         <div className="space-y-3">
-          {blocks.map((block, blockIndex) => {
+          {blocks.filter(b => b.title !== "__default__").map((block, blockIndex) => {
             const blockEvents = events[block.id] || [];
             const locationName = getLocationName(block);
             const isCollapsed = collapsedBlocks.has(block.id);
