@@ -86,7 +86,7 @@ const AdminDashboard = () => {
   }, [orgId, orgLoading, navigate]);
 
   const {
-    layout, loaded, moveCard, setColSpan, toggleVisibility,
+    layout, loaded, moveCard, setColSpan, setMobileColSpan, toggleVisibility,
     addCustomWidget, updateCustomWidget, removeCard, resetLayout,
   } = useDashboardLayout();
 
