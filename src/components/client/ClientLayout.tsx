@@ -156,15 +156,24 @@ const ClientLayoutInner = () => {
     }
   }, [user, isPreview, effectiveClientId]);
 
-  // Check if client has a wedding website
+  // Check if client has a wedding website (event-specific)
   useEffect(() => {
     if (clientIds.length === 0) return;
-    supabase
-      .from("wedding_websites")
-      .select("id")
-      .in("client_id", clientIds)
-      .maybeSingle()
-      .then(({ data }) => setHasWeddingSite(!!data));
+    (async () => {
+      const { data: clientTrips } = await supabase
+        .from("trips")
+        .select("id")
+        .in("client_id", clientIds);
+      const tripIds = (clientTrips || []).map(t => t.id);
+      if (tripIds.length === 0) return;
+      const { data } = await supabase
+        .from("wedding_websites")
+        .select("id, trip_id")
+        .in("trip_id", tripIds)
+        .limit(1)
+        .maybeSingle();
+      setWeddingSiteTripId(data?.trip_id ?? null);
+    })();
   }, [clientIds]);
 
 
