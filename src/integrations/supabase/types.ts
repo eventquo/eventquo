@@ -6541,6 +6541,14 @@ export type Database = {
         | "auto_sms"
         | "router"
         | "delay"
+        | "remove_tag"
+        | "change_lead_type"
+        | "change_pipeline_stage"
+        | "send_push"
+        | "assign_member"
+        | "add_note"
+        | "create_event"
+        | "send_booking_link"
       flow_enrollment_status: "active" | "completed" | "cancelled" | "exited"
       flow_status: "draft" | "live"
       flow_step_run_status:
@@ -6774,6 +6782,14 @@ export const Constants = {
         "auto_sms",
         "router",
         "delay",
+        "remove_tag",
+        "change_lead_type",
+        "change_pipeline_stage",
+        "send_push",
+        "assign_member",
+        "add_note",
+        "create_event",
+        "send_booking_link",
       ],
       flow_enrollment_status: ["active", "completed", "cancelled", "exited"],
       flow_status: ["draft", "live"],
