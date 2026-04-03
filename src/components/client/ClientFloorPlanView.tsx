@@ -355,6 +355,13 @@ const ClientFloorPlanView = ({ planId, tripId }: ClientFloorPlanViewProps) => {
     toast.success(`Seated ${seated} guests. ${remaining > 0 ? `${remaining} require manual placement.` : "All guests seated!"}`);
   };
 
+  const clearAllSeats = () => {
+    const updated = tables.map(t => ({ ...t, seatNames: {} }));
+    setTables(updated);
+    savePlan(updated);
+    toast.success("All seat assignments cleared");
+  };
+
   // Chair rendering helpers (read-only, simplified from builder)
   const renderChairSeat = (cx: number, cy: number, rotation: number, key: string, flags?: SeatFlag[], categoryColor?: string) => {
     const size = 10;
@@ -647,9 +654,16 @@ const ClientFloorPlanView = ({ planId, tripId }: ClientFloorPlanViewProps) => {
               <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
                 <Users className="w-3.5 h-3.5" /> Unseated ({unseatedGuests.length})
               </h3>
-              <Button size="sm" variant="outline" className="h-7 text-[10px]" onClick={autoSeat} disabled={unseatedGuests.length === 0}>
-                <Wand2 className="w-3 h-3 mr-1" /> Auto-Seat
-              </Button>
+              <div className="flex items-center gap-1">
+                <Button size="sm" variant="outline" className="h-7 text-[10px]" onClick={autoSeat} disabled={unseatedGuests.length === 0}>
+                  <Wand2 className="w-3 h-3 mr-1" /> Auto-Seat
+                </Button>
+                {tables.some(t => Object.keys(t.seatNames || {}).length > 0) && (
+                  <Button size="sm" variant="ghost" className="h-7 text-[10px] text-destructive hover:text-destructive" onClick={clearAllSeats}>
+                    Clear All
+                  </Button>
+                )}
+              </div>
             </div>
             <div className="relative">
               <Search className="absolute left-2 top-1/2 -translate-y-1/2 w-3 h-3 text-muted-foreground" />

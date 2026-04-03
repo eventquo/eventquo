@@ -164,6 +164,7 @@ interface TableItem {
   points?: { x: number; y: number }[]; // polygon vertices (relative to x,y)
   fillColor?: string;
   strokeColor?: string;
+  tableTags?: string[]; // guest categories assigned to this table (e.g. ["VIP","Family"])
 }
 
 interface TextLabel {
@@ -1312,9 +1313,55 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
     const updated = tables.map(t => ({ ...t, seatNames: { ...(t.seatNames || {}) } }));
     const assigned = getAssignedGuestNames();
     const available = eventGuests.filter(g => !assigned.has(g.name));
-    const remaining = [...available];
 
-    // Phase 1: Match by category to table label
+    // Group by last name for family clustering
+    const byLastName: Record<string, typeof available> = {};
+    available.forEach(g => {
+      const parts = g.name.trim().split(/\s+/);
+      const last = parts.length > 1 ? parts[parts.length - 1].toLowerCase() : "__single__" + g.id;
+      if (!byLastName[last]) byLastName[last] = [];
+      byLastName[last].push(g);
+    });
+
+    // Sort families largest first so they get placed first
+    const familyGroups = Object.values(byLastName).sort((a, b) => b.length - a.length);
+
+    // Build a flat ordered list: families together, +1 pairs together
+    const ordered: typeof available = [];
+    const added = new Set<string>();
+    for (const group of familyGroups) {
+      for (const g of group) {
+        if (added.has(g.id)) continue;
+        ordered.push(g);
+        added.add(g.id);
+        // If guest has an invited_by or plus_one relationship, pull them adjacent
+        const linkedName = (g as any).plus_one_name;
+        if (linkedName) {
+          const linked = available.find(a => a.name === linkedName && !added.has(a.id));
+          if (linked) { ordered.push(linked); added.add(linked.id); }
+        }
+      }
+    }
+
+    const remaining = [...ordered];
+
+    // Phase 1: Match by tableTags (explicit category assignment)
+    for (const table of updated) {
+      const sc = getTableSeatCount(table);
+      const tags = table.tableTags || [];
+      if (tags.length === 0) continue;
+      for (let i = 0; i < sc; i++) {
+        if (table.seatNames?.[i]) continue;
+        const idx = remaining.findIndex(g => tags.some(tag => g.category.toLowerCase() === tag.toLowerCase()));
+        if (idx >= 0) {
+          table.seatNames![i] = remaining[idx].name;
+          remaining.splice(idx, 1);
+          seated++;
+        }
+      }
+    }
+
+    // Phase 2: Match by table label (legacy category matching)
     for (const table of updated) {
       const sc = getTableSeatCount(table);
       const tl = table.label.toLowerCase();
@@ -1332,7 +1379,7 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
       }
     }
 
-    // Phase 2: Fill remaining empty seats
+    // Phase 3: Fill remaining — keep family groups together
     for (const table of updated) {
       const sc = getTableSeatCount(table);
       for (let i = 0; i < sc; i++) {
@@ -1345,6 +1392,12 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
 
     setTables(updated);
     toast.success(`Seated ${seated} guests. ${remaining.length > 0 ? `${remaining.length} require manual placement.` : "All guests seated!"}`);
+  };
+
+  /* ─── Clear all seat assignments ─── */
+  const clearAllSeats = () => {
+    setTables(prev => prev.map(t => ({ ...t, seatNames: {} })));
+    toast.success("All seat assignments cleared");
   };
 
   const handleCanvasDoubleClick = () => {
@@ -1656,6 +1709,16 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
                 </Button>
               </TooltipTrigger>
               <TooltipContent>Automatically assign guests to matching seats</TooltipContent>
+            </Tooltip>
+          )}
+          {assignedGuestNames.size > 0 && (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button size="sm" variant="ghost" className="h-8 text-xs text-destructive hover:text-destructive" onClick={clearAllSeats}>
+                  <Trash2 className="w-3.5 h-3.5 mr-1" /> Clear All
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>Remove all seat assignments</TooltipContent>
             </Tooltip>
           )}
 
@@ -2554,6 +2617,33 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
                         value={selected.seats}
                         onChange={(v) => updateTable(selected.id, { seats: v })}
                       />
+                    </div>
+                    )}
+
+                  {/* Table Category Tags */}
+                  {selected.seats > 0 && (
+                    <div>
+                      <label className="text-[11px] text-muted-foreground mb-1.5 block">Guest Categories</label>
+                      <p className="text-[9px] text-muted-foreground/60 mb-2">Auto-seat will prioritize placing guests from these categories at this table.</p>
+                      <div className="flex flex-wrap gap-1.5">
+                        {Object.entries(CATEGORY_COLORS).map(([cat, color]) => {
+                          const active = selected.tableTags?.includes(cat);
+                          return (
+                            <button
+                              key={cat}
+                              onClick={() => {
+                                const current = selected.tableTags || [];
+                                const next = active ? current.filter(c => c !== cat) : [...current, cat];
+                                updateTable(selected.id, { tableTags: next });
+                              }}
+                              className={`px-2 py-0.5 rounded-full text-[10px] font-medium border transition-all ${active ? "text-white border-transparent" : "text-muted-foreground border-border hover:border-muted-foreground/40"}`}
+                              style={active ? { backgroundColor: color } : {}}
+                            >
+                              {cat}
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
                   )}
 
