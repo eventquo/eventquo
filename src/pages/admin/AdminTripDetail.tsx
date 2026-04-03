@@ -819,10 +819,10 @@ const AdminTripDetail = () => {
               )}
             </div>
           </div>
-          {/* Client name next to profile photo */}
-          {clientInfo && (
+          {/* Event name next to profile photo */}
+          {trip?.name && (
             <div className="absolute -top-6 left-[7.5rem] z-10">
-              <p className="text-sm font-semibold text-foreground">{clientInfo.first_name} {clientInfo.last_name}</p>
+              <p className="text-sm font-semibold text-foreground">{trip.name}</p>
             </div>
           )}
         </div>
@@ -974,7 +974,7 @@ const AdminTripDetail = () => {
 
       {/* Add Contact Dialog */}
       <Dialog open={showAddContact} onOpenChange={setShowAddContact}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="sm:max-w-md max-h-[85vh] flex flex-col">
           <DialogHeader><DialogTitle className="text-xl font-semibold">Add Contact to Event</DialogTitle></DialogHeader>
           <input
             type="text"
@@ -986,7 +986,7 @@ const AdminTripDetail = () => {
             }}
             autoFocus
           />
-          <div className="space-y-2 mt-2 max-h-[50vh] overflow-y-auto">
+          <div className="space-y-2 mt-2 max-h-[60vh] overflow-y-auto">
             {(() => {
               const filtered = contactSearchResults.filter(c => {
                 if (!contactSearchFilter) return true;
