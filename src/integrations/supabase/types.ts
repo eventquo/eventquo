@@ -327,6 +327,7 @@ export type Database = {
           cost: number | null
           created_at: string
           description: string | null
+          end_time: string | null
           file_name: string | null
           file_url: string | null
           id: string
@@ -343,6 +344,7 @@ export type Database = {
           cost?: number | null
           created_at?: string
           description?: string | null
+          end_time?: string | null
           file_name?: string | null
           file_url?: string | null
           id?: string
@@ -359,6 +361,7 @@ export type Database = {
           cost?: number | null
           created_at?: string
           description?: string | null
+          end_time?: string | null
           file_name?: string | null
           file_url?: string | null
           id?: string

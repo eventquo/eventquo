@@ -1,0 +1,1 @@
+ALTER TABLE public.block_events ADD COLUMN end_time time WITHOUT TIME ZONE DEFAULT NULL;
