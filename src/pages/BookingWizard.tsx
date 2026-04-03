@@ -188,7 +188,9 @@ const BookingWizard = () => {
     if (!allSignersSigned || !bookingLink || !trip) return;
     setSaving(true);
 
-    const body = agreementTemplate ? replaceTokens(agreementTemplate.body, trip, org) : "";
+    const tokenReplaced = agreementTemplate ? replaceTokens(agreementTemplate.body, trip, org) : "";
+    // Replace manual [[tags]] with filled values (plain text for saved copy)
+    const body = tokenReplaced.replace(/\[\[([^\]]+)\]\]/g, (_, name) => manualInputValues[name]?.trim() || "");
     let fullBody = body;
 
     if (signers.length > 0) {
