@@ -2438,35 +2438,54 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
             <DialogTitle>Export Floor Plan</DialogTitle>
             <DialogDescription>Choose what to include in the exported image.</DialogDescription>
           </DialogHeader>
-          <div className="space-y-4 py-2">
+          <div className="space-y-3 py-2">
             <label className="flex items-center gap-3 cursor-pointer">
-              <Checkbox
-                checked={exportShowGrid}
-                onCheckedChange={(v) => setExportShowGrid(!!v)}
-              />
+              <Checkbox checked={exportShowGrid} onCheckedChange={(v) => setExportShowGrid(!!v)} />
               <div>
                 <p className="text-sm font-medium">Show Grid</p>
-                <p className="text-xs text-muted-foreground">Include the grid overlay on the floor plan</p>
+                <p className="text-xs text-muted-foreground">Include the grid overlay</p>
               </div>
             </label>
             <label className="flex items-center gap-3 cursor-pointer">
-              <Checkbox
-                checked={exportShowSafety}
-                onCheckedChange={(v) => setExportShowSafety(!!v)}
-              />
+              <Checkbox checked={exportShowSafety} onCheckedChange={(v) => setExportShowSafety(!!v)} />
               <div>
                 <p className="text-sm font-medium">Show Safety Clearance</p>
-                <p className="text-xs text-muted-foreground">Include the 3ft safety clearance rings</p>
+                <p className="text-xs text-muted-foreground">Include 3ft clearance rings</p>
               </div>
             </label>
             <label className="flex items-center gap-3 cursor-pointer">
-              <Checkbox
-                checked={exportShowGuests}
-                onCheckedChange={(v) => setExportShowGuests(!!v)}
-              />
+              <Checkbox checked={exportShowGuestNames} onCheckedChange={(v) => setExportShowGuestNames(!!v)} />
               <div>
-                <p className="text-sm font-medium">Show Guest List</p>
-                <p className="text-xs text-muted-foreground">Include the guest seating list below the floor plan</p>
+                <p className="text-sm font-medium">Show Guest Names</p>
+                <p className="text-xs text-muted-foreground">Display guest names on seats</p>
+              </div>
+            </label>
+            <label className="flex items-center gap-3 cursor-pointer">
+              <Checkbox checked={exportShowMealIcons} onCheckedChange={(v) => setExportShowMealIcons(!!v)} />
+              <div>
+                <p className="text-sm font-medium">Show Meal Icons</p>
+                <p className="text-xs text-muted-foreground">Display dietary/meal indicators on seats</p>
+              </div>
+            </label>
+            <label className="flex items-center gap-3 cursor-pointer">
+              <Checkbox checked={exportShowTableNumbers} onCheckedChange={(v) => setExportShowTableNumbers(!!v)} />
+              <div>
+                <p className="text-sm font-medium">Show Table Numbers</p>
+                <p className="text-xs text-muted-foreground">Display table labels on the plan</p>
+              </div>
+            </label>
+            <label className="flex items-center gap-3 cursor-pointer">
+              <Checkbox checked={exportShowLabels} onCheckedChange={(v) => setExportShowLabels(!!v)} />
+              <div>
+                <p className="text-sm font-medium">Show Custom Labels</p>
+                <p className="text-xs text-muted-foreground">Include text annotations</p>
+              </div>
+            </label>
+            <label className="flex items-center gap-3 cursor-pointer">
+              <Checkbox checked={exportShowGuests} onCheckedChange={(v) => setExportShowGuests(!!v)} />
+              <div>
+                <p className="text-sm font-medium">Show Guest Seating List</p>
+                <p className="text-xs text-muted-foreground">Include full guest list below the plan</p>
               </div>
             </label>
           </div>
