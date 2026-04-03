@@ -672,7 +672,29 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
     setShowVendorPdf(false);
   };
 
-  // === FILE ATTACHMENTS ===
+  // === FULL ITINERARY PDF (no vendor filter) ===
+  const handleDownloadFullPdf = async () => {
+    setGeneratingPdf(true);
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) throw new Error("Not authenticated");
+      const res = await supabase.functions.invoke("generate-itinerary-pdf", {
+        body: { tripId },
+      });
+      if (res.error) throw new Error(res.error.message);
+      const { html } = res.data;
+      const win = window.open("", "_blank");
+      if (win) {
+        win.document.write(html);
+        win.document.close();
+        setTimeout(() => win.print(), 500);
+      }
+    } catch (err: any) {
+      toast.error(err.message || "Failed to generate PDF");
+    }
+    setGeneratingPdf(false);
+  };
+
   const handleFileUpload = async (eventId: string, file: File) => {
     setUploadingFile(true);
     const ext = file.name.split(".").pop();
