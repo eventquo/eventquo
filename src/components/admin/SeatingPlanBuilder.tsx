@@ -2136,6 +2136,60 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
               </div>
             );
           })()}
+
+          {/* Seat Color Mode + Legend */}
+          {plan.trip_id && eventGuests.length > 0 && (
+            <div className="px-4 py-2.5 border-b border-border space-y-2">
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Seat Colors</p>
+              <div className="flex flex-wrap gap-x-3 gap-y-1">
+                {([
+                  { key: "category" as const, label: "Category" },
+                  { key: "vip" as const, label: "VIP Status" },
+                  { key: "rsvp" as const, label: "RSVP Status" },
+                  { key: "meal" as const, label: "Meal Choice" },
+                ] as const).map(opt => (
+                  <label key={opt.key} className="flex items-center gap-1 cursor-pointer">
+                    <input
+                      type="radio"
+                      name="seatColorMode"
+                      checked={seatColorMode === opt.key}
+                      onChange={() => setSeatColorMode(opt.key)}
+                      className="w-3 h-3 accent-accent"
+                    />
+                    <span className="text-[10px] text-muted-foreground">{opt.label}</span>
+                  </label>
+                ))}
+              </div>
+              {/* Dynamic Legend */}
+              <div className="space-y-0.5 pt-1">
+                {seatColorMode === "category" && Object.entries(CATEGORY_COLORS).map(([k, c]) => (
+                  <div key={k} className="flex items-center gap-1.5">
+                    <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: c }} />
+                    <span className="text-[9px] text-muted-foreground">{k}</span>
+                  </div>
+                ))}
+                {seatColorMode === "vip" && Object.entries(VIP_COLORS).map(([k, c]) => (
+                  <div key={k} className="flex items-center gap-1.5">
+                    <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: c }} />
+                    <span className="text-[9px] text-muted-foreground">{k}</span>
+                  </div>
+                ))}
+                {seatColorMode === "rsvp" && Object.entries(RSVP_COLORS).map(([k, c]) => (
+                  <div key={k} className="flex items-center gap-1.5 capitalize">
+                    <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: c }} />
+                    <span className="text-[9px] text-muted-foreground">{k}</span>
+                  </div>
+                ))}
+                {seatColorMode === "meal" && Object.entries(mealColorMap).map(([k, c]) => (
+                  <div key={k} className="flex items-center gap-1.5">
+                    <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: c }} />
+                    <span className="text-[9px] text-muted-foreground">{k}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
           <div className="px-4 pt-2 pb-2">
             <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Properties</p>
           </div>
