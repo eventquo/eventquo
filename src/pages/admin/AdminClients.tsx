@@ -13,6 +13,7 @@ import ContactsActivity from "@/components/admin/activity/ContactsActivity";
 import CrmSectionSettings, { type SectionDef } from "@/components/admin/CrmSectionSettings";
 import { useCrmSectionLayout } from "@/hooks/useCrmSectionLayout";
 import { useAuth } from "@/hooks/useAuth";
+import { useIsMobile } from "@/hooks/use-mobile";
 
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
@@ -113,6 +114,7 @@ const AdminClients = () => {
   const { orgId: myOrgId, loading: orgLoading } = useOrgId();
   const { addons } = useOrgAddons();
   const { user, role } = useAuth();
+  const isMobile = useIsMobile();
   const [searchParams] = useSearchParams();
   const isSuperAdmin = role === "super_admin";
   const overrideOrgId = isSuperAdmin ? searchParams.get("org") : null;
@@ -637,6 +639,64 @@ const AdminClients = () => {
     return null;
   };
 
+  const renderMobileCard = (c: Client) => {
+    const isSelected = selectedIds.has(c.id);
+    const typeConfig = clientTypes.find(t => t.key === c.client_type);
+    const typeColor = typeConfig?.color || "#6b7280";
+    const typeLabel = typeConfig?.label || typeLabels[c.client_type] || c.client_type;
+    return (
+      <div
+        key={c.id}
+        className={cn(
+          "flex items-center gap-3 px-4 py-3.5 border-b border-border last:border-0 active:bg-muted/60 transition-colors",
+          !c.is_read && "bg-accent/5",
+          isSelected && "bg-primary/5"
+        )}
+      >
+        {isSelected ? (
+          <button
+            onClick={() => toggleSelect(c.id)}
+            className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 bg-primary text-primary-foreground"
+          >
+            <Check className="w-4 h-4" />
+          </button>
+        ) : (
+          <button onClick={() => toggleSelect(c.id)} className="shrink-0">
+            <GravatarAvatar
+              email={c.email}
+              name={`${c.first_name} ${c.last_name || ""}`}
+              size={40}
+              className="rounded-full"
+              fallbackColor={typeColor}
+            />
+          </button>
+        )}
+        <Link to={`/admin/clients/${c.id}`} className="flex-1 min-w-0">
+          <div className="flex items-center gap-2">
+            {!c.is_read && <span className="w-2 h-2 rounded-full bg-accent shrink-0" />}
+            <span className="font-medium text-foreground truncate text-[15px]">
+              {c.first_name} {c.last_name || ''}
+            </span>
+          </div>
+          <div className="flex items-center gap-2 mt-0.5">
+            <span
+              className="text-[10px] font-semibold tracking-widest uppercase px-1.5 py-px rounded-full"
+              style={{ backgroundColor: `${typeColor}20`, color: typeColor }}
+            >
+              {typeLabel}
+            </span>
+            {c.email && (
+              <span className="text-xs text-muted-foreground truncate">{c.email}</span>
+            )}
+          </div>
+        </Link>
+        <button onClick={() => deleteClient(c.id)} className="text-muted-foreground hover:text-destructive transition-colors shrink-0 p-2">
+          <Trash2 className="w-4 h-4" />
+        </button>
+      </div>
+    );
+  };
+
   const renderRow = (c: Client) => {
     const isSelected = selectedIds.has(c.id);
     const initials = `${c.first_name.charAt(0)}${(c.last_name || '').charAt(0)}`.toUpperCase();
@@ -939,7 +999,7 @@ const AdminClients = () => {
 
       {visibleSections.includes("stat_cards") && (
 
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 mb-6">
         {(() => {
           const dynamicCards = clientTypes.slice(0, 2).map((t, i) => ({
             label: t.label,
@@ -981,17 +1041,17 @@ const AdminClients = () => {
                 }
               }}
               className={cn(
-                "rounded-xl border bg-card p-5 text-left transition-all hover:shadow-md group",
+                "rounded-xl border bg-card p-3.5 sm:p-5 text-left transition-all hover:shadow-md group",
                 isActive && "border-primary/40 bg-primary/5"
               )}
             >
-              <div className="flex items-center justify-between mb-3">
-                <div className={`w-10 h-10 rounded-xl ${stat.iconBg} flex items-center justify-center`}>
-                  <stat.icon className={`w-5 h-5 ${stat.iconColor}`} />
+              <div className="flex items-center justify-between mb-2 sm:mb-3">
+                <div className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl ${stat.iconBg} flex items-center justify-center`}>
+                  <stat.icon className={`w-4 h-4 sm:w-5 sm:h-5 ${stat.iconColor}`} />
                 </div>
               </div>
-              <p className="text-2xl font-semibold text-foreground">{stat.value}</p>
-              <p className="text-xs tracking-widest uppercase text-muted-foreground mt-1">{stat.label}</p>
+              <p className="text-xl sm:text-2xl font-semibold text-foreground">{stat.value}</p>
+              <p className="text-[10px] sm:text-xs tracking-widest uppercase text-muted-foreground mt-0.5 sm:mt-1">{stat.label}</p>
             </button>
           );
         })}
@@ -1000,23 +1060,25 @@ const AdminClients = () => {
 
       {visibleSections.includes("search_bar") && (
       <div className="flex flex-col sm:flex-row gap-3 mb-4">
-        <div className="relative max-w-sm flex-1">
+        <div className="relative flex-1 sm:max-w-sm">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-          <Input placeholder="Quick search…" value={search} onChange={(e) => setSearch(e.target.value)} className="pl-10" />
+          <Input placeholder="Quick search…" value={search} onChange={(e) => setSearch(e.target.value)} className="pl-10 text-[16px] sm:text-sm" />
         </div>
-        <TableViewSettings
-          columns={ALL_COLUMNS}
-          visibleColumns={visibleColumns}
-          onVisibleColumnsChange={setVisibleColumns}
-          groupByOptions={GROUP_BY_OPTIONS}
-          groupBy={groupBy}
-          onGroupByChange={setGroupBy}
-          sort={sort}
-          onSortChange={setSort}
-          columnWidths={columnWidths}
-          onColumnWidthsChange={setColumnWidths}
-          section="contacts"
-        />
+        <div className="hidden sm:flex">
+          <TableViewSettings
+            columns={ALL_COLUMNS}
+            visibleColumns={visibleColumns}
+            onVisibleColumnsChange={setVisibleColumns}
+            groupByOptions={GROUP_BY_OPTIONS}
+            groupBy={groupBy}
+            onGroupByChange={setGroupBy}
+            sort={sort}
+            onSortChange={setSort}
+            columnWidths={columnWidths}
+            onColumnWidthsChange={setColumnWidths}
+            section="contacts"
+          />
+        </div>
       </div>
       )}
 
@@ -1042,6 +1104,40 @@ const AdminClients = () => {
         <p className="text-muted-foreground text-sm">Loading…</p>
       ) : filtered.length === 0 ? (
         <p className="text-muted-foreground text-sm">No contacts found.</p>
+      ) : isMobile ? (
+        /* ── Mobile card list ── */
+        groupedData ? (
+          <div className="space-y-4">
+            {groupedData.map(([groupLabel, groupClients]) => {
+              const isCollapsed = collapsedGroups.has(groupLabel);
+              return (
+                <div key={groupLabel}>
+                  <button
+                    onClick={() => setCollapsedGroups(prev => {
+                      const next = new Set(prev);
+                      next.has(groupLabel) ? next.delete(groupLabel) : next.add(groupLabel);
+                      return next;
+                    })}
+                    className="flex items-center gap-2 mb-2 group cursor-pointer"
+                  >
+                    {isCollapsed ? <ChevronRight className="w-3.5 h-3.5 text-muted-foreground" /> : <ChevronDown className="w-3.5 h-3.5 text-muted-foreground" />}
+                    <span className="text-xs font-sans font-semibold tracking-widest uppercase text-foreground/60">{groupLabel}</span>
+                    <span className="text-xs text-muted-foreground">({groupClients.length})</span>
+                  </button>
+                  {!isCollapsed && (
+                    <div className="bg-background border border-border rounded-xl overflow-hidden">
+                      {groupClients.map(renderMobileCard)}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="bg-background border border-border rounded-xl overflow-hidden">
+            {filtered.map(renderMobileCard)}
+          </div>
+        )
       ) : groupedData ? (
         <div className="space-y-4">
           {groupedData.map(([groupLabel, groupClients]) => {
