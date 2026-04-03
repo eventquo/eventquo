@@ -1817,6 +1817,7 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
       )}
 
       {/* ── Main Area ── */}
+      <DndContext sensors={dndSensors} onDragStart={handleGuestDragStart} onDragEnd={handleGuestDragEnd}>
       <div className="flex flex-1 min-h-0">
         {/* ── Left Sidebar ── */}
         <div className="w-56 border-r border-border bg-muted/20 shrink-0 flex flex-col">
