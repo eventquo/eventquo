@@ -69,6 +69,10 @@ const CATEGORY_COLORS: Record<string, string> = {
   VIP: "#eab308", Family: "#3b82f6", Child: "#f59e0b", Vendor: "#8b5cf6",
   Friend: "#10b981", General: "#6b7280", Colleague: "#06b6d4", "Plus One": "#ec4899",
 };
+const RSVP_COLORS: Record<string, string> = { confirmed: "#10b981", pending: "#6b7280", declined: "#ef4444" };
+const VIP_COLORS: Record<string, string> = { VIP: "#8b5cf6", General: "#6b7280" };
+const MEAL_PALETTE = ["#8b5cf6", "#ef4444", "#eab308", "#f97316", "#10b981", "#3b82f6", "#ec4899", "#06b6d4"];
+type SeatColorMode = "category" | "vip" | "rsvp" | "meal";
 
 const GREENERY_KEYS = ["bush-round", "bush-large", "bush-small", "tree"];
 
@@ -175,6 +179,7 @@ const ClientFloorPlanView = ({ planId, tripId }: ClientFloorPlanViewProps) => {
   const [pendingUnseat, setPendingUnseat] = useState<{ tableId: string; seatIdx: number; guestName: string } | null>(null);
   const [eventGuests, setEventGuests] = useState<EventGuest[]>([]);
   const [activeDragGuest, setActiveDragGuest] = useState<EventGuest | null>(null);
+  const [seatColorMode, setSeatColorMode] = useState<SeatColorMode>("category");
 
   const canvasRef = useRef<SVGSVGElement>(null);
 
@@ -372,11 +377,35 @@ const ClientFloorPlanView = ({ planId, tripId }: ClientFloorPlanViewProps) => {
     );
   };
 
+  // Meal color map
+  const mealColorMap = (() => {
+    const meals = new Set<string>();
+    eventGuests.forEach(g => { const m = g.custom_fields?.["Meal Choice"]; if (m) meals.add(m); });
+    const map: Record<string, string> = {};
+    let i = 0;
+    meals.forEach(m => { map[m] = MEAL_PALETTE[i % MEAL_PALETTE.length]; i++; });
+    if (!map["No Meal Selected"]) map["No Meal Selected"] = "#f97316";
+    return map;
+  })();
+
   const getCategoryColorForSeat = (table: TableItem, seatIdx: number) => {
     const guestName = table.seatNames?.[seatIdx];
     if (!guestName) return undefined;
     const guest = eventGuests.find(eg => eg.name === guestName);
-    return guest ? CATEGORY_COLORS[guest.category] || undefined : undefined;
+    if (!guest) return undefined;
+    switch (seatColorMode) {
+      case "vip":
+        return guest.category === "VIP" ? VIP_COLORS.VIP : VIP_COLORS.General;
+      case "rsvp":
+        return RSVP_COLORS[guest.status] || RSVP_COLORS.pending;
+      case "meal": {
+        const meal = guest.custom_fields?.["Meal Choice"];
+        return meal ? mealColorMap[meal] : mealColorMap["No Meal Selected"];
+      }
+      case "category":
+      default:
+        return CATEGORY_COLORS[guest.category] || undefined;
+    }
   };
 
   // Compute absolute seat positions for droppable overlays
@@ -585,19 +614,19 @@ const ClientFloorPlanView = ({ planId, tripId }: ClientFloorPlanViewProps) => {
     if (table.shape === "polygon") {
       const pts = table.points || [];
       if (pts.length < 3) return null;
-      return <polygon points={pts.map(p => `${p.x},${p.y}`).join(" ")} fill={table.fillColor || table.color + "18"} stroke={table.strokeColor || table.color} strokeWidth={1.5} strokeLinejoin="round" />;
+      return <polygon points={pts.map(p => `${p.x},${p.y}`).join(" ")} fill={table.fillColor || table.color + "18"} stroke="none" strokeLinejoin="round" />;
     }
     if (table.category === "chair") {
-      return <path d={CHAIR_PATH((table.w || 18) * 0.75)} fill={table.color + "25"} stroke={table.color} strokeWidth={1.5} />;
+      return <path d={CHAIR_PATH((table.w || 18) * 0.75)} fill={table.color + "25"} stroke="none" />;
     }
     if (table.shape === "triangle") {
       const r = table.radius || 24;
-      return <polygon points={`0,${-r} ${r},${r} ${-r},${r}`} fill={table.color + "18"} stroke={table.color} strokeWidth={1.5} strokeLinejoin="round" />;
+      return <polygon points={`0,${-r} ${r},${r} ${-r},${r}`} fill={table.color + "18"} stroke="none" strokeLinejoin="round" />;
     }
     if (table.shape === "round" || table.shape === "highboy") {
-      return <circle r={table.radius || 30} fill={table.color + "18"} stroke={table.color} strokeWidth={1.5} />;
+      return <circle r={table.radius || 30} fill={table.color + "18"} stroke="none" />;
     }
-    return <rect x={-((table.w || 80) / 2)} y={-((table.h || 50) / 2)} width={table.w || 80} height={table.h || 50} rx={3} fill={table.color + "18"} stroke={table.color} strokeWidth={1.5} />;
+    return <rect x={-((table.w || 80) / 2)} y={-((table.h || 50) / 2)} width={table.w || 80} height={table.h || 50} rx={3} fill={table.color + "18"} stroke="none" />;
   };
 
   if (loading) {
@@ -669,6 +698,50 @@ const ClientFloorPlanView = ({ planId, tripId }: ClientFloorPlanViewProps) => {
               })()}
             </div>
           </ScrollArea>
+
+          {/* Color Mode Selector + Legend */}
+          <div className="px-3 py-2.5 border-t border-border space-y-2">
+            <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Seat Colors</p>
+            <div className="flex flex-wrap gap-x-3 gap-y-1">
+              {([
+                { key: "category" as SeatColorMode, label: "Category" },
+                { key: "vip" as SeatColorMode, label: "VIP" },
+                { key: "rsvp" as SeatColorMode, label: "RSVP" },
+                { key: "meal" as SeatColorMode, label: "Meal" },
+              ]).map(opt => (
+                <label key={opt.key} className="flex items-center gap-1 cursor-pointer">
+                  <input type="radio" name="clientSeatColor" checked={seatColorMode === opt.key} onChange={() => setSeatColorMode(opt.key)} className="w-3 h-3 accent-accent" />
+                  <span className="text-[10px] text-muted-foreground">{opt.label}</span>
+                </label>
+              ))}
+            </div>
+            <div className="space-y-0.5">
+              {seatColorMode === "category" && Object.entries(CATEGORY_COLORS).map(([k, c]) => (
+                <div key={k} className="flex items-center gap-1.5">
+                  <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: c }} />
+                  <span className="text-[9px] text-muted-foreground">{k}</span>
+                </div>
+              ))}
+              {seatColorMode === "vip" && Object.entries(VIP_COLORS).map(([k, c]) => (
+                <div key={k} className="flex items-center gap-1.5">
+                  <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: c }} />
+                  <span className="text-[9px] text-muted-foreground">{k}</span>
+                </div>
+              ))}
+              {seatColorMode === "rsvp" && Object.entries(RSVP_COLORS).map(([k, c]) => (
+                <div key={k} className="flex items-center gap-1.5 capitalize">
+                  <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: c }} />
+                  <span className="text-[9px] text-muted-foreground">{k}</span>
+                </div>
+              ))}
+              {seatColorMode === "meal" && Object.entries(mealColorMap).map(([k, c]) => (
+                <div key={k} className="flex items-center gap-1.5">
+                  <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: c }} />
+                  <span className="text-[9px] text-muted-foreground">{k}</span>
+                </div>
+              ))}
+            </div>
+          </div>
 
           {/* Unseat drop zone */}
           <UnseatZone />

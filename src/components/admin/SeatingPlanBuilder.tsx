@@ -192,6 +192,10 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
   // Sidebar tab
   const [sidebarTab, setSidebarTab] = useState<"assets" | "guests">("assets");
 
+  // Seat color mode
+  type SeatColorMode = "category" | "vip" | "rsvp" | "meal";
+  const [seatColorMode, setSeatColorMode] = useState<SeatColorMode>("category");
+
   // Accordion state
   const [openCategories, setOpenCategories] = useState<Record<string, boolean>>({ Tables: true });
 
@@ -1121,13 +1125,43 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
     }
   };
 
-  /* ─── Lookup category color for a seated guest ─── */
+  /* ─── Meal Choice Colors (auto-detected from guest data) ─── */
+  const MEAL_PALETTE = ["#8b5cf6", "#ef4444", "#eab308", "#f97316", "#10b981", "#3b82f6", "#ec4899", "#06b6d4"];
+  const RSVP_COLORS: Record<string, string> = { confirmed: "#10b981", pending: "#6b7280", declined: "#ef4444" };
+  const VIP_COLORS: Record<string, string> = { VIP: "#8b5cf6", General: "#6b7280" };
+
+  const mealColorMap = (() => {
+    const meals = new Set<string>();
+    eventGuests.forEach(g => {
+      const m = g.custom_fields?.["Meal Choice"];
+      if (m) meals.add(m);
+    });
+    const map: Record<string, string> = {};
+    let i = 0;
+    meals.forEach(m => { map[m] = MEAL_PALETTE[i % MEAL_PALETTE.length]; i++; });
+    if (!map["No Meal Selected"]) map["No Meal Selected"] = "#f97316";
+    return map;
+  })();
+
+  /* ─── Lookup seat color based on active color mode ─── */
   const getCategoryColorForSeat = (table: TableItem, seatIdx: number): string | undefined => {
     const guestName = table.seatNames?.[seatIdx];
     if (!guestName) return undefined;
     const guest = eventGuests.find(eg => eg.name === guestName);
     if (!guest) return undefined;
-    return CATEGORY_COLORS[guest.category] || undefined;
+    switch (seatColorMode) {
+      case "vip":
+        return guest.category === "VIP" ? VIP_COLORS.VIP : VIP_COLORS.General;
+      case "rsvp":
+        return RSVP_COLORS[guest.status] || RSVP_COLORS.pending;
+      case "meal": {
+        const meal = guest.custom_fields?.["Meal Choice"];
+        return meal ? mealColorMap[meal] : mealColorMap["No Meal Selected"];
+      }
+      case "category":
+      default:
+        return CATEGORY_COLORS[guest.category] || undefined;
+    }
   };
 
   const getCategoryLabelForSeat = (table: TableItem, seatIdx: number): string | undefined => {
@@ -1942,16 +1976,16 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
                           return `0,${-r} ${r},${r} ${-r},${r}`;
                         })()}
                         fill={table.color + "18"}
-                        stroke={isSelected ? "hsl(var(--primary))" : table.color}
-                        strokeWidth={isSelected ? 2.5 : 1.5}
+                        stroke={isSelected ? "hsl(var(--primary))" : "none"}
+                        strokeWidth={isSelected ? 2.5 : 0}
                         strokeLinejoin="round"
                       />
                     ) : table.shape === "round" || table.shape === "highboy" ? (
                       <circle
                         r={table.radius || 30}
                         fill={table.color + "18"}
-                        stroke={isSelected ? "hsl(var(--primary))" : table.color}
-                        strokeWidth={isSelected ? 2.5 : 1.5}
+                        stroke={isSelected ? "hsl(var(--primary))" : "none"}
+                        strokeWidth={isSelected ? 2.5 : 0}
                       />
                     ) : (
                       <rect
@@ -1961,8 +1995,8 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
                         height={table.h || 50}
                         rx={3}
                         fill={table.color + "18"}
-                        stroke={isSelected ? "hsl(var(--primary))" : table.color}
-                        strokeWidth={isSelected ? 2.5 : 1.5}
+                        stroke={isSelected ? "hsl(var(--primary))" : "none"}
+                        strokeWidth={isSelected ? 2.5 : 0}
                       />
                     )}
                     <text
@@ -2102,6 +2136,60 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
               </div>
             );
           })()}
+
+          {/* Seat Color Mode + Legend */}
+          {plan.trip_id && eventGuests.length > 0 && (
+            <div className="px-4 py-2.5 border-b border-border space-y-2">
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Seat Colors</p>
+              <div className="flex flex-wrap gap-x-3 gap-y-1">
+                {([
+                  { key: "category" as const, label: "Category" },
+                  { key: "vip" as const, label: "VIP Status" },
+                  { key: "rsvp" as const, label: "RSVP Status" },
+                  { key: "meal" as const, label: "Meal Choice" },
+                ] as const).map(opt => (
+                  <label key={opt.key} className="flex items-center gap-1 cursor-pointer">
+                    <input
+                      type="radio"
+                      name="seatColorMode"
+                      checked={seatColorMode === opt.key}
+                      onChange={() => setSeatColorMode(opt.key)}
+                      className="w-3 h-3 accent-accent"
+                    />
+                    <span className="text-[10px] text-muted-foreground">{opt.label}</span>
+                  </label>
+                ))}
+              </div>
+              {/* Dynamic Legend */}
+              <div className="space-y-0.5 pt-1">
+                {seatColorMode === "category" && Object.entries(CATEGORY_COLORS).map(([k, c]) => (
+                  <div key={k} className="flex items-center gap-1.5">
+                    <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: c }} />
+                    <span className="text-[9px] text-muted-foreground">{k}</span>
+                  </div>
+                ))}
+                {seatColorMode === "vip" && Object.entries(VIP_COLORS).map(([k, c]) => (
+                  <div key={k} className="flex items-center gap-1.5">
+                    <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: c }} />
+                    <span className="text-[9px] text-muted-foreground">{k}</span>
+                  </div>
+                ))}
+                {seatColorMode === "rsvp" && Object.entries(RSVP_COLORS).map(([k, c]) => (
+                  <div key={k} className="flex items-center gap-1.5 capitalize">
+                    <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: c }} />
+                    <span className="text-[9px] text-muted-foreground">{k}</span>
+                  </div>
+                ))}
+                {seatColorMode === "meal" && Object.entries(mealColorMap).map(([k, c]) => (
+                  <div key={k} className="flex items-center gap-1.5">
+                    <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: c }} />
+                    <span className="text-[9px] text-muted-foreground">{k}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
           <div className="px-4 pt-2 pb-2">
             <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Properties</p>
           </div>
