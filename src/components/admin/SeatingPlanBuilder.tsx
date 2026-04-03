@@ -2154,16 +2154,18 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
                         strokeWidth={isSelected ? 2.5 : 0}
                       />
                     )}
-                    <text
-                      textAnchor="middle"
-                      dominantBaseline="central"
-                      fontSize={10}
-                      fontWeight={500}
-                      fill="hsl(var(--foreground))"
-                      style={{ pointerEvents: "none", userSelect: "none" }}
-                    >
-                      {table.label}
-                    </text>
+                    {table.category !== "measure-tape" && (
+                      <text
+                        textAnchor="middle"
+                        dominantBaseline="central"
+                        fontSize={10}
+                        fontWeight={500}
+                        fill="hsl(var(--foreground))"
+                        style={{ pointerEvents: "none", userSelect: "none" }}
+                      >
+                        {table.label}
+                      </text>
+                    )}
                   </g>
                 );
               })}
