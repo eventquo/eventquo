@@ -1123,7 +1123,7 @@ const AdminConversations = () => {
   const activeColor = channelTabs.find(t => t.key === activeChannel)?.activeColor;
 
   const renderTabBar = () => (
-    <div className="flex items-center gap-1 rounded-full border border-border bg-muted p-0.5 overflow-x-auto scrollbar-hide" style={{ scrollbarWidth: "none", msOverflowStyle: "none", WebkitOverflowScrolling: "touch" }}>
+    <div className="flex items-center gap-1 sm:gap-1 rounded-full border border-border bg-muted p-0.5 sm:p-0.5 overflow-x-auto scrollbar-hide" style={{ scrollbarWidth: "none", msOverflowStyle: "none", WebkitOverflowScrolling: "touch" }}>
       {channelTabs.map(tab => {
         const Icon = tab.icon;
         const count = counts[tab.key];
@@ -1134,13 +1134,17 @@ const AdminConversations = () => {
         return (
           <button key={tab.key} onClick={() => { setActiveChannel(tab.key); setSelectedConvo(null); setShowSmsCompose(false); }}
             style={activeStyle}
-            className={cn("flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded-full text-xs font-medium whitespace-nowrap transition-colors shrink-0",
+            title={tab.label}
+            className={cn("relative flex items-center justify-center gap-1.5 rounded-full font-medium whitespace-nowrap transition-colors shrink-0",
+              "w-10 h-10 sm:w-auto sm:h-auto sm:px-2.5 sm:py-1 text-xs",
               isActive && !tab.activeColor ? "bg-background text-foreground shadow-sm" : "",
               isActive && tab.activeColor ? "shadow-sm" : "",
               !isActive ? "text-muted-foreground hover:text-foreground" : ""
             )}>
-            <Icon className="w-3.5 h-3.5" />{tab.label}
+            <Icon className="w-[18px] h-[18px] sm:w-3.5 sm:h-3.5" />
+            <span className="hidden sm:inline">{tab.label}</span>
             {count > 0 && <span className={cn("min-w-[16px] h-[16px] px-1 rounded-full text-[9px] font-bold flex items-center justify-center",
+              isMobile ? "absolute -top-0.5 -right-0.5" : "",
               isActive ? "bg-white/30 text-white" : "bg-destructive text-destructive-foreground"
             )}>{count > 99 ? "99+" : count}</span>}
           </button>
@@ -1165,13 +1169,13 @@ const AdminConversations = () => {
   // Shared page header + tab bar — single row
   const renderPageHeader = (extra?: React.ReactNode) => (
     <div className="border-b bg-background shrink-0">
-      <div className="flex items-center gap-3 px-3 sm:px-6 lg:px-8 py-2 sm:py-0 sm:h-16">
-        <h1 className="text-base font-semibold text-foreground shrink-0">Conversations</h1>
+      <div className="flex items-center gap-3 px-4 sm:px-6 lg:px-8 py-3 sm:py-0 sm:h-16">
+        <h1 className="text-lg sm:text-base font-semibold text-foreground shrink-0">Conversations</h1>
         <div className="hidden sm:block shrink-0">{renderTabBar()}</div>
         <div className="flex-1 min-w-2" />
         {extra && <div className="shrink-0">{extra}</div>}
       </div>
-      <div className="sm:hidden px-3 pb-2 -mt-0.5">
+      <div className="sm:hidden px-4 pb-3">
         {renderTabBar()}
       </div>
     </div>
@@ -1285,7 +1289,7 @@ const AdminConversations = () => {
         <div className="flex-1 flex min-h-0">
           {showList && (
             <div className={cn("flex flex-col border-r bg-card", isMobile ? "w-full" : "w-80 shrink-0")}>
-               <div className="px-3 py-2.5 border-b space-y-2">
+               <div className="px-4 py-3 sm:px-3 sm:py-2.5 border-b space-y-2.5 sm:space-y-2">
                 <div className="flex items-center gap-2">
                   <div className="relative flex-1">
                     <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
@@ -1333,10 +1337,10 @@ const AdminConversations = () => {
 
                     const convoContent = (
                       <div
-                        className={cn("relative group w-full text-left px-3 py-3 border-b hover:bg-muted/50 transition-colors cursor-pointer", isActive && "bg-muted")}
+                        className={cn("relative group w-full text-left px-4 py-4 sm:px-3 sm:py-3 border-b hover:bg-muted/50 transition-colors cursor-pointer", isActive && "bg-muted")}
                         onClick={() => handleSelectConvo(convo)}>
-                        <div className="flex items-start gap-2.5">
-                          <div className="mt-0.5 flex items-center justify-center w-8 h-8 rounded-full shrink-0" style={{ backgroundColor: cfg.bg }}>
+                        <div className="flex items-start gap-3 sm:gap-2.5">
+                          <div className="mt-0.5 flex items-center justify-center w-10 h-10 sm:w-8 sm:h-8 rounded-full shrink-0" style={{ backgroundColor: cfg.bg }}>
                             <Icon className="w-4 h-4" style={{ color: cfg.fg }} />
                           </div>
                           <div className="flex-1 min-w-0">
