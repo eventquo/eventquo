@@ -28,6 +28,7 @@ interface BookingLink {
   invoice_items: any[] | null;
   signers: any[] | null;
   tax_rate: number;
+  manual_input_values: Record<string, string> | null;
 }
 
 interface TripInfo {
