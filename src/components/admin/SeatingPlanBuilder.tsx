@@ -2410,13 +2410,13 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
                     </Button>
                   </div>
                 </div>
-              ) : (
+              ) : !selectedLabelId ? (
                 <div className="text-center py-8">
                   <p className="text-xs text-muted-foreground">
                     Select an element on the canvas to edit its properties.
                   </p>
                 </div>
-              )}
+              ) : null}
             </div>
           </ScrollArea>
 
