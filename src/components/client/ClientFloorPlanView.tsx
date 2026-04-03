@@ -340,6 +340,52 @@ const ClientFloorPlanView = ({ planId, tripId }: ClientFloorPlanViewProps) => {
     return guest ? CATEGORY_COLORS[guest.category] || undefined : undefined;
   };
 
+  // Compute absolute seat positions for droppable overlays
+  const getSeatPositions = useCallback(() => {
+    const positions: { id: string; x: number; y: number }[] = [];
+    for (const table of tables) {
+      if (table.seats <= 0) continue;
+      const rot = (table.rotation * Math.PI) / 180;
+      const rotatePoint = (lx: number, ly: number) => ({
+        x: table.x + lx * Math.cos(rot) - ly * Math.sin(rot),
+        y: table.y + lx * Math.sin(rot) + ly * Math.cos(rot),
+      });
+
+      if (table.shape === "round" || table.shape === "highboy" || table.shape === "triangle") {
+        const dist = (table.radius || 35) + 12;
+        for (let i = 0; i < table.seats; i++) {
+          const angle = (2 * Math.PI * i) / table.seats - Math.PI / 2;
+          const p = rotatePoint(Math.cos(angle) * dist, Math.sin(angle) * dist);
+          positions.push({ id: `seat-${table.id}-${i}`, ...p });
+        }
+      } else {
+        const tw = table.w || 80;
+        const th = table.h || 50;
+        const showTop = table.sideTop !== false;
+        const showBottom = table.sideBottom !== false;
+        const activeSides = (showTop ? 1 : 0) + (showBottom ? 1 : 0);
+        const perSide = activeSides > 0 ? Math.ceil(table.seats / activeSides) : 0;
+        const usableW = tw - 12;
+        const gap = Math.min(14, usableW / Math.max(perSide, 1));
+        const startX = -((perSide - 1) * gap) / 2;
+        let seatIdx = 0;
+        if (showTop) {
+          for (let i = 0; i < perSide && seatIdx < table.seats; i++, seatIdx++) {
+            const p = rotatePoint(startX + i * gap, -(th / 2 + 10));
+            positions.push({ id: `seat-${table.id}-${seatIdx}`, ...p });
+          }
+        }
+        if (showBottom) {
+          for (let i = 0; i < perSide && seatIdx < table.seats; i++, seatIdx++) {
+            const p = rotatePoint(startX + i * gap, th / 2 + 10);
+            positions.push({ id: `seat-${table.id}-${seatIdx}`, ...p });
+          }
+        }
+      }
+    }
+    return positions;
+  }, [tables]);
+
   const renderSeats = (table: TableItem) => {
     if (table.seats <= 0) return null;
     const seatEls: React.ReactNode[] = [];
