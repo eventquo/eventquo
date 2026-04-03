@@ -112,6 +112,7 @@ const AdminFormDetail = () => {
         show_top_bar: (data as any).show_top_bar ?? true,
         form_border_color: (data as any).form_border_color || null,
         form_border_width: (data as any).form_border_width ?? 0,
+        required_respondents: (data as any).required_respondents || "one",
       } as FormData;
       setForm(fd);
 
