@@ -603,11 +603,15 @@ const GallerySection = ({ tripId }: { tripId: string }) => {
               </>
             )}
           </div>
+
+      {subfolders.length === 0 && files.length === 0 && (
         <div className="text-center py-12 text-muted-foreground">
           <Images className="w-10 h-10 mx-auto mb-3 opacity-40" />
           <p className="text-sm">No images or folders found here.</p>
         </div>
-      ) : files.length > 0 && (
+      )}
+
+      {files.length > 0 && (
         <>
           <div className={cn(
             viewMode === "grid"
