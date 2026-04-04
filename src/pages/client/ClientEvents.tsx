@@ -26,11 +26,19 @@ const ClientEvents = () => {
     }
     const fetchEvents = async () => {
       // Get trips where this client is primary or linked via trip_clients
+      // First get org_ids for each client to enforce org isolation
+      const { data: clientOrgs } = await supabase
+        .from("clients")
+        .select("id, org_id")
+        .in("id", clientIds);
+      const validOrgIds = [...new Set((clientOrgs || []).map(c => c.org_id).filter(Boolean))] as string[];
+
       const [{ data: primaryTrips }, { data: linkedRows }] = await Promise.all([
         supabase
           .from("trips")
-          .select("id, name, destination, start_date, end_date, status")
+          .select("id, name, destination, start_date, end_date, status, org_id")
           .in("client_id", clientIds)
+          .in("org_id", validOrgIds)
           .order("start_date", { ascending: false }),
         supabase
           .from("trip_clients")
@@ -43,8 +51,9 @@ const ClientEvents = () => {
       if (linkedTripIds.length > 0) {
         const { data } = await supabase
           .from("trips")
-          .select("id, name, destination, start_date, end_date, status")
+          .select("id, name, destination, start_date, end_date, status, org_id")
           .in("id", linkedTripIds)
+          .in("org_id", validOrgIds)
           .order("start_date", { ascending: false });
         linkedTrips = (data as Event[]) || [];
       }
