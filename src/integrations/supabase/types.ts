@@ -5023,6 +5023,53 @@ export type Database = {
           },
         ]
       }
+      shot_list_items: {
+        Row: {
+          category: string
+          created_at: string
+          id: string
+          is_completed: boolean
+          notes: string | null
+          priority: string
+          sort_order: number
+          title: string
+          trip_id: string
+          updated_at: string
+        }
+        Insert: {
+          category?: string
+          created_at?: string
+          id?: string
+          is_completed?: boolean
+          notes?: string | null
+          priority?: string
+          sort_order?: number
+          title: string
+          trip_id: string
+          updated_at?: string
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          id?: string
+          is_completed?: boolean
+          notes?: string | null
+          priority?: string
+          sort_order?: number
+          title?: string
+          trip_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shot_list_items_trip_id_fkey"
+            columns: ["trip_id"]
+            isOneToOne: false
+            referencedRelation: "trips"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       sms_automations: {
         Row: {
           created_at: string | null
