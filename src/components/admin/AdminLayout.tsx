@@ -241,6 +241,8 @@ const AdminLayout = () => {
   const navItems = allNavItems.filter(item => {
     if ('hideOnMobile' in item && item.hideOnMobile && isMobile) return false;
     if ('moduleKey' in item && item.moduleKey && !orgModules[item.moduleKey]) return false;
+    // Persona-based sidebar filtering
+    if (item.sidebarKey && personaConfig.presetName && !isSidebarItemEnabled(item.sidebarKey)) return false;
     return true;
   });
 
