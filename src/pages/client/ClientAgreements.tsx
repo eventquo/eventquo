@@ -48,8 +48,8 @@ const ClientAgreements = () => {
 
     // Get trip IDs from direct + trip_clients
     const [{ data: directTrips }, { data: tcTrips }] = await Promise.all([
-      supabase.from("trips").select("id, name").in("client_id", clientIds),
-      supabase.from("trip_clients").select("trip_id, trips:trip_id(id, name)").in("client_id", clientIds),
+      supabase.from("trips").select("id, name, org_id").in("client_id", clientIds),
+      supabase.from("trip_clients").select("trip_id, trips:trip_id(id, name, org_id)").in("client_id", clientIds),
     ]);
 
     const tripMap = new Map<string, string>();
