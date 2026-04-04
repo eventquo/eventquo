@@ -410,8 +410,21 @@ const SneakPeekSection = ({ tripId }: { tripId: string }) => {
             </span>
             Sneak Peek Gallery
           </h3>
-          <div className="flex items-center gap-2">
-            {folderLinked && (
+           <div className="flex items-center gap-2">
+            <div className="flex rounded-lg border border-border overflow-hidden text-xs">
+              {(["sm", "md", "lg"] as const).map(size => (
+                <button
+                  key={size}
+                  onClick={() => setThumbSize(size)}
+                  className={cn(
+                    "px-2 py-1.5 transition-colors font-medium",
+                    thumbSize === size ? "bg-primary text-primary-foreground" : "hover:bg-muted text-muted-foreground"
+                  )}
+                >
+                  {size === "sm" ? "S" : size === "md" ? "M" : "L"}
+                </button>
+              ))}
+            </div>
               <>
                 <Button size="sm" variant="outline" onClick={() => setShowNewFolder(true)} className="gap-1.5 text-xs">
                   <FolderPlus className="w-3.5 h-3.5" /> New Folder
