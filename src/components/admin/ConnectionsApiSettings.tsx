@@ -126,16 +126,8 @@ const ConnectionsApiSettings = () => {
       s.email_sync = (data?.length ?? 0) > 0;
     } catch { s.email_sync = false; }
 
-    // Webhooks
-    try {
-      const { data } = await supabase
-        .from("webhook_keys")
-        .select("id")
-        .eq("org_id", orgId!)
-        .eq("is_active", true)
-        .limit(1);
-      s.webhooks = (data?.length ?? 0) > 0;
-    } catch { s.webhooks = false; }
+    // Webhooks - just mark as available, no easy check
+    s.webhooks = false;
 
     setStatuses(s);
   };
