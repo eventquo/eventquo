@@ -58,6 +58,7 @@ const INITIAL_DATA: WizardData = {
   first_name: "",
   last_name: "",
   company_name: "",
+  persona_preset_id: "",
   street: "",
   city: "",
   state: "",
@@ -87,7 +88,7 @@ const INITIAL_DATA: WizardData = {
   notification_pref: "instant",
 };
 
-export const TOTAL_STEPS = 19; // 18 steps + final
+export const TOTAL_STEPS = 20; // 19 steps + final
 
 export function useAccountWizard() {
   const [currentStep, setCurrentStep] = useState(1);
