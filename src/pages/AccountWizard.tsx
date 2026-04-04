@@ -24,6 +24,7 @@ import { useAccountWizard, type WizardData } from "@/hooks/useAccountWizard";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
+import { cn } from "@/lib/utils";
 
 // ─── Timezone options ────────────────────────────────
 const TIMEZONES = [
