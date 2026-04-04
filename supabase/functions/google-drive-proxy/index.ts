@@ -37,7 +37,30 @@ Deno.serve(async (req) => {
     const { data: { user }, error: authError } = await supabaseUser.auth.getUser();
     if (authError || !user) throw new Error("Unauthorized");
 
-    const body = await req.json();
+    // Check content type to handle multipart uploads vs JSON
+    const contentType = req.headers.get("content-type") || "";
+    let body: any;
+    let uploadFile: Uint8Array | null = null;
+    let uploadFileName = "";
+    let uploadMimeType = "";
+
+    if (contentType.includes("multipart/form-data")) {
+      const formData = await req.formData();
+      body = {
+        action: formData.get("action") as string,
+        org_id: formData.get("org_id") as string,
+        folder_id: formData.get("folder_id") as string,
+      };
+      const file = formData.get("file") as File | null;
+      if (file) {
+        uploadFile = new Uint8Array(await file.arrayBuffer());
+        uploadFileName = file.name;
+        uploadMimeType = file.type;
+      }
+    } else {
+      body = await req.json();
+    }
+
     const { action, org_id, folder_id, page_token } = body;
 
     const supabase = createClient(
