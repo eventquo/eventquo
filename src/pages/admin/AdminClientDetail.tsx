@@ -324,7 +324,7 @@ const AdminClientDetail = () => {
     setLoadingCard(false);
   };
 
-  useEffect(() => { fetchData(); }, [clientId]);
+  useEffect(() => { fetchData(); }, [clientId, orgId]);
   useEffect(() => { if (clientId) fetchCardInfo(clientId); }, [clientId]);
 
   const addNote = async () => {
