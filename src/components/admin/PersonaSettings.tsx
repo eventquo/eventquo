@@ -1,7 +1,10 @@
-import { useState } from "react";
+import { useState, useCallback } from "react";
+import { useNavigate } from "react-router-dom";
+import { AnimatePresence } from "framer-motion";
 import { useOrgPersona, ALL_EVENT_TABS, ALL_SIDEBAR_ITEMS, PersonaPreset } from "@/hooks/useOrgPersona";
 import { ALL_MODULE_KEYS, MODULE_META } from "@/hooks/useOrgModules";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
+import PersonaSwitchOverlay from "@/components/admin/PersonaSwitchOverlay";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
@@ -17,6 +20,7 @@ const PRESET_ICONS: Record<string, React.ElementType> = {
 };
 
 const PersonaSettings = () => {
+  const navigate = useNavigate();
   const {
     presets,
     orgPersona,
@@ -32,14 +36,25 @@ const PersonaSettings = () => {
   const [customSidebar, setCustomSidebar] = useState<string[]>(config.sidebar);
   const [customHiddenCards, setCustomHiddenCards] = useState<string[]>(config.hiddenCards);
 
+  const [switchOverlay, setSwitchOverlay] = useState<{
+    name: string;
+    icon: string;
+    color: string;
+  } | null>(null);
+
   const selectedPresetId = orgPersona?.preset_id;
   const isCustom = orgPersona?.is_custom || false;
 
   const handleSelectPreset = async (preset: PersonaPreset) => {
     await selectPreset(preset.id);
     setShowCustom(false);
-    toast.success(`Switched to ${preset.name} persona`);
+    setSwitchOverlay({ name: preset.name, icon: preset.icon, color: preset.color });
   };
+
+  const handleOverlayComplete = useCallback(() => {
+    setSwitchOverlay(null);
+    navigate("/admin");
+  }, [navigate]);
 
   const handleEnableCustom = () => {
     setShowCustom(true);
@@ -56,7 +71,7 @@ const PersonaSettings = () => {
       sidebar: customSidebar,
       hiddenCards: customHiddenCards,
     });
-    toast.success("Custom persona saved");
+    setSwitchOverlay({ name: "Custom", icon: "custom", color: "hsl(var(--accent))" });
   };
 
   const toggleInArray = (arr: string[], key: string): string[] =>
@@ -74,6 +89,17 @@ const PersonaSettings = () => {
   }
 
   return (
+    <>
+      <AnimatePresence>
+        {switchOverlay && (
+          <PersonaSwitchOverlay
+            personaName={switchOverlay.name}
+            icon={switchOverlay.icon}
+            color={switchOverlay.color}
+            onComplete={handleOverlayComplete}
+          />
+        )}
+      </AnimatePresence>
     <div>
       <AdminPageHeader title="Business Persona" subtitle="Select a persona that matches your business — this reconfigures modules, sidebar, and event tabs." />
 
@@ -220,6 +246,7 @@ const PersonaSettings = () => {
         </div>
       )}
     </div>
+    </>
   );
 };
 
