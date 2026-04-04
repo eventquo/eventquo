@@ -8,6 +8,7 @@ import {
   Mail, MessageSquare, Users, CreditCard, FileSpreadsheet,
   Calendar, Bell, Link2, PenTool, PartyPopper, Sparkles,
   Loader2, CheckCircle2, XCircle, Eye, EyeOff, Info,
+  Camera, CalendarHeart, Music, Building2, Check,
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -23,6 +24,7 @@ import { useAccountWizard, type WizardData } from "@/hooks/useAccountWizard";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
+import { cn } from "@/lib/utils";
 
 // ─── Timezone options ────────────────────────────────
 const TIMEZONES = [
@@ -96,6 +98,19 @@ const AccountWizard = () => {
           email_signature: data.email_signature || null,
           wizard_completed_at: new Date().toISOString(),
         } as any).eq("id", orgId);
+
+        // Save persona selection
+        if (data.persona_preset_id) {
+          await (supabase.from("org_persona" as any) as any).upsert({
+            org_id: orgId,
+            preset_id: data.persona_preset_id,
+            is_custom: false,
+            custom_modules: [],
+            custom_event_tabs: [],
+            custom_sidebar: [],
+            custom_hidden_cards: [],
+          }, { onConflict: "org_id" });
+        }
 
         // Upload logo
         if (data.logo_file) {
@@ -232,7 +247,7 @@ const AccountWizard = () => {
   };
 
   const handleNext = () => {
-    if (currentStep === 18) {
+    if (currentStep === 19) {
       handleFinish();
     } else {
       next();
@@ -240,8 +255,7 @@ const AccountWizard = () => {
   };
 
   const handleSkip = async () => {
-    // If skipping the last real step (18), still save wizard as complete
-    if (currentStep === 18) {
+    if (currentStep === 19) {
       await saveWizardComplete();
     }
     skip();
@@ -252,23 +266,24 @@ const AccountWizard = () => {
     switch (currentStep) {
       case 1: return <Step1 data={data} updateData={updateData} />;
       case 2: return <Step2 data={data} updateData={updateData} />;
-      case 3: return <Step3 data={data} updateData={updateData} />;
-      case 4: return <Step4 data={data} updateData={updateData} />;
-      case 5: return <Step5 data={data} updateData={updateData} />;
-      case 6: return <Step6 data={data} updateData={updateData} />;
-      case 7: return <Step7 data={data} updateData={updateData} />;
-      case 8: return <Step8 data={data} updateData={updateData} />;
-      case 9: return <Step9 data={data} updateData={updateData} />;
-      case 10: return <Step10 data={data} updateData={updateData} />;
-      case 11: return <Step11 data={data} updateData={updateData} />;
-      case 12: return <Step12 data={data} updateData={updateData} />;
-      case 13: return <Step13 data={data} updateData={updateData} />;
-      case 14: return <Step14 data={data} updateData={updateData} />;
-      case 15: return <Step15 data={data} updateData={updateData} />;
-      case 16: return <Step16 data={data} updateData={updateData} />;
-      case 17: return <Step17 data={data} updateData={updateData} />;
-      case 18: return <Step18 data={data} updateData={updateData} />;
-      case 19: return <FinalScreen onEnter={async () => {
+      case 3: return <StepPersona data={data} updateData={updateData} />;
+      case 4: return <Step3 data={data} updateData={updateData} />;
+      case 5: return <Step4 data={data} updateData={updateData} />;
+      case 6: return <Step5 data={data} updateData={updateData} />;
+      case 7: return <Step6 data={data} updateData={updateData} />;
+      case 8: return <Step7 data={data} updateData={updateData} />;
+      case 9: return <Step8 data={data} updateData={updateData} />;
+      case 10: return <Step9 data={data} updateData={updateData} />;
+      case 11: return <Step10 data={data} updateData={updateData} />;
+      case 12: return <Step11 data={data} updateData={updateData} />;
+      case 13: return <Step12 data={data} updateData={updateData} />;
+      case 14: return <Step13 data={data} updateData={updateData} />;
+      case 15: return <Step14 data={data} updateData={updateData} />;
+      case 16: return <Step15 data={data} updateData={updateData} />;
+      case 17: return <Step16 data={data} updateData={updateData} />;
+      case 18: return <Step17 data={data} updateData={updateData} />;
+      case 19: return <Step18 data={data} updateData={updateData} />;
+      case 20: return <FinalScreen onEnter={async () => {
         await saveWizardComplete();
         navigate("/admin");
       }} />;
@@ -294,7 +309,7 @@ const AccountWizard = () => {
         }}
         canSkip={currentStep > 1}
         canProceed={canProceed}
-        nextLabel={currentStep === 18 ? "Finish Setup" : "Continue"}
+        nextLabel={currentStep === 19 ? "Finish Setup" : "Continue"}
       >
         {renderStep()}
       </WizardShell>
@@ -344,8 +359,70 @@ const Step2 = ({ data, updateData }: StepProps) => (
     </ExamplePreview>
   </div>
 );
+// ─── Step 3: Persona Selection ───────────────────
+const PERSONA_ICONS: Record<string, React.ElementType> = {
+  "calendar-heart": CalendarHeart,
+  camera: Camera,
+  music: Music,
+  "building-2": Building2,
+};
 
-// ─── Step 3: The HQ ──────────────────────────────
+const StepPersona = ({ data, updateData }: StepProps) => {
+  const [presets, setPresets] = useState<any[]>([]);
+
+  useEffect(() => {
+    const fetchPresets = async () => {
+      const { data: rows } = await supabase
+        .from("persona_presets" as any)
+        .select("*")
+        .eq("is_system", true)
+        .order("name");
+      setPresets((rows || []) as any[]);
+    };
+    fetchPresets();
+  }, []);
+
+  return (
+    <div>
+      <StepHeader emoji="🎭" title="What type of business are you?" subtitle="This configures your workspace — modules, sidebar, and event tabs — to match how you work. You can always change this later." />
+      <div className="grid grid-cols-2 gap-3">
+        {presets.map((preset) => {
+          const Icon = PERSONA_ICONS[preset.icon] || Sparkles;
+          const isSelected = data.persona_preset_id === preset.id;
+          return (
+            <button
+              key={preset.id}
+              type="button"
+              onClick={() => updateData({ persona_preset_id: preset.id })}
+              className={cn(
+                "group relative text-left rounded-2xl border-2 p-4 transition-all duration-200",
+                isSelected
+                  ? "border-primary bg-primary/5 shadow-md"
+                  : "border-border/60 bg-card hover:border-border hover:shadow-sm"
+              )}
+            >
+              {isSelected && (
+                <div className="absolute top-2.5 right-2.5 w-5 h-5 rounded-full bg-primary flex items-center justify-center">
+                  <Check className="w-3 h-3 text-primary-foreground" />
+                </div>
+              )}
+              <div
+                className="w-10 h-10 rounded-xl flex items-center justify-center mb-2"
+                style={{ backgroundColor: `${preset.color}15` }}
+              >
+                <Icon className="w-5 h-5" style={{ color: preset.color }} />
+              </div>
+              <h3 className="text-sm font-semibold text-foreground mb-0.5">{preset.name}</h3>
+              <p className="text-[11px] text-muted-foreground leading-relaxed">{preset.description}</p>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+};
+
+// ─── Step 4: The HQ ──────────────────────────────
 const Step3 = ({ data, updateData }: StepProps) => (
   <div>
     <StepHeader emoji="📍" title="What's your business address?" subtitle="Required for professional contracts and tax compliance. Don't worry—clients won't see this unless you put it on your docs." />
