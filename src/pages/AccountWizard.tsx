@@ -233,7 +233,7 @@ const AccountWizard = () => {
   };
 
   const handleNext = () => {
-    if (currentStep === 18) {
+    if (currentStep === 19) {
       handleFinish();
     } else {
       next();
@@ -241,8 +241,7 @@ const AccountWizard = () => {
   };
 
   const handleSkip = async () => {
-    // If skipping the last real step (18), still save wizard as complete
-    if (currentStep === 18) {
+    if (currentStep === 19) {
       await saveWizardComplete();
     }
     skip();
@@ -253,23 +252,24 @@ const AccountWizard = () => {
     switch (currentStep) {
       case 1: return <Step1 data={data} updateData={updateData} />;
       case 2: return <Step2 data={data} updateData={updateData} />;
-      case 3: return <Step3 data={data} updateData={updateData} />;
-      case 4: return <Step4 data={data} updateData={updateData} />;
-      case 5: return <Step5 data={data} updateData={updateData} />;
-      case 6: return <Step6 data={data} updateData={updateData} />;
-      case 7: return <Step7 data={data} updateData={updateData} />;
-      case 8: return <Step8 data={data} updateData={updateData} />;
-      case 9: return <Step9 data={data} updateData={updateData} />;
-      case 10: return <Step10 data={data} updateData={updateData} />;
-      case 11: return <Step11 data={data} updateData={updateData} />;
-      case 12: return <Step12 data={data} updateData={updateData} />;
-      case 13: return <Step13 data={data} updateData={updateData} />;
-      case 14: return <Step14 data={data} updateData={updateData} />;
-      case 15: return <Step15 data={data} updateData={updateData} />;
-      case 16: return <Step16 data={data} updateData={updateData} />;
-      case 17: return <Step17 data={data} updateData={updateData} />;
-      case 18: return <Step18 data={data} updateData={updateData} />;
-      case 19: return <FinalScreen onEnter={async () => {
+      case 3: return <StepPersona data={data} updateData={updateData} />;
+      case 4: return <Step3 data={data} updateData={updateData} />;
+      case 5: return <Step4 data={data} updateData={updateData} />;
+      case 6: return <Step5 data={data} updateData={updateData} />;
+      case 7: return <Step6 data={data} updateData={updateData} />;
+      case 8: return <Step7 data={data} updateData={updateData} />;
+      case 9: return <Step8 data={data} updateData={updateData} />;
+      case 10: return <Step9 data={data} updateData={updateData} />;
+      case 11: return <Step10 data={data} updateData={updateData} />;
+      case 12: return <Step11 data={data} updateData={updateData} />;
+      case 13: return <Step12 data={data} updateData={updateData} />;
+      case 14: return <Step13 data={data} updateData={updateData} />;
+      case 15: return <Step14 data={data} updateData={updateData} />;
+      case 16: return <Step15 data={data} updateData={updateData} />;
+      case 17: return <Step16 data={data} updateData={updateData} />;
+      case 18: return <Step17 data={data} updateData={updateData} />;
+      case 19: return <Step18 data={data} updateData={updateData} />;
+      case 20: return <FinalScreen onEnter={async () => {
         await saveWizardComplete();
         navigate("/admin");
       }} />;
@@ -295,7 +295,7 @@ const AccountWizard = () => {
         }}
         canSkip={currentStep > 1}
         canProceed={canProceed}
-        nextLabel={currentStep === 18 ? "Finish Setup" : "Continue"}
+        nextLabel={currentStep === 19 ? "Finish Setup" : "Continue"}
       >
         {renderStep()}
       </WizardShell>
