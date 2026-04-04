@@ -177,13 +177,12 @@ Deno.serve(async (req) => {
       const folderName = body.folder_name;
       const parentId = folder_id;
       if (!folderName) throw new Error("folder_name required");
-      if (!parentId) throw new Error("folder_id (parent) required");
 
-      const metadata = {
+      const metadata: Record<string, any> = {
         name: folderName,
         mimeType: "application/vnd.google-apps.folder",
-        parents: [parentId],
       };
+      if (parentId) metadata.parents = [parentId];
 
       const res = await fetch("https://www.googleapis.com/drive/v3/files", {
         method: "POST",
