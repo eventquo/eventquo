@@ -574,7 +574,35 @@ const GallerySection = ({ tripId }: { tripId: string }) => {
         </div>
       )}
 
-      {subfolders.length === 0 && files.length === 0 ? (
+      {files.length > 0 && (
+        <>
+          {/* Selection bar */}
+          <div className="flex items-center gap-3 mb-3">
+            <Button
+              variant="outline"
+              size="sm"
+              className="gap-1.5 text-xs"
+              onClick={selectedFiles.size === files.length ? clearSelection : selectAllFiles}
+            >
+              {selectedFiles.size === files.length ? <CheckSquare className="w-3.5 h-3.5" /> : <Square className="w-3.5 h-3.5" />}
+              {selectedFiles.size === files.length ? "Deselect All" : "Select All"}
+            </Button>
+            {selectedFiles.size > 0 && (
+              <>
+                <span className="text-xs text-muted-foreground">{selectedFiles.size} selected</span>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="gap-1.5 text-xs text-destructive hover:text-destructive hover:bg-destructive/10"
+                  onClick={handleDeleteSelected}
+                  disabled={deleting}
+                >
+                  {deleting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
+                  Delete
+                </Button>
+              </>
+            )}
+          </div>
         <div className="text-center py-12 text-muted-foreground">
           <Images className="w-10 h-10 mx-auto mb-3 opacity-40" />
           <p className="text-sm">No images or folders found here.</p>
