@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&family=Raleway:wght@300;400;500;600;700&display=swap');
+/* Google Fonts loaded via preload in index.html to avoid render-blocking */
 
 @tailwind base;
 @tailwind components;
