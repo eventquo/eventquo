@@ -574,6 +574,13 @@ const GallerySection = ({ tripId }: { tripId: string }) => {
         </div>
       )}
 
+      {subfolders.length === 0 && files.length === 0 && (
+        <div className="text-center py-12 text-muted-foreground">
+          <Images className="w-10 h-10 mx-auto mb-3 opacity-40" />
+          <p className="text-sm">No images or folders found here.</p>
+        </div>
+      )}
+
       {files.length > 0 && (
         <>
           {/* Selection bar */}
@@ -604,15 +611,6 @@ const GallerySection = ({ tripId }: { tripId: string }) => {
             )}
           </div>
 
-      {subfolders.length === 0 && files.length === 0 && (
-        <div className="text-center py-12 text-muted-foreground">
-          <Images className="w-10 h-10 mx-auto mb-3 opacity-40" />
-          <p className="text-sm">No images or folders found here.</p>
-        </div>
-      )}
-
-      {files.length > 0 && (
-        <>
           <div className={cn(
             viewMode === "grid"
               ? cn(
@@ -633,7 +631,8 @@ const GallerySection = ({ tripId }: { tripId: string }) => {
                 key={img.id}
                 className={cn(
                   "group relative overflow-hidden rounded-xl border border-border/50 bg-muted cursor-pointer transition-all hover:shadow-lg hover:-translate-y-0.5",
-                  viewMode === "grid" ? "aspect-square" : "break-inside-avoid"
+                  viewMode === "grid" ? "aspect-square" : "break-inside-avoid",
+                  selectedFiles.has(img.id) && "ring-2 ring-primary"
                 )}
                 onClick={() => setSelectedFile(img)}
               >
@@ -646,6 +645,18 @@ const GallerySection = ({ tripId }: { tripId: string }) => {
                   )}
                   loading="lazy"
                 />
+                {/* Selection checkbox */}
+                <button
+                  onClick={(e) => { e.stopPropagation(); toggleFileSelection(img.id); }}
+                  className={cn(
+                    "absolute top-2 left-2 w-6 h-6 rounded-md border-2 flex items-center justify-center transition-all",
+                    selectedFiles.has(img.id)
+                      ? "bg-primary border-primary text-primary-foreground"
+                      : "border-white/70 bg-black/30 text-transparent opacity-0 group-hover:opacity-100"
+                  )}
+                >
+                  <Check className="w-3.5 h-3.5" />
+                </button>
                 <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity">
                   <div className="absolute bottom-3 left-3 right-3 flex items-end justify-between">
                     <p className="text-white text-sm font-medium truncate">{img.name}</p>
