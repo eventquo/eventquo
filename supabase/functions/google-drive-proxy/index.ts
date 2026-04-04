@@ -79,17 +79,29 @@ Deno.serve(async (req) => {
       });
     }
 
-    if (action === "list_files") {
+    if (action === "list_contents" || action === "list_files") {
       if (!folder_id) throw new Error("folder_id required");
-      const q = `'${folder_id}' in parents and mimeType contains 'image/' and trashed=false`;
-      let url = `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(q)}&fields=nextPageToken,files(id,name,mimeType,thumbnailLink,webContentLink,imageMediaMetadata)&pageSize=50&orderBy=name`;
-      if (page_token) url += `&pageToken=${page_token}`;
-      const res = await fetch(url, {
+
+      // Fetch subfolders
+      const folderQ = `'${folder_id}' in parents and mimeType='application/vnd.google-apps.folder' and trashed=false`;
+      const folderUrl = `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(folderQ)}&fields=files(id,name)&pageSize=100&orderBy=name`;
+      const folderRes = await fetch(folderUrl, {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      });
+      const folderData = await folderRes.json();
+      const subfolders = folderRes.ok ? (folderData.files || []) : [];
+
+      // Fetch images
+      const imageQ = `'${folder_id}' in parents and mimeType contains 'image/' and trashed=false`;
+      let imageUrl = `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(imageQ)}&fields=nextPageToken,files(id,name,mimeType,thumbnailLink,webContentLink,imageMediaMetadata)&pageSize=50&orderBy=name`;
+      if (page_token) imageUrl += `&pageToken=${page_token}`;
+      const res = await fetch(imageUrl, {
         headers: { Authorization: `Bearer ${accessToken}` },
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error?.message || "Failed to list files");
       return new Response(JSON.stringify({
+        subfolders: subfolders.map((f: any) => ({ id: f.id, name: f.name })),
         files: (data.files || []).map((f: any) => ({
           id: f.id,
           name: f.name,
