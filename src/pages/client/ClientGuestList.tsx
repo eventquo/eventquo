@@ -27,7 +27,7 @@ const ClientGuestList = () => {
       const [{ data: primaryTrips }, { data: linkedRows }] = await Promise.all([
         supabase
           .from("trips")
-          .select("id, name")
+          .select("id, name, org_id")
           .in("client_id", clientIds)
           .in("status", ["booked", "complete"])
           .order("start_date", { ascending: false }),
