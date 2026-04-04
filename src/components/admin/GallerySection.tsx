@@ -455,7 +455,29 @@ const GallerySection = ({ tripId }: { tripId: string }) => {
         </button>
       )}
 
-      {showFolderPicker && (
+      {/* New folder inline form */}
+      {showNewFolder && (
+        <div className="mb-4 flex items-center gap-2">
+          <FolderPlus className="w-4 h-4 text-primary shrink-0" />
+          <input
+            type="text"
+            value={newFolderName}
+            onChange={(e) => setNewFolderName(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && handleCreateFolder()}
+            placeholder="Folder name…"
+            className="flex-1 h-9 px-3 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+            autoFocus
+          />
+          <Button size="sm" onClick={handleCreateFolder} disabled={creatingFolder || !newFolderName.trim()} className="gap-1.5">
+            {creatingFolder ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Plus className="w-3.5 h-3.5" />}
+            Create
+          </Button>
+          <Button size="sm" variant="ghost" onClick={() => { setShowNewFolder(false); setNewFolderName(""); }}>
+            Cancel
+          </Button>
+        </div>
+      )}
+
         <div className="mb-4 border border-border rounded-xl p-4 bg-card">
           <h4 className="text-sm font-semibold mb-3">Choose a different folder</h4>
           {loadingFolders ? (
