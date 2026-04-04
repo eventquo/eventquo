@@ -1,6 +1,7 @@
 import { useEffect, useState, useRef, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useClientPortal } from "@/hooks/useClientPortal";
+import OrgSectionHeader from "@/components/client/OrgSectionHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -24,10 +25,12 @@ interface Agreement {
   created_at: string;
   trip_id: string;
   trip_name?: string;
+  org_id?: string | null;
 }
 
 const ClientAgreements = () => {
-  const { clientIds, isPreview, loading: ctxLoading } = useClientPortal();
+  const { clientIds, isPreview, loading: ctxLoading, orgMap, orgIds } = useClientPortal();
+  const multiOrg = orgIds.length > 1;
   const [agreements, setAgreements] = useState<Agreement[]>([]);
   const [loading, setLoading] = useState(true);
   const [showSign, setShowSign] = useState<Agreement | null>(null);
@@ -45,14 +48,14 @@ const ClientAgreements = () => {
 
     // Get trip IDs from direct + trip_clients
     const [{ data: directTrips }, { data: tcTrips }] = await Promise.all([
-      supabase.from("trips").select("id, name").in("client_id", clientIds),
-      supabase.from("trip_clients").select("trip_id, trips:trip_id(id, name)").in("client_id", clientIds),
+      supabase.from("trips").select("id, name, org_id").in("client_id", clientIds),
+      supabase.from("trip_clients").select("trip_id, trips:trip_id(id, name, org_id)").in("client_id", clientIds),
     ]);
 
-    const tripMap = new Map<string, string>();
-    (directTrips || []).forEach(t => tripMap.set(t.id, t.name));
+    const tripMap = new Map<string, { name: string; org_id: string | null }>();
+    (directTrips || []).forEach(t => tripMap.set(t.id, { name: t.name, org_id: (t as any).org_id }));
     ((tcTrips || []) as any[]).forEach(tc => {
-      if (tc.trips) tripMap.set(tc.trips.id, tc.trips.name);
+      if (tc.trips) tripMap.set(tc.trips.id, { name: tc.trips.name, org_id: tc.trips.org_id });
     });
 
     const tripIds = Array.from(tripMap.keys());
@@ -62,7 +65,8 @@ const ClientAgreements = () => {
 
     const enriched = ((data as Agreement[]) || []).map(a => ({
       ...a,
-      trip_name: tripMap.get(a.trip_id) || "Event",
+      trip_name: tripMap.get(a.trip_id)?.name || "Event",
+      org_id: tripMap.get(a.trip_id)?.org_id || null,
     }));
     setAgreements(enriched);
     setLoading(false);
@@ -152,6 +156,20 @@ const ClientAgreements = () => {
   const pending = agreements.filter(a => a.status === "sent");
   const signed = agreements.filter(a => a.status === "signed");
 
+  const groupByOrg = (items: Agreement[]) => {
+    if (!multiOrg) return [{ orgId: null, items }];
+    const groups: Record<string, Agreement[]> = {};
+    items.forEach(a => {
+      const oid = a.org_id || "__none__";
+      if (!groups[oid]) groups[oid] = [];
+      groups[oid].push(a);
+    });
+    return orgIds
+      .filter(oid => groups[oid]?.length)
+      .map(oid => ({ orgId: oid, items: groups[oid] }))
+      .concat(groups["__none__"]?.length ? [{ orgId: null, items: groups["__none__"] }] : []);
+  };
+
   return (
     <div>
       <h1 className="text-2xl font-serif font-medium text-foreground mb-6">My Agreements</h1>
@@ -166,49 +184,59 @@ const ClientAgreements = () => {
           {pending.length > 0 && (
             <div className="mb-8">
               <h2 className="text-xs font-sans font-semibold tracking-widest uppercase text-muted-foreground mb-3">Awaiting Your Signature</h2>
-              <div className="space-y-3">
-                {pending.map(a => (
-                  <div key={a.id} className="bg-background border-2 border-accent/30 rounded-sm p-5">
-                    <div className="flex items-start justify-between gap-3">
-                      <div>
-                        <h3 className="font-sans font-medium text-foreground">{a.title}</h3>
-                        <p className="text-xs text-muted-foreground mt-0.5">{a.trip_name}</p>
+              {groupByOrg(pending).map(({ orgId, items }) => (
+                <div key={orgId || "none"}>
+                  {orgId && orgMap[orgId] && <OrgSectionHeader org={orgMap[orgId]} hide={!multiOrg} />}
+                  <div className="space-y-3 mb-4">
+                    {items.map(a => (
+                      <div key={a.id} className="bg-background border-2 border-accent/30 rounded-sm p-5">
+                        <div className="flex items-start justify-between gap-3">
+                          <div>
+                            <h3 className="font-sans font-medium text-foreground">{a.title}</h3>
+                            <p className="text-xs text-muted-foreground mt-0.5">{a.trip_name}</p>
+                          </div>
+                          <Button size="sm" onClick={() => openSign(a)} className="gap-2 shrink-0">
+                            <PenTool className="w-4 h-4" /> Review & Sign
+                          </Button>
+                        </div>
                       </div>
-                      <Button size="sm" onClick={() => openSign(a)} className="gap-2 shrink-0">
-                        <PenTool className="w-4 h-4" /> Review & Sign
-                      </Button>
-                    </div>
+                    ))}
                   </div>
-                ))}
-              </div>
+                </div>
+              ))}
             </div>
           )}
 
           {signed.length > 0 && (
             <div>
               <h2 className="text-xs font-sans font-semibold tracking-widest uppercase text-muted-foreground mb-3">Signed Agreements</h2>
-              <div className="space-y-3">
-                {signed.map(a => (
-                  <div key={a.id} className="bg-background border border-border rounded-sm p-5">
-                    <div className="flex items-start justify-between gap-3">
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <h3 className="font-sans font-medium text-foreground">{a.title}</h3>
-                          <span className="text-[10px] font-sans font-semibold uppercase tracking-wider px-2 py-0.5 rounded-md bg-accent/10 text-accent">Signed</span>
+              {groupByOrg(signed).map(({ orgId, items }) => (
+                <div key={orgId || "none"}>
+                  {orgId && orgMap[orgId] && <OrgSectionHeader org={orgMap[orgId]} hide={!multiOrg} />}
+                  <div className="space-y-3 mb-4">
+                    {items.map(a => (
+                      <div key={a.id} className="bg-background border border-border rounded-sm p-5">
+                        <div className="flex items-start justify-between gap-3">
+                          <div>
+                            <div className="flex items-center gap-2">
+                              <h3 className="font-sans font-medium text-foreground">{a.title}</h3>
+                              <span className="text-[10px] font-sans font-semibold uppercase tracking-wider px-2 py-0.5 rounded-md bg-accent/10 text-accent">Signed</span>
+                            </div>
+                            <p className="text-xs text-muted-foreground mt-0.5">{a.trip_name}</p>
+                            <p className="text-xs text-accent mt-1 flex items-center gap-1">
+                              <Check className="w-3 h-3" /> Signed by {a.signed_by_name} on{" "}
+                              {new Date(a.signed_at!).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
+                            </p>
+                          </div>
+                          <Button size="sm" variant="outline" onClick={() => openSign(a)} className="gap-2 shrink-0">
+                            <FileText className="w-4 h-4" /> View
+                          </Button>
                         </div>
-                        <p className="text-xs text-muted-foreground mt-0.5">{a.trip_name}</p>
-                        <p className="text-xs text-accent mt-1 flex items-center gap-1">
-                          <Check className="w-3 h-3" /> Signed by {a.signed_by_name} on{" "}
-                          {new Date(a.signed_at!).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
-                        </p>
                       </div>
-                      <Button size="sm" variant="outline" onClick={() => openSign(a)} className="gap-2 shrink-0">
-                        <FileText className="w-4 h-4" /> View
-                      </Button>
-                    </div>
+                    ))}
                   </div>
-                ))}
-              </div>
+                </div>
+              ))}
             </div>
           )}
         </>

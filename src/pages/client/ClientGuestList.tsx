@@ -2,16 +2,18 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useClientPortal } from "@/hooks/useClientPortal";
 import GuestListSection from "@/components/admin/GuestListSection";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SelectGroup, SelectLabel } from "@/components/ui/select";
 import { Users } from "lucide-react";
 
 interface EventOption {
   id: string;
   name: string;
+  org_id?: string | null;
 }
 
 const ClientGuestList = () => {
-  const { clientIds, loading: ctxLoading } = useClientPortal();
+  const { clientIds, loading: ctxLoading, orgMap, orgIds } = useClientPortal();
+  const multiOrg = orgIds.length > 1;
   const [events, setEvents] = useState<EventOption[]>([]);
   const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
   const [fetching, setFetching] = useState(true);
@@ -25,7 +27,7 @@ const ClientGuestList = () => {
       const [{ data: primaryTrips }, { data: linkedRows }] = await Promise.all([
         supabase
           .from("trips")
-          .select("id, name")
+          .select("id, name, org_id")
           .in("client_id", clientIds)
           .in("status", ["booked", "complete"])
           .order("start_date", { ascending: false }),
@@ -39,7 +41,7 @@ const ClientGuestList = () => {
       if (linkedIds.length > 0) {
         const { data } = await supabase
           .from("trips")
-          .select("id, name")
+          .select("id, name, org_id")
           .in("id", linkedIds)
           .in("status", ["booked", "complete"])
           .order("start_date", { ascending: false });
@@ -81,15 +83,33 @@ const ClientGuestList = () => {
         </h1>
         {events.length > 1 && (
           <Select value={selectedEventId || ""} onValueChange={setSelectedEventId}>
-            <SelectTrigger className="w-[240px]">
+            <SelectTrigger className="w-[280px]">
               <SelectValue placeholder="Select event" />
             </SelectTrigger>
             <SelectContent>
-              {events.map((e) => (
-                <SelectItem key={e.id} value={e.id}>
-                  {e.name}
-                </SelectItem>
-              ))}
+              {multiOrg ? (
+                orgIds.map(oid => {
+                  const orgEvents = events.filter(e => e.org_id === oid);
+                  if (orgEvents.length === 0) return null;
+                  return (
+                    <SelectGroup key={oid}>
+                      <SelectLabel className="flex items-center gap-2">
+                        {orgMap[oid]?.monogram_url || orgMap[oid]?.logo_url ? (
+                          <img src={(orgMap[oid]?.monogram_url || orgMap[oid]?.logo_url)!} alt="" className="w-4 h-4 rounded object-contain" />
+                        ) : null}
+                        {orgMap[oid]?.name || "Organization"}
+                      </SelectLabel>
+                      {orgEvents.map(e => (
+                        <SelectItem key={e.id} value={e.id}>{e.name}</SelectItem>
+                      ))}
+                    </SelectGroup>
+                  );
+                })
+              ) : (
+                events.map(e => (
+                  <SelectItem key={e.id} value={e.id}>{e.name}</SelectItem>
+                ))
+              )}
             </SelectContent>
           </Select>
         )}
