@@ -75,7 +75,7 @@ const AdminLayout = () => {
   const pushNotifications = usePushNotifications();
   const { addons } = useOrgAddons();
   const { modules: orgModules } = useOrgModules();
-  const { isSidebarItemEnabled, config: personaConfig } = useOrgPersona();
+  const { isSidebarItemEnabled, config: personaConfig, loading: personaLoading } = useOrgPersona();
 
   // Intercept tel: and sms: links when communication hub is active
   useEffect(() => {
@@ -229,7 +229,7 @@ const AdminLayout = () => {
 
   const isMobile = useIsMobile();
 
-  if (loading) return <FullPageLoader />;
+  if (loading || personaLoading) return <FullPageLoader />;
   if (role !== "admin" && role !== "super_admin") return <Navigate to="/dashboard" replace />;
 
   const isImpersonating = typeof window !== "undefined" && !!sessionStorage.getItem("impersonating_as");

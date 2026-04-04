@@ -150,7 +150,7 @@ export function useOrgPersona() {
   }, [orgPersona, presets, resolveConfig]);
 
   const selectPreset = useCallback(async (presetId: string) => {
-    if (!orgId) return;
+    if (!orgId) return false;
     const { error } = await (supabase.from("org_persona" as any) as any)
       .upsert({
         org_id: orgId,
@@ -161,17 +161,18 @@ export function useOrgPersona() {
         custom_sidebar: [],
         custom_hidden_cards: [],
       }, { onConflict: "org_id" });
-    if (!error) {
-      const persona: OrgPersona = {
-        preset_id: presetId,
-        is_custom: false,
-        custom_modules: [],
-        custom_event_tabs: [],
-        custom_sidebar: [],
-        custom_hidden_cards: [],
-      };
-      setOrgPersona(persona);
-    }
+    if (error) return false;
+
+    const persona: OrgPersona = {
+      preset_id: presetId,
+      is_custom: false,
+      custom_modules: [],
+      custom_event_tabs: [],
+      custom_sidebar: [],
+      custom_hidden_cards: [],
+    };
+    setOrgPersona(persona);
+    return true;
   }, [orgId]);
 
   const saveCustomConfig = useCallback(async (customConfig: {
@@ -180,7 +181,7 @@ export function useOrgPersona() {
     sidebar: string[];
     hiddenCards: string[];
   }) => {
-    if (!orgId) return;
+    if (!orgId) return false;
     const { error } = await (supabase.from("org_persona" as any) as any)
       .upsert({
         org_id: orgId,
@@ -191,16 +192,17 @@ export function useOrgPersona() {
         custom_sidebar: customConfig.sidebar,
         custom_hidden_cards: customConfig.hiddenCards,
       }, { onConflict: "org_id" });
-    if (!error) {
-      setOrgPersona({
-        preset_id: null,
-        is_custom: true,
-        custom_modules: customConfig.modules,
-        custom_event_tabs: customConfig.eventTabs,
-        custom_sidebar: customConfig.sidebar,
-        custom_hidden_cards: customConfig.hiddenCards,
-      });
-    }
+    if (error) return false;
+
+    setOrgPersona({
+      preset_id: null,
+      is_custom: true,
+      custom_modules: customConfig.modules,
+      custom_event_tabs: customConfig.eventTabs,
+      custom_sidebar: customConfig.sidebar,
+      custom_hidden_cards: customConfig.hiddenCards,
+    });
+    return true;
   }, [orgId]);
 
   // Helper: check if a module is enabled by persona
