@@ -27,6 +27,10 @@ import DesignReviewSection from "@/components/admin/DesignReviewSection";
 import CustomFieldsCard from "@/components/admin/CustomFieldsCard";
 import GuestListSection from "@/components/admin/GuestListSection";
 import EventBudgetReport from "@/components/admin/EventBudgetReport";
+import ShotListSection from "@/components/admin/ShotListSection";
+import GallerySection from "@/components/admin/GallerySection";
+import EventSignoffModal from "@/components/admin/EventSignoffModal";
+import { useOrgPersona } from "@/hooks/useOrgPersona";
 
 const EVENT_CARDS = [
   { key: "cover_photo", label: "Cover Photo" },
