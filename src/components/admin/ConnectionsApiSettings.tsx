@@ -1,23 +1,255 @@
+import { useState, useEffect } from "react";
+import { Button } from "@/components/ui/button";
+import { ChevronLeft, CreditCard, Phone, HardDrive, Inbox, Webhook, CheckCircle2, Search } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
+import { supabase } from "@/integrations/supabase/client";
+import { useOrgId } from "@/hooks/useOrgId";
+import { useAuth } from "@/hooks/useAuth";
+
+// Detail components
 import AdminStripeIntegration from "@/pages/admin/AdminStripeIntegration";
 import TwilioConnectionCard from "./TwilioConnectionCard";
 import GoogleDriveConnectionCard from "./GoogleDriveConnectionCard";
+import EmailSyncSettings from "./EmailSyncSettings";
 import WebhookApiSettings from "./WebhookApiSettings";
 
+interface IntegrationDef {
+  id: string;
+  name: string;
+  description: string;
+  icon: React.ElementType;
+  category: "payments" | "communication" | "storage" | "developer";
+  component: React.ComponentType;
+}
+
+const integrations: IntegrationDef[] = [
+  {
+    id: "stripe",
+    name: "Stripe",
+    description: "Collect payments, send invoices & manage subscriptions",
+    icon: CreditCard,
+    category: "payments",
+    component: AdminStripeIntegration,
+  },
+  {
+    id: "twilio",
+    name: "Twilio",
+    description: "SMS messaging, voice calls & browser calling",
+    icon: Phone,
+    category: "communication",
+    component: TwilioConnectionCard,
+  },
+  {
+    id: "email_sync",
+    name: "Email Sync",
+    description: "Connect Gmail or Outlook for two-way email sync",
+    icon: Inbox,
+    category: "communication",
+    component: EmailSyncSettings,
+  },
+  {
+    id: "google_drive",
+    name: "Google Drive",
+    description: "Photo galleries from your Drive folders for clients",
+    icon: HardDrive,
+    category: "storage",
+    component: GoogleDriveConnectionCard,
+  },
+  {
+    id: "webhooks",
+    name: "Webhooks & API",
+    description: "Create leads from external services via API",
+    icon: Webhook,
+    category: "developer",
+    component: WebhookApiSettings,
+  },
+];
+
+const categoryConfig = {
+  payments: { label: "Payments", color: "hsl(142 71% 45%)" },
+  communication: { label: "Communication", color: "hsl(25 95% 53%)" },
+  storage: { label: "Storage", color: "hsl(262 83% 58%)" },
+  developer: { label: "Developer", color: "hsl(var(--primary))" },
+} as const;
+
 const ConnectionsApiSettings = () => {
+  const { orgId } = useOrgId();
+  const { user } = useAuth();
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const [search, setSearch] = useState("");
+  const [statuses, setStatuses] = useState<Record<string, boolean>>({});
+
+  // Check connection statuses on mount
+  useEffect(() => {
+    if (!orgId || !user) return;
+    checkStatuses();
+  }, [orgId, user]);
+
+  const checkStatuses = async () => {
+    const s: Record<string, boolean> = {};
+
+    // Stripe
+    try {
+      const { data } = await supabase.functions.invoke("manage-stripe-key", {
+        body: { action: "check" },
+      });
+      s.stripe = data?.has_key && data?.is_valid;
+    } catch { s.stripe = false; }
+
+    // Twilio
+    try {
+      const { data } = await supabase.functions.invoke("manage-twilio-connection", {
+        body: { action: "check" },
+      });
+      s.twilio = data?.connected || false;
+    } catch { s.twilio = false; }
+
+    // Google Drive
+    try {
+      const { data } = await supabase
+        .from("google_drive_connections")
+        .select("id")
+        .eq("org_id", orgId!)
+        .maybeSingle();
+      s.google_drive = !!data;
+    } catch { s.google_drive = false; }
+
+    // Email Sync
+    try {
+      const { data } = await supabase
+        .from("connected_email_accounts")
+        .select("id")
+        .eq("user_id", user!.id)
+        .eq("is_active", true)
+        .limit(1);
+      s.email_sync = (data?.length ?? 0) > 0;
+    } catch { s.email_sync = false; }
+
+    // Webhooks - just mark as available, no easy check
+    s.webhooks = false;
+
+    setStatuses(s);
+  };
+
+  const active = integrations.find((i) => i.id === activeId);
+
+  if (active) {
+    const ActiveComponent = active.component;
+    return (
+      <div className="max-w-4xl">
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => setActiveId(null)}
+          className="mb-4 gap-1.5 text-muted-foreground hover:text-foreground -ml-2"
+        >
+          <ChevronLeft className="w-4 h-4" />
+          Back to Integrations
+        </Button>
+        <ActiveComponent />
+      </div>
+    );
+  }
+
+  const filtered = integrations.filter(
+    (i) =>
+      !search ||
+      i.name.toLowerCase().includes(search.toLowerCase()) ||
+      i.description.toLowerCase().includes(search.toLowerCase())
+  );
+
+  const categories = (["payments", "communication", "storage", "developer"] as const).filter(
+    (cat) => filtered.some((i) => i.category === cat)
+  );
+
   return (
     <div>
-      <h1 className="text-xl font-semibold text-foreground mb-1">Connections & APIs</h1>
-      <p className="text-sm text-muted-foreground mb-8">
+      <h1 className="text-xl font-semibold text-foreground mb-1">Integrations</h1>
+      <p className="text-sm text-muted-foreground mb-6">
         Connect third-party services to power payments, communication, and automations.
       </p>
-      <div className="space-y-6">
-        <AdminStripeIntegration />
-        <TwilioConnectionCard />
-        <GoogleDriveConnectionCard />
-        <div className="border-t pt-6">
-          <WebhookApiSettings />
-        </div>
+
+      {/* Search */}
+      <div className="relative mb-6 max-w-sm">
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+        <Input
+          placeholder="Search integrations…"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          className="pl-9 h-9 text-sm"
+        />
       </div>
+
+      {categories.map((cat) => {
+        const cfg = categoryConfig[cat];
+        const items = filtered.filter((i) => i.category === cat);
+        if (items.length === 0) return null;
+
+        return (
+          <div key={cat} className="mb-6">
+            <h2
+              className="text-xs font-semibold uppercase tracking-wider mb-3"
+              style={{ color: cfg.color }}
+            >
+              {cfg.label}
+            </h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              {items.map((integration) => {
+                const connected = statuses[integration.id];
+                return (
+                  <button
+                    key={integration.id}
+                    onClick={() => setActiveId(integration.id)}
+                    className={cn(
+                      "group relative flex flex-col items-start w-full rounded-xl border bg-card p-4 text-left transition-all duration-200",
+                      "hover:shadow-md hover:border-border hover:-translate-y-0.5",
+                      "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                      connected
+                        ? "border-green-500/30 dark:border-green-500/20"
+                        : "border-border/60"
+                    )}
+                  >
+                    <div className="flex items-center gap-3 w-full mb-2">
+                      <div
+                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg"
+                        style={{ backgroundColor: `${cfg.color}15` }}
+                      >
+                        <integration.icon
+                          className="h-5 w-5"
+                          style={{ color: cfg.color }}
+                        />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-semibold text-foreground leading-tight">
+                          {integration.name}
+                        </p>
+                      </div>
+                      {connected && (
+                        <CheckCircle2 className="w-4 h-4 text-green-500 shrink-0" />
+                      )}
+                    </div>
+                    <p className="text-[11px] text-muted-foreground leading-relaxed">
+                      {integration.description}
+                    </p>
+                    {connected && (
+                      <span className="mt-2 text-[10px] font-medium text-green-600 dark:text-green-400">
+                        Connected
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        );
+      })}
+
+      {filtered.length === 0 && (
+        <div className="text-center py-12 text-muted-foreground">
+          <p className="text-sm">No integrations match "{search}"</p>
+        </div>
+      )}
     </div>
   );
 };

@@ -5,7 +5,7 @@ import PaymentTermsSettings from "@/components/admin/PaymentTermsSettings";
 import {
   UserCog, Key, FileText, Percent, Building2, Users, ScrollText,
   ChevronLeft, ChevronRight, Tag, CreditCard, Layers, Mail, Receipt,
-  Puzzle, Inbox, GraduationCap, Mails, SlidersHorizontal, Plug,
+  Puzzle, GraduationCap, Mails, SlidersHorizontal, Plug,
   ToggleRight, MessageCircle, Shield, Wallet, Workflow, Radio, BellRing, ClipboardList
 } from "lucide-react";
 import { useLearnProgress } from "@/hooks/useLearnProgress";
@@ -22,7 +22,6 @@ import TagSettings from "@/components/admin/TagSettings";
 import TypeSettings from "@/components/admin/TypeSettings";
 import EmailTemplatesSettings from "@/components/admin/EmailTemplatesSettings";
 import AddonsSettings from "@/components/admin/AddonsSettings";
-import EmailSyncSettings from "@/components/admin/EmailSyncSettings";
 import UpgradeGate from "@/components/admin/UpgradeGate";
 import AdminLearn from "@/pages/admin/AdminLearn";
 import BatchesSettings from "@/components/admin/BatchesSettings";
@@ -70,10 +69,9 @@ const sections: SettingsSection[] = [
 
   // Communications
   { id: "email_templates", label: "Message Templates", description: "Design reusable email, SMS & social templates with merge tokens", icon: Mail, component: EmailTemplatesSettings, pillar: "communications" },
-  { id: "email_sync", label: "Email Sync", description: "Connect Gmail or Outlook for two-way email sync", icon: Inbox, component: EmailSyncSettings, minTier: "package_two", pillar: "communications" },
   { id: "batches", label: "Email Batches", description: "Track mass email sends and engagement analytics", icon: Mails, component: BatchesSettings, pillar: "communications" },
   { id: "chat_widget", label: "Chat Widget", description: "Configure and embed live chat on your website", icon: MessageCircle, component: WidgetConfigurator, minTier: "package_three", pillar: "communications" },
-  { id: "connections", label: "Connections & APIs", description: "Manage Stripe, Twilio, webhooks & integrations", icon: Plug, component: ConnectionsApiSettings, pillar: "communications" },
+  { id: "connections", label: "Integrations", description: "Stripe, Twilio, Email Sync, Google Drive & webhooks", icon: Plug, component: ConnectionsApiSettings, pillar: "communications" },
 ];
 
 const pillarConfig = {
