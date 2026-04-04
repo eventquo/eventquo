@@ -27,19 +27,20 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { usePushNotifications } from "@/hooks/usePushNotifications";
 import { useOrgAddons } from "@/hooks/useOrgAddons";
 import { useOrgModules, ModuleKey } from "@/hooks/useOrgModules";
+import { useOrgPersona } from "@/hooks/useOrgPersona";
 
 const allNavItems = [
-  { to: "/admin", icon: LayoutDashboard, label: "Dashboard", end: true },
-  { to: "/admin/todos", icon: CheckSquare, label: "To Do", moduleKey: "todos" as ModuleKey },
-  { to: "/admin/conversations", icon: MessageCircle, label: "Conversations", notifyKey: "messages" as const, minTier: "package_two" },
-  { to: "/admin/clients", icon: Users, label: "Contacts", notifyKey: "clients" as const },
-  { to: "/admin/vendors", icon: Building2, label: "Vendors", moduleKey: "vendors" as ModuleKey },
-  { to: "/admin/events", icon: CalendarCheck, label: "Events", moduleKey: "events" as ModuleKey },
-  { to: "/admin/flows", icon: Workflow, label: "Task Flows", minTier: "package_two", hideOnMobile: true, moduleKey: "task_flows" as ModuleKey },
-  { to: "/admin/staff", icon: UserPlus, label: "Staff", minTier: "package_three", moduleKey: "staff" as ModuleKey },
-  { to: "/admin/rentals", icon: Package, label: "Rentals", moduleKey: "rentals" as ModuleKey },
-  { to: "/admin/forms", icon: FileText, label: "Forms", minTier: "package_two", hideOnMobile: true },
-  { to: "/admin/payments", icon: CreditCard, label: "Accounting", minTier: "package_two" },
+  { to: "/admin", icon: LayoutDashboard, label: "Dashboard", end: true, sidebarKey: "dashboard" },
+  { to: "/admin/todos", icon: CheckSquare, label: "To Do", moduleKey: "todos" as ModuleKey, sidebarKey: "todos" },
+  { to: "/admin/conversations", icon: MessageCircle, label: "Conversations", notifyKey: "messages" as const, minTier: "package_two", sidebarKey: "conversations" },
+  { to: "/admin/clients", icon: Users, label: "Contacts", notifyKey: "clients" as const, sidebarKey: "clients" },
+  { to: "/admin/vendors", icon: Building2, label: "Vendors", moduleKey: "vendors" as ModuleKey, sidebarKey: "vendors" },
+  { to: "/admin/events", icon: CalendarCheck, label: "Events", moduleKey: "events" as ModuleKey, sidebarKey: "events" },
+  { to: "/admin/flows", icon: Workflow, label: "Task Flows", minTier: "package_two", hideOnMobile: true, moduleKey: "task_flows" as ModuleKey, sidebarKey: "task_flows" },
+  { to: "/admin/staff", icon: UserPlus, label: "Staff", minTier: "package_three", moduleKey: "staff" as ModuleKey, sidebarKey: "staff" },
+  { to: "/admin/rentals", icon: Package, label: "Rentals", moduleKey: "rentals" as ModuleKey, sidebarKey: "rentals" },
+  { to: "/admin/forms", icon: FileText, label: "Forms", minTier: "package_two", hideOnMobile: true, sidebarKey: "forms" },
+  { to: "/admin/payments", icon: CreditCard, label: "Accounting", minTier: "package_two", sidebarKey: "payments" },
 ];
 
 const COLLAPSED_KEY = "eq-sidebar-collapsed";
