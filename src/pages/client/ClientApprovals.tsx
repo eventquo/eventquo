@@ -2,12 +2,13 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useClientPortal } from "@/hooks/useClientPortal";
 import ClientDesignReview from "@/components/client/ClientDesignReview";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SelectGroup, SelectLabel } from "@/components/ui/select";
 import { ThumbsUp } from "lucide-react";
 
 interface EventOption {
   id: string;
   name: string;
+  org_id?: string | null;
 }
 
 const ClientApprovals = () => {
