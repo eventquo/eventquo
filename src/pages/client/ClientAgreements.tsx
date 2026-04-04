@@ -1,6 +1,7 @@
 import { useEffect, useState, useRef, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useClientPortal } from "@/hooks/useClientPortal";
+import OrgSectionHeader from "@/components/client/OrgSectionHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -24,6 +25,7 @@ interface Agreement {
   created_at: string;
   trip_id: string;
   trip_name?: string;
+  org_id?: string | null;
 }
 
 const ClientAgreements = () => {
