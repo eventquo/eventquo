@@ -152,6 +152,9 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
   const [viewMode, setViewMode] = useState<"blocks" | "flat">(() => {
     try { return (localStorage.getItem(`itinerary-view-${tripId}`) as "blocks" | "flat") || "blocks"; } catch { return "blocks"; }
   });
+  const [showSwitchToBlocksDialog, setShowSwitchToBlocksDialog] = useState(false);
+  const [switchBlockName, setSwitchBlockName] = useState("");
+  const [switching, setSwitching] = useState(false);
   const [inlineEditId, setInlineEditId] = useState<string | null>(null);
   const [inlineForm, setInlineForm] = useState({ title: "", start_time: "", end_time: "", description: "" });
 
