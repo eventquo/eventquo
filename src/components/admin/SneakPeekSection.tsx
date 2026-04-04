@@ -597,6 +597,36 @@ const SneakPeekSection = ({ tripId }: { tripId: string }) => {
               </div>
             )}
 
+            {/* Selection bar */}
+            {files.length > 0 && (
+              <div className="flex items-center gap-3 mb-3">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="gap-1.5 text-xs"
+                  onClick={selectedFiles.size === files.length ? clearSelection : selectAllFiles}
+                >
+                  {selectedFiles.size === files.length ? <CheckSquare className="w-3.5 h-3.5" /> : <Square className="w-3.5 h-3.5" />}
+                  {selectedFiles.size === files.length ? "Deselect All" : "Select All"}
+                </Button>
+                {selectedFiles.size > 0 && (
+                  <>
+                    <span className="text-xs text-muted-foreground">{selectedFiles.size} selected</span>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="gap-1.5 text-xs text-destructive hover:text-destructive hover:bg-destructive/10"
+                      onClick={handleDeleteSelected}
+                      disabled={deleting}
+                    >
+                      {deleting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
+                      Delete
+                    </Button>
+                  </>
+                )}
+              </div>
+            )}
+
             {/* Images */}
             {files.length === 0 && subfolders.length === 0 ? (
               <div className="text-center py-8 text-muted-foreground">
@@ -611,8 +641,26 @@ const SneakPeekSection = ({ tripId }: { tripId: string }) => {
                 "grid-cols-3 sm:grid-cols-4"
               )}>
                 {files.map(img => (
-                  <div key={img.id} className="group relative aspect-square overflow-hidden rounded-lg border border-border/50 bg-muted cursor-pointer hover:shadow-md transition-all" onClick={() => setSelectedFile(img)}>
+                  <div
+                    key={img.id}
+                    className={cn(
+                      "group relative aspect-square overflow-hidden rounded-lg border border-border/50 bg-muted cursor-pointer hover:shadow-md transition-all",
+                      selectedFiles.has(img.id) && "ring-2 ring-primary"
+                    )}
+                    onClick={() => setSelectedFile(img)}
+                  >
                     <img src={img.thumbnailUrl || ""} alt={img.name} className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105" loading="lazy" />
+                    <button
+                      onClick={(e) => { e.stopPropagation(); toggleFileSelection(img.id); }}
+                      className={cn(
+                        "absolute top-2 left-2 w-6 h-6 rounded-md border-2 flex items-center justify-center transition-all",
+                        selectedFiles.has(img.id)
+                          ? "bg-primary border-primary text-primary-foreground"
+                          : "border-white/70 bg-black/30 text-transparent opacity-0 group-hover:opacity-100"
+                      )}
+                    >
+                      <Check className="w-3.5 h-3.5" />
+                    </button>
                   </div>
                 ))}
               </div>
