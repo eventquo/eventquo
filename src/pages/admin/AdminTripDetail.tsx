@@ -1067,8 +1067,8 @@ const AdminTripDetail = () => {
 
 
 
-      {/* Event Budget - only show when booked or complete */}
-      {(trip.status === "booked" || trip.status === "complete") && isCardVisible("event_budget") && (
+      {/* Event Budget - only show for Wedding Planner persona */}
+      {(trip.status === "booked" || trip.status === "complete") && isCardVisible("event_budget") && personaConfig.presetName === "Wedding Planner" && (
         <div className="rounded-xl border bg-card p-5">
           {(() => {
             const budget = trip.budget || 0;
