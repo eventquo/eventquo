@@ -793,6 +793,10 @@ const AdminTripDetail = () => {
         </div>
       ) : activeTab === "sneak_peek" && (trip.status === "booked" || trip.status === "complete") ? (
         <SneakPeekSection tripId={tripId!} />
+      ) : activeTab === "sessions" && (trip.status === "booked" || trip.status === "complete") ? (
+        <div className="rounded-xl border bg-card p-6">
+          <SessionsSection tripId={tripId!} />
+        </div>
       ) : (
       <>
 
