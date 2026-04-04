@@ -231,6 +231,22 @@ Deno.serve(async (req) => {
       });
     }
 
+    if (action === "delete_files") {
+      const fileIds: string[] = body.file_ids;
+      if (!fileIds || fileIds.length === 0) throw new Error("file_ids required");
+      const errors: string[] = [];
+      for (const fid of fileIds) {
+        const r = await fetch(`https://www.googleapis.com/drive/v3/files/${fid}`, {
+          method: "DELETE",
+          headers: { Authorization: `Bearer ${accessToken}` },
+        });
+        if (!r.ok) errors.push(fid);
+      }
+      return new Response(JSON.stringify({ success: true, failed: errors }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     if (action === "disconnect") {
       await supabase.from("google_drive_connections").delete().eq("org_id", org_id);
       return new Response(JSON.stringify({ success: true }), {
