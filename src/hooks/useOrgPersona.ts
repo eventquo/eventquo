@@ -108,6 +108,7 @@ export function useOrgPersona() {
         sidebar: persona.custom_sidebar.length > 0 ? persona.custom_sidebar : DEFAULT_CONFIG.sidebar,
         hiddenCards: persona.custom_hidden_cards || [],
         presetName: "Custom",
+        presetColor: "hsl(var(--accent))",
         isCustom: true,
       };
     }
@@ -121,6 +122,7 @@ export function useOrgPersona() {
           sidebar: preset.sidebar_config,
           hiddenCards: preset.hidden_event_cards,
           presetName: preset.name,
+          presetColor: preset.color,
           isCustom: false,
         };
       }
