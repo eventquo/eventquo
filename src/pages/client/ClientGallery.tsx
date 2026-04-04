@@ -1,0 +1,449 @@
+import { useState, useEffect } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { useClientPortal } from "@/hooks/useClientPortal";
+import { useAuth } from "@/hooks/useAuth";
+import OrgSectionHeader from "@/components/client/OrgSectionHeader";
+import { Button } from "@/components/ui/button";
+import { Images, Download, Heart, FolderOpen, Grid3x3, LayoutGrid, Loader2, ChevronDown, ChevronRight, ArrowLeft, X } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { toast } from "sonner";
+
+interface DriveFile {
+  id: string;
+  name: string;
+  mimeType: string;
+  thumbnailUrl: string | null;
+  downloadUrl: string | null;
+  width?: number;
+  height?: number;
+}
+
+interface DriveFolder {
+  id: string;
+  name: string;
+}
+
+interface BreadcrumbItem {
+  id: string;
+  name: string;
+}
+
+interface GalleryEvent {
+  tripId: string;
+  tripName: string;
+  orgId: string;
+  folderId: string;
+  folderName: string;
+}
+
+const ClientGalleryViewer = ({ event }: { event: GalleryEvent }) => {
+  const { user } = useAuth();
+  const [viewMode, setViewMode] = useState<"grid" | "masonry">("grid");
+  const [currentFolderId, setCurrentFolderId] = useState(event.folderId);
+  const [breadcrumb, setBreadcrumb] = useState<BreadcrumbItem[]>([{ id: event.folderId, name: event.folderName }]);
+  const [subfolders, setSubfolders] = useState<DriveFolder[]>([]);
+  const [files, setFiles] = useState<DriveFile[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [nextPageToken, setNextPageToken] = useState<string | null>(null);
+  const [favorites, setFavorites] = useState<Set<string>>(new Set());
+  const [selectedFile, setSelectedFile] = useState<DriveFile | null>(null);
+
+  useEffect(() => {
+    loadContents(event.folderId);
+    loadFavorites();
+  }, [event.folderId]);
+
+  const loadContents = async (fId: string, pageToken?: string) => {
+    try {
+      const { data, error } = await supabase.functions.invoke("google-drive-proxy", {
+        body: { action: "list_contents", org_id: event.orgId, folder_id: fId, page_token: pageToken },
+      });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      if (pageToken) {
+        setFiles(prev => [...prev, ...(data.files || [])]);
+      } else {
+        setSubfolders(data.subfolders || []);
+        setFiles(data.files || []);
+      }
+      setNextPageToken(data.nextPageToken || null);
+    } catch (e: any) {
+      toast.error(e.message || "Failed to load gallery");
+    } finally {
+      setLoading(false);
+      setLoadingMore(false);
+    }
+  };
+
+  const navigateToFolder = async (folder: DriveFolder) => {
+    setLoading(true);
+    setCurrentFolderId(folder.id);
+    setBreadcrumb(prev => [...prev, { id: folder.id, name: folder.name }]);
+    setFiles([]);
+    setSubfolders([]);
+    setNextPageToken(null);
+    await loadContents(folder.id);
+  };
+
+  const navigateToBreadcrumb = async (index: number) => {
+    const target = breadcrumb[index];
+    if (target.id === currentFolderId) return;
+    setLoading(true);
+    setCurrentFolderId(target.id);
+    setBreadcrumb(prev => prev.slice(0, index + 1));
+    setFiles([]);
+    setSubfolders([]);
+    setNextPageToken(null);
+    await loadContents(target.id);
+  };
+
+  const loadFavorites = async () => {
+    if (!user) return;
+    const { data } = await supabase
+      .from("gallery_favorites")
+      .select("file_id")
+      .eq("trip_id", event.tripId)
+      .eq("user_id", user.id);
+    if (data) setFavorites(new Set(data.map(f => f.file_id)));
+  };
+
+  const toggleFavorite = async (fileId: string) => {
+    if (!user) return;
+    const isFav = favorites.has(fileId);
+    const newFavs = new Set(favorites);
+    if (isFav) {
+      newFavs.delete(fileId);
+      setFavorites(newFavs);
+      await supabase.from("gallery_favorites").delete()
+        .eq("trip_id", event.tripId).eq("file_id", fileId).eq("user_id", user.id);
+    } else {
+      newFavs.add(fileId);
+      setFavorites(newFavs);
+      await supabase.from("gallery_favorites").insert({
+        trip_id: event.tripId, org_id: event.orgId, file_id: fileId, user_id: user.id,
+      });
+    }
+  };
+
+  const handleDownload = async (file: DriveFile) => {
+    try {
+      const projectId = import.meta.env.VITE_SUPABASE_PROJECT_ID;
+      const { data: { session } } = await supabase.auth.getSession();
+      const res = await fetch(
+        `https://${projectId}.supabase.co/functions/v1/google-drive-proxy`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${session?.access_token}`,
+          },
+          body: JSON.stringify({ action: "get_download_url", org_id: event.orgId, file_id: file.id, file_name: file.name }),
+        }
+      );
+      if (!res.ok) throw new Error("Download failed");
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = file.name;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (e: any) {
+      toast.error(e.message || "Failed to download");
+    }
+  };
+
+  const handleDownloadAll = async () => {
+    toast.info("Downloading all photos…");
+    for (const file of files) {
+      await handleDownload(file);
+    }
+    toast.success("All downloads started");
+  };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center py-12">
+        <Loader2 className="w-5 h-5 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      {/* Header */}
+      <div className="flex items-center justify-between mb-4">
+        <div>
+          <div className="flex items-center gap-1 flex-wrap text-xs">
+            {breadcrumb.map((crumb, idx) => (
+              <span key={crumb.id} className="flex items-center gap-1">
+                {idx > 0 && <ChevronRight className="w-3 h-3 text-muted-foreground" />}
+                <button
+                  onClick={() => navigateToBreadcrumb(idx)}
+                  className={cn(
+                    "hover:underline transition-colors",
+                    idx === breadcrumb.length - 1 ? "text-foreground font-medium" : "text-muted-foreground hover:text-foreground"
+                  )}
+                >
+                  {crumb.name}
+                </button>
+              </span>
+            ))}
+            <span className="text-muted-foreground ml-1">
+              · {subfolders.length > 0 ? `${subfolders.length} folders, ` : ""}{files.length} photos
+            </span>
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          {files.length > 0 && (
+            <Button variant="outline" size="sm" onClick={handleDownloadAll} className="gap-1.5 text-xs">
+              <Download className="w-3.5 h-3.5" /> Download All
+            </Button>
+          )}
+          <div className="flex rounded-lg border border-border overflow-hidden">
+            <button
+              onClick={() => setViewMode("grid")}
+              className={cn("p-1.5 transition-colors", viewMode === "grid" ? "bg-primary text-primary-foreground" : "hover:bg-muted")}
+            >
+              <Grid3x3 className="w-4 h-4" />
+            </button>
+            <button
+              onClick={() => setViewMode("masonry")}
+              className={cn("p-1.5 transition-colors", viewMode === "masonry" ? "bg-primary text-primary-foreground" : "hover:bg-muted")}
+            >
+              <LayoutGrid className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {breadcrumb.length > 1 && (
+        <button
+          onClick={() => navigateToBreadcrumb(breadcrumb.length - 2)}
+          className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground mb-4 transition-colors"
+        >
+          <ArrowLeft className="w-4 h-4" /> Back to {breadcrumb[breadcrumb.length - 2].name}
+        </button>
+      )}
+
+      {/* Subfolders */}
+      {subfolders.length > 0 && (
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 mb-6">
+          {subfolders.map((sf) => (
+            <button
+              key={sf.id}
+              onClick={() => navigateToFolder(sf)}
+              className="group flex flex-col items-center gap-2 p-4 rounded-xl border border-border bg-card hover:border-primary/40 hover:bg-primary/5 transition-all text-center"
+            >
+              <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center group-hover:bg-primary/20 transition-colors">
+                <FolderOpen className="w-6 h-6 text-primary" />
+              </div>
+              <span className="text-sm font-medium text-foreground truncate w-full">{sf.name}</span>
+            </button>
+          ))}
+        </div>
+      )}
+
+      {/* Images */}
+      {subfolders.length === 0 && files.length === 0 ? (
+        <div className="text-center py-12 text-muted-foreground">
+          <Images className="w-10 h-10 mx-auto mb-3 opacity-40" />
+          <p className="text-sm">No photos in this folder yet.</p>
+        </div>
+      ) : files.length > 0 && (
+        <>
+          <div className={cn(
+            viewMode === "grid"
+              ? "grid grid-cols-2 sm:grid-cols-3 gap-3"
+              : "columns-2 sm:columns-3 gap-3 space-y-3"
+          )}>
+            {files.map((img) => (
+              <div
+                key={img.id}
+                className={cn(
+                  "group relative overflow-hidden rounded-xl border border-border/50 bg-muted cursor-pointer transition-all hover:shadow-lg hover:-translate-y-0.5",
+                  viewMode === "grid" ? "aspect-square" : "break-inside-avoid"
+                )}
+                onClick={() => setSelectedFile(img)}
+              >
+                <img
+                  src={img.thumbnailUrl || ""}
+                  alt={img.name}
+                  className={cn(
+                    "w-full object-cover transition-transform duration-300 group-hover:scale-105",
+                    viewMode === "grid" ? "h-full" : "h-auto"
+                  )}
+                  loading="lazy"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity">
+                  <div className="absolute bottom-3 left-3 right-3 flex items-end justify-between">
+                    <p className="text-white text-sm font-medium truncate">{img.name}</p>
+                    <div className="flex gap-1.5">
+                      <button
+                        onClick={(e) => { e.stopPropagation(); toggleFavorite(img.id); }}
+                        className="p-1.5 rounded-full bg-black/40 hover:bg-black/60 transition-colors"
+                      >
+                        <Heart className={cn("w-4 h-4", favorites.has(img.id) ? "fill-red-500 text-red-500" : "text-white")} />
+                      </button>
+                      <button
+                        onClick={(e) => { e.stopPropagation(); handleDownload(img); }}
+                        className="p-1.5 rounded-full bg-black/40 hover:bg-black/60 transition-colors"
+                      >
+                        <Download className="w-4 h-4 text-white" />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+                {favorites.has(img.id) && (
+                  <div className="absolute top-2 right-2">
+                    <Heart className="w-4 h-4 fill-red-500 text-red-500 drop-shadow" />
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+
+          {nextPageToken && (
+            <div className="text-center mt-6">
+              <Button
+                variant="outline"
+                onClick={() => { setLoadingMore(true); loadContents(currentFolderId, nextPageToken); }}
+                disabled={loadingMore}
+                className="gap-2"
+              >
+                {loadingMore ? <Loader2 className="w-4 h-4 animate-spin" /> : <ChevronDown className="w-4 h-4" />}
+                Load More
+              </Button>
+            </div>
+          )}
+        </>
+      )}
+
+      {/* Lightbox */}
+      {selectedFile && (
+        <div className="fixed inset-0 z-50 bg-black/90 flex items-center justify-center p-4" onClick={() => setSelectedFile(null)}>
+          <div className="relative max-w-4xl max-h-[90vh]" onClick={e => e.stopPropagation()}>
+            <img
+              src={selectedFile.thumbnailUrl?.replace("=s800", "=s1600") || ""}
+              alt={selectedFile.name}
+              className="max-w-full max-h-[85vh] object-contain rounded-lg"
+            />
+            <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-3">
+              <Button size="sm" variant="secondary" onClick={() => toggleFavorite(selectedFile.id)} className="gap-1.5">
+                <Heart className={cn("w-4 h-4", favorites.has(selectedFile.id) ? "fill-red-500 text-red-500" : "")} />
+                {favorites.has(selectedFile.id) ? "Favorited" : "Favorite"}
+              </Button>
+              <Button size="sm" variant="secondary" onClick={() => handleDownload(selectedFile)} className="gap-1.5">
+                <Download className="w-4 h-4" /> Download
+              </Button>
+            </div>
+            <button className="absolute top-2 right-2 text-white/80 hover:text-white text-2xl leading-none p-2" onClick={() => setSelectedFile(null)}>
+              ×
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+const ClientGallery = () => {
+  const { clientIds, loading: ctxLoading, orgMap, orgIds } = useClientPortal();
+  const [galleries, setGalleries] = useState<GalleryEvent[]>([]);
+  const [fetching, setFetching] = useState(true);
+  const multiOrg = orgIds.length > 1;
+
+  useEffect(() => {
+    if (ctxLoading || clientIds.length === 0) {
+      if (!ctxLoading) setFetching(false);
+      return;
+    }
+
+    const fetch = async () => {
+      // Get trips for these clients
+      const { data: trips } = await supabase
+        .from("trips")
+        .select("id, name, org_id, client_id")
+        .in("client_id", clientIds);
+
+      if (!trips || trips.length === 0) { setFetching(false); return; }
+
+      const tripIds = trips.map(t => t.id);
+
+      // Get gallery folders for these trips
+      const { data: folders } = await supabase
+        .from("gallery_folders")
+        .select("trip_id, folder_id, folder_name, org_id")
+        .in("trip_id", tripIds);
+
+      if (!folders || folders.length === 0) { setFetching(false); return; }
+
+      const result: GalleryEvent[] = folders.map(f => {
+        const trip = trips.find(t => t.id === f.trip_id);
+        return {
+          tripId: f.trip_id,
+          tripName: trip?.name || "Event",
+          orgId: f.org_id,
+          folderId: f.folder_id,
+          folderName: f.folder_name,
+        };
+      });
+
+      setGalleries(result);
+      setFetching(false);
+    };
+    fetch();
+  }, [ctxLoading, clientIds]);
+
+  if (ctxLoading || fetching) {
+    return (
+      <div className="flex items-center justify-center py-16">
+        <Loader2 className="w-6 h-6 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  if (galleries.length === 0) {
+    return (
+      <div className="text-center py-16">
+        <div className="w-16 h-16 rounded-2xl bg-primary/10 flex items-center justify-center mx-auto mb-4">
+          <Images className="w-8 h-8 text-primary" />
+        </div>
+        <h3 className="text-lg font-semibold text-foreground mb-2">No Galleries Yet</h3>
+        <p className="text-sm text-muted-foreground max-w-sm mx-auto">
+          Your planner hasn't shared any photo galleries yet. Check back later!
+        </p>
+      </div>
+    );
+  }
+
+  // Group by org for multi-org clients
+  const orgGrouped = orgIds.map(oid => ({
+    orgId: oid,
+    items: galleries.filter(g => g.orgId === oid),
+  })).filter(g => g.items.length > 0);
+
+  return (
+    <div className="space-y-8">
+      {orgGrouped.map(({ orgId, items }) => (
+        <div key={orgId}>
+          {multiOrg && <OrgSectionHeader orgInfo={orgMap[orgId]} />}
+          <div className="space-y-8">
+            {items.map((ev) => (
+              <div key={ev.tripId} className="rounded-2xl border border-border bg-card p-4 sm:p-6">
+                <h2 className="text-lg font-semibold text-foreground mb-4 flex items-center gap-2">
+                  <Images className="w-5 h-5 text-primary" />
+                  {ev.tripName}
+                </h2>
+                <ClientGalleryViewer event={ev} />
+              </div>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+};
+
+export default ClientGallery;

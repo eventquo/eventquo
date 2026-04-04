@@ -26,6 +26,7 @@ const navItems = [
   { to: "/portal/agreements", icon: FileText, label: "My Agreements" },
   { to: "/portal/guests", icon: Users, label: "Guest List" },
   { to: "/portal/approvals", icon: ThumbsUp, label: "Approvals" },
+  { to: "/portal/gallery", icon: Images, label: "Gallery" },
 ];
 
 const ClientLayoutInner = () => {
