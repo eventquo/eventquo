@@ -31,6 +31,7 @@ import ShotListSection from "@/components/admin/ShotListSection";
 import GallerySection from "@/components/admin/GallerySection";
 import EventSignoffModal from "@/components/admin/EventSignoffModal";
 import SneakPeekSection from "@/components/admin/SneakPeekSection";
+import SessionsSection from "@/components/admin/SessionsSection";
 import { useOrgPersona } from "@/hooks/useOrgPersona";
 
 const EVENT_CARDS = [

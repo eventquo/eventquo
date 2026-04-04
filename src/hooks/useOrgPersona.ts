@@ -45,6 +45,7 @@ export const ALL_EVENT_TABS = [
   { key: "shot_list", label: "Shot List" },
   { key: "gallery", label: "Gallery" },
   { key: "sneak_peek", label: "Sneak Peek" },
+  { key: "sessions", label: "Sessions" },
 ] as const;
 
 // All possible sidebar items
