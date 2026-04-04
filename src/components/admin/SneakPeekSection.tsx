@@ -68,6 +68,9 @@ const SneakPeekSection = ({ tripId }: { tripId: string }) => {
   const [sending, setSending] = useState(false);
   const [selectedFiles, setSelectedFiles] = useState<Set<string>>(new Set());
   const [deleting, setDeleting] = useState(false);
+  const [showPickerNewFolder, setShowPickerNewFolder] = useState(false);
+  const [pickerNewFolderName, setPickerNewFolderName] = useState("");
+  const [creatingPickerFolder, setCreatingPickerFolder] = useState(false);
 
   useEffect(() => {
     if (!orgId) return;
