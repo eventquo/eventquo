@@ -20,6 +20,7 @@ const PRESET_ICONS: Record<string, React.ElementType> = {
 };
 
 const PersonaSettings = () => {
+  const navigate = useNavigate();
   const {
     presets,
     orgPersona,
@@ -35,14 +36,25 @@ const PersonaSettings = () => {
   const [customSidebar, setCustomSidebar] = useState<string[]>(config.sidebar);
   const [customHiddenCards, setCustomHiddenCards] = useState<string[]>(config.hiddenCards);
 
+  const [switchOverlay, setSwitchOverlay] = useState<{
+    name: string;
+    icon: string;
+    color: string;
+  } | null>(null);
+
   const selectedPresetId = orgPersona?.preset_id;
   const isCustom = orgPersona?.is_custom || false;
 
   const handleSelectPreset = async (preset: PersonaPreset) => {
     await selectPreset(preset.id);
     setShowCustom(false);
-    toast.success(`Switched to ${preset.name} persona`);
+    setSwitchOverlay({ name: preset.name, icon: preset.icon, color: preset.color });
   };
+
+  const handleOverlayComplete = useCallback(() => {
+    setSwitchOverlay(null);
+    navigate("/admin");
+  }, [navigate]);
 
   const handleEnableCustom = () => {
     setShowCustom(true);
