@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { Button } from "@/components/ui/button";
-import { Images, Download, Heart, FolderOpen, Grid3x3, LayoutGrid, Loader2, ChevronDown, ChevronRight, Check, ArrowLeft } from "lucide-react";
+import { Images, Download, Heart, FolderOpen, Grid3x3, LayoutGrid, Loader2, ChevronDown, ChevronRight, Check, ArrowLeft, FolderPlus, Upload, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
 import { useOrgId } from "@/hooks/useOrgId";
@@ -47,6 +47,11 @@ const GallerySection = ({ tripId }: { tripId: string }) => {
   const [folders, setFolders] = useState<DriveFolder[]>([]);
   const [loadingFolders, setLoadingFolders] = useState(false);
   const [selectedFile, setSelectedFile] = useState<DriveFile | null>(null);
+  const [showNewFolder, setShowNewFolder] = useState(false);
+  const [newFolderName, setNewFolderName] = useState("");
+  const [creatingFolder, setCreatingFolder] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState("");
 
   useEffect(() => {
     if (!orgId) return;
@@ -193,6 +198,70 @@ const GallerySection = ({ tripId }: { tripId: string }) => {
     }
   };
 
+  const handleCreateFolder = async () => {
+    if (!newFolderName.trim() || !currentFolderId || !orgId) return;
+    setCreatingFolder(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("google-drive-proxy", {
+        body: { action: "create_folder", org_id: orgId, folder_id: currentFolderId, folder_name: newFolderName.trim() },
+      });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      toast.success(`Folder "${newFolderName.trim()}" created`);
+      setNewFolderName("");
+      setShowNewFolder(false);
+      // Refresh contents
+      setLoading(true);
+      await loadContents(currentFolderId);
+    } catch (e: any) {
+      toast.error(e.message || "Failed to create folder");
+    } finally {
+      setCreatingFolder(false);
+    }
+  };
+
+  const handleUploadFiles = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const fileList = e.target.files;
+    if (!fileList || fileList.length === 0 || !currentFolderId || !orgId) return;
+    setUploading(true);
+    const total = fileList.length;
+    let uploaded = 0;
+    try {
+      const projectId = import.meta.env.VITE_SUPABASE_PROJECT_ID;
+      const { data: { session } } = await supabase.auth.getSession();
+      for (const file of Array.from(fileList)) {
+        setUploadProgress(`Uploading ${++uploaded}/${total}: ${file.name}`);
+        const formData = new FormData();
+        formData.append("action", "upload_file");
+        formData.append("org_id", orgId);
+        formData.append("folder_id", currentFolderId);
+        formData.append("file", file);
+        const res = await fetch(
+          `https://${projectId}.supabase.co/functions/v1/google-drive-proxy`,
+          {
+            method: "POST",
+            headers: { Authorization: `Bearer ${session?.access_token}` },
+            body: formData,
+          }
+        );
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.error || `Failed to upload ${file.name}`);
+        }
+      }
+      toast.success(`${total} file${total > 1 ? "s" : ""} uploaded`);
+      // Refresh contents
+      setLoading(true);
+      await loadContents(currentFolderId);
+    } catch (e: any) {
+      toast.error(e.message || "Upload failed");
+    } finally {
+      setUploading(false);
+      setUploadProgress("");
+      e.target.value = "";
+    }
+  };
+
   const openFolderPicker = async () => {
     setShowFolderPicker(true);
     setLoadingFolders(true);
@@ -335,9 +404,23 @@ const GallerySection = ({ tripId }: { tripId: string }) => {
             </span>
           </div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
+          <Button variant="outline" size="sm" onClick={() => setShowNewFolder(true)} className="gap-1.5 text-xs">
+            <FolderPlus className="w-3.5 h-3.5" /> New Folder
+          </Button>
+          <Button variant="outline" size="sm" className="gap-1.5 text-xs relative" disabled={uploading}>
+            <Upload className="w-3.5 h-3.5" /> {uploading ? uploadProgress : "Upload"}
+            <input
+              type="file"
+              multiple
+              accept="image/*"
+              onChange={handleUploadFiles}
+              className="absolute inset-0 opacity-0 cursor-pointer"
+              disabled={uploading}
+            />
+          </Button>
           <Button variant="outline" size="sm" onClick={openFolderPicker} className="gap-1.5 text-xs">
-            <FolderOpen className="w-3.5 h-3.5" /> Change Folder
+            <FolderOpen className="w-3.5 h-3.5" /> Change Root
           </Button>
           <div className="flex rounded-lg border border-border overflow-hidden">
             <button
@@ -370,6 +453,29 @@ const GallerySection = ({ tripId }: { tripId: string }) => {
         >
           <ArrowLeft className="w-4 h-4" /> Back to {breadcrumb[breadcrumb.length - 2].name}
         </button>
+      )}
+
+      {/* New folder inline form */}
+      {showNewFolder && (
+        <div className="mb-4 flex items-center gap-2">
+          <FolderPlus className="w-4 h-4 text-primary shrink-0" />
+          <input
+            type="text"
+            value={newFolderName}
+            onChange={(e) => setNewFolderName(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && handleCreateFolder()}
+            placeholder="Folder name…"
+            className="flex-1 h-9 px-3 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+            autoFocus
+          />
+          <Button size="sm" onClick={handleCreateFolder} disabled={creatingFolder || !newFolderName.trim()} className="gap-1.5">
+            {creatingFolder ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Plus className="w-3.5 h-3.5" />}
+            Create
+          </Button>
+          <Button size="sm" variant="ghost" onClick={() => { setShowNewFolder(false); setNewFolderName(""); }}>
+            Cancel
+          </Button>
+        </div>
       )}
 
       {showFolderPicker && (

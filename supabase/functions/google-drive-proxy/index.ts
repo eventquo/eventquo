@@ -37,7 +37,30 @@ Deno.serve(async (req) => {
     const { data: { user }, error: authError } = await supabaseUser.auth.getUser();
     if (authError || !user) throw new Error("Unauthorized");
 
-    const body = await req.json();
+    // Check content type to handle multipart uploads vs JSON
+    const contentType = req.headers.get("content-type") || "";
+    let body: any;
+    let uploadFile: Uint8Array | null = null;
+    let uploadFileName = "";
+    let uploadMimeType = "";
+
+    if (contentType.includes("multipart/form-data")) {
+      const formData = await req.formData();
+      body = {
+        action: formData.get("action") as string,
+        org_id: formData.get("org_id") as string,
+        folder_id: formData.get("folder_id") as string,
+      };
+      const file = formData.get("file") as File | null;
+      if (file) {
+        uploadFile = new Uint8Array(await file.arrayBuffer());
+        uploadFileName = file.name;
+        uploadMimeType = file.type;
+      }
+    } else {
+      body = await req.json();
+    }
+
     const { action, org_id, folder_id, page_token } = body;
 
     const supabase = createClient(
@@ -133,6 +156,78 @@ Deno.serve(async (req) => {
           "Content-Type": res.headers.get("Content-Type") || "application/octet-stream",
           "Content-Disposition": `attachment; filename="${body.file_name || "download"}"`,
         },
+      });
+    }
+
+    if (action === "create_folder") {
+      const folderName = body.folder_name;
+      const parentId = folder_id;
+      if (!folderName) throw new Error("folder_name required");
+      if (!parentId) throw new Error("folder_id (parent) required");
+
+      const metadata = {
+        name: folderName,
+        mimeType: "application/vnd.google-apps.folder",
+        parents: [parentId],
+      };
+
+      const res = await fetch("https://www.googleapis.com/drive/v3/files", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(metadata),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error?.message || "Failed to create folder");
+      return new Response(JSON.stringify({ id: data.id, name: data.name }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    if (action === "upload_file") {
+      if (!uploadFile) throw new Error("No file provided");
+      if (!folder_id) throw new Error("folder_id required");
+
+      // Use multipart upload to Google Drive
+      const metadata = JSON.stringify({
+        name: uploadFileName,
+        parents: [folder_id],
+      });
+
+      const boundary = "----LovableBoundary" + Date.now();
+      const bodyParts = [
+        `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${metadata}\r\n`,
+        `--${boundary}\r\nContent-Type: ${uploadMimeType}\r\n\r\n`,
+      ];
+
+      const encoder = new TextEncoder();
+      const part1 = encoder.encode(bodyParts[0]);
+      const part2 = encoder.encode(bodyParts[1]);
+      const ending = encoder.encode(`\r\n--${boundary}--`);
+
+      const fullBody = new Uint8Array(part1.length + part2.length + uploadFile.length + ending.length);
+      fullBody.set(part1, 0);
+      fullBody.set(part2, part1.length);
+      fullBody.set(uploadFile, part1.length + part2.length);
+      fullBody.set(ending, part1.length + part2.length + uploadFile.length);
+
+      const res = await fetch(
+        "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,mimeType,thumbnailLink",
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+            "Content-Type": `multipart/related; boundary=${boundary}`,
+          },
+          body: fullBody,
+        }
+      );
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error?.message || "Failed to upload file");
+      return new Response(JSON.stringify({ id: data.id, name: data.name }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
