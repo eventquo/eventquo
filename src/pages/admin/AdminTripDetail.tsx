@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ResponsiveDialog as Dialog, ResponsiveDialogContent as DialogContent, ResponsiveDialogHeader as DialogHeader, ResponsiveDialogTitle as DialogTitle } from "@/components/ui/responsive-dialog";
-import { ArrowLeft, Plus, MapPin, Trash2, Pencil, Loader2, Bell, AlertTriangle, Paperclip, FileText, X, CreditCard, Percent, DollarSign, Download, Calendar, User, Mail, Phone, ShoppingBag, Check, ImagePlus, Eye, Link as LinkIcon, Copy, CheckSquare, LayoutGrid, Users, ThumbsUp, TrendingUp, Clock, Camera, Images, CheckCircle2, Send } from "lucide-react";
+import { ArrowLeft, Plus, MapPin, Trash2, Pencil, Loader2, Bell, AlertTriangle, Paperclip, FileText, X, CreditCard, Percent, DollarSign, Download, Calendar, CalendarDays, User, Mail, Phone, ShoppingBag, Check, ImagePlus, Eye, Link as LinkIcon, Copy, CheckSquare, LayoutGrid, Users, ThumbsUp, TrendingUp, Clock, Camera, Images, CheckCircle2, Send } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
 import ItineraryBlocksSection from "@/components/admin/ItineraryBlocksSection";
@@ -31,6 +31,7 @@ import ShotListSection from "@/components/admin/ShotListSection";
 import GallerySection from "@/components/admin/GallerySection";
 import EventSignoffModal from "@/components/admin/EventSignoffModal";
 import SneakPeekSection from "@/components/admin/SneakPeekSection";
+import SessionsSection from "@/components/admin/SessionsSection";
 import { useOrgPersona } from "@/hooks/useOrgPersona";
 
 const EVENT_CARDS = [
@@ -684,7 +685,7 @@ const AdminTripDetail = () => {
   };
 
 
-  const [activeTab, setActiveTab] = useState<"details" | "todos" | "floorplans" | "guests" | "itinerary" | "approvals" | "shot_list" | "gallery" | "sneak_peek">("details");
+  const [activeTab, setActiveTab] = useState<"details" | "todos" | "floorplans" | "guests" | "itinerary" | "approvals" | "shot_list" | "gallery" | "sneak_peek" | "sessions">("details");
   const { isEventTabEnabled, isCardHidden: isPersonaCardHidden, config: personaConfig } = useOrgPersona();
   const [showSignoff, setShowSignoff] = useState(false);
 
@@ -722,6 +723,7 @@ const AdminTripDetail = () => {
             ...((trip.status === "booked" || trip.status === "complete") && isEventTabEnabled("shot_list") ? [{ key: "shot_list" as const, label: "Shot List", icon: Camera }] : []),
             ...((trip.status === "booked" || trip.status === "complete") && isEventTabEnabled("gallery") ? [{ key: "gallery" as const, label: "Gallery", icon: Images }] : []),
             ...((trip.status === "booked" || trip.status === "complete") && isEventTabEnabled("sneak_peek") ? [{ key: "sneak_peek" as const, label: "Sneak Peek", icon: Send }] : []),
+            ...((trip.status === "booked" || trip.status === "complete") && isEventTabEnabled("sessions") ? [{ key: "sessions" as const, label: "Sessions", icon: CalendarDays }] : []),
           ]).map(({ key, label, icon: Icon }) => (
             <button
               key={key}
@@ -791,6 +793,10 @@ const AdminTripDetail = () => {
         </div>
       ) : activeTab === "sneak_peek" && (trip.status === "booked" || trip.status === "complete") ? (
         <SneakPeekSection tripId={tripId!} />
+      ) : activeTab === "sessions" && (trip.status === "booked" || trip.status === "complete") ? (
+        <div className="rounded-xl border bg-card p-6">
+          <SessionsSection tripId={tripId!} />
+        </div>
       ) : (
       <>
 
