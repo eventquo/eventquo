@@ -1,7 +1,10 @@
-import { useState } from "react";
+import { useState, useCallback } from "react";
+import { useNavigate } from "react-router-dom";
+import { AnimatePresence } from "framer-motion";
 import { useOrgPersona, ALL_EVENT_TABS, ALL_SIDEBAR_ITEMS, PersonaPreset } from "@/hooks/useOrgPersona";
 import { ALL_MODULE_KEYS, MODULE_META } from "@/hooks/useOrgModules";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
+import PersonaSwitchOverlay from "@/components/admin/PersonaSwitchOverlay";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
