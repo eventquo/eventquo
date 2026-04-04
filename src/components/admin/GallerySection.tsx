@@ -177,20 +177,15 @@ const GallerySection = ({ tripId }: { tripId: string }) => {
 
   const selectFolder = async (folder: { id: string; name: string }) => {
     try {
-      await supabase.from("gallery_folders").upsert({
-        trip_id: tripId,
-        org_id: orgId!,
-        folder_id: folder.id,
-        folder_name: folder.name,
-      }, { onConflict: "trip_id,org_id" });
-      // Note: we don't have a unique constraint on trip_id,org_id combo, so delete old + insert
+      // Delete existing and insert new
       await supabase.from("gallery_folders").delete().eq("trip_id", tripId).eq("org_id", orgId!);
-      await supabase.from("gallery_folders").insert({
+      const { error: insertErr } = await supabase.from("gallery_folders").insert({
         trip_id: tripId,
         org_id: orgId!,
         folder_id: folder.id,
         folder_name: folder.name,
       });
+      if (insertErr) throw insertErr;
       setFolderId(folder.id);
       setFolderName(folder.name);
       setFolderLinked(true);
