@@ -1,0 +1,1 @@
+ALTER TABLE public.gallery_folders ADD CONSTRAINT gallery_folders_trip_org_unique UNIQUE (trip_id, org_id);
