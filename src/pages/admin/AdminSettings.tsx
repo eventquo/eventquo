@@ -5,7 +5,7 @@ import PaymentTermsSettings from "@/components/admin/PaymentTermsSettings";
 import {
   UserCog, Key, FileText, Percent, Building2, Users, ScrollText,
   ChevronLeft, ChevronRight, Tag, CreditCard, Layers, Mail, Receipt,
-  Puzzle, Inbox, GraduationCap, Mails, SlidersHorizontal, Plug,
+  Puzzle, GraduationCap, Mails, SlidersHorizontal, Plug,
   ToggleRight, MessageCircle, Shield, Wallet, Workflow, Radio, BellRing, ClipboardList
 } from "lucide-react";
 import { useLearnProgress } from "@/hooks/useLearnProgress";
