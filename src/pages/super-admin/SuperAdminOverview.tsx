@@ -113,7 +113,8 @@ const SuperAdminOverview = () => {
   const viewsInRange = pageViews.filter((v) => new Date(v.created_at) >= rangeStart);
   const viewsPrev = pageViews.filter((v) => { const d = new Date(v.created_at); return d >= prevStart && d < rangeStart; });
   const totalOrgs = orgs.length;
-  const activeOrgs = orgs.filter((o) => o.is_active && o.plan !== "trial").length;
+  const PAID_PLANS = ["package_one", "starter", "package_two", "professional", "package_three", "business"];
+  const activeOrgs = orgs.filter((o) => o.is_active && PAID_PLANS.includes(o.plan)).length;
   const trialOrgs = orgs.filter((o) => o.plan === "trial" && (!o.trial_ends_at || new Date(o.trial_ends_at) >= now)).length;
   const expiredTrials = orgs.filter((o) => o.plan === "trial" && o.trial_ends_at && new Date(o.trial_ends_at) < now).length;
 
