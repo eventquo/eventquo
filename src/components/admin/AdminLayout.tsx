@@ -75,7 +75,7 @@ const AdminLayout = () => {
   const pushNotifications = usePushNotifications();
   const { addons } = useOrgAddons();
   const { modules: orgModules } = useOrgModules();
-  const { isSidebarItemEnabled, config: personaConfig } = useOrgPersona();
+  const { isSidebarItemEnabled, config: personaConfig, loading: personaLoading } = useOrgPersona();
 
   // Intercept tel: and sms: links when communication hub is active
   useEffect(() => {
