@@ -211,6 +211,34 @@ serve(async (req) => {
     // Always resolve to the actual tier when a Stripe subscription exists,
     // even if status is "trialing" (user committed to paying after trial)
     const resolvedPlan = productToPlan[productId] || (onTrial ? "trial" : "active");
+    // Calculate actual MRR from what Stripe is charging (after discounts)
+    const priceItem = subscription.items.data[0]?.price;
+    let mrrCents = 0;
+    if (priceItem) {
+      const unitAmount = priceItem.unit_amount || 0; // in cents
+      const interval = priceItem.recurring?.interval;
+      // Apply any active discount
+      let discountMultiplier = 1;
+      if (subscription.discount?.coupon) {
+        const coupon = subscription.discount.coupon;
+        if (coupon.percent_off) {
+          discountMultiplier = 1 - (coupon.percent_off / 100);
+        } else if (coupon.amount_off) {
+          // amount_off is in cents for the subscription currency
+          const effectiveAmount = Math.max(0, unitAmount - coupon.amount_off);
+          discountMultiplier = unitAmount > 0 ? effectiveAmount / unitAmount : 0;
+        }
+      }
+      const actualAmount = Math.round(unitAmount * discountMultiplier);
+      // Normalize to monthly
+      if (interval === "year") {
+        mrrCents = Math.round(actualAmount / 12);
+      } else {
+        mrrCents = actualAmount;
+      }
+      logStep("MRR calculated", { unitAmount, interval, discountMultiplier, mrrCents });
+    }
+
     if (roleData?.org_id) {
       await supabaseAdmin
         .from("organizations")
@@ -218,6 +246,7 @@ serve(async (req) => {
           stripe_customer_id: customerId,
           stripe_subscription_id: subscription.id,
           plan: resolvedPlan,
+          mrr_cents: mrrCents,
         })
         .eq("id", roleData.org_id);
     }

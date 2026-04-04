@@ -17,6 +17,7 @@ import {
 interface OrgRow {
   id: string; name: string; plan: string; is_active: boolean;
   trial_ends_at: string | null; created_at: string; stripe_subscription_id: string | null;
+  mrr_cents: number;
 }
 interface PageViewRow { created_at: string; path: string; referrer: string | null; country: string | null; region: string | null; city: string | null; ip_address: string | null }
 interface TripRow { id: string; created_at: string; status: string; destination: string | null }
@@ -65,7 +66,7 @@ const SuperAdminOverview = () => {
   const fetchData = async () => {
     const since = subDays(new Date(), 90).toISOString();
     const [orgsR, pvR, tripsR, clientsR, adminsR] = await Promise.all([
-      supabase.from("organizations").select("id, name, plan, is_active, trial_ends_at, created_at, stripe_subscription_id"),
+      supabase.from("organizations").select("id, name, plan, is_active, trial_ends_at, created_at, stripe_subscription_id, mrr_cents"),
       supabase.from("page_views").select("created_at, path, referrer, country, region, city, ip_address").gte("created_at", since).order("created_at", { ascending: false }).limit(10000),
       supabase.from("trips").select("id, created_at, status, destination"),
       supabase.from("clients").select("id, created_at, client_type"),
@@ -120,8 +121,13 @@ const SuperAdminOverview = () => {
     let mrr = 0;
     for (const org of orgs) {
       if (org.plan === "trial" || !org.is_active) continue;
-      for (const tier of Object.values(PLAN_TIERS)) {
-        if (org.plan === tier.name || org.stripe_subscription_id) { mrr += tier.price; break; }
+      if (org.mrr_cents > 0) {
+        mrr += org.mrr_cents / 100;
+      } else {
+        // Fallback to list price for orgs without Stripe data yet
+        for (const tier of Object.values(PLAN_TIERS)) {
+          if (org.plan === tier.name) { mrr += tier.price; break; }
+        }
       }
     }
     return mrr;
