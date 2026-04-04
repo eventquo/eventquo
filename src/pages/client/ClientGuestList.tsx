@@ -12,7 +12,8 @@ interface EventOption {
 }
 
 const ClientGuestList = () => {
-  const { clientIds, loading: ctxLoading } = useClientPortal();
+  const { clientIds, loading: ctxLoading, orgMap, orgIds } = useClientPortal();
+  const multiOrg = orgIds.length > 1;
   const [events, setEvents] = useState<EventOption[]>([]);
   const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
   const [fetching, setFetching] = useState(true);
