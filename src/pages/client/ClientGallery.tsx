@@ -39,6 +39,7 @@ interface GalleryEvent {
 const ClientGalleryViewer = ({ event }: { event: GalleryEvent }) => {
   const { user } = useAuth();
   const [viewMode, setViewMode] = useState<"grid" | "masonry">("grid");
+  const [thumbSize, setThumbSize] = useState<"sm" | "md" | "lg">("md");
   const [currentFolderId, setCurrentFolderId] = useState(event.folderId);
   const [breadcrumb, setBreadcrumb] = useState<BreadcrumbItem[]>([{ id: event.folderId, name: event.folderName }]);
   const [subfolders, setSubfolders] = useState<DriveFolder[]>([]);
