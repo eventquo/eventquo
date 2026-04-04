@@ -1672,6 +1672,33 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* Switch to Blocks dialog */}
+      <Dialog open={showSwitchToBlocksDialog} onOpenChange={setShowSwitchToBlocksDialog}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle className="font-serif">Switch to Blocks</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <p className="text-xs text-muted-foreground">
+              All timeline events will be moved into a new block. What should the block be called?
+            </p>
+            <Input
+              placeholder="e.g. Reception, Ceremony…"
+              value={switchBlockName}
+              onChange={(e) => setSwitchBlockName(e.target.value)}
+              autoFocus
+            />
+            <Button
+              onClick={() => switchToBlocks(switchBlockName)}
+              disabled={switching || !switchBlockName.trim()}
+              className="w-full"
+            >
+              {switching ? "Converting…" : "Convert to Blocks"}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
