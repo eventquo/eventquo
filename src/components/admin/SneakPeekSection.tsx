@@ -59,6 +59,7 @@ const SneakPeekSection = ({ tripId }: { tripId: string }) => {
   const [folders, setFolders] = useState<DriveFolder[]>([]);
   const [loadingFolders, setLoadingFolders] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [thumbSize, setThumbSize] = useState<"sm" | "md" | "lg">("md");
   const [uploadProgress, setUploadProgress] = useState("");
   const [showNewFolder, setShowNewFolder] = useState(false);
   const [newFolderName, setNewFolderName] = useState("");
