@@ -791,7 +791,7 @@ const AdminTripDetail = () => {
       <>
 
       {/* Cover Photo + Profile Photo — Facebook-style header */}
-      {(trip.status === "booked" || trip.status === "complete") && isVisible("cover_photo") && (
+      {(trip.status === "booked" || trip.status === "complete") && isCardVisible("cover_photo") && (
       <div className="relative mb-6 rounded-xl overflow-visible border bg-card group">
         {/* Cover photo area */}
         {trip.cover_photo_url ? (
@@ -865,7 +865,7 @@ const AdminTripDetail = () => {
         <div className="flex-1 min-w-0 space-y-6">
 
       {/* Trip header */}
-      {isVisible("event_header") && (
+      {isCardVisible("event_header") && (
       <div className="rounded-xl border bg-card p-6">
         <div className="flex items-start justify-between flex-wrap gap-4">
           <div className="flex items-start gap-4">
@@ -1058,7 +1058,7 @@ const AdminTripDetail = () => {
 
 
       {/* Event Budget - only show when booked or complete */}
-      {(trip.status === "booked" || trip.status === "complete") && isVisible("event_budget") && (
+      {(trip.status === "booked" || trip.status === "complete") && isCardVisible("event_budget") && (
         <div className="rounded-xl border bg-card p-5">
           {(() => {
             const budget = trip.budget || 0;
@@ -1099,7 +1099,7 @@ const AdminTripDetail = () => {
       <CustomFieldsCard entityType="event" entityId={tripId} entityClassification={trip?.event_type_id || undefined} />
 
       {/* Event Vendors - only show when booked or complete */}
-      {(trip.status === "booked" || trip.status === "complete") && isVisible("event_vendors") && (
+      {(trip.status === "booked" || trip.status === "complete") && isCardVisible("event_vendors") && (
       <div className="rounded-xl border bg-card p-6">
         <TripVendorsSection tripId={tripId!} onTotalsChange={(total, count) => { setEventBudgetTotal(total); setEventVendorCount(count); }} />
         <div className="mt-4 pt-4 border-t border-border">
@@ -1161,21 +1161,21 @@ const AdminTripDetail = () => {
       {/* Bottom grid: 2-column layout */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {/* Agreements Section */}
-        {isVisible("agreements") && (
+        {isCardVisible("agreements") && (
         <div className="rounded-xl border bg-card p-6">
           <TripAgreementsSection tripId={tripId!} />
         </div>
         )}
 
         {/* Forms */}
-        {isVisible("forms") && (
+        {isCardVisible("forms") && (
         <div className="rounded-xl border bg-card p-6">
           <TripFormsSection tripId={tripId!} />
         </div>
         )}
 
         {/* Event Files */}
-        {(trip.status === "booked" || trip.status === "complete") && isVisible("event_files") && (
+        {(trip.status === "booked" || trip.status === "complete") && isCardVisible("event_files") && (
         <div className="rounded-xl border bg-card p-6">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-lg font-semibold text-foreground flex items-center gap-2">
@@ -1219,7 +1219,7 @@ const AdminTripDetail = () => {
         )}
 
         {/* Management Fee — hidden if org has no fee rate configured */}
-        {isVisible("management_fee") && (trip as any).mgmt_fee_enabled !== false && mgmtFeeData && orgFees && orgFees.management_fee_rate > 0 && (
+        {isCardVisible("management_fee") && (trip as any).mgmt_fee_enabled !== false && mgmtFeeData && orgFees && orgFees.management_fee_rate > 0 && (
           <div className="rounded-xl border bg-card p-6">
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-sm font-semibold tracking-widest uppercase text-foreground flex items-center gap-2">
@@ -1259,7 +1259,7 @@ const AdminTripDetail = () => {
         )}
 
         {/* Event Updates */}
-        {(trip.status === "booked" || trip.status === "complete") && isVisible("event_updates") && (
+        {(trip.status === "booked" || trip.status === "complete") && isCardVisible("event_updates") && (
         <div className="rounded-xl border bg-card p-6">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-sm font-semibold tracking-widest uppercase text-foreground flex items-center gap-2">
