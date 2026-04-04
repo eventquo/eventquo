@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { Button } from "@/components/ui/button";
-import { Images, Download, Heart, FolderOpen, Grid3x3, LayoutGrid, Loader2, ChevronDown, ChevronRight, Check, ArrowLeft, FolderPlus, Upload, Plus } from "lucide-react";
+import { Images, Download, Heart, FolderOpen, Grid3x3, LayoutGrid, Loader2, ChevronDown, ChevronRight, Check, ArrowLeft, FolderPlus, Upload, Plus, Trash2, CheckSquare, Square } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
 import { useOrgId } from "@/hooks/useOrgId";
@@ -53,6 +53,8 @@ const GallerySection = ({ tripId }: { tripId: string }) => {
   const [creatingFolder, setCreatingFolder] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState("");
+  const [selectedFiles, setSelectedFiles] = useState<Set<string>>(new Set());
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     if (!orgId) return;
@@ -196,6 +198,39 @@ const GallerySection = ({ tripId }: { tripId: string }) => {
       URL.revokeObjectURL(url);
     } catch (e: any) {
       toast.error(e.message || "Failed to download file");
+    }
+  };
+
+  const toggleFileSelection = (fileId: string) => {
+    setSelectedFiles(prev => {
+      const next = new Set(prev);
+      if (next.has(fileId)) next.delete(fileId); else next.add(fileId);
+      return next;
+    });
+  };
+
+  const selectAllFiles = () => setSelectedFiles(new Set(files.map(f => f.id)));
+  const clearSelection = () => setSelectedFiles(new Set());
+
+  const handleDeleteSelected = async () => {
+    if (selectedFiles.size === 0 || !orgId) return;
+    if (!confirm(`Delete ${selectedFiles.size} file(s) from Google Drive? This cannot be undone.`)) return;
+    setDeleting(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("google-drive-proxy", {
+        body: { action: "delete_files", org_id: orgId, file_ids: Array.from(selectedFiles) },
+      });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      const failCount = data?.failed?.length || 0;
+      toast.success(`Deleted ${selectedFiles.size - failCount} file(s)${failCount ? `, ${failCount} failed` : ""}`);
+      setSelectedFiles(new Set());
+      setLoading(true);
+      await loadContents(currentFolderId!);
+    } catch (e: any) {
+      toast.error(e.message || "Failed to delete files");
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -539,13 +574,43 @@ const GallerySection = ({ tripId }: { tripId: string }) => {
         </div>
       )}
 
-      {subfolders.length === 0 && files.length === 0 ? (
+      {subfolders.length === 0 && files.length === 0 && (
         <div className="text-center py-12 text-muted-foreground">
           <Images className="w-10 h-10 mx-auto mb-3 opacity-40" />
           <p className="text-sm">No images or folders found here.</p>
         </div>
-      ) : files.length > 0 && (
+      )}
+
+      {files.length > 0 && (
         <>
+          {/* Selection bar */}
+          <div className="flex items-center gap-3 mb-3">
+            <Button
+              variant="outline"
+              size="sm"
+              className="gap-1.5 text-xs"
+              onClick={selectedFiles.size === files.length ? clearSelection : selectAllFiles}
+            >
+              {selectedFiles.size === files.length ? <CheckSquare className="w-3.5 h-3.5" /> : <Square className="w-3.5 h-3.5" />}
+              {selectedFiles.size === files.length ? "Deselect All" : "Select All"}
+            </Button>
+            {selectedFiles.size > 0 && (
+              <>
+                <span className="text-xs text-muted-foreground">{selectedFiles.size} selected</span>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="gap-1.5 text-xs text-destructive hover:text-destructive hover:bg-destructive/10"
+                  onClick={handleDeleteSelected}
+                  disabled={deleting}
+                >
+                  {deleting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
+                  Delete
+                </Button>
+              </>
+            )}
+          </div>
+
           <div className={cn(
             viewMode === "grid"
               ? cn(
@@ -566,7 +631,8 @@ const GallerySection = ({ tripId }: { tripId: string }) => {
                 key={img.id}
                 className={cn(
                   "group relative overflow-hidden rounded-xl border border-border/50 bg-muted cursor-pointer transition-all hover:shadow-lg hover:-translate-y-0.5",
-                  viewMode === "grid" ? "aspect-square" : "break-inside-avoid"
+                  viewMode === "grid" ? "aspect-square" : "break-inside-avoid",
+                  selectedFiles.has(img.id) && "ring-2 ring-primary"
                 )}
                 onClick={() => setSelectedFile(img)}
               >
@@ -579,6 +645,18 @@ const GallerySection = ({ tripId }: { tripId: string }) => {
                   )}
                   loading="lazy"
                 />
+                {/* Selection checkbox */}
+                <button
+                  onClick={(e) => { e.stopPropagation(); toggleFileSelection(img.id); }}
+                  className={cn(
+                    "absolute top-2 left-2 w-6 h-6 rounded-md border-2 flex items-center justify-center transition-all",
+                    selectedFiles.has(img.id)
+                      ? "bg-primary border-primary text-primary-foreground"
+                      : "border-white/70 bg-black/30 text-transparent opacity-0 group-hover:opacity-100"
+                  )}
+                >
+                  <Check className="w-3.5 h-3.5" />
+                </button>
                 <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity">
                   <div className="absolute bottom-3 left-3 right-3 flex items-end justify-between">
                     <p className="text-white text-sm font-medium truncate">{img.name}</p>
