@@ -89,6 +89,17 @@ const PersonaSettings = () => {
   }
 
   return (
+    <>
+      <AnimatePresence>
+        {switchOverlay && (
+          <PersonaSwitchOverlay
+            personaName={switchOverlay.name}
+            icon={switchOverlay.icon}
+            color={switchOverlay.color}
+            onComplete={handleOverlayComplete}
+          />
+        )}
+      </AnimatePresence>
     <div>
       <AdminPageHeader title="Business Persona" subtitle="Select a persona that matches your business — this reconfigures modules, sidebar, and event tabs." />
 
