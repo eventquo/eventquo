@@ -66,7 +66,7 @@ const SuperAdminOverview = () => {
   const fetchData = async () => {
     const since = subDays(new Date(), 90).toISOString();
     const [orgsR, pvR, tripsR, clientsR, adminsR] = await Promise.all([
-      supabase.from("organizations").select("id, name, plan, is_active, trial_ends_at, created_at, stripe_subscription_id"),
+      supabase.from("organizations").select("id, name, plan, is_active, trial_ends_at, created_at, stripe_subscription_id, mrr_cents"),
       supabase.from("page_views").select("created_at, path, referrer, country, region, city, ip_address").gte("created_at", since).order("created_at", { ascending: false }).limit(10000),
       supabase.from("trips").select("id, created_at, status, destination"),
       supabase.from("clients").select("id, created_at, client_type"),
