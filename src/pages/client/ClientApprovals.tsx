@@ -41,7 +41,7 @@ const ClientApprovals = () => {
       if (linkedIds.length > 0) {
         const { data } = await supabase
           .from("trips")
-          .select("id, name")
+          .select("id, name, org_id")
           .in("id", linkedIds)
           .in("status", ["booked", "complete"])
           .order("start_date", { ascending: false });
