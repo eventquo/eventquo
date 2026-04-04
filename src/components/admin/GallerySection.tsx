@@ -404,9 +404,23 @@ const GallerySection = ({ tripId }: { tripId: string }) => {
             </span>
           </div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
+          <Button variant="outline" size="sm" onClick={() => setShowNewFolder(true)} className="gap-1.5 text-xs">
+            <FolderPlus className="w-3.5 h-3.5" /> New Folder
+          </Button>
+          <Button variant="outline" size="sm" className="gap-1.5 text-xs relative" disabled={uploading}>
+            <Upload className="w-3.5 h-3.5" /> {uploading ? uploadProgress : "Upload"}
+            <input
+              type="file"
+              multiple
+              accept="image/*"
+              onChange={handleUploadFiles}
+              className="absolute inset-0 opacity-0 cursor-pointer"
+              disabled={uploading}
+            />
+          </Button>
           <Button variant="outline" size="sm" onClick={openFolderPicker} className="gap-1.5 text-xs">
-            <FolderOpen className="w-3.5 h-3.5" /> Change Folder
+            <FolderOpen className="w-3.5 h-3.5" /> Change Root
           </Button>
           <div className="flex rounded-lg border border-border overflow-hidden">
             <button
