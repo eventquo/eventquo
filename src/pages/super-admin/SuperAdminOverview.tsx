@@ -186,10 +186,14 @@ const SuperAdminOverview = () => {
     [...orgs].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()).slice(0, 5),
   [orgs]);
 
+  const trialSignups = orgs.filter((o) => o.plan === "trial").length;
+  const newSubscribers = orgs.filter((o) => o.is_active && o.plan !== "trial" && new Date(o.created_at) >= rangeStart).length;
+  const newSubsPrev = orgs.filter((o) => { const d = new Date(o.created_at); return o.is_active && o.plan !== "trial" && d >= prevStart && d < rangeStart; }).length;
+
   const stats = [
-    { label: "Page Views", value: viewsInRange.length, change: pct(viewsInRange.length, viewsPrev.length), icon: Eye, gradient: "from-blue-500 to-cyan-500" },
-    { label: "New Signups", value: newOrgsInRange, change: pct(newOrgsInRange, newOrgsPrev), icon: UserPlus, gradient: "from-emerald-500 to-teal-500" },
-    { label: "Active Subs", value: activeOrgs, change: null, icon: CreditCard, gradient: "from-purple-500 to-indigo-500" },
+    { label: "Trial Signups", value: trialSignups, change: null, icon: Users, gradient: "from-blue-500 to-cyan-500" },
+    { label: "New Subscribers", value: newSubscribers, change: pct(newSubscribers, newSubsPrev), icon: UserPlus, gradient: "from-emerald-500 to-teal-500" },
+    { label: "Active Subscribers", value: activeOrgs, change: null, icon: CreditCard, gradient: "from-purple-500 to-indigo-500" },
     { label: "Est. MRR", value: `$${mrrEstimate.toFixed(0)}`, change: null, icon: DollarSign, gradient: "from-amber-500 to-orange-500" },
   ];
 
