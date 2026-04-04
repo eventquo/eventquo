@@ -32,7 +32,7 @@ const GallerySection = ({ tripId }: { tripId: string }) => {
   const { orgId } = useOrgId();
   const { user } = useAuth();
   const [viewMode, setViewMode] = useState<"grid" | "masonry">("grid");
-  const [thumbSize, setThumbSize] = useState<"sm" | "md" | "lg">("md");
+  const [thumbSize, setThumbSize] = useState<"sm" | "md" | "lg">("sm");
   const [connected, setConnected] = useState<boolean | null>(null);
   const [folderLinked, setFolderLinked] = useState(false);
   const [rootFolderId, setRootFolderId] = useState<string | null>(null);
