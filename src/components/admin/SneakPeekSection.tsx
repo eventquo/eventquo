@@ -521,10 +521,38 @@ const SneakPeekSection = ({ tripId }: { tripId: string }) => {
         ) : !folderLinked && !loading ? (
           <div className="text-center py-8">
             <FolderOpen className="w-10 h-10 text-muted-foreground/40 mx-auto mb-3" />
-            <p className="text-sm text-muted-foreground mb-4">Choose a Google Drive folder for your sneak peek photos.</p>
-            <Button variant="outline" size="sm" onClick={openFolderPicker} className="gap-1.5">
-              <FolderOpen className="w-4 h-4" /> Choose Folder
-            </Button>
+            <p className="text-sm text-muted-foreground mb-4">Choose an existing Google Drive folder or create a new one.</p>
+            <div className="flex items-center justify-center gap-2">
+              <Button variant="outline" size="sm" onClick={openFolderPicker} className="gap-1.5">
+                <FolderOpen className="w-4 h-4" /> Choose Folder
+              </Button>
+              <Button variant="outline" size="sm" onClick={() => setShowPickerNewFolder(true)} className="gap-1.5">
+                <FolderPlus className="w-4 h-4" /> Create New Folder
+              </Button>
+            </div>
+            {showPickerNewFolder && (
+              <div className="mt-4 max-w-sm mx-auto text-left border border-border rounded-xl p-3 bg-background">
+                <p className="text-xs font-medium text-foreground mb-2">New folder name</p>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    value={pickerNewFolderName}
+                    onChange={(e) => setPickerNewFolderName(e.target.value)}
+                    placeholder="e.g. Smith Wedding Sneak Peek"
+                    className="flex-1 h-8 px-3 rounded-lg border border-border bg-card text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                    autoFocus
+                    onKeyDown={(e) => e.key === "Enter" && handleCreatePickerFolder()}
+                  />
+                  <Button size="sm" onClick={handleCreatePickerFolder} disabled={creatingPickerFolder || !pickerNewFolderName.trim()} className="gap-1.5 text-xs">
+                    {creatingPickerFolder ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
+                    Create
+                  </Button>
+                  <Button size="sm" variant="ghost" onClick={() => { setShowPickerNewFolder(false); setPickerNewFolderName(""); }} className="text-xs px-2">
+                    <X className="w-3.5 h-3.5" />
+                  </Button>
+                </div>
+              </div>
+            )}
             {showFolderPicker && (
               <div className="mt-4 max-w-sm mx-auto text-left border border-border rounded-xl p-3 bg-background">
                 {loadingFolders ? (
