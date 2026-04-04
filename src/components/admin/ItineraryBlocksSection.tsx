@@ -828,7 +828,7 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
     setShowSwitchToBlocksDialog(true);
   };
 
-
+  const openAddEventFlat = async () => {
     try {
       const blockId = await getOrCreateDefaultBlock();
       resetEventForm();
