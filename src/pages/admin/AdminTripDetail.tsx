@@ -1108,8 +1108,8 @@ const AdminTripDetail = () => {
       {/* Custom Fields */}
       <CustomFieldsCard entityType="event" entityId={tripId} entityClassification={trip?.event_type_id || undefined} />
 
-      {/* Event Vendors - only show when booked or complete */}
-      {(trip.status === "booked" || trip.status === "complete") && isCardVisible("event_vendors") && (
+      {/* Event Vendors - only show for Wedding Planner persona */}
+      {(trip.status === "booked" || trip.status === "complete") && isCardVisible("event_vendors") && personaConfig.presetName === "Wedding Planner" && (
       <div className="rounded-xl border bg-card p-6">
         <TripVendorsSection tripId={tripId!} onTotalsChange={(total, count) => { setEventBudgetTotal(total); setEventVendorCount(count); }} />
         <div className="mt-4 pt-4 border-t border-border">
