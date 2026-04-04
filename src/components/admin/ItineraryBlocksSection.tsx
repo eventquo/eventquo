@@ -744,7 +744,91 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
     throw new Error("Failed to create default block");
   };
 
-  const openAddEventFlat = async () => {
+  // Convert from Blocks → Timeline: move all events into __default__ block, delete named blocks
+  const switchToTimeline = async () => {
+    setSwitching(true);
+    try {
+      const defaultBlockId = await getOrCreateDefaultBlock();
+      const namedBlocks = blocks.filter(b => b.title !== "__default__");
+      // Move all events from named blocks to the default block
+      for (const block of namedBlocks) {
+        const blockEvts = events[block.id] || [];
+        for (const ev of blockEvts) {
+          await (supabase.from("block_events" as any) as any).update({ block_id: defaultBlockId }).eq("id", ev.id);
+        }
+        // Delete the named block (now empty)
+        await (supabase.from("itinerary_blocks" as any) as any).delete().eq("id", block.id);
+      }
+      setViewMode("flat");
+      try { localStorage.setItem(`itinerary-view-${tripId}`, "flat"); } catch {}
+      toast.success("Converted to timeline");
+      fetchAll();
+    } catch {
+      toast.error("Failed to convert to timeline");
+    }
+    setSwitching(false);
+  };
+
+  // Convert from Timeline → Blocks: move all __default__ events into a new named block
+  const switchToBlocks = async (blockName: string) => {
+    setSwitching(true);
+    try {
+      const defaultBlock = blocks.find(b => b.title === "__default__");
+      const defaultEvents = defaultBlock ? (events[defaultBlock.id] || []) : [];
+      // Create the new named block
+      const { data: newBlock } = await (supabase.from("itinerary_blocks" as any) as any)
+        .insert({ trip_id: tripId, title: blockName.trim(), sort_order: blocks.filter(b => b.title !== "__default__").length })
+        .select("id")
+        .single();
+      if (!newBlock?.id) throw new Error("Failed to create block");
+      // Move all default events to the new block
+      for (const ev of defaultEvents) {
+        await (supabase.from("block_events" as any) as any).update({ block_id: newBlock.id }).eq("id", ev.id);
+      }
+      // Delete the __default__ block
+      if (defaultBlock) {
+        await (supabase.from("itinerary_blocks" as any) as any).delete().eq("id", defaultBlock.id);
+      }
+      setViewMode("blocks");
+      try { localStorage.setItem(`itinerary-view-${tripId}`, "blocks"); } catch {}
+      setShowSwitchToBlocksDialog(false);
+      setSwitchBlockName("");
+      toast.success("Converted to blocks");
+      fetchAll();
+    } catch {
+      toast.error("Failed to convert to blocks");
+    }
+    setSwitching(false);
+  };
+
+  const handleToggleToTimeline = () => {
+    const namedBlocks = blocks.filter(b => b.title !== "__default__");
+    const hasNamedEvents = namedBlocks.some(b => (events[b.id] || []).length > 0);
+    if (namedBlocks.length === 0 || !hasNamedEvents) {
+      // No blocks or no events in blocks — just switch
+      setViewMode("flat");
+      try { localStorage.setItem(`itinerary-view-${tripId}`, "flat"); } catch {}
+      return;
+    }
+    if (window.confirm("Switching to Timeline will merge all block events into a single chronological list. The blocks will be removed. Continue?")) {
+      switchToTimeline();
+    }
+  };
+
+  const handleToggleToBlocks = () => {
+    const defaultBlock = blocks.find(b => b.title === "__default__");
+    const defaultEvents = defaultBlock ? (events[defaultBlock.id] || []) : [];
+    if (defaultEvents.length === 0) {
+      // No timeline events — just switch
+      setViewMode("blocks");
+      try { localStorage.setItem(`itinerary-view-${tripId}`, "blocks"); } catch {}
+      return;
+    }
+    setSwitchBlockName("");
+    setShowSwitchToBlocksDialog(true);
+  };
+
+
     try {
       const blockId = await getOrCreateDefaultBlock();
       resetEventForm();
