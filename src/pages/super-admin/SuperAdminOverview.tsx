@@ -121,8 +121,13 @@ const SuperAdminOverview = () => {
     let mrr = 0;
     for (const org of orgs) {
       if (org.plan === "trial" || !org.is_active) continue;
-      for (const tier of Object.values(PLAN_TIERS)) {
-        if (org.plan === tier.name || org.stripe_subscription_id) { mrr += tier.price; break; }
+      if (org.mrr_cents > 0) {
+        mrr += org.mrr_cents / 100;
+      } else {
+        // Fallback to list price for orgs without Stripe data yet
+        for (const tier of Object.values(PLAN_TIERS)) {
+          if (org.plan === tier.name) { mrr += tier.price; break; }
+        }
       }
     }
     return mrr;
