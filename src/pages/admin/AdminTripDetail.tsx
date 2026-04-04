@@ -727,7 +727,7 @@ const AdminTripDetail = () => {
               ...(bc && isEventTabEnabled("sneak_peek") ? [{ key: "sneak_peek" as const, label: "Sneak Peek", icon: Send }] : []),
               ...(bc && isEventTabEnabled("sessions") ? [{ key: "sessions" as const, label: "Sessions", icon: CalendarDays }] : []),
             ];
-            const photographerOrder = ["details", "sessions", "shot_list", "sneak_peek", "approvals", "gallery"];
+            const photographerOrder = ["details", "sessions", "itinerary", "shot_list", "sneak_peek", "approvals", "gallery"];
             const sorted = personaConfig.presetName === "Photographer"
               ? [...allTabs].sort((a, b) => {
                   const ai = photographerOrder.indexOf(a.key); const bi = photographerOrder.indexOf(b.key);
