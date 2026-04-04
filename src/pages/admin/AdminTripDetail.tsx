@@ -30,6 +30,7 @@ import EventBudgetReport from "@/components/admin/EventBudgetReport";
 import ShotListSection from "@/components/admin/ShotListSection";
 import GallerySection from "@/components/admin/GallerySection";
 import EventSignoffModal from "@/components/admin/EventSignoffModal";
+import SneakPeekSection from "@/components/admin/SneakPeekSection";
 import { useOrgPersona } from "@/hooks/useOrgPersona";
 
 const EVENT_CARDS = [
