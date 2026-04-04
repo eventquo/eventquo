@@ -1384,7 +1384,7 @@ const AdminConversations = () => {
           )}
 
           {showDetail && (
-            <div className="flex-1 flex flex-col min-w-0 overflow-hidden bg-card relative">
+            <div className="flex-1 flex flex-col min-w-0 overflow-hidden bg-card relative pb-16 lg:pb-0">
               {!selectedConvo ? (
                 <div className="flex-1 flex items-center justify-center">
                   <div className="text-center">
