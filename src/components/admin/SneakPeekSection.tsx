@@ -18,6 +18,7 @@ interface DriveFile {
 interface DriveFolder {
   id: string;
   name: string;
+  thumbnailUrl?: string | null;
 }
 
 interface BreadcrumbItem {
