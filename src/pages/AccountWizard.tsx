@@ -345,8 +345,70 @@ const Step2 = ({ data, updateData }: StepProps) => (
     </ExamplePreview>
   </div>
 );
+// ─── Step 3: Persona Selection ───────────────────
+const PERSONA_ICONS: Record<string, React.ElementType> = {
+  "calendar-heart": CalendarHeart,
+  camera: Camera,
+  music: Music,
+  "building-2": Building2,
+};
 
-// ─── Step 3: The HQ ──────────────────────────────
+const StepPersona = ({ data, updateData }: StepProps) => {
+  const [presets, setPresets] = useState<any[]>([]);
+
+  useEffect(() => {
+    const fetchPresets = async () => {
+      const { data: rows } = await supabase
+        .from("persona_presets" as any)
+        .select("*")
+        .eq("is_system", true)
+        .order("name");
+      setPresets((rows || []) as any[]);
+    };
+    fetchPresets();
+  }, []);
+
+  return (
+    <div>
+      <StepHeader emoji="🎭" title="What type of business are you?" subtitle="This configures your workspace — modules, sidebar, and event tabs — to match how you work. You can always change this later." />
+      <div className="grid grid-cols-2 gap-3">
+        {presets.map((preset) => {
+          const Icon = PERSONA_ICONS[preset.icon] || Sparkles;
+          const isSelected = data.persona_preset_id === preset.id;
+          return (
+            <button
+              key={preset.id}
+              type="button"
+              onClick={() => updateData({ persona_preset_id: preset.id })}
+              className={cn(
+                "group relative text-left rounded-2xl border-2 p-4 transition-all duration-200",
+                isSelected
+                  ? "border-primary bg-primary/5 shadow-md"
+                  : "border-border/60 bg-card hover:border-border hover:shadow-sm"
+              )}
+            >
+              {isSelected && (
+                <div className="absolute top-2.5 right-2.5 w-5 h-5 rounded-full bg-primary flex items-center justify-center">
+                  <Check className="w-3 h-3 text-primary-foreground" />
+                </div>
+              )}
+              <div
+                className="w-10 h-10 rounded-xl flex items-center justify-center mb-2"
+                style={{ backgroundColor: `${preset.color}15` }}
+              >
+                <Icon className="w-5 h-5" style={{ color: preset.color }} />
+              </div>
+              <h3 className="text-sm font-semibold text-foreground mb-0.5">{preset.name}</h3>
+              <p className="text-[11px] text-muted-foreground leading-relaxed">{preset.description}</p>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+};
+
+// ─── Step 4: The HQ ──────────────────────────────
 const Step3 = ({ data, updateData }: StepProps) => (
   <div>
     <StepHeader emoji="📍" title="What's your business address?" subtitle="Required for professional contracts and tax compliance. Don't worry—clients won't see this unless you put it on your docs." />
