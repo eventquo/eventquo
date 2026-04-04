@@ -428,7 +428,7 @@ const ClientGallery = () => {
     <div className="space-y-8">
       {orgGrouped.map(({ orgId, items }) => (
         <div key={orgId}>
-          {multiOrg && <OrgSectionHeader orgInfo={orgMap[orgId]} />}
+          {multiOrg && <OrgSectionHeader org={orgMap[orgId]} />}
           <div className="space-y-8">
             {items.map((ev) => (
               <div key={ev.tripId} className="rounded-2xl border border-border bg-card p-4 sm:p-6">
