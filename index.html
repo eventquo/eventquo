@@ -157,6 +157,10 @@
     <!-- End Meta Pixel Code -->
 
     <div id="root">
+      <!-- Inline splash for fast FCP — replaced when React mounts -->
+      <div id="splash" style="min-height:100vh;display:flex;align-items:center;justify-content:center;background:#13191A;">
+        <img src="/pwa-icon-192.png" alt="EventQuo" width="96" height="96" style="opacity:.9;" fetchpriority="high">
+      </div>
       <!-- Static HTML shell for crawlers — hidden from visual users -->
       <div style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);" aria-hidden="true">
         <h1>EventQuo — The All-in-One CRM for Event Planners &amp; Wedding Vendors</h1>
