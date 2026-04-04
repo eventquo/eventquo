@@ -425,7 +425,8 @@ const SneakPeekSection = ({ tripId }: { tripId: string }) => {
                 </button>
               ))}
             </div>
-              {folderLinked && (
+            {folderLinked && (
+              <>
                 <Button size="sm" variant="outline" onClick={() => setShowNewFolder(true)} className="gap-1.5 text-xs">
                   <FolderPlus className="w-3.5 h-3.5" /> New Folder
                 </Button>
