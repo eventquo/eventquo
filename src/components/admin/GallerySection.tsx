@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { Button } from "@/components/ui/button";
-import { Images, Download, Heart, FolderOpen, Grid3x3, LayoutGrid, Loader2, ChevronDown, Check } from "lucide-react";
+import { Images, Download, Heart, FolderOpen, Grid3x3, LayoutGrid, Loader2, ChevronDown, ChevronRight, Check, ArrowLeft } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
 import { useOrgId } from "@/hooks/useOrgId";
@@ -17,25 +17,37 @@ interface DriveFile {
   height?: number;
 }
 
+interface DriveFolder {
+  id: string;
+  name: string;
+}
+
+interface BreadcrumbItem {
+  id: string;
+  name: string;
+}
+
 const GallerySection = ({ tripId }: { tripId: string }) => {
   const { orgId } = useOrgId();
   const { user } = useAuth();
   const [viewMode, setViewMode] = useState<"grid" | "masonry">("grid");
   const [connected, setConnected] = useState<boolean | null>(null);
   const [folderLinked, setFolderLinked] = useState(false);
-  const [folderId, setFolderId] = useState<string | null>(null);
-  const [folderName, setFolderName] = useState<string | null>(null);
+  const [rootFolderId, setRootFolderId] = useState<string | null>(null);
+  const [rootFolderName, setRootFolderName] = useState<string | null>(null);
+  const [currentFolderId, setCurrentFolderId] = useState<string | null>(null);
+  const [breadcrumb, setBreadcrumb] = useState<BreadcrumbItem[]>([]);
+  const [subfolders, setSubfolders] = useState<DriveFolder[]>([]);
   const [files, setFiles] = useState<DriveFile[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [nextPageToken, setNextPageToken] = useState<string | null>(null);
   const [favorites, setFavorites] = useState<Set<string>>(new Set());
   const [showFolderPicker, setShowFolderPicker] = useState(false);
-  const [folders, setFolders] = useState<{ id: string; name: string }[]>([]);
+  const [folders, setFolders] = useState<DriveFolder[]>([]);
   const [loadingFolders, setLoadingFolders] = useState(false);
   const [selectedFile, setSelectedFile] = useState<DriveFile | null>(null);
 
-  // Check if Google Drive is connected and if a folder is linked
   useEffect(() => {
     if (!orgId) return;
     checkSetup();
@@ -44,7 +56,6 @@ const GallerySection = ({ tripId }: { tripId: string }) => {
   const checkSetup = async () => {
     setLoading(true);
     try {
-      // Check connection
       const { data: conn } = await supabase
         .from("google_drive_connections")
         .select("id")
@@ -54,7 +65,6 @@ const GallerySection = ({ tripId }: { tripId: string }) => {
       setConnected(!!conn);
       if (!conn) { setLoading(false); return; }
 
-      // Check folder link
       const { data: folder } = await supabase
         .from("gallery_folders")
         .select("folder_id, folder_name")
@@ -64,9 +74,11 @@ const GallerySection = ({ tripId }: { tripId: string }) => {
 
       if (folder) {
         setFolderLinked(true);
-        setFolderId(folder.folder_id);
-        setFolderName(folder.folder_name);
-        await loadFiles(folder.folder_id);
+        setRootFolderId(folder.folder_id);
+        setRootFolderName(folder.folder_name);
+        setCurrentFolderId(folder.folder_id);
+        setBreadcrumb([{ id: folder.folder_id, name: folder.folder_name }]);
+        await loadContents(folder.folder_id);
         await loadFavorites();
       } else {
         setLoading(false);
@@ -77,25 +89,48 @@ const GallerySection = ({ tripId }: { tripId: string }) => {
     }
   };
 
-  const loadFiles = async (fId: string, pageToken?: string) => {
+  const loadContents = async (fId: string, pageToken?: string) => {
     try {
       const { data, error } = await supabase.functions.invoke("google-drive-proxy", {
-        body: { action: "list_files", org_id: orgId, folder_id: fId, page_token: pageToken },
+        body: { action: "list_contents", org_id: orgId, folder_id: fId, page_token: pageToken },
       });
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
       if (pageToken) {
         setFiles(prev => [...prev, ...(data.files || [])]);
       } else {
+        setSubfolders(data.subfolders || []);
         setFiles(data.files || []);
       }
       setNextPageToken(data.nextPageToken || null);
     } catch (e: any) {
-      toast.error(e.message || "Failed to load gallery photos");
+      toast.error(e.message || "Failed to load gallery");
     } finally {
       setLoading(false);
       setLoadingMore(false);
     }
+  };
+
+  const navigateToFolder = async (folder: DriveFolder) => {
+    setLoading(true);
+    setCurrentFolderId(folder.id);
+    setBreadcrumb(prev => [...prev, { id: folder.id, name: folder.name }]);
+    setFiles([]);
+    setSubfolders([]);
+    setNextPageToken(null);
+    await loadContents(folder.id);
+  };
+
+  const navigateToBreadcrumb = async (index: number) => {
+    const target = breadcrumb[index];
+    if (target.id === currentFolderId) return;
+    setLoading(true);
+    setCurrentFolderId(target.id);
+    setBreadcrumb(prev => prev.slice(0, index + 1));
+    setFiles([]);
+    setSubfolders([]);
+    setNextPageToken(null);
+    await loadContents(target.id);
   };
 
   const loadFavorites = async () => {
@@ -175,9 +210,8 @@ const GallerySection = ({ tripId }: { tripId: string }) => {
     }
   };
 
-  const selectFolder = async (folder: { id: string; name: string }) => {
+  const selectFolder = async (folder: DriveFolder) => {
     try {
-      // Delete existing and insert new
       await supabase.from("gallery_folders").delete().eq("trip_id", tripId).eq("org_id", orgId!);
       const { error: insertErr } = await supabase.from("gallery_folders").insert({
         trip_id: tripId,
@@ -186,12 +220,14 @@ const GallerySection = ({ tripId }: { tripId: string }) => {
         folder_name: folder.name,
       });
       if (insertErr) throw insertErr;
-      setFolderId(folder.id);
-      setFolderName(folder.name);
+      setRootFolderId(folder.id);
+      setRootFolderName(folder.name);
+      setCurrentFolderId(folder.id);
+      setBreadcrumb([{ id: folder.id, name: folder.name }]);
       setFolderLinked(true);
       setShowFolderPicker(false);
       setLoading(true);
-      await loadFiles(folder.id);
+      await loadContents(folder.id);
       await loadFavorites();
       toast.success(`Gallery linked to "${folder.name}"`);
     } catch (e: any) {
@@ -208,7 +244,7 @@ const GallerySection = ({ tripId }: { tripId: string }) => {
         </div>
         <h3 className="text-lg font-semibold text-foreground mb-2">Gallery</h3>
         <p className="text-sm text-muted-foreground max-w-sm mx-auto mb-6">
-          Connect your Google Drive in Settings → Connections & APIs to display a photo gallery for this event.
+          Connect your Google Drive in Settings → Integrations to display a photo gallery for this event.
         </p>
         <Button variant="outline" onClick={() => window.location.href = "/admin/settings?section=connections"}>
           Go to Settings
@@ -276,9 +312,28 @@ const GallerySection = ({ tripId }: { tripId: string }) => {
           <h2 className="text-lg font-semibold text-foreground flex items-center gap-2">
             <Images className="w-5 h-5 text-primary" /> Gallery
           </h2>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            {files.length} photos{folderName && ` · ${folderName}`}
-          </p>
+          {/* Breadcrumb navigation */}
+          <div className="flex items-center gap-1 mt-1 flex-wrap">
+            {breadcrumb.map((crumb, idx) => (
+              <span key={crumb.id} className="flex items-center gap-1 text-xs">
+                {idx > 0 && <ChevronRight className="w-3 h-3 text-muted-foreground" />}
+                <button
+                  onClick={() => navigateToBreadcrumb(idx)}
+                  className={cn(
+                    "hover:underline transition-colors",
+                    idx === breadcrumb.length - 1
+                      ? "text-foreground font-medium"
+                      : "text-muted-foreground hover:text-foreground"
+                  )}
+                >
+                  {crumb.name}
+                </button>
+              </span>
+            ))}
+            <span className="text-xs text-muted-foreground ml-1">
+              · {subfolders.length > 0 ? `${subfolders.length} folders, ` : ""}{files.length} photos
+            </span>
+          </div>
         </div>
         <div className="flex items-center gap-2">
           <Button variant="outline" size="sm" onClick={openFolderPicker} className="gap-1.5 text-xs">
@@ -307,6 +362,16 @@ const GallerySection = ({ tripId }: { tripId: string }) => {
         </div>
       </div>
 
+      {/* Back button when inside a subfolder */}
+      {breadcrumb.length > 1 && (
+        <button
+          onClick={() => navigateToBreadcrumb(breadcrumb.length - 2)}
+          className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground mb-4 transition-colors"
+        >
+          <ArrowLeft className="w-4 h-4" /> Back to {breadcrumb[breadcrumb.length - 2].name}
+        </button>
+      )}
+
       {showFolderPicker && (
         <div className="mb-4 border border-border rounded-xl p-4 bg-card">
           <h4 className="text-sm font-semibold mb-3">Choose a different folder</h4>
@@ -322,12 +387,12 @@ const GallerySection = ({ tripId }: { tripId: string }) => {
                   onClick={() => selectFolder(f)}
                   className={cn(
                     "w-full text-left px-3 py-2 rounded-lg hover:bg-muted transition-colors text-sm flex items-center gap-2",
-                    f.id === folderId && "bg-primary/10"
+                    f.id === rootFolderId && "bg-primary/10"
                   )}
                 >
                   <FolderOpen className="w-4 h-4 text-primary shrink-0" />
                   <span className="truncate">{f.name}</span>
-                  {f.id === folderId && <Check className="w-4 h-4 text-primary ml-auto" />}
+                  {f.id === rootFolderId && <Check className="w-4 h-4 text-primary ml-auto" />}
                 </button>
               ))}
             </div>
@@ -335,12 +400,30 @@ const GallerySection = ({ tripId }: { tripId: string }) => {
         </div>
       )}
 
-      {files.length === 0 ? (
+      {/* Subfolders grid */}
+      {subfolders.length > 0 && (
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 mb-6">
+          {subfolders.map((sf) => (
+            <button
+              key={sf.id}
+              onClick={() => navigateToFolder(sf)}
+              className="group flex flex-col items-center gap-2 p-4 rounded-xl border border-border bg-card hover:border-primary/40 hover:bg-primary/5 transition-all text-center"
+            >
+              <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center group-hover:bg-primary/20 transition-colors">
+                <FolderOpen className="w-6 h-6 text-primary" />
+              </div>
+              <span className="text-sm font-medium text-foreground truncate w-full">{sf.name}</span>
+            </button>
+          ))}
+        </div>
+      )}
+
+      {subfolders.length === 0 && files.length === 0 ? (
         <div className="text-center py-12 text-muted-foreground">
           <Images className="w-10 h-10 mx-auto mb-3 opacity-40" />
-          <p className="text-sm">No images found in this folder.</p>
+          <p className="text-sm">No images or folders found here.</p>
         </div>
-      ) : (
+      ) : files.length > 0 && (
         <>
           <div className={cn(
             viewMode === "grid"
@@ -399,7 +482,7 @@ const GallerySection = ({ tripId }: { tripId: string }) => {
                 variant="outline"
                 onClick={() => {
                   setLoadingMore(true);
-                  loadFiles(folderId!, nextPageToken);
+                  loadContents(currentFolderId!, nextPageToken);
                 }}
                 disabled={loadingMore}
                 className="gap-2"
