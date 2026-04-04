@@ -198,7 +198,70 @@ const GallerySection = ({ tripId }: { tripId: string }) => {
     }
   };
 
-  const openFolderPicker = async () => {
+  const handleCreateFolder = async () => {
+    if (!newFolderName.trim() || !currentFolderId || !orgId) return;
+    setCreatingFolder(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("google-drive-proxy", {
+        body: { action: "create_folder", org_id: orgId, folder_id: currentFolderId, folder_name: newFolderName.trim() },
+      });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      toast.success(`Folder "${newFolderName.trim()}" created`);
+      setNewFolderName("");
+      setShowNewFolder(false);
+      // Refresh contents
+      setLoading(true);
+      await loadContents(currentFolderId);
+    } catch (e: any) {
+      toast.error(e.message || "Failed to create folder");
+    } finally {
+      setCreatingFolder(false);
+    }
+  };
+
+  const handleUploadFiles = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const fileList = e.target.files;
+    if (!fileList || fileList.length === 0 || !currentFolderId || !orgId) return;
+    setUploading(true);
+    const total = fileList.length;
+    let uploaded = 0;
+    try {
+      const projectId = import.meta.env.VITE_SUPABASE_PROJECT_ID;
+      const { data: { session } } = await supabase.auth.getSession();
+      for (const file of Array.from(fileList)) {
+        setUploadProgress(`Uploading ${++uploaded}/${total}: ${file.name}`);
+        const formData = new FormData();
+        formData.append("action", "upload_file");
+        formData.append("org_id", orgId);
+        formData.append("folder_id", currentFolderId);
+        formData.append("file", file);
+        const res = await fetch(
+          `https://${projectId}.supabase.co/functions/v1/google-drive-proxy`,
+          {
+            method: "POST",
+            headers: { Authorization: `Bearer ${session?.access_token}` },
+            body: formData,
+          }
+        );
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.error || `Failed to upload ${file.name}`);
+        }
+      }
+      toast.success(`${total} file${total > 1 ? "s" : ""} uploaded`);
+      // Refresh contents
+      setLoading(true);
+      await loadContents(currentFolderId);
+    } catch (e: any) {
+      toast.error(e.message || "Upload failed");
+    } finally {
+      setUploading(false);
+      setUploadProgress("");
+      e.target.value = "";
+    }
+  };
+
     setShowFolderPicker(true);
     setLoadingFolders(true);
     try {
