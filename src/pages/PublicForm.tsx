@@ -200,7 +200,7 @@ const PublicForm = () => {
       {isEmbed && <style>{`html, body { background: ${formBgColor} !important; }`}</style>}
       <div style={{ minHeight: isEmbed ? "auto" : "100vh", display: "flex", alignItems: isEmbed ? "stretch" : "flex-start", justifyContent: "center", padding: isEmbed ? "0" : "40px 16px", background: bgColor, fontFamily }}>
         <div style={{ maxWidth: typeof maxWidth === "number" ? maxWidth : undefined, width: "100%", borderRadius: radius, overflow: "hidden", boxShadow: isTransparent && !isEmbed ? "none" : "0 4px 24px rgba(0,0,0,0.08)", border: formBorderWidth > 0 ? `${formBorderWidth}px solid ${formBorderColor}` : undefined }}>
-          {headerImage ? (
+          {headerImage && !isEmbed ? (
             <div style={{ width: "100%", height: 200, background: `url('${headerImage}') center/cover no-repeat`, borderRadius: `${radius}px ${radius}px 0 0` }} />
           ) : showTopBar ? (
             <div style={{ width: "100%", height: 12, background: brandColor, borderRadius: `${radius}px ${radius}px 0 0` }} />
