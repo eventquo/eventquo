@@ -564,12 +564,20 @@ const GallerySection = ({ tripId }: { tripId: string }) => {
             <button
               key={sf.id}
               onClick={() => navigateToFolder(sf)}
-              className="group flex flex-col items-center gap-2 p-4 rounded-xl border border-border bg-card hover:border-primary/40 hover:bg-primary/5 transition-all text-center"
+              className="group relative overflow-hidden rounded-xl border border-border bg-card hover:border-primary/40 hover:shadow-md transition-all text-center aspect-square"
             >
-              <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center group-hover:bg-primary/20 transition-colors">
-                <FolderOpen className="w-6 h-6 text-primary" />
+              {sf.thumbnailUrl ? (
+                <img src={sf.thumbnailUrl} alt={sf.name} className="absolute inset-0 w-full h-full object-cover transition-transform duration-300 group-hover:scale-105" loading="lazy" />
+              ) : (
+                <div className="absolute inset-0 bg-primary/10 flex items-center justify-center">
+                  <FolderOpen className="w-8 h-8 text-primary" />
+                </div>
+              )}
+              <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
+              <div className="absolute bottom-0 left-0 right-0 p-3 flex items-center gap-2">
+                <FolderOpen className="w-4 h-4 text-white/80 shrink-0" />
+                <span className="text-sm font-medium text-white truncate">{sf.name}</span>
               </div>
-              <span className="text-sm font-medium text-foreground truncate w-full">{sf.name}</span>
             </button>
           ))}
         </div>
