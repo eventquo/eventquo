@@ -71,7 +71,7 @@ const PersonaSettings = () => {
       sidebar: customSidebar,
       hiddenCards: customHiddenCards,
     });
-    toast.success("Custom persona saved");
+    setSwitchOverlay({ name: "Custom", icon: "custom", color: "hsl(var(--accent))" });
   };
 
   const toggleInArray = (arr: string[], key: string): string[] =>
