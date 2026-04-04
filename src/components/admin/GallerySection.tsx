@@ -1,23 +1,206 @@
-import { useState } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Button } from "@/components/ui/button";
-import { Images, Upload, FolderOpen, ExternalLink, Grid3x3, LayoutGrid } from "lucide-react";
+import { Images, Download, Heart, FolderOpen, Grid3x3, LayoutGrid, Loader2, ChevronDown, Check } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { supabase } from "@/integrations/supabase/client";
+import { useOrgId } from "@/hooks/useOrgId";
+import { toast } from "sonner";
+import { useAuth } from "@/hooks/useAuth";
 
-// Placeholder gallery UI — will connect to Google Drive API
-const PLACEHOLDER_IMAGES = [
-  { id: "1", url: "https://images.unsplash.com/photo-1519741497674-611481863552?w=400&h=400&fit=crop", label: "Ceremony" },
-  { id: "2", url: "https://images.unsplash.com/photo-1511285560929-80b456fea0bc?w=400&h=400&fit=crop", label: "First Dance" },
-  { id: "3", url: "https://images.unsplash.com/photo-1465495976277-4387d4b0b4c6?w=400&h=400&fit=crop", label: "Portraits" },
-  { id: "4", url: "https://images.unsplash.com/photo-1529634597503-139d3726fed5?w=400&h=400&fit=crop", label: "Details" },
-  { id: "5", url: "https://images.unsplash.com/photo-1523438885200-e635ba2c371e?w=400&h=400&fit=crop", label: "Bouquet" },
-  { id: "6", url: "https://images.unsplash.com/photo-1591604466107-ec97de577aff?w=400&h=400&fit=crop", label: "Getting Ready" },
-];
+interface DriveFile {
+  id: string;
+  name: string;
+  mimeType: string;
+  thumbnailUrl: string | null;
+  downloadUrl: string | null;
+  width?: number;
+  height?: number;
+}
 
 const GallerySection = ({ tripId }: { tripId: string }) => {
+  const { orgId } = useOrgId();
+  const { user } = useAuth();
   const [viewMode, setViewMode] = useState<"grid" | "masonry">("grid");
-  const [connected, setConnected] = useState(false);
+  const [connected, setConnected] = useState<boolean | null>(null);
+  const [folderLinked, setFolderLinked] = useState(false);
+  const [folderId, setFolderId] = useState<string | null>(null);
+  const [folderName, setFolderName] = useState<string | null>(null);
+  const [files, setFiles] = useState<DriveFile[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [nextPageToken, setNextPageToken] = useState<string | null>(null);
+  const [favorites, setFavorites] = useState<Set<string>>(new Set());
+  const [showFolderPicker, setShowFolderPicker] = useState(false);
+  const [folders, setFolders] = useState<{ id: string; name: string }[]>([]);
+  const [loadingFolders, setLoadingFolders] = useState(false);
+  const [selectedFile, setSelectedFile] = useState<DriveFile | null>(null);
 
-  if (!connected) {
+  // Check if Google Drive is connected and if a folder is linked
+  useEffect(() => {
+    if (!orgId) return;
+    checkSetup();
+  }, [orgId, tripId]);
+
+  const checkSetup = async () => {
+    setLoading(true);
+    try {
+      // Check connection
+      const { data: conn } = await supabase
+        .from("google_drive_connections")
+        .select("id")
+        .eq("org_id", orgId!)
+        .maybeSingle();
+
+      setConnected(!!conn);
+      if (!conn) { setLoading(false); return; }
+
+      // Check folder link
+      const { data: folder } = await supabase
+        .from("gallery_folders")
+        .select("folder_id, folder_name")
+        .eq("trip_id", tripId)
+        .eq("org_id", orgId!)
+        .maybeSingle();
+
+      if (folder) {
+        setFolderLinked(true);
+        setFolderId(folder.folder_id);
+        setFolderName(folder.folder_name);
+        await loadFiles(folder.folder_id);
+        await loadFavorites();
+      } else {
+        setLoading(false);
+      }
+    } catch (e) {
+      console.error(e);
+      setLoading(false);
+    }
+  };
+
+  const loadFiles = async (fId: string, pageToken?: string) => {
+    try {
+      const { data, error } = await supabase.functions.invoke("google-drive-proxy", {
+        body: { action: "list_files", org_id: orgId, folder_id: fId, page_token: pageToken },
+      });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      if (pageToken) {
+        setFiles(prev => [...prev, ...(data.files || [])]);
+      } else {
+        setFiles(data.files || []);
+      }
+      setNextPageToken(data.nextPageToken || null);
+    } catch (e: any) {
+      toast.error(e.message || "Failed to load gallery photos");
+    } finally {
+      setLoading(false);
+      setLoadingMore(false);
+    }
+  };
+
+  const loadFavorites = async () => {
+    if (!user) return;
+    const { data } = await supabase
+      .from("gallery_favorites")
+      .select("file_id")
+      .eq("trip_id", tripId)
+      .eq("user_id", user.id);
+    if (data) setFavorites(new Set(data.map(f => f.file_id)));
+  };
+
+  const toggleFavorite = async (fileId: string) => {
+    if (!user || !orgId) return;
+    const isFav = favorites.has(fileId);
+    const newFavs = new Set(favorites);
+    if (isFav) {
+      newFavs.delete(fileId);
+      setFavorites(newFavs);
+      await supabase
+        .from("gallery_favorites")
+        .delete()
+        .eq("trip_id", tripId)
+        .eq("file_id", fileId)
+        .eq("user_id", user.id);
+    } else {
+      newFavs.add(fileId);
+      setFavorites(newFavs);
+      await supabase
+        .from("gallery_favorites")
+        .insert({ trip_id: tripId, org_id: orgId, file_id: fileId, user_id: user.id });
+    }
+  };
+
+  const handleDownload = async (file: DriveFile) => {
+    try {
+      const projectId = import.meta.env.VITE_SUPABASE_PROJECT_ID;
+      const { data: { session } } = await supabase.auth.getSession();
+      const res = await fetch(
+        `https://${projectId}.supabase.co/functions/v1/google-drive-proxy`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${session?.access_token}`,
+          },
+          body: JSON.stringify({ action: "get_download_url", org_id: orgId, file_id: file.id, file_name: file.name }),
+        }
+      );
+      if (!res.ok) throw new Error("Download failed");
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = file.name;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (e: any) {
+      toast.error(e.message || "Failed to download file");
+    }
+  };
+
+  const openFolderPicker = async () => {
+    setShowFolderPicker(true);
+    setLoadingFolders(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("google-drive-proxy", {
+        body: { action: "list_folders", org_id: orgId },
+      });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      setFolders(data.folders || []);
+    } catch (e: any) {
+      toast.error(e.message || "Failed to load folders");
+    } finally {
+      setLoadingFolders(false);
+    }
+  };
+
+  const selectFolder = async (folder: { id: string; name: string }) => {
+    try {
+      // Delete existing and insert new
+      await supabase.from("gallery_folders").delete().eq("trip_id", tripId).eq("org_id", orgId!);
+      const { error: insertErr } = await supabase.from("gallery_folders").insert({
+        trip_id: tripId,
+        org_id: orgId!,
+        folder_id: folder.id,
+        folder_name: folder.name,
+      });
+      if (insertErr) throw insertErr;
+      setFolderId(folder.id);
+      setFolderName(folder.name);
+      setFolderLinked(true);
+      setShowFolderPicker(false);
+      setLoading(true);
+      await loadFiles(folder.id);
+      await loadFavorites();
+      toast.success(`Gallery linked to "${folder.name}"`);
+    } catch (e: any) {
+      toast.error(e.message || "Failed to link folder");
+    }
+  };
+
+  // Not connected state
+  if (connected === false) {
     return (
       <div className="text-center py-16">
         <div className="w-16 h-16 rounded-2xl bg-primary/10 flex items-center justify-center mx-auto mb-4">
@@ -25,20 +208,63 @@ const GallerySection = ({ tripId }: { tripId: string }) => {
         </div>
         <h3 className="text-lg font-semibold text-foreground mb-2">Gallery</h3>
         <p className="text-sm text-muted-foreground max-w-sm mx-auto mb-6">
-          Connect your Google Drive to display a beautiful image gallery for your clients. Photos sync automatically from your shared folders.
+          Connect your Google Drive in Settings → Connections & APIs to display a photo gallery for this event.
         </p>
-        <div className="flex items-center justify-center gap-3">
-          <Button className="gap-2" onClick={() => setConnected(true)}>
-            <FolderOpen className="w-4 h-4" /> Connect Google Drive
-          </Button>
-          <Button variant="outline" className="gap-2" onClick={() => setConnected(true)}>
-            <Upload className="w-4 h-4" /> Upload Manually
-          </Button>
-        </div>
-        <p className="text-[11px] text-muted-foreground mt-4">Google Drive integration coming soon — preview with sample images below.</p>
-        <Button variant="ghost" size="sm" className="mt-2 text-xs" onClick={() => setConnected(true)}>
-          Preview with sample images →
+        <Button variant="outline" onClick={() => window.location.href = "/admin/settings?section=connections"}>
+          Go to Settings
         </Button>
+      </div>
+    );
+  }
+
+  // Connected but no folder linked
+  if (connected && !folderLinked && !loading) {
+    return (
+      <div className="text-center py-16">
+        <div className="w-16 h-16 rounded-2xl bg-primary/10 flex items-center justify-center mx-auto mb-4">
+          <FolderOpen className="w-8 h-8 text-primary" />
+        </div>
+        <h3 className="text-lg font-semibold text-foreground mb-2">Select a Gallery Folder</h3>
+        <p className="text-sm text-muted-foreground max-w-sm mx-auto mb-6">
+          Choose a Google Drive folder to display as the photo gallery for this event.
+        </p>
+        <Button onClick={openFolderPicker} className="gap-2">
+          <FolderOpen className="w-4 h-4" /> Choose Folder
+        </Button>
+
+        {showFolderPicker && (
+          <div className="mt-6 max-w-md mx-auto text-left border border-border rounded-xl p-4 bg-card">
+            <h4 className="text-sm font-semibold mb-3">Your Google Drive Folders</h4>
+            {loadingFolders ? (
+              <div className="flex items-center gap-2 text-sm text-muted-foreground py-4 justify-center">
+                <Loader2 className="w-4 h-4 animate-spin" /> Loading folders…
+              </div>
+            ) : folders.length === 0 ? (
+              <p className="text-sm text-muted-foreground text-center py-4">No folders found in your Drive.</p>
+            ) : (
+              <div className="max-h-64 overflow-y-auto space-y-1">
+                {folders.map(f => (
+                  <button
+                    key={f.id}
+                    onClick={() => selectFolder(f)}
+                    className="w-full text-left px-3 py-2 rounded-lg hover:bg-muted transition-colors text-sm flex items-center gap-2"
+                  >
+                    <FolderOpen className="w-4 h-4 text-primary shrink-0" />
+                    <span className="truncate">{f.name}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center py-16">
+        <Loader2 className="w-6 h-6 animate-spin text-primary" />
       </div>
     );
   }
@@ -51,10 +277,13 @@ const GallerySection = ({ tripId }: { tripId: string }) => {
             <Images className="w-5 h-5 text-primary" /> Gallery
           </h2>
           <p className="text-xs text-muted-foreground mt-0.5">
-            {PLACEHOLDER_IMAGES.length} photos · Preview mode
+            {files.length} photos{folderName && ` · ${folderName}`}
           </p>
         </div>
         <div className="flex items-center gap-2">
+          <Button variant="outline" size="sm" onClick={openFolderPicker} className="gap-1.5 text-xs">
+            <FolderOpen className="w-3.5 h-3.5" /> Change Folder
+          </Button>
           <div className="flex rounded-lg border border-border overflow-hidden">
             <button
               onClick={() => setViewMode("grid")}
@@ -75,43 +304,154 @@ const GallerySection = ({ tripId }: { tripId: string }) => {
               <LayoutGrid className="w-4 h-4" />
             </button>
           </div>
-          <Button variant="outline" size="sm" className="gap-1.5">
-            <ExternalLink className="w-3.5 h-3.5" /> Open in Drive
-          </Button>
         </div>
       </div>
 
-      {/* Image Grid */}
-      <div className={cn(
-        viewMode === "grid"
-          ? "grid grid-cols-2 sm:grid-cols-3 gap-3"
-          : "columns-2 sm:columns-3 gap-3 space-y-3"
-      )}>
-        {PLACEHOLDER_IMAGES.map((img) => (
-          <div
-            key={img.id}
-            className={cn(
-              "group relative overflow-hidden rounded-xl border border-border/50 bg-muted cursor-pointer transition-all hover:shadow-lg hover:-translate-y-0.5",
-              viewMode === "grid" ? "aspect-square" : "break-inside-avoid"
-            )}
-          >
-            <img
-              src={img.url}
-              alt={img.label}
-              className={cn(
-                "w-full object-cover transition-transform duration-300 group-hover:scale-105",
-                viewMode === "grid" ? "h-full" : "h-auto"
-              )}
-              loading="lazy"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity">
-              <div className="absolute bottom-3 left-3">
-                <p className="text-white text-sm font-medium">{img.label}</p>
-              </div>
+      {showFolderPicker && (
+        <div className="mb-4 border border-border rounded-xl p-4 bg-card">
+          <h4 className="text-sm font-semibold mb-3">Choose a different folder</h4>
+          {loadingFolders ? (
+            <div className="flex items-center gap-2 text-sm text-muted-foreground py-4 justify-center">
+              <Loader2 className="w-4 h-4 animate-spin" /> Loading folders…
             </div>
+          ) : (
+            <div className="max-h-48 overflow-y-auto space-y-1">
+              {folders.map(f => (
+                <button
+                  key={f.id}
+                  onClick={() => selectFolder(f)}
+                  className={cn(
+                    "w-full text-left px-3 py-2 rounded-lg hover:bg-muted transition-colors text-sm flex items-center gap-2",
+                    f.id === folderId && "bg-primary/10"
+                  )}
+                >
+                  <FolderOpen className="w-4 h-4 text-primary shrink-0" />
+                  <span className="truncate">{f.name}</span>
+                  {f.id === folderId && <Check className="w-4 h-4 text-primary ml-auto" />}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {files.length === 0 ? (
+        <div className="text-center py-12 text-muted-foreground">
+          <Images className="w-10 h-10 mx-auto mb-3 opacity-40" />
+          <p className="text-sm">No images found in this folder.</p>
+        </div>
+      ) : (
+        <>
+          <div className={cn(
+            viewMode === "grid"
+              ? "grid grid-cols-2 sm:grid-cols-3 gap-3"
+              : "columns-2 sm:columns-3 gap-3 space-y-3"
+          )}>
+            {files.map((img) => (
+              <div
+                key={img.id}
+                className={cn(
+                  "group relative overflow-hidden rounded-xl border border-border/50 bg-muted cursor-pointer transition-all hover:shadow-lg hover:-translate-y-0.5",
+                  viewMode === "grid" ? "aspect-square" : "break-inside-avoid"
+                )}
+                onClick={() => setSelectedFile(img)}
+              >
+                <img
+                  src={img.thumbnailUrl || ""}
+                  alt={img.name}
+                  className={cn(
+                    "w-full object-cover transition-transform duration-300 group-hover:scale-105",
+                    viewMode === "grid" ? "h-full" : "h-auto"
+                  )}
+                  loading="lazy"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity">
+                  <div className="absolute bottom-3 left-3 right-3 flex items-end justify-between">
+                    <p className="text-white text-sm font-medium truncate">{img.name}</p>
+                    <div className="flex gap-1.5">
+                      <button
+                        onClick={(e) => { e.stopPropagation(); toggleFavorite(img.id); }}
+                        className="p-1.5 rounded-full bg-black/40 hover:bg-black/60 transition-colors"
+                      >
+                        <Heart className={cn("w-4 h-4", favorites.has(img.id) ? "fill-red-500 text-red-500" : "text-white")} />
+                      </button>
+                      <button
+                        onClick={(e) => { e.stopPropagation(); handleDownload(img); }}
+                        className="p-1.5 rounded-full bg-black/40 hover:bg-black/60 transition-colors"
+                      >
+                        <Download className="w-4 h-4 text-white" />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+                {favorites.has(img.id) && (
+                  <div className="absolute top-2 right-2">
+                    <Heart className="w-4 h-4 fill-red-500 text-red-500 drop-shadow" />
+                  </div>
+                )}
+              </div>
+            ))}
           </div>
-        ))}
-      </div>
+
+          {nextPageToken && (
+            <div className="text-center mt-6">
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setLoadingMore(true);
+                  loadFiles(folderId!, nextPageToken);
+                }}
+                disabled={loadingMore}
+                className="gap-2"
+              >
+                {loadingMore ? <Loader2 className="w-4 h-4 animate-spin" /> : <ChevronDown className="w-4 h-4" />}
+                Load More
+              </Button>
+            </div>
+          )}
+        </>
+      )}
+
+      {/* Lightbox */}
+      {selectedFile && (
+        <div
+          className="fixed inset-0 z-50 bg-black/90 flex items-center justify-center p-4"
+          onClick={() => setSelectedFile(null)}
+        >
+          <div className="relative max-w-4xl max-h-[90vh]" onClick={e => e.stopPropagation()}>
+            <img
+              src={selectedFile.thumbnailUrl?.replace("=s800", "=s1600") || ""}
+              alt={selectedFile.name}
+              className="max-w-full max-h-[85vh] object-contain rounded-lg"
+            />
+            <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-3">
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() => toggleFavorite(selectedFile.id)}
+                className="gap-1.5"
+              >
+                <Heart className={cn("w-4 h-4", favorites.has(selectedFile.id) ? "fill-red-500 text-red-500" : "")} />
+                {favorites.has(selectedFile.id) ? "Favorited" : "Favorite"}
+              </Button>
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() => handleDownload(selectedFile)}
+                className="gap-1.5"
+              >
+                <Download className="w-4 h-4" /> Download
+              </Button>
+            </div>
+            <button
+              className="absolute top-2 right-2 text-white/80 hover:text-white text-2xl leading-none p-2"
+              onClick={() => setSelectedFile(null)}
+            >
+              ×
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
