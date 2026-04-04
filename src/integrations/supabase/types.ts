@@ -5322,6 +5322,94 @@ export type Database = {
           },
         ]
       }
+      sneak_peek_folders: {
+        Row: {
+          created_at: string
+          folder_id: string
+          folder_name: string
+          id: string
+          org_id: string
+          trip_id: string
+        }
+        Insert: {
+          created_at?: string
+          folder_id: string
+          folder_name: string
+          id?: string
+          org_id: string
+          trip_id: string
+        }
+        Update: {
+          created_at?: string
+          folder_id?: string
+          folder_name?: string
+          id?: string
+          org_id?: string
+          trip_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sneak_peek_folders_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sneak_peek_folders_trip_id_fkey"
+            columns: ["trip_id"]
+            isOneToOne: true
+            referencedRelation: "trips"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sneak_peek_vendors: {
+        Row: {
+          created_at: string
+          id: string
+          org_id: string
+          trip_id: string
+          vendor_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          org_id: string
+          trip_id: string
+          vendor_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          org_id?: string
+          trip_id?: string
+          vendor_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sneak_peek_vendors_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sneak_peek_vendors_trip_id_fkey"
+            columns: ["trip_id"]
+            isOneToOne: false
+            referencedRelation: "trips"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sneak_peek_vendors_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       staff_assignments: {
         Row: {
           block_id: string
