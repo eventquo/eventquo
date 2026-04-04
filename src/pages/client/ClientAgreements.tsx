@@ -65,7 +65,8 @@ const ClientAgreements = () => {
 
     const enriched = ((data as Agreement[]) || []).map(a => ({
       ...a,
-      trip_name: tripMap.get(a.trip_id) || "Event",
+      trip_name: tripMap.get(a.trip_id)?.name || "Event",
+      org_id: tripMap.get(a.trip_id)?.org_id || null,
     }));
     setAgreements(enriched);
     setLoading(false);
