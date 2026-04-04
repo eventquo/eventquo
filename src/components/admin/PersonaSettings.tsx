@@ -53,8 +53,8 @@ const PersonaSettings = () => {
 
   const handleOverlayComplete = useCallback(() => {
     setSwitchOverlay(null);
-    navigate("/admin");
-  }, [navigate]);
+    window.location.href = "/admin";
+  }, []);
 
   const handleEnableCustom = () => {
     setShowCustom(true);
