@@ -246,6 +246,7 @@ const PersonaSettings = () => {
         </div>
       )}
     </div>
+    </>
   );
 };
 
