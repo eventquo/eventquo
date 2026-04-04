@@ -2,12 +2,13 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useClientPortal } from "@/hooks/useClientPortal";
 import GuestListSection from "@/components/admin/GuestListSection";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SelectGroup, SelectLabel } from "@/components/ui/select";
 import { Users } from "lucide-react";
 
 interface EventOption {
   id: string;
   name: string;
+  org_id?: string | null;
 }
 
 const ClientGuestList = () => {
