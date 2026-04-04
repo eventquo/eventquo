@@ -29,7 +29,8 @@ interface Agreement {
 }
 
 const ClientAgreements = () => {
-  const { clientIds, isPreview, loading: ctxLoading } = useClientPortal();
+  const { clientIds, isPreview, loading: ctxLoading, orgMap, orgIds } = useClientPortal();
+  const multiOrg = orgIds.length > 1;
   const [agreements, setAgreements] = useState<Agreement[]>([]);
   const [loading, setLoading] = useState(true);
   const [showSign, setShowSign] = useState<Agreement | null>(null);
