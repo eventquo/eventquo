@@ -41,6 +41,7 @@ const ClientMessages = lazy(() => import("./pages/client/ClientMessages"));
 const ClientTodos = lazy(() => import("./pages/client/ClientTodos"));
 const ClientGuestList = lazy(() => import("./pages/client/ClientGuestList"));
 const ClientApprovals = lazy(() => import("./pages/client/ClientApprovals"));
+const ClientGallery = lazy(() => import("./pages/client/ClientGallery"));
 const ClientWeddingWebsite = lazy(() => import("./pages/client/ClientWeddingWebsite"));
 const PublicWeddingWebsite = lazy(() => import("./pages/PublicWeddingWebsite"));
 const AdminLayout = lazy(() => import("./components/admin/AdminLayout"));
