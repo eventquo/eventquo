@@ -723,6 +723,7 @@ const AdminTripDetail = () => {
             ...((trip.status === "booked" || trip.status === "complete") && isEventTabEnabled("shot_list") ? [{ key: "shot_list" as const, label: "Shot List", icon: Camera }] : []),
             ...((trip.status === "booked" || trip.status === "complete") && isEventTabEnabled("gallery") ? [{ key: "gallery" as const, label: "Gallery", icon: Images }] : []),
             ...((trip.status === "booked" || trip.status === "complete") && isEventTabEnabled("sneak_peek") ? [{ key: "sneak_peek" as const, label: "Sneak Peek", icon: Send }] : []),
+            ...((trip.status === "booked" || trip.status === "complete") && isEventTabEnabled("sessions") ? [{ key: "sessions" as const, label: "Sessions", icon: CalendarDays }] : []),
           ]).map(({ key, label, icon: Icon }) => (
             <button
               key={key}
