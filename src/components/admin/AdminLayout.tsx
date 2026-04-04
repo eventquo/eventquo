@@ -513,7 +513,10 @@ const AdminLayout = () => {
             {/* Header */}
             <div className="flex items-center justify-between px-4 py-3 border-b border-primary-foreground/10 shrink-0">
               <div className="flex items-center gap-3">
-                <Avatar className="h-9 w-9 shrink-0">
+                <Avatar
+                  className="h-9 w-9 shrink-0 ring-2 ring-offset-1 ring-offset-primary"
+                  style={{ "--tw-ring-color": personaConfig.presetColor || "hsl(var(--accent))" } as React.CSSProperties}
+                >
                   {profileAvatarUrl && <AvatarImage src={profileAvatarUrl} alt={profileName || ""} />}
                   <AvatarFallback className="bg-primary-foreground/15 text-primary-foreground text-xs font-semibold">
                     {profileInitials}
