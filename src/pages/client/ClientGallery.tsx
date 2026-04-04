@@ -39,6 +39,7 @@ interface GalleryEvent {
 const ClientGalleryViewer = ({ event }: { event: GalleryEvent }) => {
   const { user } = useAuth();
   const [viewMode, setViewMode] = useState<"grid" | "masonry">("grid");
+  const [thumbSize, setThumbSize] = useState<"sm" | "md" | "lg">("md");
   const [currentFolderId, setCurrentFolderId] = useState(event.folderId);
   const [breadcrumb, setBreadcrumb] = useState<BreadcrumbItem[]>([{ id: event.folderId, name: event.folderName }]);
   const [subfolders, setSubfolders] = useState<DriveFolder[]>([]);
@@ -201,6 +202,20 @@ const ClientGalleryViewer = ({ event }: { event: GalleryEvent }) => {
               <Download className="w-3.5 h-3.5" /> Download All
             </Button>
           )}
+          <div className="flex rounded-lg border border-border overflow-hidden text-xs">
+            {(["sm", "md", "lg"] as const).map(size => (
+              <button
+                key={size}
+                onClick={() => setThumbSize(size)}
+                className={cn(
+                  "px-2 py-1.5 transition-colors font-medium",
+                  thumbSize === size ? "bg-primary text-primary-foreground" : "hover:bg-muted text-muted-foreground"
+                )}
+              >
+                {size === "sm" ? "S" : size === "md" ? "M" : "L"}
+              </button>
+            ))}
+          </div>
           <div className="flex rounded-lg border border-border overflow-hidden">
             <button
               onClick={() => setViewMode("grid")}
@@ -255,8 +270,18 @@ const ClientGalleryViewer = ({ event }: { event: GalleryEvent }) => {
         <>
           <div className={cn(
             viewMode === "grid"
-              ? "grid grid-cols-2 sm:grid-cols-3 gap-3"
-              : "columns-2 sm:columns-3 gap-3 space-y-3"
+              ? cn(
+                  "grid gap-3",
+                  thumbSize === "sm" ? "grid-cols-3 sm:grid-cols-5 md:grid-cols-6" :
+                  thumbSize === "lg" ? "grid-cols-1 sm:grid-cols-2" :
+                  "grid-cols-2 sm:grid-cols-3"
+                )
+              : cn(
+                  "gap-3 space-y-3",
+                  thumbSize === "sm" ? "columns-3 sm:columns-5" :
+                  thumbSize === "lg" ? "columns-1 sm:columns-2" :
+                  "columns-2 sm:columns-3"
+                )
           )}>
             {files.map((img) => (
               <div

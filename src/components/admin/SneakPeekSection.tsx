@@ -59,6 +59,7 @@ const SneakPeekSection = ({ tripId }: { tripId: string }) => {
   const [folders, setFolders] = useState<DriveFolder[]>([]);
   const [loadingFolders, setLoadingFolders] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [thumbSize, setThumbSize] = useState<"sm" | "md" | "lg">("md");
   const [uploadProgress, setUploadProgress] = useState("");
   const [showNewFolder, setShowNewFolder] = useState(false);
   const [newFolderName, setNewFolderName] = useState("");
@@ -409,7 +410,21 @@ const SneakPeekSection = ({ tripId }: { tripId: string }) => {
             </span>
             Sneak Peek Gallery
           </h3>
-          <div className="flex items-center gap-2">
+           <div className="flex items-center gap-2">
+            <div className="flex rounded-lg border border-border overflow-hidden text-xs">
+              {(["sm", "md", "lg"] as const).map(size => (
+                <button
+                  key={size}
+                  onClick={() => setThumbSize(size)}
+                  className={cn(
+                    "px-2 py-1.5 transition-colors font-medium",
+                    thumbSize === size ? "bg-primary text-primary-foreground" : "hover:bg-muted text-muted-foreground"
+                  )}
+                >
+                  {size === "sm" ? "S" : size === "md" ? "M" : "L"}
+                </button>
+              ))}
+            </div>
             {folderLinked && (
               <>
                 <Button size="sm" variant="outline" onClick={() => setShowNewFolder(true)} className="gap-1.5 text-xs">
@@ -554,7 +569,12 @@ const SneakPeekSection = ({ tripId }: { tripId: string }) => {
                 <p className="text-sm">No sneak peek photos yet. Upload some!</p>
               </div>
             ) : files.length > 0 && (
-              <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+              <div className={cn(
+                "grid gap-2",
+                thumbSize === "sm" ? "grid-cols-4 sm:grid-cols-6" :
+                thumbSize === "lg" ? "grid-cols-1 sm:grid-cols-2" :
+                "grid-cols-3 sm:grid-cols-4"
+              )}>
                 {files.map(img => (
                   <div key={img.id} className="group relative aspect-square overflow-hidden rounded-lg border border-border/50 bg-muted cursor-pointer hover:shadow-md transition-all" onClick={() => setSelectedFile(img)}>
                     <img src={img.thumbnailUrl || ""} alt={img.name} className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105" loading="lazy" />
