@@ -17,6 +17,7 @@ import {
 interface OrgRow {
   id: string; name: string; plan: string; is_active: boolean;
   trial_ends_at: string | null; created_at: string; stripe_subscription_id: string | null;
+  mrr_cents: number;
 }
 interface PageViewRow { created_at: string; path: string; referrer: string | null; country: string | null; region: string | null; city: string | null; ip_address: string | null }
 interface TripRow { id: string; created_at: string; status: string; destination: string | null }
