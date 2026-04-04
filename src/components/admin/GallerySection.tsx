@@ -234,6 +234,7 @@ const GallerySection = ({ tripId }: { tripId: string }) => {
     }
   };
 
+  const handleCreateFolder = async () => {
     if (!newFolderName.trim() || !currentFolderId || !orgId) return;
     setCreatingFolder(true);
     try {
