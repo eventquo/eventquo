@@ -292,6 +292,39 @@ const SneakPeekSection = ({ tripId }: { tripId: string }) => {
     }
   };
 
+  const toggleFileSelection = (fileId: string) => {
+    setSelectedFiles(prev => {
+      const next = new Set(prev);
+      if (next.has(fileId)) next.delete(fileId); else next.add(fileId);
+      return next;
+    });
+  };
+
+  const selectAllFiles = () => setSelectedFiles(new Set(files.map(f => f.id)));
+  const clearSelection = () => setSelectedFiles(new Set());
+
+  const handleDeleteSelected = async () => {
+    if (selectedFiles.size === 0 || !orgId) return;
+    if (!confirm(`Delete ${selectedFiles.size} file(s) from Google Drive? This cannot be undone.`)) return;
+    setDeleting(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("google-drive-proxy", {
+        body: { action: "delete_files", org_id: orgId, file_ids: Array.from(selectedFiles) },
+      });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      const failCount = data?.failed?.length || 0;
+      toast.success(`Deleted ${selectedFiles.size - failCount} file(s)${failCount ? `, ${failCount} failed` : ""}`);
+      setSelectedFiles(new Set());
+      setLoading(true);
+      await loadContents(currentFolderId!);
+    } catch (e: any) {
+      toast.error(e.message || "Failed to delete files");
+    } finally {
+      setDeleting(false);
+    }
+  };
+
   const handleSendToVendors = async () => {
     const vendorsWithEmail = attachedVendors.filter(v => v.email);
     if (vendorsWithEmail.length === 0) {
