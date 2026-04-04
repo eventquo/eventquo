@@ -216,12 +216,12 @@ const AdminClientDetail = () => {
         await supabase.from("clients").update({ is_read: true } as any).eq("id", clientId);
       }
     }
-    const { data: primaryTrips } = await supabase.from("trips").select("*").eq("client_id", clientId).order("start_date", { ascending: false });
+    const { data: primaryTrips } = await supabase.from("trips").select("*").eq("client_id", clientId).eq("org_id", orgId).order("start_date", { ascending: false });
     const { data: linkedRows } = await supabase.from("trip_clients").select("trip_id").eq("client_id", clientId);
     const linkedTripIds = (linkedRows || []).map((r) => r.trip_id);
     let associatedTrips: any[] = [];
     if (linkedTripIds.length > 0) {
-      const { data: at } = await supabase.from("trips").select("*").in("id", linkedTripIds);
+      const { data: at } = await supabase.from("trips").select("*").in("id", linkedTripIds).eq("org_id", orgId);
       associatedTrips = at || [];
     }
     const allTrips = [...(primaryTrips || []), ...associatedTrips];
