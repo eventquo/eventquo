@@ -242,7 +242,10 @@ Deno.serve(async (req) => {
         }
       );
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error?.message || "Failed to upload file");
+      if (!res.ok) {
+        if (res.status === 403) throw new Error("Insufficient permissions. Please disconnect and reconnect Google Drive in Settings.");
+        throw new Error(data.error?.message || "Failed to upload file");
+      }
       return new Response(JSON.stringify({ id: data.id, name: data.name }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
