@@ -22,7 +22,6 @@ import TagSettings from "@/components/admin/TagSettings";
 import TypeSettings from "@/components/admin/TypeSettings";
 import EmailTemplatesSettings from "@/components/admin/EmailTemplatesSettings";
 import AddonsSettings from "@/components/admin/AddonsSettings";
-import EmailSyncSettings from "@/components/admin/EmailSyncSettings";
 import UpgradeGate from "@/components/admin/UpgradeGate";
 import AdminLearn from "@/pages/admin/AdminLearn";
 import BatchesSettings from "@/components/admin/BatchesSettings";
