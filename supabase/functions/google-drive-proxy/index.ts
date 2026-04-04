@@ -159,6 +159,78 @@ Deno.serve(async (req) => {
       });
     }
 
+    if (action === "create_folder") {
+      const folderName = body.folder_name;
+      const parentId = folder_id;
+      if (!folderName) throw new Error("folder_name required");
+      if (!parentId) throw new Error("folder_id (parent) required");
+
+      const metadata = {
+        name: folderName,
+        mimeType: "application/vnd.google-apps.folder",
+        parents: [parentId],
+      };
+
+      const res = await fetch("https://www.googleapis.com/drive/v3/files", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(metadata),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error?.message || "Failed to create folder");
+      return new Response(JSON.stringify({ id: data.id, name: data.name }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    if (action === "upload_file") {
+      if (!uploadFile) throw new Error("No file provided");
+      if (!folder_id) throw new Error("folder_id required");
+
+      // Use multipart upload to Google Drive
+      const metadata = JSON.stringify({
+        name: uploadFileName,
+        parents: [folder_id],
+      });
+
+      const boundary = "----LovableBoundary" + Date.now();
+      const bodyParts = [
+        `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${metadata}\r\n`,
+        `--${boundary}\r\nContent-Type: ${uploadMimeType}\r\n\r\n`,
+      ];
+
+      const encoder = new TextEncoder();
+      const part1 = encoder.encode(bodyParts[0]);
+      const part2 = encoder.encode(bodyParts[1]);
+      const ending = encoder.encode(`\r\n--${boundary}--`);
+
+      const fullBody = new Uint8Array(part1.length + part2.length + uploadFile.length + ending.length);
+      fullBody.set(part1, 0);
+      fullBody.set(part2, part1.length);
+      fullBody.set(uploadFile, part1.length + part2.length);
+      fullBody.set(ending, part1.length + part2.length + uploadFile.length);
+
+      const res = await fetch(
+        "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,mimeType,thumbnailLink",
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+            "Content-Type": `multipart/related; boundary=${boundary}`,
+          },
+          body: fullBody,
+        }
+      );
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error?.message || "Failed to upload file");
+      return new Response(JSON.stringify({ id: data.id, name: data.name }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     if (action === "disconnect") {
       await supabase.from("google_drive_connections").delete().eq("org_id", org_id);
       return new Response(JSON.stringify({ success: true }), {
