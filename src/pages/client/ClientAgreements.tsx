@@ -52,10 +52,10 @@ const ClientAgreements = () => {
       supabase.from("trip_clients").select("trip_id, trips:trip_id(id, name, org_id)").in("client_id", clientIds),
     ]);
 
-    const tripMap = new Map<string, string>();
-    (directTrips || []).forEach(t => tripMap.set(t.id, t.name));
+    const tripMap = new Map<string, { name: string; org_id: string | null }>();
+    (directTrips || []).forEach(t => tripMap.set(t.id, { name: t.name, org_id: (t as any).org_id }));
     ((tcTrips || []) as any[]).forEach(tc => {
-      if (tc.trips) tripMap.set(tc.trips.id, tc.trips.name);
+      if (tc.trips) tripMap.set(tc.trips.id, { name: tc.trips.name, org_id: tc.trips.org_id });
     });
 
     const tripIds = Array.from(tripMap.keys());
