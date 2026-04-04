@@ -423,6 +423,20 @@ const GallerySection = ({ tripId }: { tripId: string }) => {
           <Button variant="outline" size="sm" onClick={openFolderPicker} className="gap-1.5 text-xs">
             <FolderOpen className="w-3.5 h-3.5" /> Change Root
           </Button>
+          <div className="flex rounded-lg border border-border overflow-hidden text-xs">
+            {(["sm", "md", "lg"] as const).map(size => (
+              <button
+                key={size}
+                onClick={() => setThumbSize(size)}
+                className={cn(
+                  "px-2 py-1.5 transition-colors font-medium",
+                  thumbSize === size ? "bg-primary text-primary-foreground" : "hover:bg-muted text-muted-foreground"
+                )}
+              >
+                {size === "sm" ? "S" : size === "md" ? "M" : "L"}
+              </button>
+            ))}
+          </div>
           <div className="flex rounded-lg border border-border overflow-hidden">
             <button
               onClick={() => setViewMode("grid")}
