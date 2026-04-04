@@ -332,15 +332,15 @@ const SneakPeekSection = ({ tripId }: { tripId: string }) => {
       toast.error("No vendors with email addresses to send to");
       return;
     }
-    if (files.length === 0) {
-      toast.error("No photos in the sneak peek to send");
+    if (!rootFolderId) {
+      toast.error("No sneak peek folder linked");
       return;
     }
     setSending(true);
     try {
-      // Build thumbnail URLs for the email
       const photoUrls = files.slice(0, 20).map(f => f.thumbnailUrl?.replace("=s800", "=s1200") || "").filter(Boolean);
-      
+      const driveLink = `https://drive.google.com/drive/folders/${currentFolderId || rootFolderId}`;
+
       for (const vendor of vendorsWithEmail) {
         await supabase.functions.invoke("send-email", {
           body: {
@@ -349,11 +349,16 @@ const SneakPeekSection = ({ tripId }: { tripId: string }) => {
             html: `
               <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto;">
                 <h2 style="margin-bottom: 8px;">Your Sneak Peek is Ready! 📸</h2>
-                <p style="color: #666; margin-bottom: 24px;">Here's a preview of the photos from the event. We thought you'd love to see them!</p>
+                <p style="color: #666; margin-bottom: 16px;">Here's a preview of the photos from the event. We thought you'd love to see them!</p>
+                <p style="margin-bottom: 24px;">
+                  <a href="${driveLink}" style="display: inline-block; padding: 10px 24px; background-color: #2563eb; color: #ffffff; text-decoration: none; border-radius: 8px; font-weight: 600; font-size: 14px;">View Full Gallery on Google Drive</a>
+                </p>
+                ${photoUrls.length > 0 ? `
                 <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 24px;">
                   ${photoUrls.slice(0, 6).map(url => `<img src="${url}" style="width: 100%; border-radius: 8px; object-fit: cover; aspect-ratio: 1;" />`).join("")}
                 </div>
                 ${photoUrls.length > 6 ? `<p style="color: #666; text-align: center;">+${files.length - 6} more photos</p>` : ""}
+                ` : ""}
               </div>
             `,
           },
