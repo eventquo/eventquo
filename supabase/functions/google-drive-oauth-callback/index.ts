@@ -1,12 +1,30 @@
 import { createClient } from "npm:@supabase/supabase-js@2.49.1";
 
+const DEFAULT_APP_URL = "https://eventquo.lovable.app";
+
+function getAppUrl() {
+  const rawAppUrl = Deno.env.get("APP_URL")?.trim();
+
+  if (!rawAppUrl) return DEFAULT_APP_URL;
+
+  const normalizedAppUrl = /^https?:\/\//i.test(rawAppUrl)
+    ? rawAppUrl
+    : `https://${rawAppUrl}`;
+
+  try {
+    return new URL(normalizedAppUrl).origin;
+  } catch {
+    return DEFAULT_APP_URL;
+  }
+}
+
 Deno.serve(async (req) => {
   const url = new URL(req.url);
   const code = url.searchParams.get("code");
   const stateParam = url.searchParams.get("state");
   const error = url.searchParams.get("error");
 
-  const appUrl = Deno.env.get("APP_URL") || "https://eventquo.lovable.app";
+  const appUrl = getAppUrl();
 
   if (error || !code || !stateParam) {
     return Response.redirect(`${appUrl}/admin/settings?section=connections&gdrive=error`, 302);
