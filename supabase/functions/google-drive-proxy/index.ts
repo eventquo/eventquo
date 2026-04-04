@@ -254,9 +254,15 @@ Deno.serve(async (req) => {
           method: "DELETE",
           headers: { Authorization: `Bearer ${accessToken}` },
         });
-        if (!r.ok) errors.push(fid);
+        if (!r.ok) {
+          const errData = await r.json().catch(() => ({}));
+          const reason = errData?.error?.message || `status ${r.status}`;
+          console.error(`Delete failed for ${fid}: ${reason}`);
+          if (r.status === 403) throw new Error(`Insufficient permissions. Please disconnect and reconnect Google Drive.`);
+          errors.push(fid);
+        }
       }
-      return new Response(JSON.stringify({ success: true, failed: errors }), {
+      return new Response(JSON.stringify({ success: true, deleted: fileIds.length - errors.length, failed: errors.length }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
