@@ -789,6 +789,8 @@ const AdminTripDetail = () => {
         <div className="rounded-xl border bg-card p-6">
           <GallerySection tripId={tripId!} />
         </div>
+      ) : activeTab === "sneak_peek" && (trip.status === "booked" || trip.status === "complete") ? (
+        <SneakPeekSection tripId={tripId!} />
       ) : (
       <>
 
