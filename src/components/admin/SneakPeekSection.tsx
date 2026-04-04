@@ -18,6 +18,7 @@ interface DriveFile {
 interface DriveFolder {
   id: string;
   name: string;
+  thumbnailUrl?: string | null;
 }
 
 interface BreadcrumbItem {
@@ -589,9 +590,19 @@ const SneakPeekSection = ({ tripId }: { tripId: string }) => {
             {subfolders.length > 0 && (
               <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 mb-4">
                 {subfolders.map(sf => (
-                  <button key={sf.id} onClick={() => navigateToFolder(sf)} className="group flex flex-col items-center gap-1.5 p-3 rounded-xl border border-border bg-background hover:border-primary/40 transition-all text-center">
-                    <FolderOpen className="w-5 h-5 text-primary" />
-                    <span className="text-xs font-medium text-foreground truncate w-full">{sf.name}</span>
+                  <button key={sf.id} onClick={() => navigateToFolder(sf)} className="group relative overflow-hidden rounded-xl border border-border bg-background hover:border-primary/40 hover:shadow-md transition-all text-center aspect-square">
+                    {sf.thumbnailUrl ? (
+                      <img src={sf.thumbnailUrl} alt={sf.name} className="absolute inset-0 w-full h-full object-cover transition-transform duration-300 group-hover:scale-105" loading="lazy" />
+                    ) : (
+                      <div className="absolute inset-0 bg-primary/10 flex items-center justify-center">
+                        <FolderOpen className="w-6 h-6 text-primary" />
+                      </div>
+                    )}
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
+                    <div className="absolute bottom-0 left-0 right-0 p-2 flex items-center gap-1.5">
+                      <FolderOpen className="w-3.5 h-3.5 text-white/80 shrink-0" />
+                      <span className="text-xs font-medium text-white truncate">{sf.name}</span>
+                    </div>
                   </button>
                 ))}
               </div>

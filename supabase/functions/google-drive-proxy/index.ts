@@ -112,7 +112,21 @@ Deno.serve(async (req) => {
         headers: { Authorization: `Bearer ${accessToken}` },
       });
       const folderData = await folderRes.json();
-      const subfolders = folderRes.ok ? (folderData.files || []) : [];
+      const rawSubfolders = folderRes.ok ? (folderData.files || []) : [];
+
+      // Fetch first image thumbnail for each subfolder (parallel)
+      const subfolders = await Promise.all(rawSubfolders.map(async (sf: any) => {
+        try {
+          const thumbQ = `'${sf.id}' in parents and mimeType contains 'image/' and trashed=false`;
+          const thumbUrl = `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(thumbQ)}&fields=files(thumbnailLink)&pageSize=1&orderBy=name`;
+          const thumbRes = await fetch(thumbUrl, { headers: { Authorization: `Bearer ${accessToken}` } });
+          const thumbData = await thumbRes.json();
+          const firstThumb = thumbData.files?.[0]?.thumbnailLink?.replace("=s220", "=s400") || null;
+          return { id: sf.id, name: sf.name, thumbnailUrl: firstThumb };
+        } catch {
+          return { id: sf.id, name: sf.name, thumbnailUrl: null };
+        }
+      }));
 
       // Fetch images
       const imageQ = `'${folder_id}' in parents and mimeType contains 'image/' and trashed=false`;
@@ -124,7 +138,7 @@ Deno.serve(async (req) => {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error?.message || "Failed to list files");
       return new Response(JSON.stringify({
-        subfolders: subfolders.map((f: any) => ({ id: f.id, name: f.name })),
+        subfolders,
         files: (data.files || []).map((f: any) => ({
           id: f.id,
           name: f.name,
