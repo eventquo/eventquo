@@ -713,18 +713,29 @@ const AdminTripDetail = () => {
       {/* Tab Bar */}
       <div className="flex justify-center mb-6">
         <div className="inline-flex items-center gap-1 rounded-full bg-muted/80 border border-border/50 p-1 shadow-sm backdrop-blur-sm flex-wrap justify-center">
-          {([
-            ...(isEventTabEnabled("details") ? [{ key: "details" as const, label: "Event Details", icon: Calendar }] : []),
-            ...((trip.status === "booked" || trip.status === "complete") && orgAddons.event_todos && isEventTabEnabled("todos") ? [{ key: "todos" as const, label: "To-Dos", icon: CheckSquare }] : []),
-            ...(isEventTabEnabled("guests") ? [{ key: "guests" as const, label: "Guest List", icon: Users }] : []),
-            ...((trip.status === "booked" || trip.status === "complete") && orgAddons.event_seating && isEventTabEnabled("floorplans") ? [{ key: "floorplans" as const, label: "Floor Plans", icon: LayoutGrid }] : []),
-            ...((trip.status === "booked" || trip.status === "complete") && isEventTabEnabled("itinerary") ? [{ key: "itinerary" as const, label: "Day Planner", icon: Clock }] : []),
-            ...((trip.status === "booked" || trip.status === "complete") && orgAddons.design_review && isEventTabEnabled("approvals") ? [{ key: "approvals" as const, label: "Client Approvals", icon: ThumbsUp }] : []),
-            ...((trip.status === "booked" || trip.status === "complete") && isEventTabEnabled("shot_list") ? [{ key: "shot_list" as const, label: "Shot List", icon: Camera }] : []),
-            ...((trip.status === "booked" || trip.status === "complete") && isEventTabEnabled("gallery") ? [{ key: "gallery" as const, label: "Gallery", icon: Images }] : []),
-            ...((trip.status === "booked" || trip.status === "complete") && isEventTabEnabled("sneak_peek") ? [{ key: "sneak_peek" as const, label: "Sneak Peek", icon: Send }] : []),
-            ...((trip.status === "booked" || trip.status === "complete") && isEventTabEnabled("sessions") ? [{ key: "sessions" as const, label: "Sessions", icon: CalendarDays }] : []),
-          ]).map(({ key, label, icon: Icon }) => (
+          {(() => {
+            const bc = trip.status === "booked" || trip.status === "complete";
+            const allTabs = [
+              ...(isEventTabEnabled("details") ? [{ key: "details" as const, label: "Event Details", icon: Calendar }] : []),
+              ...(bc && orgAddons.event_todos && isEventTabEnabled("todos") ? [{ key: "todos" as const, label: "To-Dos", icon: CheckSquare }] : []),
+              ...(isEventTabEnabled("guests") ? [{ key: "guests" as const, label: "Guest List", icon: Users }] : []),
+              ...(bc && orgAddons.event_seating && isEventTabEnabled("floorplans") ? [{ key: "floorplans" as const, label: "Floor Plans", icon: LayoutGrid }] : []),
+              ...(bc && isEventTabEnabled("itinerary") ? [{ key: "itinerary" as const, label: "Day Planner", icon: Clock }] : []),
+              ...(bc && orgAddons.design_review && isEventTabEnabled("approvals") ? [{ key: "approvals" as const, label: "Client Approvals", icon: ThumbsUp }] : []),
+              ...(bc && isEventTabEnabled("shot_list") ? [{ key: "shot_list" as const, label: "Shot List", icon: Camera }] : []),
+              ...(bc && isEventTabEnabled("gallery") ? [{ key: "gallery" as const, label: "Gallery", icon: Images }] : []),
+              ...(bc && isEventTabEnabled("sneak_peek") ? [{ key: "sneak_peek" as const, label: "Sneak Peek", icon: Send }] : []),
+              ...(bc && isEventTabEnabled("sessions") ? [{ key: "sessions" as const, label: "Sessions", icon: CalendarDays }] : []),
+            ];
+            const photographerOrder = ["details", "sessions", "shot_list", "sneak_peek", "approvals", "gallery"];
+            const sorted = personaConfig.presetName === "Photographer"
+              ? [...allTabs].sort((a, b) => {
+                  const ai = photographerOrder.indexOf(a.key); const bi = photographerOrder.indexOf(b.key);
+                  return (ai === -1 ? 999 : ai) - (bi === -1 ? 999 : bi);
+                })
+              : allTabs;
+            return sorted;
+          })().map(({ key, label, icon: Icon }) => (
             <button
               key={key}
               onClick={() => setActiveTab(key)}
@@ -1067,8 +1078,8 @@ const AdminTripDetail = () => {
 
 
 
-      {/* Event Budget - only show when booked or complete */}
-      {(trip.status === "booked" || trip.status === "complete") && isCardVisible("event_budget") && (
+      {/* Event Budget - only show for Wedding Planner persona */}
+      {(trip.status === "booked" || trip.status === "complete") && isCardVisible("event_budget") && personaConfig.presetName === "Wedding Planner" && (
         <div className="rounded-xl border bg-card p-5">
           {(() => {
             const budget = trip.budget || 0;
@@ -1108,8 +1119,8 @@ const AdminTripDetail = () => {
       {/* Custom Fields */}
       <CustomFieldsCard entityType="event" entityId={tripId} entityClassification={trip?.event_type_id || undefined} />
 
-      {/* Event Vendors - only show when booked or complete */}
-      {(trip.status === "booked" || trip.status === "complete") && isCardVisible("event_vendors") && (
+      {/* Event Vendors - only show for Wedding Planner persona */}
+      {(trip.status === "booked" || trip.status === "complete") && isCardVisible("event_vendors") && personaConfig.presetName === "Wedding Planner" && (
       <div className="rounded-xl border bg-card p-6">
         <TripVendorsSection tripId={tripId!} onTotalsChange={(total, count) => { setEventBudgetTotal(total); setEventVendorCount(count); }} />
         <div className="mt-4 pt-4 border-t border-border">
