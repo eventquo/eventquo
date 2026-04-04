@@ -7,48 +7,50 @@ export interface WizardData {
   last_name: string;
   // Step 2
   company_name: string;
-  // Step 3
+  // Step 3 — Persona
+  persona_preset_id: string;
+  // Step 4
   street: string;
   city: string;
   state: string;
   zip: string;
   country: string;
-  // Step 4
+  // Step 5
   logo_file: File | null;
   logo_preview: string;
-  // Step 5
+  // Step 6
   letterhead_file: File | null;
   footer_file: File | null;
-  // Step 6
-  connect_email: boolean;
   // Step 7
-  lead_labels: string[];
+  connect_email: boolean;
   // Step 8
-  pipeline_stages: string[];
+  lead_labels: string[];
   // Step 9
-  payment_provider: "stripe" | "square" | "skip" | "";
+  pipeline_stages: string[];
   // Step 10
-  enable_sms: boolean;
+  payment_provider: "stripe" | "square" | "skip" | "";
   // Step 11
-  team_emails: string[];
+  enable_sms: boolean;
   // Step 12
+  team_emails: string[];
+  // Step 13
   tax_rate: string;
   service_fee: string;
-  // Step 13
-  csv_file: File | null;
   // Step 14
-  wants_consultation: boolean;
+  csv_file: File | null;
   // Step 15
+  wants_consultation: boolean;
+  // Step 16
   timezone: string;
   currency: string;
-  // Step 16
-  email_signature: string;
   // Step 17
+  email_signature: string;
+  // Step 18
   website: string;
   instagram: string;
   facebook: string;
   linkedin: string;
-  // Step 18
+  // Step 19
   notification_pref: "instant" | "daily" | "none";
 }
 
