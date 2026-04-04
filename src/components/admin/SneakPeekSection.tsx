@@ -217,6 +217,27 @@ const SneakPeekSection = ({ tripId }: { tripId: string }) => {
     }
   };
 
+  const handleCreatePickerFolder = async () => {
+    if (!pickerNewFolderName.trim() || !orgId) return;
+    setCreatingPickerFolder(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("google-drive-proxy", {
+        body: { action: "create_folder", org_id: orgId, folder_name: pickerNewFolderName.trim() },
+      });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      const newFolder = { id: data.id, name: pickerNewFolderName.trim() };
+      toast.success(`Folder "${newFolder.name}" created`);
+      setPickerNewFolderName("");
+      setShowPickerNewFolder(false);
+      await selectFolder(newFolder);
+    } catch (e: any) {
+      toast.error(e.message || "Failed to create folder");
+    } finally {
+      setCreatingPickerFolder(false);
+    }
+  };
+
   const selectFolder = async (folder: DriveFolder) => {
     try {
       await (supabase.from("sneak_peek_folders" as any) as any).delete().eq("trip_id", tripId).eq("org_id", orgId!);
