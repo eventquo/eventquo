@@ -361,7 +361,7 @@ const SmsDetail = ({
         )}
         <div ref={bottomRef} />
       </div>
-      <div className="p-3 border-t">
+      <div className="p-3 border-t pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:pb-3">
         <div className="flex gap-2">
           <input type="text" value={body}
             onChange={e => setBody(e.target.value)}
