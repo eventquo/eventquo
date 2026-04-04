@@ -318,16 +318,31 @@ const AdminLayout = () => {
             collapsed ? "lg:w-[72px]" : "lg:w-64",
           )}
         >
-          {/* Logo */}
+          {/* Logo + Persona Indicator */}
           <div className={cn(
             "border-b border-primary-foreground/10 flex items-center shrink-0 transition-all duration-300",
             collapsed ? "p-3 justify-center h-16" : "p-5 justify-center h-16"
           )}>
-            {collapsed ? (
-              <img src={orgMonogramUrl || logoMark} alt="EventQuo" className="h-7 w-7 object-contain" />
-            ) : (
-              <img src={orgLogoUrl || logoWhite} alt="EventQuo" className="h-8" />
-            )}
+            <div className="relative inline-flex items-center">
+              {collapsed ? (
+                <img src={orgMonogramUrl || logoMark} alt="EventQuo" className="h-7 w-7 object-contain" />
+              ) : (
+                <img src={orgLogoUrl || logoWhite} alt="EventQuo" className="h-8" />
+              )}
+              {personaConfig.presetName && (
+                <Tooltip delayDuration={0}>
+                  <TooltipTrigger asChild>
+                    <span
+                      className="absolute -bottom-1 -right-1 w-3 h-3 rounded-full border-2 border-primary"
+                      style={{ backgroundColor: personaConfig.presetColor || "hsl(var(--accent))" }}
+                    />
+                  </TooltipTrigger>
+                  <TooltipContent side="right" sideOffset={8}>
+                    <p className="text-xs">{personaConfig.presetName} Mode</p>
+                  </TooltipContent>
+                </Tooltip>
+              )}
+            </div>
           </div>
 
           {/* Nav */}
