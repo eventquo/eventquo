@@ -3332,6 +3332,7 @@ export type Database = {
           logo_url: string | null
           mailing_address: string | null
           monogram_url: string | null
+          mrr_cents: number
           name: string
           owner_id: string
           plan: string
@@ -3364,6 +3365,7 @@ export type Database = {
           logo_url?: string | null
           mailing_address?: string | null
           monogram_url?: string | null
+          mrr_cents?: number
           name: string
           owner_id: string
           plan?: string
@@ -3396,6 +3398,7 @@ export type Database = {
           logo_url?: string | null
           mailing_address?: string | null
           monogram_url?: string | null
+          mrr_cents?: number
           name?: string
           owner_id?: string
           plan?: string

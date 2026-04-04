@@ -1,0 +1,1 @@
+ALTER TABLE public.organizations ADD COLUMN mrr_cents integer NOT NULL DEFAULT 0;
