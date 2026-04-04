@@ -1,3 +1,4 @@
+import { Suspense, lazy } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -7,119 +8,119 @@ import { HelmetProvider } from "react-helmet-async";
 import { AuthProvider } from "@/hooks/useAuth";
 import { ROUTES, REDIRECTS } from "@/lib/routes";
 import Redirect from "@/components/Redirect";
+import FullPageLoader from "@/components/FullPageLoader";
 import Index from "./pages/Index";
-import About from "./pages/About";
-import Pricing from "./pages/Pricing";
-import FeatureContacts from "./pages/FeatureContacts";
-import FeatureVendors from "./pages/FeatureVendors";
-import FeatureEvents from "./pages/FeatureEvents";
-import FeatureTaskFlows from "./pages/FeatureTaskFlows";
-import FeatureGuestSeating from "./pages/FeatureGuestSeating";
-import FeatureEmailMarketing from "./pages/FeatureEmailMarketing";
-import FeatureAccounting from "./pages/FeatureAccounting";
-import FeatureMobileApp from "./pages/FeatureMobileApp";
-import Features from "./pages/Features";
-
-import Contact from "./pages/Contact";
-import Auth from "./pages/Auth";
-import Dashboard from "./pages/Dashboard";
-import ClientTrips from "./pages/ClientTrips";
-import ClientTripDetail from "./pages/ClientTripDetail";
-import ClientLayout from "./components/client/ClientLayout";
-import ClientEvents from "./pages/client/ClientEvents";
-import ClientInvoices from "./pages/client/ClientInvoices";
-import ClientProfile from "./pages/client/ClientProfile";
-import ClientAgreements from "./pages/client/ClientAgreements";
-import ClientForms from "./pages/client/ClientForms";
-import ClientMessages from "./pages/client/ClientMessages";
-import ClientTodos from "./pages/client/ClientTodos";
-import ClientGuestList from "./pages/client/ClientGuestList";
-import ClientApprovals from "./pages/client/ClientApprovals";
-import ClientWeddingWebsite from "./pages/client/ClientWeddingWebsite";
-import PublicWeddingWebsite from "./pages/PublicWeddingWebsite";
-import AdminLayout from "./components/admin/AdminLayout";
-import AdminClients from "./pages/admin/AdminClients";
-import AdminClientDetail from "./pages/admin/AdminClientDetail";
-import AdminTrips from "./pages/admin/AdminTrips";
-import AdminTripDetail from "./pages/admin/AdminTripDetail";
-import AdminVendors from "./pages/admin/AdminVendors";
-import AdminForms from "./pages/admin/AdminForms";
-import AdminFormDetail from "./pages/admin/AdminFormDetail";
-import AdminVendorDetail from "./pages/admin/AdminVendorDetail";
-import AdminPayments from "./pages/admin/AdminPayments";
-import AdminMessages from "./pages/admin/AdminMessages";
-import AdminInbox from "./pages/admin/AdminInbox";
-import AdminConversations from "./pages/admin/AdminConversations";
-import AdminDashboard from "./pages/admin/AdminDashboard";
-import AdminProfile from "./pages/admin/AdminProfile";
-import AdminBilling from "./pages/admin/AdminBilling";
-import AdminSettings from "./pages/admin/AdminSettings";
-import AdminStaff from "./pages/admin/AdminStaff";
-import AdminStaffPreview from "./pages/admin/AdminStaffPreview";
-import AdminTodos from "./pages/admin/AdminTodos";
-import AdminTodoDetail from "./pages/admin/AdminTodoDetail";
-import AdminFlows from "./pages/admin/AdminFlows";
-import AdminFlowDetail from "./pages/admin/AdminFlowDetail";
-import AdminFloorPlan from "./pages/admin/AdminFloorPlan";
-import ClientFloorPlan from "./pages/client/ClientFloorPlan";
-import AdminRentals from "./pages/admin/AdminRentals";
-import AdminRentalOrderDetail from "./pages/admin/AdminRentalOrderDetail";
-import AdminLearn from "./pages/admin/AdminLearn";
-import SuperAdminLayout from "./components/super-admin/SuperAdminLayout";
-import SuperAdminOverview from "./pages/super-admin/SuperAdminOverview";
-import SuperAdminPlannerDetail from "./pages/super-admin/SuperAdminPlannerDetail";
-import SuperAdminLeads from "./pages/super-admin/SuperAdminLeads";
-import SuperAdminSubscriptions from "./pages/super-admin/SuperAdminSubscriptions";
-import SuperAdminSupport from "./pages/super-admin/SuperAdminSupport";
-import SuperAdminMemos from "./pages/super-admin/SuperAdminMemos";
-import SuperAdminBetaTesters from "./pages/super-admin/SuperAdminBetaTesters";
-import SuperAdminBugReports from "./pages/super-admin/SuperAdminBugReports";
-import SuperAdminTeam from "./pages/super-admin/SuperAdminTeam";
-import SuperAdminFormAttempts from "./pages/super-admin/SuperAdminFormAttempts";
-import SuperAdminLearning from "./pages/super-admin/SuperAdminLearning";
-import SuperAdminHelpCenter from "./pages/super-admin/SuperAdminHelpCenter";
-import SuperAdminUsers from "./pages/super-admin/SuperAdminUsers";
-import SuperAdminSiteSettings from "./pages/super-admin/SuperAdminSiteSettings";
-import SuperAdminReferrals from "./pages/super-admin/SuperAdminReferrals";
-import SuperAdminReferralSettings from "./pages/super-admin/SuperAdminReferralSettings";
-import ReferrerLayout from "./components/referrer/ReferrerLayout";
-import ReferrerDashboard from "./pages/referrer/ReferrerDashboard";
-import ReferrerReferrals from "./pages/referrer/ReferrerReferrals";
-import ReferrerPayouts from "./pages/referrer/ReferrerPayouts";
-import ReferrerAgreement from "./pages/referrer/ReferrerAgreement";
-import BetaSignup from "./pages/BetaSignup";
-import BetaFull from "./pages/BetaFull";
-import KnownIssues from "./pages/KnownIssues";
-import HelpCenter from "./pages/HelpCenter";
-import Privacy from "./pages/Privacy";
-import Conditions from "./pages/Conditions";
-import NotFound from "./pages/NotFound";
-import PublicForm from "./pages/PublicForm";
-import VendorLayout from "./components/vendor/VendorLayout";
-import VendorEvents from "./pages/vendor/VendorEvents";
-import VendorMessages from "./pages/vendor/VendorMessages";
-import VendorEventDetail from "./pages/VendorEventDetail";
 import ImpersonationBanner from "./components/ImpersonationBanner";
-import StaffLayout from "./components/staff/StaffLayout";
-import StaffDashboard from "./pages/staff/StaffDashboard";
-import StaffEvents from "./pages/staff/StaffEvents";
-import StaffEventDetail from "./pages/staff/StaffEventDetail";
-import StaffOpenShifts from "./pages/staff/StaffOpenShifts";
-import StaffProfile from "./pages/staff/StaffProfile";
-import StaffCommunications from "./pages/staff/StaffCommunications";
-import StaffDocuments from "./pages/staff/StaffDocuments";
-import BookingWizard from "./pages/BookingWizard";
-import RentalOrderBooking from "./pages/RentalOrderBooking";
-import RsvpPortal from "./pages/RsvpPortal";
-import BookDemo from "./pages/BookDemo";
-import AccountWizard from "./pages/AccountWizard";
-import SignupConfirm from "./pages/SignupConfirm";
-import ResetPassword from "./pages/ResetPassword";
-import EmailCallback from "./pages/EmailCallback";
-import Unsubscribe from "./pages/Unsubscribe";
 import { usePageTracker } from "./hooks/usePageTracker";
 import ChatBubble from "./components/chat/ChatBubble";
 
+/* ── Lazy-loaded pages ─────────────────────────────── */
+const About = lazy(() => import("./pages/About"));
+const Pricing = lazy(() => import("./pages/Pricing"));
+const Features = lazy(() => import("./pages/Features"));
+const FeatureContacts = lazy(() => import("./pages/FeatureContacts"));
+const FeatureVendors = lazy(() => import("./pages/FeatureVendors"));
+const FeatureEvents = lazy(() => import("./pages/FeatureEvents"));
+const FeatureTaskFlows = lazy(() => import("./pages/FeatureTaskFlows"));
+const FeatureGuestSeating = lazy(() => import("./pages/FeatureGuestSeating"));
+const FeatureEmailMarketing = lazy(() => import("./pages/FeatureEmailMarketing"));
+const FeatureAccounting = lazy(() => import("./pages/FeatureAccounting"));
+const FeatureMobileApp = lazy(() => import("./pages/FeatureMobileApp"));
+const Contact = lazy(() => import("./pages/Contact"));
+const Auth = lazy(() => import("./pages/Auth"));
+const Dashboard = lazy(() => import("./pages/Dashboard"));
+const ClientTrips = lazy(() => import("./pages/ClientTrips"));
+const ClientTripDetail = lazy(() => import("./pages/ClientTripDetail"));
+const ClientLayout = lazy(() => import("./components/client/ClientLayout"));
+const ClientEvents = lazy(() => import("./pages/client/ClientEvents"));
+const ClientInvoices = lazy(() => import("./pages/client/ClientInvoices"));
+const ClientProfile = lazy(() => import("./pages/client/ClientProfile"));
+const ClientAgreements = lazy(() => import("./pages/client/ClientAgreements"));
+const ClientForms = lazy(() => import("./pages/client/ClientForms"));
+const ClientMessages = lazy(() => import("./pages/client/ClientMessages"));
+const ClientTodos = lazy(() => import("./pages/client/ClientTodos"));
+const ClientGuestList = lazy(() => import("./pages/client/ClientGuestList"));
+const ClientApprovals = lazy(() => import("./pages/client/ClientApprovals"));
+const ClientWeddingWebsite = lazy(() => import("./pages/client/ClientWeddingWebsite"));
+const PublicWeddingWebsite = lazy(() => import("./pages/PublicWeddingWebsite"));
+const AdminLayout = lazy(() => import("./components/admin/AdminLayout"));
+const AdminClients = lazy(() => import("./pages/admin/AdminClients"));
+const AdminClientDetail = lazy(() => import("./pages/admin/AdminClientDetail"));
+const AdminTrips = lazy(() => import("./pages/admin/AdminTrips"));
+const AdminTripDetail = lazy(() => import("./pages/admin/AdminTripDetail"));
+const AdminVendors = lazy(() => import("./pages/admin/AdminVendors"));
+const AdminForms = lazy(() => import("./pages/admin/AdminForms"));
+const AdminFormDetail = lazy(() => import("./pages/admin/AdminFormDetail"));
+const AdminVendorDetail = lazy(() => import("./pages/admin/AdminVendorDetail"));
+const AdminPayments = lazy(() => import("./pages/admin/AdminPayments"));
+const AdminConversations = lazy(() => import("./pages/admin/AdminConversations"));
+const AdminDashboard = lazy(() => import("./pages/admin/AdminDashboard"));
+const AdminProfile = lazy(() => import("./pages/admin/AdminProfile"));
+const AdminBilling = lazy(() => import("./pages/admin/AdminBilling"));
+const AdminSettings = lazy(() => import("./pages/admin/AdminSettings"));
+const AdminStaff = lazy(() => import("./pages/admin/AdminStaff"));
+const AdminStaffPreview = lazy(() => import("./pages/admin/AdminStaffPreview"));
+const AdminTodos = lazy(() => import("./pages/admin/AdminTodos"));
+const AdminTodoDetail = lazy(() => import("./pages/admin/AdminTodoDetail"));
+const AdminFlows = lazy(() => import("./pages/admin/AdminFlows"));
+const AdminFlowDetail = lazy(() => import("./pages/admin/AdminFlowDetail"));
+const AdminFloorPlan = lazy(() => import("./pages/admin/AdminFloorPlan"));
+const ClientFloorPlan = lazy(() => import("./pages/client/ClientFloorPlan"));
+const AdminRentals = lazy(() => import("./pages/admin/AdminRentals"));
+const AdminRentalOrderDetail = lazy(() => import("./pages/admin/AdminRentalOrderDetail"));
+const AdminLearn = lazy(() => import("./pages/admin/AdminLearn"));
+const SuperAdminLayout = lazy(() => import("./components/super-admin/SuperAdminLayout"));
+const SuperAdminOverview = lazy(() => import("./pages/super-admin/SuperAdminOverview"));
+const SuperAdminPlannerDetail = lazy(() => import("./pages/super-admin/SuperAdminPlannerDetail"));
+const SuperAdminLeads = lazy(() => import("./pages/super-admin/SuperAdminLeads"));
+const SuperAdminSubscriptions = lazy(() => import("./pages/super-admin/SuperAdminSubscriptions"));
+const SuperAdminSupport = lazy(() => import("./pages/super-admin/SuperAdminSupport"));
+const SuperAdminMemos = lazy(() => import("./pages/super-admin/SuperAdminMemos"));
+const SuperAdminBetaTesters = lazy(() => import("./pages/super-admin/SuperAdminBetaTesters"));
+const SuperAdminBugReports = lazy(() => import("./pages/super-admin/SuperAdminBugReports"));
+const SuperAdminTeam = lazy(() => import("./pages/super-admin/SuperAdminTeam"));
+const SuperAdminFormAttempts = lazy(() => import("./pages/super-admin/SuperAdminFormAttempts"));
+const SuperAdminLearning = lazy(() => import("./pages/super-admin/SuperAdminLearning"));
+const SuperAdminHelpCenter = lazy(() => import("./pages/super-admin/SuperAdminHelpCenter"));
+const SuperAdminUsers = lazy(() => import("./pages/super-admin/SuperAdminUsers"));
+const SuperAdminSiteSettings = lazy(() => import("./pages/super-admin/SuperAdminSiteSettings"));
+const SuperAdminReferrals = lazy(() => import("./pages/super-admin/SuperAdminReferrals"));
+const SuperAdminReferralSettings = lazy(() => import("./pages/super-admin/SuperAdminReferralSettings"));
+const ReferrerLayout = lazy(() => import("./components/referrer/ReferrerLayout"));
+const ReferrerDashboard = lazy(() => import("./pages/referrer/ReferrerDashboard"));
+const ReferrerReferrals = lazy(() => import("./pages/referrer/ReferrerReferrals"));
+const ReferrerPayouts = lazy(() => import("./pages/referrer/ReferrerPayouts"));
+const ReferrerAgreement = lazy(() => import("./pages/referrer/ReferrerAgreement"));
+const BetaSignup = lazy(() => import("./pages/BetaSignup"));
+const BetaFull = lazy(() => import("./pages/BetaFull"));
+const KnownIssues = lazy(() => import("./pages/KnownIssues"));
+const HelpCenter = lazy(() => import("./pages/HelpCenter"));
+const Privacy = lazy(() => import("./pages/Privacy"));
+const Conditions = lazy(() => import("./pages/Conditions"));
+const NotFound = lazy(() => import("./pages/NotFound"));
+const PublicForm = lazy(() => import("./pages/PublicForm"));
+const VendorLayout = lazy(() => import("./components/vendor/VendorLayout"));
+const VendorEvents = lazy(() => import("./pages/vendor/VendorEvents"));
+const VendorMessages = lazy(() => import("./pages/vendor/VendorMessages"));
+const VendorEventDetail = lazy(() => import("./pages/VendorEventDetail"));
+const StaffLayout = lazy(() => import("./components/staff/StaffLayout"));
+const StaffDashboard = lazy(() => import("./pages/staff/StaffDashboard"));
+const StaffEvents = lazy(() => import("./pages/staff/StaffEvents"));
+const StaffEventDetail = lazy(() => import("./pages/staff/StaffEventDetail"));
+const StaffOpenShifts = lazy(() => import("./pages/staff/StaffOpenShifts"));
+const StaffProfile = lazy(() => import("./pages/staff/StaffProfile"));
+const StaffCommunications = lazy(() => import("./pages/staff/StaffCommunications"));
+const StaffDocuments = lazy(() => import("./pages/staff/StaffDocuments"));
+const BookingWizard = lazy(() => import("./pages/BookingWizard"));
+const RentalOrderBooking = lazy(() => import("./pages/RentalOrderBooking"));
+const RsvpPortal = lazy(() => import("./pages/RsvpPortal"));
+const BookDemo = lazy(() => import("./pages/BookDemo"));
+const AccountWizard = lazy(() => import("./pages/AccountWizard"));
+const SignupConfirm = lazy(() => import("./pages/SignupConfirm"));
+const ResetPassword = lazy(() => import("./pages/ResetPassword"));
+const EmailCallback = lazy(() => import("./pages/EmailCallback"));
+const Unsubscribe = lazy(() => import("./pages/Unsubscribe"));
+const AdminStripeIntegration = lazy(() => import("./pages/admin/AdminStripeIntegration"));
 
 const queryClient = new QueryClient();
 
@@ -156,149 +157,152 @@ const App = () => (
             <PublicChatWidget />
             
             <ImpersonationBanner />
-            <Routes>
-              {/* Public pages — long-tail SEO URLs */}
-              <Route path="/" element={<Index />} />
-              <Route path={ROUTES.about} element={<About />} />
-              <Route path={ROUTES.pricing} element={<Pricing />} />
-              <Route path={ROUTES.features} element={<Features />} />
-              <Route path={ROUTES.featureContacts} element={<FeatureContacts />} />
-              <Route path={ROUTES.featureVendors} element={<FeatureVendors />} />
-              <Route path={ROUTES.featureEvents} element={<FeatureEvents />} />
-              <Route path={ROUTES.featureTaskFlows} element={<FeatureTaskFlows />} />
-              <Route path={ROUTES.featureGuestSeating} element={<FeatureGuestSeating />} />
-              <Route path={ROUTES.featureEmailMarketing} element={<FeatureEmailMarketing />} />
-              <Route path={ROUTES.featureAccounting} element={<FeatureAccounting />} />
-              <Route path={ROUTES.featureMobileApp} element={<FeatureMobileApp />} />
-              
-              <Route path={ROUTES.contact} element={<Contact />} />
-              <Route path="/auth" element={<Auth />} />
-              <Route path={ROUTES.beta} element={<BetaSignup />} />
-              <Route path="/beta-full" element={<BetaFull />} />
-              <Route path={ROUTES.privacy} element={<Privacy />} />
-              <Route path={ROUTES.conditions} element={<Conditions />} />
-              <Route path="/forms/:formId" element={<PublicForm />} />
-              <Route path={ROUTES.knownIssues} element={<KnownIssues />} />
-              <Route path="/book/:token" element={<BookingWizard />} />
-              <Route path="/rental-order/:token" element={<RentalOrderBooking />} />
-              <Route path="/rsvp/:eventId" element={<RsvpPortal />} />
-              <Route path="/w/:slug" element={<PublicWeddingWebsite />} />
-              <Route path="/signup-confirm" element={<SignupConfirm />} />
-              <Route path="/reset-password" element={<ResetPassword />} />
-              <Route path="/email-callback" element={<EmailCallback />} />
-              <Route path={ROUTES.demo} element={<BookDemo />} />
-              <Route path="/unsubscribe" element={<Unsubscribe />} />
-              <Route path="/setup" element={<AccountWizard />} />
-              <Route path={ROUTES.help} element={<HelpCenter />} />
-
-              {/* Legacy redirects */}
-              {Object.keys(REDIRECTS).map((oldPath) => (
-                <Route key={oldPath} path={oldPath} element={<Redirect />} />
-              ))}
-
-              {/* Dashboard redirect */}
-              <Route path="/dashboard" element={<Dashboard />} />
-
-              {/* Client portal */}
-              <Route path="/portal" element={<ClientLayout />}>
-                <Route index element={<ClientEvents />} />
-                <Route path="todos" element={<ClientTodos />} />
-                <Route path="forms" element={<ClientForms />} />
-                <Route path="invoices" element={<ClientInvoices />} />
-                <Route path="agreements" element={<ClientAgreements />} />
-                <Route path="guests" element={<ClientGuestList />} />
-                <Route path="approvals" element={<ClientApprovals />} />
-                <Route path="messages" element={<ClientMessages />} />
-                <Route path="profile" element={<ClientProfile />} />
-                <Route path="events/:tripId/wedding-website" element={<ClientWeddingWebsite />} />
-                <Route path="events/:tripId" element={<ClientTripDetail />} />
-              </Route>
-              <Route path="/my-trips" element={<ClientTrips />} />
-              <Route path="/my-trips/:tripId" element={<ClientTripDetail />} />
-
-              {/* Vendor portal */}
-              <Route path="/vendor-portal" element={<VendorLayout />}>
-                <Route index element={<VendorEvents />} />
-                <Route path="messages" element={<VendorMessages />} />
-                <Route path="events/:tripId" element={<VendorEventDetail />} />
-              </Route>
-
-              {/* Staff portal */}
-              <Route path="/staff" element={<StaffLayout />}>
-                <Route index element={<StaffDashboard />} />
-                <Route path="events" element={<StaffEvents />} />
-                <Route path="events/:tripId" element={<StaffEventDetail />} />
-                <Route path="shifts" element={<StaffOpenShifts />} />
-                <Route path="profile" element={<StaffProfile />} />
-                <Route path="communications" element={<StaffCommunications />} />
-                <Route path="documents" element={<StaffDocuments />} />
-              </Route>
-
-              {/* Full-screen pages outside layout */}
-              <Route path="/admin/events/:tripId/floor-plan/:planId" element={<AdminFloorPlan />} />
-              <Route path="/portal/events/:tripId/floor-plan/:planId" element={<ClientFloorPlan />} />
-              <Route path="/admin/staff/preview" element={<AdminStaffPreview />} />
-              <Route path="/admin/flows/:flowId" element={<AdminFlowDetail />} />
-
-              {/* Admin CRM */}
-              <Route path="/admin" element={<AdminLayout />}>
-                <Route index element={<AdminDashboard />} />
-                <Route path="clients" element={<AdminClients />} />
-                <Route path="clients/:clientId" element={<AdminClientDetail />} />
-                <Route path="events" element={<AdminTrips />} />
-                <Route path="events/:tripId" element={<AdminTripDetail />} />
-                <Route path="events/:tripId/preview" element={<ClientTripDetail previewMode />} />
-                <Route path="events/:tripId/staff-preview" element={<StaffEventDetail previewMode />} />
-                <Route path="vendors" element={<AdminVendors />} />
-                <Route path="vendors/:vendorId" element={<AdminVendorDetail />} />
-                <Route path="forms" element={<AdminForms />} />
-                <Route path="forms/:formId" element={<AdminFormDetail />} />
-                <Route path="payments" element={<AdminPayments />} />
-                <Route path="conversations" element={<AdminConversations />} />
-                <Route path="inbox" element={<AdminConversations />} />
-                <Route path="messages" element={<AdminConversations />} />
-                <Route path="profile" element={<AdminProfile />} />
-                <Route path="billing" element={<AdminBilling />} />
-                <Route path="settings" element={<AdminSettings />} />
-                <Route path="staff" element={<AdminStaff />} />
-                <Route path="todos" element={<AdminTodos />} />
-                <Route path="todos/:id" element={<AdminTodoDetail />} />
-                <Route path="flows" element={<AdminFlows />} />
+            <Suspense fallback={<FullPageLoader />}>
+              <Routes>
+                {/* Public pages — long-tail SEO URLs */}
+                <Route path="/" element={<Index />} />
+                <Route path={ROUTES.about} element={<About />} />
+                <Route path={ROUTES.pricing} element={<Pricing />} />
+                <Route path={ROUTES.features} element={<Features />} />
+                <Route path={ROUTES.featureContacts} element={<FeatureContacts />} />
+                <Route path={ROUTES.featureVendors} element={<FeatureVendors />} />
+                <Route path={ROUTES.featureEvents} element={<FeatureEvents />} />
+                <Route path={ROUTES.featureTaskFlows} element={<FeatureTaskFlows />} />
+                <Route path={ROUTES.featureGuestSeating} element={<FeatureGuestSeating />} />
+                <Route path={ROUTES.featureEmailMarketing} element={<FeatureEmailMarketing />} />
+                <Route path={ROUTES.featureAccounting} element={<FeatureAccounting />} />
+                <Route path={ROUTES.featureMobileApp} element={<FeatureMobileApp />} />
                 
-                <Route path="learn" element={<AdminLearn />} />
-                <Route path="rentals" element={<AdminRentals />} />
-                <Route path="rentals/:orderId" element={<AdminRentalOrderDetail />} />
-              </Route>
+                <Route path={ROUTES.contact} element={<Contact />} />
+                <Route path="/auth" element={<Auth />} />
+                <Route path={ROUTES.beta} element={<BetaSignup />} />
+                <Route path="/beta-full" element={<BetaFull />} />
+                <Route path={ROUTES.privacy} element={<Privacy />} />
+                <Route path={ROUTES.conditions} element={<Conditions />} />
+                <Route path="/forms/:formId" element={<PublicForm />} />
+                <Route path={ROUTES.knownIssues} element={<KnownIssues />} />
+                <Route path="/book/:token" element={<BookingWizard />} />
+                <Route path="/rental-order/:token" element={<RentalOrderBooking />} />
+                <Route path="/rsvp/:eventId" element={<RsvpPortal />} />
+                <Route path="/w/:slug" element={<PublicWeddingWebsite />} />
+                <Route path="/signup-confirm" element={<SignupConfirm />} />
+                <Route path="/reset-password" element={<ResetPassword />} />
+                <Route path="/email-callback" element={<EmailCallback />} />
+                <Route path={ROUTES.demo} element={<BookDemo />} />
+                <Route path="/unsubscribe" element={<Unsubscribe />} />
+                <Route path="/setup" element={<AccountWizard />} />
+                <Route path={ROUTES.help} element={<HelpCenter />} />
 
-              {/* Super Admin Platform */}
-              <Route path="/super-admin" element={<SuperAdminLayout />}>
-                <Route index element={<SuperAdminOverview />} />
-                <Route path="subscriptions" element={<SuperAdminSubscriptions />} />
-                <Route path="subscriptions/:orgId" element={<SuperAdminPlannerDetail />} />
-                <Route path="support" element={<SuperAdminSupport />} />
-                <Route path="memos" element={<SuperAdminMemos />} />
-                <Route path="beta-testers" element={<SuperAdminBetaTesters />} />
-                <Route path="bugs" element={<SuperAdminBugReports />} />
-                <Route path="team" element={<SuperAdminTeam />} />
-                <Route path="form-attempts" element={<SuperAdminFormAttempts />} />
-                <Route path="learning" element={<SuperAdminLearning />} />
-                <Route path="users" element={<SuperAdminUsers />} />
-                <Route path="help-center" element={<SuperAdminHelpCenter />} />
-                <Route path="settings" element={<SuperAdminSiteSettings />} />
-                <Route path="referrals" element={<SuperAdminReferrals />} />
-                <Route path="referral-settings" element={<SuperAdminReferralSettings />} />
-              </Route>
+                {/* Legacy redirects */}
+                {Object.keys(REDIRECTS).map((oldPath) => (
+                  <Route key={oldPath} path={oldPath} element={<Redirect />} />
+                ))}
 
-              {/* Referrer portal */}
-              <Route path="/referrer" element={<ReferrerLayout />}>
-                <Route index element={<ReferrerDashboard />} />
-                <Route path="referrals" element={<ReferrerReferrals />} />
-                <Route path="payouts" element={<ReferrerPayouts />} />
-                <Route path="agreement" element={<ReferrerAgreement />} />
-              </Route>
+                {/* Dashboard redirect */}
+                <Route path="/dashboard" element={<Dashboard />} />
 
-              <Route path="*" element={<NotFound />} />
-            </Routes>
+                {/* Client portal */}
+                <Route path="/portal" element={<ClientLayout />}>
+                  <Route index element={<ClientEvents />} />
+                  <Route path="todos" element={<ClientTodos />} />
+                  <Route path="forms" element={<ClientForms />} />
+                  <Route path="invoices" element={<ClientInvoices />} />
+                  <Route path="agreements" element={<ClientAgreements />} />
+                  <Route path="guests" element={<ClientGuestList />} />
+                  <Route path="approvals" element={<ClientApprovals />} />
+                  <Route path="messages" element={<ClientMessages />} />
+                  <Route path="profile" element={<ClientProfile />} />
+                  <Route path="events/:tripId/wedding-website" element={<ClientWeddingWebsite />} />
+                  <Route path="events/:tripId" element={<ClientTripDetail />} />
+                </Route>
+                <Route path="/my-trips" element={<ClientTrips />} />
+                <Route path="/my-trips/:tripId" element={<ClientTripDetail />} />
+
+                {/* Vendor portal */}
+                <Route path="/vendor-portal" element={<VendorLayout />}>
+                  <Route index element={<VendorEvents />} />
+                  <Route path="messages" element={<VendorMessages />} />
+                  <Route path="events/:tripId" element={<VendorEventDetail />} />
+                </Route>
+
+                {/* Staff portal */}
+                <Route path="/staff" element={<StaffLayout />}>
+                  <Route index element={<StaffDashboard />} />
+                  <Route path="events" element={<StaffEvents />} />
+                  <Route path="events/:tripId" element={<StaffEventDetail />} />
+                  <Route path="shifts" element={<StaffOpenShifts />} />
+                  <Route path="profile" element={<StaffProfile />} />
+                  <Route path="communications" element={<StaffCommunications />} />
+                  <Route path="documents" element={<StaffDocuments />} />
+                </Route>
+
+                {/* Full-screen pages outside layout */}
+                <Route path="/admin/events/:tripId/floor-plan/:planId" element={<AdminFloorPlan />} />
+                <Route path="/portal/events/:tripId/floor-plan/:planId" element={<ClientFloorPlan />} />
+                <Route path="/admin/staff/preview" element={<AdminStaffPreview />} />
+                <Route path="/admin/flows/:flowId" element={<AdminFlowDetail />} />
+
+                {/* Admin CRM */}
+                <Route path="/admin" element={<AdminLayout />}>
+                  <Route index element={<AdminDashboard />} />
+                  <Route path="clients" element={<AdminClients />} />
+                  <Route path="clients/:clientId" element={<AdminClientDetail />} />
+                  <Route path="events" element={<AdminTrips />} />
+                  <Route path="events/:tripId" element={<AdminTripDetail />} />
+                  <Route path="events/:tripId/preview" element={<ClientTripDetail previewMode />} />
+                  <Route path="events/:tripId/staff-preview" element={<StaffEventDetail previewMode />} />
+                  <Route path="vendors" element={<AdminVendors />} />
+                  <Route path="vendors/:vendorId" element={<AdminVendorDetail />} />
+                  <Route path="forms" element={<AdminForms />} />
+                  <Route path="forms/:formId" element={<AdminFormDetail />} />
+                  <Route path="payments" element={<AdminPayments />} />
+                  <Route path="conversations" element={<AdminConversations />} />
+                  <Route path="inbox" element={<AdminConversations />} />
+                  <Route path="messages" element={<AdminConversations />} />
+                  <Route path="profile" element={<AdminProfile />} />
+                  <Route path="billing" element={<AdminBilling />} />
+                  <Route path="settings" element={<AdminSettings />} />
+                  <Route path="staff" element={<AdminStaff />} />
+                  <Route path="todos" element={<AdminTodos />} />
+                  <Route path="todos/:id" element={<AdminTodoDetail />} />
+                  <Route path="flows" element={<AdminFlows />} />
+                  
+                  <Route path="learn" element={<AdminLearn />} />
+                  <Route path="rentals" element={<AdminRentals />} />
+                  <Route path="rentals/:orderId" element={<AdminRentalOrderDetail />} />
+                  <Route path="stripe" element={<AdminStripeIntegration />} />
+                </Route>
+
+                {/* Super Admin Platform */}
+                <Route path="/super-admin" element={<SuperAdminLayout />}>
+                  <Route index element={<SuperAdminOverview />} />
+                  <Route path="subscriptions" element={<SuperAdminSubscriptions />} />
+                  <Route path="subscriptions/:orgId" element={<SuperAdminPlannerDetail />} />
+                  <Route path="support" element={<SuperAdminSupport />} />
+                  <Route path="memos" element={<SuperAdminMemos />} />
+                  <Route path="beta-testers" element={<SuperAdminBetaTesters />} />
+                  <Route path="bugs" element={<SuperAdminBugReports />} />
+                  <Route path="team" element={<SuperAdminTeam />} />
+                  <Route path="form-attempts" element={<SuperAdminFormAttempts />} />
+                  <Route path="learning" element={<SuperAdminLearning />} />
+                  <Route path="users" element={<SuperAdminUsers />} />
+                  <Route path="help-center" element={<SuperAdminHelpCenter />} />
+                  <Route path="settings" element={<SuperAdminSiteSettings />} />
+                  <Route path="referrals" element={<SuperAdminReferrals />} />
+                  <Route path="referral-settings" element={<SuperAdminReferralSettings />} />
+                </Route>
+
+                {/* Referrer portal */}
+                <Route path="/referrer" element={<ReferrerLayout />}>
+                  <Route index element={<ReferrerDashboard />} />
+                  <Route path="referrals" element={<ReferrerReferrals />} />
+                  <Route path="payouts" element={<ReferrerPayouts />} />
+                  <Route path="agreement" element={<ReferrerAgreement />} />
+                </Route>
+
+                <Route path="*" element={<NotFound />} />
+              </Routes>
+            </Suspense>
           </AuthProvider>
         </BrowserRouter>
       </TooltipProvider>
