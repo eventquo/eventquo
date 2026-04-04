@@ -99,6 +99,19 @@ const AccountWizard = () => {
           wizard_completed_at: new Date().toISOString(),
         } as any).eq("id", orgId);
 
+        // Save persona selection
+        if (data.persona_preset_id) {
+          await (supabase.from("org_persona" as any) as any).upsert({
+            org_id: orgId,
+            preset_id: data.persona_preset_id,
+            is_custom: false,
+            custom_modules: [],
+            custom_event_tabs: [],
+            custom_sidebar: [],
+            custom_hidden_cards: [],
+          }, { onConflict: "org_id" });
+        }
+
         // Upload logo
         if (data.logo_file) {
           const ext = data.logo_file.name.split(".").pop();
