@@ -262,6 +262,7 @@ const GallerySection = ({ tripId }: { tripId: string }) => {
     }
   };
 
+  const openFolderPicker = async () => {
     setShowFolderPicker(true);
     setLoadingFolders(true);
     try {
