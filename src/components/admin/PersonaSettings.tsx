@@ -1,5 +1,4 @@
 import { useState, useCallback } from "react";
-import { useNavigate } from "react-router-dom";
 import { AnimatePresence } from "framer-motion";
 import { useOrgPersona, ALL_EVENT_TABS, ALL_SIDEBAR_ITEMS, PersonaPreset } from "@/hooks/useOrgPersona";
 import { ALL_MODULE_KEYS, MODULE_META } from "@/hooks/useOrgModules";
@@ -20,7 +19,6 @@ const PRESET_ICONS: Record<string, React.ElementType> = {
 };
 
 const PersonaSettings = () => {
-  const navigate = useNavigate();
   const {
     presets,
     orgPersona,
@@ -46,14 +44,18 @@ const PersonaSettings = () => {
   const isCustom = orgPersona?.is_custom || false;
 
   const handleSelectPreset = async (preset: PersonaPreset) => {
-    await selectPreset(preset.id);
+    const didSave = await selectPreset(preset.id);
+    if (!didSave) {
+      toast.error("Could not switch personas. Please try again.");
+      return;
+    }
     setShowCustom(false);
     setSwitchOverlay({ name: preset.name, icon: preset.icon, color: preset.color });
   };
 
   const handleOverlayComplete = useCallback(() => {
     setSwitchOverlay(null);
-    window.location.href = "/admin";
+    window.location.replace(`/admin?persona-refresh=${Date.now()}`);
   }, []);
 
   const handleEnableCustom = () => {
