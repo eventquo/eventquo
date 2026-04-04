@@ -30,6 +30,7 @@ interface PersonaConfig {
   sidebar: string[];
   hiddenCards: string[];
   presetName: string | null;
+  presetColor: string | null;
   isCustom: boolean;
 }
 
