@@ -3219,6 +3219,60 @@ export type Database = {
           },
         ]
       }
+      org_persona: {
+        Row: {
+          created_at: string
+          custom_event_tabs: string[]
+          custom_hidden_cards: string[]
+          custom_modules: string[]
+          custom_sidebar: string[]
+          id: string
+          is_custom: boolean
+          org_id: string
+          preset_id: string | null
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          custom_event_tabs?: string[]
+          custom_hidden_cards?: string[]
+          custom_modules?: string[]
+          custom_sidebar?: string[]
+          id?: string
+          is_custom?: boolean
+          org_id: string
+          preset_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          custom_event_tabs?: string[]
+          custom_hidden_cards?: string[]
+          custom_modules?: string[]
+          custom_sidebar?: string[]
+          id?: string
+          is_custom?: boolean
+          org_id?: string
+          preset_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "org_persona_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: true
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "org_persona_preset_id_fkey"
+            columns: ["preset_id"]
+            isOneToOne: false
+            referencedRelation: "persona_presets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       org_stripe_keys: {
         Row: {
           created_at: string
@@ -3643,6 +3697,62 @@ export type Database = {
           },
           {
             foreignKeyName: "pending_alert_digests_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      persona_presets: {
+        Row: {
+          color: string
+          created_at: string
+          description: string | null
+          enabled_event_tabs: string[]
+          enabled_modules: string[]
+          hidden_event_cards: string[]
+          icon: string
+          id: string
+          is_system: boolean
+          name: string
+          org_id: string | null
+          sidebar_config: string[]
+          updated_at: string
+        }
+        Insert: {
+          color?: string
+          created_at?: string
+          description?: string | null
+          enabled_event_tabs?: string[]
+          enabled_modules?: string[]
+          hidden_event_cards?: string[]
+          icon?: string
+          id?: string
+          is_system?: boolean
+          name: string
+          org_id?: string | null
+          sidebar_config?: string[]
+          updated_at?: string
+        }
+        Update: {
+          color?: string
+          created_at?: string
+          description?: string | null
+          enabled_event_tabs?: string[]
+          enabled_modules?: string[]
+          hidden_event_cards?: string[]
+          icon?: string
+          id?: string
+          is_system?: boolean
+          name?: string
+          org_id?: string | null
+          sidebar_config?: string[]
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "persona_presets_org_id_fkey"
             columns: ["org_id"]
             isOneToOne: false
             referencedRelation: "organizations"
