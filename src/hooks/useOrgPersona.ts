@@ -68,6 +68,7 @@ const DEFAULT_CONFIG: PersonaConfig = {
   sidebar: ["dashboard", "todos", "conversations", "clients", "vendors", "events", "task_flows", "staff", "rentals", "forms", "payments"],
   hiddenCards: [],
   presetName: null,
+  presetColor: null,
   isCustom: false,
 };
 
