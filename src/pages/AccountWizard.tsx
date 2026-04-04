@@ -8,6 +8,7 @@ import {
   Mail, MessageSquare, Users, CreditCard, FileSpreadsheet,
   Calendar, Bell, Link2, PenTool, PartyPopper, Sparkles,
   Loader2, CheckCircle2, XCircle, Eye, EyeOff, Info,
+  Camera, CalendarHeart, Music, Building2, Check,
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
