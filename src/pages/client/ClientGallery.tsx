@@ -270,8 +270,18 @@ const ClientGalleryViewer = ({ event }: { event: GalleryEvent }) => {
         <>
           <div className={cn(
             viewMode === "grid"
-              ? "grid grid-cols-2 sm:grid-cols-3 gap-3"
-              : "columns-2 sm:columns-3 gap-3 space-y-3"
+              ? cn(
+                  "grid gap-3",
+                  thumbSize === "sm" ? "grid-cols-3 sm:grid-cols-5 md:grid-cols-6" :
+                  thumbSize === "lg" ? "grid-cols-1 sm:grid-cols-2" :
+                  "grid-cols-2 sm:grid-cols-3"
+                )
+              : cn(
+                  "gap-3 space-y-3",
+                  thumbSize === "sm" ? "columns-3 sm:columns-5" :
+                  thumbSize === "lg" ? "columns-1 sm:columns-2" :
+                  "columns-2 sm:columns-3"
+                )
           )}>
             {files.map((img) => (
               <div

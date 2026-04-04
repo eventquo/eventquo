@@ -568,7 +568,12 @@ const SneakPeekSection = ({ tripId }: { tripId: string }) => {
                 <p className="text-sm">No sneak peek photos yet. Upload some!</p>
               </div>
             ) : files.length > 0 && (
-              <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+              <div className={cn(
+                "grid gap-2",
+                thumbSize === "sm" ? "grid-cols-4 sm:grid-cols-6" :
+                thumbSize === "lg" ? "grid-cols-1 sm:grid-cols-2" :
+                "grid-cols-3 sm:grid-cols-4"
+              )}>
                 {files.map(img => (
                   <div key={img.id} className="group relative aspect-square overflow-hidden rounded-lg border border-border/50 bg-muted cursor-pointer hover:shadow-md transition-all" onClick={() => setSelectedFile(img)}>
                     <img src={img.thumbnailUrl || ""} alt={img.name} className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105" loading="lazy" />
