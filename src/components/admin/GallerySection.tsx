@@ -478,6 +478,7 @@ const GallerySection = ({ tripId }: { tripId: string }) => {
         </div>
       )}
 
+      {showFolderPicker && (
         <div className="mb-4 border border-border rounded-xl p-4 bg-card">
           <h4 className="text-sm font-semibold mb-3">Choose a different folder</h4>
           {loadingFolders ? (
