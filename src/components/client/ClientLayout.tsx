@@ -1,7 +1,7 @@
 import FullPageLoader from "@/components/FullPageLoader";
 import { Link, Outlet, useLocation, Navigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
-import { CalendarCheck, Receipt, LogOut, UserCog, FileText, ChevronDown, Bell, PenLine, CreditCard, MessageCircle, ClipboardList, ListChecks, X, RefreshCw, ArrowLeft, Users, ThumbsUp, Heart } from "lucide-react";
+import { CalendarCheck, Receipt, LogOut, UserCog, FileText, ChevronDown, Bell, PenLine, CreditCard, MessageCircle, ClipboardList, ListChecks, X, RefreshCw, ArrowLeft, Users, ThumbsUp, Heart, Images } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -26,6 +26,7 @@ const navItems = [
   { to: "/portal/agreements", icon: FileText, label: "My Agreements" },
   { to: "/portal/guests", icon: Users, label: "Guest List" },
   { to: "/portal/approvals", icon: ThumbsUp, label: "Approvals" },
+  { to: "/portal/gallery", icon: Images, label: "Gallery" },
 ];
 
 const ClientLayoutInner = () => {
