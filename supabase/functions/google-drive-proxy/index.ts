@@ -194,7 +194,10 @@ Deno.serve(async (req) => {
         body: JSON.stringify(metadata),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error?.message || "Failed to create folder");
+      if (!res.ok) {
+        if (res.status === 403) throw new Error("Insufficient permissions. Please disconnect and reconnect Google Drive in Settings.");
+        throw new Error(data.error?.message || "Failed to create folder");
+      }
       return new Response(JSON.stringify({ id: data.id, name: data.name }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
