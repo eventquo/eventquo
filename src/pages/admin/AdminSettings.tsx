@@ -32,6 +32,7 @@ import ModulesSettings from "@/components/admin/ModulesSettings";
 import WidgetConfigurator from "@/components/admin/WidgetConfigurator";
 import AlertSettings from "@/components/admin/AlertSettings";
 import TaskTemplatesSettings from "@/components/admin/TaskTemplatesSettings";
+import PersonaSettings from "@/components/admin/PersonaSettings";
 
 interface SettingsSection {
   id: string;
@@ -45,6 +46,7 @@ interface SettingsSection {
 
 const sections: SettingsSection[] = [
   // Identity & Access
+  { id: "persona", label: "Business Persona", description: "Configure your app experience for your business type", icon: Puzzle, component: PersonaSettings, pillar: "identity" },
   { id: "company", label: "Company Profile", description: "Business name, logo, branding & public contact info", icon: Building2, component: CompanySettings, minTier: "package_three", pillar: "identity" },
   { id: "profile", label: "My Account", description: "Your personal login details and preferences", icon: UserCog, component: AdminProfile, pillar: "identity" },
   { id: "team", label: "Team Members", description: "Invite, manage, and assign roles to your team", icon: Users, component: TeamSettings, pillar: "identity" },
@@ -118,7 +120,7 @@ const AdminSettings = () => {
       <ActiveComponent />
     );
     return (
-      <div className={["learning", "email_templates"].includes(active.id) ? "" : "max-w-4xl"}>
+      <div className={["learning", "email_templates", "persona"].includes(active.id) ? "" : "max-w-4xl"}>
         <Button
           variant="ghost"
           size="sm"

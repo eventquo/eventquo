@@ -1,0 +1,221 @@
+import { useEffect, useState, useCallback } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { useOrgId } from "@/hooks/useOrgId";
+
+export interface PersonaPreset {
+  id: string;
+  name: string;
+  description: string | null;
+  icon: string;
+  color: string;
+  enabled_modules: string[];
+  enabled_event_tabs: string[];
+  sidebar_config: string[];
+  hidden_event_cards: string[];
+  is_system: boolean;
+}
+
+export interface OrgPersona {
+  preset_id: string | null;
+  is_custom: boolean;
+  custom_modules: string[];
+  custom_event_tabs: string[];
+  custom_sidebar: string[];
+  custom_hidden_cards: string[];
+}
+
+interface PersonaConfig {
+  modules: string[];
+  eventTabs: string[];
+  sidebar: string[];
+  hiddenCards: string[];
+  presetName: string | null;
+  isCustom: boolean;
+}
+
+// All possible event tabs
+export const ALL_EVENT_TABS = [
+  { key: "details", label: "Event Details" },
+  { key: "todos", label: "To-Dos" },
+  { key: "guests", label: "Guest List" },
+  { key: "floorplans", label: "Floor Plans" },
+  { key: "itinerary", label: "Itinerary Planner" },
+  { key: "approvals", label: "Client Approvals" },
+  { key: "shot_list", label: "Shot List" },
+  { key: "gallery", label: "Gallery" },
+] as const;
+
+// All possible sidebar items
+export const ALL_SIDEBAR_ITEMS = [
+  { key: "dashboard", label: "Dashboard" },
+  { key: "todos", label: "To Do" },
+  { key: "conversations", label: "Conversations" },
+  { key: "clients", label: "Contacts" },
+  { key: "vendors", label: "Vendors" },
+  { key: "events", label: "Events" },
+  { key: "task_flows", label: "Task Flows" },
+  { key: "staff", label: "Staff" },
+  { key: "rentals", label: "Rentals" },
+  { key: "forms", label: "Forms" },
+  { key: "payments", label: "Accounting" },
+] as const;
+
+// Default planner config (all enabled)
+const DEFAULT_CONFIG: PersonaConfig = {
+  modules: ["events", "vendors", "task_flows", "todos", "staff", "expenses", "rentals"],
+  eventTabs: ["details", "todos", "guests", "floorplans", "itinerary", "approvals"],
+  sidebar: ["dashboard", "todos", "conversations", "clients", "vendors", "events", "task_flows", "staff", "rentals", "forms", "payments"],
+  hiddenCards: [],
+  presetName: null,
+  isCustom: false,
+};
+
+export function useOrgPersona() {
+  const { orgId, loading: orgLoading } = useOrgId();
+  const [presets, setPresets] = useState<PersonaPreset[]>([]);
+  const [orgPersona, setOrgPersona] = useState<OrgPersona | null>(null);
+  const [config, setConfig] = useState<PersonaConfig>(DEFAULT_CONFIG);
+  const [loading, setLoading] = useState(true);
+
+  const fetchPresets = useCallback(async () => {
+    const { data } = await (supabase.from("persona_presets" as any) as any)
+      .select("*")
+      .or(`is_system.eq.true,org_id.eq.${orgId}`)
+      .order("is_system", { ascending: false })
+      .order("name");
+    setPresets((data || []) as PersonaPreset[]);
+  }, [orgId]);
+
+  const fetchOrgPersona = useCallback(async () => {
+    if (!orgId) return;
+    const { data } = await (supabase.from("org_persona" as any) as any)
+      .select("*")
+      .eq("org_id", orgId)
+      .maybeSingle();
+    setOrgPersona(data as OrgPersona | null);
+    return data as OrgPersona | null;
+  }, [orgId]);
+
+  const resolveConfig = useCallback((persona: OrgPersona | null, presetList: PersonaPreset[]): PersonaConfig => {
+    if (!persona) return DEFAULT_CONFIG;
+
+    if (persona.is_custom) {
+      return {
+        modules: persona.custom_modules.length > 0 ? persona.custom_modules : DEFAULT_CONFIG.modules,
+        eventTabs: persona.custom_event_tabs.length > 0 ? persona.custom_event_tabs : DEFAULT_CONFIG.eventTabs,
+        sidebar: persona.custom_sidebar.length > 0 ? persona.custom_sidebar : DEFAULT_CONFIG.sidebar,
+        hiddenCards: persona.custom_hidden_cards || [],
+        presetName: "Custom",
+        isCustom: true,
+      };
+    }
+
+    if (persona.preset_id) {
+      const preset = presetList.find(p => p.id === persona.preset_id);
+      if (preset) {
+        return {
+          modules: preset.enabled_modules,
+          eventTabs: preset.enabled_event_tabs,
+          sidebar: preset.sidebar_config,
+          hiddenCards: preset.hidden_event_cards,
+          presetName: preset.name,
+          isCustom: false,
+        };
+      }
+    }
+
+    return DEFAULT_CONFIG;
+  }, []);
+
+  useEffect(() => {
+    if (orgLoading || !orgId) {
+      if (!orgLoading) setLoading(false);
+      return;
+    }
+    const load = async () => {
+      const [, persona] = await Promise.all([fetchPresets(), fetchOrgPersona()]);
+      // We'll resolve config after presets are fetched
+      setLoading(false);
+    };
+    load();
+  }, [orgId, orgLoading]);
+
+  // Resolve config whenever presets or orgPersona change
+  useEffect(() => {
+    setConfig(resolveConfig(orgPersona, presets));
+  }, [orgPersona, presets, resolveConfig]);
+
+  const selectPreset = useCallback(async (presetId: string) => {
+    if (!orgId) return;
+    const { error } = await (supabase.from("org_persona" as any) as any)
+      .upsert({
+        org_id: orgId,
+        preset_id: presetId,
+        is_custom: false,
+        custom_modules: [],
+        custom_event_tabs: [],
+        custom_sidebar: [],
+        custom_hidden_cards: [],
+      }, { onConflict: "org_id" });
+    if (!error) {
+      const persona: OrgPersona = {
+        preset_id: presetId,
+        is_custom: false,
+        custom_modules: [],
+        custom_event_tabs: [],
+        custom_sidebar: [],
+        custom_hidden_cards: [],
+      };
+      setOrgPersona(persona);
+    }
+  }, [orgId]);
+
+  const saveCustomConfig = useCallback(async (customConfig: {
+    modules: string[];
+    eventTabs: string[];
+    sidebar: string[];
+    hiddenCards: string[];
+  }) => {
+    if (!orgId) return;
+    const { error } = await (supabase.from("org_persona" as any) as any)
+      .upsert({
+        org_id: orgId,
+        preset_id: null,
+        is_custom: true,
+        custom_modules: customConfig.modules,
+        custom_event_tabs: customConfig.eventTabs,
+        custom_sidebar: customConfig.sidebar,
+        custom_hidden_cards: customConfig.hiddenCards,
+      }, { onConflict: "org_id" });
+    if (!error) {
+      setOrgPersona({
+        preset_id: null,
+        is_custom: true,
+        custom_modules: customConfig.modules,
+        custom_event_tabs: customConfig.eventTabs,
+        custom_sidebar: customConfig.sidebar,
+        custom_hidden_cards: customConfig.hiddenCards,
+      });
+    }
+  }, [orgId]);
+
+  // Helper: check if a module is enabled by persona
+  const isModuleEnabled = useCallback((key: string) => config.modules.includes(key), [config.modules]);
+  const isEventTabEnabled = useCallback((key: string) => config.eventTabs.includes(key), [config.eventTabs]);
+  const isSidebarItemEnabled = useCallback((key: string) => config.sidebar.includes(key), [config.sidebar]);
+  const isCardHidden = useCallback((key: string) => config.hiddenCards.includes(key), [config.hiddenCards]);
+
+  return {
+    presets,
+    orgPersona,
+    config,
+    loading: loading || orgLoading,
+    selectPreset,
+    saveCustomConfig,
+    isModuleEnabled,
+    isEventTabEnabled,
+    isSidebarItemEnabled,
+    isCardHidden,
+    refetch: async () => { await fetchPresets(); await fetchOrgPersona(); },
+  };
+}

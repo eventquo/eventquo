@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ResponsiveDialog as Dialog, ResponsiveDialogContent as DialogContent, ResponsiveDialogHeader as DialogHeader, ResponsiveDialogTitle as DialogTitle } from "@/components/ui/responsive-dialog";
-import { ArrowLeft, Plus, MapPin, Trash2, Pencil, Loader2, Bell, AlertTriangle, Paperclip, FileText, X, CreditCard, Percent, DollarSign, Download, Calendar, User, Mail, Phone, ShoppingBag, Check, ImagePlus, Eye, Link as LinkIcon, Copy, CheckSquare, LayoutGrid, Users, ThumbsUp, TrendingUp, Clock } from "lucide-react";
+import { ArrowLeft, Plus, MapPin, Trash2, Pencil, Loader2, Bell, AlertTriangle, Paperclip, FileText, X, CreditCard, Percent, DollarSign, Download, Calendar, User, Mail, Phone, ShoppingBag, Check, ImagePlus, Eye, Link as LinkIcon, Copy, CheckSquare, LayoutGrid, Users, ThumbsUp, TrendingUp, Clock, Camera, Images, CheckCircle2 } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
 import ItineraryBlocksSection from "@/components/admin/ItineraryBlocksSection";
@@ -27,6 +27,10 @@ import DesignReviewSection from "@/components/admin/DesignReviewSection";
 import CustomFieldsCard from "@/components/admin/CustomFieldsCard";
 import GuestListSection from "@/components/admin/GuestListSection";
 import EventBudgetReport from "@/components/admin/EventBudgetReport";
+import ShotListSection from "@/components/admin/ShotListSection";
+import GallerySection from "@/components/admin/GallerySection";
+import EventSignoffModal from "@/components/admin/EventSignoffModal";
+import { useOrgPersona } from "@/hooks/useOrgPersona";
 
 const EVENT_CARDS = [
   { key: "cover_photo", label: "Cover Photo" },
@@ -679,7 +683,12 @@ const AdminTripDetail = () => {
   };
 
 
-  const [activeTab, setActiveTab] = useState<"details" | "todos" | "floorplans" | "guests" | "itinerary" | "approvals">("details");
+  const [activeTab, setActiveTab] = useState<"details" | "todos" | "floorplans" | "guests" | "itinerary" | "approvals" | "shot_list" | "gallery">("details");
+  const { isEventTabEnabled, isCardHidden: isPersonaCardHidden, config: personaConfig } = useOrgPersona();
+  const [showSignoff, setShowSignoff] = useState(false);
+
+  // Combined visibility: user preferences + persona hidden cards
+  const isCardVisible = (key: string) => isVisible(key) && !isPersonaCardHidden(key);
 
   if (!trip) return <div className="flex items-center justify-center py-12"><Loader2 className="w-5 h-5 animate-spin text-muted-foreground" /></div>;
 
@@ -701,14 +710,16 @@ const AdminTripDetail = () => {
 
       {/* Tab Bar */}
       <div className="flex justify-center mb-6">
-        <div className="inline-flex items-center gap-1 rounded-full bg-muted/80 border border-border/50 p-1 shadow-sm backdrop-blur-sm">
+        <div className="inline-flex items-center gap-1 rounded-full bg-muted/80 border border-border/50 p-1 shadow-sm backdrop-blur-sm flex-wrap justify-center">
           {([
-            { key: "details" as const, label: "Event Details", icon: Calendar },
-            ...(((trip.status === "booked" || trip.status === "complete") && orgAddons.event_todos) ? [{ key: "todos" as const, label: "To-Dos", icon: CheckSquare }] : []),
-            { key: "guests" as const, label: "Guest List", icon: Users },
-            ...(((trip.status === "booked" || trip.status === "complete") && orgAddons.event_seating) ? [{ key: "floorplans" as const, label: "Floor Plans", icon: LayoutGrid }] : []),
-            ...((trip.status === "booked" || trip.status === "complete") ? [{ key: "itinerary" as const, label: "Itinerary Planner", icon: Clock }] : []),
-            ...(((trip.status === "booked" || trip.status === "complete") && orgAddons.design_review) ? [{ key: "approvals" as const, label: "Client Approvals", icon: ThumbsUp }] : []),
+            ...(isEventTabEnabled("details") ? [{ key: "details" as const, label: "Event Details", icon: Calendar }] : []),
+            ...((trip.status === "booked" || trip.status === "complete") && orgAddons.event_todos && isEventTabEnabled("todos") ? [{ key: "todos" as const, label: "To-Dos", icon: CheckSquare }] : []),
+            ...(isEventTabEnabled("guests") ? [{ key: "guests" as const, label: "Guest List", icon: Users }] : []),
+            ...((trip.status === "booked" || trip.status === "complete") && orgAddons.event_seating && isEventTabEnabled("floorplans") ? [{ key: "floorplans" as const, label: "Floor Plans", icon: LayoutGrid }] : []),
+            ...((trip.status === "booked" || trip.status === "complete") && isEventTabEnabled("itinerary") ? [{ key: "itinerary" as const, label: "Day Planner", icon: Clock }] : []),
+            ...((trip.status === "booked" || trip.status === "complete") && orgAddons.design_review && isEventTabEnabled("approvals") ? [{ key: "approvals" as const, label: "Client Approvals", icon: ThumbsUp }] : []),
+            ...((trip.status === "booked" || trip.status === "complete") && isEventTabEnabled("shot_list") ? [{ key: "shot_list" as const, label: "Shot List", icon: Camera }] : []),
+            ...((trip.status === "booked" || trip.status === "complete") && isEventTabEnabled("gallery") ? [{ key: "gallery" as const, label: "Gallery", icon: Images }] : []),
           ]).map(({ key, label, icon: Icon }) => (
             <button
               key={key}
@@ -725,6 +736,18 @@ const AdminTripDetail = () => {
           ))}
         </div>
       </div>
+
+      {/* Sign-off modal for photographers */}
+      <EventSignoffModal
+        open={showSignoff}
+        onOpenChange={setShowSignoff}
+        eventName={trip.name}
+        onSubmit={async ({ rating, notes }) => {
+          await supabase.from("trips").update({ status: "complete" } as any).eq("id", tripId!);
+          toast.success("Event signed off and marked complete");
+          fetchData();
+        }}
+      />
 
       {activeTab === "guests" ? (
         <GuestListSection tripId={tripId!} />
@@ -756,11 +779,19 @@ const AdminTripDetail = () => {
         <div className="rounded-xl border bg-card p-6">
           <DesignReviewSection tripId={tripId!} />
         </div>
+      ) : activeTab === "shot_list" && (trip.status === "booked" || trip.status === "complete") ? (
+        <div className="rounded-xl border bg-card p-6">
+          <ShotListSection tripId={tripId!} />
+        </div>
+      ) : activeTab === "gallery" && (trip.status === "booked" || trip.status === "complete") ? (
+        <div className="rounded-xl border bg-card p-6">
+          <GallerySection tripId={tripId!} />
+        </div>
       ) : (
       <>
 
       {/* Cover Photo + Profile Photo — Facebook-style header */}
-      {(trip.status === "booked" || trip.status === "complete") && isVisible("cover_photo") && (
+      {(trip.status === "booked" || trip.status === "complete") && isCardVisible("cover_photo") && (
       <div className="relative mb-6 rounded-xl overflow-visible border bg-card group">
         {/* Cover photo area */}
         {trip.cover_photo_url ? (
@@ -834,7 +865,7 @@ const AdminTripDetail = () => {
         <div className="flex-1 min-w-0 space-y-6">
 
       {/* Trip header */}
-      {isVisible("event_header") && (
+      {isCardVisible("event_header") && (
       <div className="rounded-xl border bg-card p-6">
         <div className="flex items-start justify-between flex-wrap gap-4">
           <div className="flex items-start gap-4">
@@ -863,6 +894,12 @@ const AdminTripDetail = () => {
           </div>
           <div className="flex items-center gap-2 flex-wrap">
             <EventStatusSelect value={trip.status} onChange={(val) => updateStatus(val)} />
+            {/* Photographer sign-off button */}
+            {isEventTabEnabled("shot_list") && trip.status === "booked" && (
+              <Button size="sm" variant="outline" onClick={() => setShowSignoff(true)} className="gap-2">
+                <CheckCircle2 className="w-4 h-4" /> Sign Off Event
+              </Button>
+            )}
             {trip.status !== "booked" && trip.status !== "complete" && (
               <Button size="sm" onClick={() => { setEditingBookingLink(null); setShowBookingLink(true); }} className="gap-2">
                 <LinkIcon className="w-4 h-4" /> {bookingLinks.length > 0 ? "New Booking Link" : "Create Booking Link"}
@@ -1021,7 +1058,7 @@ const AdminTripDetail = () => {
 
 
       {/* Event Budget - only show when booked or complete */}
-      {(trip.status === "booked" || trip.status === "complete") && isVisible("event_budget") && (
+      {(trip.status === "booked" || trip.status === "complete") && isCardVisible("event_budget") && (
         <div className="rounded-xl border bg-card p-5">
           {(() => {
             const budget = trip.budget || 0;
@@ -1062,7 +1099,7 @@ const AdminTripDetail = () => {
       <CustomFieldsCard entityType="event" entityId={tripId} entityClassification={trip?.event_type_id || undefined} />
 
       {/* Event Vendors - only show when booked or complete */}
-      {(trip.status === "booked" || trip.status === "complete") && isVisible("event_vendors") && (
+      {(trip.status === "booked" || trip.status === "complete") && isCardVisible("event_vendors") && (
       <div className="rounded-xl border bg-card p-6">
         <TripVendorsSection tripId={tripId!} onTotalsChange={(total, count) => { setEventBudgetTotal(total); setEventVendorCount(count); }} />
         <div className="mt-4 pt-4 border-t border-border">
@@ -1124,21 +1161,21 @@ const AdminTripDetail = () => {
       {/* Bottom grid: 2-column layout */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {/* Agreements Section */}
-        {isVisible("agreements") && (
+        {isCardVisible("agreements") && (
         <div className="rounded-xl border bg-card p-6">
           <TripAgreementsSection tripId={tripId!} />
         </div>
         )}
 
         {/* Forms */}
-        {isVisible("forms") && (
+        {isCardVisible("forms") && (
         <div className="rounded-xl border bg-card p-6">
           <TripFormsSection tripId={tripId!} />
         </div>
         )}
 
         {/* Event Files */}
-        {(trip.status === "booked" || trip.status === "complete") && isVisible("event_files") && (
+        {(trip.status === "booked" || trip.status === "complete") && isCardVisible("event_files") && (
         <div className="rounded-xl border bg-card p-6">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-lg font-semibold text-foreground flex items-center gap-2">
@@ -1182,7 +1219,7 @@ const AdminTripDetail = () => {
         )}
 
         {/* Management Fee — hidden if org has no fee rate configured */}
-        {isVisible("management_fee") && (trip as any).mgmt_fee_enabled !== false && mgmtFeeData && orgFees && orgFees.management_fee_rate > 0 && (
+        {isCardVisible("management_fee") && (trip as any).mgmt_fee_enabled !== false && mgmtFeeData && orgFees && orgFees.management_fee_rate > 0 && (
           <div className="rounded-xl border bg-card p-6">
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-sm font-semibold tracking-widest uppercase text-foreground flex items-center gap-2">
@@ -1222,7 +1259,7 @@ const AdminTripDetail = () => {
         )}
 
         {/* Event Updates */}
-        {(trip.status === "booked" || trip.status === "complete") && isVisible("event_updates") && (
+        {(trip.status === "booked" || trip.status === "complete") && isCardVisible("event_updates") && (
         <div className="rounded-xl border bg-card p-6">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-sm font-semibold tracking-widest uppercase text-foreground flex items-center gap-2">
