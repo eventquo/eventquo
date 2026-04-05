@@ -6245,6 +6245,7 @@ export type Database = {
         Row: {
           budget: number | null
           client_id: string
+          cover_photo_position: number
           cover_photo_url: string | null
           created_at: string
           destination: string | null
@@ -6264,6 +6265,7 @@ export type Database = {
         Insert: {
           budget?: number | null
           client_id: string
+          cover_photo_position?: number
           cover_photo_url?: string | null
           created_at?: string
           destination?: string | null
@@ -6283,6 +6285,7 @@ export type Database = {
         Update: {
           budget?: number | null
           client_id?: string
+          cover_photo_position?: number
           cover_photo_url?: string | null
           created_at?: string
           destination?: string | null

@@ -1,0 +1,1 @@
+ALTER TABLE public.trips ADD COLUMN IF NOT EXISTS cover_photo_position integer NOT NULL DEFAULT 50;
