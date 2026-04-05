@@ -2475,6 +2475,7 @@ export type Database = {
       }
       gallery_folders: {
         Row: {
+          cover_url: string | null
           created_at: string
           folder_id: string
           folder_name: string | null
@@ -2484,6 +2485,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          cover_url?: string | null
           created_at?: string
           folder_id: string
           folder_name?: string | null
@@ -2493,6 +2495,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          cover_url?: string | null
           created_at?: string
           folder_id?: string
           folder_name?: string | null

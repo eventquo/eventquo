@@ -1,0 +1,1 @@
+ALTER TABLE public.gallery_folders ADD COLUMN IF NOT EXISTS cover_url text;
