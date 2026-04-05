@@ -1,0 +1,145 @@
+import { useState, useRef, useCallback } from "react";
+import { Button } from "@/components/ui/button";
+import { ImagePlus, X, Loader2, User, Move } from "lucide-react";
+
+interface Trip {
+  cover_photo_url?: string | null;
+  profile_photo_url?: string | null;
+  cover_photo_position?: number | null;
+}
+
+interface CoverPhotoHeaderProps {
+  trip: Trip;
+  uploadingCover: boolean;
+  handleCoverPhotoUpload: (e: React.ChangeEvent<HTMLInputElement>) => void;
+  removeCoverPhoto: () => void;
+  handleProfilePhotoUpload: (e: React.ChangeEvent<HTMLInputElement>) => void;
+  removeProfilePhoto: () => void;
+  onPositionChange: (position: number) => Promise<void>;
+}
+
+const CoverPhotoHeader = ({
+  trip,
+  uploadingCover,
+  handleCoverPhotoUpload,
+  removeCoverPhoto,
+  handleProfilePhotoUpload,
+  removeProfilePhoto,
+  onPositionChange,
+}: CoverPhotoHeaderProps) => {
+  const [isDragging, setIsDragging] = useState(false);
+  const [dragPosition, setDragPosition] = useState<number | null>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  const position = dragPosition ?? (trip.cover_photo_position ?? 50);
+
+  const handleMouseDown = useCallback((e: React.MouseEvent) => {
+    e.preventDefault();
+    setIsDragging(true);
+  }, []);
+
+  const handleMouseMove = useCallback(
+    (e: React.MouseEvent) => {
+      if (!isDragging || !containerRef.current) return;
+      const rect = containerRef.current.getBoundingClientRect();
+      const y = ((e.clientY - rect.top) / rect.height) * 100;
+      setDragPosition(Math.max(0, Math.min(100, y)));
+    },
+    [isDragging]
+  );
+
+  const handleMouseUp = useCallback(async () => {
+    if (!isDragging) return;
+    setIsDragging(false);
+    if (dragPosition !== null) {
+      await onPositionChange(Math.round(dragPosition));
+      setDragPosition(null);
+    }
+  }, [isDragging, dragPosition, onPositionChange]);
+
+  return (
+    <div className="relative mb-6 rounded-xl overflow-visible border bg-card group">
+      {/* Cover photo area */}
+      {trip.cover_photo_url ? (
+        <div
+          ref={containerRef}
+          className="relative h-52 rounded-t-xl overflow-hidden cursor-grab active:cursor-grabbing select-none"
+          onMouseDown={handleMouseDown}
+          onMouseMove={handleMouseMove}
+          onMouseUp={handleMouseUp}
+          onMouseLeave={handleMouseUp}
+        >
+          <img
+            src={trip.cover_photo_url}
+            alt="Cover"
+            className="absolute inset-0 w-full h-[200%] object-cover pointer-events-none"
+            style={{ objectPosition: `center ${position}%` }}
+            draggable={false}
+          />
+          <div className="absolute inset-0 bg-black/10 group-hover:bg-black/30 transition-colors" />
+
+          {/* Reposition hint */}
+          <div className="absolute top-3 left-3 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
+            <span className="inline-flex items-center gap-1.5 h-7 px-2.5 text-xs font-medium rounded-md bg-background/80 text-foreground backdrop-blur-sm shadow-sm">
+              <Move className="w-3 h-3" /> Drag to reposition
+            </span>
+          </div>
+
+          {/* Action buttons */}
+          <div className="absolute top-3 right-3 flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+            <label className="cursor-pointer">
+              <span className="inline-flex items-center gap-1.5 h-8 px-3 text-xs font-medium rounded-md bg-background/90 text-foreground hover:bg-background transition-colors shadow-sm backdrop-blur-sm">
+                {uploadingCover ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <ImagePlus className="w-3.5 h-3.5" />} Change Cover
+              </span>
+              <input type="file" accept="image/*" className="hidden" onChange={handleCoverPhotoUpload} disabled={uploadingCover} />
+            </label>
+            <Button size="sm" variant="destructive" onClick={removeCoverPhoto} className="h-8 text-xs gap-1.5">
+              <X className="w-3.5 h-3.5" /> Remove
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <label className="cursor-pointer flex items-center justify-center gap-2 h-40 bg-muted/40 hover:bg-muted/60 transition-colors text-muted-foreground rounded-t-xl border-b border-border/50">
+          {uploadingCover ? <Loader2 className="w-4 h-4 animate-spin" /> : <ImagePlus className="w-5 h-5" />}
+          <span className="text-sm font-sans">Upload Cover Photo</span>
+          <input type="file" accept="image/*" className="hidden" onChange={handleCoverPhotoUpload} disabled={uploadingCover} />
+        </label>
+      )}
+
+      {/* Profile photo — overlapping bottom-left, no title */}
+      <div className="relative h-12">
+        <div className="absolute -top-12 left-6 z-10">
+          <div className="relative group/profile">
+            {trip.profile_photo_url ? (
+              <div className="w-24 h-24 rounded-full border-4 border-background shadow-lg overflow-hidden bg-muted">
+                <img src={trip.profile_photo_url} alt="Profile" className="w-full h-full object-cover" />
+              </div>
+            ) : (
+              <div className="w-24 h-24 rounded-full border-4 border-background shadow-lg bg-muted/80 flex items-center justify-center">
+                <User className="w-8 h-8 text-muted-foreground/60" />
+              </div>
+            )}
+            <label className="absolute inset-0 flex items-center justify-center rounded-full cursor-pointer opacity-0 group-hover/profile:opacity-100 transition-opacity bg-black/40">
+              {uploadingCover ? (
+                <Loader2 className="w-5 h-5 text-white animate-spin" />
+              ) : (
+                <ImagePlus className="w-5 h-5 text-white" />
+              )}
+              <input type="file" accept="image/*" className="hidden" onChange={handleProfilePhotoUpload} disabled={uploadingCover} />
+            </label>
+            {trip.profile_photo_url && (
+              <button
+                onClick={removeProfilePhoto}
+                className="absolute -top-1 -right-1 w-6 h-6 rounded-full bg-destructive text-destructive-foreground flex items-center justify-center opacity-0 group-hover/profile:opacity-100 transition-opacity shadow-sm"
+              >
+                <X className="w-3 h-3" />
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default CoverPhotoHeader;
