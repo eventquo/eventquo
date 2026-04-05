@@ -671,6 +671,9 @@ const GallerySection = ({ tripId }: { tripId: string }) => {
                 <Button size="sm" variant="secondary" onClick={() => handleDownload(selectedFile)} className="gap-1.5">
                   <Download className="w-4 h-4" /> Download
                 </Button>
+                <Button size="sm" variant="secondary" onClick={() => handleSetCover(selectedFile)} className="gap-1.5">
+                  <ImageIcon className="w-4 h-4" /> Set as Cover
+                </Button>
               </div>
               <button className="absolute top-2 right-2 text-white/80 hover:text-white text-2xl leading-none p-2" onClick={() => setSelectedFile(null)}>×</button>
             </div>
