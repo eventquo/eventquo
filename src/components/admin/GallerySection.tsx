@@ -112,7 +112,7 @@ const GallerySection = ({ tripId }: { tripId: string }) => {
   const loadGalleries = async () => {
     const { data } = await supabase
       .from("gallery_folders")
-      .select("id, folder_id, folder_name, created_at")
+      .select("id, folder_id, folder_name, created_at, cover_url")
       .eq("trip_id", tripId)
       .eq("org_id", orgId!)
       .order("created_at", { ascending: false });
