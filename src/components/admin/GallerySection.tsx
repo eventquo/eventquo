@@ -421,6 +421,14 @@ const GallerySection = ({ tripId }: { tripId: string }) => {
     }
   };
 
+  const handleSetCover = async (file: DriveFile) => {
+    if (!activeGallery) return;
+    const coverUrl = file.thumbnailUrl?.replace("=s800", "=s400") || file.thumbnailUrl;
+    await supabase.from("gallery_folders").update({ cover_url: coverUrl } as any).eq("id", activeGallery.id);
+    toast.success("Cover photo set");
+    setSelectedFile(null);
+  };
+
   /* ================================================================ */
   /*  RENDER — Not connected                                          */
   /* ================================================================ */
