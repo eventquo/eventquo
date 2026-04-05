@@ -272,6 +272,54 @@ Deno.serve(async (req) => {
       });
     }
 
+    if (action === "get_folder_thumbnail") {
+      if (!folder_id) throw new Error("folder_id required");
+      // Recursively find the first image in this folder or its subfolders (max depth 3)
+      const findFirstImage = async (fid: string, depth: number): Promise<string | null> => {
+        if (depth > 3) return null;
+        // Check for direct images first
+        const imgQ = `'${fid}' in parents and mimeType contains 'image/' and trashed=false`;
+        const imgUrl = `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(imgQ)}&fields=files(thumbnailLink)&pageSize=1&orderBy=name`;
+        const imgRes = await fetch(imgUrl, { headers: { Authorization: `Bearer ${accessToken}` } });
+        const imgData = await imgRes.json();
+        if (imgData.files?.[0]?.thumbnailLink) {
+          return imgData.files[0].thumbnailLink.replace("=s220", "=s400");
+        }
+        // No images, check subfolders
+        const sfQ = `'${fid}' in parents and mimeType='application/vnd.google-apps.folder' and trashed=false`;
+        const sfUrl = `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(sfQ)}&fields=files(id)&pageSize=5&orderBy=name`;
+        const sfRes = await fetch(sfUrl, { headers: { Authorization: `Bearer ${accessToken}` } });
+        const sfData = await sfRes.json();
+        for (const sf of (sfData.files || [])) {
+          const thumb = await findFirstImage(sf.id, depth + 1);
+          if (thumb) return thumb;
+        }
+        return null;
+      };
+      const thumbnailUrl = await findFirstImage(folder_id, 0);
+      // Also count total images recursively
+      const countImages = async (fid: string, depth: number): Promise<number> => {
+        if (depth > 3) return 0;
+        const cntQ = `'${fid}' in parents and mimeType contains 'image/' and trashed=false`;
+        const cntUrl = `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(cntQ)}&fields=files(id)&pageSize=1000`;
+        const cntRes = await fetch(cntUrl, { headers: { Authorization: `Bearer ${accessToken}` } });
+        const cntData = await cntRes.json();
+        let total = (cntData.files || []).length;
+        const sfQ2 = `'${fid}' in parents and mimeType='application/vnd.google-apps.folder' and trashed=false`;
+        const sfUrl2 = `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(sfQ2)}&fields=files(id)&pageSize=100`;
+        const sfRes2 = await fetch(sfUrl2, { headers: { Authorization: `Bearer ${accessToken}` } });
+        const sfData2 = await sfRes2.json();
+        for (const sf of (sfData2.files || [])) {
+          total += await countImages(sf.id, depth + 1);
+        }
+        return total;
+      };
+      const imageCount = await countImages(folder_id, 0);
+      return new Response(JSON.stringify({ thumbnailUrl, imageCount }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     if (action === "disconnect") {
       await supabase.from("google_drive_connections").delete().eq("org_id", org_id);
       return new Response(JSON.stringify({ success: true }), {
