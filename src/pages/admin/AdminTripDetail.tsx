@@ -33,6 +33,7 @@ import EventSignoffModal from "@/components/admin/EventSignoffModal";
 import SneakPeekSection from "@/components/admin/SneakPeekSection";
 import SessionsSection from "@/components/admin/SessionsSection";
 import { useOrgPersona } from "@/hooks/useOrgPersona";
+import CoverPhotoHeader from "@/components/admin/CoverPhotoHeader";
 
 const EVENT_CARDS = [
   { key: "cover_photo", label: "Cover Photo" },
