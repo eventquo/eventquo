@@ -41,6 +41,7 @@ interface GalleryRecord {
   folder_id: string;
   folder_name: string | null;
   created_at: string;
+  cover_url?: string | null;
   thumbnailUrl?: string | null;
   imageCount?: number;
 }
@@ -111,7 +112,7 @@ const GallerySection = ({ tripId }: { tripId: string }) => {
   const loadGalleries = async () => {
     const { data } = await supabase
       .from("gallery_folders")
-      .select("id, folder_id, folder_name, created_at")
+      .select("id, folder_id, folder_name, created_at, cover_url")
       .eq("trip_id", tripId)
       .eq("org_id", orgId!)
       .order("created_at", { ascending: false });
@@ -121,22 +122,23 @@ const GallerySection = ({ tripId }: { tripId: string }) => {
       folder_id: r.folder_id,
       folder_name: r.folder_name,
       created_at: r.created_at,
+      cover_url: (r as any).cover_url || null,
     }));
 
-    // Fetch thumbnail + image count for each gallery in parallel
+    // Fetch thumbnail + image count for each gallery in parallel (recursive)
     const enriched = await Promise.all(
       records.map(async (g) => {
         try {
-          const { data: contents } = await supabase.functions.invoke("google-drive-proxy", {
-            body: { action: "list_contents", org_id: orgId, folder_id: g.folder_id },
+          const { data: meta } = await supabase.functions.invoke("google-drive-proxy", {
+            body: { action: "get_folder_thumbnail", org_id: orgId, folder_id: g.folder_id },
           });
           return {
             ...g,
-            thumbnailUrl: contents?.files?.[0]?.thumbnailUrl || null,
-            imageCount: (contents?.files?.length || 0) + (contents?.subfolders?.length || 0),
+            thumbnailUrl: g.cover_url || meta?.thumbnailUrl || null,
+            imageCount: meta?.imageCount || 0,
           };
         } catch {
-          return g;
+          return { ...g, thumbnailUrl: g.cover_url || null };
         }
       })
     );
@@ -419,6 +421,14 @@ const GallerySection = ({ tripId }: { tripId: string }) => {
     }
   };
 
+  const handleSetCover = async (file: DriveFile) => {
+    if (!activeGallery) return;
+    const coverUrl = file.thumbnailUrl?.replace("=s800", "=s400") || file.thumbnailUrl;
+    await supabase.from("gallery_folders").update({ cover_url: coverUrl } as any).eq("id", activeGallery.id);
+    toast.success("Cover photo set");
+    setSelectedFile(null);
+  };
+
   /* ================================================================ */
   /*  RENDER — Not connected                                          */
   /* ================================================================ */
@@ -668,6 +678,9 @@ const GallerySection = ({ tripId }: { tripId: string }) => {
                 </Button>
                 <Button size="sm" variant="secondary" onClick={() => handleDownload(selectedFile)} className="gap-1.5">
                   <Download className="w-4 h-4" /> Download
+                </Button>
+                <Button size="sm" variant="secondary" onClick={() => handleSetCover(selectedFile)} className="gap-1.5">
+                  <ImageIcon className="w-4 h-4" /> Set as Cover
                 </Button>
               </div>
               <button className="absolute top-2 right-2 text-white/80 hover:text-white text-2xl leading-none p-2" onClick={() => setSelectedFile(null)}>×</button>
