@@ -122,6 +122,7 @@ const GallerySection = ({ tripId }: { tripId: string }) => {
       folder_id: r.folder_id,
       folder_name: r.folder_name,
       created_at: r.created_at,
+      cover_url: (r as any).cover_url || null,
     }));
 
     // Fetch thumbnail + image count for each gallery in parallel (recursive)
