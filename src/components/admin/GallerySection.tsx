@@ -128,28 +128,17 @@ const GallerySection = ({ tripId }: { tripId: string }) => {
     // Fetch thumbnail + image count for each gallery in parallel (recursive)
     const enriched = await Promise.all(
       records.map(async (g) => {
-        // If manual cover is set, use it; otherwise fetch recursively from Drive
-        if ((g as any).cover_url) {
-          try {
-            const { data: meta } = await supabase.functions.invoke("google-drive-proxy", {
-              body: { action: "get_folder_thumbnail", org_id: orgId, folder_id: g.folder_id },
-            });
-            return { ...g, thumbnailUrl: (g as any).cover_url, imageCount: meta?.imageCount || 0 };
-          } catch {
-            return { ...g, thumbnailUrl: (g as any).cover_url };
-          }
-        }
         try {
           const { data: meta } = await supabase.functions.invoke("google-drive-proxy", {
             body: { action: "get_folder_thumbnail", org_id: orgId, folder_id: g.folder_id },
           });
           return {
             ...g,
-            thumbnailUrl: meta?.thumbnailUrl || null,
+            thumbnailUrl: g.cover_url || meta?.thumbnailUrl || null,
             imageCount: meta?.imageCount || 0,
           };
         } catch {
-          return g;
+          return { ...g, thumbnailUrl: g.cover_url || null };
         }
       })
     );
