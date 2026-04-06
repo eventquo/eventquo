@@ -79,6 +79,7 @@ interface TripVendorRecord {
 
 interface Props {
   tripId: string;
+  tripName?: string;
   tripStartDate: string | null;
   tripEndDate: string | null;
   tripVendors?: TripVendorRecord[];
@@ -133,7 +134,7 @@ const SortableEventRow = ({ id, children }: { id: string; children: React.ReactN
   );
 };
 
-const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendors = [] }: Props) => {
+const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, tripVendors = [] }: Props) => {
   const { user } = useAuth();
   const { orgId } = useOrgId();
   const [blocks, setBlocks] = useState<ItineraryBlock[]>([]);
@@ -1312,7 +1313,7 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
                         <h3 className="font-sans font-semibold text-foreground text-sm">
-                          {block.title}
+                          {block.title === "__default__" ? `${tripName || "Event"} Timeline` : block.title}
                         </h3>
                         {block.start_time && (
                           <span className="text-[11px] font-mono font-medium text-accent bg-accent/10 px-2 py-0.5 rounded-full">
@@ -1880,7 +1881,7 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
                   <div key={block.id} className="space-y-1">
                     <label className="flex items-center gap-2 p-2 rounded-lg hover:bg-muted/30 cursor-pointer">
                       <Checkbox checked={selectedBlocks.has(block.id)} onCheckedChange={() => toggleBlockSelection(block.id)} />
-                      <span className="text-sm font-medium">{block.title}</span>
+                      <span className="text-sm font-medium">{block.title === "__default__" ? `${tripName || "Event"} Timeline` : block.title}</span>
                       {block.start_time && <span className="text-[10px] text-muted-foreground">{block.start_time.slice(0, 5)}</span>}
                     </label>
                     {blockEvts.map(ev => (
