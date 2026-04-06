@@ -139,6 +139,8 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
   const [blocks, setBlocks] = useState<ItineraryBlock[]>([]);
   const [events, setEvents] = useState<Record<string, BlockEvent[]>>({});
   const [eventVendors, setEventVendors] = useState<Record<string, string[]>>({});
+  const [eventTags, setEventTags] = useState<Record<string, string[]>>({});
+  const [allTags, setAllTags] = useState<EventTagRow[]>([]);
   const [vendors, setVendors] = useState<Vendor[]>([]);
   const [loading, setLoading] = useState(true);
   const [staffUsers, setStaffUsers] = useState<StaffUser[]>([]);
@@ -156,7 +158,7 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
   // Event form
   const [showEventForm, setShowEventForm] = useState<string | null>(null); // block_id
   const [editingEvent, setEditingEvent] = useState<BlockEvent | null>(null);
-  const [eventForm, setEventForm] = useState({ title: "", start_time: "", end_time: "", vendor_ids: [] as string[], description: "" });
+  const [eventForm, setEventForm] = useState({ title: "", start_time: "", end_time: "", vendor_ids: [] as string[], description: "", location_name: "", item_date: "", cost: "", notes: "", confirmation_number: "", tag_ids: [] as string[] });
   const [creatingServiceVendor, setCreatingServiceVendor] = useState(false);
   const [newServiceVendor, setNewServiceVendor] = useState({ name: "", category: "" });
 
