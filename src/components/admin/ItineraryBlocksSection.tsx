@@ -1313,7 +1313,7 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
                         <h3 className="font-sans font-semibold text-foreground text-sm">
-                          {block.title}
+                          {block.title === "__default__" ? `${tripName || "Event"} Timeline` : block.title}
                         </h3>
                         {block.start_time && (
                           <span className="text-[11px] font-mono font-medium text-accent bg-accent/10 px-2 py-0.5 rounded-full">
