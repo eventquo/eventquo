@@ -135,7 +135,7 @@ const PUBLIC_PATHS = [
   ROUTES.knownIssues, ROUTES.pricing, ROUTES.demo, ROUTES.help,
   ROUTES.features, ROUTES.featureContacts, ROUTES.featureVendors,
   ROUTES.featureEvents, ROUTES.featureTaskFlows, ROUTES.featureGuestSeating, ROUTES.featureEmailMarketing,
-  ROUTES.featureAccounting, ROUTES.featureMobileApp, ROUTES.modes,
+  ROUTES.featureAccounting, ROUTES.featureMobileApp, ROUTES.modes, ROUTES.modePhoto,
   ROUTES.privacy, ROUTES.conditions,
 ];
 
@@ -176,6 +176,7 @@ const App = () => (
                 <Route path={ROUTES.featureAccounting} element={<FeatureAccounting />} />
                 <Route path={ROUTES.featureMobileApp} element={<FeatureMobileApp />} />
                 <Route path={ROUTES.modes} element={<QuoModes />} />
+                <Route path={ROUTES.modePhoto} element={<ModePhotoQuo />} />
                 
                 <Route path={ROUTES.contact} element={<Contact />} />
                 <Route path="/auth" element={<Auth />} />
