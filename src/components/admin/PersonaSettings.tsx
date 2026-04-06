@@ -1,13 +1,11 @@
-import { useState, useCallback } from "react";
+import { useCallback } from "react";
 import { AnimatePresence } from "framer-motion";
-import { useOrgPersona, ALL_EVENT_TABS, ALL_SIDEBAR_ITEMS, PersonaPreset } from "@/hooks/useOrgPersona";
-import { ALL_MODULE_KEYS, MODULE_META } from "@/hooks/useOrgModules";
+import { useOrgPersona, PersonaPreset } from "@/hooks/useOrgPersona";
+import { MODULE_META } from "@/hooks/useOrgModules";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import PersonaSwitchOverlay from "@/components/admin/PersonaSwitchOverlay";
-import { Button } from "@/components/ui/button";
-import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
-import { Check, Camera, CalendarHeart, Music, Building2, Sliders, Sparkles } from "lucide-react";
+import { Check, Camera, CalendarHeart, Music, Building2, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
