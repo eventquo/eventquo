@@ -1422,6 +1422,7 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
                           </button>
                         </div>
                       </div>
+                      {renderInlineEditForm(ev)}
                     </SortableEventRow>
                   );
                 })}
