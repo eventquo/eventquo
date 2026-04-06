@@ -1109,6 +1109,9 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
           <Button size="sm" variant="ghost" onClick={() => { setShowTemplateDialog(true); fetchTemplates(); }} className="gap-1.5 text-xs">
             <FolderOpen className="w-3.5 h-3.5" /> Templates
           </Button>
+          <Button size="sm" variant="ghost" onClick={() => { resetCsvImport(); setShowCsvImport(true); }} className="gap-1.5 text-xs">
+            <Upload className="w-3.5 h-3.5" /> Import CSV
+          </Button>
           {allFlatEvents.length > 0 && (
             <>
               <Button size="sm" variant="ghost" onClick={() => setShowBulkShift(true)} className="gap-1.5 text-xs">
