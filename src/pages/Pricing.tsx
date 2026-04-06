@@ -317,7 +317,7 @@ const Pricing = () => {
               <table className="w-full text-sm border-separate border-spacing-0">
                 <thead>
                   <tr>
-                    <th className="text-left px-6 py-5 font-sans font-semibold text-[10px] tracking-[0.2em] uppercase text-primary-foreground/60 bg-muted/40 rounded-tl-xl border-b border-border">
+                    <th className="text-left px-6 py-5 font-sans font-semibold text-[10px] tracking-[0.2em] uppercase text-muted-foreground bg-muted/40 rounded-tl-xl border-b border-border">
                       Feature
                     </th>
                     {packages.map((pkg, idx) => (
@@ -325,12 +325,12 @@ const Pricing = () => {
                         key={pkg.id}
                         className={`text-center px-6 py-5 font-sans font-semibold text-[10px] tracking-[0.2em] uppercase border-b border-border bg-muted/40 ${
                           idx === packages.length - 1 ? "rounded-tr-xl" : ""
-                        } ${pkg.featured ? "text-accent" : "text-primary-foreground/60"}`}
+                        } ${pkg.featured ? "text-accent-foreground font-bold" : "text-muted-foreground"}`}
                       >
                         <span className={pkg.featured ? "relative" : ""}>
                           {pkg.name}
                           {pkg.featured && (
-                            <span className="absolute -bottom-1.5 left-0 right-0 h-0.5 bg-accent rounded-full" />
+                            <span className="absolute -bottom-1.5 left-0 right-0 h-0.5 bg-accent-foreground rounded-full" />
                           )}
                         </span>
                       </th>
@@ -341,7 +341,7 @@ const Pricing = () => {
                   {featureRows.map((row, i) => (
                     <tr
                       key={row.label}
-                      className="group transition-colors hover:bg-accent/[0.03]"
+                      className="group transition-colors hover:bg-muted/30"
                     >
                       <td className={`px-6 py-4 font-sans text-[13px] font-normal text-muted-foreground border-b border-border/50 ${
                         i === featureRows.length - 1 ? "rounded-bl-xl" : ""
@@ -357,14 +357,14 @@ const Pricing = () => {
                         >
                           {val === true ? (
                             <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-accent/10">
-                              <Check className="w-3.5 h-3.5 text-accent" />
+                              <Check className="w-3.5 h-3.5 text-accent-foreground" />
                             </span>
                           ) : val === false ? (
                             <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-muted/60">
                               <X className="w-3.5 h-3.5 text-muted-foreground/40" />
                             </span>
                           ) : (
-                            <span className="text-[13px] font-sans font-medium text-muted-foreground">{val}</span>
+                            <span className="text-[13px] font-sans font-medium text-foreground">{val}</span>
                           )}
                         </td>
                       ))}
@@ -380,12 +380,12 @@ const Pricing = () => {
         </section>
 
         {/* CTA */}
-        <section className="py-20 bg-accent/5 border-t border-border">
+        <section className="py-20 bg-primary border-t border-border">
           <div className="container mx-auto px-6 text-center">
-            <h2 className="text-3xl md:text-4xl font-serif font-medium text-foreground mb-4">
+            <h2 className="text-3xl md:text-4xl font-serif font-medium text-primary-foreground mb-4">
               Today's Price. Yours Forever.
             </h2>
-            <p className="text-muted-foreground font-sans mb-4 max-w-xl mx-auto">
+            <p className="text-primary-foreground/70 font-sans mb-4 max-w-xl mx-auto">
               We're growing fast, and these introductory founder prices won't be around much longer. Lock yours in today and we'll honor it for life.
             </p>
             <p className="text-accent font-sans text-sm font-medium mb-8">
