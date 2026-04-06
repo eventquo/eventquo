@@ -33,6 +33,13 @@ const CoverPhotoHeader = ({
 
   const position = dragPosition ?? (trip.cover_photo_position ?? 50);
 
+  // Clear local override once the parent prop catches up
+  useEffect(() => {
+    if (dragPosition !== null && !isDragging && trip.cover_photo_position === Math.round(dragPosition)) {
+      setDragPosition(null);
+    }
+  }, [trip.cover_photo_position, dragPosition, isDragging]);
+
   const handleMouseDown = useCallback((e: React.MouseEvent) => {
     e.preventDefault();
     setIsDragging(true);
