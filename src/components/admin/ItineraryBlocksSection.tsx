@@ -1715,7 +1715,82 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
                 </div>
               )}
             </div>
-            <Input placeholder="Description" value={eventForm.description} onChange={(e) => setEventForm({ ...eventForm, description: e.target.value })} />
+            <Textarea placeholder="Description" value={eventForm.description} onChange={(e) => setEventForm({ ...eventForm, description: e.target.value })} className="min-h-[60px] text-sm" />
+            
+            {/* Location */}
+            <div>
+              <label className="text-xs text-muted-foreground mb-1 block flex items-center gap-1"><MapPin className="w-3 h-3" /> Location</label>
+              <Input placeholder="e.g. Grand Ballroom, 123 Main St" value={eventForm.location_name} onChange={(e) => setEventForm({ ...eventForm, location_name: e.target.value })} />
+            </div>
+
+            {/* Date (for multi-day or overnight events) */}
+            <div>
+              <label className="text-xs text-muted-foreground mb-1 block flex items-center gap-1"><Clock className="w-3 h-3" /> Date (if different from block)</label>
+              <Input type="date" value={eventForm.item_date} onChange={(e) => setEventForm({ ...eventForm, item_date: e.target.value })} />
+            </div>
+
+            {/* Cost & Confirmation */}
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="text-xs text-muted-foreground mb-1 block">Cost ($)</label>
+                <Input type="number" step="0.01" min="0" placeholder="0.00" value={eventForm.cost} onChange={(e) => setEventForm({ ...eventForm, cost: e.target.value })} />
+              </div>
+              <div>
+                <label className="text-xs text-muted-foreground mb-1 block">Confirmation #</label>
+                <Input placeholder="Booking ref" value={eventForm.confirmation_number} onChange={(e) => setEventForm({ ...eventForm, confirmation_number: e.target.value })} />
+              </div>
+            </div>
+
+            {/* Notes */}
+            <div>
+              <label className="text-xs text-muted-foreground mb-1 block flex items-center gap-1"><StickyNote className="w-3 h-3" /> Internal Notes</label>
+              <Textarea placeholder="Private notes for your team…" value={eventForm.notes} onChange={(e) => setEventForm({ ...eventForm, notes: e.target.value })} className="min-h-[50px] text-sm" />
+            </div>
+
+            {/* Tags */}
+            <div>
+              <label className="text-xs text-muted-foreground mb-1 block flex items-center gap-1"><Tag className="w-3 h-3" /> Tags</label>
+              {eventForm.tag_ids.length > 0 && (
+                <div className="flex flex-wrap gap-1.5 mb-2">
+                  {eventForm.tag_ids.map(tid => {
+                    const tag = allTags.find(t => t.id === tid);
+                    if (!tag) return null;
+                    return (
+                      <span key={tid} className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full border" style={{ backgroundColor: tag.color + "20", borderColor: tag.color + "40", color: tag.color }}>
+                        <span className="w-2 h-2 rounded-full" style={{ backgroundColor: tag.color }} />
+                        {tag.name}
+                        <button type="button" onClick={() => setEventForm(prev => ({ ...prev, tag_ids: prev.tag_ids.filter(id => id !== tid) }))} className="hover:opacity-60 ml-0.5">
+                          <X className="w-3 h-3" />
+                        </button>
+                      </span>
+                    );
+                  })}
+                </div>
+              )}
+              {allTags.filter(t => !eventForm.tag_ids.includes(t.id)).length > 0 && (
+                <Select value="" onValueChange={(v) => {
+                  if (v && v !== "none" && !eventForm.tag_ids.includes(v)) {
+                    setEventForm(prev => ({ ...prev, tag_ids: [...prev.tag_ids, v] }));
+                  }
+                }}>
+                  <SelectTrigger className="h-8 text-xs">
+                    <SelectValue placeholder="Add tag…" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">—</SelectItem>
+                    {allTags.filter(t => !eventForm.tag_ids.includes(t.id)).map(t => (
+                      <SelectItem key={t.id} value={t.id}>
+                        <span className="flex items-center gap-2">
+                          <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: t.color }} />
+                          {t.name}
+                        </span>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+            </div>
+
             <Button type="submit" disabled={saving} className="w-full">
               {saving ? "Saving…" : editingEvent ? "Save Changes" : "Add Event"}
             </Button>
