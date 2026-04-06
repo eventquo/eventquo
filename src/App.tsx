@@ -27,6 +27,7 @@ const FeatureEmailMarketing = lazy(() => import("./pages/FeatureEmailMarketing")
 const FeatureAccounting = lazy(() => import("./pages/FeatureAccounting"));
 const FeatureMobileApp = lazy(() => import("./pages/FeatureMobileApp"));
 const QuoModes = lazy(() => import("./pages/QuoModes"));
+const ModePhotoQuo = lazy(() => import("./pages/ModePhotoQuo"));
 const Contact = lazy(() => import("./pages/Contact"));
 const Auth = lazy(() => import("./pages/Auth"));
 const Dashboard = lazy(() => import("./pages/Dashboard"));
