@@ -49,6 +49,19 @@ interface BlockEvent {
   confirmation_number: string | null;
   file_url: string | null;
   file_name: string | null;
+  location_name: string | null;
+  item_date: string | null;
+}
+
+interface EventTagRow {
+  id: string;
+  name: string;
+  color: string;
+}
+
+interface EventTagAssignment {
+  block_event_id: string;
+  tag_id: string;
 }
 
 interface EventVendorAssignment {
