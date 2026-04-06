@@ -277,22 +277,34 @@ const ModePhotoQuo = () => {
               {features.map((f, i) => (
                 <motion.div
                   key={f.title}
-                  className="bg-card border border-border rounded-lg p-6 shadow-sm hover:shadow-lg transition-shadow duration-300"
+                  className="group bg-card border border-border rounded-lg overflow-hidden shadow-sm hover:shadow-lg transition-shadow duration-300"
                   initial="hidden"
                   whileInView="visible"
                   viewport={{ once: true }}
                   custom={i + 1}
                   variants={fadeUp}
                 >
-                  <div className="w-10 h-10 rounded-full bg-accent/10 flex items-center justify-center mb-4">
-                    <f.icon className="w-5 h-5 text-accent" />
+                  <div className="aspect-[16/10] overflow-hidden">
+                    <img
+                      src={f.img}
+                      alt={f.title}
+                      className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500"
+                      loading="lazy"
+                    />
                   </div>
-                  <h3 className="font-serif text-lg text-foreground mb-2">
-                    {f.title}
-                  </h3>
-                  <p className="text-sm font-sans text-muted-foreground leading-relaxed">
-                    {f.desc}
-                  </p>
+                  <div className="p-6">
+                    <div className="flex items-center gap-3 mb-2">
+                      <div className="w-9 h-9 rounded-full bg-accent/10 flex items-center justify-center">
+                        <f.icon className="w-4 h-4 text-accent" />
+                      </div>
+                      <h3 className="font-serif text-lg text-foreground">
+                        {f.title}
+                      </h3>
+                    </div>
+                    <p className="text-sm font-sans text-muted-foreground leading-relaxed">
+                      {f.desc}
+                    </p>
+                  </div>
                 </motion.div>
               ))}
             </div>
