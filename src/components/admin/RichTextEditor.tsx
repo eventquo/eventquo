@@ -461,7 +461,8 @@ const RichTextEditor = ({ content, onChange, placeholder, tokens, onInsertToken,
               </DropdownMenuContent>
             </DropdownMenu>
 
-            {/* Manual Input Placeholder insertion */}
+            {/* Manual Input Placeholder insertion – only for agreement templates */}
+            {showManualInput && (
             <Popover>
               <PopoverTrigger asChild>
                 <button
@@ -495,6 +496,7 @@ const RichTextEditor = ({ content, onChange, placeholder, tokens, onInsertToken,
                 </form>
               </PopoverContent>
             </Popover>
+            )}
           </>
         )}
       </div>
