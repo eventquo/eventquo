@@ -931,6 +931,67 @@ const AdminTripDetail = () => {
             </div>
           </div>
 
+          {/* Set Budget - PlannerQuo only */}
+          {personaConfig.presetName === "Wedding Planner" && (
+            <div className="flex items-start gap-4 sm:col-span-2">
+              <div className="p-2.5 bg-primary/10 rounded-lg"><DollarSign className="w-5 h-5 text-primary" /></div>
+              <div className="flex-1 min-w-0">
+                <span className="text-xs font-semibold tracking-widest uppercase text-muted-foreground">Budget</span>
+                {(() => {
+                  const [editingBudget, setEditingBudget] = React.useState(false);
+                  const [budgetVal, setBudgetVal] = React.useState(trip.budget?.toString() || "");
+                  const [saving, setSaving] = React.useState(false);
+
+                  const saveBudget = async () => {
+                    setSaving(true);
+                    const val = budgetVal ? parseFloat(budgetVal) : null;
+                    await supabase.from("trips").update({ budget: val }).eq("id", trip.id);
+                    setEditingBudget(false);
+                    setSaving(false);
+                    fetchData();
+                    toast.success("Budget updated");
+                  };
+
+                  if (editingBudget) {
+                    return (
+                      <div className="flex items-center gap-2 mt-1">
+                        <Input
+                          type="number"
+                          step="0.01"
+                          placeholder="e.g. 25000"
+                          value={budgetVal}
+                          onChange={(e) => setBudgetVal(e.target.value)}
+                          className="max-w-[180px] h-8 text-sm"
+                          autoFocus
+                          onKeyDown={(e) => { if (e.key === "Enter") saveBudget(); if (e.key === "Escape") setEditingBudget(false); }}
+                        />
+                        <Button size="sm" variant="ghost" onClick={saveBudget} disabled={saving} className="h-8 px-2">
+                          <Check className="w-3.5 h-3.5" />
+                        </Button>
+                        <Button size="sm" variant="ghost" onClick={() => setEditingBudget(false)} className="h-8 px-2">
+                          <X className="w-3.5 h-3.5" />
+                        </Button>
+                      </div>
+                    );
+                  }
+
+                  return (
+                    <div className="flex items-center gap-2 mt-0.5">
+                      {trip.budget ? (
+                        <p className="text-base font-semibold text-foreground">${trip.budget.toLocaleString('en-US', { minimumFractionDigits: 2 })}</p>
+                      ) : (
+                        <p className="text-sm text-muted-foreground">No budget set</p>
+                      )}
+                      <Button size="sm" variant="ghost" onClick={() => { setBudgetVal(trip.budget?.toString() || ""); setEditingBudget(true); }} className="h-6 px-1.5">
+                        <Pencil className="w-3 h-3" />
+                      </Button>
+                    </div>
+                  );
+                })()}
+              </div>
+            </div>
+          )}
+
           <div className="flex items-start gap-4">
             <div className="p-2.5 bg-primary/10 rounded-lg"><User className="w-5 h-5 text-primary" /></div>
             <div className="flex-1 min-w-0">
@@ -1459,10 +1520,12 @@ const AdminTripDetail = () => {
               </div>
             )}
             <Textarea placeholder="Notes" value={tripForm.notes} onChange={(e) => setTripForm({ ...tripForm, notes: e.target.value })} rows={3} />
-            <div>
-              <label className="text-xs text-muted-foreground mb-1 block">Budget (CAD) — for reference only</label>
-              <Input type="number" step="0.01" placeholder="e.g. 5000" value={tripForm.budget} onChange={(e) => setTripForm({ ...tripForm, budget: e.target.value })} />
-            </div>
+            {personaConfig.presetName === "Wedding Planner" && (
+              <div>
+                <label className="text-xs text-muted-foreground mb-1 block">Budget (CAD) — for reference only</label>
+                <Input type="number" step="0.01" placeholder="e.g. 5000" value={tripForm.budget} onChange={(e) => setTripForm({ ...tripForm, budget: e.target.value })} />
+              </div>
+            )}
             <Button type="submit" disabled={saving} className="w-full">
               {saving && <Loader2 className="w-4 h-4 animate-spin mr-2" />} Save Event
             </Button>
