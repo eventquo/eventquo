@@ -52,8 +52,10 @@ const CoverPhotoHeader = ({
     if (!isDragging) return;
     setIsDragging(false);
     if (dragPosition !== null) {
-      await onPositionChange(Math.round(dragPosition));
-      setDragPosition(null);
+      const saved = Math.round(dragPosition);
+      await onPositionChange(saved);
+      // Only clear dragPosition after parent has had a chance to update the prop
+      // We keep it so the image doesn't snap back to the old trip.cover_photo_position
     }
   }, [isDragging, dragPosition, onPositionChange]);
 
