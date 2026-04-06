@@ -79,6 +79,7 @@ interface TripVendorRecord {
 
 interface Props {
   tripId: string;
+  tripName?: string;
   tripStartDate: string | null;
   tripEndDate: string | null;
   tripVendors?: TripVendorRecord[];
@@ -133,7 +134,7 @@ const SortableEventRow = ({ id, children }: { id: string; children: React.ReactN
   );
 };
 
-const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendors = [] }: Props) => {
+const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, tripVendors = [] }: Props) => {
   const { user } = useAuth();
   const { orgId } = useOrgId();
   const [blocks, setBlocks] = useState<ItineraryBlock[]>([]);
