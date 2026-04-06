@@ -534,7 +534,7 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
     toast.success("Label created");
   };
 
-
+  const deleteEvent = async (id: string) => {
     await (supabase.from("block_events" as any) as any).delete().eq("id", id);
     toast.success("Event deleted");
     fetchAll();
