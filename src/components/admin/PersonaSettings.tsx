@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { useState, useCallback } from "react";
 import { AnimatePresence } from "framer-motion";
 import { useOrgPersona, PersonaPreset } from "@/hooks/useOrgPersona";
 import { MODULE_META } from "@/hooks/useOrgModules";
@@ -26,12 +26,6 @@ const PersonaSettings = () => {
     saveCustomConfig,
   } = useOrgPersona();
 
-  const [showCustom, setShowCustom] = useState(config.isCustom);
-  const [customModules, setCustomModules] = useState<string[]>(config.modules);
-  const [customTabs, setCustomTabs] = useState<string[]>(config.eventTabs);
-  const [customSidebar, setCustomSidebar] = useState<string[]>(config.sidebar);
-  const [customHiddenCards, setCustomHiddenCards] = useState<string[]>(config.hiddenCards);
-
   const [switchOverlay, setSwitchOverlay] = useState<{
     name: string;
     icon: string;
@@ -44,10 +38,9 @@ const PersonaSettings = () => {
   const handleSelectPreset = async (preset: PersonaPreset) => {
     const didSave = await selectPreset(preset.id);
     if (!didSave) {
-      toast.error("Could not switch personas. Please try again.");
+      toast.error("Could not switch modes. Please try again.");
       return;
     }
-    setShowCustom(false);
     setSwitchOverlay({ name: preset.name, icon: preset.icon, color: preset.color });
   };
 
@@ -55,24 +48,6 @@ const PersonaSettings = () => {
     setSwitchOverlay(null);
     window.location.replace(`/admin?persona-refresh=${Date.now()}`);
   }, []);
-
-  const handleEnableCustom = () => {
-    setShowCustom(true);
-    setCustomModules(config.modules);
-    setCustomTabs(config.eventTabs);
-    setCustomSidebar(config.sidebar);
-    setCustomHiddenCards(config.hiddenCards);
-  };
-
-  const handleSaveCustom = async () => {
-    await saveCustomConfig({
-      modules: customModules,
-      eventTabs: customTabs,
-      sidebar: customSidebar,
-      hiddenCards: customHiddenCards,
-    });
-    setSwitchOverlay({ name: "Custom", icon: "custom", color: "hsl(var(--accent))" });
-  };
 
   const toggleInArray = (arr: string[], key: string): string[] =>
     arr.includes(key) ? arr.filter(k => k !== key) : [...arr, key];
