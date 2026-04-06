@@ -466,7 +466,8 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
 
   const saveEvent = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!showEventForm) return;
+    const blockId = showEventForm || (editingEvent ? editingEvent.block_id : null);
+    if (!blockId) return;
     setSaving(true);
     const payload = {
       title: eventForm.title.trim(),
@@ -492,27 +493,28 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
       ]);
       toast.success("Event updated");
     } else {
-      const blockEvents = events[showEventForm] || [];
+      const blockEvents = events[blockId] || [];
       const { data: newEv } = await (supabase.from("block_events" as any) as any)
-        .insert({ ...payload, block_id: showEventForm, sort_order: blockEvents.length })
+        .insert({ ...payload, block_id: blockId, sort_order: blockEvents.length })
         .select("id")
         .single();
       eventId = newEv?.id;
       toast.success("Event added");
     }
-    // Insert vendor assignments & tag assignments
+    // Insert vendor assignments & tag assignments (using label_id)
     const promises: Promise<any>[] = [];
     if (eventId && eventForm.vendor_ids.length > 0) {
       const inserts = eventForm.vendor_ids.map(vid => ({ block_event_id: eventId, vendor_id: vid }));
       promises.push((supabase.from("block_event_vendors" as any) as any).insert(inserts));
     }
     if (eventId && eventForm.tag_ids.length > 0) {
-      const tagInserts = eventForm.tag_ids.map(tid => ({ block_event_id: eventId, tag_id: tid }));
+      const tagInserts = eventForm.tag_ids.map(tid => ({ block_event_id: eventId, tag_id: tid, label_id: tid }));
       promises.push((supabase.from("block_event_tags" as any) as any).insert(tagInserts));
     }
     await Promise.all(promises);
     setSaving(false);
     setShowEventForm(null);
+    setInlineEditEventId(null);
     resetEventForm();
     setEditingEvent(null);
     fetchAll();
