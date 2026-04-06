@@ -1191,8 +1191,14 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
         </div>
       </div>
 
-      {/* FLAT VIEW */}
-      {viewMode === "flat" ? (
+      {/* Loading state */}
+      {loading ? (
+        <div className="flex flex-col items-center justify-center py-12 gap-3">
+          <Loader2 className="w-5 h-5 animate-spin text-accent" />
+          <p className="text-sm text-muted-foreground">Loading day planner…</p>
+        </div>
+      ) : /* FLAT VIEW */
+      viewMode === "flat" ? (
         allFlatEvents.length === 0 ? (
           <div className="border-2 border-dashed border-border rounded-sm p-8 text-center">
             <p className="text-muted-foreground text-sm mb-2">No events yet.</p>
