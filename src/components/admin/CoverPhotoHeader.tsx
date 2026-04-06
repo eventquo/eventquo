@@ -1,11 +1,16 @@
 import { useState, useRef, useCallback, useEffect } from "react";
 import { Button } from "@/components/ui/button";
-import { ImagePlus, X, Loader2, User, Move } from "lucide-react";
+import { ImagePlus, X, Loader2, User, Move, DollarSign } from "lucide-react";
 
 interface Trip {
   cover_photo_url?: string | null;
   profile_photo_url?: string | null;
   cover_photo_position?: number | null;
+}
+
+interface BudgetInfo {
+  budget: number;
+  spent: number;
 }
 
 interface CoverPhotoHeaderProps {
@@ -16,6 +21,7 @@ interface CoverPhotoHeaderProps {
   handleProfilePhotoUpload: (e: React.ChangeEvent<HTMLInputElement>) => void;
   removeProfilePhoto: () => void;
   onPositionChange: (position: number) => Promise<void>;
+  budgetInfo?: BudgetInfo | null;
 }
 
 const CoverPhotoHeader = ({
@@ -26,6 +32,7 @@ const CoverPhotoHeader = ({
   handleProfilePhotoUpload,
   removeProfilePhoto,
   onPositionChange,
+  budgetInfo,
 }: CoverPhotoHeaderProps) => {
   const [isDragging, setIsDragging] = useState(false);
   const [dragPosition, setDragPosition] = useState<number | null>(null);
@@ -122,7 +129,7 @@ const CoverPhotoHeader = ({
         </label>
       )}
 
-      {/* Profile photo — overlapping bottom-left, no title */}
+      {/* Profile photo + budget bar area */}
       <div className="relative h-12">
         <div className="absolute -top-12 left-6 z-10">
           <div className="relative group/profile">
@@ -153,6 +160,26 @@ const CoverPhotoHeader = ({
             )}
           </div>
         </div>
+
+        {/* Budget tracking bar in the white space */}
+        {budgetInfo && (
+          <div className="ml-36 mr-4 flex items-center gap-4 h-full">
+            <DollarSign className="w-4 h-4 text-primary shrink-0" />
+            <div className="flex-1 min-w-0">
+              <div className="w-full bg-muted rounded-full h-2 overflow-hidden">
+                {(() => {
+                  const pct = budgetInfo.budget > 0 ? Math.min((budgetInfo.spent / budgetInfo.budget) * 100, 100) : 0;
+                  const isOver = budgetInfo.spent > budgetInfo.budget;
+                  return <div className={`h-full rounded-full transition-all ${isOver ? 'bg-destructive' : 'bg-primary'}`} style={{ width: `${pct}%` }} />;
+                })()}
+              </div>
+            </div>
+            <span className="text-xs font-semibold text-foreground whitespace-nowrap">
+              ${budgetInfo.spent.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
+              {budgetInfo.budget > 0 && <span className="text-muted-foreground font-normal"> / ${budgetInfo.budget.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</span>}
+            </span>
+          </div>
+        )}
       </div>
     </div>
   );

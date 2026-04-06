@@ -834,6 +834,7 @@ const AdminTripDetail = () => {
         onPositionChange={async (pos: number) => {
           await supabase.from("trips").update({ cover_photo_position: pos } as any).eq("id", tripId);
         }}
+        budgetInfo={isCardVisible("event_budget") && personaConfig.presetName === "Wedding Planner" ? { budget: trip.budget || 0, spent: eventBudgetTotal } : null}
       />
       )}
 
