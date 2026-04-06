@@ -1,5 +1,10 @@
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
+import eventOverviewImg from "@/assets/photoquo-event-overview.png";
+import sessionsImg from "@/assets/photoquo-sessions.png";
+import shotListImg from "@/assets/photoquo-shot-list.png";
+import sneakPeekImg from "@/assets/photoquo-sneak-peek.png";
+import galleriesImg from "@/assets/photoquo-galleries.png";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import SEO from "@/components/SEO";
@@ -22,9 +27,7 @@ import {
   MinusCircle,
   ArrowRight,
   Sparkles,
-  ImageIcon,
   Clock,
-  Smartphone,
   ShieldCheck,
 } from "lucide-react";
 
@@ -43,31 +46,37 @@ const features = [
     icon: HardDrive,
     title: '"Bring Your Own Storage" (BYOS)',
     desc: "Connect your Google Drive or Dropbox — no monthly storage tiers, no per-gallery fees. Your storage, your rules. Unlimited galleries at zero extra cost.",
+    img: galleriesImg,
   },
   {
     icon: CreditCard,
     title: "0% Payment Markup",
     desc: "Keep 100% of your session fees. EventQuo never takes a commission on contracts, retainers, or final payments. Only standard card-processing applies.",
+    img: eventOverviewImg,
   },
   {
     icon: Camera,
     title: "Visual Storyboarding",
     desc: 'Plan every frame before the day arrives. The "Plan Photos" panel inside Day Planner lets you attach reference shots, notes, and timing to each itinerary block.',
+    img: sneakPeekImg,
   },
   {
     icon: ListChecks,
     title: "Smart Shot Lists",
     desc: "Organize must-have shots by category. A built-in 20% \"High Priority\" cap keeps clients focused so your creative vision stays protected.",
+    img: shotListImg,
   },
   {
     icon: CalendarDays,
     title: "Multi-Session Management",
     desc: "Engagements, bridal portraits, rehearsals, and the big day — all tracked under one Event ID with dedicated session cards, timelines, and contacts.",
+    img: sessionsImg,
   },
   {
     icon: Users,
     title: "The Collaboration Loop",
     desc: "Attach vendors to sneak peeks and galleries. One-click email sends direct Drive links with professional branding, automating social credit sharing.",
+    img: sneakPeekImg,
   },
 ];
 
@@ -117,13 +126,13 @@ const zSections = [
     label: "Shoot-to-Share Workflow",
     title: "From Shutter Click to Client Gallery — Seamlessly",
     text: "Upload once to your Google Drive and PhotoQuo handles the rest. Create multi-gallery albums (Engagement, Wedding, Sneak Peek), set cover photos, and let clients browse with a premium lightbox — all without leaving their portal. Bulk downloads, favouriting, and adjustable thumbnail sizes come standard.",
-    icon: Smartphone,
+    img: sneakPeekImg,
   },
   {
     label: "The Client Portal Experience",
     title: "White-Glove Delivery Your Clients Will Rave About",
     text: "Clients see polished gallery cards — complete with cover photos, image counts, and creation dates. Inside, they get a full-screen viewer with zoom, favourites, and one-click downloads. No third-party branding, no confusion — just your work presented beautifully.",
-    icon: ImageIcon,
+    img: galleriesImg,
   },
 ];
 
@@ -266,22 +275,34 @@ const ModePhotoQuo = () => {
               {features.map((f, i) => (
                 <motion.div
                   key={f.title}
-                  className="bg-card border border-border rounded-lg p-6 shadow-sm hover:shadow-lg transition-shadow duration-300"
+                  className="group bg-card border border-border rounded-lg overflow-hidden shadow-sm hover:shadow-lg transition-shadow duration-300"
                   initial="hidden"
                   whileInView="visible"
                   viewport={{ once: true }}
                   custom={i + 1}
                   variants={fadeUp}
                 >
-                  <div className="w-10 h-10 rounded-full bg-accent/10 flex items-center justify-center mb-4">
-                    <f.icon className="w-5 h-5 text-accent" />
+                  <div className="aspect-[16/10] overflow-hidden">
+                    <img
+                      src={f.img}
+                      alt={f.title}
+                      className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500"
+                      loading="lazy"
+                    />
                   </div>
-                  <h3 className="font-serif text-lg text-foreground mb-2">
-                    {f.title}
-                  </h3>
-                  <p className="text-sm font-sans text-muted-foreground leading-relaxed">
-                    {f.desc}
-                  </p>
+                  <div className="p-6">
+                    <div className="flex items-center gap-3 mb-2">
+                      <div className="w-9 h-9 rounded-full bg-accent/10 flex items-center justify-center">
+                        <f.icon className="w-4 h-4 text-accent" />
+                      </div>
+                      <h3 className="font-serif text-lg text-foreground">
+                        {f.title}
+                      </h3>
+                    </div>
+                    <p className="text-sm font-sans text-muted-foreground leading-relaxed">
+                      {f.desc}
+                    </p>
+                  </div>
                 </motion.div>
               ))}
             </div>
@@ -396,8 +417,8 @@ const ModePhotoQuo = () => {
                   custom={0}
                   variants={fadeUp}
                 >
-                  <div className="aspect-[4/3] rounded-lg bg-primary/5 border border-border flex items-center justify-center">
-                    <s.icon className="w-16 h-16 text-accent/40" />
+                  <div className="aspect-[16/10] rounded-lg border border-border overflow-hidden shadow-md">
+                    <img src={s.img} alt={s.label} className="w-full h-full object-cover object-top" loading="lazy" />
                   </div>
                 </motion.div>
 
