@@ -30,6 +30,7 @@ const CoverPhotoHeader = ({
   const [isDragging, setIsDragging] = useState(false);
   const [dragPosition, setDragPosition] = useState<number | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const dragStartRef = useRef<{ mouseY: number; startPosition: number } | null>(null);
 
   const position = dragPosition ?? (trip.cover_photo_position ?? 50);
 
@@ -43,14 +44,20 @@ const CoverPhotoHeader = ({
   const handleMouseDown = useCallback((e: React.MouseEvent) => {
     e.preventDefault();
     setIsDragging(true);
-  }, []);
+    dragStartRef.current = {
+      mouseY: e.clientY,
+      startPosition: dragPosition ?? (trip.cover_photo_position ?? 50),
+    };
+  }, [dragPosition, trip.cover_photo_position]);
 
   const handleMouseMove = useCallback(
     (e: React.MouseEvent) => {
-      if (!isDragging || !containerRef.current) return;
+      if (!isDragging || !containerRef.current || !dragStartRef.current) return;
       const rect = containerRef.current.getBoundingClientRect();
-      const y = ((e.clientY - rect.top) / rect.height) * 100;
-      setDragPosition(Math.max(0, Math.min(100, y)));
+      const deltaY = e.clientY - dragStartRef.current.mouseY;
+      const deltaPct = (deltaY / rect.height) * 100;
+      const newPos = dragStartRef.current.startPosition + deltaPct;
+      setDragPosition(Math.max(0, Math.min(100, newPos)));
     },
     [isDragging]
   );
