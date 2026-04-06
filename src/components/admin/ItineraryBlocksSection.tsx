@@ -1224,7 +1224,7 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
             </SortableContext>
           </DndContext>
         )
-      ) : blocks.length === 0 ? (
+      ) : blocks.filter(b => b.title !== "__default__").length === 0 ? (
         <div className="border-2 border-dashed border-border rounded-sm p-8 text-center">
           <p className="text-muted-foreground text-sm mb-2">No time blocks yet.</p>
           <p className="text-muted-foreground text-xs">Create time blocks like "Pre Ceremony", "Reception" to organize your day.</p>
