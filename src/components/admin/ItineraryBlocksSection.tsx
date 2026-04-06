@@ -268,21 +268,34 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
       // Fetch vendor assignments from junction table
       const eventIds = evList.map(e => e.id);
       if (eventIds.length > 0) {
-        const { data: bev } = await (supabase.from("block_event_vendors" as any) as any)
-          .select("id, block_event_id, vendor_id")
-          .in("block_event_id", eventIds);
+        const [{ data: bev }, { data: betags }] = await Promise.all([
+          (supabase.from("block_event_vendors" as any) as any)
+            .select("id, block_event_id, vendor_id")
+            .in("block_event_id", eventIds),
+          (supabase.from("block_event_tags" as any) as any)
+            .select("block_event_id, tag_id")
+            .in("block_event_id", eventIds),
+        ]);
         const evVendorMap: Record<string, string[]> = {};
         ((bev as EventVendorAssignment[]) || []).forEach(r => {
           if (!evVendorMap[r.block_event_id]) evVendorMap[r.block_event_id] = [];
           evVendorMap[r.block_event_id].push(r.vendor_id);
         });
         setEventVendors(evVendorMap);
+        const evTagMap: Record<string, string[]> = {};
+        ((betags as EventTagAssignment[]) || []).forEach(r => {
+          if (!evTagMap[r.block_event_id]) evTagMap[r.block_event_id] = [];
+          evTagMap[r.block_event_id].push(r.tag_id);
+        });
+        setEventTags(evTagMap);
       } else {
         setEventVendors({});
+        setEventTags({});
       }
     } else {
       setEvents({});
       setEventVendors({});
+      setEventTags({});
       setStaffAssignments([]);
     }
 
