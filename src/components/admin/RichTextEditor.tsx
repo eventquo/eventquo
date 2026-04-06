@@ -37,6 +37,7 @@ interface RichTextEditorProps {
   tokens?: TokenOption[];
   onInsertToken?: (token: string) => void;
   compact?: boolean;
+  showManualInput?: boolean;
 }
 
 const ToolbarButton = ({
@@ -66,7 +67,7 @@ const ToolbarButton = ({
 
 const Divider = () => <div className="w-px h-5 bg-border mx-1" />;
 
-const RichTextEditor = ({ content, onChange, placeholder, tokens, onInsertToken, compact }: RichTextEditorProps) => {
+const RichTextEditor = ({ content, onChange, placeholder, tokens, onInsertToken, compact, showManualInput }: RichTextEditorProps) => {
   const editor = useEditor({
     extensions: [
       StarterKit.configure({
