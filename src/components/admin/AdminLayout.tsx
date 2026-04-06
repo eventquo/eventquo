@@ -679,7 +679,7 @@ const AdminLayout = () => {
         <div className="flex-1 flex flex-col h-screen overflow-hidden min-w-0">
           <TrialBanner />
           {/* Trial Expired Lockout */}
-          {!subscription.loading && !subscription.subscribed && !subscription.onTrial && role === "admin" ? (
+          {!subscription.loading && !subscription.subscribed && !subscription.onTrial && role === "admin" && !location.pathname.startsWith("/admin/billing") ? (
             <div className="flex-1 flex items-center justify-center bg-background/95 backdrop-blur-sm">
               <div className="text-center max-w-md mx-auto px-6 py-12">
                 <div className="w-16 h-16 rounded-full bg-destructive/10 flex items-center justify-center mx-auto mb-6">
