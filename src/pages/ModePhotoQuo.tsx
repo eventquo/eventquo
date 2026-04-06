@@ -48,31 +48,37 @@ const features = [
     icon: HardDrive,
     title: '"Bring Your Own Storage" (BYOS)',
     desc: "Connect your Google Drive or Dropbox — no monthly storage tiers, no per-gallery fees. Your storage, your rules. Unlimited galleries at zero extra cost.",
+    img: galleriesImg,
   },
   {
     icon: CreditCard,
     title: "0% Payment Markup",
     desc: "Keep 100% of your session fees. EventQuo never takes a commission on contracts, retainers, or final payments. Only standard card-processing applies.",
+    img: eventOverviewImg,
   },
   {
     icon: Camera,
     title: "Visual Storyboarding",
     desc: 'Plan every frame before the day arrives. The "Plan Photos" panel inside Day Planner lets you attach reference shots, notes, and timing to each itinerary block.',
+    img: sneakPeekImg,
   },
   {
     icon: ListChecks,
     title: "Smart Shot Lists",
     desc: "Organize must-have shots by category. A built-in 20% \"High Priority\" cap keeps clients focused so your creative vision stays protected.",
+    img: shotListImg,
   },
   {
     icon: CalendarDays,
     title: "Multi-Session Management",
     desc: "Engagements, bridal portraits, rehearsals, and the big day — all tracked under one Event ID with dedicated session cards, timelines, and contacts.",
+    img: sessionsImg,
   },
   {
     icon: Users,
     title: "The Collaboration Loop",
     desc: "Attach vendors to sneak peeks and galleries. One-click email sends direct Drive links with professional branding, automating social credit sharing.",
+    img: sneakPeekImg,
   },
 ];
 
