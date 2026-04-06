@@ -106,7 +106,9 @@ Deno.serve(async (req) => {
     const uniqueSlug = `${slug}-${crypto.randomUUID().slice(0, 4)}`;
 
     const orgPlan = betaTester ? "package_three" : "trial";
-    const trialEndsAt = betaTester ? betaTester.beta_ends_at : undefined;
+    const trialEndsAt = betaTester
+      ? betaTester.beta_ends_at
+      : new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString();
 
     const { data: org, error: orgError } = await supabase
       .from("organizations")
@@ -114,7 +116,8 @@ Deno.serve(async (req) => {
         name: displayName,
         owner_id: user.id,
         slug: uniqueSlug,
-        ...(betaTester ? { plan: orgPlan, trial_ends_at: trialEndsAt } : {}),
+        plan: orgPlan,
+        trial_ends_at: trialEndsAt,
       })
       .select("id")
       .single();
