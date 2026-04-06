@@ -540,7 +540,136 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
     fetchAll();
   };
 
-  const toggleCollapse = (blockId: string) => {
+  const LABEL_COLORS = ["#ef4444","#f97316","#eab308","#22c55e","#06b6d4","#3b82f6","#6366f1","#a855f7","#ec4899","#78716c"];
+
+  const renderInlineEditForm = (ev: BlockEvent) => {
+    if (inlineEditEventId !== ev.id) return null;
+    return (
+      <form onSubmit={saveEvent} className="mx-2 mb-2 p-3 rounded-lg border border-accent/30 bg-accent/5 space-y-2.5 animate-in slide-in-from-top-2 duration-200">
+        <div className="flex items-center justify-between">
+          <span className="text-xs font-semibold text-accent">Edit Event</span>
+          <button type="button" onClick={() => { setInlineEditEventId(null); setEditingEvent(null); resetEventForm(); }} className="text-muted-foreground hover:text-foreground p-0.5">
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+        <Input placeholder="Event title *" required value={eventForm.title} onChange={(e) => setEventForm({ ...eventForm, title: e.target.value })} className="h-8 text-sm" />
+        <div className="grid grid-cols-2 gap-2">
+          <Input type="time" value={eventForm.start_time} onChange={(e) => setEventForm({ ...eventForm, start_time: e.target.value })} className="h-8 text-xs" placeholder="Start" />
+          <Input type="time" value={eventForm.end_time} onChange={(e) => setEventForm({ ...eventForm, end_time: e.target.value })} className="h-8 text-xs" placeholder="End" />
+        </div>
+        {/* Vendors */}
+        <div>
+          {eventForm.vendor_ids.length > 0 && (
+            <div className="flex flex-wrap gap-1 mb-1.5">
+              {eventForm.vendor_ids.map(vid => {
+                const v = allVendors.find(x => x.id === vid);
+                return (
+                  <span key={vid} className="inline-flex items-center gap-1 text-[10px] font-medium text-accent bg-accent/10 px-1.5 py-0.5 rounded-full border border-accent/20">
+                    <User className="w-2.5 h-2.5" /> {v?.name || "Unknown"}
+                    <button type="button" onClick={() => setEventForm(prev => ({ ...prev, vendor_ids: prev.vendor_ids.filter(id => id !== vid) }))} className="hover:text-destructive ml-0.5"><X className="w-2.5 h-2.5" /></button>
+                  </span>
+                );
+              })}
+            </div>
+          )}
+          <Select value="" onValueChange={(v) => { if (v && v !== "none" && !eventForm.vendor_ids.includes(v)) setEventForm(prev => ({ ...prev, vendor_ids: [...prev.vendor_ids, v] })); }}>
+            <SelectTrigger className="h-7 text-xs"><SelectValue placeholder="Add vendor…" /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="none">—</SelectItem>
+              {allVendors.filter(v => !eventForm.vendor_ids.includes(v.id)).map(v => (
+                <SelectItem key={v.id} value={v.id}>{v.name}{v.category ? ` (${v.category})` : ""}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        {/* Location */}
+        <div className="flex items-center gap-1.5">
+          <MapPin className="w-3 h-3 text-muted-foreground shrink-0" />
+          <Input placeholder="Location" value={eventForm.location_name} onChange={(e) => setEventForm({ ...eventForm, location_name: e.target.value })} className="h-7 text-xs" />
+        </div>
+        {/* Date */}
+        <div className="flex items-center gap-1.5">
+          <Clock className="w-3 h-3 text-muted-foreground shrink-0" />
+          <Input type="date" value={eventForm.item_date} onChange={(e) => setEventForm({ ...eventForm, item_date: e.target.value })} className="h-7 text-xs" />
+        </div>
+        {/* Cost & Confirmation */}
+        <div className="grid grid-cols-2 gap-2">
+          <Input type="number" step="0.01" min="0" placeholder="Cost ($)" value={eventForm.cost} onChange={(e) => setEventForm({ ...eventForm, cost: e.target.value })} className="h-7 text-xs" />
+          <Input placeholder="Confirmation #" value={eventForm.confirmation_number} onChange={(e) => setEventForm({ ...eventForm, confirmation_number: e.target.value })} className="h-7 text-xs" />
+        </div>
+        {/* Description */}
+        <Textarea placeholder="Description" value={eventForm.description} onChange={(e) => setEventForm({ ...eventForm, description: e.target.value })} className="min-h-[40px] text-xs" />
+        {/* Notes */}
+        <Textarea placeholder="Internal notes…" value={eventForm.notes} onChange={(e) => setEventForm({ ...eventForm, notes: e.target.value })} className="min-h-[40px] text-xs" />
+        {/* Itinerary Labels */}
+        <div>
+          <label className="text-[10px] text-muted-foreground mb-1 block flex items-center gap-1"><Tag className="w-2.5 h-2.5" /> Labels</label>
+          {eventForm.tag_ids.length > 0 && (
+            <div className="flex flex-wrap gap-1 mb-1.5">
+              {eventForm.tag_ids.map(tid => {
+                const tag = allTags.find(t => t.id === tid);
+                if (!tag) return null;
+                return (
+                  <span key={tid} className="inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded-full border" style={{ backgroundColor: tag.color + "20", borderColor: tag.color + "40", color: tag.color }}>
+                    <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: tag.color }} />
+                    {tag.name}
+                    <button type="button" onClick={() => setEventForm(prev => ({ ...prev, tag_ids: prev.tag_ids.filter(id => id !== tid) }))} className="hover:opacity-60 ml-0.5"><X className="w-2.5 h-2.5" /></button>
+                  </span>
+                );
+              })}
+            </div>
+          )}
+          <div className="flex items-center gap-1.5">
+            {allTags.filter(t => !eventForm.tag_ids.includes(t.id)).length > 0 && (
+              <Select value="" onValueChange={(v) => { if (v && v !== "none" && !eventForm.tag_ids.includes(v)) setEventForm(prev => ({ ...prev, tag_ids: [...prev.tag_ids, v] })); }}>
+                <SelectTrigger className="h-7 text-xs flex-1"><SelectValue placeholder="Add label…" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">—</SelectItem>
+                  {allTags.filter(t => !eventForm.tag_ids.includes(t.id)).map(t => (
+                    <SelectItem key={t.id} value={t.id}>
+                      <span className="flex items-center gap-1.5">
+                        <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: t.color }} />
+                        {t.name}
+                      </span>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+          </div>
+          {/* Create new label inline */}
+          <div className="flex items-center gap-1.5 mt-1.5">
+            <Popover>
+              <PopoverTrigger asChild>
+                <button type="button" className="w-5 h-5 rounded-full border border-border shrink-0" style={{ backgroundColor: newLabelColor }} />
+              </PopoverTrigger>
+              <PopoverContent className="w-auto p-2" align="start">
+                <div className="flex flex-wrap gap-1.5">
+                  {LABEL_COLORS.map(c => (
+                    <button key={c} type="button" onClick={() => setNewLabelColor(c)} className={`w-5 h-5 rounded-full border-2 transition-all ${newLabelColor === c ? "border-foreground scale-110" : "border-transparent"}`} style={{ backgroundColor: c }} />
+                  ))}
+                </div>
+              </PopoverContent>
+            </Popover>
+            <Input placeholder="New label name" value={newLabelName} onChange={(e) => setNewLabelName(e.target.value)} className="h-6 text-[10px] flex-1" />
+            <Button type="button" size="sm" variant="ghost" onClick={createLabel} disabled={!newLabelName.trim()} className="h-6 px-2 text-[10px]">
+              <Plus className="w-3 h-3" />
+            </Button>
+          </div>
+        </div>
+        <div className="flex gap-2 pt-1">
+          <Button type="submit" size="sm" disabled={saving} className="flex-1 h-7 text-xs gap-1">
+            {saving ? "Saving…" : "Save"} <Save className="w-3 h-3" />
+          </Button>
+          <Button type="button" size="sm" variant="ghost" onClick={() => { setInlineEditEventId(null); setEditingEvent(null); resetEventForm(); }} className="h-7 text-xs">
+            Cancel
+          </Button>
+        </div>
+      </form>
+    );
+  };
+
+
     setCollapsedBlocks(prev => {
       const next = new Set(prev);
       if (next.has(blockId)) next.delete(blockId); else next.add(blockId);
