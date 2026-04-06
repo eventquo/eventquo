@@ -23,6 +23,11 @@ export const ROUTES = {
   privacy: "/privacy-policy",
   conditions: "/terms-and-conditions",
   knownIssues: "/known-issues",
+  modes: "/quo-modes-for-wedding-event-professionals",
+  modePlanner: "/modes/plannerquo-wedding-planner-crm",
+  modePhoto: "/modes/photoquo-photographer-crm",
+  modeVibe: "/modes/vibequo-dj-entertainer-crm",
+  modeBooth: "/modes/boothquo-photo-booth-crm",
   auth: "/auth",
 } as const;
 
@@ -47,4 +52,5 @@ export const REDIRECTS: Record<string, string> = {
   "/help": ROUTES.help,
   "/privacy": ROUTES.privacy,
   "/conditions": ROUTES.conditions,
+  "/modes": ROUTES.modes,
 };
