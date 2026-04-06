@@ -176,35 +176,60 @@ const AdminClients = () => {
   const fetchClients = async () => {
     if (!orgId) return;
     setLoading(true);
-    const [{ data }, { data: tags }, { data: ct }, { data: comms }, { data: types }, { data: stages }] = await Promise.all([
-      supabase
-        .from("clients")
-        .select("id, first_name, last_name, email, phone, created_at, client_type, is_read, has_portal_access, notes, company_name, website, location, source, email_status, pipeline_stage_id")
-        .eq("org_id", orgId)
-        .order("created_at", { ascending: false })
-        .limit(10000),
-      supabase.from("tags" as any).select("id, name, color").eq("org_id", orgId).order("name") as any,
-      supabase.from("contact_tags" as any).select("client_id, tag_id") as any,
-      supabase.from("client_comments").select("client_id, created_at").eq("comm_type", "email").order("created_at", { ascending: false }),
-      supabase.from("client_types").select("key, label, color").eq("org_id", orgId).order("sort_order"),
-      (supabase.from("pipeline_stages" as any).select("id, name, client_type_key").eq("org_id", orgId).order("sort_order") as any),
-    ]);
-    setClients((data as Client[]) || []);
-    setAllTags((tags as any[]) || []);
-    setClientTypes((types as any[]) || []);
-    setPipelineStages((stages as any[]) || []);
-    const map: Record<string, string[]> = {};
-    for (const row of (ct || []) as any[]) {
-      if (!map[row.client_id]) map[row.client_id] = [];
-      map[row.client_id].push(row.tag_id);
+
+    try {
+      const clientPageSize = 1000;
+      let from = 0;
+      let hasMore = true;
+      const allClients: Client[] = [];
+
+      const relatedDataPromise = Promise.all([
+        supabase.from("tags" as any).select("id, name, color").eq("org_id", orgId).order("name") as any,
+        supabase.from("contact_tags" as any).select("client_id, tag_id") as any,
+        supabase.from("client_comments").select("client_id, created_at").eq("comm_type", "email").order("created_at", { ascending: false }),
+        supabase.from("client_types").select("key, label, color").eq("org_id", orgId).order("sort_order"),
+        (supabase.from("pipeline_stages" as any).select("id, name, client_type_key").eq("org_id", orgId).order("sort_order") as any),
+      ]);
+
+      while (hasMore) {
+        const { data, error } = await supabase
+          .from("clients")
+          .select("id, first_name, last_name, email, phone, created_at, client_type, is_read, has_portal_access, notes, company_name, website, location, source, email_status, pipeline_stage_id")
+          .eq("org_id", orgId)
+          .order("created_at", { ascending: false })
+          .range(from, from + clientPageSize - 1);
+
+        if (error) throw error;
+
+        const batch = (data as Client[]) || [];
+        allClients.push(...batch);
+        hasMore = batch.length === clientPageSize;
+        from += clientPageSize;
+      }
+
+      const [{ data: tags }, { data: ct }, { data: comms }, { data: types }, { data: stages }] = await relatedDataPromise;
+
+      setClients(allClients);
+      setAllTags((tags as any[]) || []);
+      setClientTypes((types as any[]) || []);
+      setPipelineStages((stages as any[]) || []);
+      const map: Record<string, string[]> = {};
+      for (const row of (ct || []) as any[]) {
+        if (!map[row.client_id]) map[row.client_id] = [];
+        map[row.client_id].push(row.tag_id);
+      }
+      setContactTagMap(map);
+      const emailMap: Record<string, string> = {};
+      for (const row of (comms || []) as any[]) {
+        if (!emailMap[row.client_id]) emailMap[row.client_id] = row.created_at;
+      }
+      setLastEmailMap(emailMap);
+    } catch (error) {
+      console.error("Fetch clients error:", error);
+      toast.error("Failed to load contacts");
+    } finally {
+      setLoading(false);
     }
-    setContactTagMap(map);
-    const emailMap: Record<string, string> = {};
-    for (const row of (comms || []) as any[]) {
-      if (!emailMap[row.client_id]) emailMap[row.client_id] = row.created_at;
-    }
-    setLastEmailMap(emailMap);
-    setLoading(false);
   };
 
   const typeLabels: Record<string, string> = useMemo(() => {
