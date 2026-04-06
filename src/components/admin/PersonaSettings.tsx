@@ -131,10 +131,10 @@ const PersonaSettings = () => {
 
 
       {/* Current config summary */}
-      {!showCustom && config.presetName && (
+      {config.presetName && (
         <div className="rounded-xl border border-border/50 bg-muted/30 p-4 mt-4">
           <p className="text-xs text-muted-foreground">
-            <span className="font-medium text-foreground">Active persona:</span> {config.presetName} — {config.modules.length} modules, {config.eventTabs.length} event tabs, {config.sidebar.length} sidebar items
+            <span className="font-medium text-foreground">Active QuoMode:</span> {config.presetName} — {config.modules.length} modules, {config.eventTabs.length} event tabs, {config.sidebar.length} sidebar items
           </p>
         </div>
       )}
