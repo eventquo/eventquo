@@ -1827,6 +1827,76 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* CSV Import Dialog */}
+      <Dialog open={showCsvImport} onOpenChange={(v) => { setShowCsvImport(v); if (!v) resetCsvImport(); }}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="font-serif">Import Itinerary from CSV</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 pt-2">
+            {csvStep === "upload" && (
+              <div className="space-y-3">
+                <p className="text-sm text-muted-foreground">Upload a CSV file with your itinerary. Supported columns: Title, Start Time, End Time, Description, Notes, Cost, Confirmation #, Vendor Name.</p>
+                <div className="border-2 border-dashed border-border rounded-xl p-8 text-center">
+                  <Upload className="w-8 h-8 text-muted-foreground mx-auto mb-3" />
+                  <Button variant="outline" onClick={() => csvFileRef.current?.click()} className="gap-2">
+                    <Upload className="w-4 h-4" /> Choose CSV File
+                  </Button>
+                  <input ref={csvFileRef} type="file" accept=".csv" className="hidden" onChange={handleCsvFile} />
+                </div>
+                <div className="rounded-lg bg-muted/50 p-3">
+                  <p className="text-xs font-medium text-muted-foreground mb-1">Example CSV format:</p>
+                  <pre className="text-[11px] text-muted-foreground overflow-x-auto">Title,Start Time,End Time,Description,Vendor Name{"\n"}Ceremony,14:00,14:30,Main ceremony,Venue Name{"\n"}Cocktail Hour,14:30,15:30,Drinks and appetizers,{"\n"}Reception,18:00,23:00,Dinner and dancing,DJ Company</pre>
+                </div>
+              </div>
+            )}
+
+            {csvStep === "map" && (
+              <div className="space-y-3">
+                <p className="text-sm text-muted-foreground">Found {csvRows.length} rows. Map your CSV columns:</p>
+                <div className="space-y-2.5 max-h-[350px] overflow-y-auto">
+                  {CSV_FIELDS.map(f => (
+                    <div key={f.key} className="flex items-center gap-3">
+                      <span className="text-sm font-medium min-w-[110px]">{f.label}{f.required && <span className="text-destructive ml-0.5">*</span>}</span>
+                      <select
+                        value={csvMappings[f.key] || ""}
+                        onChange={(e) => setCsvMappings(prev => ({ ...prev, [f.key]: e.target.value }))}
+                        className="flex-1 px-3 py-1.5 border border-input rounded-md text-sm bg-background"
+                      >
+                        <option value="">— skip —</option>
+                        {csvHeaders.map(h => <option key={h} value={h}>{h}</option>)}
+                      </select>
+                    </div>
+                  ))}
+                </div>
+                <p className="text-xs text-muted-foreground">Vendor names will be matched to your existing vendors. Unmatched vendors will be skipped.</p>
+                <Button className="w-full" onClick={handleCsvImport} disabled={!csvMappings.title}>
+                  Import {csvRows.length} Events
+                </Button>
+              </div>
+            )}
+
+            {csvStep === "importing" && (
+              <div className="text-center py-8">
+                <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-3" />
+                <p className="text-sm text-muted-foreground">Importing events…</p>
+              </div>
+            )}
+
+            {csvStep === "done" && (
+              <div className="text-center py-6 space-y-3">
+                <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center mx-auto">
+                  <CheckSquare className="w-6 h-6 text-primary" />
+                </div>
+                <p className="text-lg font-semibold">{csvImportCount} events imported!</p>
+                <Button className="w-full" onClick={() => { setShowCsvImport(false); resetCsvImport(); }}>Done</Button>
+              </div>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
+
     </div>
   );
 };
