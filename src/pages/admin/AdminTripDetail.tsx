@@ -796,6 +796,7 @@ const AdminTripDetail = () => {
         <div className="rounded-xl border bg-card p-6">
           <ItineraryBlocksSection
             tripId={tripId!}
+            tripName={trip.title}
             tripStartDate={trip.start_date}
             tripEndDate={trip.end_date}
           />
