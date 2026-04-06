@@ -27,9 +27,7 @@ import {
   MinusCircle,
   ArrowRight,
   Sparkles,
-  ImageIcon,
   Clock,
-  Smartphone,
   ShieldCheck,
 } from "lucide-react";
 
