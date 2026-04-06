@@ -165,6 +165,15 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
   const [templateDesc, setTemplateDesc] = useState("");
   const [showSaveTemplate, setShowSaveTemplate] = useState(false);
 
+  // CSV Import
+  const [showCsvImport, setShowCsvImport] = useState(false);
+  const [csvStep, setCsvStep] = useState<"upload" | "map" | "importing" | "done">("upload");
+  const [csvHeaders, setCsvHeaders] = useState<string[]>([]);
+  const [csvRows, setCsvRows] = useState<string[][]>([]);
+  const [csvMappings, setCsvMappings] = useState<Record<string, string>>({});
+  const [csvImportCount, setCsvImportCount] = useState(0);
+  const csvFileRef = useRef<HTMLInputElement>(null);
+
   // Bulk time-shift
   const [showBulkShift, setShowBulkShift] = useState(false);
   const [selectedEvents, setSelectedEvents] = useState<Set<string>>(new Set());
