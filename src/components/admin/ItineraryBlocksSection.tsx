@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ResponsiveDialog as Dialog, ResponsiveDialogContent as DialogContent, ResponsiveDialogHeader as DialogHeader, ResponsiveDialogTitle as DialogTitle } from "@/components/ui/responsive-dialog";
-import { Plus, Clock, MapPin, Trash2, Pencil, ChevronDown, ChevronUp, User, UserPlus, X, StickyNote, PlusCircle, Save, FolderOpen, Timer, CheckSquare, Paperclip, FileText, Download, GripVertical, List, Layers } from "lucide-react";
+import { Plus, Clock, MapPin, Trash2, Pencil, ChevronDown, ChevronUp, User, UserPlus, X, StickyNote, PlusCircle, Save, FolderOpen, Timer, CheckSquare, Paperclip, FileText, Download, GripVertical, List, Layers, Upload } from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
@@ -164,6 +164,15 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
   const [templateName, setTemplateName] = useState("");
   const [templateDesc, setTemplateDesc] = useState("");
   const [showSaveTemplate, setShowSaveTemplate] = useState(false);
+
+  // CSV Import
+  const [showCsvImport, setShowCsvImport] = useState(false);
+  const [csvStep, setCsvStep] = useState<"upload" | "map" | "importing" | "done">("upload");
+  const [csvHeaders, setCsvHeaders] = useState<string[]>([]);
+  const [csvRows, setCsvRows] = useState<string[][]>([]);
+  const [csvMappings, setCsvMappings] = useState<Record<string, string>>({});
+  const [csvImportCount, setCsvImportCount] = useState(0);
+  const csvFileRef = useRef<HTMLInputElement>(null);
 
   // Bulk time-shift
   const [showBulkShift, setShowBulkShift] = useState(false);
@@ -951,6 +960,122 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
     toast.success("Saved");
   };
 
+  // === CSV IMPORT ===
+  const CSV_FIELDS = [
+    { key: "title", label: "Title", required: true },
+    { key: "start_time", label: "Start Time" },
+    { key: "end_time", label: "End Time" },
+    { key: "description", label: "Description" },
+    { key: "notes", label: "Notes" },
+    { key: "cost", label: "Cost" },
+    { key: "confirmation_number", label: "Confirmation #" },
+    { key: "vendor", label: "Vendor Name" },
+  ];
+
+  const resetCsvImport = () => {
+    setCsvStep("upload");
+    setCsvHeaders([]);
+    setCsvRows([]);
+    setCsvMappings({});
+    setCsvImportCount(0);
+  };
+
+  const handleCsvFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const text = ev.target?.result as string;
+      const lines = text.split(/\r?\n/).filter(l => l.trim());
+      if (lines.length < 2) { toast.error("CSV must have a header row and at least one data row"); return; }
+      const headers = lines[0].split(",").map(h => h.trim().replace(/^"|"$/g, ""));
+      const rows = lines.slice(1).map(line => {
+        const result: string[] = [];
+        let current = "";
+        let inQuotes = false;
+        for (const char of line) {
+          if (char === '"') { inQuotes = !inQuotes; }
+          else if (char === ',' && !inQuotes) { result.push(current.trim()); current = ""; }
+          else { current += char; }
+        }
+        result.push(current.trim());
+        return result;
+      });
+      setCsvHeaders(headers);
+      setCsvRows(rows);
+      // Auto-map by fuzzy match
+      const autoMap: Record<string, string> = {};
+      CSV_FIELDS.forEach(f => {
+        const match = headers.find(h => h.toLowerCase().replace(/[_\s#]/g, "") === f.label.toLowerCase().replace(/[_\s#]/g, ""));
+        if (match) autoMap[f.key] = match;
+      });
+      setCsvMappings(autoMap);
+      setCsvStep("map");
+    };
+    reader.readAsText(file);
+    e.target.value = "";
+  };
+
+  const handleCsvImport = async () => {
+    if (!csvMappings.title) { toast.error("Title mapping is required"); return; }
+    setCsvStep("importing");
+    try {
+      const blockId = await getOrCreateDefaultBlock();
+      const headerIdx: Record<string, number> = {};
+      csvHeaders.forEach((h, i) => headerIdx[h] = i);
+      const existingCount = Object.values(events).flat().length;
+
+      // Build vendor lookup for matching
+      const vendorCol = csvMappings.vendor;
+      let vendorLookup: Record<string, string> = {};
+      if (vendorCol) {
+        allVendors.forEach(v => { vendorLookup[v.name.toLowerCase()] = v.id; });
+      }
+
+      let imported = 0;
+      for (let i = 0; i < csvRows.length; i++) {
+        const row = csvRows[i];
+        const getVal = (key: string) => {
+          const header = csvMappings[key];
+          if (!header) return null;
+          const idx = headerIdx[header];
+          return idx !== undefined ? (row[idx]?.trim() || null) : null;
+        };
+        const title = getVal("title");
+        if (!title) continue;
+
+        const vendorName = getVal("vendor");
+        const matchedVendorId = vendorName ? (vendorLookup[vendorName.toLowerCase()] || null) : null;
+        const costVal = getVal("cost");
+
+        await (supabase.from("block_events" as any) as any).insert({
+          block_id: blockId,
+          title,
+          start_time: getVal("start_time") || null,
+          end_time: getVal("end_time") || null,
+          description: getVal("description") || null,
+          notes: getVal("notes") || null,
+          cost: costVal ? parseFloat(costVal.replace(/[^0-9.-]/g, "")) || null : null,
+          confirmation_number: getVal("confirmation_number") || null,
+          vendor_id: matchedVendorId,
+          sort_order: existingCount + imported,
+        });
+        imported++;
+      }
+      setCsvImportCount(imported);
+      setCsvStep("done");
+
+      // Switch to timeline if in blocks mode (events go to __default__ block)
+      if (viewMode === "blocks") {
+        setViewMode("flat");
+        localStorage.setItem(`itinerary-view-${tripId}`, "flat");
+      }
+      fetchAll();
+    } catch (err) {
+      toast.error("Import failed");
+      setCsvStep("map");
+    }
+  };
 
 
   return (
@@ -983,6 +1108,9 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
           </div>
           <Button size="sm" variant="ghost" onClick={() => { setShowTemplateDialog(true); fetchTemplates(); }} className="gap-1.5 text-xs">
             <FolderOpen className="w-3.5 h-3.5" /> Templates
+          </Button>
+          <Button size="sm" variant="ghost" onClick={() => { resetCsvImport(); setShowCsvImport(true); }} className="gap-1.5 text-xs">
+            <Upload className="w-3.5 h-3.5" /> Import CSV
           </Button>
           {allFlatEvents.length > 0 && (
             <>
@@ -1699,6 +1827,76 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* CSV Import Dialog */}
+      <Dialog open={showCsvImport} onOpenChange={(v) => { setShowCsvImport(v); if (!v) resetCsvImport(); }}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="font-serif">Import Itinerary from CSV</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 pt-2">
+            {csvStep === "upload" && (
+              <div className="space-y-3">
+                <p className="text-sm text-muted-foreground">Upload a CSV file with your itinerary. Supported columns: Title, Start Time, End Time, Description, Notes, Cost, Confirmation #, Vendor Name.</p>
+                <div className="border-2 border-dashed border-border rounded-xl p-8 text-center">
+                  <Upload className="w-8 h-8 text-muted-foreground mx-auto mb-3" />
+                  <Button variant="outline" onClick={() => csvFileRef.current?.click()} className="gap-2">
+                    <Upload className="w-4 h-4" /> Choose CSV File
+                  </Button>
+                  <input ref={csvFileRef} type="file" accept=".csv" className="hidden" onChange={handleCsvFile} />
+                </div>
+                <div className="rounded-lg bg-muted/50 p-3">
+                  <p className="text-xs font-medium text-muted-foreground mb-1">Example CSV format:</p>
+                  <pre className="text-[11px] text-muted-foreground overflow-x-auto">Title,Start Time,End Time,Description,Vendor Name{"\n"}Ceremony,14:00,14:30,Main ceremony,Venue Name{"\n"}Cocktail Hour,14:30,15:30,Drinks and appetizers,{"\n"}Reception,18:00,23:00,Dinner and dancing,DJ Company</pre>
+                </div>
+              </div>
+            )}
+
+            {csvStep === "map" && (
+              <div className="space-y-3">
+                <p className="text-sm text-muted-foreground">Found {csvRows.length} rows. Map your CSV columns:</p>
+                <div className="space-y-2.5 max-h-[350px] overflow-y-auto">
+                  {CSV_FIELDS.map(f => (
+                    <div key={f.key} className="flex items-center gap-3">
+                      <span className="text-sm font-medium min-w-[110px]">{f.label}{f.required && <span className="text-destructive ml-0.5">*</span>}</span>
+                      <select
+                        value={csvMappings[f.key] || ""}
+                        onChange={(e) => setCsvMappings(prev => ({ ...prev, [f.key]: e.target.value }))}
+                        className="flex-1 px-3 py-1.5 border border-input rounded-md text-sm bg-background"
+                      >
+                        <option value="">— skip —</option>
+                        {csvHeaders.map(h => <option key={h} value={h}>{h}</option>)}
+                      </select>
+                    </div>
+                  ))}
+                </div>
+                <p className="text-xs text-muted-foreground">Vendor names will be matched to your existing vendors. Unmatched vendors will be skipped.</p>
+                <Button className="w-full" onClick={handleCsvImport} disabled={!csvMappings.title}>
+                  Import {csvRows.length} Events
+                </Button>
+              </div>
+            )}
+
+            {csvStep === "importing" && (
+              <div className="text-center py-8">
+                <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-3" />
+                <p className="text-sm text-muted-foreground">Importing events…</p>
+              </div>
+            )}
+
+            {csvStep === "done" && (
+              <div className="text-center py-6 space-y-3">
+                <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center mx-auto">
+                  <CheckSquare className="w-6 h-6 text-primary" />
+                </div>
+                <p className="text-lg font-semibold">{csvImportCount} events imported!</p>
+                <Button className="w-full" onClick={() => { setShowCsvImport(false); resetCsvImport(); }}>Done</Button>
+              </div>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
+
     </div>
   );
 };
