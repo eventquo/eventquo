@@ -364,6 +364,7 @@ const SuperAdminSubscriptions = () => {
                   Joined <SortIcon col="created_at" />
                 </th>
                 <th className="text-left px-4 py-3 text-[hsl(220,10%,50%)] font-semibold text-xs uppercase tracking-wider">Tags</th>
+                <th className="text-left px-4 py-3 text-[hsl(220,10%,50%)] font-semibold text-xs uppercase tracking-wider">QuoMode</th>
                 <th className="text-left px-4 py-3 text-[hsl(220,10%,50%)] font-semibold text-xs uppercase tracking-wider cursor-pointer hover:text-white" onClick={() => toggleSort("last_login")}>
                   Last Login <SortIcon col="last_login" />
                 </th>
@@ -418,6 +419,13 @@ const SuperAdminSubscriptions = () => {
                     </td>
                     <td className="px-4 py-3">
                       <SATagPicker entityType="planner" entityId={org.id} />
+                    </td>
+                    <td className="px-4 py-3">
+                      {org.quoMode ? (
+                        <span className="text-[10px] px-2 py-0.5 rounded-full font-semibold bg-[hsl(260,60%,50%,0.2)] text-[hsl(260,80%,70%)]">{org.quoMode}</span>
+                      ) : (
+                        <span className="text-[hsl(220,10%,35%)] text-xs">—</span>
+                      )}
                     </td>
                     <td className="px-4 py-3 text-[hsl(220,10%,55%)] text-xs">
                       {org.lastSignIn ? format(new Date(org.lastSignIn), "MMM d, yyyy h:mm a") : "—"}
