@@ -1746,7 +1746,7 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
       </Dialog>
 
       {/* Add/Edit Event Dialog */}
-      <Dialog open={!!showEventForm} onOpenChange={(open) => { if (!open) { setShowEventForm(null); setEditingEvent(null); resetEventForm(); } }}>
+      <Dialog open={!!showEventForm && !inlineEditEventId} onOpenChange={(open) => { if (!open) { setShowEventForm(null); setEditingEvent(null); resetEventForm(); } }}>
         <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="font-serif">{editingEvent ? "Edit Event" : "Add Event"}</DialogTitle>
@@ -1919,9 +1919,9 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
               <Textarea placeholder="Private notes for your team…" value={eventForm.notes} onChange={(e) => setEventForm({ ...eventForm, notes: e.target.value })} className="min-h-[50px] text-sm" />
             </div>
 
-            {/* Tags */}
+            {/* Labels */}
             <div>
-              <label className="text-xs text-muted-foreground mb-1 block flex items-center gap-1"><Tag className="w-3 h-3" /> Tags</label>
+              <label className="text-xs text-muted-foreground mb-1 block flex items-center gap-1"><Tag className="w-3 h-3" /> Labels</label>
               {eventForm.tag_ids.length > 0 && (
                 <div className="flex flex-wrap gap-1.5 mb-2">
                   {eventForm.tag_ids.map(tid => {
@@ -1946,7 +1946,7 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
                   }
                 }}>
                   <SelectTrigger className="h-8 text-xs">
-                    <SelectValue placeholder="Add tag…" />
+                    <SelectValue placeholder="Add label…" />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="none">—</SelectItem>
@@ -1961,6 +1961,25 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
                   </SelectContent>
                 </Select>
               )}
+              {/* Create new label */}
+              <div className="flex items-center gap-1.5 mt-2">
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <button type="button" className="w-6 h-6 rounded-full border border-border shrink-0" style={{ backgroundColor: newLabelColor }} />
+                  </PopoverTrigger>
+                  <PopoverContent className="w-auto p-2" align="start">
+                    <div className="flex flex-wrap gap-1.5">
+                      {LABEL_COLORS.map(c => (
+                        <button key={c} type="button" onClick={() => setNewLabelColor(c)} className={`w-5 h-5 rounded-full border-2 transition-all ${newLabelColor === c ? "border-foreground scale-110" : "border-transparent"}`} style={{ backgroundColor: c }} />
+                      ))}
+                    </div>
+                  </PopoverContent>
+                </Popover>
+                <Input placeholder="New label name" value={newLabelName} onChange={(e) => setNewLabelName(e.target.value)} className="h-7 text-xs flex-1" />
+                <Button type="button" size="sm" variant="ghost" onClick={createLabel} disabled={!newLabelName.trim()} className="h-7 px-2 text-xs gap-1">
+                  <Plus className="w-3 h-3" /> Create
+                </Button>
+              </div>
             </div>
 
             <Button type="submit" disabled={saving} className="w-full">
