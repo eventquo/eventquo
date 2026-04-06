@@ -62,6 +62,7 @@ interface EventTagRow {
 interface EventTagAssignment {
   block_event_id: string;
   tag_id: string;
+  label_id: string | null;
 }
 
 interface EventVendorAssignment {
