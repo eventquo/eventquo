@@ -53,4 +53,5 @@ export const REDIRECTS: Record<string, string> = {
   "/privacy": ROUTES.privacy,
   "/conditions": ROUTES.conditions,
   "/modes": ROUTES.modes,
+  "/modes/photoquo-photographer-crm": ROUTES.modePhoto,
 };
