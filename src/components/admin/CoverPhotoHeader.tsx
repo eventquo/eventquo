@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback } from "react";
+import { useState, useRef, useCallback, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { ImagePlus, X, Loader2, User, Move } from "lucide-react";
 
@@ -33,6 +33,13 @@ const CoverPhotoHeader = ({
 
   const position = dragPosition ?? (trip.cover_photo_position ?? 50);
 
+  // Clear local override once the parent prop catches up
+  useEffect(() => {
+    if (dragPosition !== null && !isDragging && trip.cover_photo_position === Math.round(dragPosition)) {
+      setDragPosition(null);
+    }
+  }, [trip.cover_photo_position, dragPosition, isDragging]);
+
   const handleMouseDown = useCallback((e: React.MouseEvent) => {
     e.preventDefault();
     setIsDragging(true);
@@ -52,8 +59,10 @@ const CoverPhotoHeader = ({
     if (!isDragging) return;
     setIsDragging(false);
     if (dragPosition !== null) {
-      await onPositionChange(Math.round(dragPosition));
-      setDragPosition(null);
+      const saved = Math.round(dragPosition);
+      await onPositionChange(saved);
+      // Only clear dragPosition after parent has had a chance to update the prop
+      // We keep it so the image doesn't snap back to the old trip.cover_photo_position
     }
   }, [isDragging, dragPosition, onPositionChange]);
 
