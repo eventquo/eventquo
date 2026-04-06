@@ -724,7 +724,7 @@ const AdminTripDetail = () => {
               ...(bc && orgAddons.event_todos && isEventTabEnabled("todos") ? [{ key: "todos" as const, label: "To-Dos", icon: CheckSquare }] : []),
               ...(isEventTabEnabled("guests") ? [{ key: "guests" as const, label: "Guest List", icon: Users }] : []),
               ...(bc && orgAddons.event_seating && isEventTabEnabled("floorplans") ? [{ key: "floorplans" as const, label: "Floor Plans", icon: LayoutGrid }] : []),
-              ...(bc && isEventTabEnabled("itinerary") ? [{ key: "itinerary" as const, label: "Day Planner", icon: Clock }] : []),
+              ...(bc && isEventTabEnabled("itinerary") ? [{ key: "itinerary" as const, label: personaConfig.presetName === "Venue" ? "Schedule" : "Day Planner", icon: Clock }] : []),
               ...(bc && orgAddons.design_review && isEventTabEnabled("approvals") ? [{ key: "approvals" as const, label: "Client Approvals", icon: ThumbsUp }] : []),
               ...(bc && isEventTabEnabled("shot_list") ? [{ key: "shot_list" as const, label: "Shot List", icon: Camera }] : []),
               ...(bc && isEventTabEnabled("gallery") ? [{ key: "gallery" as const, label: "Gallery", icon: Images }] : []),
@@ -732,9 +732,15 @@ const AdminTripDetail = () => {
               ...(bc && isEventTabEnabled("sessions") ? [{ key: "sessions" as const, label: "Sessions", icon: CalendarDays }] : []),
             ];
             const photographerOrder = ["details", "sessions", "itinerary", "shot_list", "sneak_peek", "approvals", "gallery"];
+            const boothOrder = ["details", "itinerary", "approvals", "gallery"];
             const sorted = personaConfig.presetName === "Photographer"
               ? [...allTabs].sort((a, b) => {
                   const ai = photographerOrder.indexOf(a.key); const bi = photographerOrder.indexOf(b.key);
+                  return (ai === -1 ? 999 : ai) - (bi === -1 ? 999 : bi);
+                })
+              : personaConfig.presetName === "Venue"
+              ? [...allTabs].sort((a, b) => {
+                  const ai = boothOrder.indexOf(a.key); const bi = boothOrder.indexOf(b.key);
                   return (ai === -1 ? 999 : ai) - (bi === -1 ? 999 : bi);
                 })
               : allTabs;
