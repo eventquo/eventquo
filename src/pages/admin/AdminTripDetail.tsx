@@ -940,57 +940,54 @@ const AdminTripDetail = () => {
               <div className="p-2.5 bg-primary/10 rounded-lg"><DollarSign className="w-5 h-5 text-primary" /></div>
               <div className="flex-1 min-w-0">
                 <span className="text-xs font-semibold tracking-widest uppercase text-muted-foreground">Budget</span>
-                {(() => {
-                  const [editingBudget, setEditingBudget] = React.useState(false);
-                  const [budgetVal, setBudgetVal] = React.useState(trip.budget?.toString() || "");
-                  const [saving, setSaving] = React.useState(false);
-
-                  const saveBudget = async () => {
-                    setSaving(true);
-                    const val = budgetVal ? parseFloat(budgetVal) : null;
-                    await supabase.from("trips").update({ budget: val }).eq("id", trip.id);
-                    setEditingBudget(false);
-                    setSaving(false);
-                    fetchData();
-                    toast.success("Budget updated");
-                  };
-
-                  if (editingBudget) {
-                    return (
-                      <div className="flex items-center gap-2 mt-1">
-                        <Input
-                          type="number"
-                          step="0.01"
-                          placeholder="e.g. 25000"
-                          value={budgetVal}
-                          onChange={(e) => setBudgetVal(e.target.value)}
-                          className="max-w-[180px] h-8 text-sm"
-                          autoFocus
-                          onKeyDown={(e) => { if (e.key === "Enter") saveBudget(); if (e.key === "Escape") setEditingBudget(false); }}
-                        />
-                        <Button size="sm" variant="ghost" onClick={saveBudget} disabled={saving} className="h-8 px-2">
-                          <Check className="w-3.5 h-3.5" />
-                        </Button>
-                        <Button size="sm" variant="ghost" onClick={() => setEditingBudget(false)} className="h-8 px-2">
-                          <X className="w-3.5 h-3.5" />
-                        </Button>
-                      </div>
-                    );
-                  }
-
-                  return (
-                    <div className="flex items-center gap-2 mt-0.5">
-                      {trip.budget ? (
-                        <p className="text-base font-semibold text-foreground">${trip.budget.toLocaleString('en-US', { minimumFractionDigits: 2 })}</p>
-                      ) : (
-                        <p className="text-sm text-muted-foreground">No budget set</p>
-                      )}
-                      <Button size="sm" variant="ghost" onClick={() => { setBudgetVal(trip.budget?.toString() || ""); setEditingBudget(true); }} className="h-6 px-1.5">
-                        <Pencil className="w-3 h-3" />
-                      </Button>
-                    </div>
-                  );
-                })()}
+                {editingBudgetInline ? (
+                  <div className="flex items-center gap-2 mt-1">
+                    <Input
+                      type="number"
+                      step="0.01"
+                      placeholder="e.g. 25000"
+                      value={inlineBudgetVal}
+                      onChange={(e) => setInlineBudgetVal(e.target.value)}
+                      className="max-w-[180px] h-8 text-sm"
+                      autoFocus
+                      onKeyDown={async (e) => {
+                        if (e.key === "Enter") {
+                          setSavingBudgetInline(true);
+                          await supabase.from("trips").update({ budget: inlineBudgetVal ? parseFloat(inlineBudgetVal) : null }).eq("id", trip.id);
+                          setEditingBudgetInline(false);
+                          setSavingBudgetInline(false);
+                          fetchData();
+                          toast.success("Budget updated");
+                        }
+                        if (e.key === "Escape") setEditingBudgetInline(false);
+                      }}
+                    />
+                    <Button size="sm" variant="ghost" onClick={async () => {
+                      setSavingBudgetInline(true);
+                      await supabase.from("trips").update({ budget: inlineBudgetVal ? parseFloat(inlineBudgetVal) : null }).eq("id", trip.id);
+                      setEditingBudgetInline(false);
+                      setSavingBudgetInline(false);
+                      fetchData();
+                      toast.success("Budget updated");
+                    }} disabled={savingBudgetInline} className="h-8 px-2">
+                      <Check className="w-3.5 h-3.5" />
+                    </Button>
+                    <Button size="sm" variant="ghost" onClick={() => setEditingBudgetInline(false)} className="h-8 px-2">
+                      <X className="w-3.5 h-3.5" />
+                    </Button>
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-2 mt-0.5">
+                    {trip.budget ? (
+                      <p className="text-base font-semibold text-foreground">${trip.budget.toLocaleString('en-US', { minimumFractionDigits: 2 })}</p>
+                    ) : (
+                      <p className="text-sm text-muted-foreground">No budget set</p>
+                    )}
+                    <Button size="sm" variant="ghost" onClick={() => { setInlineBudgetVal(trip.budget?.toString() || ""); setEditingBudgetInline(true); }} className="h-6 px-1.5">
+                      <Pencil className="w-3 h-3" />
+                    </Button>
+                  </div>
+                )}
               </div>
             </div>
           )}
