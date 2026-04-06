@@ -14,7 +14,6 @@ import {
   MessageSquare,
   Filter,
   FileText,
-  LayoutDashboard,
   Armchair,
   FolderOpen,
   ListChecks,
@@ -22,43 +21,48 @@ import {
   Monitor,
   Paintbrush,
   Cpu,
+  ArrowRight,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 
-/* ── Mode definitions ──────────────────────────────── */
+/* ── Animation variants (match Features.tsx) ─── */
+const fadeUp = {
+  hidden: { opacity: 0, y: 30 },
+  visible: (i: number) => ({
+    opacity: 1,
+    y: 0,
+    transition: { duration: 0.7, delay: i * 0.12 },
+  }),
+};
+
+/* ── Mode definitions ──────────────────────────── */
 const modes = [
   {
     key: "planner",
     name: "PlannerQuo",
     tagline: "The Logistics Command Center",
     description:
-      "Built for wedding and event planners who orchestrate every moving piece. PlannerQuo surfaces CAD floorplanning, seating charts, day-of timelines, and vendor coordination—so nothing slips through the cracks.",
+      "Built for wedding and event planners who orchestrate every moving piece. PlannerQuo surfaces CAD floorplanning, seating charts, day-of timelines, and vendor coordination — so nothing slips through the cracks.",
     highlights: [
       { icon: Armchair, label: "CAD Floor Planning & Seating" },
       { icon: CalendarDays, label: "Day-of Timelines & Itineraries" },
       { icon: ListChecks, label: "Vendor Coordination Hub" },
     ],
-    gradient: "from-[hsl(var(--icon-sage))] to-[hsl(var(--icon-mint))]",
-    accent: "hsl(var(--icon-sage))",
     link: ROUTES.featureGuestSeating,
-    heroImage: "🗓️",
+    emoji: "🗓️",
   },
   {
     key: "photo",
     name: "PhotoQuo",
     tagline: "Your Gallery & Shot-List Studio",
     description:
-      "Purpose-built for photographers who need seamless gallery delivery. PhotoQuo integrates Google Drive galleries, shot-list management, and sneak-peek sharing—all from one dashboard.",
+      "Purpose-built for photographers who need seamless gallery delivery. PhotoQuo integrates Google Drive galleries, shot-list management, and sneak-peek sharing — all from one dashboard.",
     highlights: [
       { icon: FolderOpen, label: "Google Drive Galleries" },
       { icon: Camera, label: "Shot List Management" },
       { icon: Paintbrush, label: "Sneak Peek & Client Proofing" },
     ],
-    gradient: "from-[hsl(var(--icon-sky))] to-[hsl(var(--icon-lavender))]",
-    accent: "hsl(var(--icon-sky))",
     link: ROUTES.featureEvents,
-    heroImage: "📸",
+    emoji: "📸",
   },
   {
     key: "vibe",
@@ -71,10 +75,8 @@ const modes = [
       { icon: ClipboardList, label: "Tech Riders & Gear Lists" },
       { icon: Monitor, label: "Set Planning & Cue Sheets" },
     ],
-    gradient: "from-[hsl(var(--icon-lavender))] to-[hsl(var(--icon-bpurple))]",
-    accent: "hsl(var(--icon-lavender))",
     link: ROUTES.featureTaskFlows,
-    heroImage: "🎧",
+    emoji: "🎧",
   },
   {
     key: "booth",
@@ -87,14 +89,12 @@ const modes = [
       { icon: Cpu, label: "Hardware & Equipment Specs" },
       { icon: ListChecks, label: "Setup & Delivery Checklists" },
     ],
-    gradient: "from-[hsl(var(--icon-rose))] to-[hsl(var(--icon-blush))]",
-    accent: "hsl(var(--icon-rose))",
     link: ROUTES.featureEvents,
-    heroImage: "📷",
+    emoji: "📷",
   },
 ] as const;
 
-/* ── Core foundation features ──────────────────────── */
+/* ── Core foundation features ──────────────────── */
 const coreFeatures = [
   {
     icon: CreditCard,
@@ -104,7 +104,7 @@ const coreFeatures = [
   {
     icon: MessageSquare,
     title: "Unified Inbox",
-    description: "Every SMS and email in one thread—never miss a client message.",
+    description: "Every SMS and email in one thread — never miss a client message.",
   },
   {
     icon: Filter,
@@ -122,7 +122,7 @@ const QuoModes = () => {
   const [activeMode, setActiveMode] = useState(0);
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <>
       <SEO
         title="Quo Modes | Modular CRM for Wedding Professionals | EventQuo"
         description="Personalize your EventQuo experience with Quo Modes. Specialized tools for Planners, Photographers, DJs, and Photo Booth companies, all with 0% payment fees."
@@ -138,203 +138,252 @@ const QuoModes = () => {
       />
       <Navbar />
 
-      {/* ── Hero Section ─────────────────────────────── */}
-      <section className="pt-28 pb-16 md:pt-36 md:pb-24 px-6">
-        <div className="container mx-auto max-w-5xl text-center">
-          <motion.p
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="text-xs font-sans font-semibold tracking-[0.25em] uppercase text-muted-foreground mb-4"
-          >
-            The EventQuo Philosophy
-          </motion.p>
-          <motion.h1
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.1 }}
-            className="text-3xl md:text-5xl font-serif font-bold leading-tight mb-6"
-          >
-            One Professional Engine.
-            <br />
-            <span className="text-accent-foreground/80">Your Choice of Quo Modes.</span>
-          </motion.h1>
-          <motion.p
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.2 }}
-            className="max-w-2xl mx-auto text-base md:text-lg text-muted-foreground leading-relaxed"
-          >
-            EventQuo provides the <strong>Core</strong> that every pro needs—0% fee payments, unified messaging, and ironclad contracts. You simply toggle the <strong>Quo Mode</strong> that matches your craft to reshape the UI.
-          </motion.p>
+      <main>
+        {/* ── Hero ─────────────────────────────────── */}
+        <section className="relative min-h-[50vh] flex items-center justify-center overflow-hidden bg-primary">
+          <div className="relative z-10 container mx-auto px-6 text-center py-24 md:py-32">
+            <motion.p
+              className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-4"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.6 }}
+            >
+              The EventQuo Philosophy
+            </motion.p>
+            <motion.h1
+              className="text-4xl md:text-6xl font-serif font-light text-primary-foreground tracking-wide leading-tight max-w-4xl mx-auto"
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.8, delay: 0.2 }}
+            >
+              One Professional Engine.{" "}
+              <span className="text-accent italic">Your Choice of Quo Modes.</span>
+            </motion.h1>
+            <motion.p
+              className="mt-6 text-primary-foreground/70 font-sans text-lg tracking-wide max-w-2xl mx-auto"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.8, delay: 0.5 }}
+            >
+              EventQuo provides the <strong className="text-primary-foreground">Core</strong> that
+              every pro needs — 0% fee payments, unified messaging, and ironclad contracts. You
+              simply toggle the{" "}
+              <strong className="text-primary-foreground">Quo Mode</strong> that matches your craft
+              to reshape the UI.
+            </motion.p>
 
-          {/* ── Interactive Mode Switcher ────────────── */}
-          <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.35 }}
-            className="mt-12 max-w-3xl mx-auto"
-          >
-            {/* Toggle strip */}
-            <div className="flex justify-center gap-2 md:gap-3 mb-6 flex-wrap">
-              {modes.map((m, i) => (
-                <button
-                  key={m.key}
-                  onClick={() => setActiveMode(i)}
-                  className={`relative px-4 py-2 rounded-full text-xs md:text-sm font-sans font-semibold tracking-wide uppercase transition-all ${
-                    activeMode === i
-                      ? "bg-primary text-primary-foreground shadow-md"
-                      : "bg-muted text-muted-foreground hover:bg-accent"
-                  }`}
+            {/* ── Interactive Mode Switcher ─────── */}
+            <motion.div
+              className="mt-14 max-w-3xl mx-auto"
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6, delay: 0.7 }}
+            >
+              {/* Toggle strip */}
+              <div className="flex justify-center gap-2 md:gap-3 mb-6 flex-wrap">
+                {modes.map((m, i) => (
+                  <button
+                    key={m.key}
+                    onClick={() => setActiveMode(i)}
+                    className={`px-4 py-2 rounded-sm text-xs font-sans font-semibold tracking-widest uppercase transition-all ${
+                      activeMode === i
+                        ? "bg-accent text-accent-foreground"
+                        : "bg-primary-foreground/10 text-primary-foreground/60 hover:text-primary-foreground hover:bg-primary-foreground/15"
+                    }`}
+                  >
+                    {m.name}
+                  </button>
+                ))}
+              </div>
+
+              {/* Animated preview card */}
+              <div className="rounded-sm border border-primary-foreground/10 bg-primary-foreground/5 overflow-hidden min-h-[200px] md:min-h-[240px]">
+                <AnimatePresence mode="wait">
+                  <motion.div
+                    key={modes[activeMode].key}
+                    initial={{ opacity: 0, x: 30 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: -30 }}
+                    transition={{ duration: 0.3 }}
+                    className="flex flex-col md:flex-row items-center gap-6 p-6 md:p-10"
+                  >
+                    <div className="flex-shrink-0 w-20 h-20 md:w-28 md:h-28 rounded-sm bg-accent/10 flex items-center justify-center text-4xl md:text-5xl">
+                      {modes[activeMode].emoji}
+                    </div>
+                    <div className="text-left flex-1">
+                      <p className="text-accent font-sans text-[10px] tracking-[0.25em] uppercase mb-1">
+                        EventQuo Engine → {modes[activeMode].name}
+                      </p>
+                      <h3 className="text-xl md:text-2xl font-serif font-light text-primary-foreground mb-1">
+                        {modes[activeMode].name}
+                      </h3>
+                      <p className="text-sm text-primary-foreground/60 font-sans mb-4">
+                        {modes[activeMode].tagline}
+                      </p>
+                      <ul className="space-y-2">
+                        {modes[activeMode].highlights.map((h) => (
+                          <li
+                            key={h.label}
+                            className="flex items-center gap-2 text-sm font-sans text-primary-foreground/80"
+                          >
+                            <h.icon className="w-4 h-4 text-accent" />
+                            {h.label}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  </motion.div>
+                </AnimatePresence>
+              </div>
+            </motion.div>
+          </div>
+        </section>
+
+        {/* ── EventQuo Base (Core Features) ────── */}
+        <section className="py-20 md:py-28 bg-background">
+          <div className="container mx-auto px-6 max-w-5xl">
+            <motion.div
+              className="text-center mb-16"
+              initial="hidden"
+              whileInView="visible"
+              viewport={{ once: true }}
+              custom={0}
+              variants={fadeUp}
+            >
+              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3">
+                Included in Every Quo Mode
+              </p>
+              <h2 className="text-3xl md:text-4xl font-serif font-light text-foreground mb-3">
+                The Elite Foundation
+              </h2>
+              <p className="text-muted-foreground font-sans max-w-xl mx-auto">
+                Regardless of which mode you choose, you get the full EventQuo engine — powerful
+                tools that never cost extra.
+              </p>
+            </motion.div>
+            <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-8">
+              {coreFeatures.map((f, i) => (
+                <motion.div
+                  key={f.title}
+                  className="bg-card border border-border rounded-sm p-8 text-center hover:shadow-lg hover:border-accent/50 transition-all"
+                  initial="hidden"
+                  whileInView="visible"
+                  viewport={{ once: true }}
+                  custom={i + 1}
+                  variants={fadeUp}
                 >
-                  {m.name}
-                </button>
+                  <div className="w-12 h-12 rounded-sm bg-accent/10 flex items-center justify-center mx-auto mb-4">
+                    <f.icon className="w-6 h-6 text-accent" />
+                  </div>
+                  <h3 className="font-serif text-base font-medium text-foreground mb-2">{f.title}</h3>
+                  <p className="text-sm font-sans text-muted-foreground leading-relaxed">
+                    {f.description}
+                  </p>
+                </motion.div>
               ))}
             </div>
+          </div>
+        </section>
 
-            {/* Animated preview card */}
-            <div className="relative rounded-xl border border-border bg-card overflow-hidden shadow-lg min-h-[220px] md:min-h-[260px]">
-              <AnimatePresence mode="wait">
+        {/* ── Mode Selection Grid ──────────────── */}
+        <section className="py-20 md:py-28 bg-muted">
+          <div className="container mx-auto px-6 max-w-5xl">
+            <motion.div
+              className="text-center mb-16"
+              initial="hidden"
+              whileInView="visible"
+              viewport={{ once: true }}
+              custom={0}
+              variants={fadeUp}
+            >
+              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3">
+                Choose Your Craft
+              </p>
+              <h2 className="text-3xl md:text-4xl font-serif font-light text-foreground">
+                Four Modes. One Platform.
+              </h2>
+            </motion.div>
+            <div className="grid sm:grid-cols-2 gap-8">
+              {modes.map((m, i) => (
                 <motion.div
-                  key={modes[activeMode].key}
-                  initial={{ opacity: 0, x: 40 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: -40 }}
-                  transition={{ duration: 0.3 }}
-                  className="flex flex-col md:flex-row items-center gap-6 p-6 md:p-10"
+                  key={m.key}
+                  initial="hidden"
+                  whileInView="visible"
+                  viewport={{ once: true }}
+                  custom={i + 1}
+                  variants={fadeUp}
                 >
-                  {/* Left – emoji + gradient glow */}
-                  <div
-                    className={`flex-shrink-0 w-24 h-24 md:w-32 md:h-32 rounded-2xl bg-gradient-to-br ${modes[activeMode].gradient} flex items-center justify-center text-5xl md:text-6xl shadow-inner`}
-                  >
-                    {modes[activeMode].heroImage}
-                  </div>
-                  {/* Right – details */}
-                  <div className="text-left flex-1">
-                    <div className="flex items-center gap-2 mb-1">
-                      <LayoutDashboard className="w-4 h-4 text-muted-foreground" />
-                      <span className="text-[10px] font-sans tracking-widest uppercase text-muted-foreground">
-                        EventQuo Engine → {modes[activeMode].name}
-                      </span>
+                  <div className="group bg-card border border-border rounded-sm overflow-hidden hover:shadow-xl hover:border-accent/50 transition-all h-full flex flex-col">
+                    <div className="p-8 flex-1">
+                      <div className="flex items-center gap-3 mb-4">
+                        <div className="w-12 h-12 rounded-sm bg-accent/10 flex items-center justify-center text-2xl">
+                          {m.emoji}
+                        </div>
+                        <div>
+                          <h3 className="font-serif text-xl text-foreground">{m.name}</h3>
+                          <p className="text-xs font-sans text-muted-foreground">{m.tagline}</p>
+                        </div>
+                      </div>
+                      <p className="text-sm font-sans text-muted-foreground leading-relaxed mb-5">
+                        {m.description}
+                      </p>
+                      <ul className="space-y-2 mb-6">
+                        {m.highlights.map((h) => (
+                          <li
+                            key={h.label}
+                            className="flex items-center gap-2 text-sm font-sans text-foreground"
+                          >
+                            <h.icon className="w-4 h-4 text-accent shrink-0" />
+                            {h.label}
+                          </li>
+                        ))}
+                      </ul>
                     </div>
-                    <h3 className="text-xl md:text-2xl font-serif font-bold mb-1">
-                      {modes[activeMode].name}
-                    </h3>
-                    <p className="text-sm text-muted-foreground mb-4">
-                      {modes[activeMode].tagline}
-                    </p>
-                    <ul className="space-y-2">
-                      {modes[activeMode].highlights.map((h) => (
-                        <li key={h.label} className="flex items-center gap-2 text-sm">
-                          <h.icon className="w-4 h-4 text-primary" />
-                          {h.label}
-                        </li>
-                      ))}
-                    </ul>
+                    <div className="px-8 pb-8">
+                      <Link
+                        to={m.link}
+                        className="inline-flex items-center gap-1.5 text-accent font-sans text-sm font-medium tracking-wide group-hover:gap-2.5 transition-all"
+                      >
+                        Learn more <ArrowRight className="w-4 h-4" />
+                      </Link>
+                    </div>
                   </div>
                 </motion.div>
-              </AnimatePresence>
+              ))}
             </div>
-          </motion.div>
-        </div>
-      </section>
-
-      {/* ── EventQuo Base (Core Features) ──────────── */}
-      <section className="py-16 md:py-24 bg-primary text-primary-foreground">
-        <div className="container mx-auto max-w-5xl px-6">
-          <p className="text-xs font-sans font-semibold tracking-[0.25em] uppercase opacity-60 mb-3 text-center">
-            Included in Every Quo Mode
-          </p>
-          <h2 className="text-2xl md:text-4xl font-serif font-bold text-center mb-4">
-            The Elite Foundation
-          </h2>
-          <p className="text-center text-sm md:text-base opacity-70 max-w-xl mx-auto mb-12">
-            Regardless of which mode you choose, you get the full EventQuo engine—powerful tools that never cost extra.
-          </p>
-          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {coreFeatures.map((f) => (
-              <div
-                key={f.title}
-                className="rounded-xl border border-primary-foreground/10 bg-primary-foreground/5 p-6 text-center"
-              >
-                <f.icon className="w-8 h-8 mx-auto mb-3 opacity-80" />
-                <h3 className="font-serif font-bold text-base mb-1">{f.title}</h3>
-                <p className="text-xs opacity-70 leading-relaxed">{f.description}</p>
-              </div>
-            ))}
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* ── Mode Selection Grid ────────────────────── */}
-      <section className="py-16 md:py-24 px-6">
-        <div className="container mx-auto max-w-5xl">
-          <p className="text-xs font-sans font-semibold tracking-[0.25em] uppercase text-muted-foreground mb-3 text-center">
-            Choose Your Craft
-          </p>
-          <h2 className="text-2xl md:text-4xl font-serif font-bold text-center mb-12">
-            Four Modes. One Platform.
-          </h2>
-          <div className="grid sm:grid-cols-2 gap-6">
-            {modes.map((m) => (
-              <Card
-                key={m.key}
-                className="group overflow-hidden hover:shadow-xl transition-shadow border-border"
+        {/* ── CTA ──────────────────────────────── */}
+        <section className="py-24 bg-primary">
+          <div className="container mx-auto px-6 text-center">
+            <motion.div
+              initial="hidden"
+              whileInView="visible"
+              viewport={{ once: true }}
+              custom={0}
+              variants={fadeUp}
+            >
+              <h2 className="text-3xl md:text-4xl font-serif font-light text-primary-foreground mb-4">
+                Ready to Find Your Flow?
+              </h2>
+              <p className="text-primary-foreground/70 font-sans mb-8 max-w-xl mx-auto">
+                Create your free account and toggle the Quo Mode that fits your business — no
+                credit card required.
+              </p>
+              <Link
+                to="/auth?tab=signup"
+                className="inline-block px-10 py-4 bg-accent text-accent-foreground font-sans font-semibold text-sm tracking-widest uppercase rounded-sm hover:bg-accent/90 transition-colors"
               >
-                {/* gradient accent bar */}
-                <div className={`h-1.5 bg-gradient-to-r ${m.gradient}`} />
-                <CardContent className="p-6">
-                  <div className="flex items-center gap-3 mb-3">
-                    <span className="text-3xl">{m.heroImage}</span>
-                    <div>
-                      <h3 className="text-lg font-serif font-bold">{m.name}</h3>
-                      <p className="text-xs text-muted-foreground">{m.tagline}</p>
-                    </div>
-                  </div>
-                  <p className="text-sm text-muted-foreground leading-relaxed mb-4">
-                    {m.description}
-                  </p>
-                  <ul className="space-y-1.5 mb-5">
-                    {m.highlights.map((h) => (
-                      <li key={h.label} className="flex items-center gap-2 text-sm">
-                        <h.icon className="w-4 h-4 text-primary" />
-                        {h.label}
-                      </li>
-                    ))}
-                  </ul>
-                  <Link to={m.link}>
-                    <Button
-                      variant="outline"
-                      className="w-full group-hover:bg-primary group-hover:text-primary-foreground transition-colors"
-                    >
-                      Learn More
-                    </Button>
-                  </Link>
-                </CardContent>
-              </Card>
-            ))}
+                Get Started for Free
+              </Link>
+            </motion.div>
           </div>
-        </div>
-      </section>
-
-      {/* ── CTA ────────────────────────────────────── */}
-      <section className="py-16 md:py-24 bg-accent/30 px-6 text-center">
-        <div className="container mx-auto max-w-2xl">
-          <h2 className="text-2xl md:text-4xl font-serif font-bold mb-4">
-            Ready to Find Your Flow?
-          </h2>
-          <p className="text-muted-foreground text-sm md:text-base mb-8">
-            Create your free account and toggle the Quo Mode that fits your business—no credit card required.
-          </p>
-          <Link to="/auth?tab=signup">
-            <Button size="lg" className="px-10 text-sm tracking-widest uppercase">
-              Get Started for Free
-            </Button>
-          </Link>
-        </div>
-      </section>
+        </section>
+      </main>
 
       <Footer />
-    </div>
+    </>
   );
 };
 
