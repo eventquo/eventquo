@@ -394,7 +394,7 @@ const DialerTabContent = ({ accentColor, defaultNumber, autoOpen }: { accentColo
 
   // Build contact phone→name map
   useEffect(() => {
-    supabase.from("clients").select("id, first_name, last_name, phone").not("phone", "is", null).then(({ data }) => {
+    supabase.from("clients").select("id, first_name, last_name, phone").not("phone", "is", null).limit(10000).then(({ data }) => {
       const map = new Map<string, string>();
       for (const c of (data || [])) {
         if (c.phone) {
@@ -978,7 +978,7 @@ const AdminConversations = () => {
       }
       // Build phone→name map for SMS contacts
       const allPhones = [...phoneMap.keys()];
-      const { data: smsClients } = await supabase.from("clients").select("id, first_name, last_name, phone").not("phone", "is", null);
+      const { data: smsClients } = await supabase.from("clients").select("id, first_name, last_name, phone").not("phone", "is", null).limit(10000);
       const smsPhoneMap = new Map<string, { name: string; id: string }>();
       const normalizeP = (p: string) => p.replace(/[^\d+]/g, "").replace(/^\+?1/, "");
       for (const c of (smsClients || [])) {

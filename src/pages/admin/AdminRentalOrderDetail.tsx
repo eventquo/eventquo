@@ -106,7 +106,7 @@ const AdminRentalOrderDetail = () => {
   const { data: clients = [] } = useQuery({
     queryKey: ["clients-list"],
     queryFn: async () => {
-      const { data } = await supabase.from("clients").select("id, first_name, last_name").order("first_name");
+      const { data } = await supabase.from("clients").select("id, first_name, last_name").order("first_name").limit(10000);
       return data ?? [];
     },
   });
