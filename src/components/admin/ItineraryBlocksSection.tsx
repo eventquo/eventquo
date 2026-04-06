@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ResponsiveDialog as Dialog, ResponsiveDialogContent as DialogContent, ResponsiveDialogHeader as DialogHeader, ResponsiveDialogTitle as DialogTitle } from "@/components/ui/responsive-dialog";
-import { Plus, Clock, MapPin, Trash2, Pencil, ChevronDown, ChevronUp, User, UserPlus, X, StickyNote, PlusCircle, Save, FolderOpen, Timer, CheckSquare, Paperclip, FileText, Download, GripVertical, List, Layers, Upload, Tag, DollarSign, Hash } from "lucide-react";
+import { Plus, Clock, MapPin, Trash2, Pencil, ChevronDown, ChevronUp, User, UserPlus, X, StickyNote, PlusCircle, Save, FolderOpen, Timer, CheckSquare, Paperclip, FileText, Download, GripVertical, List, Layers, Upload, Tag, DollarSign, Hash, Loader2 } from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
@@ -1191,8 +1191,14 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
         </div>
       </div>
 
-      {/* FLAT VIEW */}
-      {viewMode === "flat" ? (
+      {/* Loading state */}
+      {loading ? (
+        <div className="flex flex-col items-center justify-center py-12 gap-3">
+          <Loader2 className="w-5 h-5 animate-spin text-accent" />
+          <p className="text-sm text-muted-foreground">Loading day planner…</p>
+        </div>
+      ) : /* FLAT VIEW */
+      viewMode === "flat" ? (
         allFlatEvents.length === 0 ? (
           <div className="border-2 border-dashed border-border rounded-sm p-8 text-center">
             <p className="text-muted-foreground text-sm mb-2">No events yet.</p>
