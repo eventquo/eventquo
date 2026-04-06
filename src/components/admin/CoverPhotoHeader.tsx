@@ -11,6 +11,7 @@ interface Trip {
 interface BudgetInfo {
   budget: number;
   spent: number;
+  title?: string;
 }
 
 interface CoverPhotoHeaderProps {
@@ -162,24 +163,31 @@ const CoverPhotoHeader = ({
         </div>
 
         {/* Budget tracking bar in the white space */}
-        {budgetInfo && (
-          <div className="ml-36 mr-4 flex items-center gap-4 h-full">
-            <DollarSign className="w-4 h-4 text-primary shrink-0" />
-            <div className="flex-1 min-w-0">
-              <div className="w-full bg-muted rounded-full h-2 overflow-hidden">
-                {(() => {
-                  const pct = budgetInfo.budget > 0 ? Math.min((budgetInfo.spent / budgetInfo.budget) * 100, 100) : 0;
-                  const isOver = budgetInfo.spent > budgetInfo.budget;
-                  return <div className={`h-full rounded-full transition-all ${isOver ? 'bg-destructive' : 'bg-primary'}`} style={{ width: `${pct}%` }} />;
-                })()}
+        {budgetInfo && (() => {
+          const pct = budgetInfo.budget > 0 ? Math.min((budgetInfo.spent / budgetInfo.budget) * 100, 100) : 0;
+          const isOver = budgetInfo.spent > budgetInfo.budget;
+          const remaining = budgetInfo.budget - budgetInfo.spent;
+          return (
+            <div className="ml-36 mr-4 flex items-center gap-4 h-full">
+              <DollarSign className="w-4 h-4 text-primary shrink-0" />
+              <span className="text-xs font-medium text-muted-foreground whitespace-nowrap hidden sm:inline">{budgetInfo.title || "Budget"}</span>
+              <div className="flex-1 min-w-0">
+                <div className="w-full bg-muted rounded-full h-2 overflow-hidden">
+                  <div className={`h-full rounded-full transition-all ${isOver ? 'bg-destructive' : 'bg-primary'}`} style={{ width: `${pct}%` }} />
+                </div>
+              </div>
+              <div className="flex items-center gap-2 whitespace-nowrap">
+                <span className="text-xs font-semibold text-foreground">
+                  {pct.toFixed(0)}%
+                </span>
+                <span className="text-xs text-muted-foreground hidden sm:inline">·</span>
+                <span className={`text-xs font-semibold hidden sm:inline ${isOver ? 'text-destructive' : 'text-primary'}`}>
+                  ${Math.abs(remaining).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 })} {isOver ? 'over' : 'left'}
+                </span>
               </div>
             </div>
-            <span className="text-xs font-semibold text-foreground whitespace-nowrap">
-              ${budgetInfo.spent.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
-              {budgetInfo.budget > 0 && <span className="text-muted-foreground font-normal"> / ${budgetInfo.budget.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</span>}
-            </span>
-          </div>
-        )}
+          );
+        })()}
       </div>
     </div>
   );

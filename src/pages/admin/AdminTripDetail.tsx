@@ -834,7 +834,7 @@ const AdminTripDetail = () => {
         onPositionChange={async (pos: number) => {
           await supabase.from("trips").update({ cover_photo_position: pos } as any).eq("id", tripId);
         }}
-        budgetInfo={isCardVisible("event_budget") && personaConfig.presetName === "Wedding Planner" ? { budget: trip.budget || 0, spent: eventBudgetTotal } : null}
+        budgetInfo={isCardVisible("event_budget") && personaConfig.presetName === "Wedding Planner" ? { budget: trip.budget || 0, spent: eventBudgetTotal, title: "Event Budget" } : null}
       />
       )}
 
@@ -1093,42 +1093,7 @@ const AdminTripDetail = () => {
 
 
 
-      {/* Event Budget - only show for Wedding Planner persona */}
-      {(trip.status === "booked" || trip.status === "complete") && isCardVisible("event_budget") && personaConfig.presetName === "Wedding Planner" && (
-        <div className="rounded-xl border bg-card p-5">
-          {(() => {
-            const budget = trip.budget || 0;
-            const spent = eventBudgetTotal;
-            const remaining = budget - spent;
-            const pct = budget > 0 ? Math.min((spent / budget) * 100, 100) : 0;
-            const isOver = remaining < 0;
-            return (
-              <>
-                <div className="flex items-center justify-between mb-3">
-                  <h2 className="text-sm font-semibold tracking-widest uppercase text-foreground flex items-center gap-2">
-                    <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-primary/10"><DollarSign className="w-4 h-4 text-primary" /></span> Event Budget
-                  </h2>
-                  <div className="flex items-center gap-3">
-                    
-                    <span className="text-lg font-semibold text-foreground">${spent.toFixed(2)} {budget > 0 && <>/ ${budget.toFixed(2)}</>}</span>
-                  </div>
-                </div>
-                {budget > 0 && (
-                  <div className="mb-3">
-                    <div className="w-full bg-muted rounded-full h-2 overflow-hidden">
-                      <div className={`h-full rounded-full transition-all ${isOver ? 'bg-destructive' : 'bg-primary'}`} style={{ width: `${pct}%` }} />
-                    </div>
-                    <div className="flex justify-between mt-1">
-                      <span className="text-xs text-muted-foreground">{pct.toFixed(0)}% used</span>
-                      <span className={`text-xs font-semibold ${isOver ? 'text-destructive' : 'text-primary'}`}>${Math.abs(remaining).toFixed(2)} {isOver ? 'over' : 'remaining'}</span>
-                    </div>
-                  </div>
-                )}
-              </>
-            );
-          })()}
-        </div>
-      )}
+      {/* Event Budget now lives in CoverPhotoHeader bar */}
 
 
       {/* Custom Fields */}
