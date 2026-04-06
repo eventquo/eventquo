@@ -47,7 +47,7 @@ const modes = [
       { icon: CalendarDays, label: "Day-of Timelines & Itineraries" },
       { icon: ListChecks, label: "Vendor Coordination Hub" },
     ],
-    link: ROUTES.featureGuestSeating,
+    link: ROUTES.modePlanner,
     emoji: "🗓️",
   },
   {
