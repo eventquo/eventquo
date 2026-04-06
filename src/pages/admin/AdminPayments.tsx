@@ -112,7 +112,7 @@ const AdminPayments = () => {
 
   const fetchClients = async () => {
     if (!orgId) return;
-    const { data } = await supabase.from("clients").select("id, first_name, last_name").eq("org_id", orgId).order("first_name");
+    const { data } = await supabase.from("clients").select("id, first_name, last_name").eq("org_id", orgId).order("first_name").limit(10000);
     setClients((data as ClientOption[]) || []);
   };
 

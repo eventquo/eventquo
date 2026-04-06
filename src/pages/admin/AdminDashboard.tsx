@@ -108,7 +108,7 @@ const AdminDashboard = () => {
         { data: payments },
         { data: types },
       ] = await Promise.all([
-        supabase.from("clients").select("id, first_name, last_name, client_type, created_at").eq("org_id", orgId).order("created_at", { ascending: false }),
+        supabase.from("clients").select("id, first_name, last_name, client_type, created_at").eq("org_id", orgId).order("created_at", { ascending: false }).limit(10000),
         supabase.from("trips").select("id, name, destination, start_date, status, client_id").eq("org_id", orgId).order("start_date", { ascending: true }),
         supabase.from("vendors").select("id").eq("org_id", orgId),
         supabase.from("payments").select("id, status, amount, created_at, clients!inner(org_id)").eq("clients.org_id", orgId),
