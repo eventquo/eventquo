@@ -960,6 +960,122 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
     toast.success("Saved");
   };
 
+  // === CSV IMPORT ===
+  const CSV_FIELDS = [
+    { key: "title", label: "Title", required: true },
+    { key: "start_time", label: "Start Time" },
+    { key: "end_time", label: "End Time" },
+    { key: "description", label: "Description" },
+    { key: "notes", label: "Notes" },
+    { key: "cost", label: "Cost" },
+    { key: "confirmation_number", label: "Confirmation #" },
+    { key: "vendor", label: "Vendor Name" },
+  ];
+
+  const resetCsvImport = () => {
+    setCsvStep("upload");
+    setCsvHeaders([]);
+    setCsvRows([]);
+    setCsvMappings({});
+    setCsvImportCount(0);
+  };
+
+  const handleCsvFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const text = ev.target?.result as string;
+      const lines = text.split(/\r?\n/).filter(l => l.trim());
+      if (lines.length < 2) { toast.error("CSV must have a header row and at least one data row"); return; }
+      const headers = lines[0].split(",").map(h => h.trim().replace(/^"|"$/g, ""));
+      const rows = lines.slice(1).map(line => {
+        const result: string[] = [];
+        let current = "";
+        let inQuotes = false;
+        for (const char of line) {
+          if (char === '"') { inQuotes = !inQuotes; }
+          else if (char === ',' && !inQuotes) { result.push(current.trim()); current = ""; }
+          else { current += char; }
+        }
+        result.push(current.trim());
+        return result;
+      });
+      setCsvHeaders(headers);
+      setCsvRows(rows);
+      // Auto-map by fuzzy match
+      const autoMap: Record<string, string> = {};
+      CSV_FIELDS.forEach(f => {
+        const match = headers.find(h => h.toLowerCase().replace(/[_\s#]/g, "") === f.label.toLowerCase().replace(/[_\s#]/g, ""));
+        if (match) autoMap[f.key] = match;
+      });
+      setCsvMappings(autoMap);
+      setCsvStep("map");
+    };
+    reader.readAsText(file);
+    e.target.value = "";
+  };
+
+  const handleCsvImport = async () => {
+    if (!csvMappings.title) { toast.error("Title mapping is required"); return; }
+    setCsvStep("importing");
+    try {
+      const blockId = await getOrCreateDefaultBlock();
+      const headerIdx: Record<string, number> = {};
+      csvHeaders.forEach((h, i) => headerIdx[h] = i);
+      const existingCount = Object.values(events).flat().length;
+
+      // Build vendor lookup for matching
+      const vendorCol = csvMappings.vendor;
+      let vendorLookup: Record<string, string> = {};
+      if (vendorCol) {
+        allVendors.forEach(v => { vendorLookup[v.name.toLowerCase()] = v.id; });
+      }
+
+      let imported = 0;
+      for (let i = 0; i < csvRows.length; i++) {
+        const row = csvRows[i];
+        const getVal = (key: string) => {
+          const header = csvMappings[key];
+          if (!header) return null;
+          const idx = headerIdx[header];
+          return idx !== undefined ? (row[idx]?.trim() || null) : null;
+        };
+        const title = getVal("title");
+        if (!title) continue;
+
+        const vendorName = getVal("vendor");
+        const matchedVendorId = vendorName ? (vendorLookup[vendorName.toLowerCase()] || null) : null;
+        const costVal = getVal("cost");
+
+        await (supabase.from("block_events" as any) as any).insert({
+          block_id: blockId,
+          title,
+          start_time: getVal("start_time") || null,
+          end_time: getVal("end_time") || null,
+          description: getVal("description") || null,
+          notes: getVal("notes") || null,
+          cost: costVal ? parseFloat(costVal.replace(/[^0-9.-]/g, "")) || null : null,
+          confirmation_number: getVal("confirmation_number") || null,
+          vendor_id: matchedVendorId,
+          sort_order: existingCount + imported,
+        });
+        imported++;
+      }
+      setCsvImportCount(imported);
+      setCsvStep("done");
+
+      // Switch to timeline if in blocks mode (events go to __default__ block)
+      if (viewMode === "blocks") {
+        setViewMode("flat");
+        localStorage.setItem(`itinerary-view-${tripId}`, "flat");
+      }
+      fetchAll();
+    } catch (err) {
+      toast.error("Import failed");
+      setCsvStep("map");
+    }
+  };
 
 
   return (
