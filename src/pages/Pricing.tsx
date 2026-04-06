@@ -1,7 +1,7 @@
 import { useState, useMemo } from "react";
 import SEO from "@/components/SEO";
 import { motion } from "framer-motion";
-import { Check, X, Loader2, CheckCircle2, ArrowRight, TrendingDown, DollarSign, Clock, Users, Rocket, ShieldCheck } from "lucide-react";
+import { Check, X, CheckCircle2, ArrowRight, DollarSign, Clock, Users, Rocket, ShieldCheck } from "lucide-react";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { PLAN_TIERS, detectUserCountry, getUserCurrencySymbol } from "@/hooks/useAuth";
@@ -16,7 +16,7 @@ const competitors = [
   { name: "Planning Pod", monthly: 69, note: "Business plan" },
 ];
 
-const eventQuoPrice = PLAN_TIERS.package_two.price; // 49
+const eventQuoPrice = PLAN_TIERS.package_two.price;
 
 /* ── Feature comparison ── */
 interface FeatureRow {
@@ -56,6 +56,15 @@ const savingsStats = [
   { icon: Users, value: "Free", label: "Client portal included", desc: "Most competitors charge extra" },
 ];
 
+const fadeUp = {
+  hidden: { opacity: 0, y: 30 },
+  visible: (i: number) => ({
+    opacity: 1,
+    y: 0,
+    transition: { duration: 0.7, delay: i * 0.15 },
+  }),
+};
+
 const Pricing = () => {
   const [billingInterval, setBillingInterval] = useState<"monthly" | "yearly">("monthly");
   const [loadingId, setLoadingId] = useState<string | null>(null);
@@ -89,60 +98,90 @@ const Pricing = () => {
 
       <Navbar />
 
-      <main className="pt-28 pb-0">
-        {/* Hero */}
-        <section className="container mx-auto px-6 text-center mb-20">
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
-            <span className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-accent/10 text-accent text-xs font-sans font-semibold tracking-widest uppercase mb-6">
-              <Rocket className="w-3.5 h-3.5" /> Startup Founder Pricing
-            </span>
-            <h1 className="text-4xl md:text-5xl lg:text-6xl font-serif font-light text-foreground leading-tight max-w-3xl mx-auto">
-              Lock In Today's Prices — <span className="text-accent italic">Before They Go Up</span>
-            </h1>
-            <p className="mt-5 text-lg text-muted-foreground font-sans max-w-2xl mx-auto">
-              We're a startup, and we're keeping prices low to grow alongside early adopters like you.
-              These rates won't last forever — but if you sign up now, <strong className="text-foreground">your price is locked in for life</strong>.
-            </p>
-            <div className="mt-4 inline-flex items-center gap-2 text-accent font-sans text-sm font-medium">
+      <main>
+        {/* ─── HERO (dark) ─── */}
+        <section className="relative min-h-[55vh] flex items-center justify-center overflow-hidden bg-primary">
+          <div className="relative z-10 container mx-auto px-6 text-center py-32">
+            <motion.p
+              className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-4"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.6 }}
+            >
+              <Rocket className="w-3.5 h-3.5 inline mr-1.5" /> Startup Founder Pricing
+            </motion.p>
+            <motion.h1
+              className="text-4xl md:text-5xl lg:text-6xl font-serif font-light text-primary-foreground tracking-wide leading-tight max-w-3xl mx-auto"
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.8, delay: 0.2 }}
+            >
+              Lock In Today's Prices —{" "}
+              <span className="text-accent italic">Before They Go Up</span>
+            </motion.h1>
+            <motion.p
+              className="mt-6 text-primary-foreground/70 font-sans text-lg tracking-wide max-w-2xl mx-auto"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.8, delay: 0.5 }}
+            >
+              We're a startup keeping prices low to grow alongside early adopters like you.
+              These rates won't last forever — but sign up now and{" "}
+              <strong className="text-primary-foreground">your price is locked in for life</strong>.
+            </motion.p>
+            <motion.div
+              className="mt-6 inline-flex items-center gap-2 text-accent font-sans text-sm font-medium"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.6, delay: 0.7 }}
+            >
               <ShieldCheck className="w-4 h-4" />
               <span>Founder pricing guaranteed — we'll honor your rate forever</span>
-            </div>
-          </motion.div>
-        </section>
-
-        {/* Savings Stats */}
-        <section className="container mx-auto px-6 mb-20">
-          <div className="grid md:grid-cols-3 gap-6 max-w-4xl mx-auto">
-            {savingsStats.map((stat, i) => (
-              <motion.div
-                key={stat.label}
-                className="text-center p-8 rounded-sm border border-border bg-card"
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: i * 0.1 }}
-              >
-                <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-accent/10 mb-4">
-                  <stat.icon className="w-6 h-6 text-accent" />
-                </div>
-                <p className="text-3xl font-serif font-semibold text-foreground">{stat.value}</p>
-                <p className="text-sm font-sans font-medium text-foreground mt-1">{stat.label}</p>
-                <p className="text-xs font-sans text-muted-foreground mt-1">{stat.desc}</p>
-              </motion.div>
-            ))}
+            </motion.div>
           </div>
         </section>
 
-        {/* Competitor Comparison */}
-        <section className="bg-primary py-20 mb-20">
+        {/* ─── SAVINGS STATS (light) ─── */}
+        <section className="py-20 md:py-28 bg-background">
+          <div className="container mx-auto px-6">
+            <div className="grid md:grid-cols-3 gap-6 max-w-4xl mx-auto">
+              {savingsStats.map((stat, i) => (
+                <motion.div
+                  key={stat.label}
+                  className="text-center p-8 rounded-sm border border-border bg-card"
+                  initial="hidden"
+                  whileInView="visible"
+                  viewport={{ once: true }}
+                  custom={i}
+                  variants={fadeUp}
+                >
+                  <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-accent/10 mb-4">
+                    <stat.icon className="w-6 h-6 text-accent" />
+                  </div>
+                  <p className="text-3xl font-serif font-semibold text-foreground">{stat.value}</p>
+                  <p className="text-sm font-sans font-medium text-foreground mt-1">{stat.label}</p>
+                  <p className="text-xs font-sans text-muted-foreground mt-1">{stat.desc}</p>
+                </motion.div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* ─── COMPETITOR COMPARISON (dark) ─── */}
+        <section className="py-20 md:py-28 bg-primary">
           <div className="container mx-auto px-6">
             <motion.div
               className="text-center mb-12"
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
+              initial="hidden"
+              whileInView="visible"
               viewport={{ once: true }}
+              custom={0}
+              variants={fadeUp}
             >
-              <h2 className="text-3xl md:text-4xl font-serif font-medium text-primary-foreground mb-3">
+              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3">
+                Compare & Save
+              </p>
+              <h2 className="text-3xl md:text-4xl font-serif font-light text-primary-foreground mb-3">
                 See How Much You'll Save
               </h2>
               <p className="text-primary-foreground/70 font-sans max-w-xl mx-auto">
@@ -196,215 +235,250 @@ const Pricing = () => {
           </div>
         </section>
 
-        {/* Plans & Pricing Table */}
-        <section className="container mx-auto px-6 mb-20">
-          <motion.div
-            className="text-center mb-8"
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-          >
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-accent/10 text-accent text-[10px] font-sans font-bold tracking-widest uppercase mb-4">
-              🔒 Founder Rates — Locked In For Life
-            </span>
-            <h2 className="text-3xl md:text-4xl font-serif font-medium text-foreground mb-3">
-              Startup Pricing That Won't Last
-            </h2>
-            <p className="text-muted-foreground font-sans">
-              These are our introductory prices. Sign up today and this rate is yours forever — guaranteed.
-            </p>
-          </motion.div>
+        {/* ─── PLAN CARDS (cream/muted) ─── */}
+        <section className="py-20 md:py-28 bg-muted">
+          <div className="container mx-auto px-6">
+            <motion.div
+              className="text-center mb-8"
+              initial="hidden"
+              whileInView="visible"
+              viewport={{ once: true }}
+              custom={0}
+              variants={fadeUp}
+            >
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-accent/10 text-accent-foreground text-[10px] font-sans font-bold tracking-widest uppercase mb-4">
+                🔒 Founder Rates — Locked In For Life
+              </span>
+              <h2 className="text-3xl md:text-4xl font-serif font-light text-foreground mb-3">
+                Startup Pricing That Won't Last
+              </h2>
+              <p className="text-muted-foreground font-sans">
+                These are our introductory prices. Sign up today and this rate is yours forever — guaranteed.
+              </p>
+            </motion.div>
 
-          {/* Billing toggle */}
-          <div className="flex justify-center mb-10">
-            <div className="flex items-center gap-2 bg-muted rounded-full p-1">
-              <button
-                onClick={() => setBillingInterval("monthly")}
-                className={`px-5 py-2 text-xs font-sans font-semibold tracking-wider uppercase rounded-full transition-colors ${
-                  billingInterval === "monthly"
-                    ? "bg-background text-foreground shadow-sm"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                Monthly
-              </button>
-              <button
-                onClick={() => setBillingInterval("yearly")}
-                className={`px-5 py-2 text-xs font-sans font-semibold tracking-wider uppercase rounded-full transition-colors relative ${
-                  billingInterval === "yearly"
-                    ? "bg-background text-foreground shadow-sm"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                Yearly
-                <span className="ml-1.5 inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-accent text-accent-foreground">
-                  2 months free
-                </span>
-              </button>
-            </div>
-          </div>
-
-          {/* Plan cards */}
-          <div className="grid md:grid-cols-3 gap-8 max-w-5xl mx-auto mb-16">
-            {packages.map((pkg, i) => {
-              const displayPrice = billingInterval === "yearly" ? pkg.yearlyPrice : pkg.price;
-              const perMonthYearly = pkg.yearlyPrice / 12;
-              const tierFeatures = featureRows
-                .filter((r) => r.values[i] !== false)
-                .map((r) => (typeof r.values[i] === "string" ? `${r.values[i]} ${r.label}` : r.label));
-
-              return (
-                <motion.div
-                  key={pkg.id}
-                  className={`relative bg-card border rounded-sm p-8 flex flex-col ${
-                    pkg.featured ? "border-accent shadow-lg md:scale-105" : "border-border"
+            {/* Billing toggle */}
+            <div className="flex justify-center mb-10">
+              <div className="flex items-center gap-2 bg-background rounded-full p-1 shadow-sm">
+                <button
+                  onClick={() => setBillingInterval("monthly")}
+                  className={`px-5 py-2 text-xs font-sans font-semibold tracking-wider uppercase rounded-full transition-colors ${
+                    billingInterval === "monthly"
+                      ? "bg-primary text-primary-foreground shadow-sm"
+                      : "text-muted-foreground hover:text-foreground"
                   }`}
-                  initial={{ opacity: 0, y: 20 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ delay: i * 0.1 }}
                 >
-                  {pkg.featured && (
-                    <span className="absolute -top-3 left-1/2 -translate-x-1/2 px-4 py-1 bg-accent text-accent-foreground text-xs font-sans font-bold tracking-widest uppercase rounded-full whitespace-nowrap">
-                      Best Value — Founder Rate
-                    </span>
-                  )}
-                  <h3 className="text-xl font-serif font-medium text-foreground">{pkg.name}</h3>
-                  <div className="mt-4 mb-1">
-                    <span className="text-4xl font-serif font-semibold text-foreground">{currencySymbol}{displayPrice.toFixed(2)}</span>
-                    <span className="text-muted-foreground font-sans text-sm">/{billingInterval === "yearly" ? "yr" : "mo"}</span>
-                  </div>
-                  {billingInterval === "yearly" ? (
-                    <div className="mb-6">
-                      <span className="text-xs font-sans text-muted-foreground">
-                        {currencySymbol}{perMonthYearly.toFixed(2)}/mo · <span className="text-accent font-semibold line-through decoration-muted-foreground/50">{currencySymbol}{(pkg.price * 12).toFixed(2)}</span>
-                      </span>
-                    </div>
-                  ) : (
-                    <div className="mb-6" />
-                  )}
-                  <ul className="space-y-3 mb-8 flex-1">
-                    {tierFeatures.map((f) => (
-                      <li key={f} className="flex items-start gap-2 text-sm font-sans text-foreground">
-                        <CheckCircle2 className="w-4 h-4 text-accent shrink-0 mt-0.5" /> {f}
-                      </li>
-                    ))}
-                  </ul>
-                  <Link
-                    to="/auth"
-                    className={`block text-center py-3 font-sans font-semibold text-xs tracking-widest uppercase rounded-sm transition-colors ${
-                      pkg.featured
-                        ? "bg-accent text-accent-foreground hover:bg-accent/90"
-                        : "bg-primary text-primary-foreground hover:bg-primary/90"
-                    }`}
-                  >
-                    Lock In This Price
-                  </Link>
-                </motion.div>
-              );
-            })}
-          </div>
-
-          {/* Full Feature Comparison Table */}
-          <motion.div
-            className="max-w-5xl mx-auto"
-            initial={{ opacity: 0, y: 30 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-          >
-            <h3 className="text-xl font-serif font-medium text-foreground text-center mb-8">Full Feature Comparison</h3>
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm border-separate border-spacing-0">
-                <thead>
-                  <tr>
-                    <th className="text-left px-6 py-5 font-sans font-semibold text-[10px] tracking-[0.2em] uppercase text-muted-foreground bg-muted/40 rounded-tl-xl border-b border-border">
-                      Feature
-                    </th>
-                    {packages.map((pkg, idx) => (
-                      <th
-                        key={pkg.id}
-                        className={`text-center px-6 py-5 font-sans font-semibold text-[10px] tracking-[0.2em] uppercase border-b border-border bg-muted/40 ${
-                          idx === packages.length - 1 ? "rounded-tr-xl" : ""
-                        } ${pkg.featured ? "text-accent-foreground font-bold" : "text-muted-foreground"}`}
-                      >
-                        <span className={pkg.featured ? "relative" : ""}>
-                          {pkg.name}
-                          {pkg.featured && (
-                            <span className="absolute -bottom-1.5 left-0 right-0 h-0.5 bg-accent-foreground rounded-full" />
-                          )}
-                        </span>
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {featureRows.map((row, i) => (
-                    <tr
-                      key={row.label}
-                      className="group transition-colors hover:bg-muted/30"
-                    >
-                      <td className={`px-6 py-4 font-sans text-[13px] font-normal text-muted-foreground border-b border-border/50 ${
-                        i === featureRows.length - 1 ? "rounded-bl-xl" : ""
-                      }`}>
-                        {row.label}
-                      </td>
-                      {row.values.map((val, j) => (
-                        <td
-                          key={j}
-                          className={`text-center px-6 py-4 border-b border-border/50 ${
-                            i === featureRows.length - 1 && j === row.values.length - 1 ? "rounded-br-xl" : ""
-                          }`}
-                        >
-                          {val === true ? (
-                            <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-accent/10">
-                              <Check className="w-3.5 h-3.5 text-accent-foreground" />
-                            </span>
-                          ) : val === false ? (
-                            <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-muted/60">
-                              <X className="w-3.5 h-3.5 text-muted-foreground/40" />
-                            </span>
-                          ) : (
-                            <span className="text-[13px] font-sans font-medium text-foreground">{val}</span>
-                          )}
-                        </td>
-                      ))}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+                  Monthly
+                </button>
+                <button
+                  onClick={() => setBillingInterval("yearly")}
+                  className={`px-5 py-2 text-xs font-sans font-semibold tracking-wider uppercase rounded-full transition-colors relative ${
+                    billingInterval === "yearly"
+                      ? "bg-primary text-primary-foreground shadow-sm"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  Yearly
+                  <span className="ml-1.5 inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-accent text-accent-foreground">
+                    2 months free
+                  </span>
+                </button>
+              </div>
             </div>
-            <p className="text-center text-xs text-muted-foreground mt-6">
-              All plans include a 14-day free trial. No credit card required. Your founder rate is honored for as long as you remain a member.
-            </p>
-          </motion.div>
+
+            {/* Plan cards */}
+            <div className="grid md:grid-cols-3 gap-8 max-w-5xl mx-auto">
+              {packages.map((pkg, i) => {
+                const displayPrice = billingInterval === "yearly" ? pkg.yearlyPrice : pkg.price;
+                const perMonthYearly = pkg.yearlyPrice / 12;
+                const tierFeatures = featureRows
+                  .filter((r) => r.values[i] !== false)
+                  .map((r) => (typeof r.values[i] === "string" ? `${r.values[i]} ${r.label}` : r.label));
+
+                return (
+                  <motion.div
+                    key={pkg.id}
+                    className={`relative bg-background border rounded-sm p-8 flex flex-col ${
+                      pkg.featured ? "border-accent shadow-lg md:scale-105" : "border-border"
+                    }`}
+                    initial="hidden"
+                    whileInView="visible"
+                    viewport={{ once: true }}
+                    custom={i + 1}
+                    variants={fadeUp}
+                  >
+                    {pkg.featured && (
+                      <span className="absolute -top-3 left-1/2 -translate-x-1/2 px-4 py-1 bg-accent text-accent-foreground text-xs font-sans font-bold tracking-widest uppercase rounded-full whitespace-nowrap">
+                        Best Value — Founder Rate
+                      </span>
+                    )}
+                    <h3 className="text-xl font-serif font-medium text-foreground">{pkg.name}</h3>
+                    <div className="mt-4 mb-1">
+                      <span className="text-4xl font-serif font-semibold text-foreground">{currencySymbol}{displayPrice.toFixed(2)}</span>
+                      <span className="text-muted-foreground font-sans text-sm">/{billingInterval === "yearly" ? "yr" : "mo"}</span>
+                    </div>
+                    {billingInterval === "yearly" ? (
+                      <div className="mb-6">
+                        <span className="text-xs font-sans text-muted-foreground">
+                          {currencySymbol}{perMonthYearly.toFixed(2)}/mo · <span className="text-accent-foreground font-semibold line-through decoration-muted-foreground/50">{currencySymbol}{(pkg.price * 12).toFixed(2)}</span>
+                        </span>
+                      </div>
+                    ) : (
+                      <div className="mb-6" />
+                    )}
+                    <ul className="space-y-3 mb-8 flex-1">
+                      {tierFeatures.map((f) => (
+                        <li key={f} className="flex items-start gap-2 text-sm font-sans text-foreground">
+                          <CheckCircle2 className="w-4 h-4 text-accent-foreground shrink-0 mt-0.5" /> {f}
+                        </li>
+                      ))}
+                    </ul>
+                    <Link
+                      to="/auth"
+                      className={`block text-center py-3 font-sans font-semibold text-xs tracking-widest uppercase rounded-sm transition-colors ${
+                        pkg.featured
+                          ? "bg-accent text-accent-foreground hover:bg-accent/90"
+                          : "bg-primary text-primary-foreground hover:bg-primary/90"
+                      }`}
+                    >
+                      Lock In This Price
+                    </Link>
+                  </motion.div>
+                );
+              })}
+            </div>
+          </div>
         </section>
 
-        {/* CTA */}
-        <section className="py-20 bg-primary border-t border-border">
-          <div className="container mx-auto px-6 text-center">
-            <h2 className="text-3xl md:text-4xl font-serif font-medium text-primary-foreground mb-4">
-              Today's Price. Yours Forever.
-            </h2>
-            <p className="text-primary-foreground/70 font-sans mb-4 max-w-xl mx-auto">
-              We're growing fast, and these introductory founder prices won't be around much longer. Lock yours in today and we'll honor it for life.
-            </p>
-            <p className="text-accent font-sans text-sm font-medium mb-8">
-              🔒 No surprise price increases — ever.
-            </p>
-            <div className="flex flex-col sm:flex-row gap-4 justify-center">
-              <Link
-                to="/auth?tab=signup"
-                className="inline-flex items-center gap-2 px-10 py-4 bg-accent text-accent-foreground font-sans font-semibold text-sm tracking-widest uppercase rounded-sm hover:bg-accent/90 transition-colors"
-              >
-                Start Free Trial <ArrowRight className="w-4 h-4" />
-              </Link>
-              <Link
-                to="/book-demo-event-planner-crm"
-                className="inline-flex items-center gap-2 px-10 py-4 border border-primary-foreground/30 text-primary-foreground font-sans font-semibold text-sm tracking-widest uppercase rounded-sm hover:bg-primary-foreground/10 transition-colors"
-              >
-                Book Your Demo
-              </Link>
-            </div>
+        {/* ─── FEATURE TABLE (light) ─── */}
+        <section className="py-20 md:py-28 bg-background">
+          <div className="container mx-auto px-6">
+            <motion.div
+              className="text-center mb-12"
+              initial="hidden"
+              whileInView="visible"
+              viewport={{ once: true }}
+              custom={0}
+              variants={fadeUp}
+            >
+              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3">
+                Compare Plans
+              </p>
+              <h2 className="text-3xl md:text-4xl font-serif font-light text-foreground">
+                Full Feature Comparison
+              </h2>
+            </motion.div>
+
+            <motion.div
+              className="max-w-5xl mx-auto"
+              initial={{ opacity: 0, y: 30 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+            >
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm border-separate border-spacing-0">
+                  <thead>
+                    <tr>
+                      <th className="text-left px-6 py-5 font-sans font-semibold text-[10px] tracking-[0.2em] uppercase text-muted-foreground bg-muted rounded-tl-xl border-b border-border">
+                        Feature
+                      </th>
+                      {packages.map((pkg, idx) => (
+                        <th
+                          key={pkg.id}
+                          className={`text-center px-6 py-5 font-sans font-semibold text-[10px] tracking-[0.2em] uppercase border-b border-border bg-muted ${
+                            idx === packages.length - 1 ? "rounded-tr-xl" : ""
+                          } ${pkg.featured ? "text-foreground font-bold" : "text-muted-foreground"}`}
+                        >
+                          <span className={pkg.featured ? "relative" : ""}>
+                            {pkg.name}
+                            {pkg.featured && (
+                              <span className="absolute -bottom-1.5 left-0 right-0 h-0.5 bg-foreground rounded-full" />
+                            )}
+                          </span>
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {featureRows.map((row, i) => (
+                      <tr
+                        key={row.label}
+                        className="group transition-colors hover:bg-muted/30"
+                      >
+                        <td className={`px-6 py-4 font-sans text-[13px] font-normal text-muted-foreground border-b border-border/50 ${
+                          i === featureRows.length - 1 ? "rounded-bl-xl" : ""
+                        }`}>
+                          {row.label}
+                        </td>
+                        {row.values.map((val, j) => (
+                          <td
+                            key={j}
+                            className={`text-center px-6 py-4 border-b border-border/50 ${
+                              i === featureRows.length - 1 && j === row.values.length - 1 ? "rounded-br-xl" : ""
+                            }`}
+                          >
+                            {val === true ? (
+                              <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-accent/10">
+                                <Check className="w-3.5 h-3.5 text-accent-foreground" />
+                              </span>
+                            ) : val === false ? (
+                              <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-muted">
+                                <X className="w-3.5 h-3.5 text-muted-foreground/40" />
+                              </span>
+                            ) : (
+                              <span className="text-[13px] font-sans font-medium text-foreground">{val}</span>
+                            )}
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <p className="text-center text-xs text-muted-foreground mt-6">
+                All plans include a 14-day free trial. No credit card required. Your founder rate is honored for as long as you remain a member.
+              </p>
+            </motion.div>
+          </div>
+        </section>
+
+        {/* ─── CTA (dark) ─── */}
+        <section className="py-20 md:py-28 bg-primary text-center">
+          <div className="container mx-auto px-6">
+            <motion.div
+              initial="hidden"
+              whileInView="visible"
+              viewport={{ once: true }}
+              custom={0}
+              variants={fadeUp}
+            >
+              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3">
+                Get Started
+              </p>
+              <h2 className="text-3xl md:text-4xl font-serif font-light text-primary-foreground mb-4">
+                Today's Price. Yours Forever.
+              </h2>
+              <p className="text-primary-foreground/70 font-sans mb-4 max-w-xl mx-auto tracking-wide">
+                We're growing fast, and these introductory founder prices won't be around much longer. Lock yours in today and we'll honor it for life.
+              </p>
+              <p className="text-accent font-sans text-sm font-medium mb-8">
+                🔒 No surprise price increases — ever.
+              </p>
+              <div className="flex flex-col sm:flex-row gap-4 justify-center">
+                <Link
+                  to="/auth?tab=signup"
+                  className="inline-flex items-center gap-2 px-10 py-4 bg-accent text-accent-foreground font-sans font-semibold text-sm tracking-widest uppercase rounded-sm hover:bg-accent/90 transition-colors"
+                >
+                  Start Free Trial <ArrowRight className="w-4 h-4" />
+                </Link>
+                <Link
+                  to="/book-demo-event-planner-crm"
+                  className="inline-flex items-center gap-2 px-10 py-4 border border-primary-foreground/30 text-primary-foreground font-sans font-semibold text-sm tracking-widest uppercase rounded-sm hover:bg-primary-foreground/10 transition-colors"
+                >
+                  Book Your Demo
+                </Link>
+              </div>
+            </motion.div>
           </div>
         </section>
       </main>
