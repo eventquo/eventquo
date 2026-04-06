@@ -451,16 +451,24 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
       title: eventForm.title.trim(),
       start_time: eventForm.start_time || null,
       end_time: eventForm.end_time || null,
-      vendor_id: eventForm.vendor_ids[0] || null, // keep legacy column in sync
+      vendor_id: eventForm.vendor_ids[0] || null,
       description: eventForm.description.trim() || null,
+      location_name: eventForm.location_name.trim() || null,
+      item_date: eventForm.item_date || null,
+      cost: eventForm.cost ? parseFloat(eventForm.cost) : null,
+      notes: eventForm.notes.trim() || null,
+      confirmation_number: eventForm.confirmation_number.trim() || null,
     };
 
     let eventId: string;
     if (editingEvent) {
       await (supabase.from("block_events" as any) as any).update(payload).eq("id", editingEvent.id);
       eventId = editingEvent.id;
-      // Clear old vendor assignments
-      await (supabase.from("block_event_vendors" as any) as any).delete().eq("block_event_id", eventId);
+      // Clear old vendor assignments & tag assignments
+      await Promise.all([
+        (supabase.from("block_event_vendors" as any) as any).delete().eq("block_event_id", eventId),
+        (supabase.from("block_event_tags" as any) as any).delete().eq("block_event_id", eventId),
+      ]);
       toast.success("Event updated");
     } else {
       const blockEvents = events[showEventForm] || [];
