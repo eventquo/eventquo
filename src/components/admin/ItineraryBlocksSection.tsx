@@ -246,7 +246,7 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
     const [{ data: b }, { data: v }, { data: tgs }] = await Promise.all([
       supabase.from("itinerary_blocks" as any).select("*").eq("trip_id", tripId).order("start_time"),
       supabase.from("vendors").select("id, name, category, vendor_type").eq("org_id", orgId).order("name"),
-      supabase.from("tags" as any).select("id, name, color").eq("org_id", orgId).order("name") as any,
+      (supabase.from("itinerary_labels" as any) as any).select("id, name, color").eq("org_id", orgId).order("name"),
     ]);
     const blockData = (b as unknown as ItineraryBlock[]) || [];
     setBlocks(blockData);
@@ -277,7 +277,7 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
             .select("id, block_event_id, vendor_id")
             .in("block_event_id", eventIds),
           (supabase.from("block_event_tags" as any) as any)
-            .select("block_event_id, tag_id")
+            .select("block_event_id, tag_id, label_id")
             .in("block_event_id", eventIds),
         ]);
         const evVendorMap: Record<string, string[]> = {};
@@ -288,8 +288,9 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
         setEventVendors(evVendorMap);
         const evTagMap: Record<string, string[]> = {};
         ((betags as EventTagAssignment[]) || []).forEach(r => {
+          const labelRef = r.label_id || r.tag_id;
           if (!evTagMap[r.block_event_id]) evTagMap[r.block_event_id] = [];
-          evTagMap[r.block_event_id].push(r.tag_id);
+          evTagMap[r.block_event_id].push(labelRef);
         });
         setEventTags(evTagMap);
       } else {
