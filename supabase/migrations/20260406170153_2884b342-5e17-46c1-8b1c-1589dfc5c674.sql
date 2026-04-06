@@ -1,0 +1,1 @@
+UPDATE public.organizations SET trial_ends_at = created_at + interval '14 days' WHERE plan = 'trial' AND trial_ends_at IS NULL;
