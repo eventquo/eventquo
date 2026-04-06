@@ -1404,9 +1404,11 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
                               {blockEvents.map((ev) => {
                                 const evVendorIds = eventVendors[ev.id] || [];
                                 const evVendorNames = evVendorIds.map(vid => getVendorName(vid)).filter(Boolean);
+                                const evTagIds = eventTags[ev.id] || [];
+                                const evTagList = evTagIds.map(tid => allTags.find(t => t.id === tid)).filter(Boolean) as EventTagRow[];
                                 return (
                                   <SortableEventRow key={ev.id} id={ev.id}>
-                                    <div className="group/event flex items-start gap-3 py-2 px-3 rounded-lg hover:bg-muted/40 transition-colors -mx-1">
+                                    <div className="group/event flex items-start gap-3 py-2 px-3 rounded-lg hover:bg-muted/40 transition-colors -mx-1 cursor-pointer" onDoubleClick={() => openEditEvent(ev)}>
                                       {/* Bulk-shift checkbox */}
                                       {showBulkShift && (
                                         <div className="shrink-0 pt-1">
@@ -1434,7 +1436,16 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
                                               {vn}
                                             </span>
                                           ))}
+                                          {evTagList.map(tag => (
+                                            <span key={tag.id} className="inline-flex items-center gap-0.5 text-[9px] font-medium px-1.5 py-0.5 rounded-full" style={{ backgroundColor: tag.color + "20", color: tag.color }}>
+                                              <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: tag.color }} />
+                                              {tag.name}
+                                            </span>
+                                          ))}
                                         </div>
+                                        {ev.location_name && (
+                                          <p className="text-[10px] text-muted-foreground flex items-center gap-0.5 mt-0.5"><MapPin className="w-2.5 h-2.5" /> {ev.location_name}</p>
+                                        )}
                                         {ev.description && <p className="text-[11px] text-muted-foreground mt-0.5">{ev.description}</p>}
                                         {ev.file_url && (
                                           <div className="flex items-center gap-2 mt-1">
@@ -1448,6 +1459,10 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
                                           </div>
                                         )}
                                       </div>
+                                      {/* Cost badge */}
+                                      {ev.cost != null && ev.cost > 0 && (
+                                        <span className="text-[10px] font-medium text-muted-foreground shrink-0 pt-0.5">${ev.cost}</span>
+                                      )}
                                       {/* Actions */}
                                       <div className="flex items-center gap-0.5 shrink-0 opacity-0 group-hover/event:opacity-100 transition-opacity">
                                         <label className="text-muted-foreground hover:text-accent transition-colors p-1 rounded-md hover:bg-accent/10 cursor-pointer" title="Attach file">
