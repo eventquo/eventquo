@@ -905,7 +905,7 @@ const AdminTripDetail = () => {
         </div>
 
         {/* Date & Countdown + Contact Info Row */}
-        <div className="mt-5 pt-5 border-t grid sm:grid-cols-2 gap-5">
+        <div className="mt-5 pt-5 border-t grid grid-cols-1 sm:grid-cols-3 gap-5">
           <div className="flex items-start gap-4">
             <div className="p-2.5 bg-primary/10 rounded-lg"><Calendar className="w-5 h-5 text-primary" /></div>
             <div>
@@ -944,7 +944,7 @@ const AdminTripDetail = () => {
 
           {/* Set Budget - PlannerQuo only */}
           {personaConfig.presetName === "Wedding Planner" && (
-            <div className="flex items-start gap-4 sm:col-span-2">
+            <div className="flex items-start gap-4">
               <div className="p-2.5 bg-primary/10 rounded-lg"><DollarSign className="w-5 h-5 text-primary" /></div>
               <div className="flex-1 min-w-0">
                 <span className="text-xs font-semibold tracking-widest uppercase text-muted-foreground">Budget</span>
