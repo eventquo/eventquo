@@ -17,10 +17,21 @@ const featureLinks = [
   { to: ROUTES.featureMobileApp, label: "Mobile App & PWA" },
 ];
 
+const modeLinks = [
+  { to: ROUTES.modes, label: "All Modes", sub: "Overview of Quo Modes" },
+  { to: ROUTES.modes + "#planner", label: "PlannerQuo", sub: "The Logistics Command Center" },
+  { to: ROUTES.modes + "#photo", label: "PhotoQuo", sub: "Your Gallery & Shot-List Studio" },
+  { to: ROUTES.modes + "#vibe", label: "VibeQuo", sub: "Set the Mood, Own the Floor" },
+  { to: ROUTES.modes + "#booth", label: "BoothQuo", sub: "Design Approvals & Hardware Specs" },
+];
+
 const Navbar = () => {
   const [open, setOpen] = useState(false);
   const [featuresOpen, setFeaturesOpen] = useState(false);
+  const [modesOpen, setModesOpen] = useState(false);
+  const [mobileModesOpen, setMobileModesOpen] = useState(false);
   const featuresRef = useRef<HTMLDivElement>(null);
+  const modesRef = useRef<HTMLDivElement>(null);
   const location = useLocation();
   const { user, role, signOut } = useAuth();
 
@@ -28,6 +39,9 @@ const Navbar = () => {
     const handler = (e: MouseEvent) => {
       if (featuresRef.current && !featuresRef.current.contains(e.target as Node)) {
         setFeaturesOpen(false);
+      }
+      if (modesRef.current && !modesRef.current.contains(e.target as Node)) {
+        setModesOpen(false);
       }
     };
     document.addEventListener("mousedown", handler);
@@ -51,6 +65,8 @@ const Navbar = () => {
     return "/auth";
   };
 
+  const isModesActive = location.pathname.startsWith("/modes") || location.pathname === ROUTES.modes;
+
   return (
     <nav className="fixed top-0 left-0 right-0 z-50 bg-background/95 backdrop-blur-sm border-b border-border">
       <div className="container mx-auto flex items-center justify-between py-4 px-6">
@@ -72,7 +88,7 @@ const Navbar = () => {
           {/* Features dropdown */}
           <div ref={featuresRef} className="relative">
             <button
-              onClick={() => setFeaturesOpen(!featuresOpen)}
+              onClick={() => { setFeaturesOpen(!featuresOpen); setModesOpen(false); }}
               className={`flex items-center gap-1 text-sm font-sans font-medium tracking-widest uppercase transition-colors hover:text-accent ${
                 location.pathname.startsWith("/features") || location.pathname === ROUTES.features ? "text-accent" : "text-foreground"
               }`}
@@ -102,6 +118,40 @@ const Navbar = () => {
                     }`}
                   >
                     {fl.label}
+                  </Link>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Modes dropdown */}
+          <div ref={modesRef} className="relative">
+            <button
+              onClick={() => { setModesOpen(!modesOpen); setFeaturesOpen(false); }}
+              className={`flex items-center gap-1 text-sm font-sans font-medium tracking-widest uppercase transition-colors hover:text-accent ${
+                isModesActive ? "text-accent" : "text-foreground"
+              }`}
+            >
+              Modes
+              <ChevronDown className={`w-3.5 h-3.5 transition-transform ${modesOpen ? "rotate-180" : ""}`} />
+            </button>
+            {modesOpen && (
+              <div className="absolute top-full left-0 mt-2 w-72 bg-background border border-border rounded-md shadow-lg py-2 z-50">
+                {modeLinks.map((ml, i) => (
+                  <Link
+                    key={ml.to}
+                    to={ml.to}
+                    onClick={() => setModesOpen(false)}
+                    className={`block px-4 py-2.5 hover:bg-muted transition-colors ${
+                      i === 0 ? "border-b border-border mb-1 pb-3" : ""
+                    }`}
+                  >
+                    <span className={`block text-sm font-sans ${i === 0 ? "font-semibold" : "font-medium"} ${
+                      location.pathname === ml.to.split("#")[0] ? "text-accent" : "text-foreground"
+                    }`}>
+                      {ml.label}
+                    </span>
+                    <span className="block text-xs text-muted-foreground mt-0.5">{ml.sub}</span>
                   </Link>
                 ))}
               </div>
@@ -165,6 +215,8 @@ const Navbar = () => {
       {open && (
         <div className="md:hidden bg-background border-t border-border px-6 py-4 space-y-4">
           <Link to="/" onClick={() => setOpen(false)} className="block text-sm font-sans font-medium tracking-widest uppercase text-foreground hover:text-accent transition-colors">Home</Link>
+
+          {/* Mobile Features accordion */}
           <p className="text-xs font-sans font-semibold tracking-widest uppercase text-muted-foreground pt-1">Features</p>
           {featureLinks.map((fl) => (
             <Link
@@ -176,6 +228,29 @@ const Navbar = () => {
               {fl.label}
             </Link>
           ))}
+
+          {/* Mobile Modes accordion */}
+          <button
+            onClick={() => setMobileModesOpen(!mobileModesOpen)}
+            className="flex items-center gap-1 text-xs font-sans font-semibold tracking-widest uppercase text-muted-foreground pt-1"
+          >
+            Modes
+            <ChevronDown className={`w-3 h-3 transition-transform ${mobileModesOpen ? "rotate-180" : ""}`} />
+          </button>
+          {mobileModesOpen && modeLinks.map((ml) => (
+            <Link
+              key={ml.to}
+              to={ml.to}
+              onClick={() => setOpen(false)}
+              className="block pl-3"
+            >
+              <span className="block text-sm font-sans font-medium text-foreground hover:text-accent transition-colors">
+                {ml.label}
+              </span>
+              <span className="block text-xs text-muted-foreground">{ml.sub}</span>
+            </Link>
+          ))}
+
           {links.slice(1).map((link) => (
             <Link
               key={link.to}

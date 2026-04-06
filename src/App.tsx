@@ -26,6 +26,7 @@ const FeatureGuestSeating = lazy(() => import("./pages/FeatureGuestSeating"));
 const FeatureEmailMarketing = lazy(() => import("./pages/FeatureEmailMarketing"));
 const FeatureAccounting = lazy(() => import("./pages/FeatureAccounting"));
 const FeatureMobileApp = lazy(() => import("./pages/FeatureMobileApp"));
+const QuoModes = lazy(() => import("./pages/QuoModes"));
 const Contact = lazy(() => import("./pages/Contact"));
 const Auth = lazy(() => import("./pages/Auth"));
 const Dashboard = lazy(() => import("./pages/Dashboard"));
@@ -133,7 +134,7 @@ const PUBLIC_PATHS = [
   ROUTES.knownIssues, ROUTES.pricing, ROUTES.demo, ROUTES.help,
   ROUTES.features, ROUTES.featureContacts, ROUTES.featureVendors,
   ROUTES.featureEvents, ROUTES.featureTaskFlows, ROUTES.featureGuestSeating, ROUTES.featureEmailMarketing,
-  ROUTES.featureAccounting, ROUTES.featureMobileApp,
+  ROUTES.featureAccounting, ROUTES.featureMobileApp, ROUTES.modes,
   ROUTES.privacy, ROUTES.conditions,
 ];
 
@@ -173,6 +174,7 @@ const App = () => (
                 <Route path={ROUTES.featureEmailMarketing} element={<FeatureEmailMarketing />} />
                 <Route path={ROUTES.featureAccounting} element={<FeatureAccounting />} />
                 <Route path={ROUTES.featureMobileApp} element={<FeatureMobileApp />} />
+                <Route path={ROUTES.modes} element={<QuoModes />} />
                 
                 <Route path={ROUTES.contact} element={<Contact />} />
                 <Route path="/auth" element={<Auth />} />
