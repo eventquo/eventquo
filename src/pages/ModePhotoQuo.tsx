@@ -128,13 +128,13 @@ const zSections = [
     label: "Shoot-to-Share Workflow",
     title: "From Shutter Click to Client Gallery — Seamlessly",
     text: "Upload once to your Google Drive and PhotoQuo handles the rest. Create multi-gallery albums (Engagement, Wedding, Sneak Peek), set cover photos, and let clients browse with a premium lightbox — all without leaving their portal. Bulk downloads, favouriting, and adjustable thumbnail sizes come standard.",
-    icon: Smartphone,
+    img: sneakPeekImg,
   },
   {
     label: "The Client Portal Experience",
     title: "White-Glove Delivery Your Clients Will Rave About",
     text: "Clients see polished gallery cards — complete with cover photos, image counts, and creation dates. Inside, they get a full-screen viewer with zoom, favourites, and one-click downloads. No third-party branding, no confusion — just your work presented beautifully.",
-    icon: ImageIcon,
+    img: galleriesImg,
   },
 ];
 
