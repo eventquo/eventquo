@@ -241,13 +241,15 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
 
   const fetchAll = async () => {
     setLoading(true);
-    const [{ data: b }, { data: v }] = await Promise.all([
+    const [{ data: b }, { data: v }, { data: tgs }] = await Promise.all([
       supabase.from("itinerary_blocks" as any).select("*").eq("trip_id", tripId).order("start_time"),
       supabase.from("vendors").select("id, name, category, vendor_type").eq("org_id", orgId).order("name"),
+      supabase.from("tags" as any).select("id, name, color").eq("org_id", orgId).order("name") as any,
     ]);
     const blockData = (b as unknown as ItineraryBlock[]) || [];
     setBlocks(blockData);
     setVendors((v as unknown as Vendor[]) || []);
+    setAllTags((tgs as EventTagRow[]) || []);
 
     // Fetch events for all blocks
     if (blockData.length > 0) {
