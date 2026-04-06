@@ -1,5 +1,10 @@
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
+import eventOverviewImg from "@/assets/photoquo-event-overview.png";
+import sessionsImg from "@/assets/photoquo-sessions.png";
+import shotListImg from "@/assets/photoquo-shot-list.png";
+import sneakPeekImg from "@/assets/photoquo-sneak-peek.png";
+import galleriesImg from "@/assets/photoquo-galleries.png";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import SEO from "@/components/SEO";
