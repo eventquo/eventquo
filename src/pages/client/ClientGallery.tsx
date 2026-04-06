@@ -35,6 +35,7 @@ interface GalleryEvent {
   orgId: string;
   folderId: string;
   folderName: string;
+  coverUrl?: string;
 }
 
 const ClientGalleryViewer = ({ event }: { event: GalleryEvent }) => {
