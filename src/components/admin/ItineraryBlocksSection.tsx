@@ -62,6 +62,7 @@ interface EventTagRow {
 interface EventTagAssignment {
   block_event_id: string;
   tag_id: string;
+  label_id: string | null;
 }
 
 interface EventVendorAssignment {
@@ -172,7 +173,10 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
   const [switchBlockName, setSwitchBlockName] = useState("");
   const [switching, setSwitching] = useState(false);
   const [inlineEditId, setInlineEditId] = useState<string | null>(null);
+  const [inlineEditEventId, setInlineEditEventId] = useState<string | null>(null);
   const [inlineForm, setInlineForm] = useState({ title: "", start_time: "", end_time: "", description: "" });
+  const [newLabelName, setNewLabelName] = useState("");
+  const [newLabelColor, setNewLabelColor] = useState("#6366f1");
 
   // Templates
   const [showTemplateDialog, setShowTemplateDialog] = useState(false);
@@ -245,7 +249,7 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
     const [{ data: b }, { data: v }, { data: tgs }] = await Promise.all([
       supabase.from("itinerary_blocks" as any).select("*").eq("trip_id", tripId).order("start_time"),
       supabase.from("vendors").select("id, name, category, vendor_type").eq("org_id", orgId).order("name"),
-      supabase.from("tags" as any).select("id, name, color").eq("org_id", orgId).order("name") as any,
+      (supabase.from("itinerary_labels" as any) as any).select("id, name, color").eq("org_id", orgId).order("name"),
     ]);
     const blockData = (b as unknown as ItineraryBlock[]) || [];
     setBlocks(blockData);
@@ -276,7 +280,7 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
             .select("id, block_event_id, vendor_id")
             .in("block_event_id", eventIds),
           (supabase.from("block_event_tags" as any) as any)
-            .select("block_event_id, tag_id")
+            .select("block_event_id, tag_id, label_id")
             .in("block_event_id", eventIds),
         ]);
         const evVendorMap: Record<string, string[]> = {};
@@ -287,8 +291,9 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
         setEventVendors(evVendorMap);
         const evTagMap: Record<string, string[]> = {};
         ((betags as EventTagAssignment[]) || []).forEach(r => {
+          const labelRef = r.label_id || r.tag_id;
           if (!evTagMap[r.block_event_id]) evTagMap[r.block_event_id] = [];
-          evTagMap[r.block_event_id].push(r.tag_id);
+          evTagMap[r.block_event_id].push(labelRef);
         });
         setEventTags(evTagMap);
       } else {
@@ -456,12 +461,13 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
       confirmation_number: ev.confirmation_number || "",
       tag_ids: eventTags[ev.id] || [],
     });
-    setShowEventForm(ev.block_id);
+    setInlineEditEventId(ev.id);
   };
 
   const saveEvent = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!showEventForm) return;
+    const blockId = showEventForm || (editingEvent ? editingEvent.block_id : null);
+    if (!blockId) return;
     setSaving(true);
     const payload = {
       title: eventForm.title.trim(),
@@ -487,36 +493,180 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
       ]);
       toast.success("Event updated");
     } else {
-      const blockEvents = events[showEventForm] || [];
+      const blockEvents = events[blockId] || [];
       const { data: newEv } = await (supabase.from("block_events" as any) as any)
-        .insert({ ...payload, block_id: showEventForm, sort_order: blockEvents.length })
+        .insert({ ...payload, block_id: blockId, sort_order: blockEvents.length })
         .select("id")
         .single();
       eventId = newEv?.id;
       toast.success("Event added");
     }
-    // Insert vendor assignments & tag assignments
+    // Insert vendor assignments & tag assignments (using label_id)
     const promises: Promise<any>[] = [];
     if (eventId && eventForm.vendor_ids.length > 0) {
       const inserts = eventForm.vendor_ids.map(vid => ({ block_event_id: eventId, vendor_id: vid }));
       promises.push((supabase.from("block_event_vendors" as any) as any).insert(inserts));
     }
     if (eventId && eventForm.tag_ids.length > 0) {
-      const tagInserts = eventForm.tag_ids.map(tid => ({ block_event_id: eventId, tag_id: tid }));
+      const tagInserts = eventForm.tag_ids.map(tid => ({ block_event_id: eventId, tag_id: tid, label_id: tid }));
       promises.push((supabase.from("block_event_tags" as any) as any).insert(tagInserts));
     }
     await Promise.all(promises);
     setSaving(false);
     setShowEventForm(null);
+    setInlineEditEventId(null);
     resetEventForm();
     setEditingEvent(null);
     fetchAll();
+  };
+  const createLabel = async () => {
+    if (!newLabelName.trim()) return;
+    await (supabase.from("itinerary_labels" as any) as any).insert({
+      org_id: orgId,
+      name: newLabelName.trim(),
+      color: newLabelColor,
+    });
+    setNewLabelName("");
+    setNewLabelColor("#6366f1");
+    // Re-fetch labels
+    const { data: tgs } = await (supabase.from("itinerary_labels" as any) as any).select("id, name, color").eq("org_id", orgId).order("name");
+    setAllTags((tgs as EventTagRow[]) || []);
+    toast.success("Label created");
   };
 
   const deleteEvent = async (id: string) => {
     await (supabase.from("block_events" as any) as any).delete().eq("id", id);
     toast.success("Event deleted");
     fetchAll();
+  };
+
+  const LABEL_COLORS = ["#ef4444","#f97316","#eab308","#22c55e","#06b6d4","#3b82f6","#6366f1","#a855f7","#ec4899","#78716c"];
+
+  const renderInlineEditForm = (ev: BlockEvent) => {
+    if (inlineEditEventId !== ev.id) return null;
+    return (
+      <form onSubmit={saveEvent} className="mx-2 mb-2 p-3 rounded-lg border border-accent/30 bg-accent/5 space-y-2.5 animate-in slide-in-from-top-2 duration-200">
+        <div className="flex items-center justify-between">
+          <span className="text-xs font-semibold text-accent">Edit Event</span>
+          <button type="button" onClick={() => { setInlineEditEventId(null); setEditingEvent(null); resetEventForm(); }} className="text-muted-foreground hover:text-foreground p-0.5">
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+        <Input placeholder="Event title *" required value={eventForm.title} onChange={(e) => setEventForm({ ...eventForm, title: e.target.value })} className="h-8 text-sm" />
+        <div className="grid grid-cols-2 gap-2">
+          <Input type="time" value={eventForm.start_time} onChange={(e) => setEventForm({ ...eventForm, start_time: e.target.value })} className="h-8 text-xs" placeholder="Start" />
+          <Input type="time" value={eventForm.end_time} onChange={(e) => setEventForm({ ...eventForm, end_time: e.target.value })} className="h-8 text-xs" placeholder="End" />
+        </div>
+        {/* Vendors */}
+        <div>
+          {eventForm.vendor_ids.length > 0 && (
+            <div className="flex flex-wrap gap-1 mb-1.5">
+              {eventForm.vendor_ids.map(vid => {
+                const v = allVendors.find(x => x.id === vid);
+                return (
+                  <span key={vid} className="inline-flex items-center gap-1 text-[10px] font-medium text-accent bg-accent/10 px-1.5 py-0.5 rounded-full border border-accent/20">
+                    <User className="w-2.5 h-2.5" /> {v?.name || "Unknown"}
+                    <button type="button" onClick={() => setEventForm(prev => ({ ...prev, vendor_ids: prev.vendor_ids.filter(id => id !== vid) }))} className="hover:text-destructive ml-0.5"><X className="w-2.5 h-2.5" /></button>
+                  </span>
+                );
+              })}
+            </div>
+          )}
+          <Select value="" onValueChange={(v) => { if (v && v !== "none" && !eventForm.vendor_ids.includes(v)) setEventForm(prev => ({ ...prev, vendor_ids: [...prev.vendor_ids, v] })); }}>
+            <SelectTrigger className="h-7 text-xs"><SelectValue placeholder="Add vendor…" /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="none">—</SelectItem>
+              {allVendors.filter(v => !eventForm.vendor_ids.includes(v.id)).map(v => (
+                <SelectItem key={v.id} value={v.id}>{v.name}{v.category ? ` (${v.category})` : ""}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        {/* Location */}
+        <div className="flex items-center gap-1.5">
+          <MapPin className="w-3 h-3 text-muted-foreground shrink-0" />
+          <Input placeholder="Location" value={eventForm.location_name} onChange={(e) => setEventForm({ ...eventForm, location_name: e.target.value })} className="h-7 text-xs" />
+        </div>
+        {/* Date */}
+        <div className="flex items-center gap-1.5">
+          <Clock className="w-3 h-3 text-muted-foreground shrink-0" />
+          <Input type="date" value={eventForm.item_date} onChange={(e) => setEventForm({ ...eventForm, item_date: e.target.value })} className="h-7 text-xs" />
+        </div>
+        {/* Cost & Confirmation */}
+        <div className="grid grid-cols-2 gap-2">
+          <Input type="number" step="0.01" min="0" placeholder="Cost ($)" value={eventForm.cost} onChange={(e) => setEventForm({ ...eventForm, cost: e.target.value })} className="h-7 text-xs" />
+          <Input placeholder="Confirmation #" value={eventForm.confirmation_number} onChange={(e) => setEventForm({ ...eventForm, confirmation_number: e.target.value })} className="h-7 text-xs" />
+        </div>
+        {/* Description */}
+        <Textarea placeholder="Description" value={eventForm.description} onChange={(e) => setEventForm({ ...eventForm, description: e.target.value })} className="min-h-[40px] text-xs" />
+        {/* Notes */}
+        <Textarea placeholder="Internal notes…" value={eventForm.notes} onChange={(e) => setEventForm({ ...eventForm, notes: e.target.value })} className="min-h-[40px] text-xs" />
+        {/* Itinerary Labels */}
+        <div>
+          <label className="text-[10px] text-muted-foreground mb-1 block flex items-center gap-1"><Tag className="w-2.5 h-2.5" /> Labels</label>
+          {eventForm.tag_ids.length > 0 && (
+            <div className="flex flex-wrap gap-1 mb-1.5">
+              {eventForm.tag_ids.map(tid => {
+                const tag = allTags.find(t => t.id === tid);
+                if (!tag) return null;
+                return (
+                  <span key={tid} className="inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded-full border" style={{ backgroundColor: tag.color + "20", borderColor: tag.color + "40", color: tag.color }}>
+                    <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: tag.color }} />
+                    {tag.name}
+                    <button type="button" onClick={() => setEventForm(prev => ({ ...prev, tag_ids: prev.tag_ids.filter(id => id !== tid) }))} className="hover:opacity-60 ml-0.5"><X className="w-2.5 h-2.5" /></button>
+                  </span>
+                );
+              })}
+            </div>
+          )}
+          <div className="flex items-center gap-1.5">
+            {allTags.filter(t => !eventForm.tag_ids.includes(t.id)).length > 0 && (
+              <Select value="" onValueChange={(v) => { if (v && v !== "none" && !eventForm.tag_ids.includes(v)) setEventForm(prev => ({ ...prev, tag_ids: [...prev.tag_ids, v] })); }}>
+                <SelectTrigger className="h-7 text-xs flex-1"><SelectValue placeholder="Add label…" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">—</SelectItem>
+                  {allTags.filter(t => !eventForm.tag_ids.includes(t.id)).map(t => (
+                    <SelectItem key={t.id} value={t.id}>
+                      <span className="flex items-center gap-1.5">
+                        <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: t.color }} />
+                        {t.name}
+                      </span>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+          </div>
+          {/* Create new label inline */}
+          <div className="flex items-center gap-1.5 mt-1.5">
+            <Popover>
+              <PopoverTrigger asChild>
+                <button type="button" className="w-5 h-5 rounded-full border border-border shrink-0" style={{ backgroundColor: newLabelColor }} />
+              </PopoverTrigger>
+              <PopoverContent className="w-auto p-2" align="start">
+                <div className="flex flex-wrap gap-1.5">
+                  {LABEL_COLORS.map(c => (
+                    <button key={c} type="button" onClick={() => setNewLabelColor(c)} className={`w-5 h-5 rounded-full border-2 transition-all ${newLabelColor === c ? "border-foreground scale-110" : "border-transparent"}`} style={{ backgroundColor: c }} />
+                  ))}
+                </div>
+              </PopoverContent>
+            </Popover>
+            <Input placeholder="New label name" value={newLabelName} onChange={(e) => setNewLabelName(e.target.value)} className="h-6 text-[10px] flex-1" />
+            <Button type="button" size="sm" variant="ghost" onClick={createLabel} disabled={!newLabelName.trim()} className="h-6 px-2 text-[10px]">
+              <Plus className="w-3 h-3" />
+            </Button>
+          </div>
+        </div>
+        <div className="flex gap-2 pt-1">
+          <Button type="submit" size="sm" disabled={saving} className="flex-1 h-7 text-xs gap-1">
+            {saving ? "Saving…" : "Save"} <Save className="w-3 h-3" />
+          </Button>
+          <Button type="button" size="sm" variant="ghost" onClick={() => { setInlineEditEventId(null); setEditingEvent(null); resetEventForm(); }} className="h-7 text-xs">
+            Cancel
+          </Button>
+        </div>
+      </form>
+    );
   };
 
   const toggleCollapse = (blockId: string) => {
@@ -1272,6 +1422,7 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
                           </button>
                         </div>
                       </div>
+                      {renderInlineEditForm(ev)}
                     </SortableEventRow>
                   );
                 })}
@@ -1484,6 +1635,7 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
                                         </button>
                                       </div>
                                     </div>
+                                    {renderInlineEditForm(ev)}
                                   </SortableEventRow>
                                 );
                               })}
@@ -1594,7 +1746,7 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
       </Dialog>
 
       {/* Add/Edit Event Dialog */}
-      <Dialog open={!!showEventForm} onOpenChange={(open) => { if (!open) { setShowEventForm(null); setEditingEvent(null); resetEventForm(); } }}>
+      <Dialog open={!!showEventForm && !inlineEditEventId} onOpenChange={(open) => { if (!open) { setShowEventForm(null); setEditingEvent(null); resetEventForm(); } }}>
         <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="font-serif">{editingEvent ? "Edit Event" : "Add Event"}</DialogTitle>
@@ -1767,9 +1919,9 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
               <Textarea placeholder="Private notes for your team…" value={eventForm.notes} onChange={(e) => setEventForm({ ...eventForm, notes: e.target.value })} className="min-h-[50px] text-sm" />
             </div>
 
-            {/* Tags */}
+            {/* Labels */}
             <div>
-              <label className="text-xs text-muted-foreground mb-1 block flex items-center gap-1"><Tag className="w-3 h-3" /> Tags</label>
+              <label className="text-xs text-muted-foreground mb-1 block flex items-center gap-1"><Tag className="w-3 h-3" /> Labels</label>
               {eventForm.tag_ids.length > 0 && (
                 <div className="flex flex-wrap gap-1.5 mb-2">
                   {eventForm.tag_ids.map(tid => {
@@ -1794,7 +1946,7 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
                   }
                 }}>
                   <SelectTrigger className="h-8 text-xs">
-                    <SelectValue placeholder="Add tag…" />
+                    <SelectValue placeholder="Add label…" />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="none">—</SelectItem>
@@ -1809,6 +1961,25 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
                   </SelectContent>
                 </Select>
               )}
+              {/* Create new label */}
+              <div className="flex items-center gap-1.5 mt-2">
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <button type="button" className="w-6 h-6 rounded-full border border-border shrink-0" style={{ backgroundColor: newLabelColor }} />
+                  </PopoverTrigger>
+                  <PopoverContent className="w-auto p-2" align="start">
+                    <div className="flex flex-wrap gap-1.5">
+                      {LABEL_COLORS.map(c => (
+                        <button key={c} type="button" onClick={() => setNewLabelColor(c)} className={`w-5 h-5 rounded-full border-2 transition-all ${newLabelColor === c ? "border-foreground scale-110" : "border-transparent"}`} style={{ backgroundColor: c }} />
+                      ))}
+                    </div>
+                  </PopoverContent>
+                </Popover>
+                <Input placeholder="New label name" value={newLabelName} onChange={(e) => setNewLabelName(e.target.value)} className="h-7 text-xs flex-1" />
+                <Button type="button" size="sm" variant="ghost" onClick={createLabel} disabled={!newLabelName.trim()} className="h-7 px-2 text-xs gap-1">
+                  <Plus className="w-3 h-3" /> Create
+                </Button>
+              </div>
             </div>
 
             <Button type="submit" disabled={saving} className="w-full">
