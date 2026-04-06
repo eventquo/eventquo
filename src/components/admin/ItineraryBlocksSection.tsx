@@ -458,7 +458,7 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
       confirmation_number: ev.confirmation_number || "",
       tag_ids: eventTags[ev.id] || [],
     });
-    setShowEventForm(ev.block_id);
+    setInlineEditEventId(ev.id);
   };
 
   const saveEvent = async (e: React.FormEvent) => {
