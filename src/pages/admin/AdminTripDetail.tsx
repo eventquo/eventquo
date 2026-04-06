@@ -124,6 +124,9 @@ const AdminTripDetail = () => {
   
   const [vendors, setVendors] = useState<Vendor[]>([]);
   const [showEditTrip, setShowEditTrip] = useState(false);
+  const [editingBudgetInline, setEditingBudgetInline] = useState(false);
+  const [inlineBudgetVal, setInlineBudgetVal] = useState("");
+  const [savingBudgetInline, setSavingBudgetInline] = useState(false);
   const [tripForm, setTripForm] = useState({ name: "", destination: "", start_date: "", end_date: "", package_type: "", notes: "", budget: "", client_id: "", event_type_id: "" });
   const [eventTypes, setEventTypes] = useState<EventTypeOption[]>([]);
   const [isMultiDay, setIsMultiDay] = useState(false);
