@@ -483,9 +483,21 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
     };
 
     let eventId: string;
+    let timeDeltaMinutes = 0;
+    let editedBlockId = blockId;
     if (editingEvent) {
+      // Calculate time delta for cascade prompt
+      const oldStart = editingEvent.start_time?.slice(0, 5) || "";
+      const newStart = eventForm.start_time || "";
+      if (oldStart && newStart && oldStart !== newStart) {
+        const [oh, om] = oldStart.split(":").map(Number);
+        const [nh, nm] = newStart.split(":").map(Number);
+        timeDeltaMinutes = (nh * 60 + nm) - (oh * 60 + om);
+      }
+
       await (supabase.from("block_events" as any) as any).update(payload).eq("id", editingEvent.id);
       eventId = editingEvent.id;
+      editedBlockId = editingEvent.block_id;
       // Clear old vendor assignments & tag assignments
       await Promise.all([
         (supabase.from("block_event_vendors" as any) as any).delete().eq("block_event_id", eventId),
@@ -512,6 +524,38 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
       promises.push((supabase.from("block_event_tags" as any) as any).insert(tagInserts));
     }
     await Promise.all(promises);
+
+    // Cascade shift: if time changed, offer to push subsequent events
+    if (editingEvent && timeDeltaMinutes !== 0) {
+      const dir = timeDeltaMinutes > 0 ? "forward" : "backward";
+      const absMins = Math.abs(timeDeltaMinutes);
+      const shouldCascade = window.confirm(
+        `Push all events after "${editingEvent.title}" ${dir} by ${absMins} minute${absMins === 1 ? "" : "s"}?`
+      );
+      if (shouldCascade) {
+        const blockEvts = events[editedBlockId] || [];
+        const editedIdx = blockEvts.findIndex(ev => ev.id === editingEvent.id);
+        const subsequentEvts = blockEvts.slice(editedIdx + 1);
+
+        const shiftTime = (t: string | null): string | null => {
+          if (!t) return null;
+          const [h, m] = t.slice(0, 5).split(":").map(Number);
+          const total = h * 60 + m + timeDeltaMinutes;
+          const nh = Math.max(0, Math.min(23, Math.floor(total / 60)));
+          const nm = Math.max(0, Math.min(59, total % 60));
+          return `${String(nh).padStart(2, "0")}:${String(nm).padStart(2, "0")}`;
+        };
+
+        for (const ev of subsequentEvts) {
+          await (supabase.from("block_events" as any) as any).update({
+            start_time: shiftTime(ev.start_time),
+            end_time: shiftTime(ev.end_time),
+          }).eq("id", ev.id);
+        }
+        toast.success(`Shifted ${subsequentEvts.length} subsequent event${subsequentEvts.length === 1 ? "" : "s"}`);
+      }
+    }
+
     setSaving(false);
     setShowEventForm(null);
     setInlineEditEventId(null);
