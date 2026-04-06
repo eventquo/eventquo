@@ -519,8 +519,22 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
     setEditingEvent(null);
     fetchAll();
   };
+  const createLabel = async () => {
+    if (!newLabelName.trim()) return;
+    await (supabase.from("itinerary_labels" as any) as any).insert({
+      org_id: orgId,
+      name: newLabelName.trim(),
+      color: newLabelColor,
+    });
+    setNewLabelName("");
+    setNewLabelColor("#6366f1");
+    // Re-fetch labels
+    const { data: tgs } = await (supabase.from("itinerary_labels" as any) as any).select("id, name, color").eq("org_id", orgId).order("name");
+    setAllTags((tgs as EventTagRow[]) || []);
+    toast.success("Label created");
+  };
 
-  const deleteEvent = async (id: string) => {
+
     await (supabase.from("block_events" as any) as any).delete().eq("id", id);
     toast.success("Event deleted");
     fetchAll();
