@@ -61,7 +61,7 @@ const modes = [
       { icon: Camera, label: "Shot List Management" },
       { icon: Paintbrush, label: "Sneak Peek & Client Proofing" },
     ],
-    link: ROUTES.featureEvents,
+    link: ROUTES.modePhoto,
     emoji: "📸",
   },
   {

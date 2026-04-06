@@ -25,7 +25,7 @@ export const ROUTES = {
   knownIssues: "/known-issues",
   modes: "/quo-modes-for-wedding-event-professionals",
   modePlanner: "/modes/plannerquo-wedding-planner-crm",
-  modePhoto: "/modes/photoquo-photographer-crm",
+  modePhoto: "/best-wedding-photographer-crm-software",
   modeVibe: "/modes/vibequo-dj-entertainer-crm",
   modeBooth: "/modes/boothquo-photo-booth-crm",
   auth: "/auth",
@@ -53,4 +53,5 @@ export const REDIRECTS: Record<string, string> = {
   "/privacy": ROUTES.privacy,
   "/conditions": ROUTES.conditions,
   "/modes": ROUTES.modes,
+  "/modes/photoquo-photographer-crm": ROUTES.modePhoto,
 };
