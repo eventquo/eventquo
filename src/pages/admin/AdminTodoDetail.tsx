@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useMemo } from "react";
 import { useOrgAddons } from "@/hooks/useOrgAddons";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import { useParams, useNavigate, Link } from "react-router-dom";
@@ -7,6 +7,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Badge } from "@/components/ui/badge";
@@ -420,17 +421,51 @@ const AdminTodoDetail = () => {
                 </SelectContent>
               </Select>
 
-              {/* Linked contact */}
-              <Select value={clientId || "__none__"} onValueChange={v => setClientId(v === "__none__" ? "" : v)}>
-                <SelectTrigger className="h-7 w-auto text-xs border-dashed gap-1.5 px-2.5 rounded-full">
-                  <Link2 className="w-3 h-3" />
-                  <SelectValue placeholder="Link contact" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="__none__">No contact</SelectItem>
-                  {clients.map(c => <SelectItem key={c.id} value={c.id}>{c.first_name} {c.last_name}</SelectItem>)}
-                </SelectContent>
-              </Select>
+              {/* Linked contact – searchable combobox */}
+              {(() => {
+                const selectedClient = clients.find(c => c.id === clientId);
+                const contactLabel = selectedClient
+                  ? `${selectedClient.first_name} ${selectedClient.last_name || ""}`.trim()
+                  : "No contact";
+                return (
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button variant="outline" size="sm" className="h-7 text-xs border-dashed gap-1.5 px-2.5 rounded-full font-normal">
+                        <Link2 className="w-3 h-3" />
+                        {contactLabel}
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-64 p-0" align="start">
+                      <Command>
+                        <CommandInput placeholder="Search contacts…" />
+                        <CommandList>
+                          <CommandEmpty>No contacts found.</CommandEmpty>
+                          <CommandGroup>
+                            <CommandItem
+                              value="__none__"
+                              onSelect={() => setClientId("")}
+                            >
+                              <span className={cn("text-sm", !clientId && "font-semibold")}>No contact</span>
+                            </CommandItem>
+                            {clients.map(c => {
+                              const name = `${c.first_name} ${c.last_name || ""}`.trim();
+                              return (
+                                <CommandItem
+                                  key={c.id}
+                                  value={name}
+                                  onSelect={() => setClientId(c.id)}
+                                >
+                                  <span className={cn("text-sm", clientId === c.id && "font-semibold")}>{name}</span>
+                                </CommandItem>
+                              );
+                            })}
+                          </CommandGroup>
+                        </CommandList>
+                      </Command>
+                    </PopoverContent>
+                  </Popover>
+                );
+              })()}
 
               {clientId && (
                 <Link to={`/admin/clients/${clientId}`} className="text-xs text-primary hover:underline">
