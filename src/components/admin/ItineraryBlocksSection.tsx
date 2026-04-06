@@ -173,7 +173,10 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
   const [switchBlockName, setSwitchBlockName] = useState("");
   const [switching, setSwitching] = useState(false);
   const [inlineEditId, setInlineEditId] = useState<string | null>(null);
+  const [inlineEditEventId, setInlineEditEventId] = useState<string | null>(null);
   const [inlineForm, setInlineForm] = useState({ title: "", start_time: "", end_time: "", description: "" });
+  const [newLabelName, setNewLabelName] = useState("");
+  const [newLabelColor, setNewLabelColor] = useState("#6366f1");
 
   // Templates
   const [showTemplateDialog, setShowTemplateDialog] = useState(false);
