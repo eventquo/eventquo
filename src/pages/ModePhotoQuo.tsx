@@ -419,8 +419,8 @@ const ModePhotoQuo = () => {
                   custom={0}
                   variants={fadeUp}
                 >
-                  <div className="aspect-[4/3] rounded-lg bg-primary/5 border border-border flex items-center justify-center">
-                    <s.icon className="w-16 h-16 text-accent/40" />
+                  <div className="aspect-[16/10] rounded-lg border border-border overflow-hidden shadow-md">
+                    <img src={s.img} alt={s.label} className="w-full h-full object-cover object-top" loading="lazy" />
                   </div>
                 </motion.div>
 
