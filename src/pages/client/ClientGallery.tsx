@@ -35,6 +35,7 @@ interface GalleryEvent {
   orgId: string;
   folderId: string;
   folderName: string;
+  coverUrl?: string;
 }
 
 const ClientGalleryViewer = ({ event }: { event: GalleryEvent }) => {
@@ -382,10 +383,67 @@ const ClientGalleryViewer = ({ event }: { event: GalleryEvent }) => {
   );
 };
 
+const GalleryCard = ({ event, onClick }: { event: GalleryEvent; onClick: () => void }) => {
+  const [imageCount, setImageCount] = useState<number | null>(null);
+
+  useEffect(() => {
+    const fetchCount = async () => {
+      try {
+        const { data } = await supabase.functions.invoke("google-drive-proxy", {
+          body: { action: "list_contents", org_id: event.orgId, folder_id: event.folderId },
+        });
+        if (data) {
+          const fileCount = (data.files || []).length;
+          const folderCount = (data.subfolders || []).length;
+          setImageCount(fileCount + folderCount);
+        }
+      } catch {
+        // silent
+      }
+    };
+    fetchCount();
+  }, [event.folderId]);
+
+  return (
+    <button
+      onClick={onClick}
+      className="group relative overflow-hidden rounded-xl border border-border bg-card hover:border-primary/40 hover:shadow-lg transition-all text-left w-full"
+    >
+      <div className="aspect-[16/9] relative bg-muted">
+        {event.coverUrl ? (
+          <img
+            src={event.coverUrl}
+            alt={event.folderName}
+            className="absolute inset-0 w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+            loading="lazy"
+          />
+        ) : (
+          <div className="absolute inset-0 flex items-center justify-center bg-primary/5">
+            <Images className="w-12 h-12 text-primary/30" />
+          </div>
+        )}
+        <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
+      </div>
+      <div className="p-4">
+        <h3 className="text-base font-semibold text-foreground truncate">{event.folderName}</h3>
+        <div className="flex items-center gap-3 mt-1.5 text-xs text-muted-foreground">
+          <span className="flex items-center gap-1">
+            <Images className="w-3.5 h-3.5" />
+            {imageCount !== null ? `${imageCount} items` : "Loading…"}
+          </span>
+          <span className="text-muted-foreground/50">·</span>
+          <span>{event.tripName}</span>
+        </div>
+      </div>
+    </button>
+  );
+};
+
 const ClientGallery = () => {
   const { clientIds, loading: ctxLoading, orgMap, orgIds } = useClientPortal();
   const [galleries, setGalleries] = useState<GalleryEvent[]>([]);
   const [fetching, setFetching] = useState(true);
+  const [activeGallery, setActiveGallery] = useState<GalleryEvent | null>(null);
   const multiOrg = orgIds.length > 1;
 
   useEffect(() => {
@@ -395,7 +453,6 @@ const ClientGallery = () => {
     }
 
     const fetch = async () => {
-      // Get trips for these clients
       const { data: trips } = await supabase
         .from("trips")
         .select("id, name, org_id, client_id")
@@ -405,10 +462,9 @@ const ClientGallery = () => {
 
       const tripIds = trips.map(t => t.id);
 
-      // Get gallery folders for these trips
       const { data: folders } = await supabase
         .from("gallery_folders")
-        .select("trip_id, folder_id, folder_name, org_id")
+        .select("trip_id, folder_id, folder_name, org_id, cover_url")
         .in("trip_id", tripIds);
 
       if (!folders || folders.length === 0) { setFetching(false); return; }
@@ -420,7 +476,8 @@ const ClientGallery = () => {
           tripName: trip?.name || "Event",
           orgId: f.org_id,
           folderId: f.folder_id,
-          folderName: f.folder_name,
+          folderName: f.folder_name || "Gallery",
+          coverUrl: f.cover_url || undefined,
         };
       });
 
@@ -452,7 +509,28 @@ const ClientGallery = () => {
     );
   }
 
-  // Group by org for multi-org clients
+  // Drilled-in view
+  if (activeGallery) {
+    return (
+      <div className="space-y-4">
+        <button
+          onClick={() => setActiveGallery(null)}
+          className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors"
+        >
+          <ArrowLeft className="w-4 h-4" /> Back to Galleries
+        </button>
+        <div className="rounded-2xl border border-border bg-card p-4 sm:p-6">
+          <h2 className="text-lg font-semibold text-foreground mb-4 flex items-center gap-2">
+            <Images className="w-5 h-5 text-primary" />
+            {activeGallery.folderName}
+          </h2>
+          <ClientGalleryViewer event={activeGallery} />
+        </div>
+      </div>
+    );
+  }
+
+  // Gallery cards view
   const orgGrouped = orgIds.map(oid => ({
     orgId: oid,
     items: galleries.filter(g => g.orgId === oid),
@@ -463,15 +541,13 @@ const ClientGallery = () => {
       {orgGrouped.map(({ orgId, items }) => (
         <div key={orgId}>
           {multiOrg && <OrgSectionHeader org={orgMap[orgId]} />}
-          <div className="space-y-8">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {items.map((ev) => (
-              <div key={ev.tripId} className="rounded-2xl border border-border bg-card p-4 sm:p-6">
-                <h2 className="text-lg font-semibold text-foreground mb-4 flex items-center gap-2">
-                  <Images className="w-5 h-5 text-primary" />
-                  {ev.tripName}
-                </h2>
-                <ClientGalleryViewer event={ev} />
-              </div>
+              <GalleryCard
+                key={`${ev.tripId}-${ev.folderId}`}
+                event={ev}
+                onClick={() => setActiveGallery(ev)}
+              />
             ))}
           </div>
         </div>
