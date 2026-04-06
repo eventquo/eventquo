@@ -1881,7 +1881,7 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
                   <div key={block.id} className="space-y-1">
                     <label className="flex items-center gap-2 p-2 rounded-lg hover:bg-muted/30 cursor-pointer">
                       <Checkbox checked={selectedBlocks.has(block.id)} onCheckedChange={() => toggleBlockSelection(block.id)} />
-                      <span className="text-sm font-medium">{block.title}</span>
+                      <span className="text-sm font-medium">{block.title === "__default__" ? `${tripName || "Event"} Timeline` : block.title}</span>
                       {block.start_time && <span className="text-[10px] text-muted-foreground">{block.start_time.slice(0, 5)}</span>}
                     </label>
                     {blockEvts.map(ev => (
