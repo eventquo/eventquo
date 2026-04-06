@@ -669,7 +669,7 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
     );
   };
 
-
+  const toggleCollapse = (blockId: string) => {
     setCollapsedBlocks(prev => {
       const next = new Set(prev);
       if (next.has(blockId)) next.delete(blockId); else next.add(blockId);
