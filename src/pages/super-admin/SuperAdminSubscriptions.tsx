@@ -103,7 +103,7 @@ const SuperAdminSubscriptions = () => {
       setOrgs(
         orgsData
           .filter((o) => !superAdminIds.has(o.owner_id))
-          .map((o) => ({ ...o, owner: profileMap.get(o.owner_id), lastSignIn: signInMap.get(o.owner_id) || null, quoMode: personaMap.get(o.id) || null }))
+          .map((o) => ({ ...o, owner: profileMap.get(o.owner_id), lastSignIn: signInMap.get(o.owner_id) || null, quoMode: (personaMap.get(o.id) as string) || null }))
       );
     } else {
       setOrgs([]);
