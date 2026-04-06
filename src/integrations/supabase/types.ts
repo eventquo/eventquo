@@ -284,6 +284,42 @@ export type Database = {
         }
         Relationships: []
       }
+      block_event_tags: {
+        Row: {
+          block_event_id: string
+          created_at: string
+          id: string
+          tag_id: string
+        }
+        Insert: {
+          block_event_id: string
+          created_at?: string
+          id?: string
+          tag_id: string
+        }
+        Update: {
+          block_event_id?: string
+          created_at?: string
+          id?: string
+          tag_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "block_event_tags_block_event_id_fkey"
+            columns: ["block_event_id"]
+            isOneToOne: false
+            referencedRelation: "block_events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "block_event_tags_tag_id_fkey"
+            columns: ["tag_id"]
+            isOneToOne: false
+            referencedRelation: "tags"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       block_event_vendors: {
         Row: {
           block_event_id: string
@@ -331,6 +367,8 @@ export type Database = {
           file_name: string | null
           file_url: string | null
           id: string
+          item_date: string | null
+          location_name: string | null
           notes: string | null
           sort_order: number
           start_time: string | null
@@ -348,6 +386,8 @@ export type Database = {
           file_name?: string | null
           file_url?: string | null
           id?: string
+          item_date?: string | null
+          location_name?: string | null
           notes?: string | null
           sort_order?: number
           start_time?: string | null
@@ -365,6 +405,8 @@ export type Database = {
           file_name?: string | null
           file_url?: string | null
           id?: string
+          item_date?: string | null
+          location_name?: string | null
           notes?: string | null
           sort_order?: number
           start_time?: string | null

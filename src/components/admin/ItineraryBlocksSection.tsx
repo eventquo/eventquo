@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ResponsiveDialog as Dialog, ResponsiveDialogContent as DialogContent, ResponsiveDialogHeader as DialogHeader, ResponsiveDialogTitle as DialogTitle } from "@/components/ui/responsive-dialog";
-import { Plus, Clock, MapPin, Trash2, Pencil, ChevronDown, ChevronUp, User, UserPlus, X, StickyNote, PlusCircle, Save, FolderOpen, Timer, CheckSquare, Paperclip, FileText, Download, GripVertical, List, Layers, Upload } from "lucide-react";
+import { Plus, Clock, MapPin, Trash2, Pencil, ChevronDown, ChevronUp, User, UserPlus, X, StickyNote, PlusCircle, Save, FolderOpen, Timer, CheckSquare, Paperclip, FileText, Download, GripVertical, List, Layers, Upload, Tag, DollarSign, Hash } from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
@@ -49,6 +49,19 @@ interface BlockEvent {
   confirmation_number: string | null;
   file_url: string | null;
   file_name: string | null;
+  location_name: string | null;
+  item_date: string | null;
+}
+
+interface EventTagRow {
+  id: string;
+  name: string;
+  color: string;
+}
+
+interface EventTagAssignment {
+  block_event_id: string;
+  tag_id: string;
 }
 
 interface EventVendorAssignment {
@@ -126,6 +139,8 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
   const [blocks, setBlocks] = useState<ItineraryBlock[]>([]);
   const [events, setEvents] = useState<Record<string, BlockEvent[]>>({});
   const [eventVendors, setEventVendors] = useState<Record<string, string[]>>({});
+  const [eventTags, setEventTags] = useState<Record<string, string[]>>({});
+  const [allTags, setAllTags] = useState<EventTagRow[]>([]);
   const [vendors, setVendors] = useState<Vendor[]>([]);
   const [loading, setLoading] = useState(true);
   const [staffUsers, setStaffUsers] = useState<StaffUser[]>([]);
@@ -143,7 +158,7 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
   // Event form
   const [showEventForm, setShowEventForm] = useState<string | null>(null); // block_id
   const [editingEvent, setEditingEvent] = useState<BlockEvent | null>(null);
-  const [eventForm, setEventForm] = useState({ title: "", start_time: "", end_time: "", vendor_ids: [] as string[], description: "" });
+  const [eventForm, setEventForm] = useState({ title: "", start_time: "", end_time: "", vendor_ids: [] as string[], description: "", location_name: "", item_date: "", cost: "", notes: "", confirmation_number: "", tag_ids: [] as string[] });
   const [creatingServiceVendor, setCreatingServiceVendor] = useState(false);
   const [newServiceVendor, setNewServiceVendor] = useState({ name: "", category: "" });
 
@@ -226,13 +241,15 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
 
   const fetchAll = async () => {
     setLoading(true);
-    const [{ data: b }, { data: v }] = await Promise.all([
+    const [{ data: b }, { data: v }, { data: tgs }] = await Promise.all([
       supabase.from("itinerary_blocks" as any).select("*").eq("trip_id", tripId).order("start_time"),
       supabase.from("vendors").select("id, name, category, vendor_type").eq("org_id", orgId).order("name"),
+      supabase.from("tags" as any).select("id, name, color").eq("org_id", orgId).order("name") as any,
     ]);
     const blockData = (b as unknown as ItineraryBlock[]) || [];
     setBlocks(blockData);
     setVendors((v as unknown as Vendor[]) || []);
+    setAllTags((tgs as EventTagRow[]) || []);
 
     // Fetch events for all blocks
     if (blockData.length > 0) {
@@ -253,21 +270,34 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
       // Fetch vendor assignments from junction table
       const eventIds = evList.map(e => e.id);
       if (eventIds.length > 0) {
-        const { data: bev } = await (supabase.from("block_event_vendors" as any) as any)
-          .select("id, block_event_id, vendor_id")
-          .in("block_event_id", eventIds);
+        const [{ data: bev }, { data: betags }] = await Promise.all([
+          (supabase.from("block_event_vendors" as any) as any)
+            .select("id, block_event_id, vendor_id")
+            .in("block_event_id", eventIds),
+          (supabase.from("block_event_tags" as any) as any)
+            .select("block_event_id, tag_id")
+            .in("block_event_id", eventIds),
+        ]);
         const evVendorMap: Record<string, string[]> = {};
         ((bev as EventVendorAssignment[]) || []).forEach(r => {
           if (!evVendorMap[r.block_event_id]) evVendorMap[r.block_event_id] = [];
           evVendorMap[r.block_event_id].push(r.vendor_id);
         });
         setEventVendors(evVendorMap);
+        const evTagMap: Record<string, string[]> = {};
+        ((betags as EventTagAssignment[]) || []).forEach(r => {
+          if (!evTagMap[r.block_event_id]) evTagMap[r.block_event_id] = [];
+          evTagMap[r.block_event_id].push(r.tag_id);
+        });
+        setEventTags(evTagMap);
       } else {
         setEventVendors({});
+        setEventTags({});
       }
     } else {
       setEvents({});
       setEventVendors({});
+      setEventTags({});
       setStaffAssignments([]);
     }
 
@@ -399,7 +429,7 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
 
   // Event CRUD
   const resetEventForm = () => {
-    setEventForm({ title: "", start_time: "", end_time: "", vendor_ids: [], description: "" });
+    setEventForm({ title: "", start_time: "", end_time: "", vendor_ids: [], description: "", location_name: "", item_date: "", cost: "", notes: "", confirmation_number: "", tag_ids: [] });
     setCreatingServiceVendor(false);
     setNewServiceVendor({ name: "", category: "" });
   };
@@ -418,6 +448,12 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
       end_time: ev.end_time?.slice(0, 5) || "",
       vendor_ids: eventVendors[ev.id] || [],
       description: ev.description || "",
+      location_name: ev.location_name || "",
+      item_date: ev.item_date || "",
+      cost: ev.cost != null ? String(ev.cost) : "",
+      notes: ev.notes || "",
+      confirmation_number: ev.confirmation_number || "",
+      tag_ids: eventTags[ev.id] || [],
     });
     setShowEventForm(ev.block_id);
   };
@@ -430,16 +466,24 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
       title: eventForm.title.trim(),
       start_time: eventForm.start_time || null,
       end_time: eventForm.end_time || null,
-      vendor_id: eventForm.vendor_ids[0] || null, // keep legacy column in sync
+      vendor_id: eventForm.vendor_ids[0] || null,
       description: eventForm.description.trim() || null,
+      location_name: eventForm.location_name.trim() || null,
+      item_date: eventForm.item_date || null,
+      cost: eventForm.cost ? parseFloat(eventForm.cost) : null,
+      notes: eventForm.notes.trim() || null,
+      confirmation_number: eventForm.confirmation_number.trim() || null,
     };
 
     let eventId: string;
     if (editingEvent) {
       await (supabase.from("block_events" as any) as any).update(payload).eq("id", editingEvent.id);
       eventId = editingEvent.id;
-      // Clear old vendor assignments
-      await (supabase.from("block_event_vendors" as any) as any).delete().eq("block_event_id", eventId);
+      // Clear old vendor assignments & tag assignments
+      await Promise.all([
+        (supabase.from("block_event_vendors" as any) as any).delete().eq("block_event_id", eventId),
+        (supabase.from("block_event_tags" as any) as any).delete().eq("block_event_id", eventId),
+      ]);
       toast.success("Event updated");
     } else {
       const blockEvents = events[showEventForm] || [];
@@ -450,11 +494,17 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
       eventId = newEv?.id;
       toast.success("Event added");
     }
-    // Insert vendor assignments
+    // Insert vendor assignments & tag assignments
+    const promises: Promise<any>[] = [];
     if (eventId && eventForm.vendor_ids.length > 0) {
       const inserts = eventForm.vendor_ids.map(vid => ({ block_event_id: eventId, vendor_id: vid }));
-      await (supabase.from("block_event_vendors" as any) as any).insert(inserts);
+      promises.push((supabase.from("block_event_vendors" as any) as any).insert(inserts));
     }
+    if (eventId && eventForm.tag_ids.length > 0) {
+      const tagInserts = eventForm.tag_ids.map(tid => ({ block_event_id: eventId, tag_id: tid }));
+      promises.push((supabase.from("block_event_tags" as any) as any).insert(tagInserts));
+    }
+    await Promise.all(promises);
     setSaving(false);
     setShowEventForm(null);
     resetEventForm();
@@ -1157,66 +1207,64 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
                 {allFlatEvents.map((ev) => {
                   const evVendorIds = eventVendors[ev.id] || [];
                   const evVendorNames = evVendorIds.map(vid => getVendorName(vid)).filter(Boolean);
-                  const isEditing = inlineEditId === ev.id;
+                  const evTagIds = eventTags[ev.id] || [];
+                  const evTagList = evTagIds.map(tid => allTags.find(t => t.id === tid)).filter(Boolean) as EventTagRow[];
                   return (
                     <SortableEventRow key={ev.id} id={ev.id}>
-                      {isEditing ? (
-                        <div className="flex items-center gap-2 py-1.5 px-2">
-                          {showBulkShift && (
-                            <div className="shrink-0"><Checkbox checked={selectedEvents.has(ev.id)} onCheckedChange={() => toggleEventSelection(ev.id)} /></div>
+                      <div className="group/event flex items-center gap-2 py-1.5 px-2 hover:bg-muted/30 transition-colors cursor-pointer" onDoubleClick={() => openEditEvent(ev)}>
+                        {showBulkShift && (
+                          <div className="shrink-0"><Checkbox checked={selectedEvents.has(ev.id)} onCheckedChange={() => toggleEventSelection(ev.id)} /></div>
+                        )}
+                        <div className="shrink-0 w-[80px]">
+                          {ev.start_time ? (
+                            <span className="text-[11px] font-mono text-foreground leading-tight">
+                              {ev.start_time.slice(0, 5)}{ev.end_time ? <span className="text-muted-foreground">–<br/>{ev.end_time.slice(0, 5)}</span> : ""}
+                            </span>
+                          ) : (
+                            <span className="text-[10px] text-muted-foreground/40">No time</span>
                           )}
-                          <Input value={inlineForm.start_time} onChange={e => setInlineForm(p => ({ ...p, start_time: e.target.value }))} type="time" className="w-[90px] h-7 text-xs" />
-                          <span className="text-muted-foreground text-xs">–</span>
-                          <Input value={inlineForm.end_time} onChange={e => setInlineForm(p => ({ ...p, end_time: e.target.value }))} type="time" className="w-[90px] h-7 text-xs" />
-                          <Input value={inlineForm.title} onChange={e => setInlineForm(p => ({ ...p, title: e.target.value }))} className="flex-1 h-7 text-xs" placeholder="Title" onKeyDown={e => { if (e.key === "Enter") saveInlineEdit(ev.id); if (e.key === "Escape") setInlineEditId(null); }} autoFocus />
-                          <Input value={inlineForm.description} onChange={e => setInlineForm(p => ({ ...p, description: e.target.value }))} className="flex-1 h-7 text-xs" placeholder="Description" onKeyDown={e => { if (e.key === "Enter") saveInlineEdit(ev.id); if (e.key === "Escape") setInlineEditId(null); }} />
-                          <Button size="sm" variant="ghost" className="h-7 px-2" onClick={() => saveInlineEdit(ev.id)}><Save className="w-3 h-3" /></Button>
-                          <Button size="sm" variant="ghost" className="h-7 px-2" onClick={() => setInlineEditId(null)}><X className="w-3 h-3" /></Button>
                         </div>
-                      ) : (
-                        <div className="group/event flex items-center gap-2 py-1.5 px-2 hover:bg-muted/30 transition-colors cursor-pointer" onDoubleClick={() => startInlineEdit(ev)}>
-                          {showBulkShift && (
-                            <div className="shrink-0"><Checkbox checked={selectedEvents.has(ev.id)} onCheckedChange={() => toggleEventSelection(ev.id)} /></div>
-                          )}
-                          <div className="shrink-0 w-[80px]">
-                            {ev.start_time ? (
-                              <span className="text-[11px] font-mono text-foreground leading-tight">
-                                {ev.start_time.slice(0, 5)}{ev.end_time ? <span className="text-muted-foreground">–<br/>{ev.end_time.slice(0, 5)}</span> : ""}
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="text-[13px] font-medium text-foreground leading-tight">{ev.title}</span>
+                            {evVendorNames.map((vn, i) => (
+                              <span key={i} className="inline-flex items-center gap-0.5 text-[9px] font-medium text-accent bg-accent/10 px-1.5 py-px rounded-full">
+                                <User className="w-2 h-2" /> {vn}
                               </span>
-                            ) : (
-                              <span className="text-[10px] text-muted-foreground/40">No time</span>
-                            )}
+                            ))}
+                            {evTagList.map(tag => (
+                              <span key={tag.id} className="inline-flex items-center gap-0.5 text-[9px] font-medium px-1.5 py-px rounded-full" style={{ backgroundColor: tag.color + "20", color: tag.color }}>
+                                <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: tag.color }} />
+                                {tag.name}
+                              </span>
+                            ))}
                           </div>
-                          <div className="flex-1 min-w-0">
-                            <div className="flex items-center gap-1.5 flex-wrap">
-                              <span className="text-[13px] font-medium text-foreground leading-tight">{ev.title}</span>
-                              {evVendorNames.map((vn, i) => (
-                                <span key={i} className="inline-flex items-center gap-0.5 text-[9px] font-medium text-accent bg-accent/10 px-1.5 py-px rounded-full">
-                                  <User className="w-2 h-2" /> {vn}
-                                </span>
-                              ))}
-                            </div>
-                            {ev.description && <p className="text-[11px] text-muted-foreground leading-tight">{ev.description}</p>}
-                            {ev.file_url && (
-                              <a href={ev.file_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[9px] text-primary hover:underline mt-0.5">
-                                <Paperclip className="w-2 h-2" /> {ev.file_name || "File"}
-                              </a>
-                            )}
-                          </div>
-                          <div className="flex items-center gap-0 shrink-0 opacity-0 group-hover/event:opacity-100 transition-opacity">
-                            <button onClick={(e) => { e.stopPropagation(); startInlineEdit(ev); }} className="text-muted-foreground hover:text-accent p-1 rounded hover:bg-accent/10" title="Edit inline">
-                              <Pencil className="w-3 h-3" />
-                            </button>
-                            <label className="text-muted-foreground hover:text-accent p-1 rounded hover:bg-accent/10 cursor-pointer" title="Attach file">
-                              <Paperclip className="w-3 h-3" />
-                              <input type="file" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) handleFileUpload(ev.id, f); e.target.value = ""; }} />
-                            </label>
-                            <button onClick={() => deleteEvent(ev.id)} className="text-muted-foreground hover:text-destructive p-1 rounded hover:bg-destructive/10">
-                              <Trash2 className="w-3 h-3" />
-                            </button>
-                          </div>
+                          {ev.location_name && (
+                            <p className="text-[10px] text-muted-foreground flex items-center gap-0.5 mt-0.5"><MapPin className="w-2 h-2" /> {ev.location_name}</p>
+                          )}
+                          {ev.description && <p className="text-[11px] text-muted-foreground leading-tight">{ev.description}</p>}
+                          {ev.file_url && (
+                            <a href={ev.file_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[9px] text-primary hover:underline mt-0.5">
+                              <Paperclip className="w-2 h-2" /> {ev.file_name || "File"}
+                            </a>
+                          )}
                         </div>
-                      )}
+                        {ev.cost != null && ev.cost > 0 && (
+                          <span className="text-[10px] font-medium text-muted-foreground shrink-0">${ev.cost}</span>
+                        )}
+                        <div className="flex items-center gap-0 shrink-0 opacity-0 group-hover/event:opacity-100 transition-opacity">
+                          <button onClick={(e) => { e.stopPropagation(); openEditEvent(ev); }} className="text-muted-foreground hover:text-accent p-1 rounded hover:bg-accent/10" title="Edit">
+                            <Pencil className="w-3 h-3" />
+                          </button>
+                          <label className="text-muted-foreground hover:text-accent p-1 rounded hover:bg-accent/10 cursor-pointer" title="Attach file">
+                            <Paperclip className="w-3 h-3" />
+                            <input type="file" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) handleFileUpload(ev.id, f); e.target.value = ""; }} />
+                          </label>
+                          <button onClick={() => deleteEvent(ev.id)} className="text-muted-foreground hover:text-destructive p-1 rounded hover:bg-destructive/10">
+                            <Trash2 className="w-3 h-3" />
+                          </button>
+                        </div>
+                      </div>
                     </SortableEventRow>
                   );
                 })}
@@ -1356,9 +1404,11 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
                               {blockEvents.map((ev) => {
                                 const evVendorIds = eventVendors[ev.id] || [];
                                 const evVendorNames = evVendorIds.map(vid => getVendorName(vid)).filter(Boolean);
+                                const evTagIds = eventTags[ev.id] || [];
+                                const evTagList = evTagIds.map(tid => allTags.find(t => t.id === tid)).filter(Boolean) as EventTagRow[];
                                 return (
                                   <SortableEventRow key={ev.id} id={ev.id}>
-                                    <div className="group/event flex items-start gap-3 py-2 px-3 rounded-lg hover:bg-muted/40 transition-colors -mx-1">
+                                    <div className="group/event flex items-start gap-3 py-2 px-3 rounded-lg hover:bg-muted/40 transition-colors -mx-1 cursor-pointer" onDoubleClick={() => openEditEvent(ev)}>
                                       {/* Bulk-shift checkbox */}
                                       {showBulkShift && (
                                         <div className="shrink-0 pt-1">
@@ -1386,7 +1436,16 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
                                               {vn}
                                             </span>
                                           ))}
+                                          {evTagList.map(tag => (
+                                            <span key={tag.id} className="inline-flex items-center gap-0.5 text-[9px] font-medium px-1.5 py-0.5 rounded-full" style={{ backgroundColor: tag.color + "20", color: tag.color }}>
+                                              <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: tag.color }} />
+                                              {tag.name}
+                                            </span>
+                                          ))}
                                         </div>
+                                        {ev.location_name && (
+                                          <p className="text-[10px] text-muted-foreground flex items-center gap-0.5 mt-0.5"><MapPin className="w-2.5 h-2.5" /> {ev.location_name}</p>
+                                        )}
                                         {ev.description && <p className="text-[11px] text-muted-foreground mt-0.5">{ev.description}</p>}
                                         {ev.file_url && (
                                           <div className="flex items-center gap-2 mt-1">
@@ -1400,6 +1459,10 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
                                           </div>
                                         )}
                                       </div>
+                                      {/* Cost badge */}
+                                      {ev.cost != null && ev.cost > 0 && (
+                                        <span className="text-[10px] font-medium text-muted-foreground shrink-0 pt-0.5">${ev.cost}</span>
+                                      )}
                                       {/* Actions */}
                                       <div className="flex items-center gap-0.5 shrink-0 opacity-0 group-hover/event:opacity-100 transition-opacity">
                                         <label className="text-muted-foreground hover:text-accent transition-colors p-1 rounded-md hover:bg-accent/10 cursor-pointer" title="Attach file">
@@ -1525,7 +1588,7 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
 
       {/* Add/Edit Event Dialog */}
       <Dialog open={!!showEventForm} onOpenChange={(open) => { if (!open) { setShowEventForm(null); setEditingEvent(null); resetEventForm(); } }}>
-        <DialogContent className="max-w-md">
+        <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="font-serif">{editingEvent ? "Edit Event" : "Add Event"}</DialogTitle>
           </DialogHeader>
@@ -1665,7 +1728,82 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
                 </div>
               )}
             </div>
-            <Input placeholder="Description" value={eventForm.description} onChange={(e) => setEventForm({ ...eventForm, description: e.target.value })} />
+            <Textarea placeholder="Description" value={eventForm.description} onChange={(e) => setEventForm({ ...eventForm, description: e.target.value })} className="min-h-[60px] text-sm" />
+            
+            {/* Location */}
+            <div>
+              <label className="text-xs text-muted-foreground mb-1 block flex items-center gap-1"><MapPin className="w-3 h-3" /> Location</label>
+              <Input placeholder="e.g. Grand Ballroom, 123 Main St" value={eventForm.location_name} onChange={(e) => setEventForm({ ...eventForm, location_name: e.target.value })} />
+            </div>
+
+            {/* Date (for multi-day or overnight events) */}
+            <div>
+              <label className="text-xs text-muted-foreground mb-1 block flex items-center gap-1"><Clock className="w-3 h-3" /> Date (if different from block)</label>
+              <Input type="date" value={eventForm.item_date} onChange={(e) => setEventForm({ ...eventForm, item_date: e.target.value })} />
+            </div>
+
+            {/* Cost & Confirmation */}
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="text-xs text-muted-foreground mb-1 block">Cost ($)</label>
+                <Input type="number" step="0.01" min="0" placeholder="0.00" value={eventForm.cost} onChange={(e) => setEventForm({ ...eventForm, cost: e.target.value })} />
+              </div>
+              <div>
+                <label className="text-xs text-muted-foreground mb-1 block">Confirmation #</label>
+                <Input placeholder="Booking ref" value={eventForm.confirmation_number} onChange={(e) => setEventForm({ ...eventForm, confirmation_number: e.target.value })} />
+              </div>
+            </div>
+
+            {/* Notes */}
+            <div>
+              <label className="text-xs text-muted-foreground mb-1 block flex items-center gap-1"><StickyNote className="w-3 h-3" /> Internal Notes</label>
+              <Textarea placeholder="Private notes for your team…" value={eventForm.notes} onChange={(e) => setEventForm({ ...eventForm, notes: e.target.value })} className="min-h-[50px] text-sm" />
+            </div>
+
+            {/* Tags */}
+            <div>
+              <label className="text-xs text-muted-foreground mb-1 block flex items-center gap-1"><Tag className="w-3 h-3" /> Tags</label>
+              {eventForm.tag_ids.length > 0 && (
+                <div className="flex flex-wrap gap-1.5 mb-2">
+                  {eventForm.tag_ids.map(tid => {
+                    const tag = allTags.find(t => t.id === tid);
+                    if (!tag) return null;
+                    return (
+                      <span key={tid} className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full border" style={{ backgroundColor: tag.color + "20", borderColor: tag.color + "40", color: tag.color }}>
+                        <span className="w-2 h-2 rounded-full" style={{ backgroundColor: tag.color }} />
+                        {tag.name}
+                        <button type="button" onClick={() => setEventForm(prev => ({ ...prev, tag_ids: prev.tag_ids.filter(id => id !== tid) }))} className="hover:opacity-60 ml-0.5">
+                          <X className="w-3 h-3" />
+                        </button>
+                      </span>
+                    );
+                  })}
+                </div>
+              )}
+              {allTags.filter(t => !eventForm.tag_ids.includes(t.id)).length > 0 && (
+                <Select value="" onValueChange={(v) => {
+                  if (v && v !== "none" && !eventForm.tag_ids.includes(v)) {
+                    setEventForm(prev => ({ ...prev, tag_ids: [...prev.tag_ids, v] }));
+                  }
+                }}>
+                  <SelectTrigger className="h-8 text-xs">
+                    <SelectValue placeholder="Add tag…" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">—</SelectItem>
+                    {allTags.filter(t => !eventForm.tag_ids.includes(t.id)).map(t => (
+                      <SelectItem key={t.id} value={t.id}>
+                        <span className="flex items-center gap-2">
+                          <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: t.color }} />
+                          {t.name}
+                        </span>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+            </div>
+
             <Button type="submit" disabled={saving} className="w-full">
               {saving ? "Saving…" : editingEvent ? "Save Changes" : "Add Event"}
             </Button>
