@@ -479,11 +479,17 @@ const ItineraryBlocksSection = ({ tripId, tripStartDate, tripEndDate, tripVendor
       eventId = newEv?.id;
       toast.success("Event added");
     }
-    // Insert vendor assignments
+    // Insert vendor assignments & tag assignments
+    const promises: Promise<any>[] = [];
     if (eventId && eventForm.vendor_ids.length > 0) {
       const inserts = eventForm.vendor_ids.map(vid => ({ block_event_id: eventId, vendor_id: vid }));
-      await (supabase.from("block_event_vendors" as any) as any).insert(inserts);
+      promises.push((supabase.from("block_event_vendors" as any) as any).insert(inserts));
     }
+    if (eventId && eventForm.tag_ids.length > 0) {
+      const tagInserts = eventForm.tag_ids.map(tid => ({ block_event_id: eventId, tag_id: tid }));
+      promises.push((supabase.from("block_event_tags" as any) as any).insert(tagInserts));
+    }
+    await Promise.all(promises);
     setSaving(false);
     setShowEventForm(null);
     resetEventForm();
