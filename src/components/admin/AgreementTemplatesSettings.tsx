@@ -130,6 +130,7 @@ const AgreementTemplatesSettings = () => {
             onChange={setBody}
             placeholder="Start typing your agreement contract here…"
             tokens={AVAILABLE_TOKENS}
+            showManualInput
           />
         </div>
       </div>
