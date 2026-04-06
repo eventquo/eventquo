@@ -289,18 +289,21 @@ export type Database = {
           block_event_id: string
           created_at: string
           id: string
+          label_id: string | null
           tag_id: string
         }
         Insert: {
           block_event_id: string
           created_at?: string
           id?: string
+          label_id?: string | null
           tag_id: string
         }
         Update: {
           block_event_id?: string
           created_at?: string
           id?: string
+          label_id?: string | null
           tag_id?: string
         }
         Relationships: [
@@ -309,6 +312,13 @@ export type Database = {
             columns: ["block_event_id"]
             isOneToOne: false
             referencedRelation: "block_events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "block_event_tags_label_id_fkey"
+            columns: ["label_id"]
+            isOneToOne: false
+            referencedRelation: "itinerary_labels"
             referencedColumns: ["id"]
           },
           {
@@ -2965,6 +2975,38 @@ export type Database = {
             columns: ["vendor_id"]
             isOneToOne: false
             referencedRelation: "vendors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      itinerary_labels: {
+        Row: {
+          color: string
+          created_at: string
+          id: string
+          name: string
+          org_id: string
+        }
+        Insert: {
+          color?: string
+          created_at?: string
+          id?: string
+          name: string
+          org_id: string
+        }
+        Update: {
+          color?: string
+          created_at?: string
+          id?: string
+          name?: string
+          org_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "itinerary_labels_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
             referencedColumns: ["id"]
           },
         ]
