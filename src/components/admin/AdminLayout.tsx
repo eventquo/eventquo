@@ -678,9 +678,40 @@ const AdminLayout = () => {
         {/* Main */}
         <div className="flex-1 flex flex-col h-screen overflow-hidden min-w-0">
           <TrialBanner />
+          {/* Trial Expired Lockout */}
+          {!subscription.loading && !subscription.subscribed && !subscription.onTrial && role === "admin" ? (
+            <div className="flex-1 flex items-center justify-center bg-background/95 backdrop-blur-sm">
+              <div className="text-center max-w-md mx-auto px-6 py-12">
+                <div className="w-16 h-16 rounded-full bg-destructive/10 flex items-center justify-center mx-auto mb-6">
+                  <Lock className="w-8 h-8 text-destructive" />
+                </div>
+                <h1 className="text-2xl font-serif font-bold text-foreground mb-3">Your Trial Has Expired</h1>
+                <p className="text-muted-foreground mb-6 text-sm leading-relaxed">
+                  Your free trial period has ended. To continue using EventQuo and access all your data, please upgrade to a paid plan.
+                </p>
+                <div className="flex flex-col gap-3">
+                  <Link
+                    to="/admin/billing"
+                    className="inline-flex items-center justify-center gap-2 rounded-md bg-accent text-accent-foreground px-6 py-3 text-sm font-semibold hover:bg-accent/90 transition-colors"
+                  >
+                    <CreditCard className="w-4 h-4" />
+                    Upgrade Now
+                  </Link>
+                  <button
+                    onClick={signOut}
+                    className="inline-flex items-center justify-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors py-2"
+                  >
+                    <LogOut className="w-4 h-4" />
+                    Sign Out
+                  </button>
+                </div>
+              </div>
+            </div>
+          ) : (
           <main className="flex-1 relative flex flex-col overflow-auto px-3 sm:px-6 lg:px-8 pb-20 sm:pb-6 lg:pb-8 [&:has(.conversations-full-bleed)]:pb-0 [&:has(.conversations-full-bleed)]:overflow-hidden">
             <Outlet />
           </main>
+          )}
           <BugReportButton
             triggerRef={bugReportTrigger}
             dismissed={feedbackDismissed}
