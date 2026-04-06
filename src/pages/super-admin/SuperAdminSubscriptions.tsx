@@ -408,11 +408,11 @@ const SuperAdminSubscriptions = () => {
                     <td className="px-4 py-3 text-[hsl(220,10%,55%)] text-xs">
                       {format(new Date(org.created_at), "MMM d, yyyy")}
                     </td>
-                    <td className="px-4 py-3 text-[hsl(220,10%,55%)] text-xs">
-                      {org.lastSignIn ? format(new Date(org.lastSignIn), "MMM d, yyyy h:mm a") : "—"}
-                    </td>
                     <td className="px-4 py-3">
                       <SATagPicker entityType="planner" entityId={org.id} />
+                    </td>
+                    <td className="px-4 py-3 text-[hsl(220,10%,55%)] text-xs">
+                      {org.lastSignIn ? format(new Date(org.lastSignIn), "MMM d, yyyy h:mm a") : "—"}
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-1.5 justify-end">
