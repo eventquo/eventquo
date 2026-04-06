@@ -50,7 +50,7 @@ const STATUS_OPTIONS = [
 ];
 
 const SuperAdminSubscriptions = () => {
-  const [orgs, setOrgs] = useState<(Org & { owner?: Profile; lastSignIn?: string | null })[]>([]);
+  const [orgs, setOrgs] = useState<(Org & { owner?: Profile; lastSignIn?: string | null; quoMode?: string | null })[]>([]);
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState("all");
@@ -84,18 +84,26 @@ const SuperAdminSubscriptions = () => {
 
     if (orgsData && orgsData.length > 0) {
       const ownerIds = [...new Set(orgsData.map((o) => o.owner_id))];
-      const [{ data: profiles }, { data: superAdminRoles }, { data: signIns }] = await Promise.all([
+      const orgIds = orgsData.map((o) => o.id);
+      const [{ data: profiles }, { data: superAdminRoles }, { data: signIns }, { data: personaData }, { data: presetData }] = await Promise.all([
         supabase.from("profiles").select("id, full_name, email, phone").in("id", ownerIds),
         supabase.from("user_roles").select("user_id").in("user_id", ownerIds).eq("role", "super_admin"),
         supabase.rpc("get_users_last_sign_in", { user_ids: ownerIds }),
+        (supabase.from("org_persona" as any) as any).select("org_id, preset_id, is_custom").in("org_id", orgIds),
+        (supabase.from("persona_presets" as any) as any).select("id, name").eq("is_system", true),
       ]);
       const profileMap = new Map((profiles || []).map((p) => [p.id, p]));
       const superAdminIds = new Set((superAdminRoles || []).map((r) => r.user_id));
       const signInMap = new Map((signIns || []).map((s: any) => [s.user_id, s.last_sign_in_at]));
+      const presetMap = new Map((presetData || []).map((p: any) => [p.id, p.name]));
+      const personaMap = new Map((personaData || []).map((p: any) => {
+        const mode = p.is_custom ? "Custom" : (p.preset_id ? presetMap.get(p.preset_id) || null : null);
+        return [p.org_id, mode];
+      }));
       setOrgs(
         orgsData
           .filter((o) => !superAdminIds.has(o.owner_id))
-          .map((o) => ({ ...o, owner: profileMap.get(o.owner_id), lastSignIn: signInMap.get(o.owner_id) || null }))
+          .map((o) => ({ ...o, owner: profileMap.get(o.owner_id), lastSignIn: signInMap.get(o.owner_id) || null, quoMode: (personaMap.get(o.id) as string) || null }))
       );
     } else {
       setOrgs([]);
@@ -356,6 +364,7 @@ const SuperAdminSubscriptions = () => {
                   Joined <SortIcon col="created_at" />
                 </th>
                 <th className="text-left px-4 py-3 text-[hsl(220,10%,50%)] font-semibold text-xs uppercase tracking-wider">Tags</th>
+                <th className="text-left px-4 py-3 text-[hsl(220,10%,50%)] font-semibold text-xs uppercase tracking-wider">QuoMode</th>
                 <th className="text-left px-4 py-3 text-[hsl(220,10%,50%)] font-semibold text-xs uppercase tracking-wider cursor-pointer hover:text-white" onClick={() => toggleSort("last_login")}>
                   Last Login <SortIcon col="last_login" />
                 </th>
@@ -410,6 +419,13 @@ const SuperAdminSubscriptions = () => {
                     </td>
                     <td className="px-4 py-3">
                       <SATagPicker entityType="planner" entityId={org.id} />
+                    </td>
+                    <td className="px-4 py-3">
+                      {org.quoMode ? (
+                        <span className="text-[10px] px-2 py-0.5 rounded-full font-semibold bg-[hsl(260,60%,50%,0.2)] text-[hsl(260,80%,70%)]">{org.quoMode}</span>
+                      ) : (
+                        <span className="text-[hsl(220,10%,35%)] text-xs">—</span>
+                      )}
                     </td>
                     <td className="px-4 py-3 text-[hsl(220,10%,55%)] text-xs">
                       {org.lastSignIn ? format(new Date(org.lastSignIn), "MMM d, yyyy h:mm a") : "—"}
