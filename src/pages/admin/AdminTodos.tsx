@@ -75,7 +75,7 @@ const AdminTodos = () => {
         ? (supabase.from("todos" as any) as any).select("*").eq("org_id", orgId).order("created_at", { ascending: false })
         : Promise.resolve({ data: [] }),
       orgId
-        ? supabase.from("clients").select("id, first_name, last_name").eq("org_id", orgId).order("first_name")
+        ? supabase.from("clients").select("id, first_name, last_name").eq("org_id", orgId).order("first_name").limit(10000)
         : Promise.resolve({ data: [] }),
       orgId
         ? supabase.from("user_roles").select("user_id").eq("org_id", orgId).in("role", ["admin", "staff"] as any[])

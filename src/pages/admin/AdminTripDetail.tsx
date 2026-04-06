@@ -434,7 +434,7 @@ const AdminTripDetail = () => {
   const openEditTrip = async () => {
     if (!trip) return;
     const [{ data: cl }, { data: et }] = await Promise.all([
-      supabase.from("clients").select("id, first_name, last_name").order("first_name"),
+      supabase.from("clients").select("id, first_name, last_name").order("first_name").limit(10000),
       supabase.from("event_types" as any).select("id, name, color").order("sort_order") as any,
     ]);
     setAllClients((cl as any[]) || []);
@@ -1006,7 +1006,7 @@ const AdminTripDetail = () => {
               <div className="flex items-center justify-between mb-1">
                 <span className="text-xs font-semibold tracking-widest uppercase text-muted-foreground">Contacts</span>
                 <Button size="sm" variant="ghost" onClick={async () => {
-                  const { data } = await supabase.from("clients").select("id, first_name, last_name, email, phone").order("first_name");
+                  const { data } = await supabase.from("clients").select("id, first_name, last_name, email, phone").order("first_name").limit(10000);
                   const existingIds = new Set([trip.client_id, ...associatedContacts.map(c => c.id)]);
                   setContactSearchResults(((data as ClientInfo[]) || []).filter(c => !existingIds.has(c.id)));
                   setContactSearchFilter("");

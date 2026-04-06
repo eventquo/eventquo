@@ -122,7 +122,7 @@ const AdminTodoDetail = () => {
   const fetchSupport = useCallback(async () => {
     const { data: orgId } = await supabase.rpc("get_user_org_id");
     const [{ data: clientData }, { data: orgRoles }] = await Promise.all([
-      supabase.from("clients").select("id, first_name, last_name").order("first_name"),
+      supabase.from("clients").select("id, first_name, last_name").order("first_name").limit(10000),
       orgId
         ? supabase.from("user_roles").select("user_id").eq("org_id", orgId).in("role", ["admin", "staff"] as any[])
         : Promise.resolve({ data: [] }),
