@@ -451,13 +451,13 @@ const ClientTripDetail = ({ previewMode = false }: { previewMode?: boolean }) =>
         </div>
       )}
 
-      {/* Hero — more compact */}
-      <section className="relative h-[50vh] min-h-[360px] flex items-end overflow-hidden -m-3 sm:-m-6 lg:-m-8 mb-0">
+      {/* Hero — full-width, edge-to-edge */}
+      <section className="relative h-[50vh] min-h-[360px] flex items-end overflow-hidden -mx-3 sm:-mx-6 lg:-mx-8 -mt-3 sm:-mt-6 lg:-mt-8 mb-0">
         <div className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `url(${trip.cover_photo_url || tripHeroBg})` }} />
         <div className="absolute inset-0 bg-navy-dark/55" />
         <div className="absolute inset-0 bg-gradient-to-t from-navy-dark via-navy-dark/40 to-transparent" />
 
-        <div className="relative z-10 container mx-auto px-6 pb-8 max-w-5xl">
+        <div className="relative z-10 w-full px-6 pb-8 max-w-4xl mx-auto">
           <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7 }}>
             <p className="text-[10px] font-sans font-semibold tracking-[0.3em] uppercase text-[hsl(var(--gold-light))] mb-2">Your Experience</p>
             <h1 className="text-3xl md:text-4xl lg:text-5xl font-serif font-medium text-white mb-2 leading-tight">{trip.name}</h1>
