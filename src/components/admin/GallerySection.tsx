@@ -85,6 +85,7 @@ const GallerySection = ({ tripId }: { tripId: string }) => {
   const [uploadProgress, setUploadProgress] = useState("");
   const [selectedFiles, setSelectedFiles] = useState<Set<string>>(new Set());
   const [deleting, setDeleting] = useState(false);
+  const [subfolderCovers, setSubfolderCovers] = useState<Record<string, string>>({});
 
   /* ---- Init ---- */
   useEffect(() => {
