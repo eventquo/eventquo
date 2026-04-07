@@ -46,6 +46,10 @@ export const ALL_EVENT_TABS = [
   { key: "gallery", label: "Gallery" },
   { key: "sneak_peek", label: "Sneak Peek" },
   { key: "sessions", label: "Sessions" },
+  { key: "tech_rider", label: "Tech Rider" },
+  { key: "music", label: "Music" },
+  { key: "emcee", label: "Emcee Script" },
+  { key: "cues", label: "Performance Cues" },
 ] as const;
 
 // All possible sidebar items

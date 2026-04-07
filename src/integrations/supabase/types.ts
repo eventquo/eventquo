@@ -1173,6 +1173,251 @@ export type Database = {
         }
         Relationships: []
       }
+      dj_emcee_entries: {
+        Row: {
+          announcement_cue: string | null
+          block_id: string | null
+          created_at: string
+          id: string
+          is_key_phrase: boolean
+          org_id: string | null
+          person_name: string
+          phonetic: string | null
+          sort_order: number
+          trip_id: string
+          updated_at: string
+        }
+        Insert: {
+          announcement_cue?: string | null
+          block_id?: string | null
+          created_at?: string
+          id?: string
+          is_key_phrase?: boolean
+          org_id?: string | null
+          person_name: string
+          phonetic?: string | null
+          sort_order?: number
+          trip_id: string
+          updated_at?: string
+        }
+        Update: {
+          announcement_cue?: string | null
+          block_id?: string | null
+          created_at?: string
+          id?: string
+          is_key_phrase?: boolean
+          org_id?: string | null
+          person_name?: string
+          phonetic?: string | null
+          sort_order?: number
+          trip_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "dj_emcee_entries_block_id_fkey"
+            columns: ["block_id"]
+            isOneToOne: false
+            referencedRelation: "itinerary_blocks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "dj_emcee_entries_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "dj_emcee_entries_trip_id_fkey"
+            columns: ["trip_id"]
+            isOneToOne: false
+            referencedRelation: "trips"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      dj_music_tracks: {
+        Row: {
+          artist: string | null
+          category: string
+          created_at: string
+          genre_tag: string | null
+          id: string
+          notes: string | null
+          org_id: string | null
+          sort_order: number
+          title: string
+          trip_id: string
+          updated_at: string
+        }
+        Insert: {
+          artist?: string | null
+          category?: string
+          created_at?: string
+          genre_tag?: string | null
+          id?: string
+          notes?: string | null
+          org_id?: string | null
+          sort_order?: number
+          title: string
+          trip_id: string
+          updated_at?: string
+        }
+        Update: {
+          artist?: string | null
+          category?: string
+          created_at?: string
+          genre_tag?: string | null
+          id?: string
+          notes?: string | null
+          org_id?: string | null
+          sort_order?: number
+          title?: string
+          trip_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "dj_music_tracks_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "dj_music_tracks_trip_id_fkey"
+            columns: ["trip_id"]
+            isOneToOne: false
+            referencedRelation: "trips"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      dj_performance_cues: {
+        Row: {
+          block_id: string | null
+          created_at: string
+          cue_type: string
+          description: string | null
+          id: string
+          linked_song: string | null
+          org_id: string | null
+          song_start_time: string | null
+          sort_order: number
+          title: string
+          trip_id: string
+          updated_at: string
+        }
+        Insert: {
+          block_id?: string | null
+          created_at?: string
+          cue_type?: string
+          description?: string | null
+          id?: string
+          linked_song?: string | null
+          org_id?: string | null
+          song_start_time?: string | null
+          sort_order?: number
+          title: string
+          trip_id: string
+          updated_at?: string
+        }
+        Update: {
+          block_id?: string | null
+          created_at?: string
+          cue_type?: string
+          description?: string | null
+          id?: string
+          linked_song?: string | null
+          org_id?: string | null
+          song_start_time?: string | null
+          sort_order?: number
+          title?: string
+          trip_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "dj_performance_cues_block_id_fkey"
+            columns: ["block_id"]
+            isOneToOne: false
+            referencedRelation: "itinerary_blocks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "dj_performance_cues_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "dj_performance_cues_trip_id_fkey"
+            columns: ["trip_id"]
+            isOneToOne: false
+            referencedRelation: "trips"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      dj_technical_rider: {
+        Row: {
+          created_at: string
+          db_limit: number | null
+          hard_stop_time: string | null
+          id: string
+          load_in_access: string | null
+          org_id: string | null
+          power_source_notes: string | null
+          rig_configuration: string
+          sound_restriction_notes: string | null
+          trip_id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          db_limit?: number | null
+          hard_stop_time?: string | null
+          id?: string
+          load_in_access?: string | null
+          org_id?: string | null
+          power_source_notes?: string | null
+          rig_configuration?: string
+          sound_restriction_notes?: string | null
+          trip_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          db_limit?: number | null
+          hard_stop_time?: string | null
+          id?: string
+          load_in_access?: string | null
+          org_id?: string | null
+          power_source_notes?: string | null
+          rig_configuration?: string
+          sound_restriction_notes?: string | null
+          trip_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "dj_technical_rider_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "dj_technical_rider_trip_id_fkey"
+            columns: ["trip_id"]
+            isOneToOne: true
+            referencedRelation: "trips"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       email_batches: {
         Row: {
           completed_at: string | null
