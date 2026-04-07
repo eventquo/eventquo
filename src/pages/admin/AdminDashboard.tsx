@@ -46,8 +46,9 @@ interface Stats {
   pendingPayments: number;
   totalRevenue: number;
   monthlyEarnings: MonthlyEarning[];
-  recentClients: { id: string; first_name: string; last_name: string; client_type: string; created_at: string }[];
+  recentClients: { id: string; first_name: string; last_name: string; client_type: string; created_at: string; pipeline_stage_id?: string | null }[];
   upcomingEvents: { id: string; name: string; destination: string | null; start_date: string | null; status: string }[];
+  pipelineStageCounts: { stageId: string | null; count: number }[];
 }
 
 const AdminDashboard = () => {
@@ -56,6 +57,7 @@ const AdminDashboard = () => {
   const [loading, setLoading] = useState(true);
   const [emailsSentToday, setEmailsSentToday] = useState(0);
   const [clientTypes, setClientTypes] = useState<{ key: string; label: string; color: string }[]>([]);
+  const [pipelineStages, setPipelineStages] = useState<{ id: string; name: string; color: string }[]>([]);
   const [isEditing, setIsEditing] = useState(false);
   const [showAddWidget, setShowAddWidget] = useState(false);
   const [firstName, setFirstName] = useState<string | null>(null);
@@ -107,13 +109,19 @@ const AdminDashboard = () => {
         { data: vendors },
         { data: payments },
         { data: types },
+        { data: stages },
       ] = await Promise.all([
-        supabase.from("clients").select("id, first_name, last_name, client_type, created_at").eq("org_id", orgId).order("created_at", { ascending: false }).limit(10000),
+        supabase.from("clients").select("id, first_name, last_name, client_type, pipeline_stage_id, created_at").eq("org_id", orgId).order("created_at", { ascending: false }).limit(10000),
         supabase.from("trips").select("id, name, destination, start_date, status, client_id").eq("org_id", orgId).order("start_date", { ascending: true }),
         supabase.from("vendors").select("id").eq("org_id", orgId),
         supabase.from("payments").select("id, status, amount, created_at, clients!inner(org_id)").eq("clients.org_id", orgId),
         supabase.from("client_types").select("key, label, color, sort_order").eq("org_id", orgId).order("sort_order"),
+        supabase.from("pipeline_stages").select("id, name, color, sort_order").eq("org_id", orgId).order("sort_order"),
       ]);
+
+      if (stages && stages.length > 0) {
+        setPipelineStages(stages.map((s: any) => ({ id: s.id, name: s.name, color: s.color })));
+      }
 
       if (types && types.length > 0) {
         setClientTypes(types.map((t: any) => ({ key: t.key, label: t.label, color: t.color })));
@@ -146,6 +154,14 @@ const AdminDashboard = () => {
       }
       const monthlyEarnings = Array.from(monthlyMap.entries()).map(([month, amount]) => ({ month, amount }));
 
+      // Compute pipeline stage counts
+      const stageCounts = new Map<string | null, number>();
+      for (const c of clientList) {
+        const sid = (c as any).pipeline_stage_id || null;
+        stageCounts.set(sid, (stageCounts.get(sid) || 0) + 1);
+      }
+      const pipelineStageCounts = Array.from(stageCounts.entries()).map(([stageId, count]) => ({ stageId, count }));
+
       setStats({
         totalClients: clientList.length,
         leads: clientList.filter(c => c.client_type === "lead").length,
@@ -157,6 +173,7 @@ const AdminDashboard = () => {
         pendingPayments: paymentList.filter(p => p.status === "pending").length,
         totalRevenue,
         monthlyEarnings,
+        pipelineStageCounts,
         recentClients: clientList.slice(0, 5),
         upcomingEvents: tripList
           .filter(t => t.start_date && new Date(t.start_date) >= new Date())
@@ -252,18 +269,21 @@ const AdminDashboard = () => {
       case "tasks":
         return <TodosWidget />;
       case "contact_pipeline": {
-        const clientList = stats.recentClients || [];
-        const typeCounts = new Map<string, number>();
-        // Count all clients by type from the full stats
-        typeCounts.set("lead", stats.leads);
-        typeCounts.set("booked", stats.booked);
-        typeCounts.set("current", stats.current);
+        const countsMap = new Map<string | null, number>();
+        for (const sc of stats.pipelineStageCounts) {
+          countsMap.set(sc.stageId, sc.count);
+        }
 
-        const pipelineData = clientTypes.map(ct => ({
-          name: ct.label,
-          value: typeCounts.get(ct.key) || 0,
-          color: ct.color,
+        const pipelineData = pipelineStages.map(stage => ({
+          name: stage.name,
+          value: countsMap.get(stage.id) || 0,
+          color: stage.color,
         }));
+        // Add "No Stage" if there are contacts without a pipeline stage
+        const noStageCount = countsMap.get(null) || 0;
+        if (noStageCount > 0) {
+          pipelineData.push({ name: "No Stage", value: noStageCount, color: "#9ca3af" });
+        }
         const totalContacts = pipelineData.reduce((sum, d) => sum + d.value, 0);
         return (
           <div className="rounded-xl border bg-card p-5 h-full">
