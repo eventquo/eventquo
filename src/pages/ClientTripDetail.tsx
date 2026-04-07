@@ -685,30 +685,6 @@ const ClientTripDetail = ({ previewMode = false }: { previewMode?: boolean }) =>
                   </motion.div>
                 )}
 
-                {eventForms.length > 0 && (
-                  <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.18 }} className="bg-card rounded-lg border border-border overflow-hidden">
-                    <div className="px-4 py-2.5 border-b border-border bg-primary/[0.03]">
-                      <h3 className="text-[10px] font-sans font-semibold tracking-widest uppercase text-muted-foreground flex items-center gap-1.5">
-                        <ClipboardList className="w-3 h-3 text-accent" /> Forms
-                      </h3>
-                    </div>
-                    <div className="divide-y divide-border/50">
-                      {eventForms.map((ef) => {
-                        const formUrl = `${window.location.origin}/forms/${ef.id}`;
-                        return (
-                          <a key={ef.id} href={formUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 px-4 py-2.5 hover:bg-muted/20 transition-colors group">
-                            {ef.submitted ? <CheckCircle2 className="w-3.5 h-3.5 text-green-500 shrink-0" /> : <ClipboardList className="w-3.5 h-3.5 text-accent shrink-0" />}
-                            <div className="flex-1 min-w-0">
-                              <p className="text-[11px] font-sans font-medium text-foreground truncate group-hover:text-accent transition-colors">{ef.name}</p>
-                              <p className="text-[10px] text-muted-foreground/50 truncate">{ef.submitted ? "Submitted" : "Pending"}</p>
-                            </div>
-                            <ExternalLink className="w-3 h-3 text-muted-foreground/30 group-hover:text-accent transition-colors shrink-0" />
-                          </a>
-                        );
-                      })}
-                    </div>
-                  </motion.div>
-                )}
               </div>
             </div>
 
