@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
-import { ChevronLeft, CreditCard, Phone, HardDrive, Inbox, Webhook, CheckCircle2, Search } from "lucide-react";
+import { ChevronLeft, CreditCard, Phone, HardDrive, Inbox, Webhook, CheckCircle2, Search, SquareIcon, Landmark } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
@@ -13,6 +13,8 @@ import TwilioConnectionCard from "./TwilioConnectionCard";
 import GoogleDriveConnectionCard from "./GoogleDriveConnectionCard";
 import EmailSyncSettings from "./EmailSyncSettings";
 import WebhookApiSettings from "./WebhookApiSettings";
+import SquareIntegration from "./SquareIntegration";
+import HelcimIntegration from "./HelcimIntegration";
 
 interface IntegrationDef {
   id: string;
@@ -31,6 +33,22 @@ const integrations: IntegrationDef[] = [
     icon: CreditCard,
     category: "payments",
     component: AdminStripeIntegration,
+  },
+  {
+    id: "square",
+    name: "Square",
+    description: "Accept payments via Square's payment platform",
+    icon: SquareIcon,
+    category: "payments",
+    component: SquareIntegration,
+  },
+  {
+    id: "helcim",
+    name: "Helcim",
+    description: "Canadian-focused payment processing for cards",
+    icon: Landmark,
+    category: "payments",
+    component: HelcimIntegration,
   },
   {
     id: "twilio",
@@ -96,6 +114,22 @@ const ConnectionsApiSettings = () => {
       });
       s.stripe = data?.has_key && data?.is_valid;
     } catch { s.stripe = false; }
+
+    // Square
+    try {
+      const { data } = await supabase.functions.invoke("manage-payment-key", {
+        body: { action: "check", provider: "square" },
+      });
+      s.square = data?.has_key && data?.is_valid;
+    } catch { s.square = false; }
+
+    // Helcim
+    try {
+      const { data } = await supabase.functions.invoke("manage-payment-key", {
+        body: { action: "check", provider: "helcim" },
+      });
+      s.helcim = data?.has_key && data?.is_valid;
+    } catch { s.helcim = false; }
 
     // Twilio
     try {
