@@ -494,7 +494,7 @@ const GallerySection = ({ tripId }: { tripId: string }) => {
         </div>
         <h3 className="text-lg font-semibold text-foreground mb-2">Gallery</h3>
         <p className="text-sm text-muted-foreground max-w-sm mx-auto mb-6">
-          Connect your Google Drive in Settings → Integrations to create photo galleries.
+          Connect Google Drive or Dropbox in Settings → Integrations to create photo galleries.
         </p>
         <Button variant="outline" onClick={() => window.location.href = "/admin/settings?section=connections"}>
           Go to Settings
