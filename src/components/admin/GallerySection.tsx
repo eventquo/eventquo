@@ -42,6 +42,7 @@ interface GalleryRecord {
   folder_name: string | null;
   created_at: string;
   cover_url?: string | null;
+  subfolder_covers?: Record<string, string> | null;
   thumbnailUrl?: string | null;
   imageCount?: number;
 }
