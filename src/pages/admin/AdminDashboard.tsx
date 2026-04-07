@@ -119,6 +119,10 @@ const AdminDashboard = () => {
         supabase.from("pipeline_stages").select("id, name, color, sort_order").eq("org_id", orgId).order("sort_order"),
       ]);
 
+      if (stages && stages.length > 0) {
+        setPipelineStages(stages.map((s: any) => ({ id: s.id, name: s.name, color: s.color })));
+      }
+
       if (types && types.length > 0) {
         setClientTypes(types.map((t: any) => ({ key: t.key, label: t.label, color: t.color })));
       } else {
