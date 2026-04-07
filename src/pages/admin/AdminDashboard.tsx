@@ -154,6 +154,14 @@ const AdminDashboard = () => {
       }
       const monthlyEarnings = Array.from(monthlyMap.entries()).map(([month, amount]) => ({ month, amount }));
 
+      // Compute pipeline stage counts
+      const stageCounts = new Map<string | null, number>();
+      for (const c of clientList) {
+        const sid = (c as any).pipeline_stage_id || null;
+        stageCounts.set(sid, (stageCounts.get(sid) || 0) + 1);
+      }
+      const pipelineStageCounts = Array.from(stageCounts.entries()).map(([stageId, count]) => ({ stageId, count }));
+
       setStats({
         totalClients: clientList.length,
         leads: clientList.filter(c => c.client_type === "lead").length,
@@ -165,6 +173,7 @@ const AdminDashboard = () => {
         pendingPayments: paymentList.filter(p => p.status === "pending").length,
         totalRevenue,
         monthlyEarnings,
+        pipelineStageCounts,
         recentClients: clientList.slice(0, 5),
         upcomingEvents: tripList
           .filter(t => t.start_date && new Date(t.start_date) >= new Date())
