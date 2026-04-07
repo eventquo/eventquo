@@ -37,12 +37,13 @@ const DEFAULT_CLIENT_TYPES = [
   { key: "past", label: "Past", color: "#6b7280" },
 ];
 
-const VENDOR_ICON_OPTIONS = [
-  "package", "utensils", "camera", "music", "palette", "flower-2", "car", "plane",
-  "hotel", "cake", "wine", "scissors", "mic", "video", "printer", "shirt",
-  "heart", "star", "gift", "sparkles", "tent", "map-pin", "store", "truck",
-  "headphones", "lamp", "armchair", "party-popper", "glasses", "gem",
-  "hand-heart", "building-2", "trees", "mountain", "umbrella", "wand-2",
+const ICON_OPTIONS = [
+  "calendar", "heart", "party-popper", "cake", "music", "camera", "mic", "sparkles",
+  "gem", "wine", "gift", "star", "crown", "flower-2", "palette", "tent",
+  "building-2", "trees", "mountain", "umbrella", "wand-2", "glasses",
+  "package", "utensils", "car", "plane", "hotel", "scissors", "video", "printer",
+  "shirt", "headphones", "lamp", "armchair", "store", "truck",
+  "hand-heart", "map-pin",
 ];
 
 const LucideIcon = ({ name, ...props }: { name: string; className?: string; style?: React.CSSProperties }) => {
@@ -124,10 +125,10 @@ const TypeSettings = () => {
 
     if (formMode === "event") {
       if (editing) {
-        await (supabase.from("event_types" as any).update({ name: form.name.trim(), color: form.color } as any).eq("id", editing.id) as any);
+        await (supabase.from("event_types" as any).update({ name: form.name.trim(), color: form.color, icon: form.icon } as any).eq("id", editing.id) as any);
         toast.success("Event type updated");
       } else {
-        await (supabase.from("event_types" as any).insert({ name: form.name.trim(), color: form.color, sort_order: eventTypes.length, org_id: orgId } as any) as any);
+        await (supabase.from("event_types" as any).insert({ name: form.name.trim(), color: form.color, icon: form.icon, sort_order: eventTypes.length, org_id: orgId } as any) as any);
         toast.success("Event type created");
       }
     } else if (formMode === "vendor") {
@@ -210,9 +211,9 @@ const TypeSettings = () => {
         {types.map((t) => (
           <div key={t.id} className="flex items-center justify-between p-3 border border-border rounded-lg bg-card">
             <div className="flex items-center gap-3">
-              {mode === "vendor" ? (
+              {(mode === "vendor" || mode === "event") ? (
                 <span className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0" style={{ backgroundColor: `${t.color}20`, color: t.color }}>
-                  <LucideIcon name={t.icon || "package"} className="w-4 h-4" />
+                  <LucideIcon name={t.icon || (mode === "vendor" ? "package" : "calendar")} className="w-4 h-4" />
                 </span>
               ) : (
                 <span className="w-4 h-4 rounded-full shrink-0" style={{ backgroundColor: t.color }} />
@@ -351,11 +352,11 @@ const TypeSettings = () => {
               />
             </div>
 
-            {formMode === "vendor" && (
+            {(formMode === "vendor" || formMode === "event") && (
               <div>
                 <label className="text-sm font-medium text-foreground mb-1.5 block">Icon</label>
                 <div className="grid grid-cols-9 gap-1.5 max-h-[160px] overflow-y-auto p-1">
-                  {VENDOR_ICON_OPTIONS.map((iconName) => (
+                  {ICON_OPTIONS.map((iconName) => (
                     <button
                       key={iconName}
                       type="button"

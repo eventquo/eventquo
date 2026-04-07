@@ -1,0 +1,1 @@
+ALTER TABLE public.event_types ADD COLUMN icon TEXT DEFAULT 'calendar';
