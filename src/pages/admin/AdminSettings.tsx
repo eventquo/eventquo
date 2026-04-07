@@ -14,7 +14,7 @@ import AdminProfile from "./AdminProfile";
 import AdminBilling from "./AdminBilling";
 import AdminStripeIntegration from "./AdminStripeIntegration";
 import InvoiceLineItemsSettings from "@/components/admin/InvoiceLineItemsSettings";
-import FeeSettings from "@/components/admin/FeeSettings";
+import FeeSettings from "@/components/admin/FeeSettings"; // kept for reference but unused
 import CompanySettings from "@/components/admin/CompanySettings";
 import TeamSettings from "@/components/admin/TeamSettings";
 import AgreementTemplatesSettings from "@/components/admin/AgreementTemplatesSettings";
@@ -54,10 +54,8 @@ const sections: SettingsSection[] = [
 
   // Financials
   { id: "billing", label: "Plan & Billing", description: "Subscription tier, invoices & payment method", icon: Receipt, component: AdminBilling, pillar: "financials" },
-  
-  { id: "fees", label: "Taxes & Fees", description: "Set tax rates and management fee percentages", icon: Percent, component: FeeSettings, minTier: "package_two", pillar: "financials" },
+  { id: "billing_taxes", label: "Taxes, Fees & Schedules", description: "Tax rates, management fees & payment schedules", icon: Percent, component: BillingTaxesSettings, minTier: "package_two", pillar: "financials" },
   { id: "invoices", label: "Invoice Line Items", description: "Default products and services on client invoices", icon: FileText, component: InvoiceLineItemsSettings, minTier: "package_two", pillar: "financials" },
-  { id: "payment_terms", label: "Payment Terms", description: "Define deposit schedules and balance due dates", icon: CreditCard, component: PaymentTermsSettings, pillar: "financials" },
   
 
   // Workflow Architect
