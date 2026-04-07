@@ -3785,6 +3785,50 @@ export type Database = {
           },
         ]
       }
+      org_payment_keys: {
+        Row: {
+          api_key: string
+          created_at: string
+          environment: string
+          id: string
+          is_valid: boolean
+          location_id: string | null
+          org_id: string
+          provider: string
+          updated_at: string
+        }
+        Insert: {
+          api_key: string
+          created_at?: string
+          environment?: string
+          id?: string
+          is_valid?: boolean
+          location_id?: string | null
+          org_id: string
+          provider: string
+          updated_at?: string
+        }
+        Update: {
+          api_key?: string
+          created_at?: string
+          environment?: string
+          id?: string
+          is_valid?: boolean
+          location_id?: string | null
+          org_id?: string
+          provider?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "org_payment_keys_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       org_persona: {
         Row: {
           created_at: string
@@ -3993,6 +4037,7 @@ export type Database = {
           mrr_cents: number
           name: string
           owner_id: string
+          payment_provider: string
           plan: string
           slug: string
           social_facebook: string | null
@@ -4026,6 +4071,7 @@ export type Database = {
           mrr_cents?: number
           name: string
           owner_id: string
+          payment_provider?: string
           plan?: string
           slug?: string
           social_facebook?: string | null
@@ -4059,6 +4105,7 @@ export type Database = {
           mrr_cents?: number
           name?: string
           owner_id?: string
+          payment_provider?: string
           plan?: string
           slug?: string
           social_facebook?: string | null
