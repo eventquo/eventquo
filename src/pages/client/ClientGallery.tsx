@@ -4,7 +4,7 @@ import { useClientPortal } from "@/hooks/useClientPortal";
 import { useAuth } from "@/hooks/useAuth";
 import OrgSectionHeader from "@/components/client/OrgSectionHeader";
 import { Button } from "@/components/ui/button";
-import { Images, Download, Heart, FolderOpen, Grid3x3, LayoutGrid, Loader2, ChevronDown, ChevronRight, ArrowLeft, X } from "lucide-react";
+import { Images, Download, Heart, FolderOpen, Grid3x3, LayoutGrid, Loader2, ChevronDown, ChevronRight, ChevronLeft, ArrowLeft, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
