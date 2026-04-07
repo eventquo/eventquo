@@ -61,6 +61,7 @@ const GallerySection = ({ tripId }: { tripId: string }) => {
   const [galleries, setGalleries] = useState<GalleryRecord[]>([]);
   const [loadingGalleries, setLoadingGalleries] = useState(true);
   const [connected, setConnected] = useState<boolean | null>(null);
+  const [provider, setProvider] = useState<StorageProvider>(null);
   const [showCreateGallery, setShowCreateGallery] = useState(false);
   const [newGalleryName, setNewGalleryName] = useState("");
   const [creatingGallery, setCreatingGallery] = useState(false);
@@ -96,16 +97,37 @@ const GallerySection = ({ tripId }: { tripId: string }) => {
     checkConnection();
   }, [orgId, tripId]);
 
+  const proxyFn = provider === "dropbox" ? "dropbox-proxy" : "google-drive-proxy";
+  const providerLabel = provider === "dropbox" ? "Dropbox" : "Google Drive";
+
   const checkConnection = async () => {
     setLoadingGalleries(true);
     try {
-      const { data: conn } = await supabase
+      // Check Google Drive first
+      const { data: gConn } = await supabase
         .from("google_drive_connections")
         .select("id")
         .eq("org_id", orgId!)
         .maybeSingle();
-      setConnected(!!conn);
-      if (conn) await loadGalleries();
+      if (gConn) {
+        setConnected(true);
+        setProvider("google_drive");
+        await loadGalleries();
+        return;
+      }
+      // Check Dropbox
+      const { data: dConn } = await supabase
+        .from("dropbox_connections")
+        .select("id")
+        .eq("org_id", orgId!)
+        .maybeSingle();
+      if (dConn) {
+        setConnected(true);
+        setProvider("dropbox");
+        await loadGalleries();
+        return;
+      }
+      setConnected(false);
     } catch {
       // ignore
     } finally {
