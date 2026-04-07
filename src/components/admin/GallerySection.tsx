@@ -429,6 +429,14 @@ const GallerySection = ({ tripId }: { tripId: string }) => {
     setSelectedFile(null);
   };
 
+  const navigateLightbox = (direction: "prev" | "next") => {
+    if (!selectedFile || files.length === 0) return;
+    const idx = files.findIndex(f => f.id === selectedFile.id);
+    if (idx === -1) return;
+    const newIdx = direction === "next" ? (idx + 1) % files.length : (idx - 1 + files.length) % files.length;
+    setSelectedFile(files[newIdx]);
+  };
+
   /* ================================================================ */
   /*  RENDER — Not connected                                          */
   /* ================================================================ */
