@@ -73,12 +73,26 @@ const ItemDetailDrawer = ({ open, onOpenChange, form, setForm, onSave, onDelete,
           {/* Image placeholder */}
           <div className="space-y-2">
             <Label className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Cover Image</Label>
-            <div className="h-32 rounded-lg border-2 border-dashed border-border bg-muted/20 flex flex-col items-center justify-center gap-2 cursor-pointer hover:border-primary/30 transition-colors">
-              {form.image_url ? (
-                <img src={form.image_url} alt="" className="w-full h-full object-cover rounded-lg" />
+            <input ref={fileRef} type="file" accept="image/*" onChange={handleImageUpload} className="hidden" />
+            <div
+              onClick={() => !uploading && fileRef.current?.click()}
+              className="h-32 rounded-lg border-2 border-dashed border-border bg-muted/20 flex flex-col items-center justify-center gap-2 cursor-pointer hover:border-primary/30 transition-colors relative"
+            >
+              {uploading ? (
+                <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
+              ) : form.image_url ? (
+                <>
+                  <img src={form.image_url} alt="" className="w-full h-full object-cover rounded-lg" />
+                  <button
+                    onClick={(e) => { e.stopPropagation(); setForm({ ...form, image_url: "" }); }}
+                    className="absolute top-2 right-2 w-6 h-6 rounded-full bg-background/80 flex items-center justify-center hover:bg-destructive/20 transition-colors"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                </>
               ) : (
                 <>
-                  <ImageIcon className="w-6 h-6 text-muted-foreground/40" />
+                  <Upload className="w-6 h-6 text-muted-foreground/40" />
                   <span className="text-xs text-muted-foreground/60">Click to upload</span>
                 </>
               )}
