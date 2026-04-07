@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import { useSearchParams } from "react-router-dom";
-import PaymentTermsSettings from "@/components/admin/PaymentTermsSettings";
+import BillingTaxesSettings from "@/components/admin/BillingTaxesSettings";
 import {
   UserCog, Key, FileText, Percent, Building2, Users, ScrollText,
   ChevronLeft, ChevronRight, Tag, CreditCard, Layers, Mail, Receipt,
