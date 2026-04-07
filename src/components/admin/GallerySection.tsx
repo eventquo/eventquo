@@ -45,7 +45,10 @@ interface GalleryRecord {
   subfolder_covers?: Record<string, string> | null;
   thumbnailUrl?: string | null;
   imageCount?: number;
+  provider?: string;
 }
+
+type StorageProvider = "google_drive" | "dropbox" | null;
 
 /* ------------------------------------------------------------------ */
 /*  Component                                                          */
