@@ -163,6 +163,12 @@ const AdminDashboard = () => {
       }
       const pipelineStageCounts = Array.from(stageCounts.entries()).map(([stageId, count]) => ({ stageId, count }));
 
+      // Compute client type counts
+      const ctCounts: Record<string, number> = {};
+      for (const c of clientList) {
+        ctCounts[c.client_type] = (ctCounts[c.client_type] || 0) + 1;
+      }
+
       setStats({
         totalClients: clientList.length,
         leads: clientList.filter(c => c.client_type === "lead").length,
@@ -175,6 +181,7 @@ const AdminDashboard = () => {
         totalRevenue,
         monthlyEarnings,
         pipelineStageCounts,
+        clientTypeCounts: ctCounts,
         recentClients: clientList.slice(0, 5),
         upcomingEvents: tripList
           .filter(t => t.start_date && new Date(t.start_date) >= new Date())
