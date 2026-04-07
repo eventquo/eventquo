@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { useOrgId } from "@/hooks/useOrgId";
 import { toast } from "sonner";
 import { Bell, BellOff, Clock, Zap, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
