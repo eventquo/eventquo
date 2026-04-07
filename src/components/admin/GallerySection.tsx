@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Images, Download, Heart, FolderOpen, Grid3x3, LayoutGrid, Loader2,
-  ChevronDown, ChevronRight, Check, ArrowLeft, FolderPlus, Upload, Plus,
+  ChevronDown, ChevronRight, ChevronLeft, Check, ArrowLeft, FolderPlus, Upload, Plus,
   Trash2, CheckSquare, Square, Calendar, ImageIcon, X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
