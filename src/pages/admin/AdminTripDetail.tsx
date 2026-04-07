@@ -3,6 +3,7 @@ import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { useOrgId } from "@/hooks/useOrgId";
 import { formatPhone } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -116,6 +117,7 @@ const AdminTripDetail = () => {
   const { hiddenCards, toggleCard, isVisible } = useCardPreferences("event_detail", EVENT_CARDS);
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { orgId } = useOrgId();
   const { addons: orgAddons } = useOrgAddons();
   const [trip, setTrip] = useState<Trip | null>(null);
   const [clientInfo, setClientInfo] = useState<ClientInfo | null>(null);
@@ -439,7 +441,7 @@ const AdminTripDetail = () => {
     if (!trip) return;
     const [{ data: cl }, { data: et }] = await Promise.all([
       supabase.from("clients").select("id, first_name, last_name").order("first_name").limit(10000),
-      supabase.from("event_types" as any).select("id, name, color").order("sort_order") as any,
+      supabase.from("event_types" as any).select("id, name, color").eq("org_id", orgId).order("sort_order") as any,
     ]);
     setAllClients((cl as any[]) || []);
     setEventTypes((et as EventTypeOption[]) || []);
