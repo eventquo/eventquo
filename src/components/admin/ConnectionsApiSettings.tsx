@@ -115,6 +115,22 @@ const ConnectionsApiSettings = () => {
       s.stripe = data?.has_key && data?.is_valid;
     } catch { s.stripe = false; }
 
+    // Square
+    try {
+      const { data } = await supabase.functions.invoke("manage-payment-key", {
+        body: { action: "check", provider: "square" },
+      });
+      s.square = data?.has_key && data?.is_valid;
+    } catch { s.square = false; }
+
+    // Helcim
+    try {
+      const { data } = await supabase.functions.invoke("manage-payment-key", {
+        body: { action: "check", provider: "helcim" },
+      });
+      s.helcim = data?.has_key && data?.is_valid;
+    } catch { s.helcim = false; }
+
     // Twilio
     try {
       const { data } = await supabase.functions.invoke("manage-twilio-connection", {
