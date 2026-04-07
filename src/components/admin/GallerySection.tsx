@@ -741,7 +741,7 @@ const GallerySection = ({ tripId }: { tripId: string }) => {
                 </div>
               )}
 
-              <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-3">
+              <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-2 flex-wrap justify-center">
                 <Button size="sm" variant="secondary" onClick={() => toggleFavorite(selectedFile.id)} className="gap-1.5">
                   <Heart className={cn("w-4 h-4", favorites.has(selectedFile.id) ? "fill-red-500 text-red-500" : "")} />
                   {favorites.has(selectedFile.id) ? "Favorited" : "Favorite"}
@@ -750,8 +750,13 @@ const GallerySection = ({ tripId }: { tripId: string }) => {
                   <Download className="w-4 h-4" /> Download
                 </Button>
                 <Button size="sm" variant="secondary" onClick={() => handleSetCover(selectedFile)} className="gap-1.5">
-                  <ImageIcon className="w-4 h-4" /> Set as Cover
+                  <ImageIcon className="w-4 h-4" /> Gallery Cover
                 </Button>
+                {currentFolderId && currentFolderId !== activeGallery?.folder_id && (
+                  <Button size="sm" variant="secondary" onClick={() => handleSetFolderCover(selectedFile)} className="gap-1.5">
+                    <FolderOpen className="w-4 h-4" /> Folder Cover
+                  </Button>
+                )}
               </div>
               <button className="absolute top-2 right-2 text-white/80 hover:text-white p-2 rounded-full bg-black/30 hover:bg-black/50 transition-colors" onClick={() => setSelectedFile(null)}>
                 <X className="w-5 h-5" />
