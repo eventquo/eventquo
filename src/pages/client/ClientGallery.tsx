@@ -251,7 +251,7 @@ const ClientGalleryViewer = ({ event }: { event: GalleryEvent }) => {
             <button
               key={sf.id}
               onClick={() => navigateToFolder(sf)}
-              className="group relative overflow-hidden rounded-xl border border-border bg-card hover:border-primary/40 hover:shadow-md transition-all text-center aspect-square"
+              className="group relative overflow-hidden rounded-xl border border-border bg-card hover:border-primary/40 hover:shadow-md transition-all text-left aspect-[2/3]"
             >
               {sf.thumbnailUrl ? (
                 <img src={sf.thumbnailUrl} alt={sf.name} className="absolute inset-0 w-full h-full object-cover transition-transform duration-300 group-hover:scale-105" loading="lazy" />
@@ -260,10 +260,12 @@ const ClientGalleryViewer = ({ event }: { event: GalleryEvent }) => {
                   <FolderOpen className="w-8 h-8 text-primary" />
                 </div>
               )}
-              <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
-              <div className="absolute bottom-0 left-0 right-0 p-3 flex items-center gap-2">
-                <FolderOpen className="w-4 h-4 text-white/80 shrink-0" />
-                <span className="text-sm font-medium text-white truncate">{sf.name}</span>
+              <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
+              <div className="absolute bottom-0 left-0 right-0 p-3">
+                <div className="flex items-center gap-2">
+                  <FolderOpen className="w-4 h-4 text-white/80 shrink-0" />
+                  <span className="text-sm font-semibold text-white truncate">{sf.name}</span>
+                </div>
               </div>
             </button>
           ))}
