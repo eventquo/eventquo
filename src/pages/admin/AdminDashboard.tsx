@@ -269,18 +269,21 @@ const AdminDashboard = () => {
       case "tasks":
         return <TodosWidget />;
       case "contact_pipeline": {
-        const clientList = stats.recentClients || [];
-        const typeCounts = new Map<string, number>();
-        // Count all clients by type from the full stats
-        typeCounts.set("lead", stats.leads);
-        typeCounts.set("booked", stats.booked);
-        typeCounts.set("current", stats.current);
+        const countsMap = new Map<string | null, number>();
+        for (const sc of stats.pipelineStageCounts) {
+          countsMap.set(sc.stageId, sc.count);
+        }
 
-        const pipelineData = clientTypes.map(ct => ({
-          name: ct.label,
-          value: typeCounts.get(ct.key) || 0,
-          color: ct.color,
+        const pipelineData = pipelineStages.map(stage => ({
+          name: stage.name,
+          value: countsMap.get(stage.id) || 0,
+          color: stage.color,
         }));
+        // Add "No Stage" if there are contacts without a pipeline stage
+        const noStageCount = countsMap.get(null) || 0;
+        if (noStageCount > 0) {
+          pipelineData.push({ name: "No Stage", value: noStageCount, color: "#9ca3af" });
+        }
         const totalContacts = pipelineData.reduce((sum, d) => sum + d.value, 0);
         return (
           <div className="rounded-xl border bg-card p-5 h-full">
