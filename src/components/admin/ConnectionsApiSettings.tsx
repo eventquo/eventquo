@@ -208,6 +208,30 @@ const ConnectionsApiSettings = () => {
       s.email_sync = (data?.length ?? 0) > 0;
     } catch { s.email_sync = false; }
 
+    // Facebook DM
+    try {
+      const { data } = await supabase.functions.invoke("manage-social-integration", {
+        body: { action: "check", platform: "facebook" },
+      });
+      s.facebook_dm = data?.connected || false;
+    } catch { s.facebook_dm = false; }
+
+    // Instagram DM
+    try {
+      const { data } = await supabase.functions.invoke("manage-social-integration", {
+        body: { action: "check", platform: "instagram" },
+      });
+      s.instagram_dm = data?.connected || false;
+    } catch { s.instagram_dm = false; }
+
+    // WhatsApp
+    try {
+      const { data } = await supabase.functions.invoke("manage-social-integration", {
+        body: { action: "check", platform: "whatsapp" },
+      });
+      s.whatsapp = data?.connected || false;
+    } catch { s.whatsapp = false; }
+
     // Webhooks - just mark as available, no easy check
     s.webhooks = false;
 
