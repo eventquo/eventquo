@@ -16,6 +16,9 @@ import WebhookApiSettings from "./WebhookApiSettings";
 import SquareIntegration from "./SquareIntegration";
 import HelcimIntegration from "./HelcimIntegration";
 import DropboxConnectionCard from "./DropboxConnectionCard";
+import FacebookIntegration from "./FacebookIntegration";
+import InstagramIntegration from "./InstagramIntegration";
+import WhatsAppIntegration from "./WhatsAppIntegration";
 
 // Company logos
 import stripeLogo from "@/assets/logos/stripe-logo.png";
@@ -25,6 +28,9 @@ import twilioLogo from "@/assets/logos/twilio-logo.png";
 import googleDriveLogo from "@/assets/logos/google-drive-logo.png";
 import dropboxLogo from "@/assets/logos/dropbox-logo.png";
 import icloudLogo from "@/assets/logos/icloud-logo.png";
+import facebookLogo from "@/assets/logos/facebook-messenger-logo.png";
+import instagramLogo from "@/assets/logos/instagram-logo.png";
+import whatsappLogo from "@/assets/logos/whatsapp-logo.png";
 
 interface IntegrationDef {
   id: string;
