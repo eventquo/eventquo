@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ResponsiveDialog as Dialog, ResponsiveDialogContent as DialogContent, ResponsiveDialogHeader as DialogHeader, ResponsiveDialogTitle as DialogTitle } from "@/components/ui/responsive-dialog";
-import { ArrowLeft, Plus, MapPin, Trash2, Pencil, Loader2, Bell, AlertTriangle, Paperclip, FileText, X, CreditCard, Percent, DollarSign, Download, Calendar, CalendarDays, User, Mail, Phone, ShoppingBag, Check, ImagePlus, Eye, Link as LinkIcon, Copy, CheckSquare, LayoutGrid, Users, ThumbsUp, TrendingUp, Clock, Camera, Images, CheckCircle2, Send } from "lucide-react";
+import { ArrowLeft, Plus, MapPin, Trash2, Pencil, Loader2, Bell, AlertTriangle, Paperclip, FileText, X, CreditCard, Percent, DollarSign, Download, Calendar, CalendarDays, User, Mail, Phone, ShoppingBag, Check, ImagePlus, Eye, Link as LinkIcon, Copy, CheckSquare, LayoutGrid, Users, ThumbsUp, TrendingUp, Clock, Camera, Images, CheckCircle2, Send, Mic, Music, Radio } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
 import ItineraryBlocksSection from "@/components/admin/ItineraryBlocksSection";
@@ -734,9 +734,14 @@ const AdminTripDetail = () => {
               ...(bc && isEventTabEnabled("gallery") ? [{ key: "gallery" as const, label: "Gallery", icon: Images }] : []),
               ...(bc && isEventTabEnabled("sneak_peek") ? [{ key: "sneak_peek" as const, label: "Sneak Peek", icon: Send }] : []),
               ...(bc && isEventTabEnabled("sessions") ? [{ key: "sessions" as const, label: "Sessions", icon: CalendarDays }] : []),
+              ...(bc && isEventTabEnabled("tech_rider") ? [{ key: "tech_rider" as const, label: "Tech Rider", icon: Radio }] : []),
+              ...(bc && isEventTabEnabled("music") ? [{ key: "music" as const, label: "Music", icon: Music }] : []),
+              ...(bc && isEventTabEnabled("emcee") ? [{ key: "emcee" as const, label: "Emcee Script", icon: Mic }] : []),
+              ...(bc && isEventTabEnabled("cues") ? [{ key: "cues" as const, label: "Cues", icon: Radio }] : []),
             ];
             const photographerOrder = ["details", "sessions", "itinerary", "shot_list", "sneak_peek", "approvals", "gallery"];
             const boothOrder = ["details", "itinerary", "approvals", "gallery"];
+            const djOrder = ["details", "itinerary", "tech_rider", "music", "emcee", "cues", "todos"];
             const sorted = personaConfig.presetName === "Photographer"
               ? [...allTabs].sort((a, b) => {
                   const ai = photographerOrder.indexOf(a.key); const bi = photographerOrder.indexOf(b.key);
@@ -745,6 +750,11 @@ const AdminTripDetail = () => {
               : personaConfig.presetName === "Venue"
               ? [...allTabs].sort((a, b) => {
                   const ai = boothOrder.indexOf(a.key); const bi = boothOrder.indexOf(b.key);
+                  return (ai === -1 ? 999 : ai) - (bi === -1 ? 999 : bi);
+                })
+              : personaConfig.presetName === "DJ / Entertainer"
+              ? [...allTabs].sort((a, b) => {
+                  const ai = djOrder.indexOf(a.key); const bi = djOrder.indexOf(b.key);
                   return (ai === -1 ? 999 : ai) - (bi === -1 ? 999 : bi);
                 })
               : allTabs;
