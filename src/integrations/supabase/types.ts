@@ -2781,6 +2781,7 @@ export type Database = {
           folder_name: string | null
           id: string
           org_id: string
+          subfolder_covers: Json | null
           trip_id: string
           updated_at: string
         }
@@ -2791,6 +2792,7 @@ export type Database = {
           folder_name?: string | null
           id?: string
           org_id: string
+          subfolder_covers?: Json | null
           trip_id: string
           updated_at?: string
         }
@@ -2801,6 +2803,7 @@ export type Database = {
           folder_name?: string | null
           id?: string
           org_id?: string
+          subfolder_covers?: Json | null
           trip_id?: string
           updated_at?: string
         }

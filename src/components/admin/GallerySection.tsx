@@ -42,6 +42,7 @@ interface GalleryRecord {
   folder_name: string | null;
   created_at: string;
   cover_url?: string | null;
+  subfolder_covers?: Record<string, string> | null;
   thumbnailUrl?: string | null;
   imageCount?: number;
 }
@@ -84,6 +85,7 @@ const GallerySection = ({ tripId }: { tripId: string }) => {
   const [uploadProgress, setUploadProgress] = useState("");
   const [selectedFiles, setSelectedFiles] = useState<Set<string>>(new Set());
   const [deleting, setDeleting] = useState(false);
+  const [subfolderCovers, setSubfolderCovers] = useState<Record<string, string>>({});
 
   /* ---- Init ---- */
   useEffect(() => {
@@ -112,7 +114,7 @@ const GallerySection = ({ tripId }: { tripId: string }) => {
   const loadGalleries = async () => {
     const { data } = await supabase
       .from("gallery_folders")
-      .select("id, folder_id, folder_name, created_at, cover_url")
+      .select("id, folder_id, folder_name, created_at, cover_url, subfolder_covers")
       .eq("trip_id", tripId)
       .eq("org_id", orgId!)
       .order("created_at", { ascending: false });
@@ -223,6 +225,7 @@ const GallerySection = ({ tripId }: { tripId: string }) => {
     setFiles([]);
     setSubfolders([]);
     setSelectedFiles(new Set());
+    setSubfolderCovers((gallery.subfolder_covers as Record<string, string>) || {});
     setLoading(true);
     await loadContents(gallery.folder_id);
     await loadFavorites();
@@ -425,7 +428,23 @@ const GallerySection = ({ tripId }: { tripId: string }) => {
     if (!activeGallery) return;
     const coverUrl = file.thumbnailUrl?.replace("=s800", "=s400") || file.thumbnailUrl;
     await supabase.from("gallery_folders").update({ cover_url: coverUrl } as any).eq("id", activeGallery.id);
-    toast.success("Cover photo set");
+    toast.success("Gallery cover photo set");
+    setSelectedFile(null);
+  };
+
+  const handleSetFolderCover = async (file: DriveFile) => {
+    if (!activeGallery || !currentFolderId) return;
+    // Only applies when inside a subfolder (not the root gallery folder)
+    if (currentFolderId === activeGallery.folder_id) {
+      // At root level, set as gallery cover instead
+      return handleSetCover(file);
+    }
+    const coverUrl = file.thumbnailUrl?.replace("=s800", "=s400") || file.thumbnailUrl;
+    if (!coverUrl) return;
+    const updated = { ...subfolderCovers, [currentFolderId]: coverUrl };
+    setSubfolderCovers(updated);
+    await supabase.from("gallery_folders").update({ subfolder_covers: updated } as any).eq("id", activeGallery.id);
+    toast.success("Folder cover set");
     setSelectedFile(null);
   };
 
@@ -568,14 +587,16 @@ const GallerySection = ({ tripId }: { tripId: string }) => {
             {/* Subfolders */}
              {subfolders.length > 0 && (
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 mb-6">
-                {subfolders.map((sf) => (
+                {subfolders.map((sf) => {
+                  const folderCover = subfolderCovers[sf.id] || sf.thumbnailUrl;
+                  return (
                   <button
                     key={sf.id}
                     onClick={() => navigateToFolder(sf)}
                     className="group relative overflow-hidden rounded-xl border border-border bg-card hover:border-primary/40 hover:shadow-md transition-all text-left aspect-[2/3]"
                   >
-                    {sf.thumbnailUrl ? (
-                      <img src={sf.thumbnailUrl} alt={sf.name} className="absolute inset-0 w-full h-full object-cover transition-transform duration-300 group-hover:scale-105" loading="lazy" />
+                    {folderCover ? (
+                      <img src={folderCover} alt={sf.name} className="absolute inset-0 w-full h-full object-cover transition-transform duration-300 group-hover:scale-105" loading="lazy" />
                     ) : (
                       <div className="absolute inset-0 bg-primary/10 flex items-center justify-center">
                         <FolderOpen className="w-8 h-8 text-primary" />
@@ -589,7 +610,8 @@ const GallerySection = ({ tripId }: { tripId: string }) => {
                       </div>
                     </div>
                   </button>
-                ))}
+                  );
+                })}
               </div>
             )}
 
@@ -719,7 +741,7 @@ const GallerySection = ({ tripId }: { tripId: string }) => {
                 </div>
               )}
 
-              <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-3">
+              <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-2 flex-wrap justify-center">
                 <Button size="sm" variant="secondary" onClick={() => toggleFavorite(selectedFile.id)} className="gap-1.5">
                   <Heart className={cn("w-4 h-4", favorites.has(selectedFile.id) ? "fill-red-500 text-red-500" : "")} />
                   {favorites.has(selectedFile.id) ? "Favorited" : "Favorite"}
@@ -728,8 +750,13 @@ const GallerySection = ({ tripId }: { tripId: string }) => {
                   <Download className="w-4 h-4" /> Download
                 </Button>
                 <Button size="sm" variant="secondary" onClick={() => handleSetCover(selectedFile)} className="gap-1.5">
-                  <ImageIcon className="w-4 h-4" /> Set as Cover
+                  <ImageIcon className="w-4 h-4" /> Gallery Cover
                 </Button>
+                {currentFolderId && currentFolderId !== activeGallery?.folder_id && (
+                  <Button size="sm" variant="secondary" onClick={() => handleSetFolderCover(selectedFile)} className="gap-1.5">
+                    <FolderOpen className="w-4 h-4" /> Folder Cover
+                  </Button>
+                )}
               </div>
               <button className="absolute top-2 right-2 text-white/80 hover:text-white p-2 rounded-full bg-black/30 hover:bg-black/50 transition-colors" onClick={() => setSelectedFile(null)}>
                 <X className="w-5 h-5" />
