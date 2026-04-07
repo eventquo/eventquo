@@ -65,10 +65,7 @@ Deno.serve(async (req) => {
       state: JSON.stringify({ user_id: userId, provider }),
     };
 
-    // Google: Nylas v3 handles refresh tokens internally; do not pass Google-specific OAuth params
-    if (provider === "google") {
-      params.login_hint = "";
-    }
+    // Note: Nylas v3 manages Google refresh tokens internally — no extra OAuth params needed
 
     // Only add provider param for Google/Microsoft; IMAP uses default
     if (nylasProvider) {
