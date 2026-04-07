@@ -833,6 +833,22 @@ const AdminTripDetail = () => {
         <div className="rounded-xl border bg-card p-6">
           <SessionsSection tripId={tripId!} />
         </div>
+      ) : activeTab === "tech_rider" && (trip.status === "booked" || trip.status === "complete") ? (
+        <div className="rounded-xl border bg-card p-6">
+          <DjTechnicalRider tripId={tripId!} />
+        </div>
+      ) : activeTab === "music" && (trip.status === "booked" || trip.status === "complete") ? (
+        <div className="rounded-xl border bg-card p-6">
+          <DjMusicCuration tripId={tripId!} />
+        </div>
+      ) : activeTab === "emcee" && (trip.status === "booked" || trip.status === "complete") ? (
+        <div className="rounded-xl border bg-card p-6">
+          <DjEmceeScript tripId={tripId!} />
+        </div>
+      ) : activeTab === "cues" && (trip.status === "booked" || trip.status === "complete") ? (
+        <div className="rounded-xl border bg-card p-6">
+          <DjPerformanceCues tripId={tripId!} />
+        </div>
       ) : (
       <>
 
