@@ -587,14 +587,16 @@ const GallerySection = ({ tripId }: { tripId: string }) => {
             {/* Subfolders */}
              {subfolders.length > 0 && (
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 mb-6">
-                {subfolders.map((sf) => (
+                {subfolders.map((sf) => {
+                  const folderCover = subfolderCovers[sf.id] || sf.thumbnailUrl;
+                  return (
                   <button
                     key={sf.id}
                     onClick={() => navigateToFolder(sf)}
                     className="group relative overflow-hidden rounded-xl border border-border bg-card hover:border-primary/40 hover:shadow-md transition-all text-left aspect-[2/3]"
                   >
-                    {sf.thumbnailUrl ? (
-                      <img src={sf.thumbnailUrl} alt={sf.name} className="absolute inset-0 w-full h-full object-cover transition-transform duration-300 group-hover:scale-105" loading="lazy" />
+                    {folderCover ? (
+                      <img src={folderCover} alt={sf.name} className="absolute inset-0 w-full h-full object-cover transition-transform duration-300 group-hover:scale-105" loading="lazy" />
                     ) : (
                       <div className="absolute inset-0 bg-primary/10 flex items-center justify-center">
                         <FolderOpen className="w-8 h-8 text-primary" />
