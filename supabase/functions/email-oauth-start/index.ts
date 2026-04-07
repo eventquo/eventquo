@@ -65,11 +65,7 @@ Deno.serve(async (req) => {
       state: JSON.stringify({ user_id: userId, provider }),
     };
 
-    // Google needs offline access for long-lived grants
-    if (provider === "google") {
-      params.access_type = "offline";
-      params.prompt = "consent";
-    }
+    // Note: Nylas v3 manages Google refresh tokens internally — no extra OAuth params needed
 
     // Only add provider param for Google/Microsoft; IMAP uses default
     if (nylasProvider) {
