@@ -330,7 +330,7 @@ const EmailSyncSettings = () => {
                 >
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
-                      <div className={`flex h-9 w-9 items-center justify-center rounded-md ${account.provider_name === 'google' || account.provider_name === 'gmail' ? 'bg-icon-bpurple/10 text-icon-bpurple' : 'bg-primary/10 text-primary'}`}>
+                       <div className={`flex h-9 w-9 items-center justify-center rounded-md ${account.provider_name === 'google' || account.provider_name === 'gmail' ? 'bg-icon-bpurple/10 text-icon-bpurple' : account.provider_name === 'microsoft' ? 'bg-blue-500/10 text-blue-600' : 'bg-primary/10 text-primary'}`}>
                         <Mail className="h-4 w-4" />
                       </div>
                       <div>
