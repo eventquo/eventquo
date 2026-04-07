@@ -1,0 +1,1 @@
+ALTER TABLE public.gallery_folders ADD COLUMN subfolder_covers jsonb DEFAULT '{}'::jsonb;
