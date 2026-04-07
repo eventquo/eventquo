@@ -194,7 +194,7 @@ const AdminFlowDetail = () => {
       (supabase.from("flow_steps") as any).select("*").eq("flow_id", flowId).order("sort_order"),
       (supabase.from("tags") as any).select("id, name, color, group_id").eq("org_id", orgId).order("name"),
       (supabase.from("message_templates") as any).select("id, name, body").eq("org_id", orgId).order("name"),
-      (supabase.from("flow_step_runs") as any).select("step_id, status, enrollment_id, flow_enrollments!inner(status, flow_id)").eq("flow_enrollments.flow_id", flowId).in("flow_enrollments.status", ["active", "completed"]),
+      Promise.resolve({ data: null }), // placeholder for runCounts — computed below per-step
       (supabase.from("forms") as any).select("id, name").eq("org_id", orgId).eq("is_active", true).order("name"),
       (supabase.from("tag_groups") as any).select("id, name, color").eq("org_id", orgId).order("name"),
       (supabase.from("custom_fields") as any).select("id, field_name, entity_type").eq("org_id", orgId).in("field_type", ["date", "datetime"]).order("field_name"),
@@ -236,17 +236,24 @@ const AdminFlowDetail = () => {
       const seen = new Set<string>();
       setStaffMembers(members.filter(m => { if (seen.has(m.id)) return false; seen.add(m.id); return true; }));
     }
-    // Build step counts from run data
+    // Build step counts using per-step count queries to avoid 1000-row limit
     const counts: Record<string, { completed: number; scheduled: number; failed: number; skipped: number }> = {};
-    const stepIds = new Set((stepsData || []).map((s: any) => s.id));
-    for (const run of (runCounts || [])) {
-      if (!stepIds.has(run.step_id)) continue;
-      if (!counts[run.step_id]) counts[run.step_id] = { completed: 0, scheduled: 0, failed: 0, skipped: 0 };
-      const status = run.status as string;
-      if (status === "completed") counts[run.step_id].completed++;
-      else if (status === "scheduled") counts[run.step_id].scheduled++;
-      else if (status === "failed") counts[run.step_id].failed++;
-      else if (status === "skipped") counts[run.step_id].skipped++;
+    if (stepsData && stepsData.length > 0) {
+      const statuses = ["completed", "scheduled", "failed", "skipped"] as const;
+      await Promise.all((stepsData as any[]).map(async (step: any) => {
+        const countResults = await Promise.all(statuses.map(status =>
+          (supabase.from("flow_step_runs") as any)
+            .select("id", { count: "exact", head: true })
+            .eq("step_id", step.id)
+            .eq("status", status)
+        ));
+        counts[step.id] = {
+          completed: countResults[0].count || 0,
+          scheduled: countResults[1].count || 0,
+          failed: countResults[2].count || 0,
+          skipped: countResults[3].count || 0,
+        };
+      }));
     }
     setStepCounts(counts);
 
