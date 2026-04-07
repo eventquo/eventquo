@@ -69,6 +69,7 @@ const ALL_COLUMNS: ColumnDef[] = [
 
 const GROUP_BY_OPTIONS: GroupByOption[] = [
   { key: "client_type", label: "Type" },
+  { key: "pipeline_stage", label: "Pipeline Stage" },
   { key: "email_status", label: "Email Status" },
   { key: "tags", label: "Tags" },
   { key: "location", label: "Location" },
@@ -546,9 +547,12 @@ const AdminClients = () => {
   }, [clients, search, filters, contactTagMap, lastEmailMap, sort, matchesCustomFilters]);
 
   // Grouping logic
+  const pipelineStageMap = useMemo(() => new Map(pipelineStages.map(s => [s.id, s.name])), [pipelineStages]);
+
   const getGroupValue = (c: Client, key: string): string => {
     switch (key) {
       case "client_type": return typeLabels[c.client_type] || c.client_type;
+      case "pipeline_stage": return c.pipeline_stage_id ? (pipelineStageMap.get(c.pipeline_stage_id) || "Unknown Stage") : "No Stage";
       case "email_status": {
         const status = (c as any).email_status || "active";
         return status === "verified" ? "Verified" : status === "active" ? "Active" : status === "unverified" ? "Unverified" : status === "bounced" ? "Bounced" : status === "complained" ? "Complained" : status;
