@@ -80,9 +80,9 @@ const AlertSettings = () => {
     try {
       const rows = actions.map((a) => ({
         user_id: user.id,
-        org_id: orgId,
+        org_id: orgId!,
         action_key: a.key,
-        mode: prefs[a.key] || "instant",
+        mode: (prefs[a.key] || "instant") as string,
       }));
 
       // Upsert all preferences
