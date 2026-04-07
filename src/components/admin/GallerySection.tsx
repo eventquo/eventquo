@@ -376,7 +376,7 @@ const GallerySection = ({ tripId }: { tripId: string }) => {
 
   const handleDeleteSelected = async () => {
     if (selectedFiles.size === 0 || !orgId) return;
-    if (!confirm(`Delete ${selectedFiles.size} file(s) from Google Drive? This cannot be undone.`)) return;
+    if (!confirm(`Delete ${selectedFiles.size} file(s) from ${providerLabel}? This cannot be undone.`)) return;
     setDeleting(true);
     try {
       const { data, error } = await supabase.functions.invoke(proxyFn, {
