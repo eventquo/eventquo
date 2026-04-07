@@ -428,7 +428,23 @@ const GallerySection = ({ tripId }: { tripId: string }) => {
     if (!activeGallery) return;
     const coverUrl = file.thumbnailUrl?.replace("=s800", "=s400") || file.thumbnailUrl;
     await supabase.from("gallery_folders").update({ cover_url: coverUrl } as any).eq("id", activeGallery.id);
-    toast.success("Cover photo set");
+    toast.success("Gallery cover photo set");
+    setSelectedFile(null);
+  };
+
+  const handleSetFolderCover = async (file: DriveFile) => {
+    if (!activeGallery || !currentFolderId) return;
+    // Only applies when inside a subfolder (not the root gallery folder)
+    if (currentFolderId === activeGallery.folder_id) {
+      // At root level, set as gallery cover instead
+      return handleSetCover(file);
+    }
+    const coverUrl = file.thumbnailUrl?.replace("=s800", "=s400") || file.thumbnailUrl;
+    if (!coverUrl) return;
+    const updated = { ...subfolderCovers, [currentFolderId]: coverUrl };
+    setSubfolderCovers(updated);
+    await supabase.from("gallery_folders").update({ subfolder_covers: updated } as any).eq("id", activeGallery.id);
+    toast.success("Folder cover set");
     setSelectedFile(null);
   };
 
