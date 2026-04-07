@@ -610,7 +610,8 @@ const GallerySection = ({ tripId }: { tripId: string }) => {
                       </div>
                     </div>
                   </button>
-                ))}
+                  );
+                })}
               </div>
             )}
 
