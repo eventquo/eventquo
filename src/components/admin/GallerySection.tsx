@@ -827,48 +827,45 @@ const GallerySection = ({ tripId }: { tripId: string }) => {
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
           {galleries.map((g) => (
             <div
               key={g.id}
-              className="group rounded-xl border border-border bg-card overflow-hidden hover:border-primary/40 hover:shadow-md transition-all cursor-pointer"
+              className="group relative rounded-xl border border-border bg-card overflow-hidden hover:border-primary/40 hover:shadow-md transition-all cursor-pointer aspect-[2/3]"
               onClick={() => openGallery(g)}
             >
-              {/* Thumbnail */}
-              <div className="aspect-video relative bg-muted">
-                {g.thumbnailUrl ? (
-                  <img src={g.thumbnailUrl} alt={g.folder_name || ""} className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105" loading="lazy" />
-                ) : (
-                  <div className="flex items-center justify-center h-full">
-                    <Images className="w-10 h-10 text-muted-foreground/30" />
-                  </div>
-                )}
-                <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
-              </div>
-              {/* Info */}
-              <div className="p-4">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <h3 className="font-semibold text-foreground truncate">{g.folder_name || "Untitled Gallery"}</h3>
-                    <div className="flex items-center gap-3 mt-1 text-xs text-muted-foreground">
-                      <span className="flex items-center gap-1">
-                        <Calendar className="w-3 h-3" />
-                        {format(new Date(g.created_at), "MMM d, yyyy")}
-                      </span>
-                      {g.imageCount !== undefined && (
-                        <span className="flex items-center gap-1">
-                          <ImageIcon className="w-3 h-3" />
-                          {g.imageCount} items
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                  <button
-                    onClick={(e) => { e.stopPropagation(); handleDeleteGallery(g.id, g.folder_name || "Gallery"); }}
-                    className="p-1.5 rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors opacity-0 group-hover:opacity-100"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
+              {/* Full cover image */}
+              {g.thumbnailUrl ? (
+                <img src={g.thumbnailUrl} alt={g.folder_name || ""} className="absolute inset-0 w-full h-full object-cover transition-transform duration-300 group-hover:scale-105" loading="lazy" />
+              ) : (
+                <div className="absolute inset-0 bg-muted flex items-center justify-center">
+                  <Images className="w-10 h-10 text-muted-foreground/30" />
+                </div>
+              )}
+              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
+
+              {/* Delete button */}
+              <button
+                onClick={(e) => { e.stopPropagation(); handleDeleteGallery(g.id, g.folder_name || "Gallery"); }}
+                className="absolute top-3 right-3 p-1.5 rounded-md bg-black/30 text-white/70 hover:text-white hover:bg-destructive/80 transition-all opacity-0 group-hover:opacity-100 backdrop-blur-sm"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+              </button>
+
+              {/* Bottom info overlay */}
+              <div className="absolute bottom-0 left-0 right-0 p-4">
+                <h3 className="font-semibold text-white text-sm truncate mb-1.5">{g.folder_name || "Untitled Gallery"}</h3>
+                <div className="flex items-center gap-3 text-[11px] text-white/60">
+                  <span className="flex items-center gap-1">
+                    <Calendar className="w-3 h-3" />
+                    {format(new Date(g.created_at), "MMM d, yyyy")}
+                  </span>
+                  {g.imageCount !== undefined && (
+                    <span className="flex items-center gap-1">
+                      <ImageIcon className="w-3 h-3" />
+                      {g.imageCount} {g.imageCount === 1 ? "image" : "images"}
+                    </span>
+                  )}
                 </div>
               </div>
             </div>
