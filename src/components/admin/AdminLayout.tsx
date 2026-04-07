@@ -15,7 +15,7 @@ import { toast } from "sonner";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { useState, useEffect, useRef } from "react";
+import { Suspense, useState, useEffect, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import TrialBanner from "@/components/admin/TrialBanner";
 import BugReportButton from "@/components/admin/BugReportButton";
@@ -709,7 +709,9 @@ const AdminLayout = () => {
             </div>
           ) : (
           <main className="flex-1 relative flex flex-col overflow-auto px-3 sm:px-6 lg:px-8 pb-20 sm:pb-6 lg:pb-8 [&:has(.conversations-full-bleed)]:pb-0 [&:has(.conversations-full-bleed)]:overflow-hidden">
-            <Outlet />
+            <Suspense fallback={<div className="flex-1 bg-background" aria-hidden="true" />}>
+              <Outlet />
+            </Suspense>
           </main>
           )}
           <BugReportButton
