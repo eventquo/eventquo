@@ -6,9 +6,12 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
-import { ImageIcon, Loader2, Trash2, Sparkles } from "lucide-react";
+import { ImageIcon, Loader2, Trash2, Sparkles, Upload, X } from "lucide-react";
 import type { ItemForm } from "./types";
 import { SUGGESTED_SLOTS } from "./types";
+import { useRef, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
 
 interface Props {
   open: boolean;
@@ -23,6 +26,27 @@ interface Props {
 
 const ItemDetailDrawer = ({ open, onOpenChange, form, setForm, onSave, onDelete, saving, isNew }: Props) => {
   const isAddon = form.item_type === "addon";
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [uploading, setUploading] = useState(false);
+
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploading(true);
+    try {
+      const ext = file.name.split(".").pop();
+      const path = `line-items/${crypto.randomUUID()}.${ext}`;
+      const { error: upErr } = await supabase.storage.from("avatars").upload(path, file, { upsert: true });
+      if (upErr) throw upErr;
+      const { data: urlData } = supabase.storage.from("avatars").getPublicUrl(path);
+      setForm({ ...form, image_url: urlData.publicUrl });
+      toast.success("Image uploaded");
+    } catch (err: any) {
+      toast.error("Upload failed: " + (err.message || "Unknown error"));
+    }
+    setUploading(false);
+    if (fileRef.current) fileRef.current.value = "";
+  };
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -49,12 +73,26 @@ const ItemDetailDrawer = ({ open, onOpenChange, form, setForm, onSave, onDelete,
           {/* Image placeholder */}
           <div className="space-y-2">
             <Label className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Cover Image</Label>
-            <div className="h-32 rounded-lg border-2 border-dashed border-border bg-muted/20 flex flex-col items-center justify-center gap-2 cursor-pointer hover:border-primary/30 transition-colors">
-              {form.image_url ? (
-                <img src={form.image_url} alt="" className="w-full h-full object-cover rounded-lg" />
+            <input ref={fileRef} type="file" accept="image/*" onChange={handleImageUpload} className="hidden" />
+            <div
+              onClick={() => !uploading && fileRef.current?.click()}
+              className="h-32 rounded-lg border-2 border-dashed border-border bg-muted/20 flex flex-col items-center justify-center gap-2 cursor-pointer hover:border-primary/30 transition-colors relative"
+            >
+              {uploading ? (
+                <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
+              ) : form.image_url ? (
+                <>
+                  <img src={form.image_url} alt="" className="w-full h-full object-cover rounded-lg" />
+                  <button
+                    onClick={(e) => { e.stopPropagation(); setForm({ ...form, image_url: "" }); }}
+                    className="absolute top-2 right-2 w-6 h-6 rounded-full bg-background/80 flex items-center justify-center hover:bg-destructive/20 transition-colors"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                </>
               ) : (
                 <>
-                  <ImageIcon className="w-6 h-6 text-muted-foreground/40" />
+                  <Upload className="w-6 h-6 text-muted-foreground/40" />
                   <span className="text-xs text-muted-foreground/60">Click to upload</span>
                 </>
               )}
