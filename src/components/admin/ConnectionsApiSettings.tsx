@@ -325,7 +325,7 @@ const ConnectionsApiSettings = () => {
                           <img
                             src={integration.logo}
                             alt={integration.name}
-                            className="h-6 w-6 object-contain"
+                            className="h-10 w-10 object-contain"
                             loading="lazy"
                           />
                         ) : integration.icon ? (
