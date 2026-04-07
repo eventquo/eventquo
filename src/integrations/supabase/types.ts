@@ -3667,6 +3667,7 @@ export type Database = {
           id: string
           management_fee_rate: number
           org_id: string
+          tax_label: string
           tax_rate: number
           updated_at: string
         }
@@ -3675,6 +3676,7 @@ export type Database = {
           id?: string
           management_fee_rate?: number
           org_id: string
+          tax_label?: string
           tax_rate?: number
           updated_at?: string
         }
@@ -3683,6 +3685,7 @@ export type Database = {
           id?: string
           management_fee_rate?: number
           org_id?: string
+          tax_label?: string
           tax_rate?: number
           updated_at?: string
         }
@@ -4115,6 +4118,7 @@ export type Database = {
           is_default: boolean
           label: string
           org_id: string
+          schedule_type: string
           sort_order: number
           updated_at: string
         }
@@ -4127,6 +4131,7 @@ export type Database = {
           is_default?: boolean
           label: string
           org_id: string
+          schedule_type?: string
           sort_order?: number
           updated_at?: string
         }
@@ -4139,6 +4144,7 @@ export type Database = {
           is_default?: boolean
           label?: string
           org_id?: string
+          schedule_type?: string
           sort_order?: number
           updated_at?: string
         }
