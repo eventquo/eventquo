@@ -35,6 +35,22 @@ const integrations: IntegrationDef[] = [
     component: AdminStripeIntegration,
   },
   {
+    id: "square",
+    name: "Square",
+    description: "Accept payments via Square's payment platform",
+    icon: SquareIcon,
+    category: "payments",
+    component: SquareIntegration,
+  },
+  {
+    id: "helcim",
+    name: "Helcim",
+    description: "Canadian-focused payment processing for cards",
+    icon: Landmark,
+    category: "payments",
+    component: HelcimIntegration,
+  },
+  {
     id: "twilio",
     name: "Twilio",
     description: "SMS messaging, voice calls & browser calling",
