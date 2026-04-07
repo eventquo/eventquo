@@ -2948,40 +2948,58 @@ export type Database = {
       invoice_line_items: {
         Row: {
           created_at: string
+          description: string | null
           has_quantity: boolean
           id: string
+          image_url: string | null
           is_active: boolean
+          is_popular: boolean | null
           item_type: string
           label: string
           org_id: string
           price: number
+          show_on_itinerary: boolean | null
           sort_order: number
+          suggested_slot: string | null
+          teaser_text: string | null
           unit_label: string | null
           updated_at: string
         }
         Insert: {
           created_at?: string
+          description?: string | null
           has_quantity?: boolean
           id?: string
+          image_url?: string | null
           is_active?: boolean
+          is_popular?: boolean | null
           item_type?: string
           label: string
           org_id: string
           price?: number
+          show_on_itinerary?: boolean | null
           sort_order?: number
+          suggested_slot?: string | null
+          teaser_text?: string | null
           unit_label?: string | null
           updated_at?: string
         }
         Update: {
           created_at?: string
+          description?: string | null
           has_quantity?: boolean
           id?: string
+          image_url?: string | null
           is_active?: boolean
+          is_popular?: boolean | null
           item_type?: string
           label?: string
           org_id?: string
           price?: number
+          show_on_itinerary?: boolean | null
           sort_order?: number
+          suggested_slot?: string | null
+          teaser_text?: string | null
           unit_label?: string | null
           updated_at?: string
         }
