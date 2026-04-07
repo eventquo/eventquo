@@ -441,7 +441,7 @@ const AdminTripDetail = () => {
     if (!trip) return;
     const [{ data: cl }, { data: et }] = await Promise.all([
       supabase.from("clients").select("id, first_name, last_name").order("first_name").limit(10000),
-      supabase.from("event_types" as any).select("id, name, color").order("sort_order") as any,
+      supabase.from("event_types" as any).select("id, name, color").eq("org_id", orgId).order("sort_order") as any,
     ]);
     setAllClients((cl as any[]) || []);
     setEventTypes((et as EventTypeOption[]) || []);
