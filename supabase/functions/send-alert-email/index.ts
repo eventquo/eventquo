@@ -50,11 +50,12 @@ Deno.serve(async (req) => {
 
     const userIds = adminRoles.map((r) => r.user_id);
 
-    // Get preferences for this action_key for all admin users
+    // Get preferences for this action_key for all admin users in this org
     const { data: prefs } = await supabaseAdmin
       .from("alert_preferences")
       .select("user_id, mode")
       .eq("action_key", action_key)
+      .eq("org_id", org_id)
       .in("user_id", userIds);
 
     const prefMap: Record<string, string> = {};

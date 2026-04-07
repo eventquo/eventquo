@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { useOrgId } from "@/hooks/useOrgId";
 import { toast } from "sonner";
 import { Bell, BellOff, Clock, Zap, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -37,17 +38,18 @@ const MODE_CONFIG: Record<AlertMode, { icon: React.ElementType; label: string; c
 
 const AlertSettings = () => {
   const { user } = useAuth();
+  const { orgId } = useOrgId();
   const [actions, setActions] = useState<AlertAction[]>([]);
   const [prefs, setPrefs] = useState<Record<string, AlertMode>>({});
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    if (!user) return;
+    if (!user || !orgId) return;
     const load = async () => {
       const [{ data: actionsData }, { data: prefsData }] = await Promise.all([
         supabase.from("alert_actions").select("*").order("sort_order"),
-        supabase.from("alert_preferences").select("action_key, mode").eq("user_id", user.id),
+        supabase.from("alert_preferences").select("action_key, mode").eq("user_id", user.id).eq("org_id", orgId),
       ]);
 
       setActions((actionsData as AlertAction[]) || []);
@@ -60,7 +62,7 @@ const AlertSettings = () => {
       setLoading(false);
     };
     load();
-  }, [user]);
+  }, [user, orgId]);
 
   const setMode = useCallback((actionKey: string, mode: AlertMode) => {
     setPrefs((prev) => ({ ...prev, [actionKey]: mode }));
@@ -73,11 +75,12 @@ const AlertSettings = () => {
   }, [actions]);
 
   const handleSave = async () => {
-    if (!user) return;
+    if (!user || !orgId) return;
     setSaving(true);
     try {
       const rows = actions.map((a) => ({
         user_id: user.id,
+        org_id: orgId,
         action_key: a.key,
         mode: prefs[a.key] || "instant",
       }));
@@ -85,7 +88,7 @@ const AlertSettings = () => {
       // Upsert all preferences
       const { error } = await supabase
         .from("alert_preferences")
-        .upsert(rows, { onConflict: "user_id,action_key" });
+        .upsert(rows, { onConflict: "user_id,org_id,action_key" } as any);
 
       if (error) throw error;
       toast.success("Alert preferences saved!");

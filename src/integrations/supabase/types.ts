@@ -186,6 +186,7 @@ export type Database = {
           created_at: string
           id: string
           mode: string
+          org_id: string
           updated_at: string
           user_id: string
         }
@@ -194,6 +195,7 @@ export type Database = {
           created_at?: string
           id?: string
           mode?: string
+          org_id: string
           updated_at?: string
           user_id: string
         }
@@ -202,6 +204,7 @@ export type Database = {
           created_at?: string
           id?: string
           mode?: string
+          org_id?: string
           updated_at?: string
           user_id?: string
         }
@@ -212,6 +215,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "alert_actions"
             referencedColumns: ["key"]
+          },
+          {
+            foreignKeyName: "alert_preferences_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
           },
         ]
       }
