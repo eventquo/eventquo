@@ -1,8 +1,8 @@
 import { memo } from "react";
 import { Handle, Position, type NodeProps } from "@xyflow/react";
 import {
-  Mail, Phone, MessageSquare, CheckSquare, Webhook, Send,
-  UserCog, Tag as TagIcon, Users, Timer, Bell,
+  Mail, Phone, MessageSquare, CheckSquare, Webhook, Send, Clock,
+  UserCog, Tag as TagIcon, Users, Timer, Bell, AlertTriangle,
   StickyNote, CalendarPlus, Link2, XCircle, ArrowRightLeft, GitBranch
 } from "lucide-react";
 
@@ -139,12 +139,20 @@ const ActionNode = memo(({ data, selected }: NodeProps) => {
             {step.status === "live" ? "Live" : "Draft"}
           </span>
 
-          {/* Step counts */}
-          {stepCounts && (stepCounts.completed + stepCounts.scheduled + stepCounts.failed) > 0 && (
-            <div className="flex items-center gap-1.5">
-              <Users className="w-3 h-3 text-muted-foreground" />
-              <span className="text-[10px] text-muted-foreground font-medium">
-                {stepCounts.completed + stepCounts.scheduled + stepCounts.failed}
+          {/* Step counts — In Queue / Sent / Failed */}
+          {stepCounts && (
+            <div className="flex items-center gap-3 mt-1">
+              <span className="inline-flex items-center gap-1 text-[10px] text-muted-foreground font-medium" title="In Queue">
+                <Clock className="w-3 h-3" />
+                {stepCounts.scheduled || 0}
+              </span>
+              <span className="inline-flex items-center gap-1 text-[10px] text-emerald-600 font-medium" title="Sent">
+                <Send className="w-3 h-3" />
+                {stepCounts.completed || 0}
+              </span>
+              <span className="inline-flex items-center gap-1 text-[10px] text-destructive font-medium" title="Failed">
+                <AlertTriangle className="w-3 h-3" />
+                {stepCounts.failed || 0}
               </span>
             </div>
           )}
