@@ -38,7 +38,7 @@ Deno.serve(async (req) => {
     const userId = userData.user.id;
 
     const { provider } = await req.json();
-    if (!provider || !["google", "microsoft", "imap"].includes(provider)) {
+    if (!provider || !["google", "microsoft", "icloud", "imap"].includes(provider)) {
       return new Response(JSON.stringify({ error: "Invalid provider" }), {
         status: 400,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -56,7 +56,7 @@ Deno.serve(async (req) => {
     const CALLBACK_URL = `${Deno.env.get("SUPABASE_URL")}/functions/v1/email-oauth-callback`;
 
     // Map our provider names to Nylas provider values
-    const nylasProvider = provider === "microsoft" ? "microsoft" : provider === "google" ? "google" : undefined;
+    const nylasProvider = provider === "microsoft" ? "microsoft" : provider === "google" ? "google" : provider === "icloud" ? "icloud" : undefined;
 
     const params: Record<string, string> = {
       client_id: NYLAS_CLIENT_ID,
