@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
-import { ChevronLeft, CreditCard, Phone, HardDrive, Inbox, Webhook, CheckCircle2, Search, SquareIcon, Landmark, Droplets } from "lucide-react";
+import { ChevronLeft, Inbox, Webhook, CheckCircle2, Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
@@ -17,11 +17,21 @@ import SquareIntegration from "./SquareIntegration";
 import HelcimIntegration from "./HelcimIntegration";
 import DropboxConnectionCard from "./DropboxConnectionCard";
 
+// Company logos
+import stripeLogo from "@/assets/logos/stripe-logo.png";
+import squareLogo from "@/assets/logos/square-logo.png";
+import helcimLogo from "@/assets/logos/helcim-logo.png";
+import twilioLogo from "@/assets/logos/twilio-logo.png";
+import googleDriveLogo from "@/assets/logos/google-drive-logo.png";
+import dropboxLogo from "@/assets/logos/dropbox-logo.png";
+import icloudLogo from "@/assets/logos/icloud-logo.png";
+
 interface IntegrationDef {
   id: string;
   name: string;
   description: string;
-  icon: React.ElementType;
+  icon?: React.ElementType;
+  logo?: string;
   category: "payments" | "communication" | "storage" | "developer";
   component: React.ComponentType;
 }
@@ -31,7 +41,7 @@ const integrations: IntegrationDef[] = [
     id: "stripe",
     name: "Stripe",
     description: "Collect payments, send invoices & manage subscriptions",
-    icon: CreditCard,
+    logo: stripeLogo,
     category: "payments",
     component: AdminStripeIntegration,
   },
@@ -39,7 +49,7 @@ const integrations: IntegrationDef[] = [
     id: "square",
     name: "Square",
     description: "Accept payments via Square's payment platform",
-    icon: SquareIcon,
+    logo: squareLogo,
     category: "payments",
     component: SquareIntegration,
   },
@@ -47,7 +57,7 @@ const integrations: IntegrationDef[] = [
     id: "helcim",
     name: "Helcim",
     description: "Canadian-focused payment processing for cards",
-    icon: Landmark,
+    logo: helcimLogo,
     category: "payments",
     component: HelcimIntegration,
   },
@@ -55,7 +65,7 @@ const integrations: IntegrationDef[] = [
     id: "twilio",
     name: "Twilio",
     description: "SMS messaging, voice calls & browser calling",
-    icon: Phone,
+    logo: twilioLogo,
     category: "communication",
     component: TwilioConnectionCard,
   },
@@ -71,7 +81,7 @@ const integrations: IntegrationDef[] = [
     id: "google_drive",
     name: "Google Drive",
     description: "Photo galleries from your Drive folders for clients",
-    icon: HardDrive,
+    logo: googleDriveLogo,
     category: "storage",
     component: GoogleDriveConnectionCard,
   },
@@ -79,7 +89,7 @@ const integrations: IntegrationDef[] = [
     id: "dropbox",
     name: "Dropbox",
     description: "Photo galleries from your Dropbox folders for clients",
-    icon: Droplets,
+    logo: dropboxLogo,
     category: "storage",
     component: DropboxConnectionCard,
   },
@@ -92,7 +102,6 @@ const integrations: IntegrationDef[] = [
     component: WebhookApiSettings,
   },
 ];
-
 const categoryConfig = {
   payments: { label: "Payments", color: "hsl(142 71% 45%)" },
   communication: { label: "Communication", color: "hsl(25 95% 53%)" },
@@ -258,10 +267,19 @@ const ConnectionsApiSettings = () => {
                         className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg"
                         style={{ backgroundColor: `${cfg.color}15` }}
                       >
-                        <integration.icon
-                          className="h-5 w-5"
-                          style={{ color: cfg.color }}
-                        />
+                        {integration.logo ? (
+                          <img
+                            src={integration.logo}
+                            alt={integration.name}
+                            className="h-6 w-6 object-contain"
+                            loading="lazy"
+                          />
+                        ) : integration.icon ? (
+                          <integration.icon
+                            className="h-5 w-5"
+                            style={{ color: cfg.color }}
+                          />
+                        ) : null}
                       </div>
                       <div className="flex-1 min-w-0">
                         <p className="text-sm font-semibold text-foreground leading-tight">
