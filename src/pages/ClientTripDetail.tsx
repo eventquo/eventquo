@@ -559,7 +559,7 @@ const ClientTripDetail = ({ previewMode = false }: { previewMode?: boolean }) =>
       {/* Content — two-column layout matching design */}
       <main className="pb-16">
         <div className="max-w-6xl mx-auto px-4 sm:px-8 pt-8">
-          <div className="flex flex-col lg:flex-row gap-8">
+          <div className="flex flex-col lg:flex-row gap-8 lg:items-start">
 
             {/* Left column — Itinerary */}
             <div className="flex-1 min-w-0">
