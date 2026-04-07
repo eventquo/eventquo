@@ -225,6 +225,7 @@ const GallerySection = ({ tripId }: { tripId: string }) => {
     setFiles([]);
     setSubfolders([]);
     setSelectedFiles(new Set());
+    setSubfolderCovers((gallery.subfolder_covers as Record<string, string>) || {});
     setLoading(true);
     await loadContents(gallery.folder_id);
     await loadFavorites();
