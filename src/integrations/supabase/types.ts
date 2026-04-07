@@ -5980,6 +5980,65 @@ export type Database = {
           },
         ]
       }
+      social_integrations: {
+        Row: {
+          connected_at: string | null
+          created_at: string
+          id: string
+          is_connected: boolean
+          meta_app_id: string | null
+          meta_app_secret: string | null
+          org_id: string
+          page_access_token: string | null
+          page_id: string | null
+          page_name: string | null
+          platform: string
+          updated_at: string
+          whatsapp_business_account_id: string | null
+          whatsapp_phone_number_id: string | null
+        }
+        Insert: {
+          connected_at?: string | null
+          created_at?: string
+          id?: string
+          is_connected?: boolean
+          meta_app_id?: string | null
+          meta_app_secret?: string | null
+          org_id: string
+          page_access_token?: string | null
+          page_id?: string | null
+          page_name?: string | null
+          platform: string
+          updated_at?: string
+          whatsapp_business_account_id?: string | null
+          whatsapp_phone_number_id?: string | null
+        }
+        Update: {
+          connected_at?: string | null
+          created_at?: string
+          id?: string
+          is_connected?: boolean
+          meta_app_id?: string | null
+          meta_app_secret?: string | null
+          org_id?: string
+          page_access_token?: string | null
+          page_id?: string | null
+          page_name?: string | null
+          platform?: string
+          updated_at?: string
+          whatsapp_business_account_id?: string | null
+          whatsapp_phone_number_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "social_integrations_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       staff_assignments: {
         Row: {
           block_id: string

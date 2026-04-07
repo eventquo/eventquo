@@ -16,6 +16,9 @@ import WebhookApiSettings from "./WebhookApiSettings";
 import SquareIntegration from "./SquareIntegration";
 import HelcimIntegration from "./HelcimIntegration";
 import DropboxConnectionCard from "./DropboxConnectionCard";
+import FacebookIntegration from "./FacebookIntegration";
+import InstagramIntegration from "./InstagramIntegration";
+import WhatsAppIntegration from "./WhatsAppIntegration";
 
 // Company logos
 import stripeLogo from "@/assets/logos/stripe-logo.png";
@@ -25,6 +28,9 @@ import twilioLogo from "@/assets/logos/twilio-logo.png";
 import googleDriveLogo from "@/assets/logos/google-drive-logo.png";
 import dropboxLogo from "@/assets/logos/dropbox-logo.png";
 import icloudLogo from "@/assets/logos/icloud-logo.png";
+import facebookLogo from "@/assets/logos/facebook-messenger-logo.png";
+import instagramLogo from "@/assets/logos/instagram-logo.png";
+import whatsappLogo from "@/assets/logos/whatsapp-logo.png";
 
 interface IntegrationDef {
   id: string;
@@ -76,6 +82,30 @@ const integrations: IntegrationDef[] = [
     icon: Inbox,
     category: "communication",
     component: EmailSyncSettings,
+  },
+  {
+    id: "facebook_dm",
+    name: "Facebook Messenger",
+    description: "Read & respond to Facebook DMs in Conversations",
+    logo: facebookLogo,
+    category: "communication",
+    component: FacebookIntegration,
+  },
+  {
+    id: "instagram_dm",
+    name: "Instagram DMs",
+    description: "Read & respond to Instagram DMs in Conversations",
+    logo: instagramLogo,
+    category: "communication",
+    component: InstagramIntegration,
+  },
+  {
+    id: "whatsapp",
+    name: "WhatsApp Business",
+    description: "Read & respond to WhatsApp messages in Conversations",
+    logo: whatsappLogo,
+    category: "communication",
+    component: WhatsAppIntegration,
   },
   {
     id: "google_drive",
@@ -177,6 +207,30 @@ const ConnectionsApiSettings = () => {
         .limit(1);
       s.email_sync = (data?.length ?? 0) > 0;
     } catch { s.email_sync = false; }
+
+    // Facebook DM
+    try {
+      const { data } = await supabase.functions.invoke("manage-social-integration", {
+        body: { action: "check", platform: "facebook" },
+      });
+      s.facebook_dm = data?.connected || false;
+    } catch { s.facebook_dm = false; }
+
+    // Instagram DM
+    try {
+      const { data } = await supabase.functions.invoke("manage-social-integration", {
+        body: { action: "check", platform: "instagram" },
+      });
+      s.instagram_dm = data?.connected || false;
+    } catch { s.instagram_dm = false; }
+
+    // WhatsApp
+    try {
+      const { data } = await supabase.functions.invoke("manage-social-integration", {
+        body: { action: "check", platform: "whatsapp" },
+      });
+      s.whatsapp = data?.connected || false;
+    } catch { s.whatsapp = false; }
 
     // Webhooks - just mark as available, no easy check
     s.webhooks = false;
