@@ -1,13 +1,19 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 
+function getAppUrl(): string {
+  const raw = Deno.env.get("APP_URL") || "https://eventquo.com";
+  if (raw.startsWith("http://") || raw.startsWith("https://")) return raw;
+  return `https://${raw}`;
+}
+
 Deno.serve(async (req) => {
   try {
     const url = new URL(req.url);
     const code = url.searchParams.get("code");
     const stateRaw = url.searchParams.get("state");
+    const appUrl = getAppUrl();
 
     if (!code || !stateRaw) {
-      const appUrl = Deno.env.get("APP_URL") || Deno.env.get("APP_URL") || "https://eventquo.com";
       return Response.redirect(`${appUrl}/email-callback?status=error&message=${encodeURIComponent("Missing code or state")}`, 302);
     }
 
@@ -15,7 +21,6 @@ Deno.serve(async (req) => {
     const { user_id, provider } = state;
 
     if (!user_id || !provider) {
-      const appUrl = Deno.env.get("APP_URL") || Deno.env.get("APP_URL") || "https://eventquo.com";
       return Response.redirect(`${appUrl}/email-callback?status=error&message=${encodeURIComponent("Invalid state")}`, 302);
     }
 
@@ -23,7 +28,6 @@ Deno.serve(async (req) => {
     const NYLAS_CLIENT_ID = Deno.env.get("NYLAS_CLIENT_ID");
 
     if (!NYLAS_API_KEY || !NYLAS_CLIENT_ID) {
-      const appUrl = Deno.env.get("APP_URL") || Deno.env.get("APP_URL") || "https://eventquo.com";
       return Response.redirect(`${appUrl}/email-callback?status=error&message=${encodeURIComponent("Nylas not configured")}`, 302);
     }
 
@@ -47,7 +51,6 @@ Deno.serve(async (req) => {
 
     if (!tokenRes.ok || !tokenData.grant_id) {
       console.error("Nylas token exchange failed:", tokenData);
-      const appUrl = Deno.env.get("APP_URL") || Deno.env.get("APP_URL") || "https://eventquo.com";
       return Response.redirect(`${appUrl}/email-callback?status=error&message=${encodeURIComponent("Token exchange failed")}`, 302);
     }
 
@@ -65,7 +68,7 @@ Deno.serve(async (req) => {
           account_id: tokenData.grant_id,
           provider_name: provider,
           access_token: tokenData.access_token || tokenData.grant_id,
-          refresh_token: tokenData.grant_id, // Store grant_id for future API calls
+          refresh_token: tokenData.grant_id,
           email_address: tokenData.email || null,
           display_name: tokenData.email || null,
           is_active: true,
@@ -76,17 +79,13 @@ Deno.serve(async (req) => {
 
     if (upsertError) {
       console.error("DB upsert error:", upsertError);
-      const appUrl = Deno.env.get("APP_URL") || Deno.env.get("APP_URL") || "https://eventquo.com";
       return Response.redirect(`${appUrl}/email-callback?status=error&message=${encodeURIComponent("Failed to save account")}`, 302);
     }
 
-    const appUrl = Deno.env.get("APP_URL") || Deno.env.get("APP_URL") || "https://eventquo.com";
-    const redirectUrl = `${appUrl}/email-callback?status=success&message=${encodeURIComponent("Email connected successfully!")}`;
-    return Response.redirect(redirectUrl, 302);
+    return Response.redirect(`${appUrl}/email-callback?status=success&message=${encodeURIComponent("Email connected successfully!")}`, 302);
   } catch (err) {
     console.error("email-oauth-callback error:", err);
-    const appUrl = Deno.env.get("APP_URL") || Deno.env.get("APP_URL") || "https://eventquo.com";
-    const redirectUrl = `${appUrl}/email-callback?status=error&message=${encodeURIComponent("Internal server error")}`;
-    return Response.redirect(redirectUrl, 302);
+    const appUrl = getAppUrl();
+    return Response.redirect(`${appUrl}/email-callback?status=error&message=${encodeURIComponent("Internal server error")}`, 302);
   }
 });
