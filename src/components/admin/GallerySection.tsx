@@ -45,7 +45,10 @@ interface GalleryRecord {
   subfolder_covers?: Record<string, string> | null;
   thumbnailUrl?: string | null;
   imageCount?: number;
+  provider?: string;
 }
+
+type StorageProvider = "google_drive" | "dropbox" | null;
 
 /* ------------------------------------------------------------------ */
 /*  Component                                                          */
@@ -58,6 +61,7 @@ const GallerySection = ({ tripId }: { tripId: string }) => {
   const [galleries, setGalleries] = useState<GalleryRecord[]>([]);
   const [loadingGalleries, setLoadingGalleries] = useState(true);
   const [connected, setConnected] = useState<boolean | null>(null);
+  const [provider, setProvider] = useState<StorageProvider>(null);
   const [showCreateGallery, setShowCreateGallery] = useState(false);
   const [newGalleryName, setNewGalleryName] = useState("");
   const [creatingGallery, setCreatingGallery] = useState(false);
@@ -93,16 +97,37 @@ const GallerySection = ({ tripId }: { tripId: string }) => {
     checkConnection();
   }, [orgId, tripId]);
 
+  const proxyFn = provider === "dropbox" ? "dropbox-proxy" : "google-drive-proxy";
+  const providerLabel = provider === "dropbox" ? "Dropbox" : "Google Drive";
+
   const checkConnection = async () => {
     setLoadingGalleries(true);
     try {
-      const { data: conn } = await supabase
+      // Check Google Drive first
+      const { data: gConn } = await supabase
         .from("google_drive_connections")
         .select("id")
         .eq("org_id", orgId!)
         .maybeSingle();
-      setConnected(!!conn);
-      if (conn) await loadGalleries();
+      if (gConn) {
+        setConnected(true);
+        setProvider("google_drive");
+        await loadGalleries();
+        return;
+      }
+      // Check Dropbox
+      const { data: dConn } = await supabase
+        .from("dropbox_connections")
+        .select("id")
+        .eq("org_id", orgId!)
+        .maybeSingle();
+      if (dConn) {
+        setConnected(true);
+        setProvider("dropbox");
+        await loadGalleries();
+        return;
+      }
+      setConnected(false);
     } catch {
       // ignore
     } finally {
@@ -131,7 +156,7 @@ const GallerySection = ({ tripId }: { tripId: string }) => {
     const enriched = await Promise.all(
       records.map(async (g) => {
         try {
-          const { data: meta } = await supabase.functions.invoke("google-drive-proxy", {
+          const { data: meta } = await supabase.functions.invoke(proxyFn, {
             body: { action: "get_folder_thumbnail", org_id: orgId, folder_id: g.folder_id },
           });
           return {
@@ -152,7 +177,7 @@ const GallerySection = ({ tripId }: { tripId: string }) => {
     setCreatingGallery(true);
     try {
       // Create folder in Google Drive root
-      const { data, error } = await supabase.functions.invoke("google-drive-proxy", {
+      const { data, error } = await supabase.functions.invoke(proxyFn, {
         body: { action: "create_folder", org_id: orgId, folder_name: newGalleryName.trim() },
       });
       if (error) throw error;
@@ -164,7 +189,8 @@ const GallerySection = ({ tripId }: { tripId: string }) => {
         org_id: orgId,
         folder_id: data.id,
         folder_name: newGalleryName.trim(),
-      });
+        provider: provider || "google_drive",
+      } as any);
       toast.success(`Gallery "${newGalleryName.trim()}" created`);
       setNewGalleryName("");
       setShowCreateGallery(false);
@@ -184,7 +210,8 @@ const GallerySection = ({ tripId }: { tripId: string }) => {
         org_id: orgId,
         folder_id: folder.id,
         folder_name: folder.name,
-      });
+        provider: provider || "google_drive",
+      } as any);
       toast.success(`Gallery "${folder.name}" linked`);
       setShowExistingPicker(false);
       await loadGalleries();
@@ -195,7 +222,7 @@ const GallerySection = ({ tripId }: { tripId: string }) => {
   };
 
   const handleDeleteGallery = async (galleryId: string, name: string) => {
-    if (!confirm(`Remove "${name}" gallery from this event? (The Google Drive folder won't be deleted)`)) return;
+    if (!confirm(`Remove "${name}" gallery from this event? (The ${providerLabel} folder won't be deleted)`)) return;
     await supabase.from("gallery_folders").delete().eq("id", galleryId);
     setGalleries(prev => prev.filter(g => g.id !== galleryId));
     toast.success("Gallery removed");
@@ -205,7 +232,7 @@ const GallerySection = ({ tripId }: { tripId: string }) => {
     setShowExistingPicker(true);
     setLoadingExisting(true);
     try {
-      const { data, error } = await supabase.functions.invoke("google-drive-proxy", {
+      const { data, error } = await supabase.functions.invoke(proxyFn, {
         body: { action: "list_folders", org_id: orgId },
       });
       if (error) throw error;
@@ -243,7 +270,7 @@ const GallerySection = ({ tripId }: { tripId: string }) => {
 
   const loadContents = async (fId: string, pageToken?: string) => {
     try {
-      const { data, error } = await supabase.functions.invoke("google-drive-proxy", {
+      const { data, error } = await supabase.functions.invoke(proxyFn, {
         body: { action: "list_contents", org_id: orgId, folder_id: fId, page_token: pageToken },
       });
       if (error) throw error;
@@ -317,11 +344,11 @@ const GallerySection = ({ tripId }: { tripId: string }) => {
       const projectId = import.meta.env.VITE_SUPABASE_PROJECT_ID;
       const { data: { session } } = await supabase.auth.getSession();
       const res = await fetch(
-        `https://${projectId}.supabase.co/functions/v1/google-drive-proxy`,
+        `https://${projectId}.supabase.co/functions/v1/${proxyFn}`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json", Authorization: `Bearer ${session?.access_token}` },
-          body: JSON.stringify({ action: "get_download_url", org_id: orgId, file_id: file.id, file_name: file.name }),
+          body: JSON.stringify({ action: "get_download_url", org_id: orgId, file_id: file.id, file_path: (file as any).path_lower, file_name: file.name }),
         }
       );
       if (!res.ok) throw new Error("Download failed");
@@ -349,10 +376,10 @@ const GallerySection = ({ tripId }: { tripId: string }) => {
 
   const handleDeleteSelected = async () => {
     if (selectedFiles.size === 0 || !orgId) return;
-    if (!confirm(`Delete ${selectedFiles.size} file(s) from Google Drive? This cannot be undone.`)) return;
+    if (!confirm(`Delete ${selectedFiles.size} file(s) from ${providerLabel}? This cannot be undone.`)) return;
     setDeleting(true);
     try {
-      const { data, error } = await supabase.functions.invoke("google-drive-proxy", {
+      const { data, error } = await supabase.functions.invoke(proxyFn, {
         body: { action: "delete_files", org_id: orgId, file_ids: Array.from(selectedFiles) },
       });
       if (error) throw error;
@@ -373,7 +400,7 @@ const GallerySection = ({ tripId }: { tripId: string }) => {
     if (!newFolderName.trim() || !currentFolderId || !orgId) return;
     setCreatingFolder(true);
     try {
-      const { data, error } = await supabase.functions.invoke("google-drive-proxy", {
+      const { data, error } = await supabase.functions.invoke(proxyFn, {
         body: { action: "create_folder", org_id: orgId, folder_id: currentFolderId, folder_name: newFolderName.trim() },
       });
       if (error) throw error;
@@ -407,7 +434,7 @@ const GallerySection = ({ tripId }: { tripId: string }) => {
         formData.append("folder_id", currentFolderId);
         formData.append("file", file);
         const res = await fetch(
-          `https://${projectId}.supabase.co/functions/v1/google-drive-proxy`,
+          `https://${projectId}.supabase.co/functions/v1/${proxyFn}`,
           { method: "POST", headers: { Authorization: `Bearer ${session?.access_token}` }, body: formData }
         );
         if (!res.ok) throw new Error(`Failed to upload ${file.name}`);
@@ -467,7 +494,7 @@ const GallerySection = ({ tripId }: { tripId: string }) => {
         </div>
         <h3 className="text-lg font-semibold text-foreground mb-2">Gallery</h3>
         <p className="text-sm text-muted-foreground max-w-sm mx-auto mb-6">
-          Connect your Google Drive in Settings → Integrations to create photo galleries.
+          Connect Google Drive or Dropbox in Settings → Integrations to create photo galleries.
         </p>
         <Button variant="outline" onClick={() => window.location.href = "/admin/settings?section=connections"}>
           Go to Settings

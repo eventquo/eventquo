@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
-import { ChevronLeft, CreditCard, Phone, HardDrive, Inbox, Webhook, CheckCircle2, Search, SquareIcon, Landmark } from "lucide-react";
+import { ChevronLeft, CreditCard, Phone, HardDrive, Inbox, Webhook, CheckCircle2, Search, SquareIcon, Landmark, Droplets } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
@@ -15,6 +15,7 @@ import EmailSyncSettings from "./EmailSyncSettings";
 import WebhookApiSettings from "./WebhookApiSettings";
 import SquareIntegration from "./SquareIntegration";
 import HelcimIntegration from "./HelcimIntegration";
+import DropboxConnectionCard from "./DropboxConnectionCard";
 
 interface IntegrationDef {
   id: string;
@@ -73,6 +74,14 @@ const integrations: IntegrationDef[] = [
     icon: HardDrive,
     category: "storage",
     component: GoogleDriveConnectionCard,
+  },
+  {
+    id: "dropbox",
+    name: "Dropbox",
+    description: "Photo galleries from your Dropbox folders for clients",
+    icon: Droplets,
+    category: "storage",
+    component: DropboxConnectionCard,
   },
   {
     id: "webhooks",
