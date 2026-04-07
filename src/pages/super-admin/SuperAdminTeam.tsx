@@ -38,12 +38,16 @@ const SuperAdminTeam = () => {
       .select("id, email, full_name")
       .in("id", userIds);
 
+    // Also fetch auth user data for fallback (email, name from metadata)
+    const { data: authUsers } = await supabase.rpc("get_all_auth_users") as any;
+
     const list: SuperAdmin[] = userIds.map((uid) => {
       const profile = profiles?.find((p) => p.id === uid);
+      const authUser = (authUsers as any[])?.find((u: any) => u.id === uid);
       return {
         user_id: uid,
-        email: profile?.email || null,
-        full_name: profile?.full_name || null,
+        email: profile?.email || authUser?.email || null,
+        full_name: profile?.full_name || authUser?.email?.split("@")[0] || null,
       };
     });
 

@@ -97,11 +97,24 @@ Deno.serve(async (req) => {
       });
     }
 
-    // Also ensure profile email is synced
-    await supabase
+    // Ensure profile exists and has email + name synced
+    const fullName = targetUser.user_metadata?.full_name || targetUser.email?.split("@")[0] || "";
+    const { data: existingProfile } = await supabase
       .from("profiles")
-      .update({ email: trimmed })
-      .eq("id", targetUser.id);
+      .select("id")
+      .eq("id", targetUser.id)
+      .maybeSingle();
+
+    if (existingProfile) {
+      await supabase
+        .from("profiles")
+        .update({ email: trimmed, full_name: fullName || undefined })
+        .eq("id", targetUser.id);
+    } else {
+      await supabase
+        .from("profiles")
+        .insert({ id: targetUser.id, email: trimmed, full_name: fullName });
+    }
 
     return new Response(JSON.stringify({ success: true, user_id: targetUser.id }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
