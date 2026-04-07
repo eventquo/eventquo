@@ -196,16 +196,17 @@ const AccountWizard = () => {
       }
 
       // Save alert preferences
-      if (user) {
+      if (user && orgId) {
         const mode = data.notification_pref === "none" ? "off" : data.notification_pref;
         const { data: allActions } = await supabase.from("alert_actions").select("key");
         if (allActions && allActions.length > 0) {
           const rows = allActions.map((a: any) => ({
             user_id: user.id,
+            org_id: orgId,
             action_key: a.key,
             mode,
           }));
-          await supabase.from("alert_preferences").upsert(rows, { onConflict: "user_id,action_key" });
+          await supabase.from("alert_preferences").upsert(rows, { onConflict: "user_id,org_id,action_key" } as any);
         }
       }
     } catch (e) {
