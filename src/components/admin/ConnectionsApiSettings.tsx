@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
-import { ChevronLeft, CreditCard, Phone, HardDrive, Inbox, Webhook, CheckCircle2, Search } from "lucide-react";
+import { ChevronLeft, CreditCard, Phone, HardDrive, Inbox, Webhook, CheckCircle2, Search, SquareIcon, Landmark } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
@@ -13,6 +13,8 @@ import TwilioConnectionCard from "./TwilioConnectionCard";
 import GoogleDriveConnectionCard from "./GoogleDriveConnectionCard";
 import EmailSyncSettings from "./EmailSyncSettings";
 import WebhookApiSettings from "./WebhookApiSettings";
+import SquareIntegration from "./SquareIntegration";
+import HelcimIntegration from "./HelcimIntegration";
 
 interface IntegrationDef {
   id: string;
