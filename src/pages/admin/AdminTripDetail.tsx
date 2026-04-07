@@ -730,7 +730,7 @@ const AdminTripDetail = () => {
               ...(bc && orgAddons.event_todos && isEventTabEnabled("todos") ? [{ key: "todos" as const, label: "To-Dos", icon: CheckSquare }] : []),
               ...(isEventTabEnabled("guests") ? [{ key: "guests" as const, label: "Guest List", icon: Users }] : []),
               ...(bc && orgAddons.event_seating && isEventTabEnabled("floorplans") ? [{ key: "floorplans" as const, label: "Floor Plans", icon: LayoutGrid }] : []),
-              ...(bc && isEventTabEnabled("itinerary") ? [{ key: "itinerary" as const, label: personaConfig.presetName === "Venue" ? "Schedule" : "Day Planner", icon: Clock }] : []),
+              ...(bc && isEventTabEnabled("itinerary") ? [{ key: "itinerary" as const, label: personaConfig.presetName === "BoothQuo" ? "Schedule" : "Day Planner", icon: Clock }] : []),
               ...(bc && orgAddons.design_review && isEventTabEnabled("approvals") ? [{ key: "approvals" as const, label: "Client Approvals", icon: ThumbsUp }] : []),
               ...(bc && isEventTabEnabled("shot_list") ? [{ key: "shot_list" as const, label: "Shot List", icon: Camera }] : []),
               ...(bc && isEventTabEnabled("gallery") ? [{ key: "gallery" as const, label: "Gallery", icon: Images }] : []),
@@ -744,17 +744,17 @@ const AdminTripDetail = () => {
             const photographerOrder = ["details", "sessions", "itinerary", "shot_list", "sneak_peek", "approvals", "gallery"];
             const boothOrder = ["details", "sessions", "itinerary", "shot_list", "approvals", "gallery"];
             const djOrder = ["details", "itinerary", "tech_rider", "music", "emcee", "cues"];
-            const sorted = personaConfig.presetName === "Photographer"
+            const sorted = personaConfig.presetName === "PhotoQuo"
               ? [...allTabs].sort((a, b) => {
                   const ai = photographerOrder.indexOf(a.key); const bi = photographerOrder.indexOf(b.key);
                   return (ai === -1 ? 999 : ai) - (bi === -1 ? 999 : bi);
                 })
-              : personaConfig.presetName === "Venue"
+              : personaConfig.presetName === "BoothQuo"
               ? [...allTabs].filter(t => boothOrder.includes(t.key)).sort((a, b) => {
                   const ai = boothOrder.indexOf(a.key); const bi = boothOrder.indexOf(b.key);
                   return ai - bi;
                 })
-              : personaConfig.presetName === "DJ / Entertainer"
+              : personaConfig.presetName === "VibeQuo"
               ? [...allTabs].filter(t => djOrder.includes(t.key)).sort((a, b) => {
                   const ai = djOrder.indexOf(a.key); const bi = djOrder.indexOf(b.key);
                   return ai - bi;
@@ -866,7 +866,7 @@ const AdminTripDetail = () => {
         onPositionChange={async (pos: number) => {
           await supabase.from("trips").update({ cover_photo_position: pos } as any).eq("id", tripId);
         }}
-        budgetInfo={isCardVisible("event_budget") && personaConfig.presetName === "Wedding Planner" ? { budget: trip.budget || 0, spent: eventBudgetTotal, title: "Event Budget" } : null}
+        budgetInfo={isCardVisible("event_budget") && personaConfig.presetName === "PlannerQuo" ? { budget: trip.budget || 0, spent: eventBudgetTotal, title: "Event Budget" } : null}
       />
       )}
 
@@ -975,7 +975,7 @@ const AdminTripDetail = () => {
           </div>
 
           {/* Set Budget - PlannerQuo only */}
-          {personaConfig.presetName === "Wedding Planner" && (
+          {personaConfig.presetName === "PlannerQuo" && (
             <div className="flex items-start gap-4">
               <div className="p-2.5 bg-primary/10 rounded-lg"><DollarSign className="w-5 h-5 text-primary" /></div>
               <div className="flex-1 min-w-0">
@@ -1132,7 +1132,7 @@ const AdminTripDetail = () => {
       <CustomFieldsCard entityType="event" entityId={tripId} entityClassification={trip?.event_type_id || undefined} />
 
       {/* Event Vendors - only show for Wedding Planner persona */}
-      {(trip.status === "booked" || trip.status === "complete") && isCardVisible("event_vendors") && personaConfig.presetName === "Wedding Planner" && (
+      {(trip.status === "booked" || trip.status === "complete") && isCardVisible("event_vendors") && personaConfig.presetName === "PlannerQuo" && (
       <div className="rounded-xl border bg-card p-6">
         <TripVendorsSection tripId={tripId!} onTotalsChange={(total, count) => { setEventBudgetTotal(total); setEventVendorCount(count); }} />
         <div className="mt-4 pt-4 border-t border-border">
@@ -1525,7 +1525,7 @@ const AdminTripDetail = () => {
               </div>
             )}
             <Textarea placeholder="Notes" value={tripForm.notes} onChange={(e) => setTripForm({ ...tripForm, notes: e.target.value })} rows={3} />
-            {personaConfig.presetName === "Wedding Planner" && (
+            {personaConfig.presetName === "PlannerQuo" && (
               <div>
                 <label className="text-xs text-muted-foreground mb-1 block">Budget (CAD) — for reference only</label>
                 <Input type="number" step="0.01" placeholder="e.g. 5000" value={tripForm.budget} onChange={(e) => setTripForm({ ...tripForm, budget: e.target.value })} />
