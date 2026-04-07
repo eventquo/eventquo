@@ -755,9 +755,9 @@ const AdminTripDetail = () => {
                   return (ai === -1 ? 999 : ai) - (bi === -1 ? 999 : bi);
                 })
               : personaConfig.presetName === "DJ / Entertainer"
-              ? [...allTabs].sort((a, b) => {
+              ? [...allTabs].filter(t => djOrder.includes(t.key)).sort((a, b) => {
                   const ai = djOrder.indexOf(a.key); const bi = djOrder.indexOf(b.key);
-                  return (ai === -1 ? 999 : ai) - (bi === -1 ? 999 : bi);
+                  return ai - bi;
                 })
               : allTabs;
             return sorted;
