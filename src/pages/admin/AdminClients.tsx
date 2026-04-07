@@ -599,7 +599,7 @@ const AdminClients = () => {
       groups[key].push(c);
     }
     return Object.entries(groups).sort((a, b) => a[0].localeCompare(b[0]));
-  }, [filtered, groupBy, contactTagMap, allTags]);
+  }, [filtered, groupBy, contactTagMap, allTags, pipelineStageMap]);
 
   // Selection helpers
   const toggleSelect = (id: string) => {
