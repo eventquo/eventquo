@@ -444,31 +444,29 @@ const GalleryCard = ({ event, onClick }: { event: GalleryEvent; onClick: () => v
   return (
     <button
       onClick={onClick}
-      className="group relative overflow-hidden rounded-xl border border-border bg-card hover:border-primary/40 hover:shadow-lg transition-all text-left w-full"
+      className="group relative overflow-hidden rounded-xl border border-border bg-card hover:border-primary/40 hover:shadow-lg transition-all text-left w-full aspect-[2/3]"
     >
-      <div className="aspect-[16/9] relative bg-muted">
-        {event.coverUrl ? (
-          <img
-            src={event.coverUrl}
-            alt={event.folderName}
-            className="absolute inset-0 w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-            loading="lazy"
-          />
-        ) : (
-          <div className="absolute inset-0 flex items-center justify-center bg-primary/5">
-            <Images className="w-12 h-12 text-primary/30" />
-          </div>
-        )}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
-      </div>
-      <div className="p-4">
-        <h3 className="text-base font-semibold text-foreground truncate">{event.folderName}</h3>
-        <div className="flex items-center gap-3 mt-1.5 text-xs text-muted-foreground">
+      {event.coverUrl ? (
+        <img
+          src={event.coverUrl}
+          alt={event.folderName}
+          className="absolute inset-0 w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+          loading="lazy"
+        />
+      ) : (
+        <div className="absolute inset-0 flex items-center justify-center bg-primary/5">
+          <Images className="w-12 h-12 text-primary/30" />
+        </div>
+      )}
+      <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
+      <div className="absolute bottom-0 left-0 right-0 p-4">
+        <h3 className="text-base font-semibold text-white truncate mb-1">{event.folderName}</h3>
+        <div className="flex items-center gap-3 text-[11px] text-white/60">
           <span className="flex items-center gap-1">
             <Images className="w-3.5 h-3.5" />
             {imageCount !== null ? `${imageCount} items` : "Loading…"}
           </span>
-          <span className="text-muted-foreground/50">·</span>
+          <span className="text-white/30">·</span>
           <span>{event.tripName}</span>
         </div>
       </div>
