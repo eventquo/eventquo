@@ -38,6 +38,7 @@ const MODE_CONFIG: Record<AlertMode, { icon: React.ElementType; label: string; c
 
 const AlertSettings = () => {
   const { user } = useAuth();
+  const { orgId } = useOrgId();
   const [actions, setActions] = useState<AlertAction[]>([]);
   const [prefs, setPrefs] = useState<Record<string, AlertMode>>({});
   const [loading, setLoading] = useState(true);
