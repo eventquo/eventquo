@@ -156,7 +156,7 @@ const GallerySection = ({ tripId }: { tripId: string }) => {
     const enriched = await Promise.all(
       records.map(async (g) => {
         try {
-          const { data: meta } = await supabase.functions.invoke("google-drive-proxy", {
+          const { data: meta } = await supabase.functions.invoke(proxyFn, {
             body: { action: "get_folder_thumbnail", org_id: orgId, folder_id: g.folder_id },
           });
           return {
@@ -177,7 +177,7 @@ const GallerySection = ({ tripId }: { tripId: string }) => {
     setCreatingGallery(true);
     try {
       // Create folder in Google Drive root
-      const { data, error } = await supabase.functions.invoke("google-drive-proxy", {
+      const { data, error } = await supabase.functions.invoke(proxyFn, {
         body: { action: "create_folder", org_id: orgId, folder_name: newGalleryName.trim() },
       });
       if (error) throw error;
@@ -230,7 +230,7 @@ const GallerySection = ({ tripId }: { tripId: string }) => {
     setShowExistingPicker(true);
     setLoadingExisting(true);
     try {
-      const { data, error } = await supabase.functions.invoke("google-drive-proxy", {
+      const { data, error } = await supabase.functions.invoke(proxyFn, {
         body: { action: "list_folders", org_id: orgId },
       });
       if (error) throw error;
@@ -268,7 +268,7 @@ const GallerySection = ({ tripId }: { tripId: string }) => {
 
   const loadContents = async (fId: string, pageToken?: string) => {
     try {
-      const { data, error } = await supabase.functions.invoke("google-drive-proxy", {
+      const { data, error } = await supabase.functions.invoke(proxyFn, {
         body: { action: "list_contents", org_id: orgId, folder_id: fId, page_token: pageToken },
       });
       if (error) throw error;
@@ -377,7 +377,7 @@ const GallerySection = ({ tripId }: { tripId: string }) => {
     if (!confirm(`Delete ${selectedFiles.size} file(s) from Google Drive? This cannot be undone.`)) return;
     setDeleting(true);
     try {
-      const { data, error } = await supabase.functions.invoke("google-drive-proxy", {
+      const { data, error } = await supabase.functions.invoke(proxyFn, {
         body: { action: "delete_files", org_id: orgId, file_ids: Array.from(selectedFiles) },
       });
       if (error) throw error;
@@ -398,7 +398,7 @@ const GallerySection = ({ tripId }: { tripId: string }) => {
     if (!newFolderName.trim() || !currentFolderId || !orgId) return;
     setCreatingFolder(true);
     try {
-      const { data, error } = await supabase.functions.invoke("google-drive-proxy", {
+      const { data, error } = await supabase.functions.invoke(proxyFn, {
         body: { action: "create_folder", org_id: orgId, folder_id: currentFolderId, folder_name: newFolderName.trim() },
       });
       if (error) throw error;
