@@ -49,6 +49,7 @@ interface Stats {
   recentClients: { id: string; first_name: string; last_name: string; client_type: string; created_at: string; pipeline_stage_id?: string | null }[];
   upcomingEvents: { id: string; name: string; destination: string | null; start_date: string | null; status: string }[];
   pipelineStageCounts: { stageId: string | null; count: number }[];
+  clientTypeCounts: Record<string, number>;
 }
 
 const AdminDashboard = () => {
@@ -162,6 +163,12 @@ const AdminDashboard = () => {
       }
       const pipelineStageCounts = Array.from(stageCounts.entries()).map(([stageId, count]) => ({ stageId, count }));
 
+      // Compute client type counts
+      const ctCounts: Record<string, number> = {};
+      for (const c of clientList) {
+        ctCounts[c.client_type] = (ctCounts[c.client_type] || 0) + 1;
+      }
+
       setStats({
         totalClients: clientList.length,
         leads: clientList.filter(c => c.client_type === "lead").length,
@@ -174,6 +181,7 @@ const AdminDashboard = () => {
         totalRevenue,
         monthlyEarnings,
         pipelineStageCounts,
+        clientTypeCounts: ctCounts,
         recentClients: clientList.slice(0, 5),
         upcomingEvents: tripList
           .filter(t => t.start_date && new Date(t.start_date) >= new Date())
@@ -269,29 +277,24 @@ const AdminDashboard = () => {
       case "tasks":
         return <TodosWidget />;
       case "contact_pipeline": {
-        const countsMap = new Map<string | null, number>();
-        for (const sc of stats.pipelineStageCounts) {
-          countsMap.set(sc.stageId, sc.count);
+        const typeData = clientTypes.map(ct => ({
+          name: ct.label,
+          value: stats.clientTypeCounts[ct.key] || 0,
+          color: ct.color,
+        })).filter(d => d.value > 0);
+        const knownTotal = typeData.reduce((sum, d) => sum + d.value, 0);
+        const otherCount = stats.totalClients - knownTotal;
+        if (otherCount > 0) {
+          typeData.push({ name: "Other", value: otherCount, color: "#9ca3af" });
         }
-
-        const pipelineData = pipelineStages.map(stage => ({
-          name: stage.name,
-          value: countsMap.get(stage.id) || 0,
-          color: stage.color,
-        }));
-        // Add "No Stage" if there are contacts without a pipeline stage
-        const noStageCount = countsMap.get(null) || 0;
-        if (noStageCount > 0) {
-          pipelineData.push({ name: "No Stage", value: noStageCount, color: "#9ca3af" });
-        }
-        const totalContacts = pipelineData.reduce((sum, d) => sum + d.value, 0);
+        const totalContacts = stats.totalClients;
         return (
           <div className="rounded-xl border bg-card p-5 h-full">
             <h3 className="text-xs font-semibold tracking-widest uppercase text-muted-foreground mb-3 flex items-center gap-2">
-              <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-icon-lavender"><TrendingUp className="w-4 h-4 text-primary" /></span> Contact Pipeline
+              <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-icon-lavender"><Users className="w-4 h-4 text-primary" /></span> Contact Types
             </h3>
             <div className="space-y-2 mb-3">
-              {pipelineData.map((seg) => (
+              {typeData.map((seg) => (
                 <div key={seg.name} className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <div className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: seg.color }} />
@@ -306,7 +309,7 @@ const AdminDashboard = () => {
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
                     <Pie
-                      data={totalContacts > 0 ? pipelineData : [{ name: "Empty", value: 1, color: "hsl(var(--muted))" }]}
+                      data={totalContacts > 0 ? typeData : [{ name: "Empty", value: 1, color: "hsl(var(--muted))" }]}
                       cx="50%"
                       cy="50%"
                       innerRadius={38}
@@ -315,7 +318,7 @@ const AdminDashboard = () => {
                       dataKey="value"
                       stroke="none"
                     >
-                      {(totalContacts > 0 ? pipelineData : [{ name: "Empty", value: 1, color: "hsl(var(--muted))" }]).map((entry, index) => (
+                      {(totalContacts > 0 ? typeData : [{ name: "Empty", value: 1, color: "hsl(var(--muted))" }]).map((entry, index) => (
                         <Cell key={index} fill={entry.color} />
                       ))}
                     </Pie>
