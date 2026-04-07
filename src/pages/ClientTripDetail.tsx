@@ -452,12 +452,12 @@ const ClientTripDetail = ({ previewMode = false }: { previewMode?: boolean }) =>
       )}
 
       {/* Hero — full-width, edge-to-edge */}
-      <section className="relative h-[50vh] min-h-[360px] flex items-end overflow-hidden -mx-3 sm:-mx-6 lg:-mx-8 -mt-3 sm:-mt-6 lg:-mt-8 mb-0">
+      <section className="relative h-[50vh] min-h-[360px] flex items-end overflow-hidden mb-0">
         <div className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `url(${trip.cover_photo_url || tripHeroBg})` }} />
         <div className="absolute inset-0 bg-navy-dark/55" />
         <div className="absolute inset-0 bg-gradient-to-t from-navy-dark via-navy-dark/40 to-transparent" />
 
-        <div className="relative z-10 w-full px-6 pb-8 max-w-4xl mx-auto">
+        <div className="relative z-10 w-full px-6 pb-8 max-w-6xl mx-auto">
           <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7 }}>
             <p className="text-[10px] font-sans font-semibold tracking-[0.3em] uppercase text-[hsl(var(--gold-light))] mb-2">Your Experience</p>
             <h1 className="text-3xl md:text-4xl lg:text-5xl font-serif font-medium text-white mb-2 leading-tight">{trip.name}</h1>
@@ -558,8 +558,8 @@ const ClientTripDetail = ({ previewMode = false }: { previewMode?: boolean }) =>
 
       {/* Content — two-column layout matching design */}
       <main className="pb-16">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-8">
-          <div className="flex flex-col lg:flex-row gap-6">
+        <div className="max-w-6xl mx-auto px-4 sm:px-8 pt-8">
+          <div className="flex flex-col lg:flex-row gap-8">
 
             {/* Left column — Itinerary */}
             <div className="flex-1 min-w-0">
@@ -713,7 +713,7 @@ const ClientTripDetail = ({ previewMode = false }: { previewMode?: boolean }) =>
             </div>
 
             {/* Right sidebar — Vendors + Add-ons */}
-            <div className="lg:w-72 xl:w-80 shrink-0 space-y-4">
+            <div className="lg:w-80 xl:w-96 shrink-0 space-y-4">
               {tripVendors.length > 0 && (
                 <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="bg-card rounded-lg border border-border overflow-hidden sticky top-4">
                   <div className="px-4 py-2.5 border-b border-border bg-primary/[0.03]">
