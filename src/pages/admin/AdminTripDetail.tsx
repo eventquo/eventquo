@@ -742,7 +742,7 @@ const AdminTripDetail = () => {
               ...(bc && isEventTabEnabled("cues") ? [{ key: "cues" as const, label: "Cues", icon: Radio }] : []),
             ];
             const photographerOrder = ["details", "sessions", "itinerary", "shot_list", "sneak_peek", "approvals", "gallery"];
-            const boothOrder = ["details", "sessions", "itinerary", "shot_list", "approvals", "gallery"];
+            const boothOrder = ["details", "itinerary", "approvals", "gallery"];
             const djOrder = ["details", "itinerary", "tech_rider", "music", "emcee", "cues"];
             const sorted = personaConfig.presetName === "PhotoQuo"
               ? [...allTabs].sort((a, b) => {
