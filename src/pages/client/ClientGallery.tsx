@@ -259,7 +259,7 @@ const ClientGalleryViewer = ({ event }: { event: GalleryEvent }) => {
             <button
               key={sf.id}
               onClick={() => navigateToFolder(sf)}
-              className="group relative overflow-hidden rounded-xl border border-border bg-card hover:border-primary/40 hover:shadow-md transition-all text-left aspect-[2/3]"
+              className="group relative overflow-hidden rounded-xl border border-border bg-card hover:border-primary/40 hover:shadow-md transition-all text-left aspect-[3/2]"
             >
               {sf.thumbnailUrl ? (
                 <img src={sf.thumbnailUrl} alt={sf.name} className="absolute inset-0 w-full h-full object-cover transition-transform duration-300 group-hover:scale-105" loading="lazy" />
@@ -444,7 +444,7 @@ const GalleryCard = ({ event, onClick }: { event: GalleryEvent; onClick: () => v
   return (
     <button
       onClick={onClick}
-      className="group relative overflow-hidden rounded-xl border border-border bg-card hover:border-primary/40 hover:shadow-lg transition-all text-left w-full aspect-[2/3]"
+      className="group relative overflow-hidden rounded-xl border border-border bg-card hover:border-primary/40 hover:shadow-lg transition-all text-left w-full aspect-[3/2]"
     >
       {event.coverUrl ? (
         <img

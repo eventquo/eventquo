@@ -593,7 +593,7 @@ const GallerySection = ({ tripId }: { tripId: string }) => {
                   <button
                     key={sf.id}
                     onClick={() => navigateToFolder(sf)}
-                    className="group relative overflow-hidden rounded-xl border border-border bg-card hover:border-primary/40 hover:shadow-md transition-all text-left aspect-[2/3]"
+                    className="group relative overflow-hidden rounded-xl border border-border bg-card hover:border-primary/40 hover:shadow-md transition-all text-left aspect-[3/2]"
                   >
                     {folderCover ? (
                       <img src={folderCover} alt={sf.name} className="absolute inset-0 w-full h-full object-cover transition-transform duration-300 group-hover:scale-105" loading="lazy" />
@@ -858,7 +858,7 @@ const GallerySection = ({ tripId }: { tripId: string }) => {
           {galleries.map((g) => (
             <div
               key={g.id}
-              className="group relative rounded-xl border border-border bg-card overflow-hidden hover:border-primary/40 hover:shadow-md transition-all cursor-pointer aspect-[2/3]"
+              className="group relative rounded-xl border border-border bg-card overflow-hidden hover:border-primary/40 hover:shadow-md transition-all cursor-pointer aspect-[3/2]"
               onClick={() => openGallery(g)}
             >
               {/* Full cover image */}
