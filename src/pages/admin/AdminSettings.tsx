@@ -4,7 +4,7 @@ import { useSearchParams } from "react-router-dom";
 import BillingTaxesSettings from "@/components/admin/BillingTaxesSettings";
 import {
   UserCog, Key, FileText, Percent, Building2, Users, ScrollText,
-  ChevronLeft, ChevronRight, Tag, CreditCard, Layers, Mail, Receipt,
+  ChevronLeft, ChevronRight, Tag, Layers, Mail, Receipt,
   Puzzle, GraduationCap, Mails, SlidersHorizontal, Plug,
   ToggleRight, MessageCircle, Shield, Wallet, Workflow, Radio, BellRing, ClipboardList
 } from "lucide-react";
@@ -14,7 +14,7 @@ import AdminProfile from "./AdminProfile";
 import AdminBilling from "./AdminBilling";
 import AdminStripeIntegration from "./AdminStripeIntegration";
 import InvoiceLineItemsSettings from "@/components/admin/InvoiceLineItemsSettings";
-import FeeSettings from "@/components/admin/FeeSettings"; // kept for reference but unused
+
 import CompanySettings from "@/components/admin/CompanySettings";
 import TeamSettings from "@/components/admin/TeamSettings";
 import AgreementTemplatesSettings from "@/components/admin/AgreementTemplatesSettings";
