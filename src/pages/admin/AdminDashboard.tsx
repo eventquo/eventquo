@@ -277,18 +277,11 @@ const AdminDashboard = () => {
       case "tasks":
         return <TodosWidget />;
       case "contact_pipeline": {
-        // Count contacts by client_type
-        const typeCounts: Record<string, number> = {};
-        for (const c of stats.recentClients.length ? stats.recentClients : []) {
-          // We need all clients, not just recent - use totalClients breakdown
-        }
-        // Build type data from clientTypes and stats
         const typeData = clientTypes.map(ct => ({
           name: ct.label,
-          value: ct.key === "lead" ? stats.leads : ct.key === "booked" ? stats.booked : ct.key === "current" ? stats.current : 0,
+          value: stats.clientTypeCounts[ct.key] || 0,
           color: ct.color,
-        }));
-        // Calculate "other" contacts not matching known types
+        })).filter(d => d.value > 0);
         const knownTotal = typeData.reduce((sum, d) => sum + d.value, 0);
         const otherCount = stats.totalClients - knownTotal;
         if (otherCount > 0) {
