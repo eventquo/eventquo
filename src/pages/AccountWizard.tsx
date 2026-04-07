@@ -202,9 +202,9 @@ const AccountWizard = () => {
         if (allActions && allActions.length > 0) {
           const rows = allActions.map((a: any) => ({
             user_id: user.id,
-            org_id: orgId,
-            action_key: a.key,
-            mode,
+            org_id: orgId!,
+            action_key: a.key as string,
+            mode: mode as string,
           }));
           await supabase.from("alert_preferences").upsert(rows, { onConflict: "user_id,org_id,action_key" } as any);
         }
