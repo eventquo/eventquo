@@ -8,7 +8,6 @@ const WhatsAppIntegration = () => (
     description="Read and respond to WhatsApp messages from your Conversations hub"
     logo={whatsappLogo}
     color="#25D366"
-    guideUrl="https://developers.facebook.com/docs/whatsapp/cloud-api/get-started"
   />
 );
 
