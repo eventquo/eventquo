@@ -16,7 +16,7 @@ const BUILTIN_LABELS: Record<string, string> = {
   stat_cards: "Stat Cards",
   usage_limits: "Usage Limits",
   monthly_earnings: "Monthly Earnings",
-  contact_pipeline: "Contact Pipeline",
+  contact_pipeline: "Contact Types",
   upcoming_events: "Upcoming Events",
   recent_contacts: "Recent Contacts",
   quick_links: "Quick Links",
