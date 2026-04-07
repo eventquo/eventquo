@@ -189,7 +189,8 @@ const GallerySection = ({ tripId }: { tripId: string }) => {
         org_id: orgId,
         folder_id: data.id,
         folder_name: newGalleryName.trim(),
-      });
+        provider: provider || "google_drive",
+      } as any);
       toast.success(`Gallery "${newGalleryName.trim()}" created`);
       setNewGalleryName("");
       setShowCreateGallery(false);
@@ -209,7 +210,8 @@ const GallerySection = ({ tripId }: { tripId: string }) => {
         org_id: orgId,
         folder_id: folder.id,
         folder_name: folder.name,
-      });
+        provider: provider || "google_drive",
+      } as any);
       toast.success(`Gallery "${folder.name}" linked`);
       setShowExistingPicker(false);
       await loadGalleries();
@@ -220,7 +222,7 @@ const GallerySection = ({ tripId }: { tripId: string }) => {
   };
 
   const handleDeleteGallery = async (galleryId: string, name: string) => {
-    if (!confirm(`Remove "${name}" gallery from this event? (The Google Drive folder won't be deleted)`)) return;
+    if (!confirm(`Remove "${name}" gallery from this event? (The ${providerLabel} folder won't be deleted)`)) return;
     await supabase.from("gallery_folders").delete().eq("id", galleryId);
     setGalleries(prev => prev.filter(g => g.id !== galleryId));
     toast.success("Gallery removed");
