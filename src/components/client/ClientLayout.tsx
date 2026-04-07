@@ -33,6 +33,7 @@ const ClientLayoutInner = () => {
   const navigate = useNavigate();
   const { user, role, loading, signOut } = useAuth();
   const location = useLocation();
+  const isEventDetailPage = /^\/portal\/events\/[^/]+$/.test(location.pathname);
   const [searchParams] = useSearchParams();
   const { clientId: effectiveClientId, clientIds, isPreview } = useClientPortal();
   const previewClientId = searchParams.get("clientId");
