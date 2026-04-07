@@ -17,27 +17,43 @@ interface EmceeEntry {
   is_key_phrase: boolean;
 }
 
-interface Block {
+interface EventItem {
   id: string;
   title: string;
   start_time: string | null;
+  block_title: string | null;
 }
 
 const DjEmceeScript = ({ tripId }: { tripId: string }) => {
   const [entries, setEntries] = useState<EmceeEntry[]>([]);
-  const [blocks, setBlocks] = useState<Block[]>([]);
+  const [events, setEvents] = useState<EventItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [addingEntry, setAddingEntry] = useState(false);
   const [newEntry, setNewEntry] = useState({ person_name: "", phonetic: "", announcement_cue: "", block_id: "", is_key_phrase: false });
   const [editingId, setEditingId] = useState<string | null>(null);
 
   const fetchAll = async () => {
-    const [{ data: e }, { data: b }] = await Promise.all([
+    const [{ data: e }, { data: blocks }] = await Promise.all([
       (supabase.from("dj_emcee_entries" as any).select("*").eq("trip_id", tripId).order("sort_order") as any),
       (supabase.from("itinerary_blocks" as any).select("id, title, start_time").eq("trip_id", tripId).order("start_time") as any),
     ]);
+
+    // Fetch block_events for all blocks
+    const blockIds = (blocks || []).map((b: any) => b.id);
+    let eventItems: EventItem[] = [];
+    if (blockIds.length > 0) {
+      const { data: be } = await (supabase.from("block_events" as any).select("id, title, start_time, block_id").in("block_id", blockIds).order("sort_order") as any);
+      const blockMap = new Map((blocks || []).map((b: any) => [b.id, b.title]));
+      eventItems = (be || []).map((ev: any) => ({
+        id: ev.id,
+        title: ev.title,
+        start_time: ev.start_time,
+        block_title: blockMap.get(ev.block_id) || null,
+      }));
+    }
+
     setEntries((e || []) as EmceeEntry[]);
-    setBlocks((b || []) as Block[]);
+    setEvents(eventItems);
     setLoading(false);
   };
 
@@ -71,10 +87,12 @@ const DjEmceeScript = ({ tripId }: { tripId: string }) => {
     toast.success("Entry removed");
   };
 
-  const getBlockLabel = (blockId: string | null) => {
-    if (!blockId) return null;
-    const block = blocks.find(b => b.id === blockId);
-    return block ? `${block.start_time ? block.start_time.slice(0, 5) + " — " : ""}${block.title}` : null;
+  const getEventLabel = (eventId: string | null) => {
+    if (!eventId) return null;
+    const ev = events.find(e => e.id === eventId);
+    if (!ev) return null;
+    const time = ev.start_time ? ev.start_time.slice(0, 5) + " — " : "";
+    return `${time}${ev.title}`;
   };
 
   if (loading) return <div className="flex justify-center py-8"><Loader2 className="w-5 h-5 animate-spin text-muted-foreground" /></div>;
@@ -90,7 +108,6 @@ const DjEmceeScript = ({ tripId }: { tripId: string }) => {
 
       <p className="text-xs text-muted-foreground -mt-2">Add names with phonetic pronunciation guides and announcement cues for each moment.</p>
 
-      {/* Entries */}
       <div className="space-y-2">
         {entries.length === 0 && !addingEntry && (
           <p className="text-sm text-muted-foreground py-4 text-center">No emcee entries yet. Add names, key phrases, and announcement cues.</p>
@@ -98,7 +115,7 @@ const DjEmceeScript = ({ tripId }: { tripId: string }) => {
 
         {entries.map((entry) => {
           const isEditing = editingId === entry.id;
-          const blockLabel = getBlockLabel(entry.block_id);
+          const eventLabel = getEventLabel(entry.block_id);
 
           if (isEditing) {
             return (
@@ -131,14 +148,18 @@ const DjEmceeScript = ({ tripId }: { tripId: string }) => {
                 </div>
                 <div className="flex items-center gap-4">
                   <div className="flex-1">
-                    <label className="text-[11px] text-muted-foreground mb-1 block">Linked Timeline Block</label>
+                    <label className="text-[11px] text-muted-foreground mb-1 block">Linked Event</label>
                     <select
                       value={entry.block_id || ""}
                       onChange={(e) => setEntries(prev => prev.map(en => en.id === entry.id ? { ...en, block_id: e.target.value || null } : en))}
                       className="w-full px-3 py-2 border border-input rounded-md text-sm bg-background"
                     >
                       <option value="">None</option>
-                      {blocks.map(b => <option key={b.id} value={b.id}>{b.start_time ? `${b.start_time.slice(0, 5)} — ` : ""}{b.title}</option>)}
+                      {events.map(ev => (
+                        <option key={ev.id} value={ev.id}>
+                          {ev.start_time ? `${ev.start_time.slice(0, 5)} — ` : ""}{ev.title}
+                        </option>
+                      ))}
                     </select>
                   </div>
                   <label className="flex items-center gap-2 cursor-pointer pt-4">
@@ -177,8 +198,8 @@ const DjEmceeScript = ({ tripId }: { tripId: string }) => {
                         <Volume2 className="w-2.5 h-2.5 inline mr-0.5" /> {entry.phonetic}
                       </span>
                     )}
-                    {blockLabel && (
-                      <Badge variant="outline" className="text-[10px]">{blockLabel}</Badge>
+                    {eventLabel && (
+                      <Badge variant="outline" className="text-[10px]">{eventLabel}</Badge>
                     )}
                   </div>
                   {entry.announcement_cue && (
@@ -193,7 +214,6 @@ const DjEmceeScript = ({ tripId }: { tripId: string }) => {
           );
         })}
 
-        {/* Add Entry Form */}
         {addingEntry ? (
           <div className="p-4 rounded-lg border border-accent/30 bg-accent/5 space-y-3">
             <div className="grid grid-cols-2 gap-2">
@@ -222,8 +242,12 @@ const DjEmceeScript = ({ tripId }: { tripId: string }) => {
                   onChange={(e) => setNewEntry({ ...newEntry, block_id: e.target.value })}
                   className="w-full px-3 py-2 border border-input rounded-md text-sm bg-background"
                 >
-                  <option value="">Link to timeline block…</option>
-                  {blocks.map(b => <option key={b.id} value={b.id}>{b.start_time ? `${b.start_time.slice(0, 5)} — ` : ""}{b.title}</option>)}
+                  <option value="">Link to event…</option>
+                  {events.map(ev => (
+                    <option key={ev.id} value={ev.id}>
+                      {ev.start_time ? `${ev.start_time.slice(0, 5)} — ` : ""}{ev.title}
+                    </option>
+                  ))}
                 </select>
               </div>
               <label className="flex items-center gap-2 cursor-pointer">
