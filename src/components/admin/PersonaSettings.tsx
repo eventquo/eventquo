@@ -1,11 +1,13 @@
 import { useState, useCallback } from "react";
 import { AnimatePresence } from "framer-motion";
 import { useOrgPersona, PersonaPreset } from "@/hooks/useOrgPersona";
-import { MODULE_META } from "@/hooks/useOrgModules";
+import { useOrgModules, ALL_MODULE_KEYS, MODULE_META } from "@/hooks/useOrgModules";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import PersonaSwitchOverlay from "@/components/admin/PersonaSwitchOverlay";
 import { Badge } from "@/components/ui/badge";
-import { Check, Camera, CalendarHeart, Music, Building2, Sparkles, Film } from "lucide-react";
+import { Switch } from "@/components/ui/switch";
+import { Separator } from "@/components/ui/separator";
+import { Check, Camera, CalendarHeart, Music, Building2, Sparkles, Film, CalendarCheck, Workflow, CheckSquare, UserPlus, Receipt, Package } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
@@ -17,6 +19,16 @@ const PRESET_ICONS: Record<string, React.ElementType> = {
   "film": Film,
 };
 
+const MODULE_ICONS: Record<string, React.ElementType> = {
+  events: CalendarCheck,
+  vendors: Building2,
+  task_flows: Workflow,
+  todos: CheckSquare,
+  staff: UserPlus,
+  expenses: Receipt,
+  rentals: Package,
+};
+
 const PersonaSettings = () => {
   const {
     presets,
@@ -24,8 +36,9 @@ const PersonaSettings = () => {
     config,
     loading,
     selectPreset,
-    saveCustomConfig,
   } = useOrgPersona();
+
+  const { modules, loading: modulesLoading, toggleModule } = useOrgModules();
 
   const [switchOverlay, setSwitchOverlay] = useState<{
     name: string;
@@ -50,8 +63,9 @@ const PersonaSettings = () => {
     window.location.replace(`/admin?persona-refresh=${Date.now()}`);
   }, []);
 
-  const toggleInArray = (arr: string[], key: string): string[] =>
-    arr.includes(key) ? arr.filter(k => k !== key) : [...arr, key];
+  // Figure out which modules are available for the active preset
+  const activePreset = presets.find(p => p.id === selectedPresetId);
+  const availableModules = activePreset?.enabled_modules || config.modules || ALL_MODULE_KEYS;
 
   if (loading) {
     return (
@@ -127,18 +141,59 @@ const PersonaSettings = () => {
             </button>
           );
         })}
-
       </div>
-
 
       {/* Current config summary */}
       {config.presetName && (
-        <div className="rounded-xl border border-border/50 bg-muted/30 p-4 mt-4">
+        <div className="rounded-xl border border-border/50 bg-muted/30 p-4">
           <p className="text-xs text-muted-foreground">
             <span className="font-medium text-foreground">Active QuoMode:</span> {config.presetName} — {config.modules.length} modules, {config.eventTabs.length} event tabs, {config.sidebar.length} sidebar items
           </p>
         </div>
       )}
+
+      <Separator className="my-8" />
+
+      {/* Module toggles */}
+      <div>
+        <h2 className="text-lg font-serif font-semibold text-foreground mb-1">Module Visibility</h2>
+        <p className="text-sm text-muted-foreground mb-5">
+          Your QuoMode enables the modules below. Toggle any off if you don't need them — your data is always preserved.
+        </p>
+
+        {modulesLoading ? (
+          <div className="space-y-3">
+            {[1, 2, 3].map(i => <div key={i} className="h-14 rounded-lg bg-muted animate-pulse" />)}
+          </div>
+        ) : (
+          <div className="rounded-lg border border-border bg-card divide-y divide-border">
+            {availableModules.map((key) => {
+              const meta = MODULE_META[key as keyof typeof MODULE_META];
+              if (!meta) return null;
+              const Icon = MODULE_ICONS[key] || Sparkles;
+              return (
+                <div key={key} className="flex items-center gap-3.5 px-4 py-3.5">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
+                    <Icon className="h-[18px] w-[18px]" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-medium text-foreground">{meta.label}</p>
+                    <p className="text-xs text-muted-foreground leading-relaxed">{meta.description}</p>
+                  </div>
+                  <Switch
+                    checked={modules[key as keyof typeof modules] ?? true}
+                    onCheckedChange={(checked) => toggleModule(key as any, checked)}
+                  />
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        <p className="text-xs text-muted-foreground mt-3">
+          Disabling a module hides it from navigation and the dashboard. Your data is preserved and will reappear when re-enabled.
+        </p>
+      </div>
     </div>
     </>
   );

@@ -49,7 +49,7 @@ const sections: SettingsSection[] = [
   { id: "company", label: "Company Profile", description: "Business name, logo, branding & public contact info", icon: Building2, component: CompanySettings, minTier: "package_three", pillar: "identity" },
   { id: "profile", label: "My Account", description: "Your personal login details and preferences", icon: UserCog, component: AdminProfile, pillar: "identity" },
   { id: "team", label: "Team Members", description: "Invite, manage, and assign roles to your team", icon: Users, component: TeamSettings, pillar: "identity" },
-  { id: "modules", label: "Feature Modules", description: "Toggle features like Events, Vendors & Portals", icon: ToggleRight, component: ModulesSettings, pillar: "identity" },
+  
   { id: "alerts", label: "Email Alerts", description: "Configure instant or daily email alerts per action", icon: BellRing, component: AlertSettings, pillar: "communications" },
 
   // Financials
