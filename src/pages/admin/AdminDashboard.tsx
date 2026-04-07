@@ -109,12 +109,14 @@ const AdminDashboard = () => {
         { data: vendors },
         { data: payments },
         { data: types },
+        { data: stages },
       ] = await Promise.all([
-        supabase.from("clients").select("id, first_name, last_name, client_type, created_at").eq("org_id", orgId).order("created_at", { ascending: false }).limit(10000),
+        supabase.from("clients").select("id, first_name, last_name, client_type, pipeline_stage_id, created_at").eq("org_id", orgId).order("created_at", { ascending: false }).limit(10000),
         supabase.from("trips").select("id, name, destination, start_date, status, client_id").eq("org_id", orgId).order("start_date", { ascending: true }),
         supabase.from("vendors").select("id").eq("org_id", orgId),
         supabase.from("payments").select("id, status, amount, created_at, clients!inner(org_id)").eq("clients.org_id", orgId),
         supabase.from("client_types").select("key, label, color, sort_order").eq("org_id", orgId).order("sort_order"),
+        supabase.from("pipeline_stages").select("id, name, color, sort_order").eq("org_id", orgId).order("sort_order"),
       ]);
 
       if (types && types.length > 0) {
