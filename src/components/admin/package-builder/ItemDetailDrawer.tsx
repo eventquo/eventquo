@@ -6,9 +6,12 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
-import { ImageIcon, Loader2, Trash2, Sparkles } from "lucide-react";
+import { ImageIcon, Loader2, Trash2, Sparkles, Upload, X } from "lucide-react";
 import type { ItemForm } from "./types";
 import { SUGGESTED_SLOTS } from "./types";
+import { useRef, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
 
 interface Props {
   open: boolean;
