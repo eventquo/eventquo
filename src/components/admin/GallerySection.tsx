@@ -348,7 +348,7 @@ const GallerySection = ({ tripId }: { tripId: string }) => {
         {
           method: "POST",
           headers: { "Content-Type": "application/json", Authorization: `Bearer ${session?.access_token}` },
-          body: JSON.stringify({ action: "get_download_url", org_id: orgId, file_id: file.id, file_name: file.name }),
+          body: JSON.stringify({ action: "get_download_url", org_id: orgId, file_id: file.id, file_path: (file as any).path_lower, file_name: file.name }),
         }
       );
       if (!res.ok) throw new Error("Download failed");
