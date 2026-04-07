@@ -78,22 +78,16 @@ const AdminFlows = () => {
     if (error) { toast.error("Failed to load flows"); setLoading(false); return; }
     const flowList = (data as Flow[]) || [];
 
-    // Count only active enrollments per flow
+    // Count active enrollments per flow using individual count queries to avoid 1000-row limit
     if (flowList.length > 0) {
-      const flowIds = flowList.map(f => f.id);
-      const { data: enrollments } = await (supabase.from("flow_enrollments") as any)
-        .select("flow_id")
-        .in("flow_id", flowIds)
-        .eq("status", "active");
-      if (enrollments) {
-        const countMap: Record<string, number> = {};
-        for (const e of enrollments) {
-          countMap[e.flow_id] = (countMap[e.flow_id] || 0) + 1;
-        }
-        for (const f of flowList) {
-          f.contact_count = countMap[f.id] || 0;
-        }
-      }
+      const countPromises = flowList.map(async (f) => {
+        const { count } = await (supabase.from("flow_enrollments") as any)
+          .select("id", { count: "exact", head: true })
+          .eq("flow_id", f.id)
+          .eq("status", "active");
+        f.contact_count = count || 0;
+      });
+      await Promise.all(countPromises);
     }
 
     setFlows(flowList);
