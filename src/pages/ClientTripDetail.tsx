@@ -559,12 +559,12 @@ const ClientTripDetail = ({ previewMode = false }: { previewMode?: boolean }) =>
       {/* Content — two-column layout matching design */}
       <main className="pb-16">
         <div className="max-w-6xl mx-auto px-4 sm:px-8 pt-8">
-          <div className="flex flex-col lg:flex-row gap-8">
+          <div className="flex flex-col lg:flex-row gap-8 lg:items-start">
 
             {/* Left column — Itinerary */}
             <div className="flex-1 min-w-0">
               <div id="itinerary" className="mb-10">
-                <h2 className="text-lg font-serif font-semibold text-foreground mb-4">Your Itinerary</h2>
+                <h2 className="text-lg font-serif font-semibold text-foreground mb-4 h-7 flex items-end">Your Itinerary</h2>
 
                 {blocks.length === 0 ? (
                   <div className="text-center py-14 bg-card border border-border rounded-lg">
@@ -690,6 +690,7 @@ const ClientTripDetail = ({ previewMode = false }: { previewMode?: boolean }) =>
 
             {/* Right sidebar — Vendors + Add-ons */}
             <div className="lg:w-80 xl:w-96 shrink-0 space-y-4">
+              <h2 className="text-lg font-serif font-semibold text-foreground mb-0 h-7 flex items-end hidden lg:flex">Your Vendors</h2>
               {tripVendors.length > 0 && (
                 <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="bg-card rounded-lg border border-border overflow-hidden sticky top-4">
                   <div className="px-4 py-2.5 border-b border-border bg-primary/[0.03]">
