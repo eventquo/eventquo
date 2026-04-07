@@ -26,6 +26,27 @@ interface Props {
 
 const ItemDetailDrawer = ({ open, onOpenChange, form, setForm, onSave, onDelete, saving, isNew }: Props) => {
   const isAddon = form.item_type === "addon";
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [uploading, setUploading] = useState(false);
+
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploading(true);
+    try {
+      const ext = file.name.split(".").pop();
+      const path = `line-items/${crypto.randomUUID()}.${ext}`;
+      const { error: upErr } = await supabase.storage.from("avatars").upload(path, file, { upsert: true });
+      if (upErr) throw upErr;
+      const { data: urlData } = supabase.storage.from("avatars").getPublicUrl(path);
+      setForm({ ...form, image_url: urlData.publicUrl });
+      toast.success("Image uploaded");
+    } catch (err: any) {
+      toast.error("Upload failed: " + (err.message || "Unknown error"));
+    }
+    setUploading(false);
+    if (fileRef.current) fileRef.current.value = "";
+  };
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
