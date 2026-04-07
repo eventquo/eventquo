@@ -5,19 +5,24 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
-import { Plus, Trash2, Loader2, Star, Save, Percent, CreditCard, CalendarClock } from "lucide-react";
+import { Plus, Trash2, Loader2, Star, Save, Receipt, Percent, CalendarClock } from "lucide-react";
 import { toast } from "sonner";
 
 /* ────────────────────── Types ────────────────────── */
 
+interface OrgTax {
+  id: string;
+  org_id: string;
+  label: string;
+  rate: number;
+  sort_order: number;
+}
+
 interface OrgFees {
   id: string;
   org_id: string;
-  tax_rate: number;
   management_fee_rate: number;
-  tax_label: string;
 }
 
 interface PaymentTerm {
@@ -31,63 +36,48 @@ interface PaymentTerm {
   schedule_type: string;
 }
 
-const TAX_PRESETS = [
-  { label: "Tax", value: "Tax" },
-  { label: "GST", value: "GST" },
-  { label: "HST", value: "HST" },
-  { label: "VAT", value: "VAT" },
-  { label: "Sales Tax", value: "Sales Tax" },
-  { label: "IVA", value: "IVA" },
-  { label: "GST + PST", value: "GST + PST" },
-  { label: "Custom", value: "__custom__" },
-];
+const TAX_PRESETS = ["GST", "PST", "HST", "VAT", "Sales Tax", "IVA", "QST", "IGST", "Tax"];
 
 /* ────────────────────── Component ────────────────────── */
 
 const BillingTaxesSettings = () => {
   const { orgId, loading: orgLoading } = useOrgId();
 
-  // Fees state
+  // Taxes
+  const [taxes, setTaxes] = useState<OrgTax[]>([]);
+  const [taxesLoading, setTaxesLoading] = useState(true);
+  const [newTaxLabel, setNewTaxLabel] = useState("GST");
+  const [newTaxRate, setNewTaxRate] = useState("");
+  const [addingTax, setAddingTax] = useState(false);
+
+  // Mgmt fee
   const [fees, setFees] = useState<OrgFees | null>(null);
   const [feesLoading, setFeesLoading] = useState(true);
   const [feesSaving, setFeesSaving] = useState(false);
-  const [taxRate, setTaxRate] = useState("");
-  const [taxLabel, setTaxLabel] = useState("Tax");
-  const [customTaxLabel, setCustomTaxLabel] = useState("");
   const [mgmtRate, setMgmtRate] = useState("");
 
-  // Payment terms state
+  // Payment terms
   const [terms, setTerms] = useState<PaymentTerm[]>([]);
   const [termsLoading, setTermsLoading] = useState(true);
   const [showAdd, setShowAdd] = useState(false);
   const [termSaving, setTermSaving] = useState(false);
-  const [form, setForm] = useState({
-    label: "",
-    deposit_percent: "30",
-    balance_due_days: "30",
-    description: "",
-    schedule_type: "fixed",
-  });
+  const [form, setForm] = useState({ label: "", deposit_percent: "30", balance_due_days: "30", description: "", schedule_type: "fixed" });
 
   /* ── Fetch ── */
 
+  const fetchTaxes = async () => {
+    if (!orgId) return;
+    const { data } = await (supabase.from("org_taxes" as any).select("*").eq("org_id", orgId).order("sort_order") as any);
+    setTaxes((data as OrgTax[]) || []);
+    setTaxesLoading(false);
+  };
+
   const fetchFees = async () => {
     if (!orgId) return;
-    setFeesLoading(true);
     const { data } = await (supabase.from("org_fees" as any).select("*").eq("org_id", orgId).maybeSingle() as any);
     const f = data as OrgFees | null;
     setFees(f);
-    setTaxRate(f?.tax_rate?.toString() || "0");
     setMgmtRate(f?.management_fee_rate?.toString() || "0");
-    const lbl = f?.tax_label || "Tax";
-    const isPreset = TAX_PRESETS.some((p) => p.value === lbl && p.value !== "__custom__");
-    if (isPreset) {
-      setTaxLabel(lbl);
-      setCustomTaxLabel("");
-    } else {
-      setTaxLabel("__custom__");
-      setCustomTaxLabel(lbl);
-    }
     setFeesLoading(false);
   };
 
@@ -99,38 +89,54 @@ const BillingTaxesSettings = () => {
   };
 
   useEffect(() => {
-    if (orgId) {
-      fetchFees();
-      fetchTerms();
-    }
+    if (orgId) { fetchTaxes(); fetchFees(); fetchTerms(); }
   }, [orgId]);
 
-  /* ── Save fees ── */
+  /* ── Tax actions ── */
+
+  const handleAddTax = async () => {
+    if (!orgId || !newTaxLabel.trim()) return;
+    setAddingTax(true);
+    const { error } = await (supabase.from("org_taxes" as any) as any).insert({
+      org_id: orgId,
+      label: newTaxLabel.trim(),
+      rate: parseFloat(newTaxRate) || 0,
+      sort_order: taxes.length,
+    });
+    setAddingTax(false);
+    if (error) { toast.error("Failed to add tax"); console.error(error); return; }
+    toast.success(`${newTaxLabel.trim()} added`);
+    setNewTaxRate("");
+    fetchTaxes();
+  };
+
+  const handleUpdateTaxRate = async (tax: OrgTax, newRate: string) => {
+    await (supabase.from("org_taxes" as any) as any).update({ rate: parseFloat(newRate) || 0 }).eq("id", tax.id);
+    fetchTaxes();
+  };
+
+  const handleDeleteTax = async (id: string) => {
+    await (supabase.from("org_taxes" as any) as any).delete().eq("id", id);
+    toast.success("Tax removed");
+    fetchTaxes();
+  };
+
+  /* ── Mgmt fee ── */
 
   const saveFees = async () => {
-    if (!orgId) { toast.error("Could not determine your organization"); return; }
+    if (!orgId) return;
     setFeesSaving(true);
-    const resolvedLabel = taxLabel === "__custom__" ? (customTaxLabel.trim() || "Tax") : taxLabel;
-    const payload = {
-      tax_rate: parseFloat(taxRate) || 0,
-      management_fee_rate: parseFloat(mgmtRate) || 0,
-      tax_label: resolvedLabel,
-    };
-
+    const payload = { management_fee_rate: parseFloat(mgmtRate) || 0 };
     let error: any = null;
     if (fees) {
       const res = await (supabase.from("org_fees" as any) as any).update(payload).eq("id", fees.id);
       error = res.error;
     } else {
-      const res = await (supabase.from("org_fees" as any) as any).insert({ ...payload, org_id: orgId });
+      const res = await (supabase.from("org_fees" as any) as any).insert({ ...payload, org_id: orgId, tax_rate: 0 });
       error = res.error;
     }
-    if (error) {
-      toast.error("Failed to save");
-      console.error(error);
-    } else {
-      toast.success("Tax & fee settings saved");
-    }
+    if (error) { toast.error("Failed to save"); console.error(error); }
+    else toast.success("Management fee saved");
     setFeesSaving(false);
     fetchFees();
   };
@@ -141,15 +147,12 @@ const BillingTaxesSettings = () => {
     e.preventDefault();
     setTermSaving(true);
     const { error } = await (supabase.from("payment_terms" as any) as any).insert({
-      label: form.label.trim(),
-      deposit_percent: parseFloat(form.deposit_percent) || 30,
-      balance_due_days: parseInt(form.balance_due_days) || 30,
-      description: form.description.trim() || null,
-      schedule_type: form.schedule_type,
-      org_id: orgId,
+      label: form.label.trim(), deposit_percent: parseFloat(form.deposit_percent) || 30,
+      balance_due_days: parseInt(form.balance_due_days) || 30, description: form.description.trim() || null,
+      schedule_type: form.schedule_type, org_id: orgId,
     });
     setTermSaving(false);
-    if (error) { toast.error("Failed to add payment schedule"); return; }
+    if (error) { toast.error("Failed to add schedule"); return; }
     toast.success("Payment schedule added");
     setShowAdd(false);
     setForm({ label: "", deposit_percent: "30", balance_due_days: "30", description: "", schedule_type: "fixed" });
@@ -166,96 +169,99 @@ const BillingTaxesSettings = () => {
   const handleSetDefault = async (id: string) => {
     await (supabase.from("payment_terms" as any) as any).update({ is_default: false }).eq("org_id", orgId);
     await (supabase.from("payment_terms" as any) as any).update({ is_default: true }).eq("id", id);
-    toast.success("Default payment schedule updated");
+    toast.success("Default updated");
     fetchTerms();
   };
 
-  /* ── Loading state ── */
-
-  if (feesLoading || termsLoading || orgLoading) {
-    return (
-      <div className="flex items-center gap-2 text-muted-foreground py-12 justify-center">
-        <Loader2 className="w-4 h-4 animate-spin" /> Loading…
-      </div>
-    );
+  /* ── Loading ── */
+  if (taxesLoading || feesLoading || termsLoading || orgLoading) {
+    return <div className="flex items-center gap-2 text-muted-foreground py-12 justify-center"><Loader2 className="w-4 h-4 animate-spin" /> Loading…</div>;
   }
 
   return (
     <div className="space-y-10">
-      {/* ═══════════════ TAX & FEES SECTION ═══════════════ */}
+
+      {/* ═══════════════ TAXES ═══════════════ */}
       <section>
         <div className="flex items-center gap-2.5 mb-1">
-          <Percent className="w-5 h-5 text-primary" />
-          <h2 className="text-lg font-serif font-semibold text-foreground">Tax & Fees</h2>
+          <Receipt className="w-5 h-5 text-primary" />
+          <h2 className="text-lg font-serif font-semibold text-foreground">Taxes</h2>
         </div>
-        <p className="text-sm text-muted-foreground mb-6 ml-[30px]">
-          Configure your tax type and rate, plus any management or service fees.
+        <p className="text-sm text-muted-foreground mb-5 ml-[30px]">
+          Add one or more taxes that apply to your invoices (e.g. GST + PST, or a single VAT).
         </p>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-2xl">
-          {/* Tax label */}
-          <div>
-            <label className="text-xs font-sans font-medium text-muted-foreground mb-1.5 block">Tax Type</label>
-            <Select value={taxLabel} onValueChange={setTaxLabel}>
-              <SelectTrigger>
-                <SelectValue placeholder="Select tax type" />
-              </SelectTrigger>
-              <SelectContent>
-                {TAX_PRESETS.map((p) => (
-                  <SelectItem key={p.value} value={p.value}>{p.label}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            {taxLabel === "__custom__" && (
+        {/* Existing taxes */}
+        <div className="space-y-2.5 max-w-xl mb-4">
+          {taxes.map((tax) => (
+            <div key={tax.id} className="flex items-center gap-3 p-3 border border-border rounded-sm bg-card">
+              <span className="text-sm font-medium text-foreground min-w-[80px]">{tax.label}</span>
               <Input
-                className="mt-2"
-                placeholder="e.g. IGST, QST…"
-                value={customTaxLabel}
-                onChange={(e) => setCustomTaxLabel(e.target.value)}
+                type="number" step="0.01" min="0" max="100"
+                className="w-24"
+                defaultValue={tax.rate.toString()}
+                onBlur={(e) => handleUpdateTaxRate(tax, e.target.value)}
               />
-            )}
-          </div>
-
-          {/* Tax rate */}
-          <div>
-            <label className="text-xs font-sans font-medium text-muted-foreground mb-1.5 block">Tax Rate (%)</label>
-            <Input
-              type="number"
-              step="0.01"
-              min="0"
-              max="100"
-              placeholder="e.g. 13"
-              value={taxRate}
-              onChange={(e) => setTaxRate(e.target.value)}
-            />
-            <p className="text-[10px] text-muted-foreground mt-1">Applied to invoices & vendor costs</p>
-          </div>
-
-          {/* Management fee */}
-          <div>
-            <label className="text-xs font-sans font-medium text-muted-foreground mb-1.5 block">Management Fee (%)</label>
-            <Input
-              type="number"
-              step="0.01"
-              min="0"
-              max="100"
-              placeholder="e.g. 15"
-              value={mgmtRate}
-              onChange={(e) => setMgmtRate(e.target.value)}
-            />
-            <p className="text-[10px] text-muted-foreground mt-1">Your fee on total vendor costs</p>
-          </div>
+              <span className="text-xs text-muted-foreground">%</span>
+              <div className="flex-1" />
+              <Button size="sm" variant="ghost" onClick={() => handleDeleteTax(tax.id)} className="text-destructive hover:text-destructive h-8 w-8 p-0">
+                <Trash2 className="w-4 h-4" />
+              </Button>
+            </div>
+          ))}
         </div>
 
-        <Button onClick={saveFees} disabled={feesSaving} className="gap-2 mt-5">
-          {feesSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-          Save Tax & Fees
-        </Button>
+        {/* Add new tax */}
+        <div className="flex items-end gap-3 max-w-xl">
+          <div className="flex-1">
+            <label className="text-xs font-sans font-medium text-muted-foreground mb-1.5 block">Tax Name</label>
+            <Select value={newTaxLabel} onValueChange={setNewTaxLabel}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {TAX_PRESETS.map((p) => <SelectItem key={p} value={p}>{p}</SelectItem>)}
+                <SelectItem value="__custom__">Custom…</SelectItem>
+              </SelectContent>
+            </Select>
+            {newTaxLabel === "__custom__" && (
+              <Input className="mt-2" placeholder="e.g. Municipal Tax" onChange={(e) => setNewTaxLabel(e.target.value || "__custom__")} />
+            )}
+          </div>
+          <div className="w-24">
+            <label className="text-xs font-sans font-medium text-muted-foreground mb-1.5 block">Rate %</label>
+            <Input type="number" step="0.01" min="0" max="100" placeholder="5" value={newTaxRate} onChange={(e) => setNewTaxRate(e.target.value)} />
+          </div>
+          <Button onClick={handleAddTax} disabled={addingTax} size="sm" className="gap-1.5 mb-0">
+            {addingTax ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />} Add Tax
+          </Button>
+        </div>
       </section>
 
       <Separator />
 
-      {/* ═══════════════ PAYMENT SCHEDULES SECTION ═══════════════ */}
+      {/* ═══════════════ MANAGEMENT FEE ═══════════════ */}
+      <section>
+        <div className="flex items-center gap-2.5 mb-1">
+          <Percent className="w-5 h-5 text-primary" />
+          <h2 className="text-lg font-serif font-semibold text-foreground">Management Fee</h2>
+        </div>
+        <p className="text-sm text-muted-foreground mb-5 ml-[30px]">
+          Your service fee calculated on total vendor costs for each event.
+        </p>
+
+        <div className="flex items-end gap-3 max-w-sm">
+          <div className="flex-1">
+            <label className="text-xs font-sans font-medium text-muted-foreground mb-1.5 block">Fee Rate (%)</label>
+            <Input type="number" step="0.01" min="0" max="100" placeholder="e.g. 15" value={mgmtRate} onChange={(e) => setMgmtRate(e.target.value)} />
+          </div>
+          <Button onClick={saveFees} disabled={feesSaving} className="gap-2">
+            {feesSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />} Save
+          </Button>
+        </div>
+      </section>
+
+      <Separator />
+
+      {/* ═══════════════ PAYMENT SCHEDULES ═══════════════ */}
       <section>
         <div className="flex items-center justify-between mb-1">
           <div className="flex items-center gap-2.5">
@@ -273,9 +279,7 @@ const BillingTaxesSettings = () => {
         {terms.length === 0 && !showAdd && (
           <div className="text-center py-10 border border-dashed border-border rounded-sm">
             <p className="text-sm text-muted-foreground mb-3">No payment schedules defined yet.</p>
-            <Button size="sm" variant="outline" onClick={() => setShowAdd(true)} className="gap-1.5">
-              <Plus className="w-4 h-4" /> Create your first schedule
-            </Button>
+            <Button size="sm" variant="outline" onClick={() => setShowAdd(true)} className="gap-1.5"><Plus className="w-4 h-4" /> Create your first schedule</Button>
           </div>
         )}
 
@@ -304,66 +308,44 @@ const BillingTaxesSettings = () => {
               </div>
               <div className="flex items-center gap-2 ml-4 shrink-0">
                 {!term.is_default && (
-                  <Button size="sm" variant="ghost" onClick={() => handleSetDefault(term.id)} className="text-xs gap-1">
-                    <Star className="w-3.5 h-3.5" /> Set Default
-                  </Button>
+                  <Button size="sm" variant="ghost" onClick={() => handleSetDefault(term.id)} className="text-xs gap-1"><Star className="w-3.5 h-3.5" /> Set Default</Button>
                 )}
-                <Button size="sm" variant="ghost" onClick={() => handleDeleteTerm(term.id)} className="text-destructive hover:text-destructive">
-                  <Trash2 className="w-4 h-4" />
-                </Button>
+                <Button size="sm" variant="ghost" onClick={() => handleDeleteTerm(term.id)} className="text-destructive hover:text-destructive"><Trash2 className="w-4 h-4" /></Button>
               </div>
             </div>
           ))}
         </div>
 
-        {/* ── Add form ── */}
         {showAdd && (
           <form onSubmit={handleAddTerm} className="mt-4 p-5 border border-border rounded-sm bg-card space-y-4">
-            <Input
-              placeholder="e.g. 50% Deposit / Monthly Installments"
-              required
-              value={form.label}
-              onChange={(e) => setForm({ ...form, label: e.target.value })}
-            />
-
-            {/* Schedule type toggle */}
+            <Input placeholder="e.g. 50% Deposit / Monthly Installments" required value={form.label} onChange={(e) => setForm({ ...form, label: e.target.value })} />
             <div>
               <label className="text-xs font-sans font-medium text-muted-foreground mb-1.5 block">Schedule Type</label>
               <Select value={form.schedule_type} onValueChange={(v) => setForm({ ...form, schedule_type: v })}>
-                <SelectTrigger className="w-full sm:w-56">
-                  <SelectValue />
-                </SelectTrigger>
+                <SelectTrigger className="w-full sm:w-56"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="fixed">Fixed — balance due by a set date</SelectItem>
                   <SelectItem value="monthly">Monthly — installments until event</SelectItem>
                 </SelectContent>
               </Select>
             </div>
-
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="text-xs font-sans text-muted-foreground mb-1 block">Deposit %</label>
                 <Input type="number" min="0" max="100" value={form.deposit_percent} onChange={(e) => setForm({ ...form, deposit_percent: e.target.value })} />
               </div>
-              {form.schedule_type === "fixed" && (
+              {form.schedule_type === "fixed" ? (
                 <div>
                   <label className="text-xs font-sans text-muted-foreground mb-1 block">Balance due (days before event)</label>
                   <Input type="number" min="0" value={form.balance_due_days} onChange={(e) => setForm({ ...form, balance_due_days: e.target.value })} />
                 </div>
-              )}
-              {form.schedule_type === "monthly" && (
+              ) : (
                 <div className="flex items-end">
                   <p className="text-xs text-muted-foreground pb-2">Remaining balance will be automatically divided into equal monthly payments from booking date until the event.</p>
                 </div>
               )}
             </div>
-
-            <Textarea
-              placeholder="Optional description…"
-              value={form.description}
-              onChange={(e) => setForm({ ...form, description: e.target.value })}
-              rows={2}
-            />
+            <Textarea placeholder="Optional description…" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} rows={2} />
             <div className="flex gap-2 justify-end">
               <Button type="button" variant="outline" size="sm" onClick={() => setShowAdd(false)}>Cancel</Button>
               <Button type="submit" size="sm" disabled={termSaving}>
