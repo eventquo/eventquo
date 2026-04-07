@@ -57,6 +57,7 @@ const AdminDashboard = () => {
   const [loading, setLoading] = useState(true);
   const [emailsSentToday, setEmailsSentToday] = useState(0);
   const [clientTypes, setClientTypes] = useState<{ key: string; label: string; color: string }[]>([]);
+  const [pipelineStages, setPipelineStages] = useState<{ id: string; name: string; color: string }[]>([]);
   const [isEditing, setIsEditing] = useState(false);
   const [showAddWidget, setShowAddWidget] = useState(false);
   const [firstName, setFirstName] = useState<string | null>(null);
