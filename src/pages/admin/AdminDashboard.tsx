@@ -49,6 +49,7 @@ interface Stats {
   recentClients: { id: string; first_name: string; last_name: string; client_type: string; created_at: string; pipeline_stage_id?: string | null }[];
   upcomingEvents: { id: string; name: string; destination: string | null; start_date: string | null; status: string }[];
   pipelineStageCounts: { stageId: string | null; count: number }[];
+  clientTypeCounts: Record<string, number>;
 }
 
 const AdminDashboard = () => {
