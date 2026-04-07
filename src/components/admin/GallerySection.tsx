@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Images, Download, Heart, FolderOpen, Grid3x3, LayoutGrid, Loader2,
-  ChevronDown, ChevronRight, Check, ArrowLeft, FolderPlus, Upload, Plus,
+  ChevronDown, ChevronRight, ChevronLeft, Check, ArrowLeft, FolderPlus, Upload, Plus,
   Trash2, CheckSquare, Square, Calendar, ImageIcon, X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -429,6 +429,14 @@ const GallerySection = ({ tripId }: { tripId: string }) => {
     setSelectedFile(null);
   };
 
+  const navigateLightbox = (direction: "prev" | "next") => {
+    if (!selectedFile || files.length === 0) return;
+    const idx = files.findIndex(f => f.id === selectedFile.id);
+    if (idx === -1) return;
+    const newIdx = direction === "next" ? (idx + 1) % files.length : (idx - 1 + files.length) % files.length;
+    setSelectedFile(files[newIdx]);
+  };
+
   /* ================================================================ */
   /*  RENDER — Not connected                                          */
   /* ================================================================ */
@@ -558,13 +566,13 @@ const GallerySection = ({ tripId }: { tripId: string }) => {
         ) : (
           <>
             {/* Subfolders */}
-            {subfolders.length > 0 && (
+             {subfolders.length > 0 && (
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 mb-6">
                 {subfolders.map((sf) => (
                   <button
                     key={sf.id}
                     onClick={() => navigateToFolder(sf)}
-                    className="group relative overflow-hidden rounded-xl border border-border bg-card hover:border-primary/40 hover:shadow-md transition-all text-center aspect-square"
+                    className="group relative overflow-hidden rounded-xl border border-border bg-card hover:border-primary/40 hover:shadow-md transition-all text-left aspect-[2/3]"
                   >
                     {sf.thumbnailUrl ? (
                       <img src={sf.thumbnailUrl} alt={sf.name} className="absolute inset-0 w-full h-full object-cover transition-transform duration-300 group-hover:scale-105" loading="lazy" />
@@ -573,10 +581,12 @@ const GallerySection = ({ tripId }: { tripId: string }) => {
                         <FolderOpen className="w-8 h-8 text-primary" />
                       </div>
                     )}
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
-                    <div className="absolute bottom-0 left-0 right-0 p-3 flex items-center gap-2">
-                      <FolderOpen className="w-4 h-4 text-white/80 shrink-0" />
-                      <span className="text-sm font-medium text-white truncate">{sf.name}</span>
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
+                    <div className="absolute bottom-0 left-0 right-0 p-3">
+                      <div className="flex items-center gap-2">
+                        <FolderOpen className="w-4 h-4 text-white/80 shrink-0" />
+                        <span className="text-sm font-semibold text-white truncate">{sf.name}</span>
+                      </div>
                     </div>
                   </button>
                 ))}
@@ -666,11 +676,49 @@ const GallerySection = ({ tripId }: { tripId: string }) => {
           </>
         )}
 
-        {/* Lightbox */}
+        {/* Lightbox with prev/next */}
         {selectedFile && (
-          <div className="fixed inset-0 z-50 bg-black/90 flex items-center justify-center p-4" onClick={() => setSelectedFile(null)}>
+          <div
+            className="fixed inset-0 z-50 bg-black/90 flex items-center justify-center p-4"
+            onClick={() => setSelectedFile(null)}
+            onKeyDown={(e) => {
+              if (e.key === "ArrowRight") navigateLightbox("next");
+              else if (e.key === "ArrowLeft") navigateLightbox("prev");
+              else if (e.key === "Escape") setSelectedFile(null);
+            }}
+            tabIndex={0}
+            ref={(el) => el?.focus()}
+          >
+            {/* Prev arrow */}
+            {files.length > 1 && (
+              <button
+                onClick={(e) => { e.stopPropagation(); navigateLightbox("prev"); }}
+                className="absolute left-4 top-1/2 -translate-y-1/2 z-10 p-3 rounded-full bg-white/10 hover:bg-white/20 backdrop-blur-sm transition-colors"
+              >
+                <ChevronLeft className="w-6 h-6 text-white" />
+              </button>
+            )}
+
+            {/* Next arrow */}
+            {files.length > 1 && (
+              <button
+                onClick={(e) => { e.stopPropagation(); navigateLightbox("next"); }}
+                className="absolute right-4 top-1/2 -translate-y-1/2 z-10 p-3 rounded-full bg-white/10 hover:bg-white/20 backdrop-blur-sm transition-colors"
+              >
+                <ChevronRight className="w-6 h-6 text-white" />
+              </button>
+            )}
+
             <div className="relative max-w-4xl max-h-[90vh]" onClick={e => e.stopPropagation()}>
               <img src={selectedFile.thumbnailUrl?.replace("=s800", "=s1600") || ""} alt={selectedFile.name} className="max-w-full max-h-[85vh] object-contain rounded-lg" />
+              
+              {/* Counter */}
+              {files.length > 1 && (
+                <div className="absolute top-4 left-1/2 -translate-x-1/2 text-xs text-white/60 font-mono bg-black/40 backdrop-blur-sm px-3 py-1 rounded-full">
+                  {files.findIndex(f => f.id === selectedFile.id) + 1} / {files.length}
+                </div>
+              )}
+
               <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-3">
                 <Button size="sm" variant="secondary" onClick={() => toggleFavorite(selectedFile.id)} className="gap-1.5">
                   <Heart className={cn("w-4 h-4", favorites.has(selectedFile.id) ? "fill-red-500 text-red-500" : "")} />
@@ -683,7 +731,9 @@ const GallerySection = ({ tripId }: { tripId: string }) => {
                   <ImageIcon className="w-4 h-4" /> Set as Cover
                 </Button>
               </div>
-              <button className="absolute top-2 right-2 text-white/80 hover:text-white text-2xl leading-none p-2" onClick={() => setSelectedFile(null)}>×</button>
+              <button className="absolute top-2 right-2 text-white/80 hover:text-white p-2 rounded-full bg-black/30 hover:bg-black/50 transition-colors" onClick={() => setSelectedFile(null)}>
+                <X className="w-5 h-5" />
+              </button>
             </div>
           </div>
         )}
@@ -777,48 +827,45 @@ const GallerySection = ({ tripId }: { tripId: string }) => {
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
           {galleries.map((g) => (
             <div
               key={g.id}
-              className="group rounded-xl border border-border bg-card overflow-hidden hover:border-primary/40 hover:shadow-md transition-all cursor-pointer"
+              className="group relative rounded-xl border border-border bg-card overflow-hidden hover:border-primary/40 hover:shadow-md transition-all cursor-pointer aspect-[2/3]"
               onClick={() => openGallery(g)}
             >
-              {/* Thumbnail */}
-              <div className="aspect-video relative bg-muted">
-                {g.thumbnailUrl ? (
-                  <img src={g.thumbnailUrl} alt={g.folder_name || ""} className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105" loading="lazy" />
-                ) : (
-                  <div className="flex items-center justify-center h-full">
-                    <Images className="w-10 h-10 text-muted-foreground/30" />
-                  </div>
-                )}
-                <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
-              </div>
-              {/* Info */}
-              <div className="p-4">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <h3 className="font-semibold text-foreground truncate">{g.folder_name || "Untitled Gallery"}</h3>
-                    <div className="flex items-center gap-3 mt-1 text-xs text-muted-foreground">
-                      <span className="flex items-center gap-1">
-                        <Calendar className="w-3 h-3" />
-                        {format(new Date(g.created_at), "MMM d, yyyy")}
-                      </span>
-                      {g.imageCount !== undefined && (
-                        <span className="flex items-center gap-1">
-                          <ImageIcon className="w-3 h-3" />
-                          {g.imageCount} items
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                  <button
-                    onClick={(e) => { e.stopPropagation(); handleDeleteGallery(g.id, g.folder_name || "Gallery"); }}
-                    className="p-1.5 rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors opacity-0 group-hover:opacity-100"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
+              {/* Full cover image */}
+              {g.thumbnailUrl ? (
+                <img src={g.thumbnailUrl} alt={g.folder_name || ""} className="absolute inset-0 w-full h-full object-cover transition-transform duration-300 group-hover:scale-105" loading="lazy" />
+              ) : (
+                <div className="absolute inset-0 bg-muted flex items-center justify-center">
+                  <Images className="w-10 h-10 text-muted-foreground/30" />
+                </div>
+              )}
+              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
+
+              {/* Delete button */}
+              <button
+                onClick={(e) => { e.stopPropagation(); handleDeleteGallery(g.id, g.folder_name || "Gallery"); }}
+                className="absolute top-3 right-3 p-1.5 rounded-md bg-black/30 text-white/70 hover:text-white hover:bg-destructive/80 transition-all opacity-0 group-hover:opacity-100 backdrop-blur-sm"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+              </button>
+
+              {/* Bottom info overlay */}
+              <div className="absolute bottom-0 left-0 right-0 p-4">
+                <h3 className="font-semibold text-white text-sm truncate mb-1.5">{g.folder_name || "Untitled Gallery"}</h3>
+                <div className="flex items-center gap-3 text-[11px] text-white/60">
+                  <span className="flex items-center gap-1">
+                    <Calendar className="w-3 h-3" />
+                    {format(new Date(g.created_at), "MMM d, yyyy")}
+                  </span>
+                  {g.imageCount !== undefined && (
+                    <span className="flex items-center gap-1">
+                      <ImageIcon className="w-3 h-3" />
+                      {g.imageCount} {g.imageCount === 1 ? "image" : "images"}
+                    </span>
+                  )}
                 </div>
               </div>
             </div>
