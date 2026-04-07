@@ -342,7 +342,7 @@ const GallerySection = ({ tripId }: { tripId: string }) => {
       const projectId = import.meta.env.VITE_SUPABASE_PROJECT_ID;
       const { data: { session } } = await supabase.auth.getSession();
       const res = await fetch(
-        `https://${projectId}.supabase.co/functions/v1/google-drive-proxy`,
+        `https://${projectId}.supabase.co/functions/v1/${proxyFn}`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json", Authorization: `Bearer ${session?.access_token}` },
@@ -432,7 +432,7 @@ const GallerySection = ({ tripId }: { tripId: string }) => {
         formData.append("folder_id", currentFolderId);
         formData.append("file", file);
         const res = await fetch(
-          `https://${projectId}.supabase.co/functions/v1/google-drive-proxy`,
+          `https://${projectId}.supabase.co/functions/v1/${proxyFn}`,
           { method: "POST", headers: { Authorization: `Bearer ${session?.access_token}` }, body: formData }
         );
         if (!res.ok) throw new Error(`Failed to upload ${file.name}`);
