@@ -743,7 +743,7 @@ const AdminTripDetail = () => {
             ];
             const photographerOrder = ["details", "sessions", "itinerary", "shot_list", "sneak_peek", "approvals", "gallery"];
             const boothOrder = ["details", "itinerary", "approvals", "gallery"];
-            const djOrder = ["details", "itinerary", "tech_rider", "music", "emcee", "cues", "todos"];
+            const djOrder = ["details", "itinerary", "tech_rider", "music", "emcee", "cues"];
             const sorted = personaConfig.presetName === "Photographer"
               ? [...allTabs].sort((a, b) => {
                   const ai = photographerOrder.indexOf(a.key); const bi = photographerOrder.indexOf(b.key);
