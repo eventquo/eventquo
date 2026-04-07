@@ -3861,6 +3861,44 @@ export type Database = {
           },
         ]
       }
+      org_taxes: {
+        Row: {
+          created_at: string
+          id: string
+          label: string
+          org_id: string
+          rate: number
+          sort_order: number
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          label?: string
+          org_id: string
+          rate?: number
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          label?: string
+          org_id?: string
+          rate?: number
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "org_taxes_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       org_twilio_connections: {
         Row: {
           account_name: string | null
