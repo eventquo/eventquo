@@ -5,7 +5,7 @@ import { format } from "date-fns";
 import { Link, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useOrgId } from "@/hooks/useOrgId";
-import { MapPin, Calendar, Search, Trash2, Plus, Filter, Ban, ChevronUp, ChevronDown, ChevronRight, Check, ArrowUp, ArrowDown, Loader2 } from "lucide-react";
+import { MapPin, Calendar, Search, Trash2, Plus, Filter, Ban, ChevronUp, ChevronDown, ChevronRight, Check, ArrowUp, ArrowDown, Loader2, icons as lucideIcons } from "lucide-react";
 import { useIsMobile } from "@/hooks/use-mobile";
 import SectionTabBar, { type SectionTab } from "@/components/admin/SectionTabBar";
 import EventsAnalytics from "@/components/admin/analytics/EventsAnalytics";
@@ -49,7 +49,15 @@ interface EventType {
   id: string;
   name: string;
   color: string;
+  icon: string | null;
 }
+
+const LucideIcon = ({ name, ...props }: { name: string; className?: string; style?: React.CSSProperties }) => {
+  const pascalName = name.split("-").map((s) => s.charAt(0).toUpperCase() + s.slice(1)).join("");
+  const IconComponent = (lucideIcons as any)[pascalName];
+  if (!IconComponent) return <Calendar {...props} />;
+  return <IconComponent {...props} />;
+};
 
 interface BlockedDate {
   id: string;
@@ -391,8 +399,8 @@ const AdminTrips = () => {
       <tr key={event.id} className="border-b border-border last:border-0 hover:bg-muted/50 transition-colors">
         <td className="px-3 py-3">
           {eventType ? (
-            <span className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-semibold shrink-0" style={{ backgroundColor: eventType.color + "20", color: eventType.color }}>
-              {eventType.name.charAt(0)}
+            <span className="w-8 h-8 rounded-full flex items-center justify-center shrink-0" style={{ backgroundColor: eventType.color + "20", color: eventType.color }}>
+              <LucideIcon name={eventType.icon || "calendar"} className="w-4 h-4" />
             </span>
           ) : (
             <span className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-semibold shrink-0 bg-muted text-muted-foreground">
@@ -478,8 +486,8 @@ const AdminTrips = () => {
         className="flex items-center gap-3 p-3 bg-background border border-border rounded-xl active:bg-muted/50 transition-colors"
       >
         {eventType ? (
-          <span className="w-10 h-10 rounded-full flex items-center justify-center text-sm font-semibold shrink-0" style={{ backgroundColor: eventType.color + "20", color: eventType.color }}>
-            {eventType.name.charAt(0)}
+          <span className="w-10 h-10 rounded-full flex items-center justify-center shrink-0" style={{ backgroundColor: eventType.color + "20", color: eventType.color }}>
+            <LucideIcon name={eventType.icon || "calendar"} className="w-5 h-5" />
           </span>
         ) : (
           <span className="w-10 h-10 rounded-full flex items-center justify-center text-sm font-semibold shrink-0 bg-muted text-muted-foreground">
