@@ -5,7 +5,7 @@ import { MODULE_META } from "@/hooks/useOrgModules";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import PersonaSwitchOverlay from "@/components/admin/PersonaSwitchOverlay";
 import { Badge } from "@/components/ui/badge";
-import { Check, Camera, CalendarHeart, Music, Building2, Sparkles } from "lucide-react";
+import { Check, Camera, CalendarHeart, Music, Building2, Sparkles, Film } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
@@ -14,6 +14,7 @@ const PRESET_ICONS: Record<string, React.ElementType> = {
   "camera": Camera,
   "music": Music,
   "building-2": Building2,
+  "film": Film,
 };
 
 const PersonaSettings = () => {
