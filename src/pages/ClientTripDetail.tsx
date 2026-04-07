@@ -689,7 +689,7 @@ const ClientTripDetail = ({ previewMode = false }: { previewMode?: boolean }) =>
             </div>
 
             {/* Right sidebar — Vendors + Add-ons */}
-            <div className="lg:w-80 xl:w-96 shrink-0 space-y-4">
+            <div className="lg:w-80 xl:w-96 shrink-0 space-y-4 lg:pt-[calc(1.125rem+1rem+1rem)]">
               {tripVendors.length > 0 && (
                 <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="bg-card rounded-lg border border-border overflow-hidden sticky top-4">
                   <div className="px-4 py-2.5 border-b border-border bg-primary/[0.03]">
