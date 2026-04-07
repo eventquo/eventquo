@@ -165,6 +165,14 @@ const ClientGalleryViewer = ({ event }: { event: GalleryEvent }) => {
     toast.success("All downloads started");
   };
 
+  const navigateLightbox = (direction: "prev" | "next") => {
+    if (!selectedFile || files.length === 0) return;
+    const idx = files.findIndex(f => f.id === selectedFile.id);
+    if (idx === -1) return;
+    const newIdx = direction === "next" ? (idx + 1) % files.length : (idx - 1 + files.length) % files.length;
+    setSelectedFile(files[newIdx]);
+  };
+
   if (loading) {
     return (
       <div className="flex items-center justify-center py-12">
