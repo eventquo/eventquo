@@ -51,6 +51,33 @@ Deno.serve(async (req) => {
       throw new Error("Invalid platform. Must be facebook, instagram, or whatsapp");
     }
 
+    if (action === "oauth_url") {
+      const metaAppId = Deno.env.get("META_APP_ID");
+      if (!metaAppId) throw new Error("Meta App not configured. Contact support.");
+
+      const callbackUrl = `${Deno.env.get("SUPABASE_URL")}/functions/v1/social-oauth-callback`;
+      const state = btoa(JSON.stringify({ platform, userId, token }));
+
+      let scopes = "";
+      if (platform === "facebook") {
+        scopes = "pages_messaging,pages_manage_metadata,pages_read_engagement";
+      } else if (platform === "instagram") {
+        scopes = "pages_messaging,pages_manage_metadata,instagram_manage_messages,instagram_basic";
+      } else if (platform === "whatsapp") {
+        scopes = "whatsapp_business_messaging,whatsapp_business_management,business_management";
+      }
+
+      const oauthUrl = `https://www.facebook.com/v21.0/dialog/oauth?` +
+        `client_id=${metaAppId}` +
+        `&redirect_uri=${encodeURIComponent(callbackUrl)}` +
+        `&scope=${scopes}` +
+        `&state=${encodeURIComponent(state)}`;
+
+      return new Response(JSON.stringify({ url: oauthUrl }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     if (action === "check") {
       const { data } = await supabaseAdmin
         .from("social_integrations")

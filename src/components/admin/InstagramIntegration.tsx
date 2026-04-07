@@ -8,7 +8,6 @@ const InstagramIntegration = () => (
     description="Read and respond to Instagram DMs from your Conversations hub"
     logo={instagramLogo}
     color="#E1306C"
-    guideUrl="https://developers.facebook.com/docs/instagram-messaging"
   />
 );
 

@@ -1,12 +1,11 @@
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, CheckCircle2, ExternalLink, AlertCircle } from "lucide-react";
+import { Loader2, CheckCircle2, LogIn, Unplug } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { useSearchParams } from "react-router-dom";
 
 interface SocialIntegrationSettingsProps {
   platform: "facebook" | "instagram" | "whatsapp";
@@ -14,7 +13,6 @@ interface SocialIntegrationSettingsProps {
   description: string;
   logo: string;
   color: string;
-  guideUrl: string;
 }
 
 const SocialIntegrationSettings = ({
@@ -23,24 +21,33 @@ const SocialIntegrationSettings = ({
   description,
   logo,
   color,
-  guideUrl,
 }: SocialIntegrationSettingsProps) => {
   const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
+  const [connecting, setConnecting] = useState(false);
+  const [disconnecting, setDisconnecting] = useState(false);
   const [connected, setConnected] = useState(false);
   const [pageName, setPageName] = useState("");
-
-  // Form fields
-  const [pageAccessToken, setPageAccessToken] = useState("");
-  const [pageId, setPageId] = useState("");
-  const [pageNameInput, setPageNameInput] = useState("");
-  const [metaAppId, setMetaAppId] = useState("");
-  const [metaAppSecret, setMetaAppSecret] = useState("");
-  const [whatsappPhoneId, setWhatsappPhoneId] = useState("");
-  const [whatsappBaId, setWhatsappBaId] = useState("");
+  const [searchParams, setSearchParams] = useSearchParams();
 
   useEffect(() => {
     checkStatus();
+
+    // Handle OAuth redirect results
+    const socialConnected = searchParams.get("social_connected");
+    const socialError = searchParams.get("social_error");
+
+    if (socialConnected === platform) {
+      toast.success(`${title} connected successfully!`);
+      // Clean URL params
+      searchParams.delete("social_connected");
+      setSearchParams(searchParams, { replace: true });
+      checkStatus();
+    }
+    if (socialError) {
+      toast.error(socialError);
+      searchParams.delete("social_error");
+      setSearchParams(searchParams, { replace: true });
+    }
   }, []);
 
   const checkStatus = async () => {
@@ -57,61 +64,30 @@ const SocialIntegrationSettings = ({
     setLoading(false);
   };
 
-  const handleSave = async () => {
-    setSaving(true);
+  const handleConnect = async () => {
+    setConnecting(true);
     try {
-      const body: Record<string, string> = {
-        action: "save",
-        platform,
-      };
-
-      if (platform === "facebook" || platform === "instagram") {
-        if (!pageAccessToken) {
-          toast.error("Page Access Token is required");
-          setSaving(false);
-          return;
-        }
-        body.page_access_token = pageAccessToken;
-        if (pageId) body.page_id = pageId;
-        if (pageNameInput) body.page_name = pageNameInput;
-      }
-
-      if (metaAppId) body.meta_app_id = metaAppId;
-      if (metaAppSecret) body.meta_app_secret = metaAppSecret;
-
-      if (platform === "whatsapp") {
-        if (!whatsappPhoneId) {
-          toast.error("WhatsApp Phone Number ID is required");
-          setSaving(false);
-          return;
-        }
-        body.whatsapp_phone_number_id = whatsappPhoneId;
-        if (whatsappBaId) body.whatsapp_business_account_id = whatsappBaId;
-        if (pageAccessToken) body.page_access_token = pageAccessToken;
-      }
-
       const { data, error } = await supabase.functions.invoke("manage-social-integration", {
-        body,
+        body: { action: "oauth_url", platform },
       });
 
       if (error || data?.error) {
-        toast.error(data?.error || "Failed to save");
-      } else {
-        toast.success(`${title} connected successfully!`);
-        setConnected(true);
-        setPageName(pageNameInput || pageName);
-        // Clear sensitive fields
-        setPageAccessToken("");
-        setMetaAppSecret("");
+        toast.error(data?.error || "Failed to start connection");
+        setConnecting(false);
+        return;
+      }
+
+      if (data?.url) {
+        window.location.href = data.url;
       }
     } catch (e: any) {
-      toast.error(e.message || "Failed to save");
+      toast.error(e.message || "Failed to connect");
+      setConnecting(false);
     }
-    setSaving(false);
   };
 
   const handleDisconnect = async () => {
-    setSaving(true);
+    setDisconnecting(true);
     try {
       const { data, error } = await supabase.functions.invoke("manage-social-integration", {
         body: { action: "disconnect", platform },
@@ -126,7 +102,7 @@ const SocialIntegrationSettings = ({
     } catch {
       toast.error("Failed to disconnect");
     }
-    setSaving(false);
+    setDisconnecting(false);
   };
 
   if (loading) {
@@ -167,127 +143,59 @@ const SocialIntegrationSettings = ({
       <Card>
         <CardHeader className="pb-3">
           <CardTitle className="text-sm font-medium">
-            {connected ? "Update Credentials" : "Connect Your Account"}
+            {connected ? "Manage Connection" : "Connect Your Account"}
           </CardTitle>
           <CardDescription className="text-xs">
-            You'll need a Meta Business App with the correct permissions.{" "}
-            <a
-              href={guideUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 text-primary hover:underline"
-            >
-              Setup guide <ExternalLink className="w-3 h-3" />
-            </a>
+            {connected
+              ? "Your account is connected. You can disconnect and reconnect at any time."
+              : `Click the button below to log in with ${platform === "whatsapp" ? "Meta" : title.split(" ")[0]} and authorize access.`}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          {(platform === "facebook" || platform === "instagram") && (
-            <>
-              <div className="space-y-1.5">
-                <Label className="text-xs">Page Access Token *</Label>
-                <Input
-                  type="password"
-                  placeholder="EAAx..."
-                  value={pageAccessToken}
-                  onChange={(e) => setPageAccessToken(e.target.value)}
-                />
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1.5">
-                  <Label className="text-xs">Page ID</Label>
-                  <Input
-                    placeholder="123456789"
-                    value={pageId}
-                    onChange={(e) => setPageId(e.target.value)}
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label className="text-xs">Page Name</Label>
-                  <Input
-                    placeholder="My Business Page"
-                    value={pageNameInput}
-                    onChange={(e) => setPageNameInput(e.target.value)}
-                  />
-                </div>
-              </div>
-            </>
-          )}
-
-          {platform === "whatsapp" && (
-            <>
-              <div className="space-y-1.5">
-                <Label className="text-xs">Permanent Access Token *</Label>
-                <Input
-                  type="password"
-                  placeholder="EAAx..."
-                  value={pageAccessToken}
-                  onChange={(e) => setPageAccessToken(e.target.value)}
-                />
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1.5">
-                  <Label className="text-xs">Phone Number ID *</Label>
-                  <Input
-                    placeholder="1234567890"
-                    value={whatsappPhoneId}
-                    onChange={(e) => setWhatsappPhoneId(e.target.value)}
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label className="text-xs">Business Account ID</Label>
-                  <Input
-                    placeholder="1234567890"
-                    value={whatsappBaId}
-                    onChange={(e) => setWhatsappBaId(e.target.value)}
-                  />
-                </div>
-              </div>
-              <div className="space-y-1.5">
-                <Label className="text-xs">Page Name (for display)</Label>
-                <Input
-                  placeholder="My Business"
-                  value={pageNameInput}
-                  onChange={(e) => setPageNameInput(e.target.value)}
-                />
-              </div>
-            </>
-          )}
-
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <Label className="text-xs">Meta App ID</Label>
-              <Input
-                placeholder="123456789"
-                value={metaAppId}
-                onChange={(e) => setMetaAppId(e.target.value)}
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label className="text-xs">Meta App Secret</Label>
-              <Input
-                type="password"
-                placeholder="abc123..."
-                value={metaAppSecret}
-                onChange={(e) => setMetaAppSecret(e.target.value)}
-              />
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2 p-2.5 rounded-lg bg-muted/50 text-xs text-muted-foreground">
-            <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-            <span>Credentials are encrypted and stored securely. Only org admins can access them.</span>
-          </div>
-
           <div className="flex gap-2">
-            <Button onClick={handleSave} disabled={saving} className="gap-1.5" style={{ backgroundColor: color }}>
-              {saving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-              {connected ? "Update" : "Connect"}
-            </Button>
-            {connected && (
-              <Button variant="outline" onClick={handleDisconnect} disabled={saving}>
-                Disconnect
+            {!connected ? (
+              <Button
+                onClick={handleConnect}
+                disabled={connecting}
+                className="gap-2"
+                style={{ backgroundColor: color }}
+              >
+                {connecting ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <LogIn className="w-4 h-4" />
+                )}
+                Connect with {platform === "whatsapp" ? "Meta" : title.split(" ")[0]}
               </Button>
+            ) : (
+              <>
+                <Button
+                  onClick={handleConnect}
+                  disabled={connecting}
+                  className="gap-2"
+                  style={{ backgroundColor: color }}
+                >
+                  {connecting ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <LogIn className="w-4 h-4" />
+                  )}
+                  Reconnect
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={handleDisconnect}
+                  disabled={disconnecting}
+                  className="gap-2"
+                >
+                  {disconnecting ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <Unplug className="w-4 h-4" />
+                  )}
+                  Disconnect
+                </Button>
+              </>
             )}
           </div>
         </CardContent>

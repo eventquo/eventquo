@@ -8,7 +8,6 @@ const FacebookIntegration = () => (
     description="Read and respond to Facebook DMs from your Conversations hub"
     logo={facebookLogo}
     color="#1877F2"
-    guideUrl="https://developers.facebook.com/docs/messenger-platform/getting-started"
   />
 );
 
