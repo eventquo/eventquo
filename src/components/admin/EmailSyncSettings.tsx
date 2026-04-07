@@ -298,6 +298,18 @@ const EmailSyncSettings = () => {
               </Button>
 
               <Button
+                onClick={() => connectInbox("icloud")}
+                disabled={connecting}
+                variant="outline"
+                className="gap-2"
+              >
+                <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none">
+                  <path d="M18.5 10.5c-.17 0-.34.01-.5.04C17.58 7.55 15.03 5.5 12 5.5c-2.42 0-4.53 1.28-5.72 3.19C3.86 9.01 2 11.07 2 13.5 2 16.08 4.02 18 6.5 18h12c2.21 0 4-1.79 4-4s-1.79-3.5-4-3.5z" fill="#A2AAAD"/>
+                </svg>
+                Connect iCloud
+              </Button>
+
+              <Button
                 variant="outline"
                 onClick={() => connectInbox("imap")}
                 disabled={connecting}
