@@ -513,7 +513,7 @@ const SneakPeekSection = ({ tripId }: { tripId: string }) => {
         {connected === false ? (
           <div className="text-center py-8">
             <Images className="w-10 h-10 text-muted-foreground/40 mx-auto mb-3" />
-            <p className="text-sm text-muted-foreground mb-4">Connect Google Drive in Settings → Integrations first.</p>
+            <p className="text-sm text-muted-foreground mb-4">Connect Google Drive or Dropbox in Settings → Integrations first.</p>
             <Button variant="outline" size="sm" onClick={() => window.location.href = "/admin/settings?section=connections"}>
               Go to Settings
             </Button>
