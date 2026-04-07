@@ -742,7 +742,7 @@ const AdminTripDetail = () => {
               ...(bc && isEventTabEnabled("cues") ? [{ key: "cues" as const, label: "Cues", icon: Radio }] : []),
             ];
             const photographerOrder = ["details", "sessions", "itinerary", "shot_list", "sneak_peek", "approvals", "gallery"];
-            const boothOrder = ["details", "itinerary", "approvals", "gallery"];
+            const boothOrder = ["details", "sessions", "itinerary", "shot_list", "approvals", "gallery"];
             const djOrder = ["details", "itinerary", "tech_rider", "music", "emcee", "cues"];
             const sorted = personaConfig.presetName === "Photographer"
               ? [...allTabs].sort((a, b) => {
@@ -750,9 +750,9 @@ const AdminTripDetail = () => {
                   return (ai === -1 ? 999 : ai) - (bi === -1 ? 999 : bi);
                 })
               : personaConfig.presetName === "Venue"
-              ? [...allTabs].sort((a, b) => {
+              ? [...allTabs].filter(t => boothOrder.includes(t.key)).sort((a, b) => {
                   const ai = boothOrder.indexOf(a.key); const bi = boothOrder.indexOf(b.key);
-                  return (ai === -1 ? 999 : ai) - (bi === -1 ? 999 : bi);
+                  return ai - bi;
                 })
               : personaConfig.presetName === "DJ / Entertainer"
               ? [...allTabs].filter(t => djOrder.includes(t.key)).sort((a, b) => {
