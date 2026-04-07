@@ -1428,6 +1428,47 @@ export type Database = {
           },
         ]
       }
+      dropbox_connections: {
+        Row: {
+          access_token: string
+          connected_email: string | null
+          created_at: string
+          id: string
+          org_id: string
+          refresh_token: string
+          token_expires_at: string
+          updated_at: string
+        }
+        Insert: {
+          access_token: string
+          connected_email?: string | null
+          created_at?: string
+          id?: string
+          org_id: string
+          refresh_token: string
+          token_expires_at?: string
+          updated_at?: string
+        }
+        Update: {
+          access_token?: string
+          connected_email?: string | null
+          created_at?: string
+          id?: string
+          org_id?: string
+          refresh_token?: string
+          token_expires_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "dropbox_connections_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: true
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       email_batches: {
         Row: {
           completed_at: string | null
@@ -2791,6 +2832,7 @@ export type Database = {
           folder_name: string | null
           id: string
           org_id: string
+          provider: string
           subfolder_covers: Json | null
           trip_id: string
           updated_at: string
@@ -2802,6 +2844,7 @@ export type Database = {
           folder_name?: string | null
           id?: string
           org_id: string
+          provider?: string
           subfolder_covers?: Json | null
           trip_id: string
           updated_at?: string
@@ -2813,6 +2856,7 @@ export type Database = {
           folder_name?: string | null
           id?: string
           org_id?: string
+          provider?: string
           subfolder_covers?: Json | null
           trip_id?: string
           updated_at?: string
