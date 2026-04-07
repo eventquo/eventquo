@@ -15,8 +15,8 @@ const TopLoadingBar = () => {
   return (
     <div className="fixed top-0 left-0 right-0 z-[9999] h-[3px]">
       <div
-        className="h-full bg-primary transition-all duration-500 ease-out"
-        style={{ width: `${width}%` }}
+        className="h-full transition-all duration-500 ease-out rounded-r-full"
+        style={{ width: `${width}%`, background: "linear-gradient(90deg, hsl(var(--navy)), hsl(var(--gold-dark)), hsl(var(--gold)), hsl(var(--gold-light)))" }}
       />
     </div>
   );
