@@ -58,7 +58,7 @@ const sections: SettingsSection[] = [
   { id: "fees", label: "Taxes & Fees", description: "Set tax rates and management fee percentages", icon: Percent, component: FeeSettings, minTier: "package_two", pillar: "financials" },
   { id: "invoices", label: "Invoice Line Items", description: "Default products and services on client invoices", icon: FileText, component: InvoiceLineItemsSettings, minTier: "package_two", pillar: "financials" },
   { id: "payment_terms", label: "Payment Terms", description: "Define deposit schedules and balance due dates", icon: CreditCard, component: PaymentTermsSettings, pillar: "financials" },
-  { id: "addons", label: "Add-ons", description: "Extend your plan with powerful extra capabilities", icon: Puzzle, component: AddonsSettings, pillar: "financials" },
+  
 
   // Workflow Architect
   { id: "types", label: "Types & Statuses", description: "Contact stages, event categories & pipeline config", icon: Layers, component: TypeSettings, pillar: "workflow" },
@@ -68,7 +68,7 @@ const sections: SettingsSection[] = [
   { id: "task_templates", label: "Task Templates", description: "Reusable event task checklists with role-based assignments", icon: ClipboardList, component: TaskTemplatesSettings, pillar: "workflow" },
 
   // Communications
-  { id: "email_templates", label: "Message Templates", description: "Design reusable email, SMS & social templates with merge tokens", icon: Mail, component: EmailTemplatesSettings, pillar: "communications" },
+  { id: "email_templates", label: "Message Templates", description: "Design reusable email, SMS & Social templates.", icon: Mail, component: EmailTemplatesSettings, pillar: "communications" },
   { id: "batches", label: "Email Batches", description: "Track mass email sends and engagement analytics", icon: Mails, component: BatchesSettings, pillar: "communications" },
   { id: "chat_widget", label: "Chat Widget", description: "Configure and embed live chat on your website", icon: MessageCircle, component: WidgetConfigurator, minTier: "package_three", pillar: "communications" },
   { id: "connections", label: "Integrations", description: "Stripe, Twilio, Email Sync, Google Drive & webhooks", icon: Plug, component: ConnectionsApiSettings, pillar: "communications" },
