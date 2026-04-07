@@ -376,37 +376,44 @@ const AdminClientDetail = () => {
     e.preventDefault();
     if (!clientId) return;
     setSaving(true);
-    const { error } = await (supabase.from("clients").update({
-      first_name: editForm.first_name.trim(),
-      last_name: editForm.last_name.trim(),
-      email: editForm.email.trim() || null,
-      phone: editForm.phone.trim() || null,
-      notes: editForm.notes.trim() || null,
-      client_type: editForm.client_type as any,
-      source: editForm.source.trim() || null,
-      location: editForm.location.trim() || null,
-      company_name: editForm.company_name.trim() || null,
-      instagram: editForm.instagram.trim() || null,
-      facebook: editForm.facebook.trim() || null,
-      x_handle: editForm.x_handle.trim() || null,
-      linkedin: editForm.linkedin.trim() || null,
-      tiktok: editForm.tiktok.trim() || null,
-      website: editForm.website.trim() || null,
-    } as any).eq("id", clientId) as any);
-    setSaving(false);
-    if (error) {
-      toast.error("Failed to update contact");
-    } else {
-      toast.success("Contact updated");
-      setShowEdit(false);
-      fetchData();
-      // Trigger flow processing if client_type changed (org-scoped)
-      if (editForm.client_type !== client?.client_type) {
-        const { data: orgId } = await supabase.rpc("get_user_org_id");
-        if (orgId) {
-          supabase.functions.invoke("process-flows", { body: { org_id: orgId } }).catch(() => {});
+    try {
+      const { error } = await (supabase.from("clients").update({
+        first_name: editForm.first_name.trim(),
+        last_name: editForm.last_name.trim() || null,
+        email: editForm.email.trim() || null,
+        phone: editForm.phone.trim() || null,
+        notes: editForm.notes.trim() || null,
+        client_type: editForm.client_type as any,
+        source: editForm.source.trim() || null,
+        location: editForm.location.trim() || null,
+        company_name: editForm.company_name.trim() || null,
+        instagram: editForm.instagram.trim() || null,
+        facebook: editForm.facebook.trim() || null,
+        x_handle: editForm.x_handle.trim() || null,
+        linkedin: editForm.linkedin.trim() || null,
+        tiktok: editForm.tiktok.trim() || null,
+        website: editForm.website.trim() || null,
+      } as any).eq("id", clientId) as any);
+      if (error) {
+        console.error("Contact save error:", error);
+        toast.error("Failed to update contact");
+      } else {
+        toast.success("Contact updated");
+        setShowEdit(false);
+        fetchData();
+        // Trigger flow processing if client_type changed (org-scoped)
+        if (editForm.client_type !== client?.client_type) {
+          const { data: orgId } = await supabase.rpc("get_user_org_id");
+          if (orgId) {
+            supabase.functions.invoke("process-flows", { body: { org_id: orgId } }).catch(() => {});
+          }
         }
       }
+    } catch (err) {
+      console.error("Contact save exception:", err);
+      toast.error("Failed to update contact");
+    } finally {
+      setSaving(false);
     }
   };
 
