@@ -34,6 +34,10 @@ import SneakPeekSection from "@/components/admin/SneakPeekSection";
 import SessionsSection from "@/components/admin/SessionsSection";
 import { useOrgPersona } from "@/hooks/useOrgPersona";
 import CoverPhotoHeader from "@/components/admin/CoverPhotoHeader";
+import DjTechnicalRider from "@/components/admin/dj/DjTechnicalRider";
+import DjMusicCuration from "@/components/admin/dj/DjMusicCuration";
+import DjEmceeScript from "@/components/admin/dj/DjEmceeScript";
+import DjPerformanceCues from "@/components/admin/dj/DjPerformanceCues";
 
 const EVENT_CARDS = [
   { key: "cover_photo", label: "Cover Photo" },
@@ -689,7 +693,7 @@ const AdminTripDetail = () => {
   };
 
 
-  const [activeTab, setActiveTab] = useState<"details" | "todos" | "floorplans" | "guests" | "itinerary" | "approvals" | "shot_list" | "gallery" | "sneak_peek" | "sessions">("details");
+  const [activeTab, setActiveTab] = useState<"details" | "todos" | "floorplans" | "guests" | "itinerary" | "approvals" | "shot_list" | "gallery" | "sneak_peek" | "sessions" | "tech_rider" | "music" | "emcee" | "cues">("details");
   const { isEventTabEnabled, isCardHidden: isPersonaCardHidden, config: personaConfig } = useOrgPersona();
   const [showSignoff, setShowSignoff] = useState(false);
 
