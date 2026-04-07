@@ -267,10 +267,19 @@ const ConnectionsApiSettings = () => {
                         className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg"
                         style={{ backgroundColor: `${cfg.color}15` }}
                       >
-                        <integration.icon
-                          className="h-5 w-5"
-                          style={{ color: cfg.color }}
-                        />
+                        {integration.logo ? (
+                          <img
+                            src={integration.logo}
+                            alt={integration.name}
+                            className="h-6 w-6 object-contain"
+                            loading="lazy"
+                          />
+                        ) : integration.icon ? (
+                          <integration.icon
+                            className="h-5 w-5"
+                            style={{ color: cfg.color }}
+                          />
+                        ) : null}
                       </div>
                       <div className="flex-1 min-w-0">
                         <p className="text-sm font-semibold text-foreground leading-tight">
