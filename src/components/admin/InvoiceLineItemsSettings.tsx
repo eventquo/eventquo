@@ -1,35 +1,25 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useOrgId } from "@/hooks/useOrgId";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Switch } from "@/components/ui/switch";
-import { Plus, Loader2, Trash2, GripVertical, Pencil, Check, X } from "lucide-react";
+import { Plus, Loader2, Package, Sparkles } from "lucide-react";
 import { toast } from "sonner";
-
-interface LineItem {
-  id: string;
-  label: string;
-  item_type: string;
-  price: number;
-  has_quantity: boolean;
-  unit_label: string;
-  sort_order: number;
-  is_active: boolean;
-}
+import PackageCard from "./package-builder/PackageCard";
+import AddonCard from "./package-builder/AddonCard";
+import ItemDetailDrawer from "./package-builder/ItemDetailDrawer";
+import type { LineItem, ItemForm } from "./package-builder/types";
+import { emptyForm } from "./package-builder/types";
 
 const InvoiceLineItemsSettings = () => {
   const { orgId, loading: orgLoading } = useOrgId();
   const [items, setItems] = useState<LineItem[]>([]);
   const [loading, setLoading] = useState(true);
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [editForm, setEditForm] = useState({ label: "", price: "", has_quantity: false, unit_label: "", item_type: "package" });
-  const [showAdd, setShowAdd] = useState(false);
-  const [addForm, setAddForm] = useState({ label: "", price: "", has_quantity: false, unit_label: "", item_type: "package" });
   const [saving, setSaving] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [editingItem, setEditingItem] = useState<LineItem | null>(null);
+  const [form, setForm] = useState<ItemForm>({ ...emptyForm });
 
-  const fetchItems = async () => {
+  const fetchItems = useCallback(async () => {
     if (!orgId) return;
     setLoading(true);
     const { data } = await supabase
@@ -40,62 +30,73 @@ const InvoiceLineItemsSettings = () => {
       .order("sort_order");
     setItems((data as LineItem[]) || []);
     setLoading(false);
+  }, [orgId]);
+
+  useEffect(() => { if (orgId) fetchItems(); }, [orgId, fetchItems]);
+
+  const openNew = (type: "package" | "addon") => {
+    setEditingItem(null);
+    setForm({ ...emptyForm, item_type: type });
+    setDrawerOpen(true);
   };
 
-  useEffect(() => { if (orgId) fetchItems(); }, [orgId]);
-
-  const handleAdd = async () => {
-    if (!addForm.label.trim() || !addForm.price) return;
-    setSaving(true);
-    const maxOrder = items.filter(i => i.item_type === addForm.item_type).length;
-    const { error } = await supabase.from("invoice_line_items").insert({
-      label: addForm.label.trim(),
-      item_type: addForm.item_type,
-      price: parseFloat(addForm.price),
-      has_quantity: addForm.has_quantity,
-      unit_label: addForm.unit_label.trim(),
-      sort_order: maxOrder,
-    } as any);
-    setSaving(false);
-    if (error) { toast.error("Failed to add item"); return; }
-    toast.success("Line item added");
-    setAddForm({ label: "", price: "", has_quantity: false, unit_label: "", item_type: "package" });
-    setShowAdd(false);
-    fetchItems();
-  };
-
-  const handleEdit = (item: LineItem) => {
-    setEditingId(item.id);
-    setEditForm({
+  const openEdit = (item: LineItem) => {
+    setEditingItem(item);
+    setForm({
       label: item.label,
       price: String(item.price),
       has_quantity: item.has_quantity,
       unit_label: item.unit_label || "",
       item_type: item.item_type,
+      description: item.description || "",
+      is_popular: item.is_popular || false,
+      teaser_text: item.teaser_text || "",
+      suggested_slot: item.suggested_slot || "",
+      image_url: item.image_url || "",
+      show_on_itinerary: item.show_on_itinerary || false,
     });
+    setDrawerOpen(true);
   };
 
-  const handleSaveEdit = async () => {
-    if (!editingId || !editForm.label.trim() || !editForm.price) return;
+  const handleSave = async () => {
+    if (!form.label.trim() || !form.price) return;
     setSaving(true);
-    const { error } = await supabase.from("invoice_line_items").update({
-      label: editForm.label.trim(),
-      item_type: editForm.item_type,
-      price: parseFloat(editForm.price),
-      has_quantity: editForm.has_quantity,
-      unit_label: editForm.unit_label.trim(),
-    } as any).eq("id", editingId);
+
+    const payload = {
+      label: form.label.trim(),
+      item_type: form.item_type,
+      price: parseFloat(form.price),
+      has_quantity: form.has_quantity,
+      unit_label: form.unit_label.trim() || null,
+      description: form.description,
+      is_popular: form.is_popular,
+      teaser_text: form.teaser_text,
+      suggested_slot: form.suggested_slot,
+      image_url: form.image_url,
+      show_on_itinerary: form.show_on_itinerary,
+    };
+
+    if (editingItem) {
+      const { error } = await supabase.from("invoice_line_items").update(payload as any).eq("id", editingItem.id);
+      if (error) { toast.error("Failed to update"); setSaving(false); return; }
+      toast.success("Updated");
+    } else {
+      const maxOrder = items.filter(i => i.item_type === form.item_type).length;
+      const { error } = await supabase.from("invoice_line_items").insert({ ...payload, sort_order: maxOrder } as any);
+      if (error) { toast.error("Failed to create"); setSaving(false); return; }
+      toast.success("Created");
+    }
+
     setSaving(false);
-    if (error) { toast.error("Failed to update"); return; }
-    toast.success("Updated");
-    setEditingId(null);
+    setDrawerOpen(false);
     fetchItems();
   };
 
-  const handleDelete = async (id: string) => {
-    if (!window.confirm("Delete this line item?")) return;
-    await supabase.from("invoice_line_items").delete().eq("id", id);
+  const handleDelete = async () => {
+    if (!editingItem || !window.confirm("Delete this item?")) return;
+    await supabase.from("invoice_line_items").delete().eq("id", editingItem.id);
     toast.success("Deleted");
+    setDrawerOpen(false);
     fetchItems();
   };
 
@@ -107,134 +108,103 @@ const InvoiceLineItemsSettings = () => {
   const packages = items.filter(i => i.item_type === "package");
   const addons = items.filter(i => i.item_type === "addon");
 
-  const renderItem = (item: LineItem) => {
-    if (editingId === item.id) {
-      return (
-        <div key={item.id} className="border border-accent rounded-sm p-4 space-y-3 bg-accent/5">
-          <div className="grid grid-cols-2 gap-3">
-            <Input placeholder="Label" value={editForm.label} onChange={e => setEditForm({ ...editForm, label: e.target.value })} />
-            <Input type="number" step="0.01" min="0" placeholder="Price" value={editForm.price} onChange={e => setEditForm({ ...editForm, price: e.target.value })} />
-          </div>
-          <div className="flex items-center gap-4">
-            <Select value={editForm.item_type} onValueChange={v => setEditForm({ ...editForm, item_type: v })}>
-              <SelectTrigger className="w-[140px]"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="package">Package</SelectItem>
-                <SelectItem value="addon">Add-on</SelectItem>
-              </SelectContent>
-            </Select>
-            <div className="flex items-center gap-2">
-              <Switch checked={editForm.has_quantity} onCheckedChange={v => setEditForm({ ...editForm, has_quantity: v })} />
-              <span className="text-xs text-muted-foreground">Has Quantity</span>
-            </div>
-            {editForm.has_quantity && (
-              <Input placeholder="Unit (e.g. /day)" value={editForm.unit_label} onChange={e => setEditForm({ ...editForm, unit_label: e.target.value })} className="w-[120px]" />
-            )}
-          </div>
-          <div className="flex gap-2 justify-end">
-            <Button variant="outline" size="sm" onClick={() => setEditingId(null)}><X className="w-3 h-3 mr-1" /> Cancel</Button>
-            <Button size="sm" onClick={handleSaveEdit} disabled={saving}><Check className="w-3 h-3 mr-1" /> Save</Button>
-          </div>
-        </div>
-      );
-    }
-
+  if (loading && items.length === 0) {
     return (
-      <div key={item.id} className={`flex items-center justify-between bg-muted rounded-sm px-4 py-3 group ${!item.is_active ? "opacity-50" : ""}`}>
-        <div className="flex items-center gap-3 min-w-0">
-          <GripVertical className="w-4 h-4 text-muted-foreground shrink-0" />
-          <div className="min-w-0">
-            <span className="text-sm font-medium text-foreground">{item.label}</span>
-            {item.has_quantity && item.unit_label && (
-              <span className="text-xs text-muted-foreground ml-1">({item.unit_label})</span>
-            )}
-          </div>
-        </div>
-        <div className="flex items-center gap-3">
-          <span className="text-sm font-semibold text-accent">${Number(item.price).toFixed(2)}</span>
-          <Switch checked={item.is_active} onCheckedChange={() => handleToggleActive(item.id, item.is_active)} />
-          <button onClick={() => handleEdit(item)} className="text-muted-foreground hover:text-foreground transition-colors">
-            <Pencil className="w-3.5 h-3.5" />
-          </button>
-          <button onClick={() => handleDelete(item.id)} className="opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-destructive transition-all">
-            <Trash2 className="w-3.5 h-3.5" />
-          </button>
-        </div>
+      <div className="flex items-center justify-center py-24 text-muted-foreground gap-2">
+        <Loader2 className="w-4 h-4 animate-spin" /> Loading…
       </div>
     );
-  };
+  }
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-10">
+      {/* Header */}
       <div>
-        <div className="flex items-center justify-between mb-2">
-          <h2 className="text-lg font-serif font-medium text-foreground">Invoice Line Items</h2>
-          <Button size="sm" onClick={() => setShowAdd(true)} className="gap-2">
-            <Plus className="w-4 h-4" /> Add Item
-          </Button>
-        </div>
-        <p className="text-sm text-muted-foreground mb-6">
-          Define the packages and add-ons that appear when you create invoices for your contacts.
+        <h2 className="text-2xl font-serif font-semibold text-foreground tracking-tight">Package & Add-on Builder</h2>
+        <p className="text-sm text-muted-foreground mt-1">
+          Design the packages and à la carte add-ons your clients see when booking.
         </p>
       </div>
 
-      {/* Add form */}
-      {showAdd && (
-        <div className="border border-border rounded-sm p-4 space-y-3">
-          <div className="grid grid-cols-2 gap-3">
-            <Input placeholder="Label (e.g. Full Day Package)" value={addForm.label} onChange={e => setAddForm({ ...addForm, label: e.target.value })} />
-            <Input type="number" step="0.01" min="0" placeholder="Price" value={addForm.price} onChange={e => setAddForm({ ...addForm, price: e.target.value })} />
+      {/* Core Packages */}
+      <section className="space-y-5">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Package className="w-4 h-4 text-primary" />
+            <h3 className="text-sm font-semibold text-foreground uppercase tracking-wider">Core Packages</h3>
           </div>
-          <div className="flex items-center gap-4 flex-wrap">
-            <Select value={addForm.item_type} onValueChange={v => setAddForm({ ...addForm, item_type: v })}>
-              <SelectTrigger className="w-[140px]"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="package">Package</SelectItem>
-                <SelectItem value="addon">Add-on</SelectItem>
-              </SelectContent>
-            </Select>
-            <div className="flex items-center gap-2">
-              <Switch checked={addForm.has_quantity} onCheckedChange={v => setAddForm({ ...addForm, has_quantity: v })} />
-              <span className="text-xs text-muted-foreground">Has Quantity</span>
-            </div>
-            {addForm.has_quantity && (
-              <Input placeholder="Unit (e.g. /day, /guest)" value={addForm.unit_label} onChange={e => setAddForm({ ...addForm, unit_label: e.target.value })} className="w-[140px]" />
-            )}
-          </div>
-          <div className="flex gap-2 justify-end">
-            <Button variant="outline" size="sm" onClick={() => setShowAdd(false)}>Cancel</Button>
-            <Button size="sm" onClick={handleAdd} disabled={saving || !addForm.label.trim() || !addForm.price}>
-              {saving ? <Loader2 className="w-3 h-3 animate-spin mr-1" /> : <Plus className="w-3 h-3 mr-1" />} Add
-            </Button>
-          </div>
-        </div>
-      )}
-
-      {loading ? (
-        <p className="text-sm text-muted-foreground flex items-center gap-2"><Loader2 className="w-3 h-3 animate-spin" /> Loading…</p>
-      ) : items.length === 0 && !showAdd ? (
-        <div className="text-center py-12 border border-dashed border-border rounded-sm">
-          <p className="text-muted-foreground text-sm mb-3">No line items yet. Add your first package or add-on.</p>
-          <Button size="sm" onClick={() => setShowAdd(true)} className="gap-2">
-            <Plus className="w-4 h-4" /> Add Item
+          <Button size="sm" variant="outline" onClick={() => openNew("package")} className="gap-1.5 text-xs">
+            <Plus className="w-3.5 h-3.5" /> New Package
           </Button>
         </div>
-      ) : (
-        <>
-          {packages.length > 0 && (
-            <div>
-              <h3 className="text-xs font-sans font-semibold tracking-widest uppercase text-muted-foreground mb-2">Packages</h3>
-              <div className="space-y-2">{packages.map(renderItem)}</div>
-            </div>
-          )}
-          {addons.length > 0 && (
-            <div>
-              <h3 className="text-xs font-sans font-semibold tracking-widest uppercase text-muted-foreground mb-2">Add-ons</h3>
-              <div className="space-y-2">{addons.map(renderItem)}</div>
-            </div>
-          )}
-        </>
-      )}
+
+        {packages.length === 0 ? (
+          <div className="rounded-xl border-2 border-dashed border-border bg-muted/10 flex flex-col items-center justify-center py-16 gap-3">
+            <Package className="w-8 h-8 text-muted-foreground/30" />
+            <p className="text-sm text-muted-foreground">No packages yet</p>
+            <Button size="sm" variant="outline" onClick={() => openNew("package")} className="gap-1.5">
+              <Plus className="w-3.5 h-3.5" /> Create Your First Package
+            </Button>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            {packages.map(item => (
+              <PackageCard
+                key={item.id}
+                item={item}
+                onEdit={openEdit}
+                onToggleActive={handleToggleActive}
+              />
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* À La Carte Add-ons */}
+      <section className="space-y-5">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Sparkles className="w-4 h-4 text-primary" />
+            <h3 className="text-sm font-semibold text-foreground uppercase tracking-wider">À La Carte Add-ons</h3>
+          </div>
+          <Button size="sm" variant="outline" onClick={() => openNew("addon")} className="gap-1.5 text-xs">
+            <Plus className="w-3.5 h-3.5" /> New Add-on
+          </Button>
+        </div>
+
+        {addons.length === 0 ? (
+          <div className="rounded-xl border-2 border-dashed border-border bg-muted/10 flex flex-col items-center justify-center py-12 gap-3">
+            <Sparkles className="w-8 h-8 text-muted-foreground/30" />
+            <p className="text-sm text-muted-foreground">No add-ons yet</p>
+            <Button size="sm" variant="outline" onClick={() => openNew("addon")} className="gap-1.5">
+              <Plus className="w-3.5 h-3.5" /> Create Your First Add-on
+            </Button>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            {addons.map(item => (
+              <AddonCard
+                key={item.id}
+                item={item}
+                onEdit={openEdit}
+                onToggleActive={handleToggleActive}
+              />
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* Detail Drawer */}
+      <ItemDetailDrawer
+        open={drawerOpen}
+        onOpenChange={setDrawerOpen}
+        form={form}
+        setForm={setForm}
+        onSave={handleSave}
+        onDelete={editingItem ? handleDelete : undefined}
+        saving={saving}
+        isNew={!editingItem}
+      />
     </div>
   );
 };
