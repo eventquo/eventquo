@@ -365,15 +365,42 @@ const ClientGalleryViewer = ({ event }: { event: GalleryEvent }) => {
         </>
       )}
 
-      {/* Lightbox */}
+      {/* Lightbox with prev/next */}
       {selectedFile && (
-        <div className="fixed inset-0 z-50 bg-black/90 flex items-center justify-center p-4" onClick={() => setSelectedFile(null)}>
+        <div
+          className="fixed inset-0 z-50 bg-black/90 flex items-center justify-center p-4"
+          onClick={() => setSelectedFile(null)}
+          onKeyDown={(e) => {
+            if (e.key === "ArrowRight") navigateLightbox("next");
+            else if (e.key === "ArrowLeft") navigateLightbox("prev");
+            else if (e.key === "Escape") setSelectedFile(null);
+          }}
+          tabIndex={0}
+          ref={(el) => el?.focus()}
+        >
+          {files.length > 1 && (
+            <button
+              onClick={(e) => { e.stopPropagation(); navigateLightbox("prev"); }}
+              className="absolute left-4 top-1/2 -translate-y-1/2 z-10 p-3 rounded-full bg-white/10 hover:bg-white/20 backdrop-blur-sm transition-colors"
+            >
+              <ChevronLeft className="w-6 h-6 text-white" />
+            </button>
+          )}
+          {files.length > 1 && (
+            <button
+              onClick={(e) => { e.stopPropagation(); navigateLightbox("next"); }}
+              className="absolute right-4 top-1/2 -translate-y-1/2 z-10 p-3 rounded-full bg-white/10 hover:bg-white/20 backdrop-blur-sm transition-colors"
+            >
+              <ChevronRight className="w-6 h-6 text-white" />
+            </button>
+          )}
           <div className="relative max-w-4xl max-h-[90vh]" onClick={e => e.stopPropagation()}>
-            <img
-              src={selectedFile.thumbnailUrl?.replace("=s800", "=s1600") || ""}
-              alt={selectedFile.name}
-              className="max-w-full max-h-[85vh] object-contain rounded-lg"
-            />
+            <img src={selectedFile.thumbnailUrl?.replace("=s800", "=s1600") || ""} alt={selectedFile.name} className="max-w-full max-h-[85vh] object-contain rounded-lg" />
+            {files.length > 1 && (
+              <div className="absolute top-4 left-1/2 -translate-x-1/2 text-xs text-white/60 font-mono bg-black/40 backdrop-blur-sm px-3 py-1 rounded-full">
+                {files.findIndex(f => f.id === selectedFile.id) + 1} / {files.length}
+              </div>
+            )}
             <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-3">
               <Button size="sm" variant="secondary" onClick={() => toggleFavorite(selectedFile.id)} className="gap-1.5">
                 <Heart className={cn("w-4 h-4", favorites.has(selectedFile.id) ? "fill-red-500 text-red-500" : "")} />
@@ -383,8 +410,8 @@ const ClientGalleryViewer = ({ event }: { event: GalleryEvent }) => {
                 <Download className="w-4 h-4" /> Download
               </Button>
             </div>
-            <button className="absolute top-2 right-2 text-white/80 hover:text-white text-2xl leading-none p-2" onClick={() => setSelectedFile(null)}>
-              ×
+            <button className="absolute top-2 right-2 text-white/80 hover:text-white p-2 rounded-full bg-black/30 hover:bg-black/50 transition-colors" onClick={() => setSelectedFile(null)}>
+              <X className="w-5 h-5" />
             </button>
           </div>
         </div>
