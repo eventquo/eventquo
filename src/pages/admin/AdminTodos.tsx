@@ -269,8 +269,20 @@ const AdminTodos = () => {
     const count = selectedIds.size;
     if (!window.confirm(`Delete ${count} selected task${count > 1 ? "s" : ""}? This cannot be undone.`)) return;
     const ids = Array.from(selectedIds);
-    for (let i = 0; i < ids.length; i += 50) {
-      await (supabase.from("todos" as any) as any).delete().in("id", ids.slice(i, i + 50));
+    const eventTodoIds = ids.filter(id => id.startsWith("event_todo:")).map(id => {
+      const t = todos.find(t => t.id === id);
+      return (t as any)?._real_id || id.replace("event_todo:", "");
+    });
+    const regularIds = ids.filter(id => !id.startsWith("event_todo:"));
+    if (regularIds.length > 0) {
+      for (let i = 0; i < regularIds.length; i += 50) {
+        await (supabase.from("todos" as any) as any).delete().in("id", regularIds.slice(i, i + 50));
+      }
+    }
+    if (eventTodoIds.length > 0) {
+      for (let i = 0; i < eventTodoIds.length; i += 50) {
+        await (supabase.from("event_todos" as any) as any).delete().in("id", eventTodoIds.slice(i, i + 50));
+      }
     }
     setSelectedIds(new Set());
     toast.success(`Deleted ${count} tasks`);
