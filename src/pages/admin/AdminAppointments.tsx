@@ -336,7 +336,124 @@ const AdminAppointments = () => {
     fetchAppointments();
   };
 
+  const searchContacts = async (term: string) => {
+    setContactSearch(term);
+    if (!term || term.length < 2 || !orgId) {
+      setContactResults([]);
+      return;
+    }
+    const { data } = await supabase
+      .from("clients")
+      .select("id, first_name, last_name, email, phone")
+      .eq("org_id", orgId)
+      .or(`first_name.ilike.%${term}%,last_name.ilike.%${term}%,email.ilike.%${term}%`)
+      .limit(8);
+    setContactResults(data || []);
+  };
 
+  const selectContact = (c: { first_name: string; last_name: string | null; email: string | null; phone: string | null }) => {
+    setBookName(`${c.first_name}${c.last_name ? " " + c.last_name : ""}`);
+    setBookEmail(c.email || "");
+    setBookPhone(c.phone || "");
+    setContactSearch("");
+    setContactResults([]);
+  };
+
+  const handleManualBook = async () => {
+    if (!orgId || !user || !bookPageId || !bookName || !bookEmail || !bookDate || !bookStartTime) {
+      toast.error("Please fill in all required fields");
+      return;
+    }
+    const selectedPage = pages.find((p) => p.id === bookPageId);
+    if (!selectedPage) return;
+
+    setBookSaving(true);
+    try {
+      const startDt = new Date(`${bookDate}T${bookStartTime}:00`);
+      const endDt = addMinutes(startDt, selectedPage.duration_minutes);
+
+      // Find or create contact
+      let clientId: string | null = null;
+      const { data: existing } = await supabase
+        .from("clients")
+        .select("id")
+        .eq("org_id", orgId)
+        .eq("email", bookEmail.toLowerCase().trim())
+        .limit(1)
+        .maybeSingle();
+
+      if (existing) {
+        clientId = existing.id;
+      } else {
+        const nameParts = bookName.trim().split(/\s+/);
+        const { data: created } = await supabase
+          .from("clients")
+          .insert({
+            org_id: orgId,
+            first_name: nameParts[0],
+            last_name: nameParts.length > 1 ? nameParts.slice(1).join(" ") : null,
+            email: bookEmail.toLowerCase().trim(),
+            phone: bookPhone || null,
+            client_type: "lead",
+            source: "Manual Booking",
+          })
+          .select("id")
+          .single();
+        if (created) clientId = created.id;
+      }
+
+      const { data: aptData, error } = await supabase.from("appointments").insert({
+        org_id: orgId,
+        booking_page_id: bookPageId,
+        host_user_id: user.id,
+        guest_name: bookName,
+        guest_email: bookEmail,
+        guest_phone: bookPhone || null,
+        start_time: startDt.toISOString(),
+        end_time: endDt.toISOString(),
+        status: "confirmed",
+        client_id: clientId,
+        notes: bookNotes || null,
+      }).select("id").single();
+
+      if (error) throw error;
+
+      // Auto-generate Google Meet link if meeting type is google_meet
+      if (selectedPage.meeting_type === "google_meet" && aptData) {
+        try {
+          const { data: meetData } = await supabase.functions.invoke("create-meet-link", {
+            body: {
+              appointment_id: aptData.id,
+              summary: `${selectedPage.title} — ${bookName}`,
+              start_time: startDt.toISOString(),
+              end_time: endDt.toISOString(),
+              guest_email: bookEmail,
+            },
+          });
+          if (meetData?.meeting_link) {
+            toast.success("Google Meet link created!");
+          }
+        } catch {
+          toast.info("Appointment booked, but Meet link could not be generated.");
+        }
+      }
+
+      toast.success("Appointment booked!");
+      setShowBook(false);
+      setBookName("");
+      setBookEmail("");
+      setBookPhone("");
+      setBookDate("");
+      setBookStartTime("09:00");
+      setBookNotes("");
+      setBookPageId("");
+      fetchAppointments();
+    } catch (err: any) {
+      toast.error(err.message || "Failed to book appointment");
+    } finally {
+      setBookSaving(false);
+    }
+  };
 
   const bookingUrl = (page: BookingPage) => {
     const base = window.location.origin;
