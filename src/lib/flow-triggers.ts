@@ -9,7 +9,7 @@ export interface TriggerDef {
   /** Category for grouped UI */
   category: TriggerCategory;
   /** What entity type the trigger relates to (for back-fill logic) */
-  entity: "contact" | "vendor" | "event" | "task" | "client_portal" | "form" | "payment" | "system";
+  entity: "contact" | "vendor" | "event" | "task" | "client_portal" | "form" | "payment" | "system" | "appointment";
   /** Exact DB enum value for flow_trigger_event */
   dbEvent: string;
   /** If set, the UI should show a dynamic picker of this type */
