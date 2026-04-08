@@ -736,6 +736,16 @@ const AdminClientDetail = () => {
                       <Phone className="w-3.5 h-3.5" /> {formatPhone(client.phone)}
                     </span>
                   )}
+                  {(client as any).address && (
+                    <span className="flex items-center gap-1.5">
+                      <MapPin className="w-3.5 h-3.5" /> {(client as any).address}
+                    </span>
+                  )}
+                  {(client as any).owner_user_id && orgMembers.length > 0 && (
+                    <span className="flex items-center gap-1.5">
+                      <User className="w-3.5 h-3.5" /> Owner: {orgMembers.find(m => m.user_id === (client as any).owner_user_id)?.full_name || "Unknown"}
+                    </span>
+                  )}
                   {(client as any).source && (
                     <span className="text-xs">Source: {(client as any).source}</span>
                   )}
@@ -2009,7 +2019,18 @@ const AdminClientDetail = () => {
             <Input placeholder="Phone" value={editForm.phone} onChange={(e) => setEditForm({ ...editForm, phone: e.target.value })} />
             <Input placeholder="Company" value={editForm.company_name} onChange={(e) => setEditForm({ ...editForm, company_name: e.target.value })} />
             <Input placeholder="Location" value={editForm.location} onChange={(e) => setEditForm({ ...editForm, location: e.target.value })} />
-            <Input placeholder="Source (e.g. Referral, Google, Instagram)" value={editForm.source} onChange={(e) => setEditForm({ ...editForm, source: e.target.value })} />
+            <Textarea placeholder="Address" value={editForm.address} onChange={(e) => setEditForm({ ...editForm, address: e.target.value })} rows={2} />
+            <Select value={editForm.owner_user_id || "unassigned"} onValueChange={(v) => setEditForm({ ...editForm, owner_user_id: v === "unassigned" ? "" : v })}>
+              <SelectTrigger>
+                <SelectValue placeholder="Assign owner" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="unassigned">No Owner</SelectItem>
+                {orgMembers.map((m) => (
+                  <SelectItem key={m.user_id} value={m.user_id}>{m.full_name}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
             <div className="space-y-1">
               <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Social Handles</p>
               <div className="grid grid-cols-1 gap-2">
