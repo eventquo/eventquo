@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { Calendar, Clock, Video, MapPin, ExternalLink } from "lucide-react";
-import { format, isPast } from "date-fns";
+import { Calendar, Clock, Video, MapPin, CalendarSync } from "lucide-react";
+import { format, isPast, isFuture, addDays } from "date-fns";
 import { Badge } from "@/components/ui/badge";
 import { useNavigate } from "react-router-dom";
 
@@ -14,14 +14,25 @@ interface Appointment {
   booking_page: { title: string; meeting_type: string; color: string | null } | null;
 }
 
-export default function ContactAppointments({ clientId }: { clientId: string }) {
+interface CalendarEvent {
+  id: string;
+  title: string;
+  start: string;
+  end: string;
+  all_day: boolean;
+  provider: string;
+}
+
+export default function ContactAppointments({ clientId, clientEmail }: { clientId: string; clientEmail?: string | null }) {
   const [appointments, setAppointments] = useState<Appointment[]>([]);
+  const [calendarEvents, setCalendarEvents] = useState<CalendarEvent[]>([]);
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
 
   useEffect(() => {
     if (!clientId) return;
-    (async () => {
+
+    const fetchAppointments = async () => {
       const { data } = await supabase
         .from("appointments")
         .select("id, start_time, end_time, status, guest_name, booking_pages(title, meeting_type, color)")
@@ -30,20 +41,44 @@ export default function ContactAppointments({ clientId }: { clientId: string }) 
         .limit(20);
 
       setAppointments(
-        (data || []).map((a: any) => ({
-          ...a,
-          booking_page: a.booking_pages ?? null,
-        }))
+        (data || []).map((a: any) => ({ ...a, booking_page: a.booking_pages ?? null }))
       );
-      setLoading(false);
-    })();
-  }, [clientId]);
+    };
+
+    const fetchCalendarEvents = async () => {
+      if (!clientEmail) return;
+      try {
+        const now = new Date();
+        const { data } = await supabase.functions.invoke("calendar-events", {
+          body: {
+            time_min: now.toISOString(),
+            time_max: addDays(now, 90).toISOString(),
+          },
+        });
+        if (data?.events) {
+          // Filter events whose title or description contains the contact's email
+          const emailLower = clientEmail.toLowerCase().trim();
+          const matched = (data.events as CalendarEvent[]).filter((e) =>
+            e.title?.toLowerCase().includes(emailLower)
+          );
+          setCalendarEvents(matched);
+        }
+      } catch {
+        // Calendar sync not connected — silently skip
+      }
+    };
+
+    Promise.all([fetchAppointments(), fetchCalendarEvents()]).then(() => setLoading(false));
+  }, [clientId, clientEmail]);
 
   if (loading) return null;
-  if (appointments.length === 0) return null;
+  if (appointments.length === 0 && calendarEvents.length === 0) return null;
 
   const upcoming = appointments.filter((a) => a.status === "confirmed" && !isPast(new Date(a.start_time)));
   const past = appointments.filter((a) => a.status !== "confirmed" || isPast(new Date(a.start_time)));
+  const upcomingCal = calendarEvents.filter((e) => isFuture(new Date(e.start)));
+
+  const totalCount = appointments.length + calendarEvents.length;
 
   const meetingIcon = (type: string) => {
     if (type === "in_person") return <MapPin className="w-3 h-3" />;
@@ -58,7 +93,7 @@ export default function ContactAppointments({ clientId }: { clientId: string }) 
     return <Badge variant="outline" className="text-[10px] border-emerald-500/30 text-emerald-600">Upcoming</Badge>;
   };
 
-  const Row = ({ a }: { a: Appointment }) => (
+  const AppointmentRow = ({ a }: { a: Appointment }) => (
     <button
       onClick={() => navigate("/admin/appointments")}
       className="w-full flex items-center gap-3 py-2 px-3 rounded-lg hover:bg-muted/50 transition-colors text-left group"
@@ -74,14 +109,32 @@ export default function ContactAppointments({ clientId }: { clientId: string }) 
         <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
           <span>{format(new Date(a.start_time), "MMM d, yyyy · h:mm a")}</span>
           {a.booking_page?.meeting_type && (
-            <span className="flex items-center gap-0.5">
-              {meetingIcon(a.booking_page.meeting_type)}
-            </span>
+            <span className="flex items-center gap-0.5">{meetingIcon(a.booking_page.meeting_type)}</span>
           )}
         </div>
       </div>
       {statusBadge(a)}
     </button>
+  );
+
+  const CalendarRow = ({ e }: { e: CalendarEvent }) => (
+    <div className="w-full flex items-center gap-3 py-2 px-3 rounded-lg text-left border border-dashed border-border/60">
+      <div className="w-8 h-8 rounded-lg bg-muted flex items-center justify-center shrink-0">
+        <CalendarSync className="w-3.5 h-3.5 text-muted-foreground" />
+      </div>
+      <div className="min-w-0 flex-1">
+        <p className="text-sm font-medium truncate">{e.title || "Calendar Event"}</p>
+        <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
+          <span>
+            {e.all_day
+              ? format(new Date(e.start), "MMM d, yyyy")
+              : format(new Date(e.start), "MMM d, yyyy · h:mm a")}
+          </span>
+          <Badge variant="outline" className="text-[9px] px-1.5 py-0">{e.provider}</Badge>
+        </div>
+      </div>
+      <Badge variant="outline" className="text-[10px] border-emerald-500/30 text-emerald-600">Upcoming</Badge>
+    </div>
   );
 
   return (
@@ -92,13 +145,14 @@ export default function ContactAppointments({ clientId }: { clientId: string }) 
         </div>
         <div>
           <p className="text-sm font-medium">Appointments</p>
-          <p className="text-[11px] text-muted-foreground">{appointments.length} total</p>
+          <p className="text-[11px] text-muted-foreground">{totalCount} total</p>
         </div>
       </div>
 
       <div className="space-y-0.5">
-        {upcoming.map((a) => <Row key={a.id} a={a} />)}
-        {past.map((a) => <Row key={a.id} a={a} />)}
+        {upcoming.map((a) => <AppointmentRow key={a.id} a={a} />)}
+        {upcomingCal.map((e) => <CalendarRow key={e.id} e={e} />)}
+        {past.map((a) => <AppointmentRow key={a.id} a={a} />)}
       </div>
     </div>
   );
