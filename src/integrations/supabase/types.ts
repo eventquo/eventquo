@@ -1184,7 +1184,6 @@ export type Database = {
           org_id: string | null
           owner_user_id: string | null
           phone: string | null
-          phone_ext: string | null
           pipeline_stage_dates: Json | null
           pipeline_stage_id: string | null
           portal_invite_sent_at: string | null
@@ -1221,7 +1220,6 @@ export type Database = {
           org_id?: string | null
           owner_user_id?: string | null
           phone?: string | null
-          phone_ext?: string | null
           pipeline_stage_dates?: Json | null
           pipeline_stage_id?: string | null
           portal_invite_sent_at?: string | null
@@ -1258,7 +1256,6 @@ export type Database = {
           org_id?: string | null
           owner_user_id?: string | null
           phone?: string | null
-          phone_ext?: string | null
           pipeline_stage_dates?: Json | null
           pipeline_stage_id?: string | null
           portal_invite_sent_at?: string | null

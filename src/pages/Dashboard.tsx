@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { Helmet } from "react-helmet-async";
-import { Link, Navigate, useSearchParams } from "react-router-dom";
+import { Link, Navigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { MapPin, Calendar, LogOut, CalendarCheck } from "lucide-react";
@@ -19,13 +19,9 @@ interface Event {
 
 const Dashboard = () => {
   const { user, role, loading, signOut, refreshRole } = useAuth();
-  const [searchParams] = useSearchParams();
   const [events, setEvents] = useState<Event[]>([]);
   const [fetching, setFetching] = useState(true);
   const [settingUp, setSettingUp] = useState(false);
-  const [needsInviteSetup, setNeedsInviteSetup] = useState(searchParams.get("invite") === "1");
-
-  const inviteRequested = searchParams.get("invite") === "1";
 
   // If user is logged in but has no role, run setup-account to create their org
   useEffect(() => {
@@ -34,32 +30,20 @@ const Dashboard = () => {
       setSettingUp(true);
       try {
         const meta = user.user_metadata || {};
-        const { data, error } = await supabase.functions.invoke("setup-account", {
+        const { error } = await supabase.functions.invoke("setup-account", {
           body: { org_name: meta.org_name || undefined, phone: meta.phone || undefined },
         });
         if (error && !error.message?.includes("already set up")) {
           console.error("Setup account failed:", error);
         }
         await refreshRole();
-
-        if ((inviteRequested || data?.admin_invite_accepted || data?.staff_invite_accepted || meta.admin_invite === true) && meta.profile_complete !== true) {
-          setNeedsInviteSetup(true);
-        }
       } catch (e) {
         console.error("Setup account failed:", e);
       }
       setSettingUp(false);
     };
     runSetup();
-  }, [user, loading, role, refreshRole, inviteRequested]);
-
-  useEffect(() => {
-    if (!user || loading) return;
-    const meta = user.user_metadata || {};
-    if ((inviteRequested || meta.admin_invite === true) && meta.profile_complete !== true) {
-      setNeedsInviteSetup(true);
-    }
-  }, [user, loading, inviteRequested]);
+  }, [user, loading, role]);
 
   // Check portal access for clients
   useEffect(() => {
@@ -100,8 +84,8 @@ const Dashboard = () => {
 
   // Redirect invited users who haven't completed their profile setup
   const meta = user.user_metadata || {};
-  if ((needsInviteSetup || meta.admin_invite === true) && meta.profile_complete !== true) {
-    return <Navigate to="/complete-profile?invite=1" replace />;
+  if (meta.admin_invite === true && meta.profile_complete !== true) {
+    return <Navigate to="/complete-profile" replace />;
   }
 
   // Redirect super_admins to platform panel, admins to admin panel, vendors to vendor portal

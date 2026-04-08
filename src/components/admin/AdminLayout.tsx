@@ -16,7 +16,7 @@ import { toast } from "sonner";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Suspense, useState, useEffect, useRef, useCallback } from "react";
+import { Suspense, useState, useEffect, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import TrialBanner from "@/components/admin/TrialBanner";
 import BugReportButton from "@/components/admin/BugReportButton";
@@ -80,6 +80,7 @@ const AdminLayout = () => {
   const { modules: orgModules } = useOrgModules();
   const { isSidebarItemEnabled, config: personaConfig, loading: personaLoading } = useOrgPersona();
 
+  // Intercept tel: and sms: links when communication hub is active
   useEffect(() => {
     if (!addons.communication_hub) return;
     const handler = (e: MouseEvent) => {
@@ -108,74 +109,23 @@ const AdminLayout = () => {
     });
   };
 
-  const applySidebarProfile = useCallback((data?: {
-    full_name?: string | null;
-    first_name?: string | null;
-    last_name?: string | null;
-    email?: string | null;
-    avatar_url?: string | null;
-  } | null) => {
-    if (!data) {
-      setProfileName(null);
-      setProfileEmail(user?.email || null);
-      setProfileAvatarUrl(null);
-      setProfileInitials((user?.email?.charAt(0) || "?").toUpperCase());
-      return;
-    }
-
-    const fn = data.first_name || "";
-    const ln = data.last_name || "";
-    const full = data.full_name || [fn, ln].filter(Boolean).join(" ") || null;
-    const initials = [fn.charAt(0), ln.charAt(0)].filter(Boolean).join("").toUpperCase();
-
-    setProfileName(full);
-    setProfileEmail(data.email || user?.email || null);
-    setProfileAvatarUrl(data.avatar_url || null);
-    setProfileInitials(initials || (full?.charAt(0) || data.email?.charAt(0) || user?.email?.charAt(0) || "?").toUpperCase());
-  }, [user?.email]);
-
   useEffect(() => {
     if (!user) return;
-
-    const loadSidebarProfile = async () => {
-      const { data } = await supabase
-        .from("profiles")
-        .select("full_name, first_name, last_name, email, avatar_url")
-        .eq("id", user.id)
-        .maybeSingle();
-
+    supabase.from("profiles").select("full_name, first_name, last_name, email, avatar_url").eq("id", user.id).single().then(({ data }) => {
       if (data) {
-        applySidebarProfile(data);
+        setProfileAvatarUrl(data.avatar_url || null);
+        const fn = data.first_name || "";
+        const ln = data.last_name || "";
+        setProfileName(data.full_name || [fn, ln].filter(Boolean).join(" ") || null);
+        setProfileEmail(data.email || user.email || null);
+        // Build two-letter initials from first + last name
+        const initials = [fn.charAt(0), ln.charAt(0)].filter(Boolean).join("").toUpperCase();
+        setProfileInitials(initials || (data.full_name?.charAt(0) || data.email?.charAt(0) || "?").toUpperCase());
       } else {
-        applySidebarProfile({
-          full_name: String(user.user_metadata?.full_name || "") || null,
-          first_name: String(user.user_metadata?.first_name || "") || null,
-          last_name: String(user.user_metadata?.last_name || "") || null,
-          email: user.email || null,
-          avatar_url: String(user.user_metadata?.avatar_url || "") || null,
-        });
+        setProfileEmail(user.email || null);
+        setProfileInitials((user.email?.charAt(0) || "?").toUpperCase());
       }
-    };
-
-    void loadSidebarProfile();
-
-    const handleProfileUpdated = (event: Event) => {
-      const detail = (event as CustomEvent).detail;
-      if (detail) applySidebarProfile(detail);
-      else void loadSidebarProfile();
-    };
-
-    window.addEventListener("profile-updated", handleProfileUpdated as EventListener);
-
-    const profileChannel = supabase
-      .channel(`profile-${user.id}`)
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "profiles", filter: `id=eq.${user.id}` },
-        (payload) => applySidebarProfile((payload.new || null) as any)
-      )
-      .subscribe();
-
+    });
     const fetchOrgLogo = async () => {
       const { data: roleData } = await supabase
         .from("user_roles")
@@ -190,6 +140,7 @@ const AdminLayout = () => {
           .eq("id", roleData.org_id)
           .maybeSingle();
 
+        // Check if white_label override is enabled
         const { data: overrideData } = await (supabase.from("org_feature_overrides" as any) as any)
           .select("enabled")
           .eq("org_id", roleData.org_id)
@@ -207,14 +158,8 @@ const AdminLayout = () => {
         }
       }
     };
-
-    void fetchOrgLogo();
-
-    return () => {
-      window.removeEventListener("profile-updated", handleProfileUpdated as EventListener);
-      supabase.removeChannel(profileChannel);
-    };
-  }, [applySidebarProfile, user]);
+    fetchOrgLogo();
+  }, [user]);
 
   const [adminOrgId, setAdminOrgId] = useState<string | null>(null);
 
@@ -299,6 +244,7 @@ const AdminLayout = () => {
   const navItems = allNavItems.filter(item => {
     if ('hideOnMobile' in item && item.hideOnMobile && isMobile) return false;
     if ('moduleKey' in item && item.moduleKey && !orgModules[item.moduleKey]) return false;
+    // Persona-based sidebar filtering
     if (item.sidebarKey && personaConfig.presetName && !isSidebarItemEnabled(item.sidebarKey)) return false;
     return true;
   });
@@ -368,12 +314,14 @@ const AdminLayout = () => {
     <TooltipProvider>
       <IncomingCallOverlay />
       <div className="h-screen flex bg-muted overflow-hidden">
+        {/* Desktop Sidebar */}
         <aside
           className={cn(
             "hidden lg:flex fixed inset-y-0 left-0 z-50 bg-primary text-primary-foreground flex-col transition-all duration-300 ease-in-out lg:static lg:h-screen",
             collapsed ? "lg:w-[72px]" : "lg:w-64",
           )}
         >
+          {/* Logo + Persona Indicator */}
           <div className={cn(
             "border-b border-primary-foreground/10 flex items-center shrink-0 transition-all duration-300",
             collapsed ? "p-3 justify-center h-16" : "p-5 justify-center h-16"
@@ -387,6 +335,7 @@ const AdminLayout = () => {
             </div>
           </div>
 
+          {/* Nav */}
           <nav className={cn(
             "flex-1 py-3 space-y-1 overflow-y-auto",
             collapsed ? "px-2" : "px-3"
@@ -441,70 +390,59 @@ const AdminLayout = () => {
             {navItems.map((item) => (
               <NavItem key={item.to} item={item} />
             ))}
+
           </nav>
 
-          <div className="px-3 pb-1 space-y-1">
-            {!feedbackDismissed && !collapsed && (
-              <button
-                onClick={() => bugReportTrigger.current?.()}
-                className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-sm text-primary-foreground/70 hover:bg-primary-foreground/10 hover:text-primary-foreground transition-colors"
-              >
-                <Bug className="w-4 h-4" />
-                <span className="flex-1 text-left">Feedback</span>
+          {/* Feedback — desktop, positioned above collapse */}
+          <div className="px-3 pb-1">
+            <Tooltip delayDuration={0}>
+              <TooltipTrigger asChild>
                 <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setFeedbackDismissed(true);
-                    localStorage.setItem("feedback-btn-dismissed", "true");
+                  onClick={() => {
+                    setTimeout(() => bugReportTrigger.current?.(), 300);
                   }}
-                  className="text-primary-foreground/40 hover:text-primary-foreground/70"
+                  className={cn(
+                    "flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-sans text-primary-foreground/60 hover:bg-primary-foreground/10 hover:text-primary-foreground transition-all w-full",
+                    !feedbackDismissed && "hidden",
+                    collapsed && "justify-center"
+                  )}
                 >
-                  <X className="w-3 h-3" />
+                  <Bug className="w-[18px] h-[18px] shrink-0" />
+                  {!collapsed && "Feedback"}
                 </button>
-              </button>
-            )}
-            {(feedbackDismissed || collapsed) && (
-              <Tooltip delayDuration={0}>
-                <TooltipTrigger asChild>
-                  <button
-                    onClick={() => bugReportTrigger.current?.()}
-                    className="w-full flex items-center justify-center px-3 py-2 rounded-xl text-primary-foreground/60 hover:bg-primary-foreground/10 hover:text-primary-foreground transition-colors"
-                  >
-                    <Bug className="w-[18px] h-[18px]" />
-                  </button>
-                </TooltipTrigger>
+              </TooltipTrigger>
+              {collapsed && (
                 <TooltipContent side="right" sideOffset={8}>
                   <p>Feedback</p>
                 </TooltipContent>
-              </Tooltip>
-            )}
-
-            {/* Collapse / Expand toggle */}
-            {!collapsed ? (
-              <button
-                onClick={toggleCollapsed}
-                className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-sm text-primary-foreground/60 hover:bg-primary-foreground/10 hover:text-primary-foreground transition-colors"
-              >
-                <PanelLeftClose className="w-4 h-4" />
-                <span>Collapse</span>
-              </button>
-            ) : (
-              <Tooltip delayDuration={0}>
-                <TooltipTrigger asChild>
-                  <button
-                    onClick={toggleCollapsed}
-                    className="w-full flex items-center justify-center px-3 py-2 rounded-xl text-primary-foreground/60 hover:bg-primary-foreground/10 hover:text-primary-foreground transition-colors"
-                  >
-                    <PanelLeft className="w-[18px] h-[18px]" />
-                  </button>
-                </TooltipTrigger>
-                <TooltipContent side="right" sideOffset={8}>
-                  <p>Expand</p>
-                </TooltipContent>
-              </Tooltip>
-            )}
+              )}
+            </Tooltip>
           </div>
 
+          {/* Collapse toggle — desktop only */}
+          <div className="flex px-3 py-2 border-t border-primary-foreground/10">
+            <Tooltip delayDuration={0}>
+              <TooltipTrigger asChild>
+                <button
+                  onClick={toggleCollapsed}
+                  className={cn(
+                    "flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-sans text-primary-foreground/60 hover:bg-primary-foreground/10 hover:text-primary-foreground transition-all w-full",
+                    collapsed && "justify-center"
+                  )}
+                >
+                  {collapsed ? <PanelLeft className="w-[18px] h-[18px]" /> : <PanelLeftClose className="w-[18px] h-[18px]" />}
+                  {!collapsed && <span>Collapse</span>}
+                </button>
+              </TooltipTrigger>
+              {collapsed && (
+                <TooltipContent side="right" sideOffset={8}>
+                  <p>Expand sidebar</p>
+                </TooltipContent>
+              )}
+            </Tooltip>
+          </div>
+
+          {/* User menu */}
           <div className={cn(
             "border-t border-primary-foreground/10",
             collapsed ? "p-2" : "p-3"
@@ -519,7 +457,7 @@ const AdminLayout = () => {
                     className="h-8 w-8 shrink-0 ring-2 ring-offset-1 ring-offset-primary"
                     style={{ ringColor: personaConfig.presetColor || "hsl(var(--accent))", "--tw-ring-color": personaConfig.presetColor || "hsl(var(--accent))" } as React.CSSProperties}
                   >
-                    {profileAvatarUrl && <AvatarImage key={profileAvatarUrl} src={profileAvatarUrl} alt={profileName || ""} />}
+                    {profileAvatarUrl && <AvatarImage src={profileAvatarUrl} alt={profileName || ""} />}
                     <AvatarFallback className="bg-primary-foreground/15 text-primary-foreground text-[11px] font-semibold">
                       {profileInitials}
                     </AvatarFallback>
@@ -574,15 +512,17 @@ const AdminLayout = () => {
           </div>
         </aside>
 
+        {/* Mobile Full-Screen Menu */}
         {sidebarOpen && (
           <div className="fixed inset-0 z-50 lg:hidden bg-primary text-primary-foreground flex flex-col animate-in fade-in-0 duration-200">
+            {/* Header */}
             <div className="flex items-center justify-between px-4 py-3 border-b border-primary-foreground/10 shrink-0">
               <div className="flex items-center gap-3">
                 <Avatar
                   className="h-9 w-9 shrink-0 ring-2 ring-offset-1 ring-offset-primary"
                   style={{ "--tw-ring-color": personaConfig.presetColor || "hsl(var(--accent))" } as React.CSSProperties}
                 >
-                  {profileAvatarUrl && <AvatarImage key={profileAvatarUrl} src={profileAvatarUrl} alt={profileName || ""} />}
+                  {profileAvatarUrl && <AvatarImage src={profileAvatarUrl} alt={profileName || ""} />}
                   <AvatarFallback className="bg-primary-foreground/15 text-primary-foreground text-xs font-semibold">
                     {profileInitials}
                   </AvatarFallback>
@@ -594,76 +534,247 @@ const AdminLayout = () => {
               </div>
               <button
                 onClick={() => setSidebarOpen(false)}
-                className="p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors"
+                className="p-2 rounded-full bg-primary-foreground/10 text-primary-foreground hover:bg-primary-foreground/20 transition-colors"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-4 space-y-2">
-              {navItems.map((item) => (
-                <Link
-                  key={item.to}
-                  to={item.to}
-                  onClick={() => setSidebarOpen(false)}
-                  className={cn(
-                    "flex items-center gap-3 px-4 py-3 rounded-xl text-base font-medium transition-all",
-                    (item.end ? location.pathname === item.to : location.pathname.startsWith(item.to))
-                      ? "bg-primary-foreground/15 text-primary-foreground"
-                      : "text-primary-foreground/70 hover:bg-primary-foreground/10 hover:text-primary-foreground"
-                  )}
-                >
-                  <item.icon className="w-5 h-5 shrink-0" />
-                  <span>{item.label}</span>
-                </Link>
-              ))}
-            </div>
+            {/* Scrollable content */}
+            <div className="flex-1 overflow-y-auto px-4 py-4 space-y-5 pb-8">
+              {/* Learn progress banner */}
+              {learn.showInSidebar && (
+                <div className="relative rounded-xl bg-gradient-to-br from-accent/20 to-primary-foreground/10 border border-primary-foreground/15 p-3.5">
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      learn.dismiss();
+                      toast("Training moved to Settings", {
+                        description: "You can always access Learn from Settings → Learning.",
+                        icon: <GraduationCap className="w-4 h-4" />,
+                      });
+                    }}
+                    className="absolute top-2.5 right-2.5 text-primary-foreground/40 hover:text-primary-foreground/70 transition-colors"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                  <Link
+                    to="/admin/learn"
+                    onClick={() => setSidebarOpen(false)}
+                    className="block"
+                  >
+                    <div className="flex items-center gap-2 mb-2">
+                      <GraduationCap className="w-4 h-4 text-accent shrink-0" />
+                      <span className="text-sm font-semibold text-primary-foreground">Get Started</span>
+                    </div>
+                    <Progress value={learn.progressPct} className="h-1.5 mb-1.5 bg-primary-foreground/10" />
+                    <p className="text-[10px] text-primary-foreground/50">{learn.completedCount}/{learn.totalLessons} lessons · {learn.progressPct}%</p>
+                  </Link>
+                </div>
+              )}
 
-            <div className="p-4 border-t border-primary-foreground/10 space-y-2">
-              <Link
-                to="/admin/settings"
-                onClick={() => setSidebarOpen(false)}
-                className="flex items-center gap-3 px-4 py-3 rounded-xl text-base font-medium text-primary-foreground/70 hover:bg-primary-foreground/10 hover:text-primary-foreground transition-all"
-              >
-                <Settings className="w-5 h-5 shrink-0" />
-                <span>Settings</span>
-              </Link>
-              <button
-                onClick={signOut}
-                className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-base font-medium text-primary-foreground/70 hover:bg-primary-foreground/10 hover:text-primary-foreground transition-all"
-              >
-                <LogOut className="w-5 h-5 shrink-0" />
-                <span>Sign Out</span>
-              </button>
+              {/* 2-column nav grid */}
+              <div className="grid grid-cols-2 gap-2.5">
+                {navItems.map((item) => {
+                  const active = item.end
+                    ? location.pathname === item.to
+                    : location.pathname.startsWith(item.to);
+                  const notifyCount = "notifyKey" in item
+                    ? item.notifyKey === "clients" ? unreadClientsCount : (unreadMessagesCount + unreadSupportCount)
+                    : 0;
+                  const isLocked = shouldEnforceTiers && !subscription.loading && item.minTier
+                    ? currentTierLevel < (TIER_LEVEL[item.minTier] ?? 0)
+                    : false;
+
+                  return (
+                    <Link
+                      key={item.to}
+                      to={item.to}
+                      onClick={() => setSidebarOpen(false)}
+                      className={cn(
+                        "relative flex flex-col items-start gap-2 p-4 rounded-xl border transition-all active:scale-[0.97]",
+                        isLocked
+                          ? "border-primary-foreground/5 text-primary-foreground/25"
+                          : active
+                            ? "bg-primary-foreground/15 border-primary-foreground/20 text-primary-foreground shadow-sm"
+                            : "border-primary-foreground/10 text-primary-foreground/70 hover:bg-primary-foreground/5 hover:text-primary-foreground"
+                      )}
+                    >
+                      <item.icon className="w-6 h-6" />
+                      <span className="text-sm font-medium leading-tight">{item.label}</span>
+                      {isLocked && (
+                        <Lock className="w-3.5 h-3.5 text-primary-foreground/20 absolute top-3 right-3" />
+                      )}
+                      {!isLocked && notifyCount > 0 && (
+                        <span className="absolute top-2.5 right-2.5 min-w-[20px] h-[20px] px-1 rounded-full bg-destructive text-destructive-foreground text-[10px] font-bold flex items-center justify-center">
+                          {notifyCount > 99 ? "99+" : notifyCount}
+                        </span>
+                      )}
+                    </Link>
+                  );
+                })}
+
+                {/* Feedback card */}
+                <button
+                  onClick={() => {
+                    setSidebarOpen(false);
+                    setTimeout(() => bugReportTrigger.current?.(), 300);
+                  }}
+                  className="flex flex-col items-start gap-2 p-4 rounded-xl border border-primary-foreground/10 text-primary-foreground/70 hover:bg-primary-foreground/5 hover:text-primary-foreground transition-all active:scale-[0.97] text-left"
+                >
+                  <Bug className="w-6 h-6" />
+                  <span className="text-sm font-medium">Feedback</span>
+                </button>
+              </div>
+
+              {/* Divider */}
+              <div className="border-t border-primary-foreground/10" />
+
+              {/* Bottom links */}
+              <div className="space-y-0.5">
+                {role === "super_admin" && (
+                  <Link
+                    to="/super-admin"
+                    onClick={() => setSidebarOpen(false)}
+                    className="flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-medium text-primary-foreground/70 hover:bg-primary-foreground/5 hover:text-primary-foreground transition-colors"
+                  >
+                    <Shield className="w-5 h-5" />
+                    Super Admin Panel
+                  </Link>
+                )}
+                <Link
+                  to="/admin/settings"
+                  onClick={() => setSidebarOpen(false)}
+                  className="flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-medium text-primary-foreground/70 hover:bg-primary-foreground/5 hover:text-primary-foreground transition-colors"
+                >
+                  <Settings className="w-5 h-5" />
+                  Settings
+                </Link>
+                {personaConfig.presetName !== "Paradigm" && (
+                <Link
+                  to="/admin/billing"
+                  onClick={() => setSidebarOpen(false)}
+                  className="flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-medium text-primary-foreground/70 hover:bg-primary-foreground/5 hover:text-primary-foreground transition-colors"
+                >
+                  <CreditCard className="w-5 h-5" />
+                  Billing
+                </Link>
+                )}
+                {pushNotifications.supported && (
+                  <button
+                    onClick={() => { pushNotifications.toggle(); setSidebarOpen(false); }}
+                    disabled={pushNotifications.loading}
+                    className="flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-medium text-primary-foreground/70 hover:bg-primary-foreground/5 hover:text-primary-foreground transition-colors w-full text-left"
+                  >
+                    {pushNotifications.enabled ? <BellOff className="w-5 h-5" /> : <Bell className="w-5 h-5" />}
+                    {pushNotifications.enabled ? "Disable Notifications" : "Enable Notifications"}
+                  </button>
+                )}
+                <button
+                  onClick={() => { signOut(); setSidebarOpen(false); }}
+                  className="flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-medium text-destructive/80 hover:bg-destructive/10 hover:text-destructive transition-colors w-full text-left"
+                >
+                  <LogOut className="w-5 h-5" />
+                  Sign Out
+                </button>
+              </div>
             </div>
           </div>
         )}
 
-        <div className="flex-1 min-w-0 flex flex-col overflow-hidden">
-          <header className="lg:hidden h-14 bg-primary text-primary-foreground border-b border-primary-foreground/10 px-4 flex items-center justify-between shrink-0">
-            <button onClick={() => setSidebarOpen(true)} className="p-2 -ml-2 rounded-lg hover:bg-primary-foreground/10 transition-colors">
-              <Menu className="w-5 h-5" />
-            </button>
-            <img src={orgLogoUrl || logoWhite} alt="EventQuo" className="h-7" />
-            <div className="w-9 flex justify-end">
-              <button onClick={toggleCollapsed} className="hidden lg:flex p-2 rounded-lg hover:bg-primary-foreground/10 transition-colors">
-                {collapsed ? <PanelLeft className="w-4 h-4" /> : <PanelLeftClose className="w-4 h-4" />}
-              </button>
+        {/* Main */}
+        <div className="flex-1 flex flex-col h-screen overflow-hidden min-w-0">
+          <TrialBanner />
+          {/* Trial Expired Lockout */}
+          {!subscription.loading && !subscription.subscribed && !subscription.onTrial && role === "admin" && !location.pathname.startsWith("/admin/billing") ? (
+            <div className="flex-1 flex items-center justify-center bg-background/95 backdrop-blur-sm">
+              <div className="text-center max-w-md mx-auto px-6 py-12">
+                <div className="w-16 h-16 rounded-full bg-destructive/10 flex items-center justify-center mx-auto mb-6">
+                  <Lock className="w-8 h-8 text-destructive" />
+                </div>
+                <h1 className="text-2xl font-serif font-bold text-foreground mb-3">Your Trial Has Expired</h1>
+                <p className="text-muted-foreground mb-6 text-sm leading-relaxed">
+                  Your free trial period has ended. To continue using EventQuo and access all your data, please upgrade to a paid plan.
+                </p>
+                <div className="flex flex-col gap-3">
+                  <Link
+                    to="/admin/billing"
+                    className="inline-flex items-center justify-center gap-2 rounded-md bg-accent text-accent-foreground px-6 py-3 text-sm font-semibold hover:bg-accent/90 transition-colors"
+                  >
+                    <CreditCard className="w-4 h-4" />
+                    Upgrade Now
+                  </Link>
+                  <button
+                    onClick={signOut}
+                    className="inline-flex items-center justify-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors py-2"
+                  >
+                    <LogOut className="w-4 h-4" />
+                    Sign Out
+                  </button>
+                </div>
+              </div>
             </div>
-          </header>
-
-          <TopLoadingBar />
-          <main className="flex-1 overflow-y-auto">
-            <div className="p-4 md:p-6 lg:px-8 lg:py-6 pb-24">
-              <Suspense fallback={<div className="flex items-center justify-center min-h-[40vh]"><div className="w-6 h-6 border-2 border-primary border-t-transparent rounded-full animate-spin" /></div>}>
-                <Outlet />
-              </Suspense>
-            </div>
+          ) : (
+          <main className="flex-1 relative flex flex-col overflow-auto px-3 sm:px-6 lg:px-8 pb-20 sm:pb-6 lg:pb-8 [&:has(.conversations-full-bleed)]:pb-0 [&:has(.conversations-full-bleed)]:overflow-hidden">
+            <Suspense fallback={<><TopLoadingBar /><div className="flex-1 bg-background" aria-hidden="true" /></>}>
+              <Outlet />
+            </Suspense>
           </main>
-        </div>
+          )}
+          <BugReportButton
+            triggerRef={bugReportTrigger}
+            dismissed={feedbackDismissed}
+            onDismiss={() => {
+              setFeedbackDismissed(true);
+              localStorage.setItem("feedback-btn-dismissed", "true");
+            }}
+          />
 
-        <BugReportButton triggerRef={bugReportTrigger} dismissed={feedbackDismissed} onDismiss={() => { setFeedbackDismissed(true); localStorage.setItem("feedback-btn-dismissed", "true"); }} />
-        <TrialBanner />
+          {/* Mobile bottom navigation bar */}
+          <div className="fixed bottom-0 left-0 right-0 z-30 lg:hidden bg-primary border-t border-primary-foreground/10 flex items-center justify-around px-1 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+            {[
+              { to: "/admin", icon: LayoutDashboard, label: "Dashboard", end: true },
+              { to: "/admin/clients", icon: Users, label: "Contacts" },
+              { to: "/admin/conversations", icon: MessageCircle, label: "Chat" },
+              { to: "/admin/events", icon: CalendarCheck, label: "Events" },
+            ].map((item) => {
+              const active = item.end
+                ? location.pathname === item.to
+                : location.pathname.startsWith(item.to);
+              const notifyCount = item.to === "/admin/clients" ? unreadClientsCount : 0;
+              return (
+                <Link
+                  key={item.to}
+                  to={item.to}
+                  className={cn(
+                    "flex flex-col items-center justify-center gap-1 flex-1 py-1 rounded-xl transition-colors relative min-h-[48px]",
+                    active
+                      ? "text-primary-foreground"
+                      : "text-primary-foreground/45"
+                  )}
+                >
+                  <item.icon className={cn("w-6 h-6 transition-transform", active && "scale-110")} strokeWidth={active ? 2.2 : 1.8} />
+                  <span className={cn("text-[10px] font-medium leading-none", active && "font-semibold")}>{item.label}</span>
+                  {notifyCount > 0 && (
+                    <span className="absolute top-0.5 right-[calc(50%-18px)] min-w-[16px] h-[16px] px-1 rounded-full bg-destructive text-destructive-foreground text-[9px] font-bold flex items-center justify-center">
+                      {notifyCount > 99 ? "99+" : notifyCount}
+                    </span>
+                  )}
+                </Link>
+              );
+            })}
+            <button
+              onClick={() => setSidebarOpen(true)}
+              className={cn(
+                "flex flex-col items-center justify-center gap-1 flex-1 py-1 rounded-xl transition-colors min-h-[48px]",
+                "text-primary-foreground/45"
+              )}
+            >
+              <Menu className="w-6 h-6" strokeWidth={1.8} />
+              <span className="text-[10px] font-medium leading-none">More</span>
+            </button>
+          </div>
+        </div>
       </div>
     </TooltipProvider>
     </TwilioDeviceProvider>

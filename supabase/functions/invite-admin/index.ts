@@ -105,17 +105,16 @@ Deno.serve(async (req) => {
           type: "invite",
           email: email.toLowerCase(),
           options: {
-            redirectTo: `${SITE_URL}/dashboard?invite=1`,
+            redirectTo: `${SITE_URL}/complete-profile`,
             data: {
               admin_invite: true,
-              profile_complete: false,
               org_name: org?.name || "",
             },
           },
         });
 
       const actionLink =
-        inviteData?.properties?.action_link || `${SITE_URL}/dashboard?invite=1`;
+        inviteData?.properties?.action_link || `${SITE_URL}/auth`;
 
       const logoUrl = "https://wbidlizbdvoqneagxddb.supabase.co/storage/v1/object/public/email-assets/logo.png";
       const roleLabel = role === "staff" ? "a staff member" : "an admin";

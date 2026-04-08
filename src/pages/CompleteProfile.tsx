@@ -1,5 +1,5 @@
-import { useState, useMemo, useEffect, useCallback } from "react";
-import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
+import { useState, useMemo, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Helmet } from "react-helmet-async";
@@ -16,22 +16,9 @@ const PASSWORD_RULES = [
   { label: "At least 8 characters", test: (p: string) => p.length >= 8 },
 ];
 
-const PROFILE_SELECT = "first_name, last_name, full_name, phone, email, avatar_url";
-const INVITE_SETUP_STORAGE_KEY = "pending_invite_profile_setup";
-
-type ProfileRow = {
-  first_name: string | null;
-  last_name: string | null;
-  full_name: string | null;
-  phone: string | null;
-  email: string | null;
-  avatar_url: string | null;
-};
-
 const CompleteProfile = () => {
   const { user, loading, refreshRole } = useAuth();
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
 
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
@@ -42,138 +29,41 @@ const CompleteProfile = () => {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
-  const [profileExists, setProfileExists] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [step, setStep] = useState<"password" | "profile">("password");
 
   const passwordValid = useMemo(() => PASSWORD_RULES.every((r) => r.test(password)), [password]);
   const passwordsMatch = password === confirmPassword && confirmPassword.length > 0;
-  const inviteContextActive =
-    searchParams.get("invite") === "1" ||
-    (typeof window !== "undefined" && window.location.hash.includes("type=invite")) ||
-    user?.user_metadata?.admin_invite === true ||
-    (typeof window !== "undefined" && window.sessionStorage.getItem(INVITE_SETUP_STORAGE_KEY) === "true");
 
-  const applyProfileData = useCallback((data?: Partial<ProfileRow> | null) => {
-    if (!data) return;
-    setFirstName(data.first_name || "");
-    setLastName(data.last_name || "");
-    setPhone(data.phone || "");
-    setAvatarPreview(data.avatar_url || null);
-  }, []);
-
-  const emitProfileUpdated = useCallback((data: Partial<ProfileRow>) => {
-    if (typeof window === "undefined") return;
-    window.dispatchEvent(
-      new CustomEvent("profile-updated", {
-        detail: {
-          full_name: data.full_name || null,
-          first_name: data.first_name || null,
-          last_name: data.last_name || null,
-          email: data.email || user?.email || null,
-          avatar_url: data.avatar_url || null,
-        },
-      })
-    );
-  }, [user?.email]);
-
-  const buildProfilePayload = useCallback((overrides: Record<string, any> = {}) => {
-    if (!user) return null;
-
-    return {
-      id: user.id,
-      first_name: firstName.trim() || null,
-      last_name: lastName.trim() || null,
-      full_name: `${firstName.trim()} ${lastName.trim()}`.trim() || null,
-      phone: phone.trim() || null,
-      email: user.email || null,
-      ...overrides,
-    };
-  }, [firstName, lastName, phone, user]);
-
-  const saveProfile = useCallback(async (overrides: Record<string, any> = {}) => {
-    const payload = buildProfilePayload(overrides);
-    if (!payload || !user) {
-      return { data: null, error: { message: "No authenticated user" } };
-    }
-
-    let result: any;
-
-    if (profileExists) {
-      const { id, ...updatePayload } = payload;
-      result = await supabase
-        .from("profiles")
-        .update(updatePayload)
-        .eq("id", user.id)
-        .select(PROFILE_SELECT)
-        .maybeSingle();
-
-      if (!result.error && !result.data) {
-        result = await supabase
-          .from("profiles")
-          .insert(payload)
-          .select(PROFILE_SELECT)
-          .single();
-      }
-    } else {
-      result = await supabase
-        .from("profiles")
-        .insert(payload)
-        .select(PROFILE_SELECT)
-        .single();
-    }
-
-    if (!result.error && result.data) {
-      setProfileExists(true);
-      applyProfileData(result.data);
-    }
-
-    return result;
-  }, [applyProfileData, buildProfilePayload, profileExists, user]);
-
+  // Pre-fill from existing profile data
   useEffect(() => {
     if (!user) return;
-
     const load = async () => {
       const { data } = await supabase
         .from("profiles")
-        .select(PROFILE_SELECT)
+        .select("first_name, last_name, phone, avatar_url")
         .eq("id", user.id)
         .maybeSingle();
-
       if (data) {
-        setProfileExists(true);
-        applyProfileData(data);
-        return;
+        setFirstName(data.first_name || "");
+        setLastName(data.last_name || "");
+        setPhone(data.phone || "");
+        if (data.avatar_url) setAvatarPreview(data.avatar_url);
       }
-
-      setProfileExists(false);
-      const fullName = String(user.user_metadata?.full_name || "").trim();
-      const [metaFirst = "", ...metaLast] = fullName.split(" ");
-      applyProfileData({
-        first_name: String(user.user_metadata?.first_name || metaFirst || ""),
-        last_name: String(user.user_metadata?.last_name || metaLast.join(" ") || ""),
-        phone: String(user.user_metadata?.phone || ""),
-        avatar_url: String(user.user_metadata?.avatar_url || "") || null,
-      });
     };
+    load();
+  }, [user]);
 
-    void load();
-  }, [applyProfileData, user]);
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    if (inviteContextActive) {
-      window.sessionStorage.setItem(INVITE_SETUP_STORAGE_KEY, "true");
-    }
-  }, [inviteContextActive]);
-
+  // If user already has a password set and profile filled, redirect to dashboard
   useEffect(() => {
     if (!user || loading) return;
-    if (!inviteContextActive) {
+    // Check if this is actually an invited user who needs setup
+    const meta = user.user_metadata || {};
+    if (meta.admin_invite !== true && !window.location.hash.includes("type=invite")) {
+      // Not an invite flow — send to dashboard
       navigate("/dashboard", { replace: true });
     }
-  }, [user, loading, inviteContextActive, navigate]);
+  }, [user, loading, navigate]);
 
   if (loading) {
     return (
@@ -184,7 +74,8 @@ const CompleteProfile = () => {
   }
 
   if (!user) {
-    return <Navigate to="/auth" replace />;
+    navigate("/auth", { replace: true });
+    return null;
   }
 
   const handleAvatarChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -201,20 +92,13 @@ const CompleteProfile = () => {
   const handleSetPassword = async () => {
     if (!passwordValid || !passwordsMatch) return;
     setSubmitting(true);
-
     try {
       const { error } = await supabase.auth.updateUser({ password });
       if (error) throw error;
-
-      if (typeof window !== "undefined") {
-        window.sessionStorage.setItem(INVITE_SETUP_STORAGE_KEY, "true");
-      }
-
       setStep("profile");
     } catch (e: any) {
       toast.error(e.message || "Failed to set password");
     }
-
     setSubmitting(false);
   };
 
@@ -224,10 +108,10 @@ const CompleteProfile = () => {
       return;
     }
     setSubmitting(true);
-
     try {
-      let nextAvatarUrl = avatarPreview && !avatarPreview.startsWith("blob:") ? avatarPreview : null;
+      let avatarUrl: string | undefined;
 
+      // Upload avatar if selected
       if (avatarFile) {
         const ext = avatarFile.name.split(".").pop();
         const path = `${user.id}/avatar.${ext}`;
@@ -236,52 +120,42 @@ const CompleteProfile = () => {
           .upload(path, avatarFile, { upsert: true });
         if (uploadError) throw uploadError;
         const { data: urlData } = supabase.storage.from("avatars").getPublicUrl(path);
-        nextAvatarUrl = `${urlData.publicUrl}?t=${Date.now()}`;
-        setAvatarPreview(nextAvatarUrl);
+        avatarUrl = urlData.publicUrl;
       }
 
-      const { data: savedProfile, error: profileError } = await saveProfile({
-        avatar_url: nextAvatarUrl,
-      });
+      // Update profile
+      const profileUpdate: Record<string, any> = {
+        first_name: firstName.trim(),
+        last_name: lastName.trim(),
+        full_name: `${firstName.trim()} ${lastName.trim()}`.trim(),
+        phone: phone.trim(),
+      };
+      if (avatarUrl) profileUpdate.avatar_url = avatarUrl;
+
+      const { error: profileError } = await supabase
+        .from("profiles")
+        .update(profileUpdate)
+        .eq("id", user.id);
 
       if (profileError) throw profileError;
 
-      const syncedProfile = {
-        full_name: savedProfile?.full_name || `${firstName.trim()} ${lastName.trim()}`.trim() || null,
-        first_name: savedProfile?.first_name || firstName.trim() || null,
-        last_name: savedProfile?.last_name || lastName.trim() || null,
-        phone: savedProfile?.phone || phone.trim() || null,
-        email: savedProfile?.email || user.email || null,
-        avatar_url: savedProfile?.avatar_url || nextAvatarUrl || null,
-      };
-
-      void supabase
+      // Also update staff_profiles phone if they have one
+      const { data: staffProfile } = await supabase
         .from("staff_profiles")
-        .update({ phone: phone.trim() || null })
+        .select("id")
         .eq("user_id", user.id)
-        .then(({ error }) => {
-          if (error) {
-            console.warn("Staff profile sync warning:", error);
-          }
-        });
-
-      await supabase.auth.updateUser({
-        data: {
-          admin_invite: false,
-          profile_complete: true,
-          full_name: syncedProfile.full_name || "",
-          first_name: syncedProfile.first_name || "",
-          last_name: syncedProfile.last_name || "",
-          phone: syncedProfile.phone || "",
-          avatar_url: syncedProfile.avatar_url || "",
-        },
-      });
-
-      emitProfileUpdated(syncedProfile);
-
-      if (typeof window !== "undefined") {
-        window.sessionStorage.removeItem(INVITE_SETUP_STORAGE_KEY);
+        .maybeSingle();
+      if (staffProfile) {
+        await supabase
+          .from("staff_profiles")
+          .update({ phone: phone.trim() })
+          .eq("user_id", user.id);
       }
+
+      // Clear the invite metadata so they aren't sent back here
+      await supabase.auth.updateUser({
+        data: { admin_invite: false, profile_complete: true },
+      });
 
       await refreshRole();
       toast.success("Welcome to EventQuo!");
@@ -289,7 +163,6 @@ const CompleteProfile = () => {
     } catch (e: any) {
       toast.error(e.message || "Failed to save profile");
     }
-
     setSubmitting(false);
   };
 
