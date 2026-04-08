@@ -10,7 +10,7 @@ import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
-import { Plus, Copy, ExternalLink, Clock, Calendar, Users, Settings2, Trash2, Link2, Code2, Video, Monitor, MapPin } from "lucide-react";
+import { Plus, Copy, ExternalLink, Clock, Calendar, Users, Settings2, Trash2, Link2, Code2, Video, Monitor, MapPin, Unlink } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -64,6 +64,14 @@ interface IntakeField {
 }
 
 const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+interface CalendarConnection {
+  id: string;
+  provider: string;
+  account_email: string | null;
+  is_active: boolean;
+  last_sync_at: string | null;
+  created_at: string;
+}
 
 const AdminAppointments = () => {
   const { orgId } = useOrgId();
@@ -75,7 +83,8 @@ const AdminAppointments = () => {
   const [showCreate, setShowCreate] = useState(false);
   const [editPage, setEditPage] = useState<BookingPage | null>(null);
   const [showEmbed, setShowEmbed] = useState<BookingPage | null>(null);
-
+  const [calendarConnections, setCalendarConnections] = useState<CalendarConnection[]>([]);
+  const [connectingCalendar, setConnectingCalendar] = useState(false);
   // Create/edit form state
   const [formTitle, setFormTitle] = useState("");
   const [formSlug, setFormSlug] = useState("");
@@ -112,10 +121,20 @@ const AdminAppointments = () => {
     setAppointments((data as any[]) || []);
   }, [orgId]);
 
+  const fetchCalendarConnections = useCallback(async () => {
+    if (!user) return;
+    const { data } = await supabase
+      .from("calendar_connections")
+      .select("id, provider, account_email, is_active, last_sync_at, created_at")
+      .eq("user_id", user.id)
+      .eq("is_active", true);
+    setCalendarConnections((data as any[]) || []);
+  }, [user]);
+
   useEffect(() => {
     if (!orgId) return;
-    Promise.all([fetchPages(), fetchAppointments()]).then(() => setLoading(false));
-  }, [orgId, fetchPages, fetchAppointments]);
+    Promise.all([fetchPages(), fetchAppointments(), fetchCalendarConnections()]).then(() => setLoading(false));
+  }, [orgId, fetchPages, fetchAppointments, fetchCalendarConnections]);
 
   const openCreate = () => {
     setEditPage(null);
@@ -289,6 +308,28 @@ const AdminAppointments = () => {
     fetchAppointments();
   };
 
+  const connectCalendar = async (provider: "google" | "outlook") => {
+    setConnectingCalendar(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("calendar-oauth-start", {
+        body: { provider },
+      });
+      if (error) throw error;
+      if (data?.url) {
+        window.location.href = data.url;
+      }
+    } catch (err: any) {
+      toast.error(err.message || "Failed to start calendar connection");
+      setConnectingCalendar(false);
+    }
+  };
+
+  const disconnectCalendar = async (id: string) => {
+    await supabase.from("calendar_connections").update({ is_active: false }).eq("id", id);
+    toast.success("Calendar disconnected");
+    fetchCalendarConnections();
+  };
+
   const bookingUrl = (page: BookingPage) => {
     const base = window.location.origin;
     return `${base}/schedule/${page.slug}`;
@@ -320,6 +361,7 @@ const AdminAppointments = () => {
             <TabsTrigger value="pages" className="gap-1.5"><Settings2 className="h-3.5 w-3.5" />Booking Pages</TabsTrigger>
             <TabsTrigger value="upcoming" className="gap-1.5"><Calendar className="h-3.5 w-3.5" />Upcoming</TabsTrigger>
             <TabsTrigger value="past" className="gap-1.5"><Clock className="h-3.5 w-3.5" />Past</TabsTrigger>
+            <TabsTrigger value="calendars" className="gap-1.5"><Link2 className="h-3.5 w-3.5" />Calendar Sync</TabsTrigger>
           </TabsList>
           {tab === "pages" && (
             <Button onClick={openCreate} size="sm" className="gap-1.5">
@@ -398,6 +440,61 @@ const AdminAppointments = () => {
             pages={pages}
             emptyText="No past appointments"
           />
+        </TabsContent>
+
+        <TabsContent value="calendars">
+          <div className="space-y-4">
+            <div className="rounded-xl border border-border bg-card p-5">
+              <h3 className="text-sm font-semibold text-foreground mb-1">Connected Calendars</h3>
+              <p className="text-xs text-muted-foreground mb-4">
+                Connect your calendar to automatically block busy times on your booking pages.
+              </p>
+
+              {calendarConnections.length > 0 && (
+                <div className="space-y-2 mb-4">
+                  {calendarConnections.map((conn) => (
+                    <div key={conn.id} className="flex items-center justify-between rounded-lg border border-border p-3">
+                      <div className="flex items-center gap-2.5">
+                        <div className="h-8 w-8 rounded-full bg-muted flex items-center justify-center">
+                          {conn.provider === "google" ? (
+                            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z" fill="#4285F4"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/></svg>
+                          ) : (
+                            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none"><path d="M1 1h10.5v10.5H1V1z" fill="#F25022"/><path d="M12.5 1H23v10.5H12.5V1z" fill="#7FBA00"/><path d="M1 12.5h10.5V23H1V12.5z" fill="#00A4EF"/><path d="M12.5 12.5H23V23H12.5V12.5z" fill="#FFB900"/></svg>
+                          )}
+                        </div>
+                        <div>
+                          <p className="text-sm font-medium text-foreground capitalize">{conn.provider === "google" ? "Google Calendar" : "Outlook Calendar"}</p>
+                          {conn.account_email && <p className="text-xs text-muted-foreground">{conn.account_email}</p>}
+                        </div>
+                      </div>
+                      <Button variant="ghost" size="sm" className="h-7 text-xs text-destructive gap-1" onClick={() => disconnectCalendar(conn.id)}>
+                        <Unlink className="h-3 w-3" />Disconnect
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <div className="flex flex-wrap gap-2">
+                {!calendarConnections.some(c => c.provider === "google") && (
+                  <Button variant="outline" size="sm" className="gap-1.5" onClick={() => connectCalendar("google")} disabled={connectingCalendar}>
+                    <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z" fill="#4285F4"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/></svg>
+                    Connect Google Calendar
+                  </Button>
+                )}
+                {!calendarConnections.some(c => c.provider === "outlook") && (
+                  <Button variant="outline" size="sm" className="gap-1.5" onClick={() => connectCalendar("outlook")} disabled={connectingCalendar}>
+                    <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none"><path d="M1 1h10.5v10.5H1V1z" fill="#F25022"/><path d="M12.5 1H23v10.5H12.5V1z" fill="#7FBA00"/><path d="M1 12.5h10.5V23H1V12.5z" fill="#00A4EF"/><path d="M12.5 12.5H23V23H12.5V12.5z" fill="#FFB900"/></svg>
+                    Connect Outlook Calendar
+                  </Button>
+                )}
+              </div>
+
+              {calendarConnections.length === 0 && (
+                <p className="text-xs text-muted-foreground mt-3">No calendars connected yet. Connect a calendar to prevent double-bookings.</p>
+              )}
+            </div>
+          </div>
         </TabsContent>
       </Tabs>
 

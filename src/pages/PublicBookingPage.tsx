@@ -48,6 +48,7 @@ const PublicBookingPage = () => {
   const [availability, setAvailability] = useState<AvailabilityRow[]>([]);
   const [intakeFields, setIntakeFields] = useState<IntakeField[]>([]);
   const [existingAppts, setExistingAppts] = useState<{ start_time: string; end_time: string }[]>([]);
+  const [externalBusy, setExternalBusy] = useState<{ start: string; end: string }[]>([]);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
 
@@ -85,6 +86,25 @@ const PublicBookingPage = () => {
       setAvailability((availRes.data as any[]) || []);
       setIntakeFields((fieldsRes.data as any[]) || []);
       setExistingAppts((apptsRes.data as any[]) || []);
+
+      // Fetch external calendar busy times
+      const now = new Date();
+      const maxDate = addDays(now, bp.max_advance_days || 60);
+      try {
+        const { data: busyData } = await supabase.functions.invoke("calendar-busy-times", {
+          body: {
+            user_id: bp.user_id,
+            time_min: now.toISOString(),
+            time_max: maxDate.toISOString(),
+          },
+        });
+        if (busyData?.busy) {
+          setExternalBusy(busyData.busy);
+        }
+      } catch (e) {
+        console.warn("Could not fetch calendar busy times:", e);
+      }
+
       setLoading(false);
     })();
   }, [slug]);
@@ -124,19 +144,25 @@ const PublicBookingPage = () => {
         // Check no overlaps with existing appointments (including buffer)
         const bufferStart = addMinutes(cursor, -page.buffer_minutes);
         const bufferEnd = addMinutes(slotEnd, page.buffer_minutes);
-        const conflict = existingAppts.some((a) => {
+        const apptConflict = existingAppts.some((a) => {
           const aStart = new Date(a.start_time);
           const aEnd = new Date(a.end_time);
           return isBefore(bufferStart, aEnd) && isAfter(bufferEnd, aStart);
         });
-        if (!conflict) {
+        // Check no overlaps with external calendar busy times
+        const calConflict = externalBusy.some((b) => {
+          const bStart = new Date(b.start);
+          const bEnd = new Date(b.end);
+          return isBefore(cursor, bEnd) && isAfter(slotEnd, bStart);
+        });
+        if (!apptConflict && !calConflict) {
           slots.push({ time: format(cursor, "h:mm a"), startDate: cursor });
         }
       }
       cursor = addMinutes(cursor, page.duration_minutes + page.buffer_minutes);
     }
     return slots;
-  }, [selectedDate, page, availability, existingAppts, minDate]);
+  }, [selectedDate, page, availability, existingAppts, externalBusy, minDate]);
 
   // Calendar render
   const renderCalendar = () => {
