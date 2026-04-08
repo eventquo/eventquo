@@ -26,6 +26,7 @@ export type TriggerCategory =
   | "client_portal"
   | "forms"
   | "payments"
+  | "appointments"
   | "system";
 
 export type DynamicParamType =
