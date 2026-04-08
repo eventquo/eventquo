@@ -227,7 +227,7 @@ const AdminClients = () => {
         from += clientPageSize;
       }
 
-      const [{ data: tags }, { data: ct }, { data: comms }, { data: types }, { data: stages }] = await relatedDataPromise;
+      const [{ data: tags }, ct, comms, { data: types }, { data: stages }] = await relatedDataPromise;
 
       setClients(allClients);
       setAllTags((tags as any[]) || []);
