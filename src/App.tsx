@@ -199,6 +199,7 @@ const App = () => (
                 <Route path="/email-callback" element={<EmailCallback />} />
                 <Route path={ROUTES.demo} element={<BookDemo />} />
                 <Route path="/unsubscribe" element={<Unsubscribe />} />
+                <Route path="/schedule/:slug" element={<PublicBookingPage />} />
                 <Route path="/setup" element={<AccountWizard />} />
                 <Route path={ROUTES.help} element={<HelpCenter />} />
 
