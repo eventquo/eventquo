@@ -361,6 +361,7 @@ const AdminAppointments = () => {
             <TabsTrigger value="pages" className="gap-1.5"><Settings2 className="h-3.5 w-3.5" />Booking Pages</TabsTrigger>
             <TabsTrigger value="upcoming" className="gap-1.5"><Calendar className="h-3.5 w-3.5" />Upcoming</TabsTrigger>
             <TabsTrigger value="past" className="gap-1.5"><Clock className="h-3.5 w-3.5" />Past</TabsTrigger>
+            <TabsTrigger value="calendars" className="gap-1.5"><Link2 className="h-3.5 w-3.5" />Calendar Sync</TabsTrigger>
           </TabsList>
           {tab === "pages" && (
             <Button onClick={openCreate} size="sm" className="gap-1.5">
