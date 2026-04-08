@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ChevronLeft, ChevronRight, Clock, Check, Loader2, CalendarDays } from "lucide-react";
+import { ChevronLeft, ChevronRight, Clock, Check, Loader2, CalendarDays, Video, Monitor, MapPin } from "lucide-react";
 import { format, addDays, startOfDay, isBefore, addHours, setHours, setMinutes, isSameDay, addMinutes, isAfter } from "date-fns";
 
 interface BookingPage {
@@ -256,9 +256,16 @@ const PublicBookingPage = () => {
           </div>
           <h1 className="text-xl font-bold text-foreground">{page.title}</h1>
           {page.description && <p className="text-sm text-muted-foreground mt-1">{page.description}</p>}
-          <div className="flex items-center justify-center gap-2 mt-2">
-            <Clock className="h-3.5 w-3.5 text-muted-foreground" />
-            <span className="text-xs text-muted-foreground">{page.duration_minutes} minutes</span>
+          <div className="flex items-center justify-center gap-3 mt-2 flex-wrap">
+            <span className="flex items-center gap-1 text-xs text-muted-foreground">
+              <Clock className="h-3.5 w-3.5" />{page.duration_minutes} minutes
+            </span>
+            <span className="flex items-center gap-1 text-xs text-muted-foreground">
+              {page.meeting_type === "zoom" && <><Video className="h-3.5 w-3.5" />Zoom</>}
+              {page.meeting_type === "google_meet" && <><Video className="h-3.5 w-3.5" />Google Meet</>}
+              {page.meeting_type === "teams" && <><Monitor className="h-3.5 w-3.5" />Microsoft Teams</>}
+              {(!page.meeting_type || page.meeting_type === "in_person") && <><MapPin className="h-3.5 w-3.5" />In Person</>}
+            </span>
           </div>
         </div>
 
