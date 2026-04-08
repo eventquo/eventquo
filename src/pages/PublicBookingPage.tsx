@@ -45,6 +45,7 @@ const PublicBookingPage = () => {
   const isEmbed = searchParams.get("embed") === "true";
 
   const [page, setPage] = useState<BookingPage | null>(null);
+  const [orgLogoUrl, setOrgLogoUrl] = useState<string | null>(null);
   const [availability, setAvailability] = useState<AvailabilityRow[]>([]);
   const [intakeFields, setIntakeFields] = useState<IntakeField[]>([]);
   const [existingAppts, setExistingAppts] = useState<{ start_time: string; end_time: string }[]>([]);
