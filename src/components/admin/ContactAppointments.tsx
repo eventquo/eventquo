@@ -99,7 +99,7 @@ export default function ContactAppointments({ clientId, clientEmail, clientName 
     };
 
     Promise.all([fetchAppointments(), fetchCalendarEvents()]).then(() => setLoading(false));
-  }, [clientId, clientEmail]);
+  }, [clientId, clientEmail, clientName]);
 
   if (loading) return null;
 
