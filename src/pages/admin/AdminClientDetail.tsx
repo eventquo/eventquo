@@ -1014,6 +1014,9 @@ const AdminClientDetail = () => {
           {/* Custom Fields — under main card */}
           <CustomFieldsCard entityType="contact" entityId={clientId} entityClassification={client?.client_type} />
 
+          {/* Appointments */}
+          <ContactAppointments clientId={clientId!} />
+
           {/* Notes / Communication Log */}
           {isVisible("notes") && (
           <div className="rounded-xl border bg-card p-6 space-y-4">
