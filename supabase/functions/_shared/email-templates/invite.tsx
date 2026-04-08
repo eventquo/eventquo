@@ -9,11 +9,14 @@ import {
   Head,
   Heading,
   Html,
+  Img,
   Link,
   Preview,
   Section,
   Text,
 } from 'npm:@react-email/components@0.0.22'
+
+const LOGO_URL = 'https://wbidlizbdvoqneagxddb.supabase.co/storage/v1/object/public/email-assets/eventquo-logo-dark.png'
 
 interface InviteEmailProps {
   siteName: string
@@ -27,6 +30,7 @@ export const InviteEmail = ({ siteName, siteUrl, confirmationUrl }: InviteEmailP
     <Preview>You've been invited to join {siteName}</Preview>
     <Body style={main}>
       <Container style={card}>
+        <Img src={LOGO_URL} alt="EventQuo" width="160" height="auto" style={logo} />
         <Heading style={h1}>You've been invited</Heading>
         <Text style={text}>
           You've been invited to join{' '}
@@ -50,4 +54,5 @@ const text = { fontSize: '14px', color: '#4a4a4a', lineHeight: '1.6', margin: '0
 const link = { color: '#131919', textDecoration: 'underline' }
 const btnWrap = { textAlign: 'center' as const, margin: '8px 0 28px' }
 const button = { backgroundColor: '#131919', color: '#e2dad4', fontSize: '14px', fontWeight: '500' as const, borderRadius: '6px', padding: '12px 24px', textDecoration: 'none' }
+const logo = { margin: '0 0 24px' }
 const footer = { fontSize: '12px', color: '#999999', margin: '20px 0 0' }
