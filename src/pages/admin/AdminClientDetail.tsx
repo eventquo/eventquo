@@ -220,6 +220,11 @@ const AdminClientDetail = () => {
         await supabase.from("clients").update({ is_read: true } as any).eq("id", clientId);
       }
     }
+    // Fetch org members for owner dropdown
+    if (orgId) {
+      const { data: members } = await (supabase.from("user_roles" as any).select("user_id, profiles!inner(full_name)").eq("org_id", orgId).in("role", ["admin", "staff"]) as any);
+      setOrgMembers((members || []).map((m: any) => ({ user_id: m.user_id, full_name: m.profiles?.full_name || "Unknown" })));
+    }
     const { data: primaryTrips } = await supabase.from("trips").select("*").eq("client_id", clientId).eq("org_id", orgId).order("start_date", { ascending: false });
     const { data: linkedRows } = await supabase.from("trip_clients").select("trip_id").eq("client_id", clientId);
     const linkedTripIds = (linkedRows || []).map((r) => r.trip_id);
