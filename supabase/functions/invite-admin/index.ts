@@ -105,7 +105,7 @@ Deno.serve(async (req) => {
           type: "invite",
           email: email.toLowerCase(),
           options: {
-            redirectTo: `${SITE_URL}/auth`,
+            redirectTo: `${SITE_URL}/complete-profile`,
             data: {
               admin_invite: true,
               org_name: org?.name || "",
