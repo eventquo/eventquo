@@ -60,9 +60,13 @@ export default function ContactAppointments({ clientId, clientEmail, clientName 
           },
         });
         if (data?.events) {
-          const emailLower = clientEmail.toLowerCase().trim();
+          const emailLower = clientEmail?.toLowerCase().trim() || "";
+          const emailDomain = emailLower ? emailLower.split("@")[1] : "";
+          const nameLower = clientName?.toLowerCase().trim() || "";
+          const nameParts = nameLower.split(/\s+/).filter(p => p.length > 2);
+
           const matched = (data.events as CalendarEvent[]).filter((e) => {
-            const searchableText = [
+            const allText = [
               e.title,
               e.description,
               e.organizer_email,
@@ -73,7 +77,19 @@ export default function ContactAppointments({ clientId, clientEmail, clientName 
               .join(" ")
               .toLowerCase();
 
-            return searchableText.includes(emailLower);
+            // Exact email match
+            if (emailLower && allText.includes(emailLower)) return true;
+
+            // Domain match on attendee/organizer emails (e.g. info@ vs bonjour@ same domain)
+            if (emailDomain && emailDomain !== "gmail.com" && emailDomain !== "outlook.com" && emailDomain !== "yahoo.com" && emailDomain !== "hotmail.com") {
+              const emails = [...(e.attendee_emails || []), e.organizer_email].filter(Boolean);
+              if (emails.some(em => em?.toLowerCase().endsWith("@" + emailDomain))) return true;
+            }
+
+            // Name match in event title (at least first+last name parts present)
+            if (nameParts.length >= 2 && nameParts.every(part => e.title?.toLowerCase().includes(part))) return true;
+
+            return false;
           });
           setCalendarEvents(matched);
         }
