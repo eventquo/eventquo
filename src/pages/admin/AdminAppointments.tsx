@@ -345,7 +345,7 @@ const AdminAppointments = () => {
                       <div className="h-3 w-3 rounded-full" style={{ backgroundColor: page.color }} />
                       <div>
                         <p className="text-sm font-semibold text-foreground">{page.title}</p>
-                        <p className="text-xs text-muted-foreground">{page.duration_minutes} min{page.buffer_minutes > 0 ? ` · ${page.buffer_minutes} min buffer` : ""}</p>
+                        <p className="text-xs text-muted-foreground">{page.duration_minutes} min · {({ in_person: "In Person", teams: "Teams", google_meet: "Google Meet", zoom: "Zoom" } as Record<string, string>)[page.meeting_type] || "In Person"}{page.buffer_minutes > 0 ? ` · ${page.buffer_minutes} min buffer` : ""}</p>
                       </div>
                     </div>
                     <Badge variant={page.is_active ? "default" : "secondary"} className="text-[10px]">
