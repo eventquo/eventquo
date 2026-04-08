@@ -285,7 +285,7 @@ const AdminAppointments = () => {
 
   const bookingUrl = (page: BookingPage) => {
     const base = window.location.origin;
-    return `${base}/book/${page.slug}`;
+    return `${base}/schedule/${page.slug}`;
   };
 
   const embedCode = (page: BookingPage) => {
