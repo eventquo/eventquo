@@ -72,6 +72,7 @@ const AdminFloorPlan = lazy(() => import("./pages/admin/AdminFloorPlan"));
 const ClientFloorPlan = lazy(() => import("./pages/client/ClientFloorPlan"));
 const AdminRentals = lazy(() => import("./pages/admin/AdminRentals"));
 const AdminRentalOrderDetail = lazy(() => import("./pages/admin/AdminRentalOrderDetail"));
+const AdminAppointments = lazy(() => import("./pages/admin/AdminAppointments"));
 const AdminLearn = lazy(() => import("./pages/admin/AdminLearn"));
 const SuperAdminLayout = lazy(() => import("./components/super-admin/SuperAdminLayout"));
 const SuperAdminOverview = lazy(() => import("./pages/super-admin/SuperAdminOverview"));
@@ -125,6 +126,7 @@ const ResetPassword = lazy(() => import("./pages/ResetPassword"));
 const EmailCallback = lazy(() => import("./pages/EmailCallback"));
 const Unsubscribe = lazy(() => import("./pages/Unsubscribe"));
 const AdminStripeIntegration = lazy(() => import("./pages/admin/AdminStripeIntegration"));
+const PublicBookingPage = lazy(() => import("./pages/PublicBookingPage"));
 
 const queryClient = new QueryClient();
 
@@ -197,6 +199,7 @@ const App = () => (
                 <Route path="/email-callback" element={<EmailCallback />} />
                 <Route path={ROUTES.demo} element={<BookDemo />} />
                 <Route path="/unsubscribe" element={<Unsubscribe />} />
+                <Route path="/schedule/:slug" element={<PublicBookingPage />} />
                 <Route path="/setup" element={<AccountWizard />} />
                 <Route path={ROUTES.help} element={<HelpCenter />} />
 
@@ -279,6 +282,7 @@ const App = () => (
                   <Route path="rentals" element={<AdminRentals />} />
                   <Route path="rentals/:orderId" element={<AdminRentalOrderDetail />} />
                   <Route path="stripe" element={<AdminStripeIntegration />} />
+                  <Route path="appointments" element={<AdminAppointments />} />
                 </Route>
 
                 {/* Super Admin Platform */}

@@ -2,7 +2,7 @@ import { useEffect, useState, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { ALL_MODULE_KEYS, MODULE_META, type ModuleKey } from "@/hooks/useOrgModules";
 import {
-  CalendarCheck, Store, Workflow, ListChecks, Users, Receipt, Package, Loader2, LayoutGrid
+  CalendarCheck, Store, Workflow, ListChecks, Users, Receipt, Package, Loader2, LayoutGrid, Clock
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -14,6 +14,7 @@ const MODULE_ICONS: Record<ModuleKey, React.ElementType> = {
   staff: Users,
   expenses: Receipt,
   rentals: Package,
+  appointments: Clock,
 };
 
 const DEFAULT_ENABLED: Record<ModuleKey, boolean> = {
@@ -24,6 +25,7 @@ const DEFAULT_ENABLED: Record<ModuleKey, boolean> = {
   staff: true,
   expenses: true,
   rentals: false,
+  appointments: false,
 };
 
 interface Props {
