@@ -32,6 +32,7 @@ const ModePhotoQuo = lazy(() => import("./pages/ModePhotoQuo"));
 const ModePlannerQuo = lazy(() => import("./pages/ModePlannerQuo"));
 const Contact = lazy(() => import("./pages/Contact"));
 const Auth = lazy(() => import("./pages/Auth"));
+const CompleteProfile = lazy(() => import("./pages/CompleteProfile"));
 const Dashboard = lazy(() => import("./pages/Dashboard"));
 const ClientTrips = lazy(() => import("./pages/ClientTrips"));
 const ClientTripDetail = lazy(() => import("./pages/ClientTripDetail"));
@@ -199,6 +200,7 @@ const App = () => (
                 <Route path="/w/:slug" element={<PublicWeddingWebsite />} />
                 <Route path="/signup-confirm" element={<SignupConfirm />} />
                 <Route path="/reset-password" element={<ResetPassword />} />
+                <Route path="/complete-profile" element={<CompleteProfile />} />
                 <Route path="/email-callback" element={<EmailCallback />} />
                 <Route path={ROUTES.demo} element={<BookDemo />} />
                 <Route path="/unsubscribe" element={<Unsubscribe />} />
