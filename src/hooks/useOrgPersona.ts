@@ -63,15 +63,16 @@ export const ALL_SIDEBAR_ITEMS = [
   { key: "task_flows", label: "Task Flows" },
   { key: "staff", label: "Staff" },
   { key: "rentals", label: "Rentals" },
+  { key: "appointments", label: "Appointments" },
   { key: "forms", label: "Forms" },
   { key: "payments", label: "Accounting" },
 ] as const;
 
 // Default planner config (all enabled)
 const DEFAULT_CONFIG: PersonaConfig = {
-  modules: ["events", "vendors", "task_flows", "todos", "staff", "expenses", "rentals"],
+  modules: ["events", "vendors", "task_flows", "todos", "staff", "expenses", "rentals", "appointments"],
   eventTabs: ["details", "todos", "guests", "floorplans", "itinerary", "approvals"],
-  sidebar: ["dashboard", "todos", "conversations", "clients", "vendors", "events", "task_flows", "staff", "rentals", "forms", "payments"],
+  sidebar: ["dashboard", "todos", "conversations", "clients", "vendors", "events", "task_flows", "staff", "rentals", "appointments", "forms", "payments"],
   hiddenCards: [],
   presetName: null,
   presetColor: null,
