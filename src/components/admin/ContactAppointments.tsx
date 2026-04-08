@@ -72,7 +72,6 @@ export default function ContactAppointments({ clientId, clientEmail }: { clientI
   }, [clientId, clientEmail]);
 
   if (loading) return null;
-  if (appointments.length === 0 && calendarEvents.length === 0) return null;
 
   const upcoming = appointments.filter((a) => a.status === "confirmed" && !isPast(new Date(a.start_time)));
   const past = appointments.filter((a) => a.status !== "confirmed" || isPast(new Date(a.start_time)));
