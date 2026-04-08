@@ -77,6 +77,8 @@ interface Client {
   facebook?: string | null;
   x_handle?: string | null;
   linkedin?: string | null;
+  address?: string | null;
+  owner_user_id?: string | null;
 }
 
 interface Trip {
@@ -123,7 +125,8 @@ const AdminClientDetail = () => {
   const [showAddTrip, setShowAddTrip] = useState(false);
   const [showCompleted, setShowCompleted] = useState(false);
   const [showEdit, setShowEdit] = useState(false);
-  const [editForm, setEditForm] = useState({ first_name: "", last_name: "", email: "", phone: "", notes: "", client_type: "lead", source: "", location: "", company_name: "", instagram: "", facebook: "", x_handle: "", linkedin: "", tiktok: "", website: "" });
+  const [editForm, setEditForm] = useState({ first_name: "", last_name: "", email: "", phone: "", notes: "", client_type: "lead", source: "", location: "", company_name: "", instagram: "", facebook: "", x_handle: "", linkedin: "", tiktok: "", website: "", address: "", owner_user_id: "" });
+  const [orgMembers, setOrgMembers] = useState<{ user_id: string; full_name: string }[]>([]);
   // Social DM dialog state
   const [socialDm, setSocialDm] = useState<{ platform: "instagram" | "facebook" | "x" | "linkedin"; handle: string } | null>(null);
   const [saving, setSaving] = useState(false);
@@ -216,6 +219,11 @@ const AdminClientDetail = () => {
       if (!(c as any).is_read) {
         await supabase.from("clients").update({ is_read: true } as any).eq("id", clientId);
       }
+    }
+    // Fetch org members for owner dropdown
+    if (orgId) {
+      const { data: members } = await (supabase.from("user_roles" as any).select("user_id, profiles!inner(full_name)").eq("org_id", orgId).in("role", ["admin", "staff"]) as any);
+      setOrgMembers((members || []).map((m: any) => ({ user_id: m.user_id, full_name: m.profiles?.full_name || "Unknown" })));
     }
     const { data: primaryTrips } = await supabase.from("trips").select("*").eq("client_id", clientId).eq("org_id", orgId).order("start_date", { ascending: false });
     const { data: linkedRows } = await supabase.from("trip_clients").select("trip_id").eq("client_id", clientId);
@@ -369,6 +377,8 @@ const AdminClientDetail = () => {
       linkedin: (client as any).linkedin || "",
       tiktok: (client as any).tiktok || "",
       website: (client as any).website || "",
+      address: (client as any).address || "",
+      owner_user_id: (client as any).owner_user_id || "",
     });
     setShowEdit(true);
   };
@@ -394,6 +404,8 @@ const AdminClientDetail = () => {
         linkedin: editForm.linkedin.trim() || null,
         tiktok: editForm.tiktok.trim() || null,
         website: editForm.website.trim() || null,
+        address: editForm.address.trim() || null,
+        owner_user_id: editForm.owner_user_id || null,
       } as any).eq("id", clientId) as any);
       if (error) {
         console.error("Contact save error:", error);
@@ -722,6 +734,16 @@ const AdminClientDetail = () => {
                   {client.phone && (
                     <span className="flex items-center gap-1.5">
                       <Phone className="w-3.5 h-3.5" /> {formatPhone(client.phone)}
+                    </span>
+                  )}
+                  {(client as any).address && (
+                    <span className="flex items-center gap-1.5">
+                      <MapPin className="w-3.5 h-3.5" /> {(client as any).address}
+                    </span>
+                  )}
+                  {(client as any).owner_user_id && orgMembers.length > 0 && (
+                    <span className="flex items-center gap-1.5">
+                      <User className="w-3.5 h-3.5" /> Owner: {orgMembers.find(m => m.user_id === (client as any).owner_user_id)?.full_name || "Unknown"}
                     </span>
                   )}
                   {(client as any).source && (
@@ -1997,6 +2019,18 @@ const AdminClientDetail = () => {
             <Input placeholder="Phone" value={editForm.phone} onChange={(e) => setEditForm({ ...editForm, phone: e.target.value })} />
             <Input placeholder="Company" value={editForm.company_name} onChange={(e) => setEditForm({ ...editForm, company_name: e.target.value })} />
             <Input placeholder="Location" value={editForm.location} onChange={(e) => setEditForm({ ...editForm, location: e.target.value })} />
+            <Textarea placeholder="Address" value={editForm.address} onChange={(e) => setEditForm({ ...editForm, address: e.target.value })} rows={2} />
+            <Select value={editForm.owner_user_id || "unassigned"} onValueChange={(v) => setEditForm({ ...editForm, owner_user_id: v === "unassigned" ? "" : v })}>
+              <SelectTrigger>
+                <SelectValue placeholder="Assign owner" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="unassigned">No Owner</SelectItem>
+                {orgMembers.map((m) => (
+                  <SelectItem key={m.user_id} value={m.user_id}>{m.full_name}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
             <Input placeholder="Source (e.g. Referral, Google, Instagram)" value={editForm.source} onChange={(e) => setEditForm({ ...editForm, source: e.target.value })} />
             <div className="space-y-1">
               <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Social Handles</p>
