@@ -372,6 +372,8 @@ const AdminClientDetail = () => {
       linkedin: (client as any).linkedin || "",
       tiktok: (client as any).tiktok || "",
       website: (client as any).website || "",
+      address: (client as any).address || "",
+      owner_user_id: (client as any).owner_user_id || "",
     });
     setShowEdit(true);
   };
@@ -397,6 +399,8 @@ const AdminClientDetail = () => {
         linkedin: editForm.linkedin.trim() || null,
         tiktok: editForm.tiktok.trim() || null,
         website: editForm.website.trim() || null,
+        address: editForm.address.trim() || null,
+        owner_user_id: editForm.owner_user_id || null,
       } as any).eq("id", clientId) as any);
       if (error) {
         console.error("Contact save error:", error);
