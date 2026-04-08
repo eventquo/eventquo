@@ -143,7 +143,7 @@ const AdminProfile = () => {
 
     const publicUrl = `${urlData.publicUrl}?t=${Date.now()}`;
 
-    const { error } = await upsertProfile({ avatar_url: publicUrl });
+    const { error } = await saveProfile({ avatar_url: publicUrl });
     if (error) {
       console.error("Avatar profile upsert error:", error);
       toast.error("Failed to save photo");
@@ -160,7 +160,7 @@ const AdminProfile = () => {
     e.preventDefault();
     if (!user) return;
     setSaving(true);
-    const { error } = await upsertProfile();
+    const { error } = await saveProfile();
 
     if (error) {
       console.error("Profile update error:", error);
