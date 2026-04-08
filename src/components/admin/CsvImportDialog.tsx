@@ -301,28 +301,35 @@ const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMa
     const newRows: Record<string, any>[] = [];
     const updateRows: { id: string; data: Record<string, any> }[] = [];
 
+    // Track custom field values per row for later saving
+    const rowCustomValues: Record<string, string>[] = [];
+
     for (const row of validRows) {
-      const email = (row.email as string)?.toLowerCase();
+      const { __customFieldValues, ...dbRow } = row;
+      const email = (dbRow.email as string)?.toLowerCase();
       const existingId = email ? existingMap[email] : undefined;
       if (existingId) {
         if (action === "update") {
-          updateRows.push({ id: existingId, data: row });
+          updateRows.push({ id: existingId, data: dbRow });
+          rowCustomValues.push(__customFieldValues || {});
         }
-        // skip: do nothing
       } else {
-        newRows.push({ ...row, is_read: true });
+        newRows.push({ ...dbRow, is_read: true });
+        rowCustomValues.push(__customFieldValues || {});
       }
     }
 
     const insertedIds: string[] = [];
+    let newRowIdx = 0;
+    const cfValuesForInserted: Record<string, string>[] = [];
 
     // Batch insert new rows in chunks of 50, fall back to individual on failure
     for (let i = 0; i < newRows.length; i += 50) {
       const chunk = newRows.slice(i, i + 50);
       const { data, error } = await (supabase.from(table) as any).insert(chunk as any).select("id");
       if (error) {
-        // Batch failed — try inserting individually so one bad row doesn't kill the whole chunk
-        for (const row of chunk) {
+        for (let j = 0; j < chunk.length; j++) {
+          const row = chunk[j];
           const { data: singleData, error: singleErr } = await (supabase.from(table) as any).insert(row as any).select("id");
           if (singleErr) {
             console.warn("Row import failed:", singleErr.message, row);
@@ -330,24 +337,33 @@ const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMa
             failed++;
           } else {
             success++;
-            insertedIds.push((singleData as any[])[0].id);
+            const id = (singleData as any[])[0].id;
+            insertedIds.push(id);
+            cfValuesForInserted.push(rowCustomValues[i + j] || {});
           }
         }
       } else {
-        success += (data as any[]).length;
-        insertedIds.push(...(data as any[]).map((r: any) => r.id));
+        const ids = (data as any[]).map((r: any) => r.id);
+        success += ids.length;
+        insertedIds.push(...ids);
+        for (let j = 0; j < ids.length; j++) {
+          cfValuesForInserted.push(rowCustomValues[i + j] || {});
+        }
       }
     }
 
     // Update duplicates
-    for (const upd of updateRows) {
+    const updateOffset = newRows.length;
+    for (let ui = 0; ui < updateRows.length; ui++) {
+      const upd = updateRows[ui];
       const { error } = await (supabase.from(table) as any).update(upd.data).eq("id", upd.id);
       if (error) {
         errors.push({ row: upd.data, reason: error.message });
         failed++;
       } else {
         updated++;
-        insertedIds.push(upd.id); // so tags get applied
+        insertedIds.push(upd.id);
+        cfValuesForInserted.push(rowCustomValues[updateOffset + ui] || {});
       }
     }
 
