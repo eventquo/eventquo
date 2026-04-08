@@ -205,6 +205,7 @@ const AdminAppointments = () => {
             min_notice_hours: formNotice,
             max_advance_days: formAdvance,
             color: formColor,
+            meeting_type: formMeetingType,
             is_active: formActive,
           })
           .eq("id", editPage.id);
@@ -224,6 +225,7 @@ const AdminAppointments = () => {
             min_notice_hours: formNotice,
             max_advance_days: formAdvance,
             color: formColor,
+            meeting_type: formMeetingType,
             is_active: formActive,
           })
           .select("id")
