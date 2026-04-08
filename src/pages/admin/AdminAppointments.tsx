@@ -28,6 +28,7 @@ interface BookingPage {
   max_advance_days: number;
   is_active: boolean;
   color: string;
+  meeting_type: string;
   user_id: string;
   created_at: string;
 }
@@ -84,6 +85,7 @@ const AdminAppointments = () => {
   const [formNotice, setFormNotice] = useState(1);
   const [formAdvance, setFormAdvance] = useState(60);
   const [formColor, setFormColor] = useState("#7c3aed");
+  const [formMeetingType, setFormMeetingType] = useState("in_person");
   const [formActive, setFormActive] = useState(true);
   const [availability, setAvailability] = useState<AvailabilityRow[]>([]);
   const [intakeFields, setIntakeFields] = useState<IntakeField[]>([]);
@@ -125,6 +127,7 @@ const AdminAppointments = () => {
     setFormNotice(1);
     setFormAdvance(60);
     setFormColor("#7c3aed");
+    setFormMeetingType("in_person");
     setFormActive(true);
     setAvailability(
       DAY_NAMES.map((_, i) => ({
@@ -148,6 +151,7 @@ const AdminAppointments = () => {
     setFormNotice(page.min_notice_hours);
     setFormAdvance(page.max_advance_days);
     setFormColor(page.color);
+    setFormMeetingType(page.meeting_type || "in_person");
     setFormActive(page.is_active);
 
     const { data: avail } = await supabase
