@@ -376,7 +376,7 @@ const AdminLayout = () => {
         >
           <div className={cn(
             "border-b border-primary-foreground/10 flex items-center shrink-0 transition-all duration-300",
-            collapsed ? "p-3 justify-center h-16" : "p-5 justify-center h-16"
+            collapsed ? "p-3 justify-center h-16" : "px-5 justify-between h-16"
           )}>
             <div className="inline-flex items-center">
               {collapsed ? (
@@ -385,6 +385,13 @@ const AdminLayout = () => {
                 <img src={orgLogoUrl || logoWhite} alt="EventQuo" className="h-8" />
               )}
             </div>
+            <button
+              onClick={toggleCollapsed}
+              className="p-1.5 rounded-lg text-primary-foreground/50 hover:bg-primary-foreground/10 hover:text-primary-foreground transition-colors"
+              title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            >
+              {collapsed ? <PanelLeft className="w-4 h-4" /> : <PanelLeftClose className="w-4 h-4" />}
+            </button>
           </div>
 
           <nav className={cn(
@@ -629,7 +636,7 @@ const AdminLayout = () => {
 
           <TopLoadingBar />
           <main className="flex-1 overflow-y-auto">
-            <div className="p-4 md:p-6 lg:p-8 pb-24">
+            <div className="p-4 md:p-6 lg:px-8 lg:py-6 pb-24">
               <Suspense fallback={<FullPageLoader />}>
                 <Outlet />
               </Suspense>
@@ -637,7 +644,7 @@ const AdminLayout = () => {
           </main>
         </div>
 
-        <BugReportButton triggerRef={bugReportTrigger} />
+        <BugReportButton triggerRef={bugReportTrigger} dismissed={feedbackDismissed} onDismiss={() => { setFeedbackDismissed(true); localStorage.setItem("feedback-btn-dismissed", "true"); }} />
         <TrialBanner />
       </div>
     </TooltipProvider>
