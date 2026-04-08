@@ -123,6 +123,7 @@ const AdminClients = () => {
   const orgId = overrideOrgId || myOrgId;
   const [viewingOrgName, setViewingOrgName] = useState<string | null>(null);
   
+  const { fields: customFields } = useCustomFields("contact");
   const [sectionTab, setSectionTab] = useState<SectionTab>("main");
   const [clients, setClients] = useState<Client[]>([]);
   const [search, setSearch] = useState("");
