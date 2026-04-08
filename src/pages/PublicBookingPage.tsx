@@ -144,12 +144,18 @@ const PublicBookingPage = () => {
         // Check no overlaps with existing appointments (including buffer)
         const bufferStart = addMinutes(cursor, -page.buffer_minutes);
         const bufferEnd = addMinutes(slotEnd, page.buffer_minutes);
-        const conflict = existingAppts.some((a) => {
+        const apptConflict = existingAppts.some((a) => {
           const aStart = new Date(a.start_time);
           const aEnd = new Date(a.end_time);
           return isBefore(bufferStart, aEnd) && isAfter(bufferEnd, aStart);
         });
-        if (!conflict) {
+        // Check no overlaps with external calendar busy times
+        const calConflict = externalBusy.some((b) => {
+          const bStart = new Date(b.start);
+          const bEnd = new Date(b.end);
+          return isBefore(cursor, bEnd) && isAfter(slotEnd, bStart);
+        });
+        if (!apptConflict && !calConflict) {
           slots.push({ time: format(cursor, "h:mm a"), startDate: cursor });
         }
       }
