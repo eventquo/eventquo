@@ -1,0 +1,1 @@
+ALTER TABLE public.booking_pages ADD COLUMN meeting_type text NOT NULL DEFAULT 'in_person';
