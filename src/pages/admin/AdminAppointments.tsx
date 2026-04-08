@@ -64,13 +64,15 @@ interface IntakeField {
 }
 
 const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-interface CalendarConnection {
+
+interface ExternalCalendarEvent {
   id: string;
+  title: string;
+  start: string;
+  end: string;
+  all_day: boolean;
   provider: string;
-  account_email: string | null;
-  is_active: boolean;
-  last_sync_at: string | null;
-  created_at: string;
+  calendar_email: string | null;
 }
 
 const AdminAppointments = () => {
