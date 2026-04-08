@@ -127,6 +127,7 @@ const EmailCallback = lazy(() => import("./pages/EmailCallback"));
 const Unsubscribe = lazy(() => import("./pages/Unsubscribe"));
 const AdminStripeIntegration = lazy(() => import("./pages/admin/AdminStripeIntegration"));
 const PublicBookingPage = lazy(() => import("./pages/PublicBookingPage"));
+const ManageAppointment = lazy(() => import("./pages/ManageAppointment"));
 
 const queryClient = new QueryClient();
 
@@ -200,6 +201,7 @@ const App = () => (
                 <Route path={ROUTES.demo} element={<BookDemo />} />
                 <Route path="/unsubscribe" element={<Unsubscribe />} />
                 <Route path="/schedule/:slug" element={<PublicBookingPage />} />
+                <Route path="/appointment/manage/:token" element={<ManageAppointment />} />
                 <Route path="/setup" element={<AccountWizard />} />
                 <Route path={ROUTES.help} element={<HelpCenter />} />
 
