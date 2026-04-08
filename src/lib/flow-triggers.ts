@@ -54,6 +54,7 @@ export const TRIGGER_CATEGORIES: { key: TriggerCategory; label: string }[] = [
   { key: "client_portal", label: "Client Portal & Engagement" },
   { key: "forms", label: "Forms, Agreements & Approvals" },
   { key: "payments", label: "Payments & Invoicing" },
+  { key: "appointments", label: "Appointments" },
   { key: "system", label: "System & Custom" },
 ];
 
